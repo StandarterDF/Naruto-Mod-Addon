@@ -12,6 +12,7 @@ import com.sekwah.narutoaddon.entity.ai.ClonePickupLootGoal;
 import com.sekwah.narutoaddon.entity.ai.CloneRangedAttackGoal;
 import com.sekwah.narutoaddon.entity.ai.CloneUseShieldGoal;
 import com.sekwah.narutoaddon.entity.ai.WorkerChopGoal;
+import com.sekwah.narutoaddon.util.CloneModes;
 import com.sekwah.narutoaddon.entity.ai.WorkerHarvestGoal;
 import com.sekwah.narutoaddon.entity.ai.WorkerHuntGoal;
 import com.sekwah.narutoaddon.entity.ai.WorkerMineGoal;
@@ -545,6 +546,17 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
         super.tick();
         if (this.level().isClientSide) {
             return;
+        }
+
+        // A clone is a copy of the caster, so it carries the caster's open eye and the effects the
+        // caster is running. Workers keep to their shift and do not wear a battle aura.
+        if (!this.isWorker()) {
+            if (this.tickCount % CloneModes.AURA_INTERVAL == 0) {
+                CloneModes.shareAura(this);
+            }
+            if (this.tickCount % CloneModes.EFFECT_INTERVAL == 0) {
+                CloneModes.shareEffects(this);
+            }
         }
 
         if (this.getPersistentData().getBoolean("narutomod:item_collector_clone")) {
