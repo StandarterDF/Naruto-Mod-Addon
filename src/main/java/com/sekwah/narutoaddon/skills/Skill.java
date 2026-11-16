@@ -830,7 +830,7 @@ public final class Skill {
 
         // =====================================================================================
         // 4b. DHARMA - the matter eye: portals, sewing and size control.
-        node("dharma_base", SkillBranch.DHARMA, -2, 1, 24,
+        node("dharma_base", SkillBranch.DHARMA, -1, 0, 24,
                 SkillEffect.CHAKRA_REGEN, 0.2f);
         unlock("dharma_eye", SkillBranch.DHARMA, 0, 1, 48,
                 "ability:dharma_eye", "dharma_base");
@@ -838,20 +838,20 @@ public final class Skill {
                 "ability:dimension_step", "dharma_eye");
         unlock("dharma_pocket", SkillBranch.DHARMA, 0, 2, 40,
                 "ability:sewing_pocket", "dharma_eye");
-        unlock("dharma_lock", SkillBranch.DHARMA, -1, 0, 36,
-                "ability:sewing_lock", "dharma_eye");
+        unlock("dharma_lock", SkillBranch.DHARMA, 0, 3, 36,
+                "ability:sewing_lock", "dharma_pocket");
         // Three passives, each behind its own chakra training node.
-        node("dharma_wheel_focus", SkillBranch.DHARMA, -3, 2, 24,
+        node("dharma_wheel_focus", SkillBranch.DHARMA, -2, 0, 24,
                 SkillEffect.MAX_CHAKRA, 20f, "dharma_base");
-        unlock("dharma_wheel", SkillBranch.DHARMA, -4, 2, 30,
+        unlock("dharma_wheel", SkillBranch.DHARMA, -3, 0, 30,
                 "mechanic:dharma_wheel", "dharma_wheel_focus");
-        node("dharma_aura_focus", SkillBranch.DHARMA, -3, 0, 26,
+        node("dharma_aura_focus", SkillBranch.DHARMA, -2, -1, 26,
                 SkillEffect.MAX_CHAKRA, 20f, "dharma_base");
-        unlock("dharma_aura", SkillBranch.DHARMA, -4, 0, 35,
+        unlock("dharma_aura", SkillBranch.DHARMA, -3, -1, 35,
                 "mechanic:sukunahikona_aura", "dharma_aura_focus");
-        node("dharma_hack_focus", SkillBranch.DHARMA, -3, 1, 28,
+        node("dharma_hack_focus", SkillBranch.DHARMA, -1, -1, 28,
                 SkillEffect.MAX_CHAKRA, 20f, "dharma_base");
-        unlock("dharma_hack", SkillBranch.DHARMA, -4, 1, 40,
+        unlock("dharma_hack", SkillBranch.DHARMA, -1, -2, 40,
                 "mechanic:space_hack", "dharma_hack_focus");
 
         // Size control: a passive focus, then the one dial behind it.
@@ -862,12 +862,12 @@ public final class Skill {
 
         node("dharma_banish_focus", SkillBranch.DHARMA, 1, 1, 26,
                 SkillEffect.MAX_CHAKRA, 20f, "dharma_eye");
-        unlock("dimension_banish", SkillBranch.DHARMA, 2, 0, 46,
+        unlock("dimension_banish", SkillBranch.DHARMA, 2, 1, 46,
                 "ability:dimension_banish", "dharma_banish_focus");
 
-        node("dharma_collapse_focus", SkillBranch.DHARMA, 1, -1, 26,
+        node("dharma_collapse_focus", SkillBranch.DHARMA, -1, 1, 26,
                 SkillEffect.MAX_CHAKRA, 20f, "dharma_eye");
-        unlock("armor_collapse", SkillBranch.DHARMA, 2, -1, 38,
+        unlock("armor_collapse", SkillBranch.DHARMA, -2, 1, 38,
                 "ability:armor_collapse", "dharma_collapse_focus");
 
         node("dharma_drill_focus", SkillBranch.DHARMA, 1, 2, 26,
