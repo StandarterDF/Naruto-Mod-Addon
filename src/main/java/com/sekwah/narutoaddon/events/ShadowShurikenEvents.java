@@ -1,5 +1,9 @@
 package com.sekwah.narutoaddon.events;
 
+import com.sekwah.narutoaddon.abilities.jutsus.ShurikenShadowAbility;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
+import com.sekwah.narutoaddon.capabilities.INinjaData;
+import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutoaddon.entity.ShadowCloneEntity;
 import com.sekwah.narutoaddon.entity.projectile.ShurikenEntity;
 import com.sekwah.narutoaddon.friends.Friends;
@@ -115,7 +119,12 @@ public final class ShadowShurikenEvents {
 
     /** Leaves a one-health fighting copy where the blade struck. */
     private static void spawnClone(ServerLevel level, Player caster, Vec3 impact, LivingEntity target) {
-        ShadowCloneEntity clone = new ShadowCloneEntity(level, caster, CLONE_LIFETIME, false, false);
+        // A practised shadow shuriken leaves its copy on the field longer, like the clones of the
+        // parent technique.
+        INinjaData ninjaData = caster.getCapability(NinjaCapabilityHandler.NINJA_DATA).resolve().orElse(null);
+        int lifetime = ninjaData == null ? CLONE_LIFETIME
+                : Math.round(CLONE_LIFETIME * Mastery.durationFactor(ninjaData, ShurikenShadowAbility.ID));
+        ShadowCloneEntity clone = new ShadowCloneEntity(level, caster, lifetime, false, false);
         clone.setWorker(false);
         clone.setHealth(1.0f);
         if (target != null) {

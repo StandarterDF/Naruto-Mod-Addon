@@ -242,6 +242,8 @@ public class ShadowCloneJutsuAbility extends Ability implements Ability.Cooldown
             float lifetimeBonus = SkillTree.bonus(ninjaData.getSkillData().getUnlocked(),
                     summoningWorkers ? SkillEffect.WORKER_LIFETIME : SkillEffect.CLONE_LIFETIME);
             lifetime = Math.round(lifetime * (1.0f + lifetimeBonus));
+            // On top of the branch node, a practised technique keeps its copies around longer.
+            lifetime = Math.round(lifetime * Mastery.durationFactor(ninjaData, this));
 
             boolean chibi = this.settings.chibi();
             boolean rogue = false;
