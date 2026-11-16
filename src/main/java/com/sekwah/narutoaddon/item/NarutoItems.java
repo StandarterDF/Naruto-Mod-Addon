@@ -343,6 +343,32 @@ public class NarutoItems {
     public static final RegistryObject<Item> SCROLL_TAILED_CLOAK = createScroll("tailed_cloak", "chakra_cloak", "tailed_ball", "divided_cloak");
     public static final RegistryObject<Item> SCROLL_TAILED_BALL = createScroll("tailed_ball", "tailed_cloak");
     public static final RegistryObject<Item> SCROLL_DIVIDED_CLOAK = createScroll("divided_cloak", "tailed_cloak");
+    public static final RegistryObject<Item> SCROLL_TENSEIGAN = createScroll("tenseigan", "byakugan",
+            "gravity_well", "telekinesis_loot", "projectile_reflect", "gravity_press", "zero_gravity",
+            "orb_shot", "orb_cocoon", "golden_wheel", "flesh_rupture", "gravity_drill", "otsutsuki_will");
+    public static final RegistryObject<Item> SCROLL_GRAVITY_WELL = createScroll("gravity_well", "tenseigan");
+    public static final RegistryObject<Item> SCROLL_TELEKINESIS_LOOT = createScroll("telekinesis_loot", "tenseigan");
+    public static final RegistryObject<Item> SCROLL_PROJECTILE_REFLECT = createScroll("projectile_reflect", "tenseigan");
+    public static final RegistryObject<Item> SCROLL_GRAVITY_PRESS = createScroll("gravity_press", "tenseigan");
+    public static final RegistryObject<Item> SCROLL_ZERO_GRAVITY = createScroll("zero_gravity", "tenseigan");
+    public static final RegistryObject<Item> SCROLL_ORB_SHOT = createScroll("orb_shot", "tenseigan");
+    public static final RegistryObject<Item> SCROLL_ORB_COCOON = createScroll("orb_cocoon", "tenseigan");
+    public static final RegistryObject<Item> SCROLL_GOLDEN_WHEEL = createScroll("golden_wheel", "tenseigan");
+    public static final RegistryObject<Item> SCROLL_FLESH_RUPTURE = createScroll("flesh_rupture", "tenseigan");
+    public static final RegistryObject<Item> SCROLL_GRAVITY_DRILL = createScroll("gravity_drill", "tenseigan");
+    public static final RegistryObject<Item> SCROLL_OTSUTSUKI_WILL = createScroll("otsutsuki_will", "tenseigan");
+    public static final RegistryObject<Item> SCROLL_DHARMA_EYE = createScroll("dharma_eye", null,
+            "dimension_step", "sewing_pocket", "sewing_lock", "size_shift", "dimension_banish",
+            "armor_collapse", "space_drill", "black_rod_throw", "cube_summon");
+    public static final RegistryObject<Item> SCROLL_DIMENSION_STEP = createScroll("dimension_step", "dharma_eye");
+    public static final RegistryObject<Item> SCROLL_SEWING_POCKET = createScroll("sewing_pocket", "dharma_eye");
+    public static final RegistryObject<Item> SCROLL_SEWING_LOCK = createScroll("sewing_lock", "dharma_eye");
+    public static final RegistryObject<Item> SCROLL_SIZE_SHIFT = createScroll("size_shift", "dharma_eye");
+    public static final RegistryObject<Item> SCROLL_DIMENSION_BANISH = createScroll("dimension_banish", "dharma_eye");
+    public static final RegistryObject<Item> SCROLL_ARMOR_COLLAPSE = createScroll("armor_collapse", "dharma_eye");
+    public static final RegistryObject<Item> SCROLL_SPACE_DRILL = createScroll("space_drill", "dharma_eye");
+    public static final RegistryObject<Item> SCROLL_BLACK_ROD_THROW = createScroll("black_rod_throw", "dharma_eye");
+    public static final RegistryObject<Item> SCROLL_CUBE_SUMMON = createScroll("cube_summon", "dharma_eye");
 
     // Stat scrolls: permanent passive bonuses from exploring the world.
     public static final RegistryObject<Item> SCROLL_CHAKRA = ITEMS.register("scroll_chakra",
