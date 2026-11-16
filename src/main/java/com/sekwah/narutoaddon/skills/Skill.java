@@ -501,23 +501,23 @@ public final class Skill {
                 SkillEffect.MAX_CHAKRA, 35f, "clone_mastery", "clone_vitality");
         node("clone_lifetime", SkillBranch.CLONES, 3, 5, 36,
                 SkillEffect.CLONE_LIFETIME, 0.3f, "clone_mastery");
-        node("labour_hands", SkillBranch.CLONES, 4, 1, 36,
+        node("labour_hands", SkillBranch.CLONES, 4, 1, 12,
                 SkillEffect.MAX_STAMINA, 20f, "clone_shadow");
-        unlock("labour_worker", SkillBranch.CLONES, 5, 1, 54,
+        unlock("labour_worker", SkillBranch.CLONES, 5, 1, 18,
                 "worker:farm", "labour_hands");
-        node("labour_grit", SkillBranch.CLONES, 7, 1, 40,
+        node("labour_grit", SkillBranch.CLONES, 7, 1, 13,
                 SkillEffect.STAMINA_REGEN, 0.3f, "labour_worker");
-        unlock("labour_chop", SkillBranch.CLONES, 7, 2, 54,
+        unlock("labour_chop", SkillBranch.CLONES, 7, 2, 18,
                 "worker:chop", "labour_grit");
-        unlock("labour_mine", SkillBranch.CLONES, 8, 1, 54,
+        unlock("labour_mine", SkillBranch.CLONES, 8, 1, 18,
                 "worker:mine", "labour_grit");
-        unlock("labour_hunt", SkillBranch.CLONES, 7, 0, 54,
+        unlock("labour_hunt", SkillBranch.CLONES, 7, 0, 18,
                 "worker:hunt", "labour_grit");
-        node("labour_efficiency", SkillBranch.CLONES, 6, 0, 40,
+        node("labour_efficiency", SkillBranch.CLONES, 6, 0, 13,
                 SkillEffect.COOLDOWN_REDUCTION, 0.03f, "labour_hunt");
-        node("labour_mastery", SkillBranch.CLONES, 8, 2, 36,
+        node("labour_mastery", SkillBranch.CLONES, 8, 2, 12,
                 SkillEffect.MAX_CHAKRA, 20f, "labour_mine");
-        node("labour_lifetime", SkillBranch.CLONES, 5, 0, 40,
+        node("labour_lifetime", SkillBranch.CLONES, 5, 0, 13,
                 SkillEffect.WORKER_LIFETIME, 0.3f, "labour_efficiency");
         //
         // SPACE - Space: the marker, the thread, body adaptation and Kamui.
