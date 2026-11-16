@@ -852,7 +852,7 @@
   "naruto.gui.skill.branch.byakugan": "Byakugan",
   "naruto.gui.skill.branch.rinnegan": "Rinnegan",
   "naruto.skill.taijutsu.name": "Taijutsu",
-  "naruto.skill.taijutsu.desc": "+1 attack damage.",
+  "naruto.skill.taijutsu.desc": "+1 attack damage. Opens the three-hit fist chain: 2nd blow +25%, 3rd +50%, knockback and a slow.",
   "naruto.skill.kenjutsu.name": "Kenjutsu",
   "naruto.skill.kenjutsu.desc": "+1 attack damage.",
   "naruto.skill.elem_spring.name": "Water Affinity",
