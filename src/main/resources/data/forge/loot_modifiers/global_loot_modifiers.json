@@ -6,11 +6,16 @@
     "narutoaddon:scrolls_tier3",
     "narutoaddon:scrolls_end",
     "narutoaddon:scrolls_fishing",
+    "narutoaddon:scrolls_boss_dragon",
+    "narutoaddon:scrolls_boss_wither",
+    "narutoaddon:scrolls_boss_guardian",
+    "narutoaddon:scrolls_boss_warden",
     "narutoaddon:archaeology_common",
     "narutoaddon:archaeology_rare",
     "narutoaddon:notes",
     "narutoaddon:goods",
     "narutoaddon:relics",
-    "narutoaddon:barter"
+    "narutoaddon:barter",
+    "narutoaddon:armor_books"
   ]
 }
