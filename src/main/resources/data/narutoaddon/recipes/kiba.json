@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "L L",
+    "LNL",
+    " S "
+  ],
+  "key": {
+    "L": { "item": "minecraft:lightning_rod" },
+    "N": { "item": "minecraft:nether_star" },
+    "S": { "item": "minecraft:stick" }
+  },
+  "result": {
+    "item": "narutoaddon:kiba",
+    "count": 1
+  }
+}

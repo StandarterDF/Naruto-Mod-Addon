@@ -1,14 +1,13 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    "DII",
-    "DII",
-    "SI "
+    "III",
+    "ISI",
+    " I "
   ],
   "key": {
-    "D": { "item": "minecraft:diamond" },
-    "I": { "item": "minecraft:iron_ingot" },
-    "S": { "item": "minecraft:stick" }
+    "I": { "item": "minecraft:iron_block" },
+    "S": { "item": "minecraft:nether_star" }
   },
   "result": {
     "item": "narutoaddon:kubikiribocho",

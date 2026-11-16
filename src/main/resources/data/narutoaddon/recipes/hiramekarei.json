@@ -1,13 +1,14 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    "III",
-    "IDI",
+    "DDD",
+    "INI",
     " S "
   ],
   "key": {
-    "I": { "item": "minecraft:iron_block" },
     "D": { "item": "minecraft:diamond" },
+    "I": { "item": "minecraft:iron_block" },
+    "N": { "item": "minecraft:nether_star" },
     "S": { "item": "minecraft:stick" }
   },
   "result": {
