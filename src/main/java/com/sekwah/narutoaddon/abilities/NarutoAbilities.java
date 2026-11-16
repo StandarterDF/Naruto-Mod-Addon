@@ -458,7 +458,7 @@ public class NarutoAbilities {
             ABILITY.register("smoke_screen", SmokeScreenAbility::new);
 
     /**
-     * Turns chakra into food slowly, to keep a ninja on their feet between meals. See
+     * Digests the food in the pack into a reserve on a hold, and spends that reserve on a tap. See
      * {@link ChakraFeedingAbility}.
      */
     public static final RegistryObject<ChakraFeedingAbility> CHAKRA_FEEDING =
@@ -687,8 +687,8 @@ public class NarutoAbilities {
             ABILITY.register("amaterasu", AmaterasuAbility::new);
 
     /**
-     * The shaping hand of the black flame: gather scattered Amaterasu onto one target, or snuff it
-     * out. Cast through an open Sharingan. See {@link KagutsuchiAbility}.
+     * The shaping hand of the black flame: scatter it across everyone around, or snuff it out.
+     * Cast through an open Sharingan. See {@link KagutsuchiAbility}.
      */
     public static final RegistryObject<KagutsuchiAbility> KAGUTSUCHI =
             ABILITY.register("kagutsuchi", KagutsuchiAbility::new);
@@ -1076,24 +1076,39 @@ public class NarutoAbilities {
     }
 
     /**
-     * May change how key combos are handled in the future but these will be default
+     * Builds the combo map the menu and the addon's cast packets read. The layout itself lives in
+     * {@link ComboLayout}; this method only applies it, so a technique's own {@code defaultCombo()}
+     * stays a harmless fallback rather than a second source of truth.
      */
     public static void registerKeyCombos() {
+        java.util.Set<ResourceLocation> listed = new java.util.HashSet<>();
+        ComboLayout.entries().forEach((id, combo) -> {
+            if (combo <= 0 || ComboGroup.isMember(id)) {
+                return;
+            }
+            listed.add(id);
+            if (COMBO_MAP.containsKey(combo)) {
+                LOGGER.error("Ability already registered with that combo {}", combo);
+            } else {
+                COMBO_MAP.put(combo, id);
+            }
+        });
+        // Anything registered but not listed in the layout (a new ability during development) still
+        // gets its own default combo; ComboLayout.validate() reports it as an error.
         ABILITY.getEntries().forEach(abilityEntry -> {
             Ability ability = abilityEntry.get();
+            ResourceLocation id = abilityEntry.getId();
+            if (id == null || listed.contains(id) || ComboGroup.isMember(id)) {
+                return;
+            }
             long combo = ability.defaultCombo();
-            if (combo > 0) {
-                // Techniques of a combo group share its four keys and are cast by modifier, so they
-                // do not claim a combo of their own; the group carrier does.
-                var key = NarutoRegistries.ABILITIES.getResourceKey(ability);
-                if (key.isPresent() && com.sekwah.narutoaddon.abilities.ComboGroup.isMember(key.get().location())) {
-                    return;
-                }
-                if(COMBO_MAP.containsKey(combo)) {
-                    LOGGER.error("Ability already registered with that combo {}", combo);
-                } else {
-                    NarutoRegistries.ABILITIES.getResourceKey(ability).ifPresent(resourceKey -> COMBO_MAP.put(combo, resourceKey.location()));
-                }
+            if (combo <= 0) {
+                return;
+            }
+            if (COMBO_MAP.containsKey(combo)) {
+                LOGGER.error("Ability already registered with that combo {}", combo);
+            } else {
+                COMBO_MAP.put(combo, id);
             }
         });
         // One entry per base combo, pointing at the carrier the base key handler will see.

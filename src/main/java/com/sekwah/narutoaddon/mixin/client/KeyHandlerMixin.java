@@ -46,14 +46,27 @@ public class KeyHandlerMixin {
      * and scolds the player with "combo not found" once the cast delay runs out; a lone digit is
      * dropped silently so a held key does not spam the action bar. The delay is respected exactly
      * as the base checks it, or a combo in progress would be cut after its first digit.
+     *
+     * <p>Only an <em>unmapped</em> digit is dropped. A single key is a real combo whenever the
+     * layout assigns a technique to it - {@code 1} chakra charge, {@code 2} chakra fist,
+     * {@code 3} water walk - and swallowing those here is why toggles on one key did nothing
+     * while the same stance worked from the jutsu menu. A channeled technique never reaches this
+     * method (the base handler takes the charging path for it), so the check also keeps the
+     * original intent for plain keys with nothing behind them.</p>
      */
     @Inject(method = "checkNonCharging", at = @At("HEAD"), cancellable = true, remap = false)
     private static void narutoaddon$dropLoneDigit(CallbackInfo ci) {
-        if (currentJutsuCombo > 0L && currentJutsuCombo < 10L
-                && ticksSinceLastKey > NarutoConfig.jutsuCastDelay) {
-            resetJutsuCasting();
-            ci.cancel();
+        if (currentJutsuCombo <= 0L || currentJutsuCombo >= 10L) {
+            return;
         }
+        if (ticksSinceLastKey <= NarutoConfig.jutsuCastDelay) {
+            return;
+        }
+        if (com.sekwah.narutomod.abilities.NarutoAbilities.getAbilityFromCombo(currentJutsuCombo) != null) {
+            return;
+        }
+        resetJutsuCasting();
+        ci.cancel();
     }
 
     /**
@@ -69,7 +82,7 @@ public class KeyHandlerMixin {
         if (ticksSinceLastKey <= NarutoConfig.jutsuCastDelay) {
             return;
         }
-        if (currentJutsuCombo != ByakuganAbility.COMBO) {
+        if (currentJutsuCombo != ByakuganAbility.combo()) {
             return;
         }
         if (!narutoaddon$eyeOpen() || !narutoaddon$comboKeyHeld()) {
@@ -91,7 +104,7 @@ public class KeyHandlerMixin {
 
     private static boolean narutoaddon$comboKeyHeld() {
         KeyMapping key = com.sekwah.narutoaddon.client.keybinds.NarutoKeyHandler
-                .getJutsuKey((int) (ByakuganAbility.COMBO % 10L));
+                .getJutsuKey((int) (ByakuganAbility.combo() % 10L));
         return key != null && key.isDown();
     }
 }

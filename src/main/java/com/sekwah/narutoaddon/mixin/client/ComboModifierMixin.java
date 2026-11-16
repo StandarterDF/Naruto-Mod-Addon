@@ -6,7 +6,9 @@ import com.sekwah.narutoaddon.abilities.NarutoAbilities;
 import com.sekwah.narutoaddon.network.PacketHandler;
 import com.sekwah.narutoaddon.network.c2s.ServerAbilityActivatePacket;
 import com.sekwah.narutoaddon.network.c2s.ServerAbilityChannelPacket;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -20,9 +22,16 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * a channel (held key). The addon registers one channeled carrier per group, so the handler always
  * comes here; the actual technique is chosen by the modifier: plain press, shift held, or the last
  * key kept down.</p>
+ *
+ * <p>A press that cannot pick a technique is answered instead of ignored: a bought shift arm must
+ * not swallow its combo, and an empty slot must not look like a broken key. See
+ * {@link ComboGroup#resolveForCast} for the order the arm is chosen in.</p>
  */
 @Mixin(com.sekwah.narutomod.abilities.NarutoAbilities.class)
 public class ComboModifierMixin {
+
+    /** The arm the current hold started, so the release can always stop it even if the eye closed. */
+    private static ResourceLocation narutoaddon$holdArm;
 
     /** A tap that the base handler resolved before the hold threshold: click or shift technique. */
     @Inject(method = "triggerAbility(J)Z", at = @At("HEAD"), cancellable = true, remap = false)
@@ -30,9 +39,11 @@ public class ComboModifierMixin {
         if (ComboGroup.byCombo(combo) == null) {
             return;
         }
-        ResourceLocation id = ComboGroup.resolve(combo, modifier(), data());
+        ResourceLocation id = ComboGroup.resolveForCast(combo, modifier(), data());
         if (id != null) {
             sendTap(id);
+        } else {
+            noArm();
         }
         ci.setReturnValue(true);
     }
@@ -48,27 +59,38 @@ public class ComboModifierMixin {
         }
         switch (status) {
             case START -> {
-                ResourceLocation id = ComboGroup.resolve(combo, ComboGroup.Modifier.HOLD, data());
+                ResourceLocation id = ComboGroup.resolveForCast(combo, ComboGroup.Modifier.HOLD, data());
                 if (id != null && isChanneled(id)) {
+                    narutoaddon$holdArm = id;
                     PacketHandler.sendToServer(new ServerAbilityChannelPacket(id,
                             ServerAbilityChannelPacket.ChannelStatus.START));
                 } else if (id != null) {
                     // A held technique that is not a channel (the final will) is a toggle: the hold
                     // switches it on, and the release below leaves it running.
                     PacketHandler.sendToServer(new ServerAbilityActivatePacket(id));
+                } else {
+                    noArm();
                 }
             }
             case STOP -> {
-                ResourceLocation id = ComboGroup.resolve(combo, ComboGroup.Modifier.HOLD, data());
+                // Always release the arm the hold actually started. Re-resolving here lost the
+                // release when the eye closed mid-hold and left the channel running for good.
+                ResourceLocation id = narutoaddon$holdArm;
+                narutoaddon$holdArm = null;
+                if (id == null) {
+                    id = ComboGroup.resolveForCast(combo, ComboGroup.Modifier.HOLD, data());
+                }
                 if (id != null) {
                     PacketHandler.sendToServer(new ServerAbilityChannelPacket(id,
                             ServerAbilityChannelPacket.ChannelStatus.STOP));
                 }
             }
             case MIN_ACTIVATE -> {
-                ResourceLocation id = ComboGroup.resolve(combo, modifier(), data());
+                ResourceLocation id = ComboGroup.resolveForCast(combo, modifier(), data());
                 if (id != null) {
                     sendTap(id);
+                } else {
+                    noArm();
                 }
             }
         }
@@ -86,6 +108,19 @@ public class ComboModifierMixin {
                     ServerAbilityChannelPacket.ChannelStatus.MIN_ACTIVATE));
         } else {
             PacketHandler.sendToServer(new ServerAbilityActivatePacket(id));
+        }
+    }
+
+    /**
+     * A combo that has no technique for the way it was pressed (the eye running has an empty slot)
+     * is said out loud. A learned arm that is not available yet still travels to the server, which
+     * answers with the exact technique to unlock or the eye to open.
+     */
+    private static void noArm() {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.player != null) {
+            minecraft.player.displayClientMessage(
+                    Component.translatable("jutsu.fail.combo.noarm").withStyle(ChatFormatting.RED), true);
         }
     }
 
