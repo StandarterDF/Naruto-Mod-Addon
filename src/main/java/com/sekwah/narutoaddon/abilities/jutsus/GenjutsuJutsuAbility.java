@@ -4,6 +4,7 @@ import com.sekwah.narutoaddon.NarutoAddonMod;
 import com.sekwah.narutoaddon.abilities.Ability;
 import com.sekwah.narutoaddon.abilities.jutsus.RinneganAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.SharinganAbility;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.config.NarutoConfig;
 import com.sekwah.narutoaddon.entity.ShadowCloneEntity;
@@ -164,6 +165,8 @@ public class GenjutsuJutsuAbility extends Ability implements Ability.Channeled {
         boolean mass = this.masteryLevel(ninjaData) >= MASS_MASTERY;
         int limit = mass ? MAX_MASS_TARGETS : 1;
         int duration = DURATION + (mass ? Math.min(HELD_BONUS_MAX, ticksChanneled * HELD_BONUS_PER_TICK) : 0);
+        // Practice makes the hold last longer; the eye multipliers below still apply on top.
+        duration = Math.round(duration * Mastery.durationFactor(ninjaData, this));
         // An open eye reads the mind it is taking hold of far more deeply.
         if (RinneganAbility.isActive(ninjaData)) {
             duration *= 5;

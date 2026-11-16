@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.config.NarutoConfig;
 import com.sekwah.narutoaddon.friends.Friends;
@@ -86,11 +87,15 @@ public class PlayerGenjutsuAbility extends Ability implements Ability.Cooldown {
         if (target == null || !(player.level() instanceof ServerLevel level)) {
             return;
         }
-        target.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 100, 0, false, true));
-        target.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 160, 1, false, true));
-        target.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 80, 0, false, true));
+        // Everything the illusion does is measured off one clock, so mastery stretches the whole
+        // effect rather than leaving the darkness and the confusion out of step.
+        float factor = Mastery.durationFactor(ninjaData, this);
+        int duration = Math.round(160 * factor);
+        target.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, Math.round(100 * factor), 0, false, true));
+        target.addEffect(new MobEffectInstance(MobEffects.CONFUSION, duration, 1, false, true));
+        target.addEffect(new MobEffectInstance(MobEffects.DARKNESS, Math.round(80 * factor), 0, false, true));
         target.getPersistentData().putLong("narutomod:player_genjutsu_until",
-                level.getGameTime() + 160L);
+                level.getGameTime() + duration);
         level.sendParticles(ParticleTypes.WITCH, target.getX(),
                 target.getY() + target.getBbHeight() * 0.8d, target.getZ(),
                 24, 0.5d, 0.7d, 0.5d, 0.02d);

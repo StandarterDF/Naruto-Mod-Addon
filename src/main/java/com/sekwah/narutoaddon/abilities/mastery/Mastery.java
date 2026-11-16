@@ -187,6 +187,33 @@ public final class Mastery {
     }
 
     /**
+     * How much longer a timed effect lasts at full mastery, as a fraction of its base duration.
+     *
+     * <p>Duration is the one axis where mastery does not take something off the caster but gives
+     * something to the technique: a mastered illusion clings longer, a mastered clone stays on the
+     * field longer. Half again at full mastery keeps it worth practising without turning a
+     * thirty-second illusion into a fight-long lock.</p>
+     */
+    public static final float DURATION_BONUS = 0.5f;
+
+    /**
+     * Duration multiplier from a technique's mastery alone. Everything else that stretches a
+     * duration - skill nodes, held channels, an open eye - is applied on top of this.
+     */
+    public static float durationFactor(INinjaData ninjaData, Ability ability) {
+        return durationFactor(ninjaData, idOf(ability));
+    }
+
+    /** @see #durationFactor(INinjaData, Ability) */
+    public static float durationFactor(INinjaData ninjaData, ResourceLocation id) {
+        id = canonical(id);
+        if (!NarutoConfig.masteryEnabled || id == null) {
+            return 1.0f;
+        }
+        return 1.0f + DURATION_BONUS * level(ninjaData, id);
+    }
+
+    /**
      * Puts a mastery id into the namespace the progress is actually filed under.
      *
      * <p>Mastery keys are the ability registry's ids, and the addon's registry lives in
