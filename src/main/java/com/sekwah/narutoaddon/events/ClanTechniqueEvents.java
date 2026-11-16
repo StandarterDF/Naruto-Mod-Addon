@@ -2,6 +2,7 @@ package com.sekwah.narutoaddon.events;
 
 import com.sekwah.narutoaddon.abilities.jutsus.CamelliaDanceAbility;
 import com.sekwah.narutoaddon.abilities.mindtransfer.MindTransferManager;
+import com.sekwah.narutoaddon.util.CloneModes;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
@@ -49,11 +50,14 @@ public final class ClanTechniqueEvents {
         long now = victim.level().getGameTime();
 
         // The Camellia Dance: only a swing in the caster's own hand counts, not a thrown thing.
-        if (event.getSource().getEntity() instanceof Player attacker
+        // A clone swings with the caster's hands, so the dance reaches through it too.
+        if (event.getSource().getEntity() instanceof net.minecraft.world.entity.LivingEntity attacker
                 && event.getSource().getDirectEntity() == attacker
-                && attacker != victim
-                && attacker.getPersistentData().getLong(CamelliaDanceAbility.UNTIL_TAG) > now) {
-            cut(attacker, victim, event);
+                && attacker != victim) {
+            Player caster = CloneModes.casterOf(attacker);
+            if (caster != null && caster.getPersistentData().getLong(CamelliaDanceAbility.UNTIL_TAG) > now) {
+                cut(caster, attacker, victim, event);
+            }
         }
     }
 
@@ -62,8 +66,9 @@ public final class ClanTechniqueEvents {
      * armour as a second, unblockable hit, and a wound that keeps bleeding. The extra cut grows with
      * mastery of the dance, so a practised Kaguya cuts far deeper than a fresh one.
      */
-    private static void cut(Player attacker, LivingEntity victim, LivingHurtEvent event) {
-        float bonus = attacker.getCapability(com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler.NINJA_DATA)
+    private static void cut(Player caster, net.minecraft.world.entity.LivingEntity attacker,
+                            LivingEntity victim, LivingHurtEvent event) {
+        float bonus = caster.getCapability(com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler.NINJA_DATA)
                 .map(CamelliaDanceAbility::bonusDamage)
                 .orElse(CamelliaDanceAbility.BONUS_DAMAGE);
         float total = event.getAmount() + bonus;

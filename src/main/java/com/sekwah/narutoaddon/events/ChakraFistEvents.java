@@ -3,7 +3,10 @@ package com.sekwah.narutoaddon.events;
 import com.sekwah.narutoaddon.abilities.NarutoAbilities;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.abilities.utility.ChakraFistAbility;
+import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
+import com.sekwah.narutoaddon.util.CloneModes;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
@@ -82,25 +85,28 @@ public class ChakraFistEvents {
         if (event.getEntity().level().isClientSide) {
             return;
         }
-        if (!(event.getSource().getDirectEntity() instanceof Player player)) {
+        if (!(event.getSource().getDirectEntity() instanceof LivingEntity striker)) {
             return;
         }
-        if (event.getSource().getEntity() != player) {
+        if (event.getSource().getEntity() != striker) {
             return;
         }
-        player.getCapability(NinjaCapabilityHandler.NINJA_DATA).ifPresent(ninjaData -> {
-            float perHit = Mastery.cost(ninjaData, NarutoAbilities.CHAKRA_FIST.get(),
-                    ChakraFistAbility.CHAKRA_PER_HIT);
-            if (!ChakraFistAbility.isActive(ninjaData)
-                    || ninjaData.getChakra() < perHit) {
-                return;
-            }
-            ninjaData.useChakra(perHit, ChakraFistAbility.REGEN_DELAY_PER_HIT);
-            // A hit only pays mastery when the fist actually landed: the chakra was there and the
-            // bonus damage is about to be applied. A swing that could not be afforded is not practice.
-            Mastery.recordCredit(player, ninjaData, NarutoAbilities.CHAKRA_FIST.get(),
-                    ChakraFistAbility.MASTERY_CREDIT_PER_HIT);
-            event.setAmount(event.getAmount() + ChakraFistAbility.BONUS_MELEE_DAMAGE);
-        });
+        Player caster = CloneModes.casterOf(striker);
+        INinjaData ninjaData = CloneModes.dataOf(striker);
+        if (caster == null || ninjaData == null) {
+            return;
+        }
+        float perHit = Mastery.cost(ninjaData, NarutoAbilities.CHAKRA_FIST.get(),
+                ChakraFistAbility.CHAKRA_PER_HIT);
+        if (!ChakraFistAbility.isActive(ninjaData)
+                || ninjaData.getChakra() < perHit) {
+            return;
+        }
+        ninjaData.useChakra(perHit, ChakraFistAbility.REGEN_DELAY_PER_HIT);
+        // A hit only pays mastery when the fist actually landed: the chakra was there and the
+        // bonus damage is about to be applied. A swing that could not be afforded is not practice.
+        Mastery.recordCredit(caster, ninjaData, NarutoAbilities.CHAKRA_FIST.get(),
+                ChakraFistAbility.MASTERY_CREDIT_PER_HIT);
+        event.setAmount(event.getAmount() + ChakraFistAbility.BONUS_MELEE_DAMAGE);
     }
 }

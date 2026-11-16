@@ -10,6 +10,7 @@ import com.sekwah.narutoaddon.abilities.jutsus.SixPathsModeAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.TailedCloakAbility;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
+import com.sekwah.narutoaddon.util.CloneModes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -24,11 +25,12 @@ public final class ModeDamageEvents {
         if (event.getEntity().level().isClientSide() || event.isCanceled() || event.getAmount() <= 0.0f) {
             return;
         }
-        if (!(event.getSource().getEntity() instanceof Player caster)) {
+        if (!(event.getSource().getEntity() instanceof net.minecraft.world.entity.LivingEntity striker)) {
             return;
         }
-        INinjaData data = caster.getCapability(NinjaCapabilityHandler.NINJA_DATA).resolve().orElse(null);
-        if (data == null) return;
+        Player caster = CloneModes.casterOf(striker);
+        INinjaData data = CloneModes.dataOf(striker);
+        if (caster == null || data == null) return;
 
         float multiplier = 1.0f;
         if (SixPathsModeAbility.isActive(caster)) {

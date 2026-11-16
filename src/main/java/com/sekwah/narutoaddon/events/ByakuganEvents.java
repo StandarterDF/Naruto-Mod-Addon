@@ -4,6 +4,7 @@ import com.sekwah.narutoaddon.abilities.jutsus.ByakuganAbility;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutoaddon.friends.Friends;
+import com.sekwah.narutoaddon.util.CloneModes;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -60,18 +61,20 @@ public class ByakuganEvents {
         }
         DamageSource source = event.getSource();
         // Only the palm itself: a thrown weapon still carries the caster's name, but the fist is
-        // what has the channels under it.
-        if (!(source.getDirectEntity() instanceof Player attacker) || attacker == victim) {
+        // what has the channels under it. A clone's fist channels the same chakra as the caster's.
+        if (!(source.getDirectEntity() instanceof net.minecraft.world.entity.LivingEntity striker)
+                || !CloneModes.isCasterStrike(striker, victim)) {
             return;
         }
         if (victim.isSpectator() || !victim.isAlive()) {
             return;
         }
-        if (Friends.areFriends(attacker, victim) || victim.isAlliedTo(attacker)) {
+        Player caster = CloneModes.casterOf(striker);
+        if (caster == null || Friends.isOwnSide(caster, victim) || victim.isAlliedTo(striker)) {
             return;
         }
 
-        INinjaData ninjaData = attacker.getCapability(NinjaCapabilityHandler.NINJA_DATA).resolve().orElse(null);
+        INinjaData ninjaData = CloneModes.dataOf(striker);
         if (ninjaData == null || !ByakuganAbility.isActive(ninjaData)) {
             return;
         }
@@ -79,7 +82,7 @@ public class ByakuganEvents {
         if (victim instanceof Player sealed) {
             sealed.getCapability(NinjaCapabilityHandler.NINJA_DATA).ifPresent(targetData ->
                     targetData.useChakra(Math.min(CHAKRA_DRAIN, targetData.getChakra()), 20));
-            seal(sealed, fieldTicks(attacker));
+            seal(sealed, fieldTicks(caster));
         } else if (victim instanceof Mob mob) {
             mob.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, MOB_WEAKNESS_TICKS, 0, false, false));
             mob.addEffect(new MobEffectInstance(MobEffects.DIG_SLOWDOWN, MOB_WEAKNESS_TICKS, 0, false, false));

@@ -8,6 +8,7 @@ import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutoaddon.capabilities.enemychakra.EnemyChakra;
 import com.sekwah.narutoaddon.entity.jutsuprojectile.TravellingArcEntity;
+import com.sekwah.narutoaddon.util.CloneModes;
 
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -56,30 +57,46 @@ public final class JukenEvents {
 
     @SubscribeEvent
     public static void onLivingHurt(LivingHurtEvent event) {
-        if (event.getSource().getDirectEntity() instanceof Player attacker) {
+        if (event.getSource().getDirectEntity() instanceof LivingEntity striker) {
             LivingEntity target = event.getEntity();
+            if (!CloneModes.isCasterStrike(striker, target)) {
+                return;
+            }
+            Player caster = CloneModes.casterOf(striker);
+            if (caster == null) {
+                return;
+            }
             // The gentle fist is a bare-handed art: a blade keeps its own rules.
-            if (!attacker.getMainHandItem().isEmpty()) {
+            if (!striker.getMainHandItem().isEmpty()) {
                 return;
             }
-            if (target == attacker || target.isSpectator()
-                    || com.sekwah.narutoaddon.friends.Friends.isOwnSide(attacker, target)) {
+            if (target.isSpectator() || com.sekwah.narutoaddon.friends.Friends.isOwnSide(caster, target)) {
                 return;
             }
-            INinjaData data = attacker.getCapability(NinjaCapabilityHandler.NINJA_DATA).resolve().orElse(null);
+            INinjaData data = CloneModes.dataOf(striker);
             if (data == null) {
                 return;
             }
             if (!JukenStanceAbility.isActive(data)) {
                 return;
             }
+            if (striker instanceof com.sekwah.narutoaddon.entity.ShadowCloneEntity) {
+                // A clone's palm is paid for out of the caster's stamina, like a swing of their
+                // own; a player's swing is already charged by the tick handler.
+                float stamina = Mastery.cost(data, NarutoAbilities.JUKEN_STANCE.get(), STAMINA_PER_STRIKE);
+                if (data.getStamina() < stamina) {
+                    return;
+                }
+                data.useStamina(stamina, STAMINA_REGEN_DELAY);
+            }
             // Remember the body for a few ticks: the wave thrown by the same swing carries this
             // blow outward, and the body already at arm's length must not be struck twice. The
             // charge is taken now because Player#attack resets the ticker before the wave spawns.
-            attacker.getPersistentData().putInt(HIT_TARGET, target.getId());
-            attacker.getPersistentData().putLong(HIT_AT, attacker.level().getGameTime());
-            attacker.getPersistentData().putFloat(HIT_CHARGE, attacker.getAttackStrengthScale(0.5f));
-            event.setAmount(event.getAmount() * AnatomicalScaleEvents.damageMultiplier(attacker, target));
+            striker.getPersistentData().putInt(HIT_TARGET, target.getId());
+            striker.getPersistentData().putLong(HIT_AT, striker.level().getGameTime());
+            striker.getPersistentData().putFloat(HIT_CHARGE,
+                    striker instanceof Player player ? player.getAttackStrengthScale(0.5f) : 1.0f);
+            event.setAmount(event.getAmount() * AnatomicalScaleEvents.damageMultiplier(caster, target));
             // Mastery of the stance adds on top of the anatomical knowledge: a palm that has been
             // practised lands harder than the first one ever thrown, and the wave sent by the same
             // swing inherits it exactly once - the wave's own hit runs through this same handler.
@@ -87,7 +104,7 @@ public final class JukenEvents {
                     * Mastery.level(data, NarutoAbilities.JUKEN_STANCE.get())));
             event.setAmount(event.getAmount() + target.getArmorValue() * 0.15f);
             EnemyChakra.drain(target, 6.0f);
-            if (attacker.level() instanceof ServerLevel level) {
+            if (striker.level() instanceof ServerLevel level) {
                 level.sendParticles(ParticleTypes.END_ROD, target.getX(),
                         target.getY() + target.getBbHeight() * 0.5d, target.getZ(),
                         4, 0.1d, 0.1d, 0.1d, 0.05d);
