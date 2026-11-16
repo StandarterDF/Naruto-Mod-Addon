@@ -559,6 +559,10 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
             }
         }
 
+        if (this.tickCount % 20 == 0) {
+            this.regenerateResources();
+        }
+
         if (this.getPersistentData().getBoolean("narutomod:item_collector_clone")) {
             // A collector clone stands still and vacuums dropped items into its caster's inventory.
             if (this.tickCount % 15 == 0) {
@@ -797,6 +801,108 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
     public void setOwner(Player owner) {
         this.entityData.set(DATA_OWNER, Optional.of(owner.getUUID()));
         this.entityData.set(DATA_OWNER_NAME, owner.getGameProfile().getName());
+        this.seedResources(owner);
+    }
+
+    /** Chakra a clone starts with: half of the caster's pool, spent by the clone itself. */
+    public static final String CHAKRA_TAG = "narutoaddon:clone_chakra";
+
+    /** Stamina a clone starts with, the same share of the caster's own. */
+    public static final String STAMINA_TAG = "narutoaddon:clone_stamina";
+
+    public static final String MAX_CHAKRA_TAG = "narutoaddon:clone_max_chakra";
+    public static final String MAX_STAMINA_TAG = "narutoaddon:clone_max_stamina";
+
+    /** The share of the caster's pools a copy carries: half, as the technique is taught. */
+    private static final float RESOURCE_SHARE = 0.5f;
+
+    /** How much of each pool comes back per second, as a fraction of the copy's own maximum. */
+    private static final float RESOURCE_REGEN_SHARE = 0.01f;
+
+    /**
+     * Fills the copy's own pools from the caster's maxima. Called when the owner is bound, which
+     * happens in the constructor for a normal summon and in {@link #setOwner} for the variants
+     * built from an entity type.
+     */
+    private void seedResources(Player owner) {
+        owner.getCapability(NinjaCapabilityHandler.NINJA_DATA).ifPresent(data -> {
+            CompoundTag tag = this.getPersistentData();
+            float chakra = Math.max(1.0f, data.getMaxChakra() * RESOURCE_SHARE);
+            float stamina = Math.max(1.0f, data.getMaxStamina() * RESOURCE_SHARE);
+            tag.putFloat(MAX_CHAKRA_TAG, chakra);
+            tag.putFloat(CHAKRA_TAG, chakra);
+            tag.putFloat(MAX_STAMINA_TAG, stamina);
+            tag.putFloat(STAMINA_TAG, stamina);
+        });
+    }
+
+    private void ensureResources() {
+        if (this.getPersistentData().contains(MAX_CHAKRA_TAG)) {
+            return;
+        }
+        Player owner = this.getOwner();
+        if (owner != null) {
+            this.seedResources(owner);
+        }
+    }
+
+    public float getCloneChakra() {
+        this.ensureResources();
+        return this.getPersistentData().getFloat(CHAKRA_TAG);
+    }
+
+    public float getMaxCloneChakra() {
+        this.ensureResources();
+        return this.getPersistentData().getFloat(MAX_CHAKRA_TAG);
+    }
+
+    public float getCloneStamina() {
+        this.ensureResources();
+        return this.getPersistentData().getFloat(STAMINA_TAG);
+    }
+
+    public float getMaxCloneStamina() {
+        this.ensureResources();
+        return this.getPersistentData().getFloat(MAX_STAMINA_TAG);
+    }
+
+    /** Takes chakra from the copy's own pool. @return whether it could pay. */
+    public boolean useCloneChakra(float amount) {
+        if (amount <= 0f) {
+            return true;
+        }
+        float have = this.getCloneChakra();
+        if (have < amount) {
+            return false;
+        }
+        this.getPersistentData().putFloat(CHAKRA_TAG, have - amount);
+        return true;
+    }
+
+    /** Takes stamina from the copy's own pool. @return whether it could pay. */
+    public boolean useCloneStamina(float amount) {
+        if (amount <= 0f) {
+            return true;
+        }
+        float have = this.getCloneStamina();
+        if (have < amount) {
+            return false;
+        }
+        this.getPersistentData().putFloat(STAMINA_TAG, have - amount);
+        return true;
+    }
+
+    /** A slow trickle back into both pools, so a long fight does not leave the copy dry forever. */
+    private void regenerateResources() {
+        this.ensureResources();
+        CompoundTag tag = this.getPersistentData();
+        if (!tag.contains(MAX_CHAKRA_TAG)) {
+            return;
+        }
+        tag.putFloat(CHAKRA_TAG, Math.min(tag.getFloat(MAX_CHAKRA_TAG),
+                tag.getFloat(CHAKRA_TAG) + tag.getFloat(MAX_CHAKRA_TAG) * RESOURCE_REGEN_SHARE));
+        tag.putFloat(STAMINA_TAG, Math.min(tag.getFloat(MAX_STAMINA_TAG),
+                tag.getFloat(STAMINA_TAG) + tag.getFloat(MAX_STAMINA_TAG) * RESOURCE_REGEN_SHARE));
     }
 
     /**

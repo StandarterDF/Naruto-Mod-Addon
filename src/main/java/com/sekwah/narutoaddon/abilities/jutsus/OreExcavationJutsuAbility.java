@@ -144,14 +144,11 @@ public class OreExcavationJutsuAbility extends Ability {
     }
 
     /**
-     * Finds every vein that starts inside the reach of the caster, walking each one out block by
-     * connected block, and puts the vein the caster is actually looking at at the very front of the
-     * list.
+     * Finds the vein the caster is actually looking at and walks it out block by block.
      *
-     * <p>The crosshair sorts goes first because a seam can run on well past a hundred blocks, and
-     * without it the cast would eat a caster's chakra while the block they were aiming at sat
-     * untouched somewhere behind the work. Breaking the looked-at block first means a cast is always
-     * visibly doing something, whatever else the vein happens to hold.</p>
+     * <p>Only that one vein is taken. The old scan swept every ore in a five-block cube and paid for
+     * all of them, so a three-block vein under the crosshair could empty a full chakra bar with the
+     * seams behind the caster's back.</p>
      *
      * <p>A "vein" is a run of the same ore block touching each other, which is how ores generate:
      * a diamond vein does not turn into coal half way. Following the block rather than the tag is
@@ -160,20 +157,9 @@ public class OreExcavationJutsuAbility extends Ability {
     private List<BlockPos> collectVeins(ServerLevel level, Player player, ItemStack tool) {
         List<BlockPos> vein = new ArrayList<>();
         Set<BlockPos> seen = new HashSet<>();
-
-        // The block under the crosshair and its vein go first, so the target always comes out first.
         BlockHitResult looked = Targeting.lookedAtBlock(player, RADIUS);
         if (looked != null) {
             this.followVein(level, looked.getBlockPos(), tool, vein, seen);
-        }
-
-        BlockPos centre = player.blockPosition();
-        for (BlockPos seed : BlockPos.betweenClosed(centre.offset(-RADIUS, -RADIUS, -RADIUS),
-                centre.offset(RADIUS, RADIUS, RADIUS))) {
-            if (vein.size() >= MAX_BLOCKS) {
-                break;
-            }
-            this.followVein(level, seed.immutable(), tool, vein, seen);
         }
         return vein;
     }

@@ -80,14 +80,11 @@ public final class JukenEvents {
             if (!JukenStanceAbility.isActive(data)) {
                 return;
             }
-            if (striker instanceof com.sekwah.narutoaddon.entity.ShadowCloneEntity) {
-                // A clone's palm is paid for out of the caster's stamina, like a swing of their
-                // own; a player's swing is already charged by the tick handler.
+            if (striker instanceof com.sekwah.narutoaddon.entity.ShadowCloneEntity clone) {
+                // A clone's palm is paid for out of the copy's own stamina, half of the caster's
+                // pool; the blow still lands when that runs dry, as the caster's own does.
                 float stamina = Mastery.cost(data, NarutoAbilities.JUKEN_STANCE.get(), STAMINA_PER_STRIKE);
-                if (data.getStamina() < stamina) {
-                    return;
-                }
-                data.useStamina(stamina, STAMINA_REGEN_DELAY);
+                clone.useCloneStamina(stamina);
             }
             // Remember the body for a few ticks: the wave thrown by the same swing carries this
             // blow outward, and the body already at arm's length must not be struck twice. The
