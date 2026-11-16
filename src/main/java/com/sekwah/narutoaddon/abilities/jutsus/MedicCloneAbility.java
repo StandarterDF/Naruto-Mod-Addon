@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.entity.NarutoEntities;
 import com.sekwah.narutoaddon.entity.ShadowCloneEntity;
@@ -106,7 +107,8 @@ public class MedicCloneAbility extends Ability implements Ability.Cooldown {
         medic.targetSelector.removeAllGoals(goal -> true);
 
         medic.getPersistentData().putBoolean(MEDIC_KEY, true);
-        medic.getPersistentData().putLong(MEDIC_UNTIL_KEY, level.getGameTime() + DURATION);
+        medic.getPersistentData().putLong(MEDIC_UNTIL_KEY, level.getGameTime()
+                + Math.round(DURATION * Mastery.durationFactor(ninjaData, this)));
         medic.getPersistentData().putFloat(HEALED_KEY, 0.0f);
 
         position(medic, level, player);

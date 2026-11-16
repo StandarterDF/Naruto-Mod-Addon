@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.entity.NarutoEntities;
 import com.sekwah.narutoaddon.entity.ShadowCloneEntity;
@@ -118,7 +119,8 @@ public class WaterCloneAbility extends Ability implements Ability.Cooldown {
         // and water has no business swinging the caster's sword.
         CompoundTag data = water.getPersistentData();
         data.putBoolean(WATER_KEY, true);
-        data.putLong(WATER_UNTIL_KEY, level.getGameTime() + DURATION);
+        data.putLong(WATER_UNTIL_KEY, level.getGameTime()
+                + Math.round(DURATION * Mastery.durationFactor(ninjaData, this)));
         data.putUUID(WATER_OWNER_KEY, player.getUUID());
 
         position(water, level, player);

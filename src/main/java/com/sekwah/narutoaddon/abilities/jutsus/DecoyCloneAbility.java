@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.entity.NarutoEntities;
 import com.sekwah.narutoaddon.entity.ShadowCloneEntity;
@@ -96,7 +97,8 @@ public class DecoyCloneAbility extends Ability implements Ability.Cooldown {
             return;
         }
 
-        long until = level.getGameTime() + DURATION;
+        long until = level.getGameTime()
+                + Math.round(DURATION * Mastery.durationFactor(ninjaData, this));
         for (int i = 0; i < COPIES; i++) {
             level.addFreshEntity(this.spawnDecoy(level, player, until, i));
         }

@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.entity.NarutoEntities;
 import com.sekwah.narutoaddon.entity.ShadowCloneEntity;
@@ -107,7 +108,8 @@ public class ClayCloneAbility extends Ability implements Ability.Cooldown {
         clay.setOwner(player);
         CompoundTag data = clay.getPersistentData();
         data.putBoolean(CLAY_KEY, true);
-        data.putLong(CLAY_UNTIL_KEY, level.getGameTime() + DURATION);
+        data.putLong(CLAY_UNTIL_KEY, level.getGameTime()
+                + Math.round(DURATION * Mastery.durationFactor(ninjaData, this)));
 
         position(clay, level, player);
         if (!level.addFreshEntity(clay)) {

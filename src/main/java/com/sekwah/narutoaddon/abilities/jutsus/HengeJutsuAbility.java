@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.config.NarutoConfig;
 import com.sekwah.narutoaddon.entity.ShadowCloneEntity;
@@ -116,7 +117,7 @@ public class HengeJutsuAbility extends Ability implements Ability.Cooldown {
             ninjaData.setHengeEntityType(EntityType.getKey(target.getType()).toString());
         }
         ninjaData.setHengeName(target.getName().getString());
-        ninjaData.setHengeTicks(DURATION);
+        ninjaData.setHengeTicks(Math.round(DURATION * Mastery.durationFactor(ninjaData, this)));
 
         player.displayClientMessage(Component.translatable("jutsu.henge.start",
                 target.getName().copy().withStyle(ChatFormatting.LIGHT_PURPLE))

@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.config.NarutoConfig;
 import com.sekwah.narutoaddon.friends.Friends;
@@ -117,11 +118,14 @@ public class KuraiAbility extends Ability implements Ability.Cooldown {
             return;
         }
 
-        target.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, BLIND_TICKS, 0, false, true));
-        target.addEffect(new MobEffectInstance(MobEffects.CONFUSION, CONFUSION_TICKS, 0, false, true));
+        float factor = Mastery.durationFactor(ninjaData, this);
+        int blind = Math.round(BLIND_TICKS * factor);
+        int confusion = Math.round(CONFUSION_TICKS * factor);
+        target.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, blind, 0, false, true));
+        target.addEffect(new MobEffectInstance(MobEffects.CONFUSION, confusion, 0, false, true));
         // Informational only: the lightness of this technique is that it needs no upkeep at all, and
         // the tag exists so a view can agree with the effects rather than guess from them.
-        target.getPersistentData().putLong(UNTIL_TAG, level.getGameTime() + BLIND_TICKS);
+        target.getPersistentData().putLong(UNTIL_TAG, level.getGameTime() + blind);
 
         // The ink is the picture of a light going out, thrown where the victim's eyes are so the
         // caster sees the exact moment it lands - and the sound is the only noise in the exchange.

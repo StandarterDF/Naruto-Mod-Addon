@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutoaddon.entity.ShadowCloneEntity;
@@ -104,7 +105,7 @@ public class CloneSparringAbility extends Ability implements Ability.Channeled {
 
     @Override
     public boolean handleCost(Player player, INinjaData ninjaData, int chargeAmount) {
-        if (chargeAmount < 0 || chargeAmount >= MAX_TICKS) {
+        if (chargeAmount < 0 || chargeAmount >= Math.round(MAX_TICKS * Mastery.durationFactor(ninjaData, this))) {
             return false;
         }
 
@@ -148,7 +149,8 @@ public class CloneSparringAbility extends Ability implements Ability.Channeled {
 
         // The mark is refreshed rather than written once, so the spar ends by itself when the seal
         // does instead of leaving a copy stuck in a training stance it was never released from.
-        partner.getPersistentData().putLong(SPARRING_UNTIL_KEY, level.getGameTime() + MARK_HOLD_TICKS);
+        partner.getPersistentData().putLong(SPARRING_UNTIL_KEY, level.getGameTime()
+                + Math.round(MARK_HOLD_TICKS * Mastery.durationFactor(ninjaData, this)));
 
         if (ticksChanneled % MASTERY_INTERVAL == 0) {
             this.credit(player, ninjaData);

@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.config.NarutoConfig;
 import com.sekwah.narutoaddon.entity.NarutoEntities;
@@ -117,7 +118,7 @@ public class IllusoryDoubleAbility extends Ability implements Ability.Cooldown {
         }
 
         ShadowCloneEntity phantom = this.spawnDouble(level, player);
-        long until = level.getGameTime() + DURATION;
+        long until = level.getGameTime() + Math.round(DURATION * Mastery.durationFactor(ninjaData, this));
         phantom.getPersistentData().putBoolean(MARK_TAG, true);
         phantom.getPersistentData().putLong(UNTIL_TAG, until);
         level.addFreshEntity(phantom);

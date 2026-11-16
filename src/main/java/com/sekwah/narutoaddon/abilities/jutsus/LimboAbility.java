@@ -2,6 +2,7 @@ package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.NarutoAddonMod;
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.config.NarutoConfig;
 import com.sekwah.narutoaddon.entity.NarutoEntities;
@@ -134,7 +135,8 @@ public class LimboAbility extends Ability implements Ability.Cooldown {
             return;
         }
         Vec3 at = spawnPoint(player);
-        ShadowCloneEntity shadow = this.spawnShadow(level, player, at);
+        int duration = Math.round(DURATION * Mastery.durationFactor(ninjaData, this));
+        ShadowCloneEntity shadow = this.spawnShadow(level, player, at, duration);
         level.addFreshEntity(shadow);
 
         level.sendParticles(ParticleTypes.REVERSE_PORTAL, at.x, at.y + shadow.getBbHeight() * 0.5d, at.z,
@@ -168,7 +170,7 @@ public class LimboAbility extends Ability implements Ability.Cooldown {
      * <p>It keeps its AI and gravity so it moves and fights like an ordinary clone, only invisible
      * and silent, and it is made immortal by {@code SixPathsEsotericEvents}.</p>
      */
-    private ShadowCloneEntity spawnShadow(ServerLevel level, Player player, Vec3 at) {
+    private ShadowCloneEntity spawnShadow(ServerLevel level, Player player, Vec3 at, int duration) {
         ShadowCloneEntity shadow = new ShadowCloneEntity(NarutoEntities.SHADOW_CLONE.get(), level);
         shadow.setOwner(player);
         shadow.setHealth(1.0f);
@@ -176,11 +178,11 @@ public class LimboAbility extends Ability implements Ability.Cooldown {
         shadow.setSilent(true);
         shadow.setTarget(null);
         // Outlive the clone's own timer: removal is driven by UNTIL_TAG in SixPathsEsotericEvents.
-        shadow.setLifetime(DURATION + 100);
+        shadow.setLifetime(duration + 100);
 
         CompoundTag data = shadow.getPersistentData();
         data.putBoolean(LIMBO_TAG, true);
-        data.putLong(UNTIL_TAG, level.getGameTime() + DURATION);
+        data.putLong(UNTIL_TAG, level.getGameTime() + duration);
         data.putUUID(OWNER_TAG, player.getUUID());
 
         Vec3 spawn = groundPosition(level, at);

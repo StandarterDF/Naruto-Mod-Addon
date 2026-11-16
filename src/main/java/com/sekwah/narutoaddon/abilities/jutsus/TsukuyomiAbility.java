@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.config.NarutoConfig;
 import com.sekwah.narutoaddon.friends.Friends;
@@ -123,11 +124,12 @@ public class TsukuyomiAbility extends Ability implements Ability.Cooldown {
 
         // The mind goes first: no sight, no bearings, and for a creature with a simple mind no
         // decision at all. Held is not the same as dead, so the tag is what brings it back.
-        target.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, DURATION, 0, false, true));
-        target.addEffect(new MobEffectInstance(MobEffects.CONFUSION, DURATION, 1, false, true));
+        int duration = Math.round(DURATION * Mastery.durationFactor(ninjaData, this));
+        target.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, duration, 0, false, true));
+        target.addEffect(new MobEffectInstance(MobEffects.CONFUSION, duration, 1, false, true));
         if (target instanceof Mob mob) {
             mob.setNoAi(true);
-            mob.getPersistentData().putLong(STUN_TAG, level.getGameTime() + DURATION);
+            mob.getPersistentData().putLong(STUN_TAG, level.getGameTime() + duration);
         }
         target.hurt(player.damageSources().magic(), DAMAGE);
 
