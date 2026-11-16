@@ -51,6 +51,8 @@ public class NarutoRenderEvents {
         event.registerEntityRenderer(NarutoEntities.TRAVELLING_ARC.get(), TravellingArcRenderer::new);
 
         event.registerEntityRenderer(NarutoEntities.SUBSTITUTION_LOG.get(), SubstitutionLogRenderer::new);
+        event.registerEntityRenderer(NarutoEntities.MIND_TRANSFER_PROJECTILE.get(), MindTransferProjectileRenderer::new);
+        event.registerEntityRenderer(NarutoEntities.MIND_BODY_DUMMY.get(), MindBodyDummyRenderer::new);
 
         event.registerEntityRenderer(NarutoEntities.CHAKRA_MARKER.get(), ChakraMarkerRenderer::new);
 

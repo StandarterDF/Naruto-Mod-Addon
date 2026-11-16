@@ -1,5 +1,6 @@
 package com.sekwah.narutoaddon.events;
 
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
@@ -61,6 +62,40 @@ public final class RotationEvents {
      */
     @SubscribeEvent
     public static void onLivingHurt(LivingHurtEvent event) {
+        // Turn-away: a channeling defender flings melee attackers out of the dome.
+        if (event.getEntity() instanceof Player defender
+                && !defender.level().isClientSide
+                && RotationAbility.isActive(defender)) {
+            Entity attackerEntity = event.getSource().getDirectEntity();
+            if (attackerEntity instanceof LivingEntity attacker
+                    && attacker != defender
+                    && !Friends.isOwnSide(defender, attacker)
+                    && attacker.distanceToSqr(defender) <= 16.0d) {
+                INinjaData data = defender.getCapability(NinjaCapabilityHandler.NINJA_DATA).resolve().orElse(null);
+                if (data != null && data.getChakra() >= RotationAbility.TURN_AWAY_COST) {
+                    data.useChakra(RotationAbility.TURN_AWAY_COST, 20);
+                    event.setCanceled(true);
+                    Vec3 away = attacker.position().subtract(defender.position());
+                    if (away.lengthSqr() < 1.0E-6d) {
+                        away = defender.getLookAngle().reverse();
+                    }
+                    away = away.normalize().scale(0.8d);
+                    attacker.push(away.x, 0.25d, away.z);
+                    attacker.hurtMarked = true;
+                    if (defender.level() instanceof ServerLevel level) {
+                        level.sendParticles(net.minecraft.core.particles.ParticleTypes.ENCHANTED_HIT,
+                                defender.getX(), defender.getY() + defender.getBbHeight() * 0.5d, defender.getZ(),
+                                10, 0.4d, 0.4d, 0.4d, 0.02d);
+                        level.playSound(null, defender.getX(), defender.getY(), defender.getZ(),
+                                net.minecraft.sounds.SoundEvents.SHIELD_BLOCK,
+                                net.minecraft.sounds.SoundSource.PLAYERS, 0.6f, 1.3f);
+                    }
+                    return;
+                }
+            }
+        }
+
+        // Carries stored debuffs from a Rotation tap onto the next melee target.
         if (!(event.getSource().getDirectEntity() instanceof Player attacker)) {
             return;
         }

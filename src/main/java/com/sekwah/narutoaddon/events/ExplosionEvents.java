@@ -1,10 +1,12 @@
 package com.sekwah.narutoaddon.events;
 
+import com.sekwah.narutoaddon.abilities.jutsus.FleshRuptureAbility;
 import com.sekwah.narutoaddon.entity.ShadowCloneEntity;
 import com.sekwah.narutoaddon.entity.jutsuprojectile.RasenshurikenJutsuEntity;
 import com.sekwah.narutoaddon.entity.jutsuprojectile.TailedBallEntity;
 import com.sekwah.narutoaddon.friends.Friends;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.event.level.ExplosionEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -40,6 +42,11 @@ public class ExplosionEvents {
             if (owner != null) {
                 event.getAffectedEntities().removeIf(entity -> Friends.isOwnSide(owner, entity));
             }
+        } else if (source instanceof Player caster
+                && caster.getPersistentData().getLong(FleshRuptureAbility.BLAST_UNTIL)
+                        >= caster.level().getGameTime()) {
+            event.getAffectedEntities().removeIf(entity -> entity == caster
+                    || Friends.isOwnSide(caster, entity));
         }
     }
 }

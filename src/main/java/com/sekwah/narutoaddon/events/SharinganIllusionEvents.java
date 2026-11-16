@@ -4,6 +4,9 @@ import com.sekwah.narutoaddon.NarutoAddonMod;
 import com.sekwah.narutoaddon.abilities.jutsus.IzanagiAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.IzanamiAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.KotoamatsukamiAbility;
+import com.sekwah.narutoaddon.abilities.jutsus.SharinganAbility;
+import com.sekwah.narutoaddon.capabilities.INinjaData;
+import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutoaddon.entity.ShadowCloneEntity;
 import com.sekwah.narutoaddon.friends.Friends;
 import net.minecraft.nbt.CompoundTag;
@@ -86,29 +89,34 @@ public final class SharinganIllusionEvents {
      * Izanagi: a blow that would have finished the caster is not allowed to have happened.
      *
      * <p>The mark is spent in the same breath it is read, so one cast can only refuse one death and
-     * a body cannot be kept alive by a grace that has already done its work. The blindness that
-     * follows is read from the second mark rather than recomputed, because the cast - not this
-     * hook - is what decided how long the eye should pay for the rewrite.</p>
+     * a body cannot be kept alive by a mark that has already done its work. The blindness that
+     * follows is the price of the rewrite and lasts a fixed forty-five seconds.</p>
      *
      * @return whether the blow was refused, in which case the rest of the hurt handling is moot.
      */
     private static boolean refuseDeath(LivingHurtEvent event, LivingEntity victim, CompoundTag data, long now) {
-        long graceUntil = data.getLong(IzanagiAbility.GRACE_TAG);
-        if (graceUntil <= now) {
+        if (!data.getBoolean(IzanagiAbility.ARMED_TAG)) {
             return false;
+        }
+        // The mark lives on the eye: a Sharingan that is no longer open cannot refuse anything, and
+        // a stale mark is dropped here in case the eye ended without its own cleanup.
+        if (victim instanceof Player player) {
+            INinjaData ninjaData = player.getCapability(NinjaCapabilityHandler.NINJA_DATA)
+                    .resolve().orElse(null);
+            if (!SharinganAbility.isActive(ninjaData)) {
+                data.remove(IzanagiAbility.ARMED_TAG);
+                return false;
+            }
         }
         if (event.getAmount() < victim.getHealth()) {
             return false;
         }
 
         event.setCanceled(true);
-        data.remove(IzanagiAbility.GRACE_TAG);
+        data.remove(IzanagiAbility.ARMED_TAG);
         victim.setHealth(Math.min(victim.getMaxHealth(), victim.getMaxHealth() * IZANAGI_REMAINS));
 
-        long blindTicks = Math.min(MAX_BLIND_TICKS, data.getLong(IzanagiAbility.BLIND_TAG) - now);
-        if (blindTicks > 0L) {
-            victim.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, (int) blindTicks, 0, false, true));
-        }
+        victim.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, MAX_BLIND_TICKS, 0, false, true));
         return true;
     }
 

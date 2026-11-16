@@ -29,10 +29,10 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid = "narutoaddon", bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class JukenEvents {
 
-    /** How far the chakra wave thrown by a strike reaches, in blocks. */
+    /** How far the chakra wave thrown by a strike reaches, in blocks, at zero mastery. Grows up to +3 blocks with mastery. */
     private static final double WAVE_RANGE = 5.0d;
 
-    /** Half-angle of the wave's crescent, so the full fan is 30 degrees: a palm, not a wall. */
+    /** Half-angle of the wave's crescent, so the full fan is 30 degrees at zero mastery: a palm, not a wall. Grows up to +15 degrees with mastery. */
     private static final double WAVE_HALF_ANGLE_DEGREES = 15.0d;
 
     /** The body the hand itself struck this swing, so the wave does not bill it a second time. */
@@ -130,6 +130,12 @@ public final class JukenEvents {
             return;
         }
         data.useStamina(cost, STAMINA_REGEN_DELAY);
+        float chakraCost = Mastery.cost(data, NarutoAbilities.byId(JukenStanceAbility.ID), JukenStanceAbility.STRIKE_CHAKRA);
+        if (data.getChakra() < chakraCost) {
+            // No chakra to push through the palm: the swing happens, the wave does not leave the arm.
+            return;
+        }
+        data.useChakra(chakraCost, STAMINA_REGEN_DELAY);
         long hitAt = player.getPersistentData().getLong(HIT_AT);
         boolean carriesHandBlow = hitAt != 0L && level.getGameTime() - hitAt <= EXEMPT_WINDOW;
         // The wave carries the blow the hand would have landed: the same attack value, scaled by
@@ -145,8 +151,11 @@ public final class JukenEvents {
         // A crescent that leaves the hand and crosses the ground in front of the caster: the same
         // flight the vacuum blade and the grass cut use, so the wave is a body moving through the
         // world rather than a fan of motes that hangs in the air.
-        TravellingArcEntity wave = new TravellingArcEntity(level, player, WAVE_RANGE,
-                Math.cos(Math.toRadians(WAVE_HALF_ANGLE_DEGREES)), damage,
+        float mastery = Mastery.level(data, NarutoAbilities.JUKEN_STANCE.get());
+        double range = WAVE_RANGE + 3.0d * mastery;                       // 5 -> 8 blocks
+        double halfAngle = WAVE_HALF_ANGLE_DEGREES + 15.0d * mastery;     // 15 -> 30 degrees each side
+        TravellingArcEntity wave = new TravellingArcEntity(level, player, range,
+                Math.cos(Math.toRadians(halfAngle)), damage,
                 TravellingArcEntity.KIND_JUKEN, false, 0, 0.0f);
         if (carriesHandBlow) {
             wave.setExemptEntity(player.getPersistentData().getInt(HIT_TARGET));

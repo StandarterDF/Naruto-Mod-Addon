@@ -108,8 +108,29 @@ public final class Skill {
             "ability:senrigan_deathmark",
             "ability:senrigan_deathstep",
             "ability:senrigan_world",
-            "ability:kotoamatsukami");
-
+            "ability:kotoamatsukami",
+            "ability:tenseigan",
+            "ability:gravity_well",
+            "ability:telekinesis_loot",
+            "ability:projectile_reflect",
+            "ability:gravity_press",
+            "ability:zero_gravity",
+            "ability:orb_shot",
+            "ability:orb_cocoon",
+            "ability:golden_wheel",
+            "ability:flesh_rupture",
+            "ability:gravity_drill",
+            "ability:otsutsuki_will",
+            "ability:dharma_eye",
+            "ability:dimension_step",
+            "ability:sewing_pocket",
+            "ability:sewing_lock",
+            "ability:size_shift",
+            "ability:dimension_banish",
+            "ability:armor_collapse",
+            "ability:space_drill",
+            "ability:black_rod_throw",
+            "ability:cube_summon");
     static {
 
         // =====================================================================================

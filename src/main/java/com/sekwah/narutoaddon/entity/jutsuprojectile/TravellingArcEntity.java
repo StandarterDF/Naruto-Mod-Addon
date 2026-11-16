@@ -169,14 +169,37 @@ public class TravellingArcEntity extends Entity {
                 continue;
             }
             Vec3 to = centreOf(entity).subtract(origin);
-            double distance = to.dot(direction);
-            if (distance < 0.5d || distance > range
-                    || distance < traveled - SLICE_BEHIND || distance > traveled + SLICE_AHEAD) {
-                continue;
-            }
-            double lateral = to.subtract(direction.scale(distance)).length();
-            if (lateral > distance * tanHalf + 0.4d) {
-                continue;
+            double distance;
+            if (this.entityData.get(DATA_KIND) == KIND_JUKEN) {
+                Vec3 horizDir = new Vec3(direction.x, 0.0d, direction.z);
+                if (horizDir.lengthSqr() < 1.0E-6d) {
+                    horizDir = new Vec3(0.0d, 0.0d, 1.0d);
+                } else {
+                    horizDir = horizDir.normalize();
+                }
+                Vec3 horizTo = new Vec3(to.x, 0.0d, to.z);
+                distance = horizTo.dot(horizDir);
+                if (Math.abs(to.y) > 1.6d + entity.getBbHeight() * 0.5d) {
+                    continue;
+                }
+                double lateral = horizTo.subtract(horizDir.scale(distance)).length();
+                if (lateral > distance * tanHalf + Math.max(0.4d, entity.getBbWidth() * 0.5d)) {
+                    continue;
+                }
+                if (distance < 0.5d || distance > range
+                        || distance < traveled - SLICE_BEHIND || distance > traveled + SLICE_AHEAD) {
+                    continue;
+                }
+            } else {
+                distance = to.dot(direction);
+                if (distance < 0.5d || distance > range
+                        || distance < traveled - SLICE_BEHIND || distance > traveled + SLICE_AHEAD) {
+                    continue;
+                }
+                double lateral = to.subtract(direction.scale(distance)).length();
+                if (lateral > distance * tanHalf + 0.4d) {
+                    continue;
+                }
             }
             if (this.entityData.get(DATA_CUT) && isCuttable(entity)) {
                 level.sendParticles(ParticleTypes.CRIT, entity.getX(), entity.getY(), entity.getZ(),
@@ -199,17 +222,12 @@ public class TravellingArcEntity extends Entity {
         }
         float damage = this.entityData.get(DATA_DAMAGE);
         if (this.entityData.get(DATA_KIND) == KIND_VACUUM) {
-            float physical = damage * (1.0f - this.entityData.get(DATA_MAGIC));
-            float magic = damage * this.entityData.get(DATA_MAGIC);
-            target.hurt(strikeSource(caster), physical);
-            if (!target.isAlive()) {
-                return;
-            }
-            // The vacuum is a separate, unblockable hit taken in the same instant. A body still
-            // inside the invulnerability window of the edge would shrug it off, so the window is
-            // cleared rather than letting the second half of the cut go missing.
-            target.invulnerableTime = 0;
-            target.hurt(caster.damageSources().magic(), magic);
+            // One blow, not two. The vacuum share used to land as a second hurt in the same tick,
+            // which read as two hits on the victim and reset its invulnerability window; it is now
+            // folded into the cut, with part of the armour made up for so the weight is unchanged.
+            float share = this.entityData.get(DATA_MAGIC);
+            float total = damage + target.getArmorValue() * share;
+            target.hurt(strikeSource(caster), total);
             int bleed = this.entityData.get(DATA_BLEED);
             if (bleed > 0) {
                 target.getPersistentData().putLong(CamelliaDanceAbility.BLEED_TAG,

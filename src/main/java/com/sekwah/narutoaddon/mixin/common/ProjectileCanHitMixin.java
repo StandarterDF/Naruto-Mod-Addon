@@ -2,6 +2,7 @@ package com.sekwah.narutoaddon.mixin.common;
 
 import com.sekwah.narutoaddon.abilities.NarutoAbilities;
 import com.sekwah.narutoaddon.abilities.jutsus.SenriganEvasionAbility;
+import com.sekwah.narutoaddon.abilities.jutsus.SenriganAbility;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.Entity;
@@ -32,6 +33,10 @@ public abstract class ProjectileCanHitMixin {
         }
         player.getCapability(NinjaCapabilityHandler.NINJA_DATA).ifPresent(ninjaData -> {
             if (!SenriganEvasionAbility.isActive(ninjaData)) {
+                return;
+            }
+            // The evasion is the eye's, not a free stance: with the Senrigan shut an arrow hits.
+            if (!SenriganAbility.isActive(ninjaData)) {
                 return;
             }
             float cost = SenriganEvasionAbility.hitCost(ninjaData);

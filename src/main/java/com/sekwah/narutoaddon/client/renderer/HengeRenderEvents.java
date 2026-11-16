@@ -3,6 +3,7 @@ package com.sekwah.narutoaddon.client.renderer;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
+import com.sekwah.narutoaddon.client.ClientMorphData;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.multiplayer.ClientPacketListener;
@@ -17,8 +18,10 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RenderNameTagEvent;
 import net.minecraftforge.client.event.RenderPlayerEvent;
@@ -76,13 +79,18 @@ public class HengeRenderEvents {
         if (!(event.getEntity() instanceof AbstractClientPlayer player)) {
             return;
         }
+        String morphType = ClientMorphData.type(player.getId());
+        if (!morphType.isEmpty()) {
+            renderAsMob(player, ClientMorphData.name(player.getId()), morphType, event);
+            return;
+        }
         INinjaData ninjaData = player.getCapability(NinjaCapabilityHandler.NINJA_DATA).orElse(null);
         if (ninjaData == null) {
             return;
         }
         String entityType = ninjaData.getHengeEntityType();
         if (!entityType.isEmpty()) {
-            renderAsMob(player, ninjaData, entityType, event);
+            renderAsMob(player, ninjaData.getHengeName(), entityType, event);
             return;
         }
         String targetId = ninjaData.getHengeTarget();
@@ -119,7 +127,7 @@ public class HengeRenderEvents {
      * is asked to draw it in the player's place - whatever model, layers and textures that mob has.
      */
     @SuppressWarnings({"rawtypes", "unchecked"})
-    private static void renderAsMob(AbstractClientPlayer player, INinjaData ninjaData, String typeId,
+    private static void renderAsMob(AbstractClientPlayer player, String name, String typeId,
                                     RenderPlayerEvent.Pre event) {
         ClientLevel level = Minecraft.getInstance().level;
         if (level == null) {
@@ -129,7 +137,7 @@ public class HengeRenderEvents {
         if (mob == null) {
             return;
         }
-        syncPose(mob, player, ninjaData.getHengeName());
+        syncPose(mob, player, name);
         EntityRenderer renderer = Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(mob);
         if (renderer == null) {
             return;
@@ -180,6 +188,14 @@ public class HengeRenderEvents {
             living.yBodyRotO = player.yBodyRotO;
             living.setYHeadRot(player.getYHeadRot());
             living.yHeadRotO = player.yHeadRotO;
+            // The gear follows the owner: while a body is worn its shovel and armour sit in the
+            // player's slots, and the mob renderer reads equipment from the entity it draws.
+            for (EquipmentSlot slot : EquipmentSlot.values()) {
+                ItemStack worn = player.getItemBySlot(slot);
+                if (!ItemStack.matches(living.getItemBySlot(slot), worn)) {
+                    living.setItemSlot(slot, worn);
+                }
+            }
             // The limb swing is a per-tick accumulation, so it must be advanced once per tick and
             // not once per frame - feeding it every frame is what made the legs twitch far too fast.
             long gameTime = player.level().getGameTime();
@@ -198,6 +214,16 @@ public class HengeRenderEvents {
     @SubscribeEvent
     public static void onRenderNameTag(RenderNameTagEvent event) {
         if (!(event.getEntity() instanceof AbstractClientPlayer player)) {
+            return;
+        }
+        if (ClientMorphData.has(player.getId())) {
+            String name = ClientMorphData.name(player.getId());
+            if (name.isEmpty()) {
+                // A mob does not walk around with a player's name over its head.
+                event.setCanceled(true);
+            } else {
+                event.setContent(Component.literal(name).withStyle(event.getOriginalContent().getStyle()));
+            }
             return;
         }
         INinjaData ninjaData = player.getCapability(NinjaCapabilityHandler.NINJA_DATA).orElse(null);

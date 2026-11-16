@@ -127,7 +127,7 @@ public final class ClientFarsightHandler {
      *         channeled technique.
      */
     private static boolean comboHeld() {
-        KeyMapping key = NarutoKeyHandler.getJutsuKey((int) (ByakuganAbility.COMBO % 10L));
+        KeyMapping key = NarutoKeyHandler.getJutsuKey((int) (ByakuganAbility.combo() % 10L));
         return key != null && key.isDown();
     }
 }

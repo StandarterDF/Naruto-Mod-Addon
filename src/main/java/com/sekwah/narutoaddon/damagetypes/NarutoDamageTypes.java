@@ -14,7 +14,7 @@ import javax.annotation.Nullable;
 
 public class NarutoDamageTypes {
     public static final ResourceKey<DamageType> FIREBALL = create("fireball");
-    public static final ResourceKey<DamageType> WATER_BULLET = ResourceKey.create(Registries.DAMAGE_TYPE, new ResourceLocation("narutomod", "water_bullet"));
+    public static final ResourceKey<DamageType> WATER_BULLET = create("water_bullet");
 
     /**
      * What the rasenshuriken cuts with: the thrown wind disc and the burst it comes apart into. Its
@@ -41,7 +41,7 @@ public class NarutoDamageTypes {
     /**
      * The crunch of a mountain of rock being dropped on whatever Chibaku Tensei caught. Its own type
      * so the death message can name the technique, see {@code ChibakuTenseiEntity}. Like every other
-     * custom type in the mod it needs its JSON in {@code data/narutomod/damage_type/} or the server
+     * custom type in the mod it needs its JSON in {@code data/narutoaddon/damage_type/} or the server
      * falls over the first time it lands.
      */
     public static final ResourceKey<DamageType> CHIBAKU_TENSEI = create("chibaku_tensei");
@@ -50,14 +50,14 @@ public class NarutoDamageTypes {
      * What the black flame of Amaterasu burns with. Its own type because the flame is not vanilla
      * fire at all - water, rain and fire resistance do nothing to it - and so the death message can
      * name the technique, see {@code AmaterasuEvents}. Like every other custom type it needs its
-     * JSON in {@code data/narutomod/damage_type/} or the server falls over the first time it bites.
+     * JSON in {@code data/narutoaddon/damage_type/} or the server falls over the first time it bites.
      */
     public static final ResourceKey<DamageType> AMATERASU = create("amaterasu");
 
     /**
      * What the thrown Tailed Beast Bomb hits with: the direct impact before the blast. Its own
      * type so the death message can name the technique, see {@code TailedBallEntity}. Like every
-     * other custom type it needs its JSON in {@code data/narutomod/damage_type/} or the server
+     * other custom type it needs its JSON in {@code data/narutoaddon/damage_type/} or the server
      * falls over the first time it lands.
      */
     public static final ResourceKey<DamageType> TAILED_BALL = create("tailed_ball");
@@ -67,12 +67,17 @@ public class NarutoDamageTypes {
      * hit dealt while sage mode is up. Its own type so the death message can name it, and so that
      * later work (Six Paths resistance, Truth-Seeking Orbs) can recognise senjutsu and treat it
      * differently from ordinary chakra. Like every other custom type it needs its JSON in
-     * {@code data/narutomod/damage_type/} or the server falls over the first time it lands.
+     * {@code data/narutoaddon/damage_type/} or the server falls over the first time it lands.
      */
     public static final ResourceKey<DamageType> SENJUTSU = create("senjutsu");
 
+    /**
+     * Builds a key in the addon's namespace: the type itself is registered by the JSON in
+     * {@code data/narutoaddon/damage_type/}, so the key has to live in the same namespace or the
+     * registry lookup throws the first time the technique lands (a real crash, not a warning).
+     */
     public static ResourceKey<DamageType> create(String name) {
-        return ResourceKey.create(Registries.DAMAGE_TYPE, new ResourceLocation("narutomod", name));
+        return ResourceKey.create(Registries.DAMAGE_TYPE, new ResourceLocation("narutoaddon", name));
     }
 
     public static void register(BootstapContext<DamageType> context, ResourceKey<DamageType> key, float exhaustion) {

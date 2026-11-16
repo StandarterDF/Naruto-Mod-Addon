@@ -31,8 +31,21 @@ public class ChakraMarkerEntity extends Mob {
 
     private static final String OWNER_TAG = "Owner";
 
+    /**
+     * Persistent-data key on the owner holding the UUID of the log that is actually theirs. A log
+     * whose id no longer matches is an orphan: one left behind when the owner planted elsewhere while
+     * this chunk was not loaded, or the old half of a swap. Those used to stand forever, unkillable.
+     */
+    public static final String ENTITY_TAG = "narutoaddon:chakra_marker_entity";
+
     /** How often the marker gives off a wisp of chakra smoke, in ticks. */
     private static final int PARTICLE_INTERVAL = 4;
+
+    /** How often the marker checks that it is still its owner's current log, in ticks. */
+    private static final int OWNER_CHECK_INTERVAL = 20;
+
+    /** Squared reach (2.5 blocks) used when an old save has no log id to compare. */
+    private static final double OWNER_REACH_SQR = 6.25d;
 
     @Nullable
     private UUID owner;
@@ -67,11 +80,60 @@ public class ChakraMarkerEntity extends Mob {
     @Override
     public void tick() {
         super.tick();
-        if (this.tickCount % PARTICLE_INTERVAL == 0 && this.level() instanceof ServerLevel serverLevel) {
+        if (!(this.level() instanceof ServerLevel serverLevel)) {
+            return;
+        }
+        if (this.tickCount % PARTICLE_INTERVAL == 0) {
             // Enough of a shimmer to spot the log across a clearing, and to tell it apart from a
             // log somebody simply dropped.
             serverLevel.sendParticles(ParticleTypes.PORTAL, this.getX(), this.getY() + 0.7d, this.getZ(),
                     2, 0.2d, 0.4d, 0.2d, 0.02d);
+        }
+        if (this.tickCount % OWNER_CHECK_INTERVAL == 0) {
+            this.discardIfOrphaned(serverLevel);
+        }
+    }
+
+    /**
+     * Drops a log that is no longer its owner's current one.
+     *
+     * <p>A log is only erased by the ability, and the ability can only find logs in loaded chunks.
+     * Planting a new one while the old chunk was unloaded (or swapping with a log whose chunk had
+     * not loaded yet) left the old entity behind: persistent, invulnerable and impossible to remove.
+     * Once its chunk ticks again, the log compares itself with the owner's current marker and steps
+     * out of the way. The owner being offline keeps the log, since it is their way back.</p>
+     */
+    private void discardIfOrphaned(ServerLevel level) {
+        if (this.owner == null) {
+            this.discard();
+            return;
+        }
+        if (level.getServer() == null) {
+            return;
+        }
+        net.minecraft.server.level.ServerPlayer player = level.getServer().getPlayerList().getPlayer(this.owner);
+        if (player == null) {
+            return;
+        }
+        net.minecraft.nbt.CompoundTag data = player.getPersistentData();
+        if (data.hasUUID(ENTITY_TAG)) {
+            if (!this.getUUID().equals(data.getUUID(ENTITY_TAG))) {
+                this.discard();
+            }
+            return;
+        }
+        // A log from before the id was recorded: fall back to the saved coordinate.
+        var ninjaData = player.getCapability(
+                com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler.NINJA_DATA).orElse(null);
+        if (ninjaData == null) {
+            return;
+        }
+        net.minecraft.world.phys.Vec3 loc = ninjaData.getMarkerLoc();
+        net.minecraft.resources.ResourceLocation dimension = ninjaData.getMarkerDimension();
+        if (loc == null || dimension == null
+                || !dimension.equals(level.dimension().location())
+                || this.position().distanceToSqr(loc) > OWNER_REACH_SQR) {
+            this.discard();
         }
     }
 
@@ -81,14 +143,25 @@ public class ChakraMarkerEntity extends Mob {
     }
 
     /**
-     * Nothing gets to hurt the marker: it is scenery, not a mob.
+     * Nothing else gets to hurt the marker: it is scenery, not a mob.
      *
-     * <p>Marking it invulnerable is not enough by itself. A player in creative mode walks straight
-     * through invulnerability, and so does the generic kill damage behind {@code /kill}, which would
-     * let anyone else take the caster's way home away from them.</p>
+     * <p>Its owner is the exception, because a log that got stranded (an unloaded chunk, a crash)
+     * used to be impossible to remove by any means at all. Striking it now takes it down and forgets
+     * the saved spot, so the way home is not left pointing at an empty field.</p>
      */
     @Override
     public boolean hurt(DamageSource source, float amount) {
+        if (source.getEntity() instanceof Player player && this.isOwnedBy(player)) {
+            player.getPersistentData().remove(ENTITY_TAG);
+            player.getCapability(com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler.NINJA_DATA)
+                    .ifPresent(data -> {
+                        if (data.getMarkerLoc() != null) {
+                            data.setMarkerLoc(null, null);
+                        }
+                    });
+            this.discard();
+            return true;
+        }
         return false;
     }
 
@@ -98,11 +171,13 @@ public class ChakraMarkerEntity extends Mob {
     }
 
     /**
-     * {@code /kill} is not a way to erase a marker either. The only thing that removes one is its
-     * owner planting a new log, which erases the old one on purpose.
+     * {@code /kill} erases a stranded log as well. It used to be refused outright, which left an
+     * orphan no command could clean up; the caster's way home lives in their own saved data, so the
+     * technique keeps working even when the entity is gone.
      */
     @Override
     public void kill() {
+        this.discard();
     }
 
     @Override

@@ -1,14 +1,13 @@
 package com.sekwah.narutoaddon.events;
 
 import com.sekwah.narutoaddon.abilities.jutsus.CamelliaDanceAbility;
-import com.sekwah.narutoaddon.abilities.jutsus.MindTransferAbility;
+import com.sekwah.narutoaddon.abilities.mindtransfer.MindTransferManager;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
@@ -17,34 +16,29 @@ import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
-import java.util.UUID;
-
 /**
  * The consequences of the clan techniques that cannot live inside them: what a landed blow does to a
- * body made of bone and to an empty body.
+ * body made of bone, and how a mind that is elsewhere shares the harm done to the body it wears.
  *
  * <p>A technique knows how to start and how to stop; it does not know when somebody hits it. The
  * bloodline techniques here are all read from the hit that lands - the Camellia Dance sharpens a
- * blow that has already been swung and a transferred mind doubles the harm its abandoned body takes.
- * Those two are decided here, on the server, from the marks the abilities leave behind; the
- * abilities themselves stay self-contained.</p>
+ * blow that has already been swung, and a body worn by a transferred mind passes that same harm to
+ * the caster's real body through {@link MindTransferManager}. Those two are decided here, on the
+ * server; the abilities themselves stay self-contained.</p>
  *
- * <p>Everything that has to be undone eventually is also undone here: a mind that has to come home
- * when the creature it was in dies, a caster who left the world mid-technique.</p>
+ * <p>Everything that has to be undone eventually is also undone here: a hold that has to close when
+ * the caster, the worn body or the mannequin dies, and every kind of leaving the world - logging out,
+ * changing dimension, or coming back after a crash.</p>
  */
 @Mod.EventBusSubscriber(modid = "narutoaddon")
 public final class ClanTechniqueEvents {
-
-    /** A body nobody is in takes twice the harm it would have taken with a mind in it. */
-    private static final float ABANDONED_BODY_MULTIPLIER = 2.0f;
-
-    private static final UUID NO_ENTITY = new UUID(0L, 0L);
 
     private ClanTechniqueEvents() {
     }
 
     /**
-     * Every blow is read here: an empty body takes it twice over, and a bone blade adds its own cut.
+     * Every blow is read here: a worn body passes the hit to the caster, and a bone blade adds its
+     * own cut.
      */
     @SubscribeEvent
     public static void onLivingHurt(LivingHurtEvent event) {
@@ -53,11 +47,6 @@ public final class ClanTechniqueEvents {
             return;
         }
         long now = victim.level().getGameTime();
-
-        // A mind that is elsewhere cannot defend the body it left.
-        if (victim instanceof Player body && MindTransferAbility.isTransferred(body)) {
-            event.setAmount(event.getAmount() * ABANDONED_BODY_MULTIPLIER);
-        }
 
         // The Camellia Dance: only a swing in the caster's own hand counts, not a thrown thing.
         if (event.getSource().getEntity() instanceof Player attacker
@@ -95,36 +84,16 @@ public final class ClanTechniqueEvents {
         victim.hurt(attacker.damageSources().magic(), total * CamelliaDanceAbility.ARMOUR_BYPASS);
     }
 
-    /**
-     * Ends the holds whose owner is gone: the creature a mind was in has died, or the caster did. A
-     * creature whose caster can no longer be found - a server that was stopped mid-transfer - is
-     * given its own mind back where it stands, so nothing is left frozen forever.
-     */
+    /** A caster, a worn body or a mannequin that dies closes the hold before anything is left stranded. */
     @SubscribeEvent
     public static void onLivingDeath(LivingDeathEvent event) {
-        LivingEntity dead = event.getEntity();
-        if (dead.level().isClientSide) {
+        if (event.getEntity().level().isClientSide) {
             return;
         }
-        if (dead instanceof Mob mob) {
-            // Most mobs never carried a mind: no tag means nothing to release, not a missing owner.
-            if (!mob.getPersistentData().hasUUID(MindTransferAbility.OWNER_TAG)) {
-                return;
-            }
-            UUID owner = mob.getPersistentData().getUUID(MindTransferAbility.OWNER_TAG);
-            if (!owner.equals(NO_ENTITY)) {
-                Player caster = mob.level().getServer() == null ? null
-                        : mob.level().getServer().getPlayerList().getPlayer(owner);
-                if (caster == null) {
-                    MindTransferAbility.releaseMob(mob);
-                } else {
-                    MindTransferAbility.release(caster);
-                }
-            }
+        if (MindTransferManager.ejectOnDeath(event)) {
+            return;
         }
-        if (dead instanceof Player player && MindTransferAbility.isTransferred(player)) {
-            MindTransferAbility.release(player);
-        }
+        MindTransferManager.onDeath(event.getEntity());
     }
 
     /** A caster who leaves mid-technique brings the mind home with them. */
@@ -134,7 +103,29 @@ public final class ClanTechniqueEvents {
         if (player.level().isClientSide) {
             return;
         }
-        // Unconditional: a cast that was refused before its first tick still left a mark behind.
-        MindTransferAbility.release(player);
+        MindTransferManager.abort(player);
+    }
+
+    /**
+     * A hold left behind by a crash is closed when its player returns: the logout hook never ran in
+     * that case, and both the invisible caster and the frozen body would otherwise survive a restart.
+     */
+    @SubscribeEvent
+    public static void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
+        Player player = event.getEntity();
+        if (player.level().isClientSide) {
+            return;
+        }
+        MindTransferManager.abort(player);
+    }
+
+    /** A mind cannot be worn across worlds: the hold closes and the caster is brought home. */
+    @SubscribeEvent
+    public static void onChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
+        Player player = event.getEntity();
+        if (player.level().isClientSide) {
+            return;
+        }
+        MindTransferManager.abort(player);
     }
 }
