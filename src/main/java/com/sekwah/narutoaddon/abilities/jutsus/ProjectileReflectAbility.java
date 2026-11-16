@@ -54,6 +54,13 @@ public class ProjectileReflectAbility extends Ability implements Ability.Toggled
         this.recordMasteryCredit(player, ninjaData, MASTERY_CREDIT_PER_TICK);
     }
 
+    /**
+     * The stance is trained by holding it (the tick credit above), not by switching it on.
+     */
+    @Override
+    public void recordMastery(Player player, INinjaData ninjaData) {
+    }
+
     @Override
     public void handleAbilityEnded(Player player, INinjaData ninjaData, int ticksActive) {
     }

@@ -52,6 +52,12 @@ public class RotationAbility extends Ability implements Ability.Channeled {
     /** What it costs per tick. */
     private static final float COST_PER_TICK = 0.5f;
 
+    /** Chakra spent to fling away a single melee blow while the dome is up. */
+    public static final float TURN_AWAY_COST = 12.0f;
+
+    /** How far the caster may drift before the channel cancels itself. */
+    private static final double MOVE_TOLERANCE = 0.35d;
+
     /** Flat chakra cost of the short tap that purges debuffs. */
     private static final float TAP_COST = 25.0f;
 
@@ -149,36 +155,89 @@ public class RotationAbility extends Ability implements Ability.Channeled {
     @Override
     public void handleChannelling(Player player, INinjaData ninjaData, int ticksChanneled) {
         this.recordMasteryCredit(player, ninjaData, MASTERY_CREDIT_PER_TICK);
-        if (!(player.level() instanceof ServerLevel level)) {
-            return;
+
+        // Lock the caster in place: record where the spin started on the first tick,
+        // then cancel the channel if they drift too far.
+        if (ticksChanneled == 0) {
+            player.getPersistentData().putDouble("narutoaddon:rotation_origin_x", player.getX());
+            player.getPersistentData().putDouble("narutoaddon:rotation_origin_y", player.getY());
+            player.getPersistentData().putDouble("narutoaddon:rotation_origin_z", player.getZ());
+        } else {
+            if (player.getPersistentData().contains("narutoaddon:rotation_origin_x")) {
+                double originX = player.getPersistentData().getDouble("narutoaddon:rotation_origin_x");
+                double originY = player.getPersistentData().getDouble("narutoaddon:rotation_origin_y");
+                double originZ = player.getPersistentData().getDouble("narutoaddon:rotation_origin_z");
+                if (player.distanceToSqr(originX, player.getY(), originZ) > MOVE_TOLERANCE * MOVE_TOLERANCE
+                        || Math.abs(player.getY() - originY) > 0.5d) {
+                    ninjaData.setCurrentlyChanneledAbility(player, null);
+                    player.displayClientMessage(Component.translatable("jutsu.rotation.moved"), true);
+                    return;
+                }
+            }
         }
 
-        if (ticksChanneled % 5 == 0) {
-            List<Mob> nearby = level.getEntitiesOfClass(Mob.class,
-                    player.getBoundingBox().inflate(RADIUS), mob -> canPush(player, mob));
-            for (Mob target : nearby) {
-                if (target.distanceToSqr(player) > RADIUS * RADIUS) {
+        // Projectile insurance every tick: discard anything hostile that enters the dome.
+        if (player.level() instanceof ServerLevel level) {
+            for (net.minecraft.world.entity.projectile.Projectile projectile
+                    : level.getEntitiesOfClass(net.minecraft.world.entity.projectile.Projectile.class,
+                            player.getBoundingBox().inflate(RADIUS))) {
+                if (projectile.getOwner() == player) {
                     continue;
                 }
-                target.hurt(player.damageSources().playerAttack(player),
-                        ByakuganAbility.masteredDamage(ninjaData, this, DAMAGE));
-                Vec3 away = target.position().subtract(player.position());
-                if (away.lengthSqr() < 0.01d) {
-                    away = player.getLookAngle().reverse();
+                level.sendParticles(ParticleTypes.ENCHANTED_HIT, projectile.getX(), projectile.getY(), projectile.getZ(),
+                        6, 0.15d, 0.15d, 0.15d, 0.02d);
+                projectile.discard();
+                level.playSound(null, player.getX(), player.getY(), player.getZ(),
+                        SoundEvents.SHIELD_BLOCK, SoundSource.PLAYERS, 0.5f, 1.2f);
+            }
+        }
+
+        if (player.level() instanceof ServerLevel level) {
+            if (ticksChanneled % 5 == 0) {
+                List<Mob> nearby = level.getEntitiesOfClass(Mob.class,
+                        player.getBoundingBox().inflate(RADIUS), mob -> canPush(player, mob));
+                for (Mob target : nearby) {
+                    if (target.distanceToSqr(player) > RADIUS * RADIUS) {
+                        continue;
+                    }
+                    target.hurt(player.damageSources().playerAttack(player),
+                            ByakuganAbility.masteredDamage(ninjaData, this, DAMAGE));
+                    Vec3 away = target.position().subtract(player.position());
+                    if (away.lengthSqr() < 0.01d) {
+                        away = player.getLookAngle().reverse();
+                    }
+                    away = away.normalize().scale(PUSH_SPEED);
+                    target.push(away.x, PUSH_LIFT, away.z);
+                    target.hurtMarked = true;
+                    target.fallDistance = 0.0f;
                 }
-                away = away.normalize().scale(PUSH_SPEED);
-                target.push(away.x, PUSH_LIFT, away.z);
-                target.hurtMarked = true;
-                target.fallDistance = 0.0f;
             }
         }
 
         if (ticksChanneled % 2 == 0) {
-            double y = player.getY() + player.getBbHeight() * 0.5d;
-            level.sendParticles(ParticleTypes.SWEEP_ATTACK, player.getX(), y, player.getZ(),
-                    10, RADIUS * 0.4d, 0.4d, RADIUS * 0.4d, 0.0d);
-            level.sendParticles(ParticleTypes.END_ROD, player.getX(), y, player.getZ(),
-                    24, RADIUS * 0.35d, 0.5d, RADIUS * 0.35d, 0.06d);
+            if (player.level() instanceof ServerLevel level) {
+                double y = player.getY() + player.getBbHeight() * 0.5d;
+                level.sendParticles(ParticleTypes.SWEEP_ATTACK, player.getX(), y, player.getZ(),
+                        10, RADIUS * 0.4d, 0.4d, RADIUS * 0.4d, 0.0d);
+                level.sendParticles(ParticleTypes.END_ROD, player.getX(), y, player.getZ(),
+                        24, RADIUS * 0.35d, 0.5d, RADIUS * 0.35d, 0.06d);
+
+                double baseY = player.getY();
+                double spin = Math.toRadians((ticksChanneled * 15) % 360);
+                for (int ring = 0; ring < 3; ring++) {
+                    double ringY = baseY + 0.3d + ring * 0.7d;
+                    double ringRadius = RADIUS * (ring == 1 ? 1.0d : 0.85d);
+                    for (int i = 0; i < 8; i++) {
+                        double angle = spin + i * Math.PI / 4.0d;
+                        level.sendParticles(ParticleTypes.END_ROD,
+                                player.getX() + Math.cos(angle) * ringRadius, ringY,
+                                player.getZ() + Math.sin(angle) * ringRadius,
+                                1, 0.0d, 0.0d, 0.0d, 0.0d);
+                    }
+                }
+                level.sendParticles(ParticleTypes.SWEEP_ATTACK, player.getX(), baseY + 1.0d, player.getZ(),
+                        8, RADIUS * 0.6d, 0.1d, RADIUS * 0.6d, 0.0d);
+            }
         }
     }
 

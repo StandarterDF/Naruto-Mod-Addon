@@ -14,7 +14,10 @@ import net.minecraft.world.entity.player.Player;
  * Senrigan Deathmark: while this mode is on and the Senrigan is open, the caster's death leaves a
  * marker behind at the spot they fell, so fate can be walked back once with {@link SenriganDeathstepAbility}.
  */
-public class SenriganDeathmarkAbility extends Ability implements Ability.Toggled, Ability.HandleEnded {
+public class SenriganDeathmarkAbility extends Ability implements Ability.Toggled, Ability.HandleEnded, Ability.Cooldown {
+
+    /** The mark is a mode, not a button: re-arming it in a loop is not practice. */
+    private static final int COOLDOWN = 20 * 10;
 
     /** T B V B ... the mark left behind at the place of death. */
     public static final long COMBO = 3112L;
@@ -50,6 +53,21 @@ public class SenriganDeathmarkAbility extends Ability implements Ability.Toggled
             return false;
         }
         return true;
+    }
+
+    @Override
+    public boolean canStartToggle(Player player, INinjaData ninjaData) {
+        String key = this.getTranslationKey(ninjaData);
+        if (this.checkCooldown(player, ninjaData, key)) {
+            return false;
+        }
+        this.registerCooldown(player, ninjaData, key);
+        return true;
+    }
+
+    @Override
+    public int getCooldown() {
+        return COOLDOWN;
     }
 
     @Override

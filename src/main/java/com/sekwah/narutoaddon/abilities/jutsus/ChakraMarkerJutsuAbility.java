@@ -34,6 +34,12 @@ import net.minecraft.world.phys.Vec3;
  * (an admin wiping entities, say) still gets the caster home.</p>
  */
 public class ChakraMarkerJutsuAbility extends Ability implements Ability.Channeled {
+
+    /** Placing a marker is a rare errand; it is not meant to need hundreds of them. */
+    @Override
+    public float masteryGain() {
+        return 4.0f;
+    }
     /**
      * How far a cast of this technique carries as a game event. Silent: nothing here disturbs the world.
      */
@@ -157,6 +163,9 @@ public class ChakraMarkerJutsuAbility extends Ability implements Ability.Channel
         ChakraMarkerEntity marker = new ChakraMarkerEntity(level, player);
         marker.moveTo(position.x, position.y, position.z, player.getYRot(), 0.0f);
         level.addFreshEntity(marker);
+        // Remember which entity is the current log, so any older one (left in an unloaded chunk, or
+        // the far half of a swap) can recognise itself as an orphan and step out of the way.
+        player.getPersistentData().putUUID(ChakraMarkerEntity.ENTITY_TAG, marker.getUUID());
     }
 
     /**

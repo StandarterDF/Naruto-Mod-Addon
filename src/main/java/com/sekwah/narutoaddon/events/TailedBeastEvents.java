@@ -164,7 +164,8 @@ public final class TailedBeastEvents {
             return;
         }
         float mastery = player.getCapability(com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler.NINJA_DATA)
-                .map(nd -> com.sekwah.narutoaddon.abilities.mastery.Mastery.level(nd, SealBreakAbility.ID))
+                .map(nd -> com.sekwah.narutoaddon.abilities.mastery.Mastery.level(nd,
+                        com.sekwah.narutoaddon.abilities.NarutoAbilities.SEAL_BREAK.get()))
                 .orElse(0.0f);
         float damage = SealBreakAbility.SWEEP_DAMAGE * (1.0f + 0.5f * mastery);
         List<LivingEntity> caught = level.getEntitiesOfClass(LivingEntity.class,
@@ -211,7 +212,7 @@ public final class TailedBeastEvents {
             return;
         }
         INinjaData ninjaData = player.getCapability(NinjaCapabilityHandler.NINJA_DATA).resolve().orElse(null);
-        float mastery = ninjaData == null ? 0.0f : Mastery.level(ninjaData, PerfectCloakAbility.ID);
+        float mastery = ninjaData == null ? 0.0f : Mastery.level(ninjaData, com.sekwah.narutoaddon.abilities.NarutoAbilities.PERFECT_CLOAK.get());
         // Reduced base reach that grows with mastery: 3 blocks at the start, up to 5 when mastered.
         double radius = 3.0d + (5.0d - 3.0d) * mastery;
         List<LivingEntity> near = level.getEntitiesOfClass(LivingEntity.class,
@@ -240,7 +241,7 @@ public final class TailedBeastEvents {
             return;
         }
         INinjaData cloakData = player.getCapability(NinjaCapabilityHandler.NINJA_DATA).resolve().orElse(null);
-        float cloakMastery = cloakData == null ? 0.0f : Mastery.level(cloakData, ChakraCloakAbility.ID);
+        float cloakMastery = cloakData == null ? 0.0f : Mastery.level(cloakData, com.sekwah.narutoaddon.abilities.NarutoAbilities.TAILED_CLOAK.get());
         // Reduced base reach that grows with mastery: 2.5 blocks at the start, up to 4 when mastered.
         double cloakRadius = 2.5d + (4.0d - 2.5d) * cloakMastery;
         List<LivingEntity> near = level.getEntitiesOfClass(LivingEntity.class,

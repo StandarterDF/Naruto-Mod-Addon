@@ -122,6 +122,14 @@ public class ChakraAdhesionAbility extends Ability implements Ability.Toggled, A
         // Nothing to clean up: the fall is allowed to count again from the moment the grip is gone.
     }
 
+    /**
+     * The grip is trained by holding it (the tick credit in {@code performServer}), not by the act
+     * of switching it on: a cast credit here would be paid twice for one stance.
+     */
+    @Override
+    public void recordMastery(Player player, INinjaData ninjaData) {
+    }
+
     /** How fast the climb is at the caster's mastery. Shared with the client end of the movement. */
     public static double climbSpeed(INinjaData ninjaData) {
         return BASE_CLIMB_SPEED + MASTERY_CLIMB_SPEED * Mastery.level(ninjaData, ID);

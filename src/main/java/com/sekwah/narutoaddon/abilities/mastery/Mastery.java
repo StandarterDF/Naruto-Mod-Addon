@@ -70,7 +70,7 @@ public final class Mastery {
         if (ability == null) {
             return 0f;
         }
-        return level(ninjaData.getMasteryData().getCasts(ability));
+        return level(ninjaData.getMasteryData().getCasts(canonical(ability)));
     }
 
     public static float level(INinjaData ninjaData, Ability ability) {
@@ -97,7 +97,8 @@ public final class Mastery {
 
     /** Records one successful cast of the technique, the only thing that moves mastery forward. */
     public static void recordCast(Player player, INinjaData ninjaData, Ability ability) {
-        award(player, ninjaData, ability, 1.0f);
+        // A slow technique's cast is worth more than a fast one's: see Ability#masteryGain.
+        award(player, ninjaData, ability, ability == null ? 1.0f : ability.masteryGain());
     }
 
     /**
@@ -127,6 +128,7 @@ public final class Mastery {
     }
 
     private static void award(Player player, INinjaData ninjaData, ResourceLocation id, float credit) {
+        id = canonical(id);
         if (!NarutoConfig.masteryEnabled || player.isCreative() || id == null) {
             return;
         }
@@ -177,10 +179,28 @@ public final class Mastery {
     }
 
     private static float masteryReduction(INinjaData ninjaData, ResourceLocation id, double factor) {
+        id = canonical(id);
         if (!NarutoConfig.masteryEnabled || id == null) {
             return 0f;
         }
         return (float) (factor * level(ninjaData, id));
+    }
+
+    /**
+     * Puts a mastery id into the namespace the progress is actually filed under.
+     *
+     * <p>Mastery keys are the ability registry's ids, and the addon's registry lives in
+     * {@code narutoaddon}. A number of technique classes still declare their {@code ID} constant in
+     * the base mod's namespace, and every read or write that went through such a constant silently
+     * landed on an id nobody has ever written - the technique's mastery then stayed at zero forever.
+     * The call sites were corrected one by one; this is the safety net that keeps a future one from
+     * failing the same silent way.</p>
+     */
+    private static ResourceLocation canonical(ResourceLocation id) {
+        if (id == null || !"narutomod".equals(id.getNamespace())) {
+            return id;
+        }
+        return new ResourceLocation("narutoaddon", id.getPath());
     }
 
     /** Whether the technique is mastered enough that the chakra seal is no longer needed at all. */

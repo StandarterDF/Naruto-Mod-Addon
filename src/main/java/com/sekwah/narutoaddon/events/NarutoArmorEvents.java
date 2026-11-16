@@ -59,12 +59,12 @@ public class NarutoArmorEvents {
         if (reg == null) {
             return;
         }
-        CACHED_CHAKRA_BOOST = reg.get(new ResourceLocation("narutomod", "chakra_boost"));
-        CACHED_STAMINA_BOOST = reg.get(new ResourceLocation("narutomod", "stamina_boost"));
-        CACHED_CHAKRA_REGEN = reg.get(new ResourceLocation("narutomod", "chakra_regen"));
-        CACHED_STAMINA_REGEN = reg.get(new ResourceLocation("narutomod", "stamina_regen"));
-        CACHED_SENIN_BOOST = reg.get(new ResourceLocation("narutomod", "senin_chakra"));
-        CACHED_SENIN_REGEN = reg.get(new ResourceLocation("narutomod", "senin_regen"));
+        CACHED_CHAKRA_BOOST = reg.get(new ResourceLocation("narutoaddon", "chakra_boost"));
+        CACHED_STAMINA_BOOST = reg.get(new ResourceLocation("narutoaddon", "stamina_boost"));
+        CACHED_CHAKRA_REGEN = reg.get(new ResourceLocation("narutoaddon", "chakra_regen"));
+        CACHED_STAMINA_REGEN = reg.get(new ResourceLocation("narutoaddon", "stamina_regen"));
+        CACHED_SENIN_BOOST = reg.get(new ResourceLocation("narutoaddon", "senin_chakra"));
+        CACHED_SENIN_REGEN = reg.get(new ResourceLocation("narutoaddon", "senin_regen"));
         cachedRegistryAccess = level.registryAccess();
         enchantmentsResolved = true;
     }

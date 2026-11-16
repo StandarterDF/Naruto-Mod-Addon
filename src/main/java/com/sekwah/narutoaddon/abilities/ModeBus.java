@@ -43,22 +43,35 @@ public final class ModeBus {
      * wired in.
      */
     private static final List<ResourceLocation> MAJOR_MODES = List.of(
-            ChakraCloakAbility.ID,
-            TailedCloakAbility.ID,
-            DividedCloakAbility.ID,
-            PerfectCloakAbility.ID,
-            CurseSealOneAbility.ID,
-            CurseSealTwoAbility.ID,
-            SixPathsModeAbility.ID,
-            LightningModeAbility.ID);
+            mode("chakra_cloak"),
+            mode("tailed_cloak"),
+            mode("divided_cloak"),
+            mode("perfect_cloak"),
+            mode("curse_seal_one"),
+            mode("curse_seal_two"),
+            mode("six_paths_mode"),
+            mode("lightning_mode"));
 
     /**
      * The modes that may stay up under another one because the second is built on the first. Removing
      * these instead of closing them would leave the caster wearing a tail with nothing under it.
      */
     private static final Map<ResourceLocation, Set<ResourceLocation>> PREREQUISITES = Map.of(
-            TailedCloakAbility.ID, Set.of(ChakraCloakAbility.ID),
-            CurseSealTwoAbility.ID, Set.of(CurseSealOneAbility.ID));
+            mode("tailed_cloak"), Set.of(mode("chakra_cloak")),
+            mode("curse_seal_two"), Set.of(mode("curse_seal_one")));
+
+    /**
+     * The registry id of a body mode.
+     *
+     * <p>Mastery and the toggle set are keyed by the ability registry, which lives in
+     * {@code narutoaddon}. The classes' own {@code ID} constants still say {@code narutomod}, and
+     * building this list from them made every comparison against the active set fail: no mode was
+     * recognised as major, so opening a cloak stopped closing the seal, the six paths or the
+     * lightning charge.</p>
+     */
+    private static ResourceLocation mode(String path) {
+        return new ResourceLocation("narutoaddon", path);
+    }
 
     private ModeBus() {
     }

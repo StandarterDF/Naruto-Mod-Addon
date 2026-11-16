@@ -137,6 +137,8 @@ public class ShibukiAbility extends Ability {
         ninjaData.useStamina(cost, STAMINA_REGEN_DELAY);
         player.getPersistentData().putLong(READY_TAG, now + COOLDOWN);
         player.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+        // Set off from the sword's right-click, never through a packet, so the credit is paid here.
+        Mastery.recordCast(player, ninjaData, NarutoAbilities.SHIBUKI.get());
         if (player.level() instanceof ServerLevel level) {
             if (player.isShiftKeyDown()) {
                 dig(level, player);

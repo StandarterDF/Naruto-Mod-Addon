@@ -149,8 +149,4 @@ public class GoldenWheelAbility extends Ability implements Ability.Channeled {
             }
         }
     }
-
-    @Override
-    public void recordMastery(Player player, INinjaData ninjaData) {
-    }
 }

@@ -65,16 +65,23 @@ public class ChakraCloakAbility extends Ability implements Ability.Toggled, Abil
     private static final double DAMAGE_BONUS = 4.0d;
 
     /** Chakra paid to pull the cloak on, before mastery, and every tick it is worn. */
-    private static final float OPEN_COST = 15.0f;
-    private static final float UPKEEP = 0.2f;
+    private static final float OPEN_COST = 25.0f;
+    private static final float UPKEEP = 0.5f;
 
     private static final int CHAKRA_REGEN_DELAY = 10;
 
     /** How far ahead the mark is kept while the cloak is worn. */
     private static final int MARK_GRACE = 10;
 
-    /** How long the boons are handed out for; refreshed every tick, so this is just a hold time. */
-    private static final int EFFECT_DURATION = 40;
+    /**
+     * How long the boons are handed out for. The cloak used to re-apply a two-second effect every
+     * tick, so the HUD never showed more than 0:02 and the client re-sent the effect packet 80 times
+     * a second; a long effect refreshed every half second keeps the timer honest and the icon still.
+     */
+    private static final int EFFECT_DURATION = 400;
+
+    /** How often the worn effects are refreshed: every half second, not every tick. */
+    private static final int EFFECT_REFRESH = 10;
 
     @Override
     public ActivationType activationType() {
@@ -109,10 +116,14 @@ public class ChakraCloakAbility extends Ability implements Ability.Toggled, Abil
         applyModifiers(player);
         // The chakra burning over the body hides it from anything that would mark it out.
         player.removeEffect(MobEffects.GLOWING);
-        player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, EFFECT_DURATION, 1, true, false));
-        player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, EFFECT_DURATION, 1, true, false));
-        player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, EFFECT_DURATION, 0, true, false));
-        player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, EFFECT_DURATION, 0, true, false));
+        if (opening || player.tickCount % EFFECT_REFRESH == 0) {
+            // Ambient off and visible, so the boons show on the HUD with an honest timer instead of
+            // being invisible and endlessly re-created.
+            player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, EFFECT_DURATION, 1, false, false, true));
+            player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, EFFECT_DURATION, 1, false, false, true));
+            player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, EFFECT_DURATION, 0, false, false, true));
+            player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, EFFECT_DURATION, 0, false, false, true));
+        }
         player.getPersistentData().putLong(UNTIL_TAG, now + MARK_GRACE);
 
         if (player.level() instanceof ServerLevel level) {

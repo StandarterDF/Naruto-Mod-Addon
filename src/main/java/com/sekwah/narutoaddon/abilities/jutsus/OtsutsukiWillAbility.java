@@ -2,6 +2,7 @@ package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.ToggleState;
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 
 import net.minecraft.core.particles.ParticleTypes;
@@ -26,6 +27,12 @@ public class OtsutsukiWillAbility extends Ability implements Ability.Toggled, Ab
 
     private static final float COST_PER_TICK = 1.0f;
     private static final int CHAKRA_REGEN_DELAY = 20;
+
+    /** Gravity radius at zero mastery, in blocks. */
+    public static final double RADIUS_MIN = 10.0d;
+
+    /** Gravity radius at full mastery, in blocks. */
+    public static final double RADIUS_MAX = 15.0d;
 
     private static final UUID ATTACK_DAMAGE_MODIFIER_ID =
             UUID.fromString("33123000-0000-0000-0000-000000000001");
@@ -65,8 +72,11 @@ public class OtsutsukiWillAbility extends Ability implements Ability.Toggled, Ab
 
         if (player.level() instanceof ServerLevel level) {
             if (player.tickCount % 10 == 0) {
+                // Mastery widens the grip: ten blocks at the start, fifteen when the will is mastered.
+                float mastery = Mastery.level(ninjaData, this);
+                double radius = RADIUS_MIN + (RADIUS_MAX - RADIUS_MIN) * mastery;
                 for (LivingEntity entity : level.getEntitiesOfClass(LivingEntity.class,
-                        player.getBoundingBox().inflate(50.0d))) {
+                        player.getBoundingBox().inflate(radius))) {
                     if (entity == player || !entity.isAlive() || com.sekwah.narutoaddon.friends.Friends.isOwnSide(player, entity)) {
                         continue;
                     }

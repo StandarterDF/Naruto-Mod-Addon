@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.config.NarutoConfig;
 import com.sekwah.narutoaddon.util.Targeting;
@@ -11,8 +12,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.npc.AbstractVillager;
 import net.minecraft.world.entity.player.Player;
@@ -28,7 +27,7 @@ import net.minecraft.world.entity.player.Player;
  *
  * <p>The window is for walking away or for setting up the next technique, and it closes the moment
  * the caster spoils it by attacking: the mark left here is what the caster's own blows clear. On a
- * trader the same whisper buys a better price instead: the merchant is left under a long
+ * trader the same whisper buys a better price instead: the caster is left under a long
  * hero-of-the-village bargain while the creature's mind is untouched.</p>
  */
 public class SuggestionAbility extends Ability implements Ability.Cooldown {
@@ -61,7 +60,24 @@ public class SuggestionAbility extends Ability implements Ability.Cooldown {
     private static final int FORGET_TICKS = 160;
 
     /** How long a trader keeps the suggested price: a full minute of haggling. */
-    private static final int DISCOUNT_TICKS = 20 * 60;
+    public static final int DISCOUNT_TICKS = 20 * 60;
+
+    /** The mark a suggested merchant carries: until when, and for whom, its prices are lower. */
+    public static final String MERCHANT_UNTIL_TAG = "narutomod:suggested_price_until";
+    public static final String MERCHANT_OWNER_TAG = "narutomod:suggested_price_owner";
+
+    /**
+     * How much of the asking price the suggestion takes off. The discount starts at the flat bargain
+     * a fresh caster can drive and grows with mastery of the technique and of the eye behind it, up
+     * to nine tenths - a tenth of the asking price, never free because the offer itself clamps at
+     * one item.
+     */
+    private static final float DISCOUNT_AT_START = 0.30f;
+    private static final float DISCOUNT_AT_MASTERY = 0.90f;
+
+    /** Mastery is filed under the addon registry ids, whatever namespace the technique constants use. */
+    private static final ResourceLocation SUGGESTION_MASTERY = new ResourceLocation("narutoaddon", "suggestion");
+    private static final ResourceLocation SHARINGAN_MASTERY = new ResourceLocation("narutoaddon", "sharingan");
 
     /**
      * Where a body stops being a mind that can be nudged. Anything that can absorb a hundred points
@@ -135,10 +151,13 @@ public class SuggestionAbility extends Ability implements Ability.Cooldown {
         }
 
         // A trader is not a fighter: the same whisper is spent on a better price instead of on a
-        // lost target. The vanilla hero-of-the-village effect is exactly the haggling discount the
-        // suggestion is meant to produce, so it is applied as a long, quiet bargain.
+        // lost target. The mark is written onto *this* merchant, and the trade menu applies it when
+        // it opens (see SuggestedTradeMixin): the discount belongs to the mob that was swayed, not to
+        // the caster as a village-wide hero effect, which also used to hand out gifts from every
+        // villager.
         if (mob instanceof AbstractVillager merchant) {
-            merchant.addEffect(new MobEffectInstance(MobEffects.HERO_OF_THE_VILLAGE, DISCOUNT_TICKS, 0, true, false));
+            merchant.getPersistentData().putLong(MERCHANT_UNTIL_TAG, level.getGameTime() + DISCOUNT_TICKS);
+            merchant.getPersistentData().putString(MERCHANT_OWNER_TAG, player.getUUID().toString());
             player.displayClientMessage(Component.translatable("jutsu.suggestion.discount",
                     merchant.getDisplayName().copy().withStyle(ChatFormatting.LIGHT_PURPLE))
                     .withStyle(ChatFormatting.DARK_PURPLE), true);
@@ -169,6 +188,49 @@ public class SuggestionAbility extends Ability implements Ability.Cooldown {
     /** A suggestion needs a living mind that is still in the fight, not a corpse or an onlooker. */
     private boolean isValidTarget(Mob mob) {
         return mob.isAlive() && !mob.isSpectator() && !mob.isRemoved();
+    }
+
+    /**
+     * @return whether this merchant is still under this caster's suggested price. Read by the trade
+     *         menu when it opens, so the discount lands on the one mob that was swayed.
+     */
+    public static boolean hasSuggestedPrice(Mob merchant, Player player) {
+        if (merchant == null || player == null) {
+            return false;
+        }
+        var data = merchant.getPersistentData();
+        return data.getLong(MERCHANT_UNTIL_TAG) > player.level().getGameTime()
+                && player.getStringUUID().equals(data.getString(MERCHANT_OWNER_TAG));
+    }
+
+    /** The amount taken off one offer: the same share the hero-of-the-village bargain used. */
+    public static int discountFor(net.minecraft.world.item.trading.MerchantOffer offer, INinjaData data) {
+        if (offer == null) {
+            return 0;
+        }
+        int asking = offer.getBaseCostA().getCount();
+        if (asking <= 0) {
+            return 0;
+        }
+        float share = discountShare(data);
+        // At least one item off (a half-price bargain on a two-item ask), like the vanilla hero
+        // price; the offer's own clamp at one item keeps a full master from ever selling for free.
+        return Math.max(1, (int) Math.floor(share * asking));
+    }
+
+    /**
+     * The share of the asking price the suggestion takes off right now: mastery of the technique and
+     * of the Sharingan itself each pull it towards ninety percent, so a fresh caster haggles a
+     * little and a finished eye makes a trade almost free.
+     */
+    public static float discountShare(INinjaData data) {
+        if (data == null) {
+            return DISCOUNT_AT_START;
+        }
+        float technique = Mastery.level(data, SUGGESTION_MASTERY);
+        float eye = Mastery.level(data, SHARINGAN_MASTERY);
+        float mastery = Math.min(1.0f, (technique + eye) * 0.5f);
+        return DISCOUNT_AT_START + (DISCOUNT_AT_MASTERY - DISCOUNT_AT_START) * mastery;
     }
 
     /** @return whether the mob's body is too strong for a small thought to land. */

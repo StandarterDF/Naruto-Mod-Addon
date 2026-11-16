@@ -72,8 +72,19 @@ public class VacuumBladeAbility extends Ability implements Ability.Cooldown {
     /** What each level of Sharpness on the blade adds to its share, in the same points. */
     private static final float SHARPNESS_PER_LEVEL = 0.5f;
 
-    /** How long the wound keeps bleeding, on the same mark the bone blade leaves. */
-    private static final int BLEED_TICKS = 60;
+    /**
+     * How long the wound keeps bleeding, on the same mark the bone blade leaves. The crescent is a
+     * single cut, so it leaves no bleeding mark of its own: a delayed tick read as a second hit.
+     */
+    private static final int BLEED_TICKS = 0;
+
+    /**
+     * The body the hand itself struck just before the cast, so the crescent does not bill it twice.
+     * The combo takes about a second to enter, so the window is a little wider than a single swing.
+     */
+    public static final String HAND_TARGET = "narutoaddon:vacuum_blade_hand_target";
+    public static final String HAND_AT = "narutoaddon:vacuum_blade_hand_at";
+    public static final long HAND_WINDOW = 25L;
 
     @Override
     public ActivationType activationType() {
@@ -118,6 +129,15 @@ public class VacuumBladeAbility extends Ability implements Ability.Cooldown {
         TravellingArcEntity wave = new TravellingArcEntity(level, player, range, CONE_DOT,
                 DAMAGE * swordPower(player) / WOOD_REFERENCE * (1.0f + 0.5f * mastery),
                 TravellingArcEntity.KIND_VACUUM, false, BLEED_TICKS, MAGIC_SHARE);
+        // The same swing that opened the combo may already have cut the body in front of the caster:
+        // the crescent carries that cut outward, so it must not bill the same body a second time.
+        net.minecraft.nbt.CompoundTag marks = player.getPersistentData();
+        if (marks.contains(HAND_TARGET)
+                && level.getGameTime() - marks.getLong(HAND_AT) <= HAND_WINDOW) {
+            wave.setExemptEntity(marks.getInt(HAND_TARGET));
+        }
+        marks.remove(HAND_TARGET);
+        marks.remove(HAND_AT);
         level.addFreshEntity(wave);
         level.playSound(null, player, SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 1.0f, 1.2f);
         this.registerCooldown(player, ninjaData, this.getTranslationKey(ninjaData));

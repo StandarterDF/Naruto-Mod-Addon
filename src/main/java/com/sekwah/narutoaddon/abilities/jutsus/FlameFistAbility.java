@@ -134,7 +134,7 @@ public class FlameFistAbility extends Ability implements Ability.Cooldown {
         // The blows are four ticks apart, well inside the ordinary invulnerability window.
         target.invulnerableTime = 0;
         float mastery = caster.getCapability(com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler.NINJA_DATA)
-                .map(nd -> Mastery.level(nd, FlameFistAbility.ID)).orElse(0.0f);
+                .map(nd -> Mastery.level(nd, ID)).orElse(0.0f);
         target.hurt(caster.damageSources().playerAttack(caster),
                 DAMAGE * (1.0f + 0.5f * mastery));
 

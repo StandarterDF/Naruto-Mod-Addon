@@ -66,17 +66,8 @@ public class SenriganFreecamAbility extends Ability implements Ability.Toggled, 
 
     @Override
     public void performServer(Player player, INinjaData ninjaData, int ticksActive) {
-        if (ticksActive % 20 != 0) {
-            return;
-        }
-        float drain = this.masteryCost(ninjaData, PASSIVE_DRAIN);
-        if (ninjaData.getChakra() < drain) {
-            ToggleState.deactivate(player, ninjaData, this);
-            player.displayClientMessage(Component.translatable("jutsu.fail.notenoughchakra",
-                    Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW)), true);
-            return;
-        }
-        ninjaData.useChakra(drain, CHAKRA_REGEN_DELAY);
+        // The passive drain is taken in handleCost, which the toggle loop calls on every tick before
+        // this - charging it again here made the stance cost twice its listed price.
     }
 
     @Override

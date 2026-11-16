@@ -60,7 +60,7 @@ public class PlayerEvents {
 
     private static final int SOFT_LANDING_STAMINA_REGEN_DELAY = 20 * 3;
 
-    /** Chakra every meal in the {@code narutomod:chakra_food} tag gives on top of its own effects. */
+    /** Chakra every meal in the {@code narutoaddon:chakra_food} tag gives on top of its own effects. */
     private static final float TAG_CHAKRA = 5.0f;
 
     /**
@@ -73,7 +73,7 @@ public class PlayerEvents {
 
     /** The tag that marks any food as ninja rations, for datapacks as much as for the mod's own dishes. */
     public static final TagKey<Item> CHAKRA_FOOD = TagKey.create(Registries.ITEM,
-            new ResourceLocation("narutomod", "chakra_food"));
+            new ResourceLocation("narutoaddon", "chakra_food"));
 
     @SubscribeEvent
     public static void onEntityUpdate(LivingEvent.LivingTickEvent event) {
@@ -105,7 +105,7 @@ public class PlayerEvents {
                 // A trickle that grows with practice: barely anything at first, a real flow once the
                 // gathering technique has been used. Toneri's scarf triples it. It does not touch the
                 // active Senjutsu Charging technique, only this free per-tick regen.
-                float mastery = Mastery.level(ninjaData, SenjutsuChargingAbility.ID);
+                float mastery = Mastery.level(ninjaData, com.sekwah.narutoaddon.abilities.NarutoAbilities.SENJUTSU_CHARGING.get());
                 float passiveSenin = Mth.lerp(mastery, PASSIVE_SENIN_MIN, PASSIVE_SENIN_MAX);
                 if (com.sekwah.narutoaddon.item.ToneriScarfItem.hasScarf(player)) {
                     passiveSenin *= 3.0f;

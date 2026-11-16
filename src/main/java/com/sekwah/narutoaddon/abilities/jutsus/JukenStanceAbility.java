@@ -2,6 +2,7 @@ package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.ToggleState;
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.NarutoAbilities;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import net.minecraft.ChatFormatting;
@@ -26,7 +27,10 @@ public class JukenStanceAbility extends Ability implements Ability.Toggled, Abil
 
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "juken_stance");
 
-    private static final float CHAKRA_PER_TICK = 0.3f;
+    private static final float CHAKRA_PER_TICK = 0.03f;
+
+    /** Base chakra cost of a single stance strike, before mastery discount. */
+    public static final float STRIKE_CHAKRA = 3.0f;
 
     /** Persistent-data key that throttles the "the eye is closed" refusal, in game time. */
     private static final String REFUSED_AT = "narutoaddon:juken_refused_at";
@@ -58,12 +62,6 @@ public class JukenStanceAbility extends Ability implements Ability.Toggled, Abil
 
     @Override
     public boolean handleCost(Player player, INinjaData ninjaData, int chargeAmount) {
-        float cost = this.masteryCost(ninjaData, CHAKRA_PER_TICK);
-        if (ninjaData.getChakra() < cost) {
-            player.displayClientMessage(Component.translatable("jutsu.fail.notenoughchakra",
-                    Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW)), true);
-            return false;
-        }
         if (!ByakuganAbility.isActive(ninjaData)) {
             // The key road adds the toggle before any check runs, so the stance is dropped on the
             // first tick without the eye. Tell the player once instead of once per tick.
@@ -74,6 +72,17 @@ public class JukenStanceAbility extends Ability implements Ability.Toggled, Abil
                         Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
                         .withStyle(ChatFormatting.RED), true);
             }
+            return false;
+        }
+        float mastery = Mastery.level(ninjaData, NarutoAbilities.JUKEN_STANCE.get());
+        if (mastery >= 0.5f) {
+            // At half mastery the stance is held for free: chakra is spent on the strikes instead.
+            return true;
+        }
+        float cost = this.masteryCost(ninjaData, CHAKRA_PER_TICK);
+        if (ninjaData.getChakra() < cost) {
+            player.displayClientMessage(Component.translatable("jutsu.fail.notenoughchakra",
+                    Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW)), true);
             return false;
         }
         ninjaData.useChakra(cost, 20);

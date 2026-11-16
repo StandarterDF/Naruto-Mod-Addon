@@ -2,6 +2,7 @@ package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
+import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
@@ -73,7 +74,6 @@ public class OrbCocoonAbility extends Ability implements Ability.Cooldown {
         player.getPersistentData().putLong(COCOON_UNTIL_KEY, level.getGameTime() + DURATION);
 
         this.registerCooldown(player, ninjaData, this.getTranslationKey(ninjaData));
-        this.recordMastery(player, ninjaData);
     }
 
     @SubscribeEvent
@@ -86,6 +86,15 @@ public class OrbCocoonAbility extends Ability implements Ability.Cooldown {
         }
         // The void and anything else that ignores invulnerability still lands.
         if (event.getSource().is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            return;
+        }
+        // The cocoon is the eye's shell: closing the Tenseigan pops it instead of leaving the body
+        // immune to everything for the rest of the window.
+        INinjaData data = player.getCapability(
+                com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler.NINJA_DATA)
+                .resolve().orElse(null);
+        if (!TenseiganAbility.isActive(data)) {
+            player.getPersistentData().remove(COCOON_UNTIL_KEY);
             return;
         }
         long until = player.getPersistentData().getLong(COCOON_UNTIL_KEY);

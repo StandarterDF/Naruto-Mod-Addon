@@ -68,7 +68,7 @@ public class BoneToolsAbility extends Ability implements Ability.Cooldown {
             return;
         }
         // A practised hand grows a better tool: wood-like at first, a netherite sword's equal at 90%+.
-        float mastery = Mastery.level(ninjaData, ID);
+        float mastery = Mastery.level(ninjaData, this);
         int tier = mastery >= 0.9f ? 4 : Math.min(3, (int) (mastery * 5.0f));
         ItemStack tool = BoneMultitoolItem.create(tier);
         if (!player.getInventory().add(tool)) {

@@ -164,8 +164,13 @@ public final class Friends {
 
     /** @return true when this damage came from a mod technique rather than an ordinary blow. */
     public static boolean isTechniqueDamage(DamageSource source) {
+        // Both namespaces: the addon's own damage types live in narutoaddon, the base mod's in
+        // narutomod, and a technique of either must not hurt a friend.
         return source.typeHolder().unwrapKey()
-                .map(key -> key.location().getNamespace().equals("narutomod"))
+                .map(key -> {
+                    String ns = key.location().getNamespace();
+                    return ns.equals("narutomod") || ns.equals("narutoaddon");
+                })
                 .orElse(false);
     }
 

@@ -56,7 +56,7 @@ public class HengeJutsuAbility extends Ability implements Ability.Cooldown {
     /** How long a disguise lasts, in ticks. */
     public static final int DURATION = 20 * 60;
 
-    private static final int COOLDOWN = 20 * 5;
+    private static final int COOLDOWN = 20 * 10;
 
     @Override
     public ActivationType activationType() {

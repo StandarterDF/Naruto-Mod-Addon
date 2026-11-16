@@ -121,7 +121,7 @@ public class SenjutsuChargingAbility extends Ability implements Ability.Channele
         boolean sacred = isInsideSacredTree(player);
         // Gathering is a skill: a beginner pulls in a thin thread of nature energy and a master a
         // steady stream, so the pool fills many times faster once the technique has been practised.
-        float rate = Mth.lerp(Mastery.level(ninjaData, ID), CHARGE_MIN_PER_TICK, CHARGE_MAX_PER_TICK);
+        float rate = Mth.lerp(Mastery.level(ninjaData, this), CHARGE_MIN_PER_TICK, CHARGE_MAX_PER_TICK);
         float before = ninjaData.getSeninMana();
         float gather = rate * (1.0f + SkillTree.bonus(ninjaData.getSkillData().getUnlocked(),
                 SkillEffect.SENIN_MANA_REGEN)) * environment * (sacred ? SACRED_TREE_BONUS : 1.0f);

@@ -74,7 +74,7 @@ public final class SageModeEvents {
             if (!ninjaData.isSageMode()) {
                 return;
             }
-            float mastery = Mastery.level(ninjaData, SageModeAbility.ID);
+            float mastery = Mastery.level(ninjaData, com.sekwah.narutoaddon.abilities.NarutoAbilities.SAGE_MODE.get());
             double radius = mastery >= MASTER_AT ? RADIUS_MASTER
                     : mastery >= RADIUS_UP_AT ? RADIUS_WIDE : RADIUS_BASE;
             float share = mastery >= MASTER_AT ? SHARE_MASTER : SHARE_BASE;

@@ -39,7 +39,7 @@ import java.util.UUID;
  * something, when the caught creature is gone, or when the caster lets go; either way the fall it
  * caused is forgotten, so a hard landing after a pull is not a death sentence.</p>
  *
- * <p>Изученный Тенсейган удлиняет и ускоряет нить.</p>
+ * <p>РР·СѓС‡РµРЅРЅС‹Р№ РўРµРЅСЃРµР№РіР°РЅ СѓРґР»РёРЅСЏРµС‚ Рё СѓСЃРєРѕСЂСЏРµС‚ РЅРёС‚СЊ.</p>
  */
 public class ChakraThreadAbility extends Ability implements Ability.Channeled {
     /**
@@ -284,6 +284,14 @@ public class ChakraThreadAbility extends Ability implements Ability.Channeled {
      * responsible for the channel state and for mastery on a normal release; all that is left here
      * is to drop the catch and to forget the fall that the pull would otherwise have left behind.
      */
+    /**
+     * A guard that catches nothing is not practice: only a successful pull (see {@code finish})
+     * earns anything, so releasing the thread early cannot train it.
+     */
+    @Override
+    public void recordMastery(Player player, INinjaData ninjaData) {
+    }
+
     @Override
     public void performServer(Player player, INinjaData ninjaData, int ticksActive) {
         this.pulls.remove(player.getUUID());

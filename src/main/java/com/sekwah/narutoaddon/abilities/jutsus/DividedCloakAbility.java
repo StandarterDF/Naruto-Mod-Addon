@@ -69,7 +69,7 @@ public class DividedCloakAbility extends Ability implements Ability.Toggled, Abi
     private static final double SHARE_RANGE = 6.0d;
 
     /** How long a share lasts. Renewed every tick, so this is only how long it lingers after it ends. */
-    private static final int EFFECT_DURATION = 60;
+    private static final int EFFECT_DURATION = 400;
 
     /** Chakra paid to pull the cloak open, before mastery, and every tick it is worn. */
     private static final float OPEN_COST = 20.0f;

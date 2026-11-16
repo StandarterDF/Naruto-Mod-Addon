@@ -141,8 +141,12 @@ public class WaterWalkAbility extends Ability implements Ability.Toggled {
 
     @Override
     public void performServer(Player player, INinjaData ninjaData, int ticksActive) {
-        // Mastery is paid for the time the water is actually walked, not for switching it on.
-        this.recordMasteryCredit(player, ninjaData, MASTERY_CREDIT_PER_TICK);
+        // Mastery is paid for the time the water is actually walked, not for switching it on - and
+        // not for standing on dry land with the stance left running, which used to earn the same.
+        WaterChecks checks = this.checkSteadyNormalFastPush(player);
+        if (checks.steadyCheck() || checks.pushUpFast() || checks.pushUpNormal()) {
+            this.recordMasteryCredit(player, ninjaData, MASTERY_CREDIT_PER_TICK);
+        }
         updatePlayerMovement(player, ninjaData);
     }
 

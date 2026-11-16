@@ -91,7 +91,7 @@ public class ChakraShieldEvents {
             }
 
             boolean masteredShield = ninjaData.getShieldPoints() > 0.0f
-                    && Mastery.level(ninjaData, ChakraShieldAbility.ID) >= TOUGHNESS_MASTERY;
+                    && Mastery.level(ninjaData, com.sekwah.narutoaddon.abilities.NarutoAbilities.CHAKRA_SHIELD.get()) >= TOUGHNESS_MASTERY;
             boolean worn = toughness.getModifier(TOUGHNESS_MODIFIER_ID) != null;
             if (masteredShield == worn) {
                 return;

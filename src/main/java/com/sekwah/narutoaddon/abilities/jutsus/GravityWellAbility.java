@@ -122,10 +122,6 @@ public class GravityWellAbility extends Ability implements Ability.Cooldown {
         tickCounter = 0;
     }
 
-    @Override
-    public void recordMastery(Player player, INinjaData ninjaData) {
-    }
-
     @SubscribeEvent
     public static void onServerTick(TickEvent.ServerTickEvent event) {
         if (event.phase != TickEvent.Phase.END) {

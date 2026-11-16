@@ -79,6 +79,13 @@ public class SenriganGuidanceAbility extends Ability implements Ability.Toggled,
         ninjaData.useChakra(drain, CHAKRA_REGEN_DELAY);
     }
 
+    /**
+     * The stance is trained by holding it (the tick credit above), not by switching it on.
+     */
+    @Override
+    public void recordMastery(Player player, INinjaData ninjaData) {
+    }
+
     @Override
     public void handleAbilityEnded(Player player, INinjaData ninjaData, int ticksActive) {
     }

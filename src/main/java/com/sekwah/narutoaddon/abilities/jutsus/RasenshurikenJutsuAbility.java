@@ -139,6 +139,7 @@ public class RasenshurikenJutsuAbility extends Ability implements Ability.Channe
         // A tap that never charged: there is nothing to throw, and nothing to pay for.
         if (ticksActive < MIN_CHARGE) {
             level.playSound(null, player, SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, 0.5f, 1.4f);
+            com.sekwah.narutoaddon.bridge.CastResult.failed(player, this);
             return;
         }
         float releaseFactor = Math.max(0.3f, 1.0f - (ninjaData.getSeninMana() / Math.max(1.0f, ninjaData.getMaxSeninMana())) * 0.7f);

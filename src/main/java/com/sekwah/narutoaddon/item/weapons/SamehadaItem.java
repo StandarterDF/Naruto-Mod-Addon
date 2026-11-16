@@ -40,7 +40,7 @@ public class SamehadaItem extends ComboSwordItem {
 
     /** Where the blade's own feeding mastery is filed. Not a technique, hence its own id. */
     public static final ResourceLocation FEEDING_MASTERY =
-            new ResourceLocation("narutomod", "samehada_feeding");
+            new ResourceLocation("narutoaddon", "samehada_feeding");
 
     /** Chakra drawn out of a victim per point of its maximum health. */
     private static final float CHAKRA_PER_HEALTH = 0.1f;

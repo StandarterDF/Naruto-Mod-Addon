@@ -131,7 +131,7 @@ public class KesaGiriAbility extends Ability implements Ability.Cooldown {
     /** One body in the arc: the steel first, then the chakra edge that no plate stops. */
     private static void cut(ServerLevel level, Player caster, LivingEntity target) {
         float mastery = caster.getCapability(com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler.NINJA_DATA)
-                .map(nd -> Mastery.level(nd, KesaGiriAbility.ID)).orElse(0.0f);
+                .map(nd -> Mastery.level(nd, ID)).orElse(0.0f);
         float physical = DAMAGE * (1.0f - MAGIC_SHARE) * (1.0f + 0.5f * mastery);
         float magic = DAMAGE * MAGIC_SHARE * (1.0f + 0.5f * mastery);
 

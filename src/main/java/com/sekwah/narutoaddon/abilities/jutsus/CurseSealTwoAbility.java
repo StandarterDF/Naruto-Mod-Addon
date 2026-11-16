@@ -74,7 +74,7 @@ public class CurseSealTwoAbility extends Ability implements Ability.Toggled, Abi
 
     /** How often the boons are handed out again, and how long each hold lasts. */
     private static final int EFFECT_INTERVAL = 20;
-    private static final int EFFECT_DURATION = 40;
+    private static final int EFFECT_DURATION = 400;
 
     /** Slow fall is renewed by the mark's listener every half second, with a short hold. */
     public static final int SLOW_FALL_RENEW_TICKS = 10;

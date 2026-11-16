@@ -48,6 +48,12 @@ import java.util.List;
  */
 public class SenriganSightAbility extends Ability {
 
+    /** Stepping into a clone's body is situational, so it earns more than a fireball per cast. */
+    @Override
+    public float masteryGain() {
+        return 4.0f;
+    }
+
     /** B V B B C - the eye, then one more key. */
     public static final long COMBO = 3113L;
 
@@ -143,10 +149,13 @@ public class SenriganSightAbility extends Ability {
         }
         if (isPossessing(serverPlayer)) {
             endPossession(serverPlayer);
+            // Returning to your own body is not a second cast: only stepping into a clone counts.
+            com.sekwah.narutoaddon.bridge.CastResult.failed(serverPlayer, this);
             return;
         }
         ShadowCloneEntity clone = lookedAtClone(serverPlayer);
         if (clone == null) {
+            com.sekwah.narutoaddon.bridge.CastResult.failed(serverPlayer, this);
             return;
         }
         beginPossession(serverPlayer, clone);

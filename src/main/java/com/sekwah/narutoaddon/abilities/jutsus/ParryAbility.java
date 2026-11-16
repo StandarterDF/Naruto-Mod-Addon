@@ -136,6 +136,10 @@ public class ParryAbility extends Ability implements Ability.Toggled, Ability.Ha
         player.getPersistentData().putLong(UNTIL_TAG, now + GUARD_TICKS);
         player.getPersistentData().putLong(READY_TAG, now + GUARD_COOLDOWN);
         player.swing(InteractionHand.MAIN_HAND);
+        // The guard is a move, not a packet cast: raising it is the only way this technique is ever
+        // used, so this is where its mastery is earned. A raise that finds nothing still counts -
+        // it cost the stamina and the timing either way.
+        Mastery.recordCast(player, ninjaData, NarutoAbilities.BLADE_PARRY.get());
 
         if (player.level() instanceof ServerLevel level) {
             Vec3 guard = JutsuEffects.handPosition(player);

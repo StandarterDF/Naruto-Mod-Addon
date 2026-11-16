@@ -156,6 +156,13 @@ public class MomoshikiAbsorptionAbility extends Ability implements Ability.Chann
 
     /** @return whether this caster is holding the palm open right now. */
     public static boolean isActive(INinjaData ninjaData) {
-        return ID.equals(ninjaData.getCurrentlyChanneledAbility());
+        // The channel records the registry id (narutoaddon:...), not the class constant.
+        MomoshikiAbsorptionAbility ability =
+                com.sekwah.narutoaddon.abilities.NarutoAbilities.MOMOSHIKI_ABSORPTION.get();
+        if (ability == null) {
+            return false;
+        }
+        ResourceLocation id = com.sekwah.narutoaddon.abilities.NarutoAbilities.idOf(ability);
+        return id != null && id.equals(ninjaData.getCurrentlyChanneledAbility());
     }
 }

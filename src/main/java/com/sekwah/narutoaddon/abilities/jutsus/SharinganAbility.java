@@ -102,4 +102,15 @@ public class SharinganAbility extends AbstractDojutsuAbility {
     public static boolean isActive(INinjaData ninjaData) {
         return isEyeActive(ninjaData, ID);
     }
+
+    /**
+     * The rewritten moment belongs to the eye that rewrote it: closing the Sharingan lets the death
+     * happen. Without this a caster could prepare Izanagi, close the eye and carry the mark for the
+     * whole session, which is a free second life rather than a technique.
+     */
+    @Override
+    public void handleAbilityEnded(Player player, INinjaData ninjaData, int ticksActive) {
+        super.handleAbilityEnded(player, ninjaData, ticksActive);
+        player.getPersistentData().remove(IzanagiAbility.ARMED_TAG);
+    }
 }

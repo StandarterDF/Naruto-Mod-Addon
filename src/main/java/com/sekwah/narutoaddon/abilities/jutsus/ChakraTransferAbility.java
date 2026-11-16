@@ -149,8 +149,6 @@ public class ChakraTransferAbility extends Ability implements Ability.Channeled,
                 this.registerCooldown(player, ninjaData, this.getTranslationKey(ninjaData));
             }
         }
-        // The work happens per tick in handleChannelling; a completed channel is worth one cast.
-        this.recordMastery(player, ninjaData);
     }
 
     @Override

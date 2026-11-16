@@ -127,7 +127,7 @@ public final class ClientSensingData {
         }
         active = radius > 0f;
         if (data != null) {
-            mastery = Mastery.level(data, ChakraSensingAbility.ID);
+            mastery = Mastery.level(data, com.sekwah.narutoaddon.abilities.NarutoAbilities.CHAKRA_SENSING.get());
         }
         if (!active) {
             // The eye is shut but the picture may still be dissolving; the flag is left as it was
