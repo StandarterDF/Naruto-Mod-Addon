@@ -98,11 +98,20 @@ public class ChakraFistEvents {
         }
         float perHit = Mastery.cost(ninjaData, NarutoAbilities.CHAKRA_FIST.get(),
                 ChakraFistAbility.CHAKRA_PER_HIT);
-        if (!ChakraFistAbility.isActive(ninjaData)
-                || ninjaData.getChakra() < perHit) {
+        if (!ChakraFistAbility.isActive(ninjaData)) {
             return;
         }
-        ninjaData.useChakra(perHit, ChakraFistAbility.REGEN_DELAY_PER_HIT);
+        // The copy fights on its own chakra: half of the caster's pool, carried by the clone.
+        if (striker instanceof com.sekwah.narutoaddon.entity.ShadowCloneEntity clone) {
+            if (!clone.useCloneChakra(perHit)) {
+                return;
+            }
+        } else {
+            if (ninjaData.getChakra() < perHit) {
+                return;
+            }
+            ninjaData.useChakra(perHit, ChakraFistAbility.REGEN_DELAY_PER_HIT);
+        }
         // A hit only pays mastery when the fist actually landed: the chakra was there and the
         // bonus damage is about to be applied. A swing that could not be afforded is not practice.
         Mastery.recordCredit(caster, ninjaData, NarutoAbilities.CHAKRA_FIST.get(),
