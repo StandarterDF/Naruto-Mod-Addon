@@ -1,14 +1,20 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    "III",
+    "I I",
     "INI",
     " S "
   ],
   "key": {
-    "I": { "item": "minecraft:iron_ingot" },
-    "N": { "item": "minecraft:nether_star" },
-    "S": { "item": "minecraft:stick" }
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "N": {
+      "item": "minecraft:nether_star"
+    },
+    "S": {
+      "item": "minecraft:stick"
+    }
   },
   "result": {
     "item": "narutoaddon:nuibari",

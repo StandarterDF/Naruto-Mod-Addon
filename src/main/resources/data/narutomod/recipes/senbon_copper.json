@@ -1,13 +1,13 @@
 {
-  "type": "minecraft:crafting_shaped",
-  "pattern": [
-    "I"
-  ],
-  "key": {
-    "I": {
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
       "item": "minecraft:copper_ingot"
+    },
+    {
+      "item": "minecraft:string"
     }
-  },
+  ],
   "result": {
     "item": "narutomod:senbon",
     "count": 4
