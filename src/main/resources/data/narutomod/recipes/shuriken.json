@@ -4,10 +4,12 @@
     "I I"
   ],
   "key": {
-    "I": { "item": "minecraft:iron_ingot" }
+    "I": {
+      "item": "minecraft:iron_ingot"
+    }
   },
   "result": {
     "item": "narutomod:shuriken",
-    "count": 4
+    "count": 12
   }
 }
