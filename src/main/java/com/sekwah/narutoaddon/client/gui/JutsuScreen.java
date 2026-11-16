@@ -421,6 +421,13 @@ public class JutsuScreen extends Screen {
      */
     private INinjaData ninjaData;
 
+    /**
+     * Which eye/mode toggles were running the last time the list was built. The list itself depends
+     * on them (a closed eye hides its branch), so opening or closing an eye rebuilds it in place
+     * instead of waiting for the menu to be reopened.
+     */
+    private Set<ResourceLocation> activeRequirements = Set.of();
+
     /** One technique: its translation key, the combo that casts it and where it is filed. */
     private record Entry(String nameKey, long combo, Category category,
                          com.sekwah.narutoaddon.abilities.ComboGroup.Modifier modifier) {
@@ -443,9 +450,28 @@ public class JutsuScreen extends Screen {
 
     @Override
     protected void init() {
-        this.entries = buildEntries();
+        if (this.minecraft != null && this.minecraft.player != null) {
+            // Read the synced data before the first build: which eye is open decides what the list
+            // contains, and waiting for the first tick would flash an eye-less list.
+            this.ninjaData = this.minecraft.player
+                    .getCapability(NinjaCapabilityHandler.NINJA_DATA).orElse(null);
+        }
+        this.activeRequirements = activeRequirementsOf(this.ninjaData);
         this.markerColumnWidth = Math.max(this.font.width(ACTIVE_MARKER),
                 this.font.width(ARMED_MARKER)) + 4;
+        this.entries = buildEntries();
+        this.measureKeyColumn();
+        this.rebuildPages();
+        this.addButtons();
+        this.page = rememberedPage;
+        this.applyState();
+    }
+
+    /**
+     * Sizes the key column from the current list. Called again whenever the list is rebuilt, because
+     * opening an eye adds rows whose combo and modifier are wider than anything on an eye-less list.
+     */
+    private void measureKeyColumn() {
         this.keyColumnWidth = this.entries.stream()
                 .mapToInt(entry -> {
                     int width = this.font.width(comboKeys(entry.combo()));
@@ -460,10 +486,6 @@ public class JutsuScreen extends Screen {
                     return width;
                 })
                 .max().orElse(0);
-        this.rebuildPages();
-        this.addButtons();
-        this.page = rememberedPage;
-        this.applyState();
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -629,30 +651,29 @@ public class JutsuScreen extends Screen {
             if (com.sekwah.narutoaddon.abilities.ComboGroup.isMember(id)) {
                 return;
             }
+            // A technique that runs on an eye or a mode is listed only while that stance is up:
+            // a closed eye hides its branch instead of offering techniques the body cannot shape.
+            if (!requirementActive(id)) {
+                return;
+            }
             result.add(new Entry(id.toString(), combo, categoryOf(id), null));
         });
         // Combo groups: one base combo casts three techniques depending on how the last key is
-        // pressed. The menu lists the group once, under its main (click) technique - the shift and
-        // hold arms are described in that row's tooltip instead of taking rows of their own.
+        // pressed. A group belongs to an eye or a mode, so only the running one is listed.
         Map<Long, List<ComboGroup.Group>> groupsByCombo = new LinkedHashMap<>();
         for (ComboGroup.Group group : ComboGroup.groups()) {
             groupsByCombo.computeIfAbsent(group.combo(), key -> new ArrayList<>()).add(group);
         }
         for (List<ComboGroup.Group> groups : groupsByCombo.values()) {
-            List<ComboGroup.Group> visible = new ArrayList<>();
             for (ComboGroup.Group group : groups) {
-                ResourceLocation required = ComboGroup.requiredFor(group.click());
-                if (required == null || ToggleState.isActive(this.ninjaData, required)) {
-                    visible.add(group);
+                if (!requirementActive(group.click())) {
+                    continue;
                 }
-            }
-            // Without an active eye the menu is a reference: show every branch's arm so the player
-            // can still read what the slot does.
-            if (visible.isEmpty()) {
-                visible = groups;
-            }
-            for (ComboGroup.Group group : visible) {
-                result.add(new Entry(group.click().toString(), group.combo(), categoryOf(group.click()), null));
+                // One row per group, always named by the main (tap) technique: the shift and hold
+                // arms live in that row's tooltip. Listing them as rows read as duplicates of one
+                // technique. The row stays visible if any arm is learned, see isUnlocked(Entry).
+                result.add(new Entry(group.click().toString(), group.combo(),
+                        categoryOf(group.click()), null));
             }
         }
         // Hidden passives: techniques that are never cast through a combo (double jump, leap and
@@ -675,9 +696,16 @@ public class JutsuScreen extends Screen {
             if (comboPaths.contains(path)) {
                 continue;
             }
-            ResourceLocation id = new ResourceLocation("narutomod", path);
-            if (NarutoAbilities.byId(id) == null) {
+            Ability passive = NarutoAbilities.byId(new ResourceLocation("narutomod", path));
+            if (passive == null) {
                 continue;
+            }
+            // The row is titled by the id the ability is actually registered under. Building it as
+            // "narutomod:<path>" left passives with no such lang key showing the raw key (the Double
+            // Jump row read "narutomod:double_jump" instead of its translated name).
+            ResourceLocation id = NarutoAbilities.idOf(passive);
+            if (id == null) {
+                id = new ResourceLocation("narutomod", path);
             }
             result.add(new Entry(id.toString(), 0L, categoryOf(id), null));
         }
@@ -686,6 +714,12 @@ public class JutsuScreen extends Screen {
                 .thenComparingLong(Entry::combo)
                 .thenComparingInt(entry -> entry.modifier() == null ? -1 : entry.modifier().ordinal()));
         return result;
+    }
+
+    /** @return whether a technique's eye or mode requirement is satisfied right now. */
+    private boolean requirementActive(ResourceLocation abilityId) {
+        ResourceLocation required = ComboGroup.requiredFor(abilityId);
+        return required == null || ToggleState.isActive(this.ninjaData, required);
     }
 
     /**
@@ -766,13 +800,31 @@ public class JutsuScreen extends Screen {
         this.disabledAbilities = ninjaData == null ? Set.of()
                 : Set.copyOf(ninjaData.getDisabledAbilityData().getAbilities());
         this.clickAnyTechnique = ninjaData != null && ninjaData.isMenuClickAll();
+        // Which eyes/modes are running decides which branches are listed at all, so a change there
+        // rebuilds the list while the menu is open - opening an eye shows its techniques at once.
+        Set<ResourceLocation> requirements = activeRequirementsOf(ninjaData);
+        boolean requirementsChanged = !requirements.equals(this.activeRequirements);
+        this.activeRequirements = requirements;
         // The first tick is when the synced data first arrives, and the unlocked-only filter needs it
-        // to know what to show. After that the list only changes when the filter is switched.
-        if (dataChanged) {
+        // to know what to show. After that the list changes when an eye opens or the filter flips.
+        if (dataChanged || requirementsChanged) {
             this.entries = buildEntries();
+            this.measureKeyColumn();
             this.rebuildPages();
         }
         this.applyState();
+    }
+
+    /** @return the eye and mode toggles that techniques in this project depend on, as they run now. */
+    private static Set<ResourceLocation> activeRequirementsOf(INinjaData ninjaData) {
+        Set<ResourceLocation> active = new HashSet<>();
+        for (ComboGroup.Group group : ComboGroup.groups()) {
+            ResourceLocation required = ComboGroup.requiredFor(group.click());
+            if (required != null && ToggleState.isActive(ninjaData, required)) {
+                active.add(required);
+            }
+        }
+        return active;
     }
 
     /**
@@ -786,12 +838,27 @@ public class JutsuScreen extends Screen {
         }
         Set<ResourceLocation> active = new HashSet<>(ToggleState.activeToggles(ninjaData));
         if (ninjaData.isSageMode()) {
-            active.add(SageModeAbility.ID);
+            addKnown(active, NarutoAbilities.SAGE_MODE.get());
         }
         if (ninjaData.getSensingRadius() > 0f || ninjaData.getNightVisionTicks() > 0) {
-            active.add(ChakraSensingAbility.ID);
+            addKnown(active, NarutoAbilities.CHAKRA_SENSING.get());
         }
         return active;
+    }
+
+    /**
+     * Adds the registry id of a technique, which is what the row keys and the toggle set use.
+     * The classes' own {@code ID} constants still say {@code narutomod}, so building the marker sets
+     * from them meant no marker ever matched its row.
+     */
+    private static void addKnown(Set<ResourceLocation> target, Ability ability) {
+        if (ability == null) {
+            return;
+        }
+        ResourceLocation id = NarutoAbilities.idOf(ability);
+        if (id != null) {
+            target.add(id);
+        }
     }
 
     /**
@@ -806,13 +873,14 @@ public class JutsuScreen extends Screen {
         }
         Set<ResourceLocation> armed = new HashSet<>();
         if (ninjaData.getShieldPoints() > 0f) {
-            armed.add(ChakraShieldAbility.ID);
+            addKnown(armed, NarutoAbilities.CHAKRA_SHIELD.get());
         }
         if (ninjaData.isSecondBreathArmed()) {
-            armed.add(SecondBreathAbility.ID);
+            addKnown(armed, com.sekwah.narutoaddon.abilities.NarutoAbilities.byId(
+                    new ResourceLocation("narutoaddon", "second_breath")));
         }
         if (!ninjaData.getHengeTarget().isEmpty() || !ninjaData.getHengeEntityType().isEmpty()) {
-            armed.add(HengeJutsuAbility.ID);
+            addKnown(armed, NarutoAbilities.HENGE.get());
         }
         return armed;
     }
@@ -859,9 +927,23 @@ public class JutsuScreen extends Screen {
      * Whether the caster may use the technique on a row yet. The menu lists every technique so the
      * tree has something to point at - a locked row is dimmed and says so rather than hiding, which is
      * how the menu tells a new ninja what there is to learn.
+     *
+     * <p>A combo-group row is named by its main (tap) technique but stands for the whole group, so
+     * learning any arm of that group counts: otherwise a caster who bought only the shift arm saw
+     * nothing at all, since the row carries the tap technique's name.</p>
      */
     private boolean isUnlocked(Entry entry) {
-        return AbilityUnlocks.isUnlocked(this.ninjaData, ResourceLocation.tryParse(entry.nameKey()));
+        ResourceLocation id = ResourceLocation.tryParse(entry.nameKey());
+        if (AbilityUnlocks.isUnlocked(this.ninjaData, id)) {
+            return true;
+        }
+        ComboGroup.Group group = ComboGroup.groupOf(id);
+        return group != null && (this.armLearned(group.shift()) || this.armLearned(group.hold()));
+    }
+
+    /** @return whether a shift or hold arm exists and is learned. */
+    private boolean armLearned(ResourceLocation arm) {
+        return arm != null && AbilityUnlocks.isUnlocked(this.ninjaData, arm);
     }
 
     /** Pushes the state into the widgets: which are lit, where they sit and whether they show. */
@@ -1111,15 +1193,19 @@ public class JutsuScreen extends Screen {
      */
     private void appendGroupVariants(List<FormattedText> lines, ResourceLocation id) {
         ComboGroup.Group group = ComboGroup.groupOf(id);
-        if (group == null || !group.click().equals(id)) {
+        if (group == null) {
             return;
         }
-        appendGroupVariant(lines, "naruto.gui.jutsu.hover.shift", group.shift());
-        appendGroupVariant(lines, "naruto.gui.jutsu.hover.hold", group.hold());
+        // Every other way the same combo can be pressed, so a row titled by one arm still explains
+        // what the other two do.
+        appendGroupVariant(lines, "naruto.gui.jutsu.hover.click", group.click(), id);
+        appendGroupVariant(lines, "naruto.gui.jutsu.hover.shift", group.shift(), id);
+        appendGroupVariant(lines, "naruto.gui.jutsu.hover.hold", group.hold(), id);
     }
 
-    private void appendGroupVariant(List<FormattedText> lines, String labelKey, ResourceLocation variant) {
-        if (variant == null) {
+    private void appendGroupVariant(List<FormattedText> lines, String labelKey,
+                                    ResourceLocation variant, ResourceLocation rowId) {
+        if (variant == null || variant.equals(rowId)) {
             return;
         }
         lines.add(Component.empty());

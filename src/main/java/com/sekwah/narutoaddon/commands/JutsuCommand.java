@@ -22,14 +22,14 @@ public class JutsuCommand {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         LiteralArgumentBuilder<CommandSourceStack> jutsu = Commands.literal("jutsu")
                 .then(Commands.literal("list").executes(ctx -> {
-                    Stream<Map.Entry<ResourceKey<Ability>, Ability>> abilities = NarutoRegistries.ABILITIES.getEntries().stream().filter(entry -> isCastableCombo(entry.getValue().defaultCombo()));
+                    Stream<Map.Entry<ResourceKey<Ability>, Ability>> abilities = NarutoRegistries.ABILITIES.getEntries().stream().filter(entry -> isCastableCombo(comboOf(entry.getValue())));
                     CommandSourceStack source = ctx.getSource();
 
                     source.sendSuccess(Component::empty,false);
 
                     abilities.forEach(entry -> {
                         var comboComponent = Component.literal("");
-                        for (char comboKey: String.valueOf(entry.getValue().defaultCombo()).toCharArray()) {
+                        for (char comboKey: String.valueOf(comboOf(entry.getValue())).toCharArray()) {
                             comboComponent.append(" ").append(Component.keybind("naruto.keys.key" + comboKey));
                         }
 
@@ -71,6 +71,16 @@ public class JutsuCommand {
                         })));
 
         dispatcher.register(jutsu);
+    }
+
+    /**
+     * The combo actually in force: the central layout when it knows the technique, the ability's own
+     * constant otherwise (base-mod techniques are not listed in the addon layout).
+     */
+    private static long comboOf(Ability ability) {
+        return com.sekwah.narutoaddon.abilities.ComboLayout.comboFor(
+                NarutoRegistries.ABILITIES.getResourceKey(ability).map(ResourceKey::location).orElse(null),
+                ability.defaultCombo());
     }
 
     /**

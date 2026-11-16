@@ -138,6 +138,14 @@ public final class ComboGroup {
         require("chakra_transfer", "rinnegan");
         require("chibaku_tensei", "rinnegan");
         require("rinnegan_prison", "rinnegan");
+        // Eye-bound techniques that keep a combo of their own. Listed here too, so the menu hides
+        // them while the eye is closed instead of offering a cast the body cannot shape.
+        require("kamui", "sharingan");
+        require("kamui_phasing", "sharingan");
+        require("amenominaka", "rinnegan");
+        require("animal_path", "rinnegan");
+        require("rinbo_hengoku", "rinnegan");
+        require("six_paths_mode", "rinnegan");
         require("armor_collapse", "dharma_eye");
         require("space_drill", "dharma_eye");
         require("black_rod_throw", "dharma_eye");
@@ -232,6 +240,61 @@ public final class ComboGroup {
             return member;
         }
         return null;
+    }
+
+    /**
+     * Picks the technique a key press should ask the server for, with the eye rules bent just enough
+     * to answer the player.
+     *
+     * <p>{@link #resolve} only returns an arm whose eye or mode is running. That is right for
+     * casting, but wrong for feedback: with every eye closed, or with a slot the running eye leaves
+     * empty, the press used to do nothing and say nothing.</p>
+     *
+     * <p>Order: a running mode's arm wins even when it is not learned yet, so the server can name
+     * the exact technique to unlock; if the running mode has no arm for this press, {@code null} is
+     * returned and the caller says the slot does not use it; with no mode running, a learned arm is
+     * preferred (the server then asks for its eye), then any arm.</p>
+     */
+    public static ResourceLocation resolveForCast(long combo, Modifier modifier, @Nullable INinjaData data) {
+        List<Group> groups = groupsFor(combo);
+        boolean runningModeWithoutThisArm = false;
+        for (Group group : groups) {
+            ResourceLocation required = requiredFor(group.click());
+            if (required != null && !ToggleState.isActive(data, required)) {
+                continue;
+            }
+            ResourceLocation member = armOf(group, modifier);
+            if (member != null) {
+                return member;
+            }
+            runningModeWithoutThisArm = true;
+        }
+        if (runningModeWithoutThisArm) {
+            return null;
+        }
+        ResourceLocation learned = null;
+        ResourceLocation any = null;
+        for (Group group : groups) {
+            ResourceLocation member = armOf(group, modifier);
+            if (member == null) {
+                continue;
+            }
+            if (any == null) {
+                any = member;
+            }
+            if (learned == null && AbilityUnlocks.isUnlocked(data, member)) {
+                learned = member;
+            }
+        }
+        return learned != null ? learned : any;
+    }
+
+    private static ResourceLocation armOf(Group group, Modifier modifier) {
+        return switch (modifier) {
+            case CLICK -> group.click();
+            case SHIFT -> group.shift();
+            case HOLD -> group.hold();
+        };
     }
 
     /** @return the base combo a technique belongs to, or 0 when it is a plain combo of its own. */
