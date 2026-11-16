@@ -1,5 +1,8 @@
 package com.sekwah.narutoaddon.events;
 
+import com.sekwah.narutoaddon.capabilities.INinjaData;
+import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
+import com.sekwah.narutoaddon.skills.SkillTree;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -82,6 +85,12 @@ public final class TaijutsuComboEvents {
         }
         if (!(event.getSource().getDirectEntity() instanceof Player player)
                 || event.getSource().getEntity() != player) {
+            return;
+        }
+        // The rhythm is a discipline, not instinct: it opens with the first node of the taijutsu
+        // branch, so a caster who has never trained their hands lands plain blows.
+        INinjaData ninjaData = player.getCapability(NinjaCapabilityHandler.NINJA_DATA).resolve().orElse(null);
+        if (ninjaData == null || !SkillTree.hasNode(ninjaData.getSkillData().getUnlocked(), "taijutsu")) {
             return;
         }
         Chain chain = CHAINS.computeIfAbsent(player.getUUID(), id -> new Chain());
