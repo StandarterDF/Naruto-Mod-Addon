@@ -20,9 +20,10 @@ import java.util.UUID;
 /**
  * The log a ninja leaves behind for their return technique, see {@code ChakraMarkerJutsuAbility}.
  *
- * <p>It is scenery rather than a mob: it never moves, cannot be pushed, hurt or despawned, and is
- * marked as belonging to the player who left it. A player only ever has one of these planted at a
- * time, planting a new one erases the old.</p>
+ * <p>It is scenery rather than a mob: it never walks, cannot be pushed or hurt, and is marked as
+ * belonging to the player who left it. It does fall, though - a log left in the air drops to the
+ * ground instead of hanging there, and the saved coordinate follows it down. A player only ever has
+ * one of these planted at a time, planting a new one erases the old.</p>
  *
  * <p>Rendered with the substitution log's model and texture, which is the same thing the technique
  * leaves behind when it swaps places with its caster.</p>
@@ -44,6 +45,9 @@ public class ChakraMarkerEntity extends Mob {
     /** How often the marker checks that it is still its owner's current log, in ticks. */
     private static final int OWNER_CHECK_INTERVAL = 20;
 
+    /** How often the saved coordinate is moved to wherever the falling log has got to. */
+    private static final int POSITION_SYNC_INTERVAL = 10;
+
     /** Squared reach (2.5 blocks) used when an old save has no log id to compare. */
     private static final double OWNER_REACH_SQR = 6.25d;
 
@@ -54,7 +58,7 @@ public class ChakraMarkerEntity extends Mob {
         super(type, level);
         this.xpReward = 0;
         this.setInvulnerable(true);
-        this.setNoGravity(true);
+        // Gravity stays on: a marker planted in the air drops to the ground rather than hanging.
         // Like a clone it stays until it is deliberately removed, never because nobody is watching.
         this.setPersistenceRequired();
     }
@@ -91,6 +95,46 @@ public class ChakraMarkerEntity extends Mob {
         }
         if (this.tickCount % OWNER_CHECK_INTERVAL == 0) {
             this.discardIfOrphaned(serverLevel);
+        }
+        if (this.tickCount % POSITION_SYNC_INTERVAL == 0) {
+            this.syncSavedPosition(serverLevel);
+        }
+    }
+
+    /**
+     * Moves the owner's saved coordinate to wherever the log has fallen to.
+     *
+     * <p>The log's position and the saved coordinate are two halves of the same thing: the swap
+     * searches around the coordinate, a respawn lands on it and the orphan check compares against
+     * it. Without this a log that dropped off the block it was planted on would leave the way home
+     * pointing at empty air.</p>
+     */
+    private void syncSavedPosition(ServerLevel level) {
+        if (this.owner == null || level.getServer() == null) {
+            return;
+        }
+        net.minecraft.server.level.ServerPlayer player = level.getServer().getPlayerList().getPlayer(this.owner);
+        if (player == null) {
+            return;
+        }
+        var ninjaData = player.getCapability(
+                com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler.NINJA_DATA).orElse(null);
+        if (ninjaData == null) {
+            return;
+        }
+        net.minecraft.world.phys.Vec3 here = this.position();
+        net.minecraft.nbt.CompoundTag data = player.getPersistentData();
+        boolean current = data.hasUUID(ENTITY_TAG) && this.getUUID().equals(data.getUUID(ENTITY_TAG));
+        if (current) {
+            net.minecraft.world.phys.Vec3 saved = ninjaData.getMarkerLoc();
+            if (saved == null || saved.distanceToSqr(here) > 0.01d
+                    || !level.dimension().location().equals(ninjaData.getMarkerDimension())) {
+                ninjaData.setMarkerLoc(here, level.dimension().location());
+            }
+        } else if (!data.hasUUID(ENTITY_TAG)
+                && this.standsAt(level, ninjaData.getMarkerLoc(), ninjaData.getMarkerDimension())) {
+            // A log from before the id was recorded: it follows its own coordinate.
+            ninjaData.setMarkerLoc(here, level.dimension().location());
         }
     }
 
