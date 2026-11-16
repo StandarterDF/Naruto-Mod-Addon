@@ -104,7 +104,7 @@ public class JutsuScrollItem extends Item {
         // the scroll is kept for the day the caster grows into it.
         if (this.base != null && !AbilityUnlocks.isUnlocked(ninjaData, this.base)) {
             player.displayClientMessage(Component.translatable("naruto.scroll.base_required",
-                    Component.translatable(this.base.toString()).withStyle(ChatFormatting.GOLD))
+                    abilityName(this.base))
                     .withStyle(ChatFormatting.RED), false);
             return InteractionResultHolder.fail(stack);
         }
@@ -114,7 +114,7 @@ public class JutsuScrollItem extends Item {
         }
         if (firstRead) {
             player.displayClientMessage(Component.translatable("naruto.scroll.read",
-                    Component.translatable(this.knowledge.toString()).withStyle(ChatFormatting.GOLD))
+                    abilityName(this.knowledge))
                     .withStyle(ChatFormatting.GREEN), false);
         } else {
             ResourceLocation revealed = this.revealFromPool(ninjaData, player.getRandom());
@@ -123,7 +123,7 @@ public class JutsuScrollItem extends Item {
                     NarutoAdvancements.onScrollRead(serverPlayer, revealed);
                 }
                 player.displayClientMessage(Component.translatable("naruto.scroll.pool_unlocked",
-                        Component.translatable(revealed.toString()).withStyle(ChatFormatting.GOLD))
+                        abilityName(revealed))
                         .withStyle(ChatFormatting.LIGHT_PURPLE), false);
             } else {
                 Ability ability = NarutoAbilities.byId(this.knowledge);
@@ -131,7 +131,7 @@ public class JutsuScrollItem extends Item {
                     Mastery.recordCredit(player, ninjaData, ability, DUPLICATE_CREDIT);
                 }
                 player.displayClientMessage(Component.translatable("naruto.scroll.duplicate",
-                        Component.translatable(this.knowledge.toString()).withStyle(ChatFormatting.GOLD))
+                        abilityName(this.knowledge))
                         .withStyle(ChatFormatting.AQUA), false);
             }
         }
@@ -168,15 +168,45 @@ public class JutsuScrollItem extends Item {
     @Override
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip,
                                 TooltipFlag flag) {
-        tooltip.add(Component.translatable("naruto.scroll.teaches",
-                Component.translatable(this.knowledge.toString()).withStyle(ChatFormatting.GOLD))
+        tooltip.add(Component.translatable("naruto.scroll.teaches", abilityName(this.knowledge))
                 .withStyle(ChatFormatting.GRAY));
         if (this.base != null) {
-            tooltip.add(Component.translatable("naruto.scroll.requires_base",
-                    Component.translatable(this.base.toString()).withStyle(ChatFormatting.GOLD))
+            tooltip.add(Component.translatable("naruto.scroll.requires_base", abilityName(this.base))
                     .withStyle(ChatFormatting.DARK_RED));
         }
         tooltip.add(Component.translatable("naruto.scroll.hint")
                 .withStyle(ChatFormatting.DARK_GRAY));
+    }
+
+    /**
+     * The technique's own name, never its registry id.
+     *
+     * <p>Ability names live under the addon's namespace even when a technique class still declares
+     * its id in the base mod's one, so the id is put into that namespace first. A technique with no
+     * translation at all falls back to a readable form of its path rather than showing
+     * {@code narutomod:something} to the player.</p>
+     */
+    private static Component abilityName(ResourceLocation id) {
+        ResourceLocation canonical = "narutomod".equals(id.getNamespace())
+                ? new ResourceLocation("narutoaddon", id.getPath())
+                : id;
+        return Component.translatableWithFallback(canonical.toString(), readable(id.getPath()))
+                .withStyle(ChatFormatting.GOLD);
+    }
+
+    /** {@code rasenshuriken} becomes {@code Rasenshuriken}; underscores become spaces. */
+    private static String readable(String path) {
+        String[] words = path.split("_");
+        StringBuilder name = new StringBuilder();
+        for (String word : words) {
+            if (word.isEmpty()) {
+                continue;
+            }
+            if (name.length() > 0) {
+                name.append(' ');
+            }
+            name.append(Character.toUpperCase(word.charAt(0))).append(word.substring(1));
+        }
+        return name.length() == 0 ? path : name.toString();
     }
 }
