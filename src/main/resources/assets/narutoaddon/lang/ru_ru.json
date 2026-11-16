@@ -844,7 +844,7 @@
   "naruto.gui.skill.branch.byakugan": "Бьякуган",
   "naruto.gui.skill.branch.rinnegan": "Риннеган",
   "naruto.skill.taijutsu.name": "Тайдзюцу",
-  "naruto.skill.taijutsu.desc": "+1 к урону атаки.",
+  "naruto.skill.taijutsu.desc": "+1 к урону атаки. Открывает связку ударов кулаком: 2-й +25 %, 3-й +50 %, отбрасывание и замедление.",
   "naruto.skill.kenjutsu.name": "Кендзюцу",
   "naruto.skill.kenjutsu.desc": "+1 к урону атаки.",
   "naruto.skill.elem_spring.name": "Сродство с водой",
