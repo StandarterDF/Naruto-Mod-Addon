@@ -46,12 +46,12 @@ import webbrowser
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SKILL_JAVA = ROOT / "src/main/java/com/sekwah/narutomod/skills/Skill.java"
-BRANCH_JAVA = ROOT / "src/main/java/com/sekwah/narutomod/skills/SkillBranch.java"
-SECTION_JAVA = ROOT / "src/main/java/com/sekwah/narutomod/skills/SkillSection.java"
-EFFECT_JAVA = ROOT / "src/main/java/com/sekwah/narutomod/skills/SkillEffect.java"
-LANG_EN = ROOT / "src/main/resources/assets/narutomod/lang/en_us.json"
-LANG_RU = ROOT / "src/main/resources/assets/narutomod/lang/ru_ru.json"
+SKILL_JAVA = ROOT / "src/main/java/com/sekwah/narutoaddon/skills/Skill.java"
+BRANCH_JAVA = ROOT / "src/main/java/com/sekwah/narutoaddon/skills/SkillBranch.java"
+SECTION_JAVA = ROOT / "src/main/java/com/sekwah/narutoaddon/skills/SkillSection.java"
+EFFECT_JAVA = ROOT / "src/main/java/com/sekwah/narutoaddon/skills/SkillEffect.java"
+LANG_EN = ROOT / "src/main/resources/assets/narutoaddon/lang/en_us.json"
+LANG_RU = ROOT / "src/main/resources/assets/narutoaddon/lang/ru_ru.json"
 DEFAULT_OUT = ROOT / "tmp/skilltree-preview.html"
 DEFAULT_EDITS = ROOT / "tmp/skilltree-edits.json"
 
