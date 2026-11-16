@@ -166,6 +166,27 @@ public class GenjutsuEvents {
         }
     }
 
+    /**
+     * @return the player holding this mob's mind, or null when it is not under an illusion.
+     *
+     * <p>Used where the caster has to be credited for what the puppet does, such as experience for
+     * a kill the victim would never have made on its own.</p>
+     */
+    public static Player getCaster(Mob mob) {
+        if (!isUnderGenjutsu(mob)) {
+            return null;
+        }
+        String value = mob.getPersistentData().getString(CASTER_TAG);
+        if (value == null || value.isEmpty()) {
+            return null;
+        }
+        try {
+            return mob.level().getPlayerByUUID(UUID.fromString(value));
+        } catch (IllegalArgumentException ignored) {
+            return null;
+        }
+    }
+
     @SubscribeEvent
     public static void onLivingTick(LivingEvent.LivingTickEvent event) {
         LivingEntity entity = event.getEntity();
