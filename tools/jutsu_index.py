@@ -8,6 +8,7 @@ Usage:
   python tools/jutsu_index.py                 # print table
   python tools/jutsu_index.py --dup           # combos registered more than once
   python tools/jutsu_index.py --similar NAME  # techniques close to NAME
+  python tools/jutsu_index.py --layout        # check the central ComboLayout table
   python tools/jutsu_index.py --json          # write tmp/jutsu_index.json
 """
 
@@ -20,12 +21,14 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 JUTSU_DIRS = [
-    ROOT / "src/main/java/com/sekwah/narutomod/abilities/jutsus",
-    ROOT / "src/main/java/com/sekwah/narutomod/abilities/utility",
+    ROOT / "src/main/java/com/sekwah/narutoaddon/abilities/jutsus",
+    ROOT / "src/main/java/com/sekwah/narutoaddon/abilities/utility",
 ]
+COMBO_LAYOUT = ROOT / "src/main/java/com/sekwah/narutoaddon/abilities/ComboLayout.java"
 
 CLASS_RE = re.compile(r"\bclass\s+(\w+)\s+extends\s+(\w+)")
 COMBO_RE = re.compile(r"COMBO\s*=\s*(\d+)\s*L?")
+LAYOUT_RE = re.compile(r'"(\d+) ([a-z0-9_]+)"')
 COST_RE = re.compile(r"(\w*COST\w*)\s*=\s*([\d.]+)f?")
 NATURE_RE = re.compile(
     r"Nature\s+nature\(\)[^{]*\{\s*return\s+[^;]*Nature\.(\w+)", re.S
@@ -66,6 +69,49 @@ def scan():
     return rows
 
 
+def layout_rows():
+    """The central ComboLayout table: (combo, ability path) pairs, in file order."""
+    if not COMBO_LAYOUT.exists():
+        return []
+    return LAYOUT_RE.findall(COMBO_LAYOUT.read_text(encoding="utf-8"))
+
+
+def report_layout():
+    rows = layout_rows()
+    if not rows:
+        print(f"No layout table found in {COMBO_LAYOUT}")
+        return
+    from collections import Counter
+
+    ids = Counter(name for _, name in rows)
+    combos = Counter(combo for combo, _ in rows)
+    print(f"layout entries: {len(rows)}")
+    print("duplicate ids:", [n for n, c in ids.items() if c > 1] or "none")
+    print("duplicate combos:", [c for c, n in combos.items() if n > 1] or "none")
+    print("lengths:", dict(sorted(Counter(len(c) for c, _ in rows).items())))
+    triples = [(c, n) for c, n in rows if any(d * 3 in c for d in "123")]
+    print("triples:", triples or "none")
+    by_combo = {c for c, _ in rows} | {"23", "3112", "3113", "3121", "3321"}
+    missing = []
+    for length in (1, 2, 3):
+        for n in range(3**length):
+            v = n
+            combo = ""
+            for _ in range(length):
+                combo = "123"[v % 3] + combo
+                v //= 3
+            if combo not in by_combo:
+                missing.append(combo)
+    print("unassigned short combos:", missing or "none")
+    print(
+        "five-key without a four-key prefix:",
+        [c for c, _ in rows if len(c) == 5 and c[:4] not in by_combo] or "none",
+    )
+    print()
+    for combo, name in sorted(rows, key=lambda r: (len(r[0]), r[0])):
+        print(f"  {combo:>7}  {name}")
+
+
 def dup_combos(rows):
     from collections import Counter
 
@@ -99,8 +145,15 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dup", action="store_true", help="show duplicate combos")
     ap.add_argument("--similar", metavar="NAME", help="techniques close to NAME")
+    ap.add_argument(
+        "--layout", action="store_true", help="check the central ComboLayout table"
+    )
     ap.add_argument("--json", action="store_true", help="write tmp/jutsu_index.json")
     args = ap.parse_args()
+
+    if args.layout:
+        report_layout()
+        return
 
     rows = scan()
     if args.dup:

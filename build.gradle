@@ -34,6 +34,12 @@ apply plugin: 'eclipse'
 apply plugin: 'org.parchmentmc.librarian.forgegradle'
 apply plugin: 'maven-publish'
 
+// Source files are UTF-8 (they carry Russian javadoc lines). Without this, javac falls back to the
+// platform charset - windows-1251 on the dev machine - and either mangles or rejects them.
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
 apply plugin: "org.spongepowered.mixin"
 
 def branch = System.getenv("GITHUB_REF")
