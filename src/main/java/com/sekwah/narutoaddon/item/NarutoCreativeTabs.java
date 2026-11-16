@@ -142,6 +142,28 @@ public class NarutoCreativeTabs {
             acceptOwn(event, NarutoItems.SCROLL_GATE_PEACOCK.get());
             acceptOwn(event, NarutoItems.SCROLL_GATE_TIGER.get());
             acceptOwn(event, NarutoItems.SCROLL_GATE_ELEPHANT.get());
+            acceptOwn(event, NarutoItems.SCROLL_TENSEIGAN.get());
+            acceptOwn(event, NarutoItems.SCROLL_GRAVITY_WELL.get());
+            acceptOwn(event, NarutoItems.SCROLL_TELEKINESIS_LOOT.get());
+            acceptOwn(event, NarutoItems.SCROLL_PROJECTILE_REFLECT.get());
+            acceptOwn(event, NarutoItems.SCROLL_GRAVITY_PRESS.get());
+            acceptOwn(event, NarutoItems.SCROLL_ZERO_GRAVITY.get());
+            acceptOwn(event, NarutoItems.SCROLL_ORB_SHOT.get());
+            acceptOwn(event, NarutoItems.SCROLL_ORB_COCOON.get());
+            acceptOwn(event, NarutoItems.SCROLL_GOLDEN_WHEEL.get());
+            acceptOwn(event, NarutoItems.SCROLL_FLESH_RUPTURE.get());
+            acceptOwn(event, NarutoItems.SCROLL_GRAVITY_DRILL.get());
+            acceptOwn(event, NarutoItems.SCROLL_OTSUTSUKI_WILL.get());
+            acceptOwn(event, NarutoItems.SCROLL_DHARMA_EYE.get());
+            acceptOwn(event, NarutoItems.SCROLL_DIMENSION_STEP.get());
+            acceptOwn(event, NarutoItems.SCROLL_SEWING_POCKET.get());
+            acceptOwn(event, NarutoItems.SCROLL_SEWING_LOCK.get());
+            acceptOwn(event, NarutoItems.SCROLL_SIZE_SHIFT.get());
+            acceptOwn(event, NarutoItems.SCROLL_DIMENSION_BANISH.get());
+            acceptOwn(event, NarutoItems.SCROLL_ARMOR_COLLAPSE.get());
+            acceptOwn(event, NarutoItems.SCROLL_SPACE_DRILL.get());
+            acceptOwn(event, NarutoItems.SCROLL_BLACK_ROD_THROW.get());
+            acceptOwn(event, NarutoItems.SCROLL_CUBE_SUMMON.get());
             acceptOwn(event, NarutoItems.TREASURE_MAP.get());
         }
     }
