@@ -23,6 +23,9 @@ public class KeyHandlerMixin {
     private static KeyBindingTickHeld JUTSU_MENU_KEY;
 
     @Shadow(remap = false)
+    private static KeyBindingTickHeld LEAP_KEY;
+
+    @Shadow(remap = false)
     private static long currentJutsuCombo;
 
     @Shadow(remap = false)
@@ -37,6 +40,18 @@ public class KeyHandlerMixin {
     private static void narutoaddon$swapJutsuMenu(CallbackInfo ci) {
         if (JUTSU_MENU_KEY != null) {
             JUTSU_MENU_KEY.registerClickConsumer(() -> Minecraft.getInstance().setScreen(new JutsuScreen()));
+        }
+        // The jump key used to fire the base mod's own leap, while the addon registers a leap of its
+        // own - the one with mastery, the gates' free launch and the cloaks. Two abilities, one key:
+        // the addon's was only reachable from the jutsu menu, so pressing X trained nothing and the
+        // row stayed at zero. Point the key at the addon's leap.
+        if (LEAP_KEY != null) {
+            LEAP_KEY.registerClickConsumer(() -> {
+                if (Minecraft.getInstance().player != null) {
+                    com.sekwah.narutomod.abilities.NarutoAbilities.triggerAbility(
+                            new net.minecraft.resources.ResourceLocation("narutoaddon", "leap"));
+                }
+            });
         }
     }
 
