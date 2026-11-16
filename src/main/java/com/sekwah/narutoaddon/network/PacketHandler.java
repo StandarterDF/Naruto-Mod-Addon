@@ -3,6 +3,8 @@ package com.sekwah.narutoaddon.network;
 import com.sekwah.narutoaddon.network.c2s.*;
 import com.sekwah.narutoaddon.network.s2c.ClientTestPacket;
 import com.sekwah.narutoaddon.network.s2c.ClientboundCameraPacket;
+import com.sekwah.narutoaddon.network.s2c.ClientboundMindTimerPacket;
+import com.sekwah.narutoaddon.network.s2c.ClientboundMorphPacket;
 import com.sekwah.narutoaddon.network.s2c.ClientboundFriendNoticePacket;
 import com.sekwah.narutoaddon.network.s2c.ClientboundFriendsPacket;
 import com.sekwah.narutoaddon.network.s2c.ClientboundOreSensePacket;
@@ -71,6 +73,8 @@ public class PacketHandler {
         NARUTO_CHANNEL.registerMessage(getPacketID(), ClientboundRevealPacket.class, ClientboundRevealPacket::encode, ClientboundRevealPacket::decode, ClientboundRevealPacket.Handler::handle);
         NARUTO_CHANNEL.registerMessage(getPacketID(), ClientboundFriendsPacket.class, ClientboundFriendsPacket::encode, ClientboundFriendsPacket::decode, ClientboundFriendsPacket.Handler::handle);
         NARUTO_CHANNEL.registerMessage(getPacketID(), ClientboundCameraPacket.class, ClientboundCameraPacket::encode, ClientboundCameraPacket::decode, ClientboundCameraPacket.Handler::handle);
+        NARUTO_CHANNEL.registerMessage(getPacketID(), ClientboundMorphPacket.class, ClientboundMorphPacket::encode, ClientboundMorphPacket::decode, ClientboundMorphPacket.Handler::handle);
+        NARUTO_CHANNEL.registerMessage(getPacketID(), ClientboundMindTimerPacket.class, ClientboundMindTimerPacket::encode, ClientboundMindTimerPacket::decode, ClientboundMindTimerPacket.Handler::handle);
         NARUTO_CHANNEL.registerMessage(getPacketID(), ClientboundFriendNoticePacket.class, ClientboundFriendNoticePacket::encode, ClientboundFriendNoticePacket::decode, ClientboundFriendNoticePacket.Handler::handle);
 
         // Client to server packets
@@ -85,6 +89,7 @@ public class PacketHandler {
         NARUTO_CHANNEL.registerMessage(getPacketID(), ServerFriendActionPacket.class, ServerFriendActionPacket::encode, ServerFriendActionPacket::decode, ServerFriendActionPacket.Handler::handle);
         NARUTO_CHANNEL.registerMessage(getPacketID(), ServerWorldDominionPacket.class, ServerWorldDominionPacket::encode, ServerWorldDominionPacket::decode, ServerWorldDominionPacket.Handler::handle);
         NARUTO_CHANNEL.registerMessage(getPacketID(), ServerToggleAbilityDisabledPacket.class, ServerToggleAbilityDisabledPacket::encode, ServerToggleAbilityDisabledPacket::decode, ServerToggleAbilityDisabledPacket.Handler::handle);
+        NARUTO_CHANNEL.registerMessage(getPacketID(), ServerboundMindAbilityPacket.class, ServerboundMindAbilityPacket::encode, ServerboundMindAbilityPacket::decode, ServerboundMindAbilityPacket.Handler::handle);
     }
 
     private static int packetId = 0;

@@ -270,6 +270,10 @@ public class AddonNinjaData implements INinjaData, net.minecraftforge.common.cap
     @Override
     public void setSensingRadius(float radius) { addon.setSensingRadius(radius); }
     @Override
+    public float getFoodReserve() { return addon.getFoodReserve(); }
+    @Override
+    public void setFoodReserve(float amount) { addon.setFoodReserve(amount); }
+    @Override
     public int getNightVisionTicks() { return addon.getNightVisionTicks(); }
     @Override
     public void setNightVisionTicks(int ticks) { addon.setNightVisionTicks(ticks); }
