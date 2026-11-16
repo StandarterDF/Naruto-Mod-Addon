@@ -116,25 +116,34 @@ public class ChakraMarkerEntity extends Mob {
             return;
         }
         net.minecraft.nbt.CompoundTag data = player.getPersistentData();
-        if (data.hasUUID(ENTITY_TAG)) {
-            if (!this.getUUID().equals(data.getUUID(ENTITY_TAG))) {
-                this.discard();
-            }
+        boolean tagged = data.hasUUID(ENTITY_TAG);
+        if (tagged && this.getUUID().equals(data.getUUID(ENTITY_TAG))) {
             return;
         }
-        // A log from before the id was recorded: fall back to the saved coordinate.
         var ninjaData = player.getCapability(
                 com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler.NINJA_DATA).orElse(null);
         if (ninjaData == null) {
             return;
         }
-        net.minecraft.world.phys.Vec3 loc = ninjaData.getMarkerLoc();
-        net.minecraft.resources.ResourceLocation dimension = ninjaData.getMarkerDimension();
-        if (loc == null || dimension == null
-                || !dimension.equals(level.dimension().location())
-                || this.position().distanceToSqr(loc) > OWNER_REACH_SQR) {
-            this.discard();
+        // A log left by the Senrigan deathmark is not the chakra marker and has no id on the player,
+        // so it is recognised by the deathmark coordinate instead.
+        if (this.standsAt(level, ninjaData.getDeathmarkLoc(), ninjaData.getDeathmarkDimension())) {
+            return;
         }
+        // A log from before the id was recorded: fall back to the saved coordinate. A tagged log
+        // whose id no longer matches is an old half and is dropped even if it stands on the spot.
+        if (!tagged && this.standsAt(level, ninjaData.getMarkerLoc(), ninjaData.getMarkerDimension())) {
+            return;
+        }
+        this.discard();
+    }
+
+    /** @return whether this log stands at the given saved coordinate. */
+    private boolean standsAt(ServerLevel level, net.minecraft.world.phys.Vec3 loc,
+                             net.minecraft.resources.ResourceLocation dimension) {
+        return loc != null && dimension != null
+                && dimension.equals(level.dimension().location())
+                && this.position().distanceToSqr(loc) <= OWNER_REACH_SQR;
     }
 
     @Override
@@ -152,10 +161,13 @@ public class ChakraMarkerEntity extends Mob {
     @Override
     public boolean hurt(DamageSource source, float amount) {
         if (source.getEntity() instanceof Player player && this.isOwnedBy(player)) {
-            player.getPersistentData().remove(ENTITY_TAG);
             player.getCapability(com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler.NINJA_DATA)
                     .ifPresent(data -> {
-                        if (data.getMarkerLoc() != null) {
+                        if (this.level() instanceof ServerLevel level
+                                && this.standsAt(level, data.getDeathmarkLoc(), data.getDeathmarkDimension())) {
+                            data.setDeathmarkLoc(null, null);
+                        } else {
+                            player.getPersistentData().remove(ENTITY_TAG);
                             data.setMarkerLoc(null, null);
                         }
                     });

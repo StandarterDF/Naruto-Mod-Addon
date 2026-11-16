@@ -189,6 +189,14 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
     private ResourceLocation markerDimension;
 
     /**
+     * Where the Senrigan deathmark stands. Its own slot rather than sharing the marker above, so a
+     * death with the mark armed does not move the log planted with the marker technique.
+     */
+    private Vec3 deathmarkLocation;
+
+    private ResourceLocation deathmarkDimension;
+
+    /**
      * The supply chest a worker clone deposits into, see {@code StorageChestAbility}. It is not a
      * block: it lives right here in the caster's own data, so a worker can reach it from anywhere and
      * it survives a logout. There is always exactly one.
@@ -418,6 +426,8 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
     private static final String SUBSTITUTION_TAG = "substitutions";
     private static final String MARKER_TAG = "chakraMarker";
     private static final String MARKER_DIMENSION_TAG = "chakraMarkerDimension";
+    private static final String DEATHMARK_TAG = "senriganDeathmarkPos";
+    private static final String DEATHMARK_DIMENSION_TAG = "senriganDeathmarkDimension";
     private static final String SUPPLY_CHEST_TAG = "supplyChest";
     private static final String KAMUI_RETURN_TAG = "kamuiReturn";
     private static final String KAMUI_RETURN_DIMENSION_TAG = "kamuiReturnDimension";
@@ -772,6 +782,22 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
     public void setMarkerLoc(Vec3 loc, ResourceLocation dimension) {
         this.markerLocation = loc;
         this.markerDimension = dimension;
+    }
+
+    @Override
+    public Vec3 getDeathmarkLoc() {
+        return this.deathmarkLocation;
+    }
+
+    @Override
+    public ResourceLocation getDeathmarkDimension() {
+        return this.deathmarkDimension;
+    }
+
+    @Override
+    public void setDeathmarkLoc(Vec3 loc, ResourceLocation dimension) {
+        this.deathmarkLocation = loc;
+        this.deathmarkDimension = dimension;
     }
 
     @Override
@@ -1445,6 +1471,16 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
         if (this.markerDimension != null) {
             nbt.putString(MARKER_DIMENSION_TAG, this.markerDimension.toString());
         }
+        if (this.deathmarkLocation != null) {
+            CompoundTag mark = new CompoundTag();
+            mark.putDouble("x", this.deathmarkLocation.x);
+            mark.putDouble("y", this.deathmarkLocation.y);
+            mark.putDouble("z", this.deathmarkLocation.z);
+            nbt.put(DEATHMARK_TAG, mark);
+        }
+        if (this.deathmarkDimension != null) {
+            nbt.putString(DEATHMARK_DIMENSION_TAG, this.deathmarkDimension.toString());
+        }
         CompoundTag supplyChestTag = new CompoundTag();
         this.supplyChest.save(supplyChestTag);
         nbt.put(SUPPLY_CHEST_TAG, supplyChestTag);
@@ -1560,6 +1596,15 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
             }
             if (compoundTag.contains(MARKER_DIMENSION_TAG)) {
                 this.markerDimension = new ResourceLocation(compoundTag.getString(MARKER_DIMENSION_TAG));
+            }
+            if (compoundTag.contains(DEATHMARK_TAG)) {
+                CompoundTag mark = compoundTag.getCompound(DEATHMARK_TAG);
+                this.deathmarkLocation = new Vec3(mark.getDouble("x"), mark.getDouble("y"),
+                        mark.getDouble("z"));
+            }
+            if (compoundTag.contains(DEATHMARK_DIMENSION_TAG)) {
+                this.deathmarkDimension = new ResourceLocation(
+                        compoundTag.getString(DEATHMARK_DIMENSION_TAG));
             }
             Tag supplyChestTag = compoundTag.get(SUPPLY_CHEST_TAG);
             if (supplyChestTag instanceof CompoundTag supplyChestCompound) {

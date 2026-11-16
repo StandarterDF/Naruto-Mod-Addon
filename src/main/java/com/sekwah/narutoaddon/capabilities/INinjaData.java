@@ -135,6 +135,15 @@ public interface INinjaData extends INBTSerializable<Tag> {
     void setMarkerLoc(Vec3 loc, ResourceLocation dimension);
 
     /**
+     * Where the Senrigan deathmark left its log, see {@code SenriganDeathstepEvents}. Kept apart
+     * from the chakra marker on purpose: dying while the mark is armed must not move the way home
+     * the caster planted with the marker technique.
+     */
+    Vec3 getDeathmarkLoc();
+    ResourceLocation getDeathmarkDimension();
+    void setDeathmarkLoc(Vec3 loc, ResourceLocation dimension);
+
+    /**
      * The caster's supply chest, see {@code StorageChestAbility}: one block-free container that all
      * of the caster's worker clones drop their harvest into. It lives in the caster's own data, so a
      * worker can deposit from anywhere without a chunk being loaded, and it survives a logout.
