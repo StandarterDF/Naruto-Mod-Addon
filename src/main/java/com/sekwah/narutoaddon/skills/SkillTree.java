@@ -51,8 +51,7 @@ public final class SkillTree {
     }
 
     public static Skill byId(ResourceLocation id) {
-        return id == null ? null : BY_PATH.get(id.getPath());
-    }
+        return id == null ? null : BY_PATH.get(id.getPath());    }
 
     public static List<Skill> prerequisites(Skill skill) {
         return PREREQUISITES.get(skill);
@@ -86,6 +85,21 @@ public final class SkillTree {
             return false;
         }
         Skill skill = BY_UNLOCK.get(unlockKey);
+        return skill != null && unlocked.contains(skill.id());
+    }
+
+    /**
+     * Whether a named node itself is learned.
+     *
+     * <p>{@link #hasUnlock} answers for the things a node teaches ("ability:fireball"), which a plain
+     * stat or a branch centre does not have. This one asks about the node, so a mechanic can be tied
+     * to the discipline it belongs to rather than to a technique.</p>
+     */
+    public static boolean hasNode(Set<ResourceLocation> unlocked, String path) {
+        if (unlocked == null || unlocked.isEmpty() || path == null) {
+            return false;
+        }
+        Skill skill = BY_PATH.get(path);
         return skill != null && unlocked.contains(skill.id());
     }
 
