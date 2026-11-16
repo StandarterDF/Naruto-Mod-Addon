@@ -20,6 +20,9 @@ import static net.minecraftforge.fml.common.Mod.EventBusSubscriber.Bus.FORGE;
 @Mod.EventBusSubscriber(modid = "narutoaddon", bus = FORGE)
 public final class ParryEvents {
 
+    // TODO(diagnostic): remove once the "arrow bounces off the caster" report is closed.
+    private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger("narutoaddon");
+
     private ParryEvents() {
     }
 
@@ -49,6 +52,9 @@ public final class ParryEvents {
         }
 
         event.setCanceled(true);
+        // TODO(diagnostic): remove once the "arrow bounces off the caster" report is closed.
+        LOGGER.info("[projdbg] parry-window player={} attacker={}",
+                p.getName().getString(), attacker.getClass().getSimpleName());
         attacker.setDeltaMovement(toAttacker.scale(1.2d));
         attacker.hurtMarked = true;
 

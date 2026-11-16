@@ -1,28 +1,24 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.NarutoAbilities;
 import com.sekwah.narutoaddon.abilities.jutsus.ByakuganAbility;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.config.NarutoConfig;
-import com.sekwah.narutoaddon.friends.Friends;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.ChatFormatting;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
  * Palm Lance: the gentle fist thrown as a thrust instead of a strike.
  *
- * <p>Instant version: the caster dashes through bodies (passing through entities, stopping only on
+ * <p>The caster dashes through bodies on a burst of speed (passing through entities, stopping only on
  * blocks) and every living thing within one block of the travelled segment is struck.</p>
  */
 public class PalmLanceAbility extends Ability implements Ability.Cooldown {
@@ -44,16 +40,42 @@ public class PalmLanceAbility extends Ability implements Ability.Cooldown {
 
     private static final int CHAKRA_REGEN_DELAY = 20;
 
-    /** Four steps of two blocks along the gaze. */
-    private static final int DASH_STEPS = 4;
-    private static final double STEP = 2.0d;
+    /** How fast the dash moves the caster, in blocks per tick. */
+    public static final double DASH_SPEED = 3.6d;
 
-    /** Radius around the travelled segment that gets struck. */
-    private static final double STRIKE_RADIUS = 1.0d;
+    /** How far the dash carries the caster at zero mastery, in blocks. */
+    public static final double DASH_DISTANCE_MIN = 5.0d;
+
+    /** How far the dash carries the caster at full mastery, in blocks. */
+    public static final double DASH_DISTANCE_MAX = 11.0d;
+
+    /** A little lift so the dash does not scrape the ground. */
+    private static final double DASH_LIFT = 0.08d;
+
+    /** Radius around the caster that is struck while the dash runs. */
+    public static final double STRIKE_RADIUS = 1.0d;
 
     /** The strike itself. */
-    private static final float DAMAGE = 12.0f;
-    private static final int SLOW_TICKS = 40;
+    public static final float DAMAGE = 12.0f;
+
+    /** How long the struck body is slowed. */
+    public static final int SLOW_TICKS = 40;
+
+    /** Persistent-data keys of the running dash, read by {@code PalmLanceEvents}. */
+    public static final String DASH_DIR_X = "narutoaddon:palm_lance_dir_x";
+    public static final String DASH_DIR_Z = "narutoaddon:palm_lance_dir_z";
+
+    /** Persistent-data key of the full length of this flight, in blocks. */
+    public static final String DASH_DISTANCE = "narutoaddon:palm_lance_distance";
+
+    /** Persistent-data key of how much of the flight has already been flown, in blocks. */
+    public static final String DASH_TRAVELLED = "narutoaddon:palm_lance_travelled";
+
+    /** The caster is untouchable for this long after the cast, in ticks (half a second). */
+    public static final int DASH_INVULN_TICKS = 10;
+
+    /** Persistent-data key of the invulnerability window, read by {@code PalmLanceEvents}. */
+    public static final String DASH_INVULN_UNTIL = "narutoaddon:palm_lance_invuln_until";
 
     @Override
     public ActivationType activationType() {
@@ -113,69 +135,25 @@ public class PalmLanceAbility extends Ability implements Ability.Cooldown {
             flatLook = flatLook.normalize();
         }
 
-        Vec3 start = player.position();
-        Vec3 pos = start;
-        for (int i = 0; i < DASH_STEPS; i++) {
-            Vec3 next = pos.add(flatLook.scale(STEP));
-            AABB box = player.getBoundingBox().move(next.subtract(pos));
-            if (!level.noCollision(player, box)) {
-                break;
-            }
-            pos = next;
-        }
-        player.setPos(pos.x, pos.y, pos.z);
+        // The dash is a velocity, not a teleport: the client receives it through hurtMarked and
+        // the body flies the same path the server does, which reads smooth instead of snapping.
+        // Mastery lengthens the flight: a beginner is carried five blocks, a master eleven.
+        float mastery = com.sekwah.narutoaddon.abilities.mastery.Mastery.level(ninjaData,
+                NarutoAbilities.PALM_LANCE.get());
+        double distance = DASH_DISTANCE_MIN + (DASH_DISTANCE_MAX - DASH_DISTANCE_MIN) * mastery;
+
+        CompoundTag tag = player.getPersistentData();
+        tag.putDouble(DASH_DISTANCE, distance);
+        tag.putDouble(DASH_TRAVELLED, 0.0d);
+        tag.putDouble(DASH_DIR_X, flatLook.x);
+        tag.putDouble(DASH_DIR_Z, flatLook.z);
+        tag.putLong(DASH_INVULN_UNTIL, level.getGameTime() + DASH_INVULN_TICKS);
+        player.setDeltaMovement(flatLook.x * DASH_SPEED, DASH_LIFT, flatLook.z * DASH_SPEED);
         player.hurtMarked = true;
         player.fallDistance = 0.0f;
-        Vec3 end = pos;
-
-        // Strike everything within STRIKE_RADIUS of the travelled segment.
-        AABB search = new AABB(start, end).inflate(STRIKE_RADIUS + 2.0d);
-        for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, search,
-                entity -> canStrike(player, entity))) {
-            if (distanceToSegment(target.position().add(0.0d, target.getBbHeight() * 0.5d, 0.0d),
-                    start, end) > STRIKE_RADIUS) {
-                continue;
-            }
-            target.hurt(player.damageSources().playerAttack(player),
-                    ByakuganAbility.masteredDamage(ninjaData, this, DAMAGE));
-            target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, SLOW_TICKS, 0, false, true));
-            target.hurtMarked = true;
-        }
-
-        // Particles along the line.
-        int samples = (int) Math.max(4, start.distanceTo(end));
-        for (int i = 0; i <= samples; i++) {
-            double t = (double) i / (double) samples;
-            double x = start.x + (end.x - start.x) * t;
-            double y = start.y + player.getBbHeight() * 0.5d + (end.y - start.y) * t;
-            double z = start.z + (end.z - start.z) * t;
-            level.sendParticles(ParticleTypes.SWEEP_ATTACK, x, y, z,
-                    1, 0.0d, 0.0d, 0.0d, 0.0d);
-        }
 
         level.playSound(null, player.getX(), player.getY(), player.getZ(),
                 SoundEvents.PLAYER_ATTACK_KNOCKBACK, SoundSource.PLAYERS, 1.0f, 1.0f);
     }
 
-    private static double distanceToSegment(Vec3 point, Vec3 a, Vec3 b) {
-        Vec3 ab = b.subtract(a);
-        double len2 = ab.lengthSqr();
-        if (len2 < 1.0E-9d) {
-            return point.distanceTo(a);
-        }
-        double t = point.subtract(a).dot(ab) / len2;
-        t = Math.max(0.0d, Math.min(1.0d, t));
-        Vec3 closest = a.add(ab.scale(t));
-        return point.distanceTo(closest);
-    }
-
-    private static boolean canStrike(Player caster, LivingEntity target) {
-        if (target == caster || target.isRemoved() || target.isSpectator() || !target.isAlive()) {
-            return false;
-        }
-        if (target instanceof Player other && (other.isCreative() || other.isSpectator())) {
-            return false;
-        }
-        return !target.isAlliedTo(caster) && !Friends.areFriends(caster, target);
-    }
 }

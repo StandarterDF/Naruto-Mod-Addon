@@ -8,7 +8,9 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.sekwah.narutoaddon.abilities.ToggleState;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
+import com.sekwah.narutoaddon.capabilities.AddonNinjaData;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutoaddon.network.AddonDataSync;
@@ -24,6 +26,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
@@ -100,6 +103,10 @@ public final class NarutoDebugCommand {
                 .executes(NarutoDebugCommand::showBomb)
                 .then(Commands.literal("grief").executes(ctx -> setBomb(ctx, true)))
                 .then(Commands.literal("safe").executes(ctx -> setBomb(ctx, false))));
+
+        // "Why is this stance still running?" in one line per group: the toggle sets, the eyes and
+        // the timed windows a stance gate reads. Read-only, so it is safe to run mid-fight.
+        debug.then(Commands.literal("state").executes(NarutoDebugCommand::dumpState));
 
         dispatcher.register(Commands.literal("naruto").then(debug).then(MenuClickCommand.node()));
     }
@@ -256,6 +263,92 @@ public final class NarutoDebugCommand {
         ctx.getSource().sendSuccess(() -> Component.translatable(
                 "commands.narutomod.debug.cooldowns", cleared), true);
         return Command.SINGLE_SUCCESS;
+    }
+
+    /**
+     * Prints everything a stance gate reads: both toggle sets, the state of every eye and stance,
+     * the running channel and the timed marks left on the player. One command instead of guessing
+     * which set a toggle ended up in.
+     */
+    private static int dumpState(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
+        INinjaData data = player.getCapability(NinjaCapabilityHandler.NINJA_DATA)
+                .orElseThrow(() -> new IllegalStateException("Player is missing ninja data"));
+        List<Component> lines = new ArrayList<>();
+        lines.add(Component.literal("== narutoaddon state =="));
+        lines.add(Component.literal("chakra " + data.getChakra() + "/" + data.getMaxChakra()
+                + "  stamina " + data.getStamina() + "/" + data.getMaxStamina()));
+        lines.add(Component.literal("toggle set (addon): " + keys(
+                data.getToggleAbilityData().getAbilitiesHashSet())));
+        Set<ResourceLocation> baseToggles = data instanceof AddonNinjaData adapter
+                ? adapter.getBase().getToggleAbilityData().getAbilitiesHashSet()
+                : null;
+        lines.add(Component.literal("toggle set (base):  "
+                + (baseToggles == null ? "<none>" : keys(baseToggles))));
+        lines.add(Component.literal("eyes: " + states(data, EYES)));
+        lines.add(Component.literal("stances: " + states(data, STANCES)));
+        ResourceLocation channel = data.getCurrentlyChanneledAbility();
+        lines.add(Component.literal("channel: " + (channel == null ? "none" : channel.toString())));
+        lines.add(Component.literal("windows: " + windows(player)));
+        lines.add(Component.literal("hands: main=" + player.getMainHandItem().getItem()
+                + " using=" + player.isUsingItem()));
+        for (Component line : lines) {
+            ctx.getSource().sendSuccess(() -> line, false);
+        }
+        return Command.SINGLE_SUCCESS;
+    }
+
+    /** Eyes whose open state decides whether their branch techniques may run. */
+    private static final String[][] EYES = {
+            {"sharingan", "narutomod:sharingan"},
+            {"byakugan", "narutomod:byakugan"},
+            {"senrigan", "narutomod:senrigan"},
+            {"tenseigan", "narutoaddon:tenseigan"},
+            {"rinnegan", "narutomod:rinnegan"},
+            {"rinne_sharingan", "narutomod:rinne_sharingan"},
+            {"dharma_eye", "narutoaddon:dharma_eye"},
+            {"six_paths", "narutomod:six_paths_mode"},
+    };
+
+    /** Stances whose effects live in event handlers, so their toggle outliving the eye is a bug. */
+    private static final String[][] STANCES = {
+            {"projectile_reflect", "narutoaddon:projectile_reflect"},
+            {"otsutsuki_will", "narutoaddon:otsutsuki_will"},
+            {"senrigan_evasion", "narutomod:senrigan_evasion"},
+            {"kamui_phasing", "narutomod:kamui_phasing"},
+            {"orb_cocoon", "narutoaddon:orb_cocoon"},
+            {"blade_parry", "narutomod:blade_parry"},
+            {"palm_block", "narutomod:palm_block"},
+            {"juken_stance", "narutoaddon:juken_stance"},
+    };
+
+    private static String keys(Set<ResourceLocation> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return "<empty>";
+        }
+        List<String> names = new ArrayList<>();
+        for (ResourceLocation id : ids) {
+            names.add(id.toString());
+        }
+        names.sort(null);
+        return String.join(", ", names);
+    }
+
+    private static String states(INinjaData data, String[][] table) {
+        List<String> parts = new ArrayList<>();
+        for (String[] entry : table) {
+            ResourceLocation id = ResourceLocation.tryParse(entry[1]);
+            parts.add(entry[0] + "=" + (ToggleState.isActive(data, id) ? "ON" : "off"));
+        }
+        return String.join(" ", parts);
+    }
+
+    private static String windows(ServerPlayer player) {
+        long now = player.level().getGameTime();
+        long parry = player.getPersistentData().getLong("narutoaddon:parry_until");
+        long cocoon = player.getPersistentData().getLong("narutoaddon:cocoon_until");
+        return "parry_until=" + (parry - now) + "t cocoon_until=" + (cocoon - now) + "t"
+                + " izanagi_armed=" + player.getPersistentData().getBoolean("narutomod:izanagi_armed");
     }
 
     private static int showBomb(CommandContext<CommandSourceStack> ctx) {

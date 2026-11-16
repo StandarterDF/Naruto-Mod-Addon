@@ -1,6 +1,8 @@
 package com.sekwah.narutoaddon.events;
 
 import com.sekwah.narutoaddon.abilities.NarutoAbilities;
+import com.sekwah.narutoaddon.abilities.ToggleState;
+import com.sekwah.narutoaddon.abilities.jutsus.SenriganAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.SenriganEvasionAbility;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
@@ -41,7 +43,7 @@ public final class SenriganEvasionEvents {
             return;
         }
         player.getCapability(NinjaCapabilityHandler.NINJA_DATA).ifPresent(ninjaData -> {
-            if (!SenriganEvasionAbility.isActive(ninjaData)) {
+            if (!evasionActive(player, ninjaData)) {
                 return;
             }
             // Both sides have to eat the impact: the client predicts the hit on its own copy of the
@@ -95,7 +97,7 @@ public final class SenriganEvasionEvents {
             return;
         }
         player.getCapability(NinjaCapabilityHandler.NINJA_DATA).ifPresent(ninjaData -> {
-            if (!SenriganEvasionAbility.isActive(ninjaData)) {
+            if (!evasionActive(player, ninjaData)) {
                 return;
             }
             float cost = SenriganEvasionAbility.hitCost(ninjaData);
@@ -150,7 +152,7 @@ public final class SenriganEvasionEvents {
             return;
         }
         player.getCapability(NinjaCapabilityHandler.NINJA_DATA).ifPresent(ninjaData -> {
-            if (!SenriganEvasionAbility.isActive(ninjaData)) {
+            if (!evasionActive(player, ninjaData)) {
                 return;
             }
             CompoundTag data = projectile.getPersistentData();
@@ -189,7 +191,7 @@ public final class SenriganEvasionEvents {
         }
         for (Player player : level.players()) {
             player.getCapability(NinjaCapabilityHandler.NINJA_DATA).ifPresent(ninjaData -> {
-                if (!SenriganEvasionAbility.isActive(ninjaData)) {
+                if (!evasionActive(player, ninjaData)) {
                     return;
                 }
                 float cost = SenriganEvasionAbility.hitCost(ninjaData);
@@ -209,6 +211,23 @@ public final class SenriganEvasionEvents {
                 }
             });
         }
+    }
+
+    /**
+     * The evasion is a stance of the eye: with the Senrigan closed nothing is evaded, and a stance
+     * that outlived the eye is dropped here instead of being left running invisibly.
+     */
+    private static boolean evasionActive(Player player, INinjaData data) {
+        if (!SenriganEvasionAbility.isActive(data)) {
+            return false;
+        }
+        if (SenriganAbility.isActive(data)) {
+            return true;
+        }
+        if (!player.level().isClientSide) {
+            ToggleState.deactivate(player, data, NarutoAbilities.SENRIGAN_EVASION.get());
+        }
+        return false;
     }
 
     /** Push an evaded projectile past the player's hitbox so it keeps flying instead of bouncing. */

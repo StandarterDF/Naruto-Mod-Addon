@@ -1,7 +1,10 @@
 package com.sekwah.narutoaddon.events;
 
+import com.sekwah.narutoaddon.abilities.NarutoAbilities;
+import com.sekwah.narutoaddon.abilities.ToggleState;
 import com.sekwah.narutoaddon.abilities.jutsus.KamuiJutsuAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.KamuiPhaseAbility;
+import com.sekwah.narutoaddon.abilities.jutsus.SharinganAbility;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.DamageTypeTags;
@@ -117,9 +120,15 @@ public class KamuiEvents {
             return;
         }
         player.getCapability(NinjaCapabilityHandler.NINJA_DATA).ifPresent(ninjaData -> {
-            if (KamuiPhaseAbility.isActive(ninjaData)) {
-                event.setCanceled(true);
+            if (!KamuiPhaseAbility.isActive(ninjaData)) {
+                return;
             }
+            // The phase lives on the eye: with the Sharingan closed the body is solid again.
+            if (!SharinganAbility.isActive(ninjaData)) {
+                ToggleState.deactivate(player, ninjaData, NarutoAbilities.KAMUI_PHASING.get());
+                return;
+            }
+            event.setCanceled(true);
         });
     }
 }
