@@ -377,6 +377,10 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
             this.getConfigData();
             this.stamina = this.maxStamina;
             this.chakra = this.maxChakra;
+            // A brand new caster gets a small purse to open the tree with; it is written to NBT
+            // right away, so it is paid once and never again on a reload.
+            this.getSkillData().addPoints(
+                    com.sekwah.narutoaddon.skills.SkillPoints.STARTING_POINTS);
         }
         this.toggleAbilityData = new ToggleAbilityData();
         this.doubleJumpData = new DoubleJumpData(false);

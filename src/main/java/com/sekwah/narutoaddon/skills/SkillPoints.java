@@ -24,6 +24,16 @@ public final class SkillPoints {
     /** Upper bound on one purchase request, so a malformed packet cannot overflow anything. */
     public static final int MAX_PURCHASE = 10_000;
 
+    /**
+     * Points a brand new caster starts with.
+     *
+     * <p>A fresh ninja used to begin with nothing to spend, so the first visit to the tree was a
+     * board of locked nodes and the only thing to do was grind experience for the first point. This
+     * is enough to pay the centre of a discipline and a few techniques behind it, so the first
+     * session is a choice rather than a wait.</p>
+     */
+    public static final int STARTING_POINTS = 125;
+
     private SkillPoints() {
     }
 
