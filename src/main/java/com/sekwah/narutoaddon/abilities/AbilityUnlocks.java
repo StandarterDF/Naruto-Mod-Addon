@@ -39,8 +39,7 @@ public final class AbilityUnlocks {
      * is the single check both sides share.
      */
     private static final Set<String> SCROLL_ONLY = Set.of(
-            "kirin",
-            "six_paths_mode");
+            "kirin");
 
     private static final Map<String, String> BASE_REQUIREMENTS = new HashMap<>();
 
@@ -107,6 +106,13 @@ public final class AbilityUnlocks {
         BASE_REQUIREMENTS.put("ability:divided_cloak", "ability:tailed_cloak");
         BASE_REQUIREMENTS.put("ability:seal_vessel", "ability:perfect_cloak");
         BASE_REQUIREMENTS.put("ability:tailed_ball", "ability:perfect_cloak");
+        // A technique that only makes sense on top of another one. The tree cannot say this across
+        // branches (a branch may not depend on another), so the gate lives here and is checked on
+        // every use: the suggestion is a shaped illusion, the black flame can only be shaped by a
+        // caster who already commands Amaterasu, and Kurai is the same illusion craft.
+        BASE_REQUIREMENTS.put("ability:suggestion", "ability:genjutsu");
+        BASE_REQUIREMENTS.put("ability:kurai", "ability:genjutsu");
+        BASE_REQUIREMENTS.put("ability:kagutsuchi", "ability:amaterasu");
     }
 
     private AbilityUnlocks() {
@@ -167,10 +173,17 @@ public final class AbilityUnlocks {
             if ("kirin".equals(abilityId.getPath())) {
                 return SkillTree.hasUnlock(ninjaData.getSkillData().getUnlocked(), "ability:lightning_mode");
             }
-            if ("six_paths_mode".equals(abilityId.getPath())) {
-                return SkillTree.hasUnlock(ninjaData.getSkillData().getUnlocked(), "ability:rinnegan");
-            }
             return true;
+        }
+        // Six Paths Sage Mode is taught by the tree like everything else; a scroll found in the
+        // world is a shortcut for it. Both roads need the Rinnegan, and both are checked here so
+        // the expensive node actually does something.
+        if ("six_paths_mode".equals(abilityId.getPath())) {
+            if (!SkillTree.hasUnlock(ninjaData.getSkillData().getUnlocked(), "ability:rinnegan")) {
+                return false;
+            }
+            return SkillTree.hasUnlock(ninjaData.getSkillData().getUnlocked(), "ability:six_paths_mode")
+                    || hasScroll(ninjaData, abilityId);
         }
         // Shadow shuriken leaves a shadow clone where it lands, so it is only usable once the caster
         // has actually learned to shape one. The tree alone only asks for the chakra node next to it.
@@ -209,6 +222,18 @@ public final class AbilityUnlocks {
         }
         String key = unlockKey(abilityId);
         if (SkillTree.hasUnlock(ninjaData.getSkillData().getUnlocked(), key)) {
+            // The technique itself is bought. It may still grow out of another one that lives in a
+            // different branch (a suggestion is a genjutsu, Kamui is a Sharingan technique): the
+            // tree cannot draw that link, so it is checked here. Until now this table was written
+            // down but never read, and a technique could be used without the one it is built on.
+            String base = baseRequirement(key);
+            if (base != null) {
+                ResourceLocation baseId = new ResourceLocation("narutoaddon", base.substring("ability:".length()));
+                if (!isUnlocked(ninjaData, baseId)) {
+                    LOGGER.trace("Denied {} (needs {} first)", abilityId, base);
+                    return false;
+                }
+            }
             return true;
         }
         // A refusal here is the only way a bought technique can still read as locked, so the reason

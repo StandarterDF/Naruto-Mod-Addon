@@ -143,9 +143,9 @@ public final class Skill {
                 SkillEffect.MAX_HEALTH, 1f, "root");
         node("body_hearty", SkillBranch.CORE, -1, -2, 19,
                 SkillEffect.MAX_HEALTH, 1f, "body_vigor");
-        node("body_tough", SkillBranch.CORE, -2, -1, 27,
+        node("body_tough", SkillBranch.CORE, -2, -2, 27,
                 SkillEffect.MAX_HEALTH, 4f, "body_hearty");
-        node("body_unbreak", SkillBranch.CORE, -2, 0, 36,
+        node("body_unbreak", SkillBranch.CORE, -3, -2, 36,
                 SkillEffect.MAX_HEALTH, 6f, "body_tough");
         node("body_skin", SkillBranch.CORE, -1, 0, 14,
                 SkillEffect.ARMOR, 1f, "root");
@@ -199,7 +199,7 @@ public final class Skill {
                 SkillEffect.MOVEMENT_SPEED, 0.004f, "agility_reflex");
         node("agility_dash", SkillBranch.ATHLETICS, 4, 0, 25,
                 SkillEffect.MOVEMENT_SPEED, 0.006f, "agility_drift");
-        node("agility_blur", SkillBranch.ATHLETICS, 3, -1, 32,
+        node("agility_blur", SkillBranch.ATHLETICS, 4, 1, 32,
                 SkillEffect.MOVEMENT_SPEED, 0.008f, "agility_dash");
         node("agility_gale", SkillBranch.ATHLETICS, 3, 1, 40,
                 SkillEffect.MOVEMENT_SPEED, 0.01f, "agility_blur");
@@ -211,9 +211,9 @@ public final class Skill {
                 "ability:shuriken_shadow", "clone_focus");
         unlock("agility_beast_carry", SkillBranch.ATHLETICS, 0, 1, 24,
                 "ability:beast_carry", "endurance");
-        unlock("agility_shunshin", SkillBranch.ATHLETICS, 2, -1, 22,
+        unlock("agility_shunshin", SkillBranch.ATHLETICS, 0, -1, 22,
                 "ability:chakra_dash", "endurance");
-        unlock("agility_water_walk", SkillBranch.ATHLETICS, 0, -2, 21,
+        unlock("agility_water_walk", SkillBranch.ATHLETICS, 1, -1, 21,
                 "ability:water_walk", "endurance");
         unlock("agility_adhesion", SkillBranch.ATHLETICS, 1, -2, 21,
                 "ability:chakra_adhesion", "endurance");
@@ -233,11 +233,11 @@ public final class Skill {
                 SkillEffect.MAX_STAMINA, 20f, "endurance");
         node("agility_spring", SkillBranch.ATHLETICS, -2, -2, 18,
                 SkillEffect.MAX_STAMINA, 20f, "body_lungs");
-        node("body_breathe", SkillBranch.ATHLETICS, -3, -1, 20,
+        node("body_breathe", SkillBranch.ATHLETICS, -3, -2, 20,
                 SkillEffect.MAX_STAMINA, 40f, "agility_spring");
-        node("body_ironlungs", SkillBranch.ATHLETICS, -3, 0, 20,
+        node("body_ironlungs", SkillBranch.ATHLETICS, -3, -1, 20,
                 SkillEffect.MAX_STAMINA, 40f, "body_breathe");
-        node("body_reservoir", SkillBranch.ATHLETICS, -3, 1, 44,
+        node("body_reservoir", SkillBranch.ATHLETICS, -4, -1, 44,
                 SkillEffect.MAX_STAMINA, 60f, "body_ironlungs");
         node("body_endurance", SkillBranch.ATHLETICS, -1, 0, 16,
                 SkillEffect.STAMINA_REGEN, 0.4f, "endurance");
@@ -283,7 +283,7 @@ public final class Skill {
                 "ability:blade_parry", "ken_stance");
         unlock("taijutsu_vacuum_blade", SkillBranch.KENJUTSU, 3, 0, 32,
                 "ability:vacuum_blade", "ken_great_blades");
-        unlock("taijutsu_palm_block", SkillBranch.TAIJUTSU, -2, 1, 26,
+        unlock("taijutsu_palm_block", SkillBranch.TAIJUTSU, -1, 1, 26,
                 "ability:palm_block", "body_balance");
         unlock("taijutsu_inner_strike", SkillBranch.TAIJUTSU, 0, 2, 32,
                 "ability:inner_strike", "body_balance");
@@ -311,9 +311,9 @@ public final class Skill {
                 "ability:hiramekarei", "ken_great_blades");
         unlock("ken_shibuki", SkillBranch.KENJUTSU, 4, 1, 44,
                 "ability:shibuki", "ken_great_blades");
-        unlock("taijutsu_camellia_dance", SkillBranch.KENJUTSU, 0, 2, 38,
+        unlock("taijutsu_camellia_dance", SkillBranch.KENJUTSU, -1, 0, 38,
                 "ability:camellia_dance", "taijutsu_bone_tools");
-        unlock("taijutsu_bone_tools", SkillBranch.KENJUTSU, 0, 1, 24,
+        unlock("taijutsu_bone_tools", SkillBranch.KENJUTSU, 0, 0, 24,
                 "ability:bone_tools", "kenjutsu");
         node("body_current", SkillBranch.TAIJUTSU, -1, 2, 28,
                 SkillEffect.STAMINA_REGEN, 0.2f, "body_balance");
@@ -387,11 +387,11 @@ public final class Skill {
                 "ability:water_bullet", "elem_spring");
         node("elem_tide", SkillBranch.WATER, 2, 0, 19,
                 SkillEffect.COOLDOWN_REDUCTION, 0.02f, "elem_water");
-        unlock("elem_water_breath", SkillBranch.WATER, 3, -1, 34,
+        unlock("elem_water_breath", SkillBranch.WATER, 2, -1, 34,
                 "ability:water_breath", "elem_tide");
         node("elem_spring", SkillBranch.WATER, 0, 0, 10,
                 SkillEffect.COST_REDUCTION, 0.02f);
-        unlock("elem_irrigation", SkillBranch.WATER, 3, 1, 22,
+        unlock("elem_irrigation", SkillBranch.WATER, 2, 1, 22,
                 "ability:suiton_watering", "elem_tide");
         unlock("elem_lightning_mode", SkillBranch.WIND, 4, 0, 40,
                 "ability:lightning_mode", "elem_spiral");
@@ -399,9 +399,9 @@ public final class Skill {
         // EARTH - Earth: ore excavation, the wide dig and ore sense.
         unlock("elem_ore_excavation", SkillBranch.EARTH, 1, 0, 10,
                 "ability:ore_excavation", "elem_delving");
-        node("elem_prospect", SkillBranch.EARTH, 2, 1, 40,
+        node("elem_prospect", SkillBranch.EARTH, 1, 1, 40,
                 SkillEffect.STAMINA_REGEN, 0.2f, "elem_ore_excavation");
-        unlock("elem_ore_vein", SkillBranch.EARTH, 2, 0, 70,
+        unlock("elem_ore_vein", SkillBranch.EARTH, 1, 2, 70,
                 "ability:ore_vein_mining", "elem_prospect");
         node("elem_delving", SkillBranch.EARTH, 0, 0, 20,
                 SkillEffect.STAMINA_REGEN, 0.3f);
@@ -436,9 +436,9 @@ public final class Skill {
                 SkillEffect.COST_REDUCTION, 0.02f, "elem_sap");
         unlock("elem_mokuton_growth", SkillBranch.WOOD, 1, -1, 26,
                 "ability:mokuton_growth", "elem_growth");
-        node("elem_bloom", SkillBranch.WOOD, 2, 0, 32,
+        node("elem_bloom", SkillBranch.WOOD, 0, 1, 32,
                 SkillEffect.CHAKRA_REGEN, 0.4f, "elem_sap");
-        unlock("elem_wood_breath", SkillBranch.WOOD, 4, 0, 47,
+        unlock("elem_wood_breath", SkillBranch.WOOD, 0, 2, 47,
                 "ability:wood_breath", "elem_bloom");
         node("elem_sap", SkillBranch.WOOD, 0, 0, 14,
                 SkillEffect.CHAKRA_REGEN, 0.2f);
@@ -451,13 +451,13 @@ public final class Skill {
                 SkillEffect.MAX_CHAKRA, 10f);
         unlock("clone_shadow", SkillBranch.CLONES, 3, 1, 20,
                 "ability:shadow_clone", "clone_focus");
-        unlock("clone_decoy", SkillBranch.CLONES, 4, 1, 22,
+        unlock("clone_decoy", SkillBranch.CLONES, 2, 2, 22,
                 "ability:clone_decoy", "clone_drill");
         unlock("clone_medic", SkillBranch.CLONES, 3, 3, 30,
                 "ability:clone_medic", "clone_drill");
         unlock("clone_swap", SkillBranch.CLONES, 2, 0, 24,
                 "ability:clone_swap", "clone_focus");
-        unlock("clone_water", SkillBranch.CLONES, 4, 3, 34,
+        unlock("clone_water", SkillBranch.CLONES, 4, 2, 34,
                 "ability:water_clone", "clone_drill");
         unlock("clone_mud", SkillBranch.CLONES, 0, 3, 38,
                 "ability:mud_clone", "clone_vitality");
@@ -473,13 +473,13 @@ public final class Skill {
                 "ability:blade_rain", "agility_volley");
         unlock("sage_guardian", SkillBranch.SAGE, 3, -1, 14,
                 "ability:iron_guardian", "sage_mana");
-        unlock("medical_katsuyu", SkillBranch.SAGE, 2, 3, 14,
+        unlock("medical_katsuyu", SkillBranch.SAGE, 3, 3, 14,
                 "ability:katsuyu_network", "body_enlighten");
-        unlock("space_silencer", SkillBranch.SPACE, 2, 1, 34,
+        unlock("space_silencer", SkillBranch.SPACE, 0, 0, 34,
                 "ability:explosion_silencer", "space_anchor");
         node("clone_drill", SkillBranch.CLONES, 3, 2, 16,
                 SkillEffect.MAX_CHAKRA, 12f, "clone_shadow");
-        unlock("clone_meditation", SkillBranch.CLONES, 5, 2, 18,
+        unlock("clone_meditation", SkillBranch.CLONES, 4, 3, 18,
                 "ability:chakra_meditation", "clone_drill");
         unlock("clone_chibi", SkillBranch.CLONES, 1, 2, 34,
                 "ability:chibi_shadow_clone", "clone_drill");
@@ -501,9 +501,9 @@ public final class Skill {
                 SkillEffect.MAX_CHAKRA, 35f, "clone_mastery", "clone_vitality");
         node("clone_lifetime", SkillBranch.CLONES, 3, 5, 36,
                 SkillEffect.CLONE_LIFETIME, 0.3f, "clone_mastery");
-        node("labour_hands", SkillBranch.CLONES, 6, 2, 36,
+        node("labour_hands", SkillBranch.CLONES, 4, 1, 36,
                 SkillEffect.MAX_STAMINA, 20f, "clone_shadow");
-        unlock("labour_worker", SkillBranch.CLONES, 6, 1, 54,
+        unlock("labour_worker", SkillBranch.CLONES, 5, 1, 54,
                 "worker:farm", "labour_hands");
         node("labour_grit", SkillBranch.CLONES, 7, 1, 40,
                 SkillEffect.STAMINA_REGEN, 0.3f, "labour_worker");
@@ -553,7 +553,7 @@ public final class Skill {
                 SkillEffect.COST_REDUCTION, 0.02f, "mind_genjutsu");
         unlock("mind_shadow_grab", SkillBranch.MIND, -1, 2, 40,
                 "ability:shadow_grab", "mind_shadow_art");
-        unlock("mind_kai", SkillBranch.MIND, -2, 2, 22,
+        unlock("mind_kai", SkillBranch.MIND, -2, 1, 22,
                 "ability:kai", "mind_shadow_art");
         unlock("mind_transfer", SkillBranch.MIND, 0, 1, 46,
                 "ability:mind_transfer", "mind_focus");
@@ -642,7 +642,7 @@ public final class Skill {
         unlock("sharingan_izanami", SkillBranch.SHARINGAN, -1, 2, 58,
                 "ability:izanami", "sharingan_mangekyo");
         unlock("sharingan_kotoamatsukami", SkillBranch.SHARINGAN, 0, 2, 64,
-                "ability:kotoamatsukami", "sharingan_genjutsu");
+                "ability:kotoamatsukami", "sharingan_mangekyo");
         unlock("sharingan_susanoo", SkillBranch.SHARINGAN, -2, 2, 70,
                 "ability:susanoo", "sharingan_mangekyo");
         unlock("sharingan_illusory_double", SkillBranch.SHARINGAN, 3, 1, 44,
@@ -680,36 +680,36 @@ public final class Skill {
                 SkillEffect.MAX_CHAKRA, 20f, "byakugan_eye");
         unlock("byakugan_rotation", SkillBranch.BYAKUGAN, 1, -1, 56,
                 "ability:rotation", "byakugan_palm");
-        node("byakugan_tenketsu", SkillBranch.BYAKUGAN, 0, 1, 30,
+        node("byakugan_tenketsu", SkillBranch.BYAKUGAN, 1, 1, 30,
                 SkillEffect.MAX_CHAKRA, 20f, "byakugan_eye");
         // Three passive readings of the body, each behind its own chakra training node.
-        unlock("byakugan_scale", SkillBranch.BYAKUGAN, -2, -1, 30,
+        unlock("byakugan_scale", SkillBranch.BYAKUGAN, -1, 1, 30,
                 "mechanic:anatomical_scale", "byakugan_veins");
-        unlock("byakugan_pool", SkillBranch.BYAKUGAN, 0, 2, 35,
+        unlock("byakugan_pool", SkillBranch.BYAKUGAN, 0, 1, 35,
                 "mechanic:enemy_chakra_pool", "byakugan_tenketsu");
         unlock("byakugan_surgical", SkillBranch.BYAKUGAN, 0, -2, 40,
                 "mechanic:surgical_extraction", "byakugan_palm");
         // The tenketsu line: from the soft fist out to the techniques that strike the channels
         // directly, and the far sight that decides where to stand before the first palm.
-        unlock("byakugan_grip", SkillBranch.BYAKUGAN, -1, 2, 34,
+        unlock("byakugan_grip", SkillBranch.BYAKUGAN, 1, 2, 34,
                 "ability:chakra_grip", "byakugan_tenketsu");
         // The far sight is a way of using the eye, not a technique of its own: the node widens the
         // circle, while the zoom itself rides on the Byakugan stance and its mouse wheel.
         node("byakugan_farsight", SkillBranch.BYAKUGAN, 2, -1, 30,
                 SkillEffect.BYAKUGAN_RANGE, 6f, "byakugan_sight");
-        unlock("byakugan_sonar", SkillBranch.BYAKUGAN, 3, -1, 30,
+        unlock("byakugan_sonar", SkillBranch.BYAKUGAN, 3, 0, 30,
                 "ability:byakugan_sonar", "byakugan_sight");
         unlock("juken_stance", SkillBranch.BYAKUGAN, -1, -1, 30,
                 "ability:juken_stance", "byakugan_palm");
         unlock("juken_purge", SkillBranch.BYAKUGAN, -1, -2, 30,
                 "ability:juken_purge", "byakugan_palm");
-        unlock("byakugan_sixty_four", SkillBranch.BYAKUGAN, 1, 3, 44,
+        unlock("byakugan_sixty_four", SkillBranch.BYAKUGAN, 0, 2, 44,
                 "ability:sixty_four_palms", "byakugan_tenketsu");
-        unlock("byakugan_air_palm", SkillBranch.BYAKUGAN, -2, -2, 34,
+        unlock("byakugan_air_palm", SkillBranch.BYAKUGAN, -2, -1, 34,
                 "ability:air_palm", "byakugan_veins");
         unlock("byakugan_circular_block", SkillBranch.BYAKUGAN, -2, 0, 32,
                 "ability:circular_block", "byakugan_veins");
-        unlock("byakugan_palm_lance", SkillBranch.BYAKUGAN, 0, 3, 34,
+        unlock("byakugan_palm_lance", SkillBranch.BYAKUGAN, 2, 2, 34,
                 "ability:palm_lance", "byakugan_tenketsu");
         unlock("byakugan_collapse", SkillBranch.BYAKUGAN, 3, 2, 48,
                 "ability:eight_trigrams_collapse", "byakugan_wide");
@@ -744,16 +744,16 @@ public final class Skill {
         // also press down.
         unlock("eye_transfer", SkillBranch.RINNEGAN, 3, -1, 32,
                 "ability:chakra_transfer", "eye_palm");
-        unlock("eye_residual", SkillBranch.RINNEGAN, 2, 1, 30,
+        unlock("eye_residual", SkillBranch.RINNEGAN, 1, -2, 30,
                 "mechanic:residual_force", "eye_force");
         unlock("eye_naraka", SkillBranch.RINNEGAN, 0, 1, 44,
-                "ability:naraka_path", "eye_rinn");
+                "ability:naraka_path", "eye_rinnegan");
 
         unlock("eye_asura", SkillBranch.RINNEGAN, 3, 1, 40,
                 "ability:asura_missiles", "eye_palm");
 
         unlock("eye_chains", SkillBranch.RINNEGAN, -1, 1, 42,
-                "ability:outer_chains", "eye_rinn");
+                "ability:outer_chains", "eye_rinnegan");
         unlock("eye_shell", SkillBranch.RINNEGAN, 4, 1, 38,
                 "ability:outer_armor", "eye_palm");
         // The palm eye hangs off the same eye as the rest of its powers, but on its own side of the
@@ -762,7 +762,7 @@ public final class Skill {
                 SkillEffect.COST_REDUCTION, 0.03f, "eye_rinnegan");
         unlock("eye_absorb", SkillBranch.RINNEGAN, 4, -1, 64,
                 "ability:momoshiki_absorption", "eye_palm");
-        unlock("eye_limbo", SkillBranch.RINNEGAN, 3, 2, 70,
+        unlock("eye_limbo", SkillBranch.RINNEGAN, 2, 1, 70,
                 "ability:limbo", "eye_palm");
         unlock("rinnegan_prison", SkillBranch.RINNEGAN, 4, 2, 64,
                 "ability:rinnegan_prison", "eye_palm");
@@ -783,7 +783,7 @@ public final class Skill {
 
         unlock("six_paths_mode", SkillBranch.SIX_PATHS, 0, 2, 120,
                 "ability:six_paths_mode", "six_paths_gate");
-        node("six_paths_void", SkillBranch.SIX_PATHS, -1, 2, 52,
+        node("six_paths_void", SkillBranch.SIX_PATHS, -1, 1, 52,
                 SkillEffect.COST_REDUCTION, 0.04f, "six_paths_gate");
         node("six_paths_orbs", SkillBranch.SIX_PATHS, 1, 1, 48,
                 SkillEffect.MAX_CHAKRA, 20f, "six_paths_gate");
@@ -813,7 +813,7 @@ public final class Skill {
                 SkillEffect.COST_REDUCTION, 0.03f, "senrigan_far");
         unlock("senrigan_flight", SkillBranch.SENRIGAN, 3, 0, 56,
                 "ability:senrigan_flight", "senrigan_levity");
-        unlock("senrigan_evasion", SkillBranch.SENRIGAN, 3, -1, 56,
+        unlock("senrigan_evasion", SkillBranch.SENRIGAN, 1, -2, 56,
                 "ability:senrigan_evasion", "senrigan_thread");
         unlock("senrigan_guidance", SkillBranch.SENRIGAN, 4, 0, 56,
                 "ability:senrigan_guidance", "senrigan_flight");
@@ -823,63 +823,63 @@ public final class Skill {
                 "ability:senrigan_freecam", "senrigan_pulse");
         unlock("senrigan_deathmark", SkillBranch.SENRIGAN, 1, 1, 56,
                 "ability:senrigan_deathmark", "senrigan_far");
-        unlock("senrigan_deathstep", SkillBranch.SENRIGAN, 2, 2, 60,
+        unlock("senrigan_deathstep", SkillBranch.SENRIGAN, 0, 1, 60,
                 "ability:senrigan_deathstep", "senrigan_deathmark");
         unlock("senrigan_world", SkillBranch.SENRIGAN, 4, 1, 68,
                 "ability:senrigan_world", "senrigan_guidance");
 
         // =====================================================================================
         // 4b. DHARMA - the matter eye: portals, sewing and size control.
-        node("dharma_base", SkillBranch.DHARMA, 0, 0, 24,
+        node("dharma_base", SkillBranch.DHARMA, -2, 1, 24,
                 SkillEffect.CHAKRA_REGEN, 0.2f);
-        unlock("dharma_eye", SkillBranch.DHARMA, 2, 0, 48,
+        unlock("dharma_eye", SkillBranch.DHARMA, 0, 1, 48,
                 "ability:dharma_eye", "dharma_base");
-        unlock("dharma_gate", SkillBranch.DHARMA, 3, 0, 56,
-                "ability:dimension_step", "dharma_eye", "dharma_base");
-        unlock("dharma_pocket", SkillBranch.DHARMA, 2, 1, 40,
-                "ability:sewing_pocket", "dharma_eye", "dharma_base");
-        unlock("dharma_lock", SkillBranch.DHARMA, 2, -1, 36,
-                "ability:sewing_lock", "dharma_eye", "dharma_base");
+        unlock("dharma_gate", SkillBranch.DHARMA, 1, 0, 56,
+                "ability:dimension_step", "dharma_eye");
+        unlock("dharma_pocket", SkillBranch.DHARMA, 0, 2, 40,
+                "ability:sewing_pocket", "dharma_eye");
+        unlock("dharma_lock", SkillBranch.DHARMA, -1, 0, 36,
+                "ability:sewing_lock", "dharma_eye");
         // Three passives, each behind its own chakra training node.
-        node("dharma_wheel_focus", SkillBranch.DHARMA, -1, -1, 24,
+        node("dharma_wheel_focus", SkillBranch.DHARMA, -3, 2, 24,
                 SkillEffect.MAX_CHAKRA, 20f, "dharma_base");
-        unlock("dharma_wheel", SkillBranch.DHARMA, -2, -1, 30,
+        unlock("dharma_wheel", SkillBranch.DHARMA, -4, 2, 30,
                 "mechanic:dharma_wheel", "dharma_wheel_focus");
-        node("dharma_aura_focus", SkillBranch.DHARMA, -1, 1, 26,
+        node("dharma_aura_focus", SkillBranch.DHARMA, -3, 0, 26,
                 SkillEffect.MAX_CHAKRA, 20f, "dharma_base");
-        unlock("dharma_aura", SkillBranch.DHARMA, -2, 1, 35,
+        unlock("dharma_aura", SkillBranch.DHARMA, -4, 0, 35,
                 "mechanic:sukunahikona_aura", "dharma_aura_focus");
-        node("dharma_hack_focus", SkillBranch.DHARMA, 0, -1, 28,
+        node("dharma_hack_focus", SkillBranch.DHARMA, -3, 1, 28,
                 SkillEffect.MAX_CHAKRA, 20f, "dharma_base");
-        unlock("dharma_hack", SkillBranch.DHARMA, 0, -2, 40,
+        unlock("dharma_hack", SkillBranch.DHARMA, -4, 1, 40,
                 "mechanic:space_hack", "dharma_hack_focus");
 
         // Size control: a passive focus, then the one dial behind it.
-        node("dharma_size_focus", SkillBranch.DHARMA, 3, -1, 24,
+        node("dharma_size_focus", SkillBranch.DHARMA, 0, 0, 24,
                 SkillEffect.MAX_CHAKRA, 20f, "dharma_eye");
-        unlock("size_shift", SkillBranch.DHARMA, 4, -1, 40,
+        unlock("size_shift", SkillBranch.DHARMA, 0, -1, 40,
                 "ability:size_shift", "dharma_size_focus");
 
-        node("dharma_banish_focus", SkillBranch.DHARMA, 3, 1, 26,
+        node("dharma_banish_focus", SkillBranch.DHARMA, 1, 1, 26,
                 SkillEffect.MAX_CHAKRA, 20f, "dharma_eye");
-        unlock("dimension_banish", SkillBranch.DHARMA, 4, 1, 46,
+        unlock("dimension_banish", SkillBranch.DHARMA, 2, 0, 46,
                 "ability:dimension_banish", "dharma_banish_focus");
 
-        node("dharma_collapse_focus", SkillBranch.DHARMA, 1, -2, 26,
+        node("dharma_collapse_focus", SkillBranch.DHARMA, 1, -1, 26,
                 SkillEffect.MAX_CHAKRA, 20f, "dharma_eye");
-        unlock("armor_collapse", SkillBranch.DHARMA, 1, -3, 38,
+        unlock("armor_collapse", SkillBranch.DHARMA, 2, -1, 38,
                 "ability:armor_collapse", "dharma_collapse_focus");
 
         node("dharma_drill_focus", SkillBranch.DHARMA, 1, 2, 26,
                 SkillEffect.MAX_CHAKRA, 20f, "dharma_eye");
-        unlock("space_drill", SkillBranch.DHARMA, 1, 3, 42,
+        unlock("space_drill", SkillBranch.DHARMA, 2, 2, 42,
                 "ability:space_drill", "dharma_drill_focus");
 
-        node("dharma_rod_focus", SkillBranch.DHARMA, 3, 2, 28,
+        node("dharma_rod_focus", SkillBranch.DHARMA, -1, 2, 28,
                 SkillEffect.MAX_CHAKRA, 20f, "dharma_eye");
-        unlock("black_rod_throw", SkillBranch.DHARMA, 4, 2, 48,
+        unlock("black_rod_throw", SkillBranch.DHARMA, -2, 2, 48,
                 "ability:black_rod_throw", "dharma_rod_focus");
-        unlock("cube_summon", SkillBranch.DHARMA, 3, 3, 54,
+        unlock("cube_summon", SkillBranch.DHARMA, -2, 3, 54,
                 "ability:cube_summon", "dharma_rod_focus");
         // =====================================================================================
         // 4c. TENSEIGAN - gravity and the chakra mode.
@@ -887,19 +887,19 @@ public final class Skill {
                 SkillEffect.CHAKRA_REGEN, 0.2f);
         unlock("tenseigan_eye", SkillBranch.TENSEIGAN, 2, 0, 48,
                 "ability:tenseigan", "tenseigan_base");
-        node("tenseigan_traj_focus", SkillBranch.TENSEIGAN, 1, -1, 24,
+        node("tenseigan_traj_focus", SkillBranch.TENSEIGAN, 1, 0, 24,
                 SkillEffect.MAX_CHAKRA, 20f, "tenseigan_eye");
-        unlock("tenseigan_trajectory", SkillBranch.TENSEIGAN, 1, -2, 30,
+        unlock("tenseigan_trajectory", SkillBranch.TENSEIGAN, 1, -1, 30,
                 "mechanic:trajectory_distortion", "tenseigan_traj_focus");
-        node("tenseigan_jump_focus", SkillBranch.TENSEIGAN, 3, -1, 26,
+        node("tenseigan_jump_focus", SkillBranch.TENSEIGAN, 2, -1, 26,
                 SkillEffect.MAX_CHAKRA, 20f, "tenseigan_eye");
-        unlock("tenseigan_jump", SkillBranch.TENSEIGAN, 3, -2, 34,
+        unlock("tenseigan_jump", SkillBranch.TENSEIGAN, 2, -2, 34,
                 "mechanic:infinite_jump", "tenseigan_jump_focus");
-        node("tenseigan_meteor_focus", SkillBranch.TENSEIGAN, 1, 1, 26,
+        node("tenseigan_meteor_focus", SkillBranch.TENSEIGAN, 2, 1, 26,
                 SkillEffect.MAX_CHAKRA, 20f, "tenseigan_eye");
-        unlock("tenseigan_meteor", SkillBranch.TENSEIGAN, 1, 2, 36,
+        unlock("tenseigan_meteor", SkillBranch.TENSEIGAN, 1, 1, 36,
                 "mechanic:meteor_strike", "tenseigan_meteor_focus");
-        node("tenseigan_orbs_focus", SkillBranch.TENSEIGAN, 3, 1, 28,
+        node("tenseigan_orbs_focus", SkillBranch.TENSEIGAN, 3, 0, 28,
                 SkillEffect.MAX_CHAKRA, 20f, "tenseigan_eye");
         unlock("tenseigan_orbs", SkillBranch.TENSEIGAN, 3, 2, 40,
                 "mechanic:truth_orbs", "tenseigan_orbs_focus");
@@ -908,7 +908,7 @@ public final class Skill {
                 SkillEffect.MAX_CHAKRA, 20f, "tenseigan_eye");
         unlock("gravity_well", SkillBranch.TENSEIGAN, -1, -1, 48,
                 "ability:gravity_well", "tenseigan_gravity_focus");
-        unlock("telekinesis_loot", SkillBranch.TENSEIGAN, -1, -2, 34,
+        unlock("telekinesis_loot", SkillBranch.TENSEIGAN, 0, -2, 34,
                 "ability:telekinesis_loot", "tenseigan_gravity_focus");
 
         node("tenseigan_reflect_focus", SkillBranch.TENSEIGAN, 0, 1, 26,
@@ -926,7 +926,7 @@ public final class Skill {
                 "ability:orb_shot", "tenseigan_orbshot_focus");
         unlock("orb_cocoon", SkillBranch.TENSEIGAN, 5, -1, 40,
                 "ability:orb_cocoon", "tenseigan_orbshot_focus");
-        unlock("golden_wheel", SkillBranch.TENSEIGAN, 5, -2, 52,
+        unlock("golden_wheel", SkillBranch.TENSEIGAN, 3, -1, 52,
                 "ability:golden_wheel", "tenseigan_orbshot_focus");
 
         node("tenseigan_rupture_focus", SkillBranch.TENSEIGAN, 4, 1, 28,
@@ -935,7 +935,7 @@ public final class Skill {
                 "ability:flesh_rupture", "tenseigan_rupture_focus");
         unlock("gravity_drill", SkillBranch.TENSEIGAN, 5, 1, 36,
                 "ability:gravity_drill", "tenseigan_rupture_focus");
-        unlock("otsutsuki_will", SkillBranch.TENSEIGAN, 5, 2, 56,
+        unlock("otsutsuki_will", SkillBranch.TENSEIGAN, 4, 0, 56,
                 "ability:otsutsuki_will", "tenseigan_rupture_focus");
     }
 
