@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.util.Targeting;
 import net.minecraft.ChatFormatting;
@@ -116,7 +117,8 @@ public class IronGuardianAbility extends Ability implements Ability.Cooldown {
         guardian.setTarget(null);
 
         guardian.getPersistentData().putBoolean(SUMMON_KEY, true);
-        guardian.getPersistentData().putLong(SUMMON_UNTIL_KEY, level.getGameTime() + LIFETIME);
+        guardian.getPersistentData().putLong(SUMMON_UNTIL_KEY, level.getGameTime()
+                + Math.round(LIFETIME * Mastery.durationFactor(ninjaData, this)));
         level.addFreshEntity(guardian);
 
         level.sendParticles(ParticleTypes.CLOUD, guardian.getX(),

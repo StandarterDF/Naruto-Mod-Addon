@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.config.NarutoConfig;
 import com.sekwah.narutoaddon.friends.Friends;
@@ -113,11 +114,12 @@ public class FaceSwapAbility extends Ability implements Ability.Cooldown {
 
         // The victim's world is the one that has to change: their eyes lose their footing and every
         // body in them takes the caster's face, while the caster is simply not there to be seen.
-        victim.addEffect(new MobEffectInstance(MobEffects.CONFUSION, DURATION,
+        int duration = Math.round(DURATION * Mastery.durationFactor(ninjaData, this));
+        victim.addEffect(new MobEffectInstance(MobEffects.CONFUSION, duration,
                 CONFUSION_AMPLIFIER, false, true));
-        victim.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, DURATION, 0, false, true));
-        player.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, DURATION, 0, false, true));
-        victim.getPersistentData().putLong(UNTIL_TAG, level.getGameTime() + DURATION);
+        victim.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, duration, 0, false, true));
+        player.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, duration, 0, false, true));
+        victim.getPersistentData().putLong(UNTIL_TAG, level.getGameTime() + duration);
 
         victim.displayClientMessage(Component.translatable("jutsu.face_swap.victim",
                 player.getDisplayName().copy().withStyle(ChatFormatting.LIGHT_PURPLE))

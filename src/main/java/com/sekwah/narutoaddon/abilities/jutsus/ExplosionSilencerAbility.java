@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.events.SummonMedicineEvents;
 import net.minecraft.ChatFormatting;
@@ -86,7 +87,8 @@ public class ExplosionSilencerAbility extends Ability implements Ability.Cooldow
         if (!(player.level() instanceof ServerLevel level)) {
             return;
         }
-        player.getPersistentData().putLong(SILENCER_UNTIL_KEY, level.getGameTime() + DURATION);
-        SummonMedicineEvents.addSilencerZone(level, player.position(), DURATION);
+        int duration = Math.round(DURATION * Mastery.durationFactor(ninjaData, this));
+        player.getPersistentData().putLong(SILENCER_UNTIL_KEY, level.getGameTime() + duration);
+        SummonMedicineEvents.addSilencerZone(level, player.position(), duration);
     }
 }

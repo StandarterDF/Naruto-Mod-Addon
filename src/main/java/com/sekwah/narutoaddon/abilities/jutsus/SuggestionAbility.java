@@ -155,8 +155,10 @@ public class SuggestionAbility extends Ability implements Ability.Cooldown {
         // it opens (see SuggestedTradeMixin): the discount belongs to the mob that was swayed, not to
         // the caster as a village-wide hero effect, which also used to hand out gifts from every
         // villager.
+        float factor = Mastery.durationFactor(ninjaData, this);
         if (mob instanceof AbstractVillager merchant) {
-            merchant.getPersistentData().putLong(MERCHANT_UNTIL_TAG, level.getGameTime() + DISCOUNT_TICKS);
+            merchant.getPersistentData().putLong(MERCHANT_UNTIL_TAG,
+                    level.getGameTime() + Math.round(DISCOUNT_TICKS * factor));
             merchant.getPersistentData().putString(MERCHANT_OWNER_TAG, player.getUUID().toString());
             player.displayClientMessage(Component.translatable("jutsu.suggestion.discount",
                     merchant.getDisplayName().copy().withStyle(ChatFormatting.LIGHT_PURPLE))
@@ -169,7 +171,7 @@ public class SuggestionAbility extends Ability implements Ability.Cooldown {
             return;
         }
 
-        mob.getPersistentData().putLong(UNTIL_TAG, level.getGameTime() + FORGET_TICKS);
+        mob.getPersistentData().putLong(UNTIL_TAG, level.getGameTime() + Math.round(FORGET_TICKS * factor));
         mob.getPersistentData().putString(SOURCE_TAG, player.getUUID().toString());
 
         // The creature loses the caster and everything that reminded it of the caster. Any target is

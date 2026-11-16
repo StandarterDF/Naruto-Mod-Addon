@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
@@ -101,14 +102,15 @@ public class CloneSacrificeAbility extends Ability implements Ability.Toggled, A
             data.putBoolean(ARMED_KEY, true);
             data.putLong(STARTED_KEY, now);
         }
-        if (now - data.getLong(STARTED_KEY) >= MAX_TICKS) {
+        float factor = Mastery.durationFactor(ninjaData, this);
+        if (now - data.getLong(STARTED_KEY) >= Math.round(MAX_TICKS * factor)) {
             // The stance has run its course: hand it back to the toggle handler so the menu and the
             // chat agree that it is down, instead of leaving a mark nobody is paying for.
             this.end(player, ninjaData);
             return;
         }
 
-        data.putLong(SACRIFICE_UNTIL_KEY, now + MARK_HOLD_TICKS);
+        data.putLong(SACRIFICE_UNTIL_KEY, now + Math.round(MARK_HOLD_TICKS * factor));
         this.recordMasteryCredit(player, ninjaData, MASTERY_CREDIT_PER_TICK);
     }
 

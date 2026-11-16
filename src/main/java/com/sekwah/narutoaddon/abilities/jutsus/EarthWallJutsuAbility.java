@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.entity.NarutoEntities;
 import com.sekwah.narutoaddon.entity.jutsuprojectile.EarthWallEntity;
@@ -132,7 +133,7 @@ public class EarthWallJutsuAbility extends Ability implements Ability.Cooldown, 
         }
         if (chargeAmount == 0 && player.level() instanceof ServerLevel level) {
             this.pruneWalls(level);
-            Wall wall = beginWall(level, player);
+            Wall wall = beginWall(level, player, ninjaData);
             if (wall == null) {
                 this.fail(player, ninjaData, "jutsu.fail.earthwall.notarget");
                 return false;
@@ -160,7 +161,7 @@ public class EarthWallJutsuAbility extends Ability implements Ability.Cooldown, 
         if (wall == null || !wall.dimension.equals(level.dimension())) {
             // The channel outlived its wall (a reload, or a cast that started before the server knew
             // about it): fall back to the current aim rather than dropping the technique.
-            wall = beginWall(level, player);
+            wall = beginWall(level, player, ninjaData);
             if (wall == null) {
                 return;
             }
@@ -187,7 +188,7 @@ public class EarthWallJutsuAbility extends Ability implements Ability.Cooldown, 
         }
         Wall wall = this.walls.remove(player.getUUID());
         if (wall == null) {
-            wall = beginWall(level, player);
+            wall = beginWall(level, player, ninjaData);
         }
         if (wall == null) {
             return;
@@ -281,7 +282,7 @@ public class EarthWallJutsuAbility extends Ability implements Ability.Cooldown, 
      * rectangle.
      */
     @Nullable
-    private static Wall beginWall(ServerLevel level, Player player) {
+    private Wall beginWall(ServerLevel level, Player player, INinjaData ninjaData) {
         BlockHitResult hit = Targeting.lookedAtBlock(player, RANGE);
         if (hit == null) {
             return null;
@@ -296,8 +297,9 @@ public class EarthWallJutsuAbility extends Ability implements Ability.Cooldown, 
             bases.add(base);
             materials.add(base == null ? Blocks.DIRT.defaultBlockState() : materialFor(level, base));
         }
-        return new Wall(level.dimension(), target, level.getGameTime() + LIFETIME_TICKS, bases,
-                materials);
+        return new Wall(level.dimension(), target,
+                level.getGameTime() + Math.round(LIFETIME_TICKS * Mastery.durationFactor(ninjaData, this)),
+                bases, materials);
     }
 
     /** The first solid footing at or near the aimed column, or null if that column cannot stand. */

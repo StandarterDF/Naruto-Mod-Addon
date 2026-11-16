@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.entity.NarutoEntities;
 import com.sekwah.narutoaddon.entity.ShadowCloneEntity;
@@ -117,7 +118,7 @@ public class MudCloneAbility extends Ability implements Ability.Cooldown {
             return;
         }
 
-        long until = level.getGameTime() + DURATION;
+        long until = level.getGameTime() + Math.round(DURATION * Mastery.durationFactor(ninjaData, this));
         boolean spawned = false;
         for (int i = 0; i < COPIES; i++) {
             spawned |= level.addFreshEntity(this.spawnMud(level, player, until, i));

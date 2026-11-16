@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -176,7 +177,7 @@ public class SealVesselAbility extends Ability implements Ability.Cooldown {
         data.remove(RITUAL_UNTIL_TAG);
         data.remove(RITUAL_ANCHOR_TAG);
         data.putInt(INTEGRITY_TAG, MAX_INTEGRITY);
-        data.putLong(UNTIL_TAG, now + DURATION);
+        data.putLong(UNTIL_TAG, now + Math.round(DURATION * Mastery.durationFactor(ninjaData, this)));
         data.putInt(TAILS_TAG, TAILS);
         // A full cast's worth of credit, earned by the seal that was actually written: starting a
         // ritual that gets interrupted is not practice.

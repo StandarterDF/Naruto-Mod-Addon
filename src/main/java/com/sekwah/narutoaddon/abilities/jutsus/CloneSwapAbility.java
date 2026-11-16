@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.entity.ShadowCloneEntity;
 import net.minecraft.ChatFormatting;
@@ -130,8 +131,9 @@ public class CloneSwapAbility extends Ability implements Ability.Cooldown {
         clone.getNavigation().stop();
         clone.setTarget(null);
 
-        brace(player);
-        brace(clone);
+        int guard = Math.round(GUARD_TICKS * Mastery.durationFactor(ninjaData, this));
+        brace(player, guard);
+        brace(clone, guard);
 
         level.sendParticles(ParticleTypes.PORTAL, casterFrom.x,
                 casterFrom.y + player.getBbHeight() * 0.5d, casterFrom.z,
@@ -156,8 +158,8 @@ public class CloneSwapAbility extends Ability implements Ability.Cooldown {
     }
 
     /** Both ends of the swap come out of it with their guard up. */
-    private static void brace(LivingEntity entity) {
-        entity.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, GUARD_TICKS, GUARD_AMPLIFIER));
+    private static void brace(LivingEntity entity, int ticks) {
+        entity.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, ticks, GUARD_AMPLIFIER));
     }
 
     /**
