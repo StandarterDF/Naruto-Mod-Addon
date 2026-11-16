@@ -99,10 +99,6 @@ public class CubeSummonAbility extends Ability implements Ability.Cooldown {
                 net.minecraft.sounds.SoundSource.PLAYERS, 1.0f, 0.8f);
     }
 
-    @Override
-    public void recordMastery(Player player, INinjaData ninjaData) {
-    }
-
     /**
      * Casts the targeting ray and works out where the cube has to fall.
      *

@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.util.Targeting;
 
@@ -13,6 +14,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.level.Level;
 
 public class FleshRuptureAbility extends Ability implements Ability.Cooldown {
 
@@ -23,6 +25,21 @@ public class FleshRuptureAbility extends Ability implements Ability.Cooldown {
     private static final float COST = 40.0f;
     private static final int COOLDOWN = 200;
     private static final double RANGE = 15.0d;
+
+    /** Share of the target's current health at zero mastery. */
+    public static final float SHARE_MIN = 0.10f;
+
+    /** Share of the target's current health at full mastery. */
+    public static final float SHARE_MAX = 0.75f;
+
+    /** Below this fraction of its maximum health a body is torn apart outright. */
+    public static final double EXECUTE_THRESHOLD = 0.10d;
+
+    /** Radius of the blast left by a body torn apart. */
+    public static final float EXPLOSION_RADIUS = 8.0f;
+
+    /** Persistent-data key that tags the next blast as this technique's, so allies are spared. */
+    public static final String BLAST_UNTIL = "narutoaddon:flesh_rupture_blast";
 
     @Override
     public ActivationType activationType() {
@@ -58,6 +75,10 @@ public class FleshRuptureAbility extends Ability implements Ability.Cooldown {
             player.displayClientMessage(Component.translatable("jutsu.fail.flesh_rupture.notarget"), true);
             return false;
         }
+        if (com.sekwah.narutoaddon.friends.Friends.isOwnSide(player, (LivingEntity) looked)) {
+            player.displayClientMessage(Component.translatable("jutsu.fail.flesh_rupture.notarget"), true);
+            return false;
+        }
         ninjaData.useChakra(cost, 20);
         return true;
     }
@@ -71,12 +92,22 @@ public class FleshRuptureAbility extends Ability implements Ability.Cooldown {
         if (!(looked instanceof LivingEntity target)) {
             return;
         }
-        if (com.sekwah.narutoaddon.friends.Friends.isOwnSide(player, target)) {
-            player.displayClientMessage(net.minecraft.network.chat.Component.translatable("jutsu.fail.flesh_rupture.notarget"), true);
-            return;
+        // Mastery widens the tear: a beginner rips a tenth of the body's current health out,
+        // a master three quarters. Magic damage ignores armour, so the share is honest.
+        float mastery = Mastery.level(ninjaData, this);
+        float share = SHARE_MIN + (SHARE_MAX - SHARE_MIN) * mastery;
+        if (target.getHealth() < target.getMaxHealth() * EXECUTE_THRESHOLD) {
+            target.setLastHurtByPlayer(player);
+            Vec3 at = target.position().add(0.0d, target.getBbHeight() * 0.5d, 0.0d);
+            // The tag lets ExplosionEvents drop the caster and their friends from the blast.
+            player.getPersistentData().putLong(BLAST_UNTIL, level.getGameTime() + 2L);
+            level.explode(player, at.x, at.y, at.z, EXPLOSION_RADIUS, Level.ExplosionInteraction.NONE);
+            target.kill();
+        } else {
+            float damage = (float) (target.getHealth() * share);
+            target.invulnerableTime = 0;
+            target.hurt(level.damageSources().indirectMagic(player, player), damage);
         }
-
-        target.hurt(level.damageSources().playerAttack(player), 25.0f);
 
         level.sendParticles(ParticleTypes.CRIT, target.getX(),
                 target.getY() + target.getBbHeight() * 0.5d, target.getZ(),
@@ -129,6 +160,5 @@ public class FleshRuptureAbility extends Ability implements Ability.Cooldown {
         }, 3);
 
         this.registerCooldown(player, ninjaData, this.getTranslationKey(ninjaData));
-        this.recordMastery(player, ninjaData);
     }
 }

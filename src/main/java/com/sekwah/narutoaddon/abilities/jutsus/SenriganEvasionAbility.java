@@ -74,12 +74,16 @@ public class SenriganEvasionAbility extends Ability implements Ability.Toggled, 
             return;
         }
         this.recordMasteryCredit(player, ninjaData, MASTERY_CREDIT_PER_TICK);
-        float drain = this.masteryCost(ninjaData, PASSIVE_DRAIN);
-        if (ninjaData.getChakra() < drain) {
-            ninjaData.getToggleAbilityData().removeAbilityEndedSilently(player, ninjaData, this);
-            return;
-        }
-        ninjaData.useChakra(drain, CHAKRA_REGEN_DELAY);
+        // The passive price is taken in handleCost, which the toggle loop calls before this on the
+        // same tick. Charging it again here made the stance cost twice what it says it costs.
+    }
+
+    /**
+     * The stance is trained by holding it (the tick credit in {@code performServer}), not by
+     * switching it on.
+     */
+    @Override
+    public void recordMastery(Player player, INinjaData ninjaData) {
     }
 
     @Override

@@ -28,7 +28,10 @@ import java.util.List;
  * <p>It moves only items. A body is the work of {@link UniversalForceAbility}; a thrown item is a
  * smaller application of the same attraction, which is why it shares the eye and not the cooldown.</p>
  */
-public class ItemAttractionAbility extends Ability implements Ability.Toggled {
+public class ItemAttractionAbility extends Ability implements Ability.Toggled, Ability.Cooldown {
+
+    /** Switching the palm on and off again is not practice, so a start has to wait its turn. */
+    private static final int COOLDOWN = 20 * 10;
 
     /** A pull that gathers a field is heard a short way off. */
     @Override
@@ -82,7 +85,17 @@ public class ItemAttractionAbility extends Ability implements Ability.Toggled {
                     .withStyle(ChatFormatting.RED), true);
             return false;
         }
+        String key = this.getTranslationKey(ninjaData);
+        if (this.checkCooldown(player, ninjaData, key)) {
+            return false;
+        }
+        this.registerCooldown(player, ninjaData, key);
         return true;
+    }
+
+    @Override
+    public int getCooldown() {
+        return COOLDOWN;
     }
 
     @Override

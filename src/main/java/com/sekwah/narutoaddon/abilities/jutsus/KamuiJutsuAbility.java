@@ -53,6 +53,12 @@ import java.util.function.Function;
  * this technique open only opens the eye, it does not turn the body to smoke.</p>
  */
 public class KamuiJutsuAbility extends Ability implements Ability.Channeled {
+
+    /** Kamui is a rare escape, not a combat rotation piece. */
+    @Override
+    public float masteryGain() {
+        return 4.0f;
+    }
     /**
      * How far a cast of this technique carries as a game event. A blast, heard a long way off.
      */

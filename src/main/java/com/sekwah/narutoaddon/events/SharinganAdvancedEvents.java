@@ -125,13 +125,22 @@ public final class SharinganAdvancedEvents {
      * cast, and in sight when it has been cast too often.
      */
     private static final List<ResourceLocation> MANGEKYO = List.of(
-            SusanooAbility.ID,
-            AmaterasuAbility.ID,
-            KagutsuchiAbility.ID,
-            TsukuyomiAbility.ID,
-            IzanagiAbility.ID,
-            IzanamiAbility.ID,
-            KotoamatsukamiAbility.ID);
+            techniqueId("susanoo"),
+            techniqueId("amaterasu"),
+            techniqueId("kagutsuchi"),
+            techniqueId("tsukuyomi"),
+            techniqueId("izanagi"),
+            techniqueId("izanami"),
+            techniqueId("kotoamatsukami"));
+
+    /**
+     * The mastery key of an addon technique. Mastery is filed under the ability registry's own
+     * namespace, so a technique's {@code ID} constant (several of them still say {@code narutomod})
+     * must not be used here: the strain ledger would then count casts of an id nobody writes.
+     */
+    private static ResourceLocation techniqueId(String path) {
+        return new ResourceLocation("narutoaddon", path);
+    }
 
     private SharinganAdvancedEvents() {
     }

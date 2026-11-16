@@ -1,6 +1,8 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
+import com.sekwah.narutoaddon.capabilities.CooldownTickEvent;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.config.NarutoConfig;
 import net.minecraft.ChatFormatting;
@@ -16,16 +18,17 @@ import net.minecraft.world.entity.player.Player;
  * Izanagi: the eye spending itself to say that a moment did not happen.
  *
  * <p>Every other Sharingan technique acts on somebody else's mind. This one acts on the caster's
- * own death: for five seconds after the cast the next blow that would finish them simply does not
- * land, and the body is left standing with a little less than half of itself - hurt, but alive. The
- * price is not chakra alone. Closing the eye on a moment that has already happened burns it out,
- * and the caster walks away blind for forty-five seconds, which is a very long time to be blind in
- * a fight that has just proved it can kill them.</p>
+ * own death: the cast hangs a mark on the caster with no timer on it, and the next blow that would
+ * finish them simply does not land, whenever it comes - even ten minutes later. The body is left
+ * standing with a little less than half of itself - hurt, but alive. The price is not chakra alone.
+ * Closing the eye on a moment that has already happened burns it out, and the caster walks away
+ * blind for forty-five seconds, which is a very long time to be blind in a fight that has just
+ * proved it can kill them.</p>
  *
- * <p>The grace is a timestamp in the caster's persistent data rather than a stored reference to the
- * blow that has not happened yet, so it survives a relog and cannot outlive the world it was
- * written in. {@code SharinganIllusionEvents} is the half that reads it and spends it; the cast
- * only writes the promise and shows the eye turning.</p>
+ * <p>The mark is a flag in the caster's persistent data rather than a stored reference to the blow
+ * that has not happened yet, so it survives a relog and cannot outlive the world it was written in.
+ * {@code SharinganIllusionEvents} is the half that reads it and spends it; the cast only writes the
+ * promise and shows the eye turning.</p>
  */
 public class IzanagiAbility extends Ability implements Ability.Cooldown {
 
@@ -40,21 +43,18 @@ public class IzanagiAbility extends Ability implements Ability.Cooldown {
 
     public static final ResourceLocation ID = new ResourceLocation("narutomod", "izanagi");
 
-    /** Game time until which a killing blow is refused. Read and spent by the parent's hurt hook. */
-    public static final String GRACE_TAG = "narutomod:izanagi_until";
+    /** Persistent-data flag: the eye holds one rewritten moment, with no timer on it. */
+    public static final String ARMED_TAG = "narutomod:izanagi_armed";
 
-    /** Game time at which the burnt-out eye opens again. Informational for the parent's hook. */
-    public static final String BLIND_TAG = "narutomod:izanagi_blind_until";
-
-    /** What it costs and how long before the eye can rewrite another moment. */
+    /** What it costs and how long before the eye can hold another moment. */
     private static final float COST = 120.0f;
-    private static final int COOLDOWN = 800;
 
-    /** Five seconds of grace: long enough to cover an exchange, short enough to be spent on purpose. */
-    private static final int GRACE_TICKS = 100;
+    /** Five minutes at zero mastery, three minutes when the eye is mastered. */
+    private static final int COOLDOWN_START = 6000;
+    private static final int COOLDOWN_MASTERED = 3600;
 
     /** Forty-five seconds of blindness: the eye is not merely tired, it is closed. */
-    private static final int BLIND_TICKS = 900;
+    public static final int BLIND_TICKS = 900;
 
     @Override
     public ActivationType activationType() {
@@ -68,7 +68,20 @@ public class IzanagiAbility extends Ability implements Ability.Cooldown {
 
     @Override
     public int getCooldown() {
-        return COOLDOWN;
+        return COOLDOWN_START;
+    }
+
+    @Override
+    public void registerCooldown(Player player, INinjaData ninjaData, String translationKey) {
+        float mastery = Mastery.level(ninjaData, this);
+        int cooldown = (int) Math.round(COOLDOWN_START + (COOLDOWN_MASTERED - COOLDOWN_START) * mastery);
+        // Called through the bridge with a null player, so the mode check has to tolerate it.
+        if (player != null && SixPathsModeAbility.isActive(player)) {
+            cooldown = Math.max(1, cooldown / 5);
+        }
+        if (cooldown > 0) {
+            ninjaData.getCooldownEvents().put(translationKey, new CooldownTickEvent(cooldown));
+        }
     }
 
     @Override
@@ -82,6 +95,11 @@ public class IzanagiAbility extends Ability implements Ability.Cooldown {
             player.displayClientMessage(Component.translatable("jutsu.fail.sharingan.required",
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
                     .withStyle(ChatFormatting.RED), true);
+            return false;
+        }
+        // The eye already holds one moment: a second cast would only burn chakra for nothing.
+        if (player.getPersistentData().getBoolean(ARMED_TAG)) {
+            player.displayClientMessage(Component.translatable("jutsu.fail.izanagi.armed"), true);
             return false;
         }
 
@@ -100,12 +118,8 @@ public class IzanagiAbility extends Ability implements Ability.Cooldown {
         if (!(player.level() instanceof ServerLevel level)) {
             return;
         }
-        long now = level.getGameTime();
-        // Two promises on the same body: the moment that will be refused, and the eye that will be
-        // dark afterwards. Writing both now means the hurt hook never has to decide how long the
-        // blindness should last - it only has to read what the cast already decided.
-        player.getPersistentData().putLong(GRACE_TAG, now + GRACE_TICKS);
-        player.getPersistentData().putLong(BLIND_TAG, now + BLIND_TICKS);
+        // No timer: the mark waits until a blow would finish the caster, however long that takes.
+        player.getPersistentData().putBoolean(ARMED_TAG, true);
 
         // The eye's chakra folding back on itself: a column of dark light and a single note of a
         // body arriving somewhere it was not a moment ago.

@@ -32,6 +32,16 @@ import java.util.List;
 @Mod.EventBusSubscriber(modid = "narutoaddon", bus = Mod.EventBusSubscriber.Bus.FORGE)
 public class DimensionStepAbility extends Ability {
 
+    /**
+     * The gate's own cooldown is kept by hand rather than through {@link Ability.Cooldown}, so the
+     * shared cooldown rule does not see it. A minute between gates would otherwise mean nine hours
+     * of casting for one bar.
+     */
+    @Override
+    public float masteryGain() {
+        return 8.0f;
+    }
+
     /** The pocket dimension this technique opens onto. */
     public static final ResourceKey<Level> DHARMA_DIMENSION =
             ResourceKey.create(Registries.DIMENSION, new ResourceLocation("narutoaddon", "dharma_cube"));
@@ -117,8 +127,11 @@ public class DimensionStepAbility extends Ability {
 
         if (player.level().dimension().equals(DHARMA_DIMENSION)) {
             leaveDharmaCube(player);
-            // The way out clears the gate's cooldown: it was paid for when the gate opened.
+            // The way out clears the gate's cooldown: it was paid for when the gate opened. It is
+            // also not a cast of its own - the exit is free, so crediting it doubled the progress
+            // of every real portal.
             ninjaData.getCooldownEvents().remove(this.getTranslationKey(ninjaData));
+            com.sekwah.narutoaddon.bridge.CastResult.failed(player, this);
             return;
         }
 

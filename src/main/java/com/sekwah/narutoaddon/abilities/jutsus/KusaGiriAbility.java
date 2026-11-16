@@ -166,6 +166,9 @@ public class KusaGiriAbility extends Ability implements Ability.Cooldown, Abilit
         if (cut > 0) {
             level.playSound(null, player.getX(), player.getY(), player.getZ(),
                     SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 0.9f, 1.4f);
+        } else {
+            // A wave that cut nothing is a swing at air, not practice.
+            com.sekwah.narutoaddon.bridge.CastResult.failed(player, this);
         }
     }
 

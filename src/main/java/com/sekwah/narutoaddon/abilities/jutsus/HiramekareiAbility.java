@@ -138,6 +138,8 @@ public class HiramekareiAbility extends Ability {
         ninjaData.useChakra(cost, CHAKRA_REGEN_DELAY);
         player.getPersistentData().putLong(UNTIL_TAG, player.level().getGameTime() + HOLD_TICKS);
         player.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+        // The hammer is raised from the sword, never through a packet, so the credit is paid here.
+        Mastery.recordCast(player, ninjaData, NarutoAbilities.HIRAMEKAREI.get());
         if (player.level() instanceof ServerLevel level) {
             Vec3 hand = JutsuEffects.handPosition(player);
             level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, hand.x, hand.y, hand.z,

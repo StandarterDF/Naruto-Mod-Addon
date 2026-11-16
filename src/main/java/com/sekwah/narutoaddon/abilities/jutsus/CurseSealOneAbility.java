@@ -67,7 +67,7 @@ public class CurseSealOneAbility extends Ability implements Ability.Toggled, Abi
 
     /** How often the boons are handed out again, and how long each hold lasts. */
     private static final int EFFECT_INTERVAL = 20;
-    private static final int EFFECT_DURATION = 40;
+    private static final int EFFECT_DURATION = 400;
 
     /**
      * How far ahead the mark is kept while the seal is held. It only has to outlive the tick it was

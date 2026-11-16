@@ -23,7 +23,7 @@ import net.minecraft.world.phys.Vec3;
  */
 public class ChakraDashAbility extends Ability implements Ability.Cooldown {
 
-    /** B V - short, because the flicker is used mid-combo. */
+    /** V C - short, because the flicker is used mid-combo. */
     public static final long COMBO = 21L;
 
     public static final ResourceLocation ID = new ResourceLocation("narutomod", "chakra_dash");

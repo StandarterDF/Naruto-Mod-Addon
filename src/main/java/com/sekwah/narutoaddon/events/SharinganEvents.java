@@ -81,7 +81,7 @@ public class SharinganEvents {
                 return;
             }
 
-            float mastery = Mastery.level(ninjaData, SharinganAbility.ID);
+            float mastery = Mastery.level(ninjaData, com.sekwah.narutoaddon.abilities.NarutoAbilities.SHARINGAN.get());
             float dodge = Math.min(0.9f, BASE_DODGE + MASTERY_DODGE * mastery);
             event.setAmount(event.getAmount() * (1.0f - dodge));
             data.putLong(READ_UNTIL_TAG, now + READ_COOLDOWN);

@@ -84,8 +84,9 @@ public class ChakraRegenerationAbility extends Ability implements Ability.Toggle
 
     @Override
     public void performServer(Player player, INinjaData ninjaData, int ticksActive) {
-        // Mastery is paid for the time the stance is up, not for switching it on.
-        this.recordMasteryCredit(player, ninjaData, MASTERY_CREDIT_PER_TICK);
+        // Mastery is paid for the time the stance is up, not for switching it on. It used to be
+        // credited before the hunger/health checks, so a caster standing at full health with an
+        // empty stomach earned exactly as much as one actually healing.
         if (player.tickCount % HEAL_INTERVAL != 0 || player.getHealth() >= player.getMaxHealth()) {
             return;
         }
@@ -102,6 +103,7 @@ public class ChakraRegenerationAbility extends Ability implements Ability.Toggle
             food.setFoodLevel(Math.max(0, food.getFoodLevel() - FOOD_PER_HEAL));
         }
         player.heal(1.0f);
+        this.recordMasteryCredit(player, ninjaData, MASTERY_CREDIT_PER_TICK * HEAL_INTERVAL);
 
         if (player.level() instanceof ServerLevel level) {
             level.sendParticles(ParticleTypes.HAPPY_VILLAGER, player.getX(),

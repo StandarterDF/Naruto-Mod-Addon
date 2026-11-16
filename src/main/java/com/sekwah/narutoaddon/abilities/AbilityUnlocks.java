@@ -58,6 +58,10 @@ public final class AbilityUnlocks {
                 "ability:orb_shot", "ability:orb_cocoon", "ability:golden_wheel",
                 "ability:flesh_rupture", "ability:gravity_drill", "ability:otsutsuki_will"};
         for (String k : tenseigan) BASE_REQUIREMENTS.put(k, "ability:tenseigan");
+        // The Tenseigan is the Byakugan carried to its next form: the eye cannot be learned by a
+        // caster who never opened the Byakugan at all.
+        BASE_REQUIREMENTS.put("ability:tenseigan", "ability:byakugan");
+
         // Senrigan techniques all grow out of the eye itself.
         String[] senrigan = {
                 "ability:senrigan_sight", "ability:senrigan_flight",

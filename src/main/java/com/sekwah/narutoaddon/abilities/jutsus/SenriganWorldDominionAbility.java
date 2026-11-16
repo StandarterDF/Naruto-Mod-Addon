@@ -19,6 +19,12 @@ import net.minecraftforge.network.PacketDistributor;
  */
 public class SenriganWorldDominionAbility extends Ability {
 
+    /** And act of dominion is rare; the menu alone no longer counts. */
+    @Override
+    public float masteryGain() {
+        return 6.0f;
+    }
+
     /** B V B B B - the far eye reaching out over the world. */
     public static final long COMBO = 3321L;
 
@@ -76,5 +82,9 @@ public class SenriganWorldDominionAbility extends Ability {
         if (player instanceof ServerPlayer sp) {
             PacketHandler.INSTANCE.send(PacketDistributor.PLAYER.with(() -> sp), new ClientboundWorldDominionPacket());
         }
+        // Opening the panel is not the technique: the mastery is paid when an act of dominion is
+        // actually carried out (see SenriganWorldDominionEvents). Otherwise the menu alone, which
+        // can be reopened as fast as the key repeats, trained the whole bar.
+        com.sekwah.narutoaddon.bridge.CastResult.failed(player, this);
     }
 }

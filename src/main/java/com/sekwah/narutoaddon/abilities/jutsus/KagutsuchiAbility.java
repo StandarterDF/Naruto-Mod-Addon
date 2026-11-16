@@ -3,10 +3,8 @@ package com.sekwah.narutoaddon.abilities.jutsus;
 import com.sekwah.narutoaddon.abilities.Ability;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.config.NarutoConfig;
-import com.sekwah.narutoaddon.damagetypes.NarutoDamageTypes;
 import com.sekwah.narutoaddon.events.AmaterasuEvents;
 import com.sekwah.narutoaddon.friends.Friends;
-import com.sekwah.narutoaddon.util.Targeting;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -17,7 +15,6 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -26,12 +23,13 @@ import java.util.List;
  *
  * <p>It has two readings, chosen by whether the caster is sneaking:</p>
  * <ul>
- *     <li><strong>Gather</strong> (default) - every black flame near the caster is pulled off the
- *     bodies carrying it and heaped onto the creature under the crosshair. The flame on the focus
- *     grows with each one gathered, and the sudden weight of it bites once as it lands.</li>
+ *     <li><strong>Scatter</strong> (default) - the black flame already in reach is flung wide: every
+ *     body around the caster that is not on their side catches it. One fire becomes a ring of fires,
+ *     which is what the shaping hand is for in a fight - carrying a fire back onto a single body is
+ *     busywork nobody asked for.</li>
  *     <li><strong>Snuff</strong> (sneaking) - the same hand closes instead, putting out every black
  *     flame in reach. This is the only way to save a friend who was caught by somebody else's
- *     Amaterasu, short of killing them or waiting ten seconds.</li>
+ *     Amaterasu, and the way to put out a stray animal the flame landed on by accident.</li>
  * </ul>
  *
  * <p>Both readings need the Sharingan open, for the same reason Amaterasu does: the flame is shaped
@@ -44,19 +42,12 @@ public class KagutsuchiAbility extends Ability implements Ability.Cooldown {
 
     public static final ResourceLocation ID = new ResourceLocation("narutomod", "kagutsuchi");
 
-    /** How far the shaping hand reaches. */
-    private static final double RANGE = 24.0d;
-
-    /** Radius the loose flames are gathered from. */
+    /** Radius the flames are scattered to and snuffed out in. */
     private static final double RADIUS = 12.0d;
 
-    /** What each reading costs. Gathering is the expensive one; putting a fire out is cheap. */
-    private static final float GATHER_COST = 40.0f;
+    /** What each reading costs. Scattering a fire wide is the expensive one; putting it out is cheap. */
+    private static final float SPREAD_COST = 40.0f;
     private static final float SNUFF_COST = 20.0f;
-
-    /** Every gathered flame adds this much burn time, and this much bite on landing. */
-    private static final int TICKS_PER_FLAME = 60;
-    private static final float DAMAGE_PER_FLAME = 3.0f;
 
     /** The eye needs a moment after reshaping fire. */
     private static final int COOLDOWN = 120;
@@ -100,34 +91,19 @@ public class KagutsuchiAbility extends Ability implements Ability.Cooldown {
         }
 
         boolean snuff = player.isShiftKeyDown();
-        if (snuff) {
-            if (burningNear(level, player).isEmpty()) {
-                this.fail(player, ninjaData, "jutsu.fail.kagutsuchi.noflame");
-                return false;
-            }
-        } else {
-            if (!(Targeting.lookedAtEntity(player, RANGE) instanceof LivingEntity focus)
-                    || focus == player || !focus.isAlive() || focus.isSpectator()) {
-                this.fail(player, ninjaData, "jutsu.fail.kagutsuchi.notarget");
-                return false;
-            }
-            if (focus instanceof Player other && other.isCreative()) {
-                return false;
-            }
-            if (Friends.areFriends(player, focus)) {
-                this.fail(player, ninjaData, "jutsu.fail.friend");
-                return false;
-            }
-            // A flame has to exist somewhere first; the focus already wearing it counts, and the
-            // cast feeds that fire rather than finding nothing to shape.
-            if (!AmaterasuEvents.isBurning(focus) && this.looseFlames(level, player, focus).isEmpty()) {
-                this.fail(player, ninjaData, "jutsu.fail.kagutsuchi.noflame");
-                return false;
-            }
+        // Both readings work on fire that already exists: Kagutsuchi shapes the black flame, it
+        // does not make one out of nothing.
+        if (burningNear(level, player).isEmpty()) {
+            this.fail(player, ninjaData, "jutsu.fail.kagutsuchi.noflame");
+            return false;
+        }
+        if (!snuff && spreadTargets(level, player).isEmpty()) {
+            this.fail(player, ninjaData, "jutsu.fail.kagutsuchi.nobody");
+            return false;
         }
 
         // The third eye shapes the black flame more cheaply while it is open.
-        float base = snuff ? SNUFF_COST : GATHER_COST;
+        float base = snuff ? SNUFF_COST : SPREAD_COST;
         if (RinneSharinganAbility.isActive(ninjaData)) {
             base *= 0.7f;
         }
@@ -149,37 +125,20 @@ public class KagutsuchiAbility extends Ability implements Ability.Cooldown {
         if (player.isShiftKeyDown()) {
             this.snuff(level, player);
         } else {
-            this.gather(level, player);
+            this.scatter(level, player);
         }
     }
 
-    /** Pulls every loose flame in reach onto the looked-at target, feeding a fire already there. */
-    private void gather(ServerLevel level, Player player) {
-        if (!(Targeting.lookedAtEntity(player, RANGE) instanceof LivingEntity focus)) {
+    /** Flings the black flame already in reach onto every body around that is not on the caster's side. */
+    private void scatter(ServerLevel level, Player player) {
+        List<LivingEntity> targets = spreadTargets(level, player);
+        if (targets.isEmpty()) {
             return;
         }
-        if (focus == player || !focus.isAlive() || focus.isSpectator() || Friends.areFriends(player, focus)) {
-            return;
+        for (LivingEntity target : targets) {
+            AmaterasuEvents.ignite(level, target, player);
         }
-        List<LivingEntity> flames = this.looseFlames(level, player, focus);
-        boolean focusBurning = AmaterasuEvents.isBurning(focus);
-        if (flames.isEmpty() && !focusBurning) {
-            return;
-        }
-        for (LivingEntity burning : flames) {
-            AmaterasuEvents.extinguish(burning);
-            level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, burning.getX(),
-                    burning.getY() + burning.getBbHeight() * 0.5d, burning.getZ(),
-                    8, 0.25d, 0.25d, 0.25d, 0.06d);
-        }
-        int gathered = flames.size();
-        // Shaping fire onto a body that is already alight still puts something into it: the cast is
-        // never a no-op when the target is wearing the black flame.
-        int fed = Math.max(gathered, 1);
-        AmaterasuEvents.refresh(level, focus, player, TICKS_PER_FLAME * gathered);
-        focus.hurt(NarutoDamageTypes.getDamageSource(level, NarutoDamageTypes.AMATERASU, player, player),
-                DAMAGE_PER_FLAME * fed);
-        level.playSound(null, focus.getX(), focus.getY(), focus.getZ(),
+        level.playSound(null, player.getX(), player.getY(), player.getZ(),
                 SoundEvents.BLAZE_SHOOT, SoundSource.PLAYERS, 1.4f, 0.45f);
     }
 
@@ -195,15 +154,21 @@ public class KagutsuchiAbility extends Ability implements Ability.Cooldown {
                 player.getY() + 1.0d, player.getZ(), 30, RADIUS * 0.4d, 0.6d, RADIUS * 0.4d, 0.01d);
     }
 
-    /** Black flames in reach that are not already on the focus. */
-    private List<LivingEntity> looseFlames(ServerLevel level, Player player, LivingEntity focus) {
-        List<LivingEntity> flames = new ArrayList<>();
-        for (LivingEntity burning : burningNear(level, player)) {
-            if (burning != focus) {
-                flames.add(burning);
-            }
+    /** Bodies around the caster that can catch the scattered flame: alive, not theirs, not alight yet. */
+    private static List<LivingEntity> spreadTargets(ServerLevel level, Player player) {
+        return level.getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(RADIUS),
+                target -> !AmaterasuEvents.isBurning(target) && canCatch(player, target));
+    }
+
+    /** A body the scattered flame may land on. */
+    private static boolean canCatch(Player player, LivingEntity target) {
+        if (target == player || !target.isAlive() || target.isSpectator()) {
+            return false;
         }
-        return flames;
+        if (target instanceof Player other && other.isCreative()) {
+            return false;
+        }
+        return !Friends.isOwnSide(player, target);
     }
 
     /** Every body in reach that is carrying the black flame, the caster included. */

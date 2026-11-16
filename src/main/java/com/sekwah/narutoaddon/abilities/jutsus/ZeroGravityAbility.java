@@ -61,6 +61,10 @@ public class ZeroGravityAbility extends Ability implements Ability.Channeled {
 
     @Override
     public void handleChannelling(Player player, INinjaData ninjaData, int ticksChanneled) {
+        // The stance is held, so the mastery is paid for every tick of it. The credit used to sit
+        // after the five-tick throttle below, which made the whole technique five times slower to
+        // learn than any other channel.
+        this.recordMasteryCredit(player, ninjaData, MASTERY_CREDIT_PER_TICK);
         if (!(player.level() instanceof ServerLevel level)) {
             return;
         }
@@ -83,7 +87,6 @@ public class ZeroGravityAbility extends Ability implements Ability.Channeled {
             level.sendParticles(ParticleTypes.END_ROD, entity.getX(), entity.getY(), entity.getZ(),
                     4, 0.2d, 0.1d, 0.2d, 0.01d);
         }
-        this.recordMasteryCredit(player, ninjaData, MASTERY_CREDIT_PER_TICK);
     }
 
     @Override

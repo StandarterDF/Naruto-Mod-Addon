@@ -16,9 +16,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
-import net.minecraft.world.entity.boss.wither.WitherBoss;
-import net.minecraft.world.entity.monster.warden.Warden;
 import net.minecraft.world.entity.player.Player;
 
 /**
@@ -31,10 +28,11 @@ import net.minecraft.world.entity.player.Player;
  * the technique: it buys a way past a guard rather than a way through one, and the first blow has
  * to be worth the ten minutes it ends.</p>
  *
- * <p>An exceptionally strong mind cannot be told something it does not already believe, so creatures
- * with a hundred health or more are refused outright. The mark itself is a timestamp and the
- * caster's UUID in the creature's persistent data: the belief has to survive the creature walking
- * out of the loaded chunks and back, and no reference to a player object should be held for that.
+ * <p>A mind that is too strong cannot be told something it does not already believe, so creatures
+ * above two hundred and fifty health are refused outright - whatever the creature is, with no
+ * exceptions for named bosses. The mark itself is a timestamp and the caster's UUID in the
+ * creature's persistent data: the belief has to survive the creature walking out of the loaded
+ * chunks and back, and no reference to a player object should be held for that.
  * {@code SharinganIllusionEvents} is what reads it on every target change.</p>
  */
 public class KotoamatsukamiAbility extends Ability implements Ability.Cooldown {
@@ -57,7 +55,7 @@ public class KotoamatsukamiAbility extends Ability implements Ability.Cooldown {
     public static final String SOURCE_TAG = "narutomod:koto_source";
 
     /** Above this much health a mind is too set in its ways to be talked around. */
-    private static final float BOSS_HEALTH = 60.0f;
+    private static final float MAX_TARGET_HEALTH = 250.0f;
 
     /** How far down the look ray the suggestion can be planted. Walls stop it, as they stop every eye. */
     private static final double RANGE = 10.0d;
@@ -181,17 +179,10 @@ public class KotoamatsukamiAbility extends Ability implements Ability.Cooldown {
     }
 
     /**
-     * A boss is not a mind that can be talked around: its will is the point of it. The health line
-     * catches the strong ordinary creatures, and the two named bosses are refused outright even if
-     * a datapack gives them a smaller pool.
+     * One line, no exceptions: a mind is too set in its ways above {@link #MAX_TARGET_HEALTH}
+     * health, whatever the creature happens to be.
      */
     private static boolean isTooStrong(LivingEntity target) {
-        // Kotoamatsukami is imba: even a Warden can be talked into trusting the caster.
-        if (target instanceof Warden) {
-            return false;
-        }
-        return target.getHealth() >= 100.0f
-                || target instanceof EnderDragon
-                || target instanceof WitherBoss;
+        return target.getHealth() > MAX_TARGET_HEALTH;
     }
 }

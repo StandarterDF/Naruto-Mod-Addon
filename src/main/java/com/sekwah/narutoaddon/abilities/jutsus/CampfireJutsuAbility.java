@@ -32,6 +32,15 @@ import javax.annotation.Nullable;
  * failed cast that costs nothing.</p>
  */
 public class CampfireJutsuAbility extends Ability {
+
+    /**
+     * A campfire is built a handful of times in a playthrough, not five hundred: the curve is
+     * shortened for it so a rare technique is not also the slowest one to learn.
+     */
+    @Override
+    public float masteryGain() {
+        return 6.0f;
+    }
     /**
      * How far a cast of this technique carries as a game event. Soft, heard only up close.
      */

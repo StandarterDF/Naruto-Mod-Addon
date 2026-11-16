@@ -116,6 +116,7 @@ public class OreExcavationJutsuAbility extends Ability {
         }
 
         List<BlockPos> toBreak = this.collectVeins(level, player, player.getMainHandItem());
+        int broken = 0;
 
         float perBlock = this.masteryCost(ninjaData, PER_BLOCK);
         // Broken after the scan so the world is not being changed while it is walked, and paid for
@@ -133,6 +134,12 @@ public class OreExcavationJutsuAbility extends Ability {
             ninjaData.useChakra(perBlock, CHAKRA_REGEN_DELAY);
             level.destroyBlock(pos, true, player);
             held.mineBlock(level, state, pos, player);
+            broken++;
+        }
+        // An excavation that uncovered nothing is not practice: the cast still cost its opening
+        // price, but a pickaxe swung at stone is not the same as ore coming out.
+        if (broken == 0) {
+            com.sekwah.narutoaddon.bridge.CastResult.failed(player, this);
         }
     }
 

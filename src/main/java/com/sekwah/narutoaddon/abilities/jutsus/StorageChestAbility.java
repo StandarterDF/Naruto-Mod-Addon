@@ -28,7 +28,10 @@ import net.minecraftforge.network.NetworkHooks;
  * one hit point, no fight, standing still for a minute and pulling dropped items into the caster's
  * inventory. Tap for the chest, hold for the collector.</p>
  */
-public class StorageChestAbility extends Ability implements Ability.Channeled {
+public class StorageChestAbility extends Ability implements Ability.Channeled, Ability.Cooldown {
+
+    /** Looking inside is free, but reopening it in a loop must not train the technique. */
+    private static final int COOLDOWN = 20 * 10;
     /**
      * How far a cast of this technique carries as a game event. Silent: nothing here disturbs the world.
      */
@@ -72,10 +75,23 @@ public class StorageChestAbility extends Ability implements Ability.Channeled {
     }
 
     @Override
+    public int getCooldown() {
+        return COOLDOWN;
+    }
+
+    @Override
     public void performServer(Player player, INinjaData ninjaData, int ticksActive) {
         if (!(player.level() instanceof ServerLevel level)) {
             return;
         }
+        // Opening the chest costs nothing, so the only thing stopping a loop of taps from maxing the
+        // technique out in minutes is the cooldown. A refused tap is not a cast either.
+        String key = this.getTranslationKey(ninjaData);
+        if (this.checkCooldown(player, ninjaData, key)) {
+            com.sekwah.narutoaddon.bridge.CastResult.failed(player, this);
+            return;
+        }
+        this.registerCooldown(player, ninjaData, key);
 
         // A tap (or the minimum-activation packet) opens the chest. Anything that actually held the
         // channel - even for a single tick - is read as a request for a collector clone instead.

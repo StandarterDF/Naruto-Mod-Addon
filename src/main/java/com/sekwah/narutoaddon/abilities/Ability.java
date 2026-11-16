@@ -27,8 +27,12 @@ public abstract class Ability {
     }
 
     /**
-     * For now the combo to register the ability with. May be overrideable in the future.
-     * @return
+     * Legacy per-class combo, kept as a fallback for code that runs before the layout is available.
+     *
+     * <p>The live layout is {@link ComboLayout}: it is applied to both the addon and the base combo
+     * maps, and it is what the menu, the key handler and {@code /jutsu list} read. A value here is
+     * only used when the table has no entry for the ability (the base mod's own techniques), so do
+     * not treat it as the number the player actually presses.</p>
      */
     public long defaultCombo() {
         return -1;
@@ -203,11 +207,42 @@ public abstract class Ability {
         return Mastery.level(ninjaData, this);
     }
 
+    /** The cooldown that gates this technique, in ticks, or zero when it has none. */
+    private int cooldownTicks() {
+        return this instanceof Cooldown cooldown ? cooldown.getCooldown() : 0;
+    }
+
+    /** At or below this cooldown a cast is worth one ordinary unit of practice. */
+    private static final int NORMAL_COOLDOWN_TICKS = 190;
+
+    /**
+     * How much one successful cast of this technique is worth towards its mastery.
+     *
+     * <p>The mastery curve is the same for every technique, so a technique held back by a long
+     * cooldown used to need exactly as many casts as a fireball - and at ten minutes per cast that
+     * came to ninety-four hours for a single bar. A cast of a slow technique is worth more instead:
+     * the value is chosen so that no technique needs much more than an hour and a half of casting
+     * however long its cooldown. Fast techniques keep the ordinary rate, because a technique that is
+     * used constantly is meant to be trained by using it.</p>
+     */
+    public float masteryGain() {
+        int cooldown = cooldownTicks();
+        if (cooldown <= NORMAL_COOLDOWN_TICKS) {
+            return 1.0f;
+        }
+        return cooldown / (float) NORMAL_COOLDOWN_TICKS;
+    }
+
     /**
      * Records one successful cast of this technique, which is the only thing that moves mastery
      * forward. Called from the cast sites once a cast has actually gone through, never per tick.
      */
     public void recordMastery(Player player, INinjaData ninjaData) {
+        // A cast that reported it produced nothing (a tap shorter than the charge, an excavation
+        // that found no ore, a clone that never formed) is not practice.
+        if (!com.sekwah.narutoaddon.bridge.CastResult.counted(player, this)) {
+            return;
+        }
         Mastery.recordCast(player, ninjaData, this);
         NarutoAdvancements.onTechniqueCast(player, ninjaData, this);
         // Residual force: a technique leaves a little of itself in the next blow. The mark is what

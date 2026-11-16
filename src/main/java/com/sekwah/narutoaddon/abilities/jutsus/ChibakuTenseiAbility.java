@@ -34,6 +34,12 @@ import net.minecraft.world.phys.Vec3;
  */
 public class ChibakuTenseiAbility extends Ability implements Ability.Channeled {
 
+    /** A held charge paid out of a full bar: a few casts per fight at most. */
+    @Override
+    public float masteryGain() {
+        return 4.0f;
+    }
+
     /**
      * How far a cast of this technique carries as a game event. The ball landing is heard across a
      * village.

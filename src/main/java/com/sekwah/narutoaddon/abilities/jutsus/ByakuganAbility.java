@@ -33,10 +33,19 @@ public class ByakuganAbility extends AbstractDojutsuAbility {
         return 0;
     }
 
-    /** V B V V V V - the base eye, and the root of the Byakugan branch. */
-    public static final long COMBO = 3111L;
+    /** B C B - the base eye, and the root of the Byakugan branch. */
+    public static final long COMBO = 313L;
 
     public static final ResourceLocation ID = new ResourceLocation("narutomod", "byakugan");
+
+    /**
+     * The combo the player actually presses: the central {@code ComboLayout} entry when there is
+     * one, the constant above otherwise. Farsight and the held-key zoom read the last digit, so
+     * they have to follow a layout change or they would watch the wrong key.
+     */
+    public static long combo() {
+        return com.sekwah.narutoaddon.abilities.ComboLayout.comboFor(ID, COMBO);
+    }
 
     /**
      * How far the circular vision reaches before any training, in blocks. Deliberately short: the eye

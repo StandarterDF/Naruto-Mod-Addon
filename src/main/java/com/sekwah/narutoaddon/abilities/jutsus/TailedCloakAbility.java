@@ -86,7 +86,7 @@ public class TailedCloakAbility extends Ability implements Ability.Toggled, Abil
     private static final int MARK_GRACE = 10;
 
     /** How long the boons are handed out for; refreshed every tick, so this is just a hold time. */
-    private static final int EFFECT_DURATION = 40;
+    private static final int EFFECT_DURATION = 400;
 
     @Override
     public ActivationType activationType() {

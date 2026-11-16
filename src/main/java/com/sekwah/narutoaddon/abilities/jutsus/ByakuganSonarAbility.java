@@ -94,6 +94,7 @@ public class ByakuganSonarAbility extends Ability implements Ability.Cooldown {
         net.minecraft.world.phys.BlockHitResult hit = com.sekwah.narutoaddon.util.Targeting.lookedAtBlock(player, 40.0d);
         if (hit == null) {
             player.displayClientMessage(Component.translatable("jutsu.fail.byakugan_sonar.noblock"), true);
+            com.sekwah.narutoaddon.bridge.CastResult.failed(player, this);
             return;
         }
         BlockPos center = hit.getBlockPos();

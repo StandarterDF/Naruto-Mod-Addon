@@ -111,6 +111,5 @@ public class BlackRodThrowAbility extends Ability implements Ability.Cooldown {
                 target.getY() + target.getBbHeight() * 0.5d, target.getZ(),
                 8, 0.2d, 0.2d, 0.2d, 0.05d);
         this.registerCooldown(player, ninjaData, this.getTranslationKey(ninjaData));
-        this.recordMastery(player, ninjaData);
     }
 }

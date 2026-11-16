@@ -149,11 +149,31 @@ public class AbilityProxy extends com.sekwah.narutomod.abilities.Ability
     @Override
     public void performServer(Player player, com.sekwah.narutomod.capabilities.INinjaData ninjaData, int ticksActive) {
         delegate.performServer(player, adapt(ninjaData), ticksActive);
+        creditKeyCast(player, ninjaData);
     }
 
     @Override
     public void performServer(Player player, com.sekwah.narutomod.capabilities.INinjaData ninjaData) {
         delegate.performServer(player, adapt(ninjaData));
+        creditKeyCast(player, ninjaData);
+    }
+
+    /**
+     * Credits the mastery for a cast that came in through the base mod's combo keys.
+     *
+     * <p>The base packets run {@code performServer} and stop there - they were written before the
+     * addon existed and know nothing about mastery. A mixin arms one credit when such a packet is
+     * received (before its work is queued); this consumes the arm. Without it a technique whose
+     * combo is not part of a {@code ComboGroup} could only ever be trained from the jutsu menu.</p>
+     */
+    private void creditKeyCast(Player player, com.sekwah.narutomod.capabilities.INinjaData ninjaData) {
+        if (!PendingCastCredit.claim(player, this)) {
+            return;
+        }
+        AddonNinjaData data = adapt(ninjaData);
+        if (data != null) {
+            delegate.recordMastery(player, data);
+        }
     }
 
     public boolean canStartToggle(Player player, com.sekwah.narutomod.capabilities.INinjaData ninjaData) {

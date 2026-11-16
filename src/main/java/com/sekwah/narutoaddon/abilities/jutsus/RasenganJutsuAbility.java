@@ -121,6 +121,7 @@ public class RasenganJutsuAbility extends Ability implements Ability.Channeled {
         // A tap that never charged: nothing to throw.
         if (ticksActive < MIN_CHARGE) {
             level.playSound(null, player, SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, 0.5f, 1.4f);
+            com.sekwah.narutoaddon.bridge.CastResult.failed(player, this);
             return;
         }
 

@@ -126,6 +126,7 @@ public class MudCloneAbility extends Ability implements Ability.Cooldown {
             player.displayClientMessage(Component.translatable("jutsu.fail.mud_clone.failed",
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
                     .withStyle(ChatFormatting.RED), true);
+            com.sekwah.narutoaddon.bridge.CastResult.failed(player, this);
             return;
         }
 
