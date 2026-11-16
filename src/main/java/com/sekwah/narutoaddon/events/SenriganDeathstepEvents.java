@@ -3,7 +3,6 @@ package com.sekwah.narutoaddon.events;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutoaddon.config.NarutoConfig;
-import com.sekwah.narutoaddon.entity.ChakraMarkerEntity;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
@@ -12,8 +11,13 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * Leaves a chakra marker log behind wherever a caster with the Senrigan Deathmark mode dies, so the
- * deathstep technique can walk them back to that spot.
+ * Records where a caster with the Senrigan Deathmark mode died, so the deathstep technique can walk
+ * them back to that spot.
+ *
+ * <p>Only the coordinate is kept: death used to leave a second copy of the chakra marker log on the
+ * ground, which was indistinguishable from the log planted with the marker technique and read as if
+ * the caster's own marker had moved. The chakra marker is now left alone, and the death mark lives in
+ * its own slot.</p>
  */
 @Mod.EventBusSubscriber(modid = "narutoaddon", bus = Mod.EventBusSubscriber.Bus.FORGE)
 public class SenriganDeathstepEvents {
@@ -31,13 +35,11 @@ public class SenriganDeathstepEvents {
         }
         ServerLevel level = player.serverLevel();
         Vec3 spot = player.position();
-        ChakraMarkerEntity marker = new ChakraMarkerEntity(level, player);
-        marker.moveTo(spot.x, spot.y, spot.z, player.getYRot(), 0.0f);
-        level.addFreshEntity(marker);
-
         INinjaData ninjaData = player.getCapability(NinjaCapabilityHandler.NINJA_DATA).resolve().orElse(null);
         if (ninjaData != null) {
-            ninjaData.setMarkerLoc(spot, level.dimension().location());
+            // Kept in its own slot: the log planted with the chakra marker technique is the caster's
+            // way home and must not be moved by dying with the deathmark armed.
+            ninjaData.setDeathmarkLoc(spot, level.dimension().location());
         }
         player.getPersistentData().putBoolean("narutomod:senriganDeathmark", false);
     }

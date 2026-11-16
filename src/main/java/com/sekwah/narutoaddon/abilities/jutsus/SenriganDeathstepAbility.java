@@ -74,13 +74,13 @@ public class SenriganDeathstepAbility extends Ability implements Ability.Cooldow
                             .withStyle(ChatFormatting.RED), true);
             return false;
         }
-        if (ninjaData.getMarkerLoc() == null) {
+        if (ninjaData.getDeathmarkLoc() == null) {
             player.displayClientMessage(Component.translatable("jutsu.fail.nomarker",
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
                             .withStyle(ChatFormatting.RED), true);
             return false;
         }
-        ResourceLocation markerDim = ninjaData.getMarkerDimension();
+        ResourceLocation markerDim = ninjaData.getDeathmarkDimension();
         if (markerDim == null || !markerDim.equals(player.level().dimension().location())) {
             player.displayClientMessage(Component.translatable("jutsu.fail.wrongdimension",
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
@@ -102,8 +102,8 @@ public class SenriganDeathstepAbility extends Ability implements Ability.Cooldow
         if (!(player instanceof ServerPlayer serverPlayer)) {
             return;
         }
-        Vec3 target = ninjaData.getMarkerLoc();
-        ResourceLocation dim = ninjaData.getMarkerDimension();
+        Vec3 target = ninjaData.getDeathmarkLoc();
+        ResourceLocation dim = ninjaData.getDeathmarkDimension();
         if (target == null || dim == null) {
             return;
         }
@@ -123,7 +123,7 @@ public class SenriganDeathstepAbility extends Ability implements Ability.Cooldow
         // Insurance pass: discard any marker that loaded only after teleport.
         this.discardOwnedMarkers(targetLevel, target, 4.0d, serverPlayer);
 
-        ninjaData.setMarkerLoc(null, null);
+        ninjaData.setDeathmarkLoc(null, null);
 
         ServerLevel level = serverPlayer.serverLevel();
         level.sendParticles(ParticleTypes.PORTAL, serverPlayer.getX(), serverPlayer.getY() + 1.0d, serverPlayer.getZ(),

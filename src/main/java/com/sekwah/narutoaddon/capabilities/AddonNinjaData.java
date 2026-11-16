@@ -234,6 +234,12 @@ public class AddonNinjaData implements INinjaData, net.minecraftforge.common.cap
     @Override
     public void setMarkerLoc(Vec3 loc, ResourceLocation dimension) { addon.setMarkerLoc(loc, dimension); }
     @Override
+    public Vec3 getDeathmarkLoc() { return addon.getDeathmarkLoc(); }
+    @Override
+    public ResourceLocation getDeathmarkDimension() { return addon.getDeathmarkDimension(); }
+    @Override
+    public void setDeathmarkLoc(Vec3 loc, ResourceLocation dimension) { addon.setDeathmarkLoc(loc, dimension); }
+    @Override
     public com.sekwah.narutoaddon.menu.SupplyChestContainer getSupplyChest() { return addon.getSupplyChest(); }
     @Override
     public Vec3 getKamuiReturnLoc() { return addon.getKamuiReturnLoc(); }
