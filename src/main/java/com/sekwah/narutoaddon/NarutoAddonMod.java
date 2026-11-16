@@ -79,17 +79,54 @@ public class NarutoAddonMod {
             // Armour bonuses of the pieces aliased from the base mod: they cannot ride on the item,
             // so they are registered once the registries are frozen, see item/NarutoItems.
             com.sekwah.narutoaddon.item.NarutoItems.registerArmorBonuses();
+            com.sekwah.narutoaddon.abilities.ComboLayout.validate();
+            // The base mod registered its own copy of the abilities this addon also provides
+            // (chakra charge, water walk, substitution, fireball, water bullet). Drop those base
+            // entries by path before adding ours: moving an addon combo must not leave the base
+            // version castable on the old keys.
+            java.util.Set<String> addonPaths = new java.util.HashSet<>();
+            for (var entry : NarutoAddonAbilities.ABILITY.getEntries()) {
+                ResourceLocation id = entry.getId();
+                if (id != null) {
+                    addonPaths.add(id.getPath());
+                }
+            }
+            com.sekwah.narutomod.abilities.NarutoAbilities.COMBO_MAP.entrySet().removeIf(entry -> {
+                ResourceLocation id = entry.getValue();
+                return id != null
+                        && "narutomod".equals(id.getNamespace())
+                        && addonPaths.contains(id.getPath());
+            });
             int added = 0;
             int overridden = 0;
-            for (var entry : NarutoAddonAbilities.ABILITY.getEntries()) {
-                com.sekwah.narutomod.abilities.Ability ability = entry.get();
-                if (ability == null) continue;
-                long combo = ability.defaultCombo();
-                if (combo == -1) continue;
-                ResourceLocation id = entry.getId();
+            java.util.Set<ResourceLocation> listed = new java.util.HashSet<>();
+            for (var comboEntry : com.sekwah.narutoaddon.abilities.ComboLayout.entries().entrySet()) {
+                ResourceLocation id = comboEntry.getKey();
+                long combo = comboEntry.getValue();
+                if (combo <= 0) continue;
                 if (com.sekwah.narutoaddon.abilities.ComboGroup.isMember(id)) {
                     continue;
                 }
+                listed.add(id);
+                if (com.sekwah.narutomod.abilities.NarutoAbilities.COMBO_MAP.containsKey(combo)) {
+                    overridden++;
+                } else {
+                    added++;
+                }
+                com.sekwah.narutomod.abilities.NarutoAbilities.COMBO_MAP.put(combo, id);
+            }
+            // Anything registered but missing from the layout (a new ability during development)
+            // still gets its own default combo; ComboLayout.validate() reports it.
+            for (var entry : NarutoAddonAbilities.ABILITY.getEntries()) {
+                com.sekwah.narutomod.abilities.Ability ability = entry.get();
+                if (ability == null) continue;
+                ResourceLocation id = entry.getId();
+                if (id == null || listed.contains(id)
+                        || com.sekwah.narutoaddon.abilities.ComboGroup.isMember(id)) {
+                    continue;
+                }
+                long combo = ability.defaultCombo();
+                if (combo <= 0) continue;
                 if (com.sekwah.narutomod.abilities.NarutoAbilities.COMBO_MAP.containsKey(combo)) {
                     overridden++;
                 } else {
@@ -110,6 +147,11 @@ public class NarutoAddonMod {
             }
             org.slf4j.LoggerFactory.getLogger("narutoaddon").info(
                     "Registered addon combos: {} added, {} overridden", added, overridden);
+            org.slf4j.LoggerFactory.getLogger("narutoaddon").info(
+                    "Combo map check: 2 -> {}, 11 -> {}, 31 -> {}",
+                    com.sekwah.narutomod.abilities.NarutoAbilities.COMBO_MAP.get(2L),
+                    com.sekwah.narutomod.abilities.NarutoAbilities.COMBO_MAP.get(11L),
+                    com.sekwah.narutomod.abilities.NarutoAbilities.COMBO_MAP.get(31L));
         });
     }
 }

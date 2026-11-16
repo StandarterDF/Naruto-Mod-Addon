@@ -238,6 +238,13 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
     private float sensingRadius;
 
     /**
+     * Food points digested by Chakra Feeding and not yet spent. Saved, because the stockpile is the
+     * whole point of holding the technique; not synced, since only the server reads it and the
+     * client is told the number in the action bar.
+     */
+    private float foodReserve;
+
+    /**
      * Chakra funded night vision left, in ticks. Not written to disk, like {@link #sageMode}; it is
      * synced at a slow cadence so the jutsu menu can show the sensing row as active while the tap is
      * running, even though the effect itself is a vanilla one the client already sees.
@@ -441,6 +448,7 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
     private static final String TENSEIGAN_ORBS_TAG = "tenseiganOrbs";
     private static final String SEAL_VESSEL_TAG = "sealVesselIntegrity";
     private static final String SENSING_RADIUS_TAG = "sensingRadius";
+    private static final String FOOD_RESERVE_TAG = "foodReserve";
     private static final String NIGHT_VISION_TAG = "nightVisionTicks";
     private static final String HENGE_TARGET_TAG = "hengeTarget";
     private static final String HENGE_ENTITY_TYPE_TAG = "hengeEntityType";
@@ -866,6 +874,16 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
     @Override
     public void setSensingRadius(float radius) {
         this.sensingRadius = Math.max(radius, 0f);
+    }
+
+    @Override
+    public float getFoodReserve() {
+        return this.foodReserve;
+    }
+
+    @Override
+    public void setFoodReserve(float amount) {
+        this.foodReserve = Math.max(amount, 0.0f);
     }
 
     @Override
@@ -1492,6 +1510,7 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
         tag.putInt(TENSEIGAN_ORBS_TAG, this.tenseiganOrbs);
         tag.putInt(SEAL_VESSEL_TAG, this.sealVesselIntegrity);
         tag.putFloat(SENSING_RADIUS_TAG, this.sensingRadius);
+        tag.putFloat(FOOD_RESERVE_TAG, this.foodReserve);
         tag.putInt(NIGHT_VISION_TAG, this.nightVisionTicks);
         tag.putString(HENGE_TARGET_TAG, this.hengeTarget);
         tag.putString(HENGE_ENTITY_TYPE_TAG, this.hengeEntityType);
@@ -1628,6 +1647,7 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
             this.tenseiganOrbs = compoundTag.getInt(TENSEIGAN_ORBS_TAG);
             this.sealVesselIntegrity = compoundTag.getInt(SEAL_VESSEL_TAG);
             this.sensingRadius = compoundTag.getFloat(SENSING_RADIUS_TAG);
+        this.foodReserve = compoundTag.getFloat(FOOD_RESERVE_TAG);
             this.nightVisionTicks = compoundTag.getInt(NIGHT_VISION_TAG);
             this.hengeTarget = compoundTag.getString(HENGE_TARGET_TAG);
             this.hengeEntityType = compoundTag.getString(HENGE_ENTITY_TYPE_TAG);

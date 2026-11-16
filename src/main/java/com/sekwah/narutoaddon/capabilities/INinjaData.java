@@ -240,6 +240,14 @@ public interface INinjaData extends INBTSerializable<Tag> {
     ToggleAbilityData getToggleAbilityData();
 
     /**
+     * Food points digested by Chakra Feeding and not yet spent, see
+     * {@code ChakraFeedingAbility}. Saved so a stockpile survives a relog and death, and not synced:
+     * the only thing the client sees is the action-bar line the server sends.
+     */
+    float getFoodReserve();
+    void setFoodReserve(float amount);
+
+    /**
      * How many times each technique has been cast by this player, which is what mastery is worked
      * out from. Synced, because the jutsu menu draws a progress bar per technique from it.
      */

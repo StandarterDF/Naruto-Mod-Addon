@@ -8,6 +8,11 @@
     "common.AbstractArrowAccessor",
     "common.AbstractFurnaceAccessor",
     "common.BaseNinjaDataCapacityMixin",
+    "common.BaseActivateCastArmMixin",
+    "common.BaseChannelCastArmMixin",
+    "common.ServerAbilityActivatePacketAccessor",
+    "common.ServerAbilityChannelPacketAccessor",
+    "common.BaseArmorMaterialRepairMixin",
     "common.BasePacketChannelVersionMixin",
     "common.CampfireAccessor",
     "common.LivingEntityJumpingAccessor",
@@ -17,9 +22,11 @@
     "common.ProjectileCanHitMixin",
     "common.ToggleAbilityDataGateMixin",
     "common.TripWireBlockMixin",
-    "common.SenriganFortuneMixin"
+    "common.SenriganFortuneMixin",
+    "common.MobBodyTraitsMixin",
+    "common.SuggestedTradeMixin"
   ],
-  "client": ["client.BaseKeyHandlerAccessor", "client.CameraSizeMixin", "client.ComboModifierMixin", "client.FreecamCameraMixin", "client.KeyHandlerMixin", "client.LocalPlayerMixin", "client.PlayerModelMixin", "client.PlayerRendererScaleMixin"],
+  "client": ["client.BaseKeyHandlerAccessor", "client.CameraSizeMixin", "client.ComboModifierMixin", "client.FreecamCameraMixin", "client.KeyHandlerMixin", "client.LocalPlayerMixin", "client.PlayerModelMixin", "client.PlayerRendererScaleMixin", "client.MobBodyTraitsClientMixin"],
   "injectors": {
     "defaultRequire": 1
   }

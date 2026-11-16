@@ -6,6 +6,7 @@ import com.sekwah.narutoaddon.entity.jutsuprojectile.ChakraOrbEntity;
 import com.sekwah.narutoaddon.entity.jutsuprojectile.DharmaCubeEntity;
 import com.sekwah.narutoaddon.entity.jutsuprojectile.EarthWallEntity;
 import com.sekwah.narutoaddon.entity.jutsuprojectile.FireballJutsuEntity;
+import com.sekwah.narutoaddon.entity.jutsuprojectile.MindTransferProjectileEntity;
 import com.sekwah.narutoaddon.entity.jutsuprojectile.RasenshurikenJutsuEntity;
 import com.sekwah.narutoaddon.entity.jutsuprojectile.TailedBallEntity;
 import com.sekwah.narutoaddon.entity.jutsuprojectile.TravellingArcEntity;
@@ -83,6 +84,16 @@ public class NarutoEntities {
     public static final RegistryObject<EntityType<SubstitutionLogEntity>> SUBSTITUTION_LOG = register("substitution_log",
             EntityType.Builder.<SubstitutionLogEntity>of(SubstitutionLogEntity::new, MobCategory.MISC).fireImmune().sized(0.3F, 0.3F).clientTrackingRange(4));
 
+    /** The pulse of a thrown mind: barely visible, no damage, gone in a second or two. */
+    public static final RegistryObject<EntityType<MindTransferProjectileEntity>> MIND_TRANSFER_PROJECTILE = register("mind_transfer_projectile",
+            EntityType.Builder.<MindTransferProjectileEntity>of(MindTransferProjectileEntity::new, MobCategory.MISC)
+                    .fireImmune().noSummon().sized(0.25F, 0.25F).clientTrackingRange(8).updateInterval(2));
+
+    /** The caster's empty body, left standing where the mind departed. */
+    public static final RegistryObject<EntityType<MindBodyDummyEntity>> MIND_BODY_DUMMY = register("mind_body_dummy",
+            EntityType.Builder.<MindBodyDummyEntity>of(MindBodyDummyEntity::new, MobCategory.MISC)
+                    .fireImmune().sized(0.6F, 1.8F).clientTrackingRange(10));
+
     public static final RegistryObject<EntityType<ShadowCloneEntity>> SHADOW_CLONE = register("shadow_clone",
             EntityType.Builder.<ShadowCloneEntity>of(ShadowCloneEntity::new, MobCategory.CREATURE).sized(0.6F, 1.8F).clientTrackingRange(10));
 
@@ -138,6 +149,7 @@ public class NarutoEntities {
         event.put(SUBSTITUTION_LOG.get(), SubstitutionLogEntity.createAttributes().build());
         event.put(SHADOW_CLONE.get(), ShadowCloneEntity.createAttributes().build());
         event.put(CHAKRA_MARKER.get(), ChakraMarkerEntity.createAttributes().build());
+        event.put(MIND_BODY_DUMMY.get(), MindBodyDummyEntity.createAttributes().build());
     }
 
 }
