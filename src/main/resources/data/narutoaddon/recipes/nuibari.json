@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "III",
+    "INI",
+    " S "
+  ],
+  "key": {
+    "I": { "item": "minecraft:iron_ingot" },
+    "N": { "item": "minecraft:nether_star" },
+    "S": { "item": "minecraft:stick" }
+  },
+  "result": {
+    "item": "narutoaddon:nuibari",
+    "count": 1
+  }
+}
