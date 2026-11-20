@@ -1,6 +1,8 @@
 package com.sekwah.narutoaddon.item;
 
 import com.sekwah.narutoaddon.entity.projectile.SmokeBombEntity;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
@@ -8,7 +10,11 @@ import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.List;
 
 /**
  * A throwable smoke bomb: the item form of the smoke screen, for ninja who cannot cast it or do not
@@ -21,6 +27,14 @@ public class SmokeBombItem extends Item {
 
     public SmokeBombItem(Properties properties) {
         super(properties);
+    }
+
+    @Override
+    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip,
+                                TooltipFlag flag) {
+        super.appendHoverText(stack, level, tooltip, flag);
+        tooltip.add(Component.translatable("item.narutoaddon.smoke_bomb.desc")
+                .withStyle(ChatFormatting.GRAY));
     }
 
     @Override

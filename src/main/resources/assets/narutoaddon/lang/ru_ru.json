@@ -2153,5 +2153,6 @@
   "naruto.gui.sentry.name.title": "Имя печати",
   "naruto.gui.sentry.name.hint": "Пустое поле вернёт обычное имя",
   "naruto.gui.sentry.name.save": "Готово",
-  "naruto.gui.sentry.name.cancel": "Отмена"
+  "naruto.gui.sentry.name.cancel": "Отмена",
+  "item.narutoaddon.smoke_bomb.desc": "ПКМ — бросить. На месте падения встаёт дым: мобы внутри теряют цель, а чужие игроки слепнут. Тебя собственный дым не слепит."
 }
