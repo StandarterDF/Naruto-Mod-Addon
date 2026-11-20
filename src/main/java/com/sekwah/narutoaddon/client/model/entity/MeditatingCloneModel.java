@@ -3,6 +3,7 @@ package com.sekwah.narutoaddon.client.model.entity;
 import com.sekwah.narutoaddon.entity.ShadowCloneEntity;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.util.Mth;
 
 /**
  * The vanilla player model with one extra pose: sitting down to meditate.
@@ -31,6 +32,23 @@ public class MeditatingCloneModel extends PlayerModel<ShadowCloneEntity> {
     public void setupAnim(ShadowCloneEntity entity, float limbSwing, float limbSwingAmount,
                           float ageInTicks, float netHeadYaw, float headPitch) {
         super.setupAnim(entity, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
+        if (entity.isFishingCast() && !entity.isMeditating()) {
+            // A fishing rod has no vanilla use pose, so a worker used to stand with the rod down.
+            // The right arm reaches forward, the left steadies the line, and a slow sway plus a
+            // short yank every few seconds makes the cast read as an action rather than a statue.
+            float sway = Mth.sin(ageInTicks * 0.22f);
+            float yank = ((entity.tickCount % 120) / 120.0f);
+            yank = yank < 0.12f ? Mth.sin(yank / 0.12f * (float) Math.PI) : 0.0f;
+            this.rightArm.xRot = -1.15f + sway * 0.07f - yank * 0.45f;
+            this.rightArm.yRot = -0.18f;
+            this.rightArm.zRot = 0.0f;
+            this.leftArm.xRot = -0.72f - sway * 0.04f - yank * 0.20f;
+            this.leftArm.yRot = 0.28f;
+            this.leftArm.zRot = 0.0f;
+            this.leftSleeve.copyFrom(this.leftArm);
+            this.rightSleeve.copyFrom(this.rightArm);
+            return;
+        }
         if (!entity.isMeditating()) {
             return;
         }
