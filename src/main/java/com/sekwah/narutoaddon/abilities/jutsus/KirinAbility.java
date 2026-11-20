@@ -6,11 +6,14 @@ import com.sekwah.narutoaddon.friends.Friends;
 import com.sekwah.narutoaddon.abilities.Ability;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
+import com.sekwah.narutoaddon.damagetypes.NarutoDamageTypes;
 import com.sekwah.narutoaddon.util.ElementalStates;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.LivingEntity;
@@ -97,25 +100,49 @@ public class KirinAbility extends Ability implements Ability.Cooldown {
         Player caster = player;
         float mastery = Mastery.level(ninjaData, this);
         float damage = 30.0f + 70.0f * mastery;
+        // The storm's own damage, carrying the caster. A vanilla lightning-bolt source has no
+        // attacker, and a kill without one is nobody's: no experience, no advancement, no credit
+        // for the kill. The bolt spawned below still does what a bolt does; this is the blow the
+        // technique actually deals.
+        DamageSource source = NarutoDamageTypes.getDamageSource(level,
+                NarutoDamageTypes.KIRIN, caster, caster);
         List<LivingEntity> enemies = level.getEntitiesOfClass(LivingEntity.class,
                 new net.minecraft.world.phys.AABB(caster.position(), caster.position()).inflate(AOE_RADIUS),
-                target -> target.isAlive() && target != player && target != caster
-                        && !caster.isAlliedTo(target) && !Friends.areFriends(caster, target)
+                target -> target.isAlive() && target != caster
+                        // Own side, asked the way every other blast in the mod asks it: the caster's
+                        // own shadow clones, their pets, their team and their friends are spared.
+                        // The old test only looked one way and only at teams and the friends list,
+                        // so Kirin happily dropped lightning on the caster's own copies.
+                        && !Friends.isOwnSide(caster, target)
                         && !target.isSpectator()
                         && !(target instanceof Player p && p.isCreative()));
         for (LivingEntity target : enemies) {
             LightningBolt bolt = EntityType.LIGHTNING_BOLT.create(level);
-            if (bolt == null) {
-                continue;
+            if (bolt != null) {
+                bolt.moveTo(target.getX(), target.getY(), target.getZ());
+                bolt.setCause(caster instanceof ServerPlayer serverPlayer ? serverPlayer : null);
+                // The sky does not pick sides: a real bolt burns and electrifies everything within
+                // three blocks of where it lands, the caster's own body included. Where one of the
+                // caster's own stands that close, the bolt is drawn without its bite - the target
+                // still takes the technique's damage, and nobody else takes anything.
+                bolt.setVisualOnly(ownSideNear(level, caster, target));
+                level.addFreshEntity(bolt);
             }
-            bolt.moveTo(target.getX(), target.getY(), target.getZ());
-            bolt.setCause(player instanceof net.minecraft.server.level.ServerPlayer serverPlayer
-                    ? serverPlayer : null);
-            level.addFreshEntity(bolt);
-            target.hurt(level.damageSources().lightningBolt(), damage);
+            target.hurt(source, damage);
             if (ElementalStates.isWet(target)) {
-                target.hurt(level.damageSources().lightningBolt(), WET_BONUS_DAMAGE);
+                target.hurt(source, WET_BONUS_DAMAGE);
             }
         }
+    }
+
+    /**
+     * @return whether one of the caster's own bodies stands inside the reach of the bolt itself (three
+     *     blocks of where it lands), which is what decides whether the bolt is allowed to bite
+     */
+    private static boolean ownSideNear(ServerLevel level, Player caster, LivingEntity target) {
+        List<LivingEntity> near = level.getEntitiesOfClass(LivingEntity.class,
+                target.getBoundingBox().inflate(3.0d),
+                other -> other != target && other.isAlive() && Friends.isOwnSide(caster, other));
+        return !near.isEmpty();
     }
 }

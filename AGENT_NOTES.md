@@ -1789,8 +1789,19 @@ Regeneration I на 8 с, плюс `getCooldowns().addCooldown(this, 60*20)` —
 * **Техники.** Точечные цели (`ChakraSever`, `UniversalForce`, `Rotation`, `ChakraThread`, `Amaterasu`,
   `Kamui`) спрашивают `Friends.areFriends` в своих `isValidTarget`/`canAffect`; площадные
   (`BreathCone`, `Rasengan`, `Kirin`, `ChibakuTenseiEntity`, `RasenshurikenJutsuEntity`) — в фильтре
-  целей; взрывы — `ExplosionEvents` через `isOwnSide`. Страховка `FriendEvents#onLivingHurt` отменяет
+  целей (Кирин — через `isOwnSide`, см. ниже); взрывы — `ExplosionEvents` через `isOwnSide`. Страховка `FriendEvents#onLivingHurt` отменяет
   урон клона по другу и урон техники мода между друзьями, но **не** обычный удар игрока.
+* **Кирин бил по своим и не давал опыта.** Две отдельные ошибки в `KirinAbility`:
+  фильтр целей звал `caster.isAlliedTo(target)` — проверка идёт **от игрока к цели**, поэтому клон
+  (`ShadowCloneEntity#isAlliedTo` переопределён только в сторону владельца) и питомец под неё не
+  попадали; теперь `Friends.isOwnSide(caster, target)`, как во всех площадных техниках. Второе: урон
+  шёл `damageSources().lightningBolt()` **без атакующего**, а ванильный опыт капает только с игрока в
+  kill credit (`KillCreditEvents` закрывает лишь клонов/марионеток) — отсюда ноль опыта и чужая
+  смерть. Заведён свой тип `NarutoDamageTypes.KIRIN` (`data/narutoaddon/damage_type/kirin.json`,
+  `message_id = narutomod.kirin`, строки `death.attack.narutomod.kirin[.player]`), урон несёт кастера,
+  и он же остаётся в кредите на болт, который добивает цель в следующие пару тиков. Плюс сам ванильный
+  болт бьёт всё в радиусе 3 блоков (кастер и клоны рядом с целью), поэтому при своём в этой зоне болт
+  спавнится `setVisualOnly(true)` — без урона и поджога, цель всё равно получает урон техники.
 * **Запросы не истекают** и разрешают имя сначала среди онлайн-игроков, потом через
   `MinecraftServer#getProfileCache`. Имени, которого сервер не видел, ответить нечем —
   `naruto.friends.fail.unknown`. Запрос игроку, который уже запросил тебя, сразу становится дружбой.

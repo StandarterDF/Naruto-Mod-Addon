@@ -397,6 +397,8 @@
   "death.attack.narutomod.senjutsu.player": "%1$s was struck down by %2$s using senjutsu",
   "death.attack.narutomod.chibaku_tensei": "%1$s was crushed under a falling mountain",
   "death.attack.narutomod.chibaku_tensei.player": "%1$s was crushed under a mountain dropped by %2$s",
+  "death.attack.narutomod.kirin": "%1$s was struck down by Kirin",
+  "death.attack.narutomod.kirin.player": "%1$s was struck down by Kirin called by %2$s",
   "jutsu.cast": "You cast %s!",
   "jutsu.charge.start": "You begin charging %s!",
   "jutsu.channel.start": "You begin channelling %s!",
