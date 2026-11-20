@@ -1,0 +1,7 @@
+{
+  "type": "narutoaddon:naka_shrine",
+  "biomes": "#narutoaddon:has_structure/naka_shrine",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}

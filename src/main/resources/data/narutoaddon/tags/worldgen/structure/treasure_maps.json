@@ -2,6 +2,12 @@
   "values": [
     "narutoaddon:sacred_tree",
     "narutoaddon:ruined_training_grounds",
-    "narutoaddon:abandoned_outpost"
+    "narutoaddon:abandoned_outpost",
+    "narutoaddon:inari_shrine",
+    "narutoaddon:swordsmith_forge",
+    "narutoaddon:anbu_camp",
+    "narutoaddon:ramen_stand",
+    "narutoaddon:naka_shrine",
+    "narutoaddon:samurai_dojo"
   ]
 }

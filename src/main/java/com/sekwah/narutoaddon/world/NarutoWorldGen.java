@@ -48,6 +48,25 @@ public final class NarutoWorldGen {
     public static final RegistryObject<StructureType<NarutoDungeonStructure>> DUNGEON_STRUCTURE =
             STRUCTURE_TYPES.register("dungeon", () -> () -> NarutoDungeonStructure.CODEC);
 
+    /** Small hand-built places of interest scattered over the overworld. */
+    public static final RegistryObject<StructureType<InariShrineStructure>> INARI_SHRINE_STRUCTURE =
+            STRUCTURE_TYPES.register("inari_shrine", () -> () -> InariShrineStructure.CODEC);
+
+    public static final RegistryObject<StructureType<SwordsmithForgeStructure>> SWORDSMITH_FORGE_STRUCTURE =
+            STRUCTURE_TYPES.register("swordsmith_forge", () -> () -> SwordsmithForgeStructure.CODEC);
+
+    public static final RegistryObject<StructureType<AnbuCampStructure>> ANBU_CAMP_STRUCTURE =
+            STRUCTURE_TYPES.register("anbu_camp", () -> () -> AnbuCampStructure.CODEC);
+
+    public static final RegistryObject<StructureType<RamenStandStructure>> RAMEN_STAND_STRUCTURE =
+            STRUCTURE_TYPES.register("ramen_stand", () -> () -> RamenStandStructure.CODEC);
+
+    public static final RegistryObject<StructureType<NakaShrineStructure>> NAKA_SHRINE_STRUCTURE =
+            STRUCTURE_TYPES.register("naka_shrine", () -> () -> NakaShrineStructure.CODEC);
+
+    public static final RegistryObject<StructureType<SamuraiDojoStructure>> SAMURAI_DOJO_STRUCTURE =
+            STRUCTURE_TYPES.register("samurai_dojo", () -> () -> SamuraiDojoStructure.CODEC);
+
     public static final RegistryObject<StructurePieceType> SACRED_TREE_PIECE =
             STRUCTURE_PIECES.register("sacred_tree",
                     () -> (context, tag) -> new SacredTreePiece(tag));
@@ -55,6 +74,30 @@ public final class NarutoWorldGen {
     public static final RegistryObject<StructurePieceType> DUNGEON_PIECE =
             STRUCTURE_PIECES.register("dungeon",
                     () -> (context, tag) -> new NarutoDungeonPiece(tag));
+
+    public static final RegistryObject<StructurePieceType> INARI_SHRINE_PIECE =
+            STRUCTURE_PIECES.register("inari_shrine",
+                    () -> (context, tag) -> new InariShrinePiece(tag));
+
+    public static final RegistryObject<StructurePieceType> SWORDSMITH_FORGE_PIECE =
+            STRUCTURE_PIECES.register("swordsmith_forge",
+                    () -> (context, tag) -> new SwordsmithForgePiece(tag));
+
+    public static final RegistryObject<StructurePieceType> ANBU_CAMP_PIECE =
+            STRUCTURE_PIECES.register("anbu_camp",
+                    () -> (context, tag) -> new AnbuCampPiece(tag));
+
+    public static final RegistryObject<StructurePieceType> RAMEN_STAND_PIECE =
+            STRUCTURE_PIECES.register("ramen_stand",
+                    () -> (context, tag) -> new RamenStandPiece(tag));
+
+    public static final RegistryObject<StructurePieceType> NAKA_SHRINE_PIECE =
+            STRUCTURE_PIECES.register("naka_shrine",
+                    () -> (context, tag) -> new NakaShrinePiece(tag));
+
+    public static final RegistryObject<StructurePieceType> SAMURAI_DOJO_PIECE =
+            STRUCTURE_PIECES.register("samurai_dojo",
+                    () -> (context, tag) -> new SamuraiDojoPiece(tag));
 
     /**
      * Structure keys used by gameplay code, e.g. the faster nature energy of the sacred tree.

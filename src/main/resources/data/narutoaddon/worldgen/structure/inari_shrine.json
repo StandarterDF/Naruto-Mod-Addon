@@ -1,0 +1,7 @@
+{
+  "type": "narutoaddon:inari_shrine",
+  "biomes": "#narutoaddon:has_structure/inari_shrine",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}
