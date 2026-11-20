@@ -103,6 +103,23 @@ public final class CuriosCompat {
                 new net.minecraft.resources.ResourceLocation("curios", "chakra_seal"));
         lines.add("chakra tag: " + new ItemStack(
                 com.sekwah.narutoaddon.item.NarutoItems.CHAKRA_SEAL.get()).is(chakraTag));
+        try {
+            Class<?> api = Class.forName(API);
+            Method slotsFor = api.getMethod("getItemStackSlots", ItemStack.class, boolean.class);
+            lines.add("seal slots: " + slotsFor.invoke(null,
+                    new ItemStack(com.sekwah.narutoaddon.item.NarutoItems.CHAKRA_SEAL.get()), false));
+            Method allSlots = api.getMethod("getSlots", boolean.class);
+            Object map = allSlots.invoke(null, false);
+            if (map instanceof java.util.Map<?, ?> slotMap && slotMap.get("chakra_seal") != null) {
+                Object slot = slotMap.get("chakra_seal");
+                Method validators = slot.getClass().getMethod("getValidators");
+                lines.add("chakra validators: " + validators.invoke(slot));
+            } else {
+                lines.add("chakra slot definition: missing");
+            }
+        } catch (ReflectiveOperationException | RuntimeException failure) {
+            lines.add("curios debug failed: " + failure);
+        }
         return lines;
     }
 
