@@ -52,7 +52,7 @@ public class MeditatingCloneModel extends PlayerModel<ShadowCloneEntity> {
             this.rightSleeve.copyFrom(this.rightArm);
             return;
         }
-        if (entity.isWorker() && (entity.isWorkSwing() || entity.swinging) && !entity.isMeditating()) {
+        if (entity.isWorker() && entity.isWorkSwing() && !entity.isMeditating()) {
             // A worker's tool swing: a brisk overhead hack while the job is taking blocks.
             // ageInTicks includes the partial tick, so the arm interpolates between frames instead
             // of stepping once per game tick.
