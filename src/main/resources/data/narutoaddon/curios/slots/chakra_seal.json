@@ -1,0 +1,8 @@
+{
+  "order": 150,
+  "size": 1,
+  "icon": "narutoaddon:items/chakra_seal",
+  "validators": [
+    "curios:tag"
+  ]
+}
