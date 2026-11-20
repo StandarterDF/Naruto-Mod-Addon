@@ -103,13 +103,13 @@ public class WorkerHuntGoal extends WorkerBlockGoal {
         BlockState state = level.getBlockState(pos);
         if (state.getBlock() instanceof SweetBerryBushBlock) {
             for (ItemStack drop : Block.getDrops(state, level, pos, null, this.worker, ItemStack.EMPTY)) {
-                this.worker.collect(drop);
+                this.worker.collect(drop, pos);
             }
             level.levelEvent(LevelEvent.PARTICLES_DESTROY_BLOCK, pos, Block.getId(state));
             level.setBlock(pos, state.setValue(SweetBerryBushBlock.AGE, 1), 3);
         } else if (state.is(Blocks.MELON)) {
             for (ItemStack drop : Block.getDrops(state, level, pos, null, this.worker, ItemStack.EMPTY)) {
-                this.worker.collect(drop);
+                this.worker.collect(drop, pos);
             }
             level.levelEvent(LevelEvent.PARTICLES_DESTROY_BLOCK, pos, Block.getId(state));
             level.destroyBlock(pos, false);

@@ -54,6 +54,12 @@ public class CloneFollowOwnerGoal extends Goal {
         if (this.clone.isWorker()) {
             return false;
         }
+        // Nor is a copy left behind by the shadow shuriken: it was thrown into the fight, possibly
+        // a field away from its caster, and walking - let alone teleporting - back to them would
+        // drag it out of the very place the technique put it. It holds its ground instead.
+        if (this.clone.isHunter()) {
+            return false;
+        }
         if (this.clone.distanceToSqr(owner) < (double) (this.startDistance * this.startDistance)) {
             return false;
         }

@@ -6,6 +6,7 @@ import com.sekwah.narutoaddon.sounds.NarutoSounds;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
@@ -19,6 +20,19 @@ public class ShurikenEntity extends NoArrowAbstractArrow {
     private int rotateTicks = 0;
 
     private int rotOffset = 0;
+
+    /**
+     * Game tick at which this blade removes itself, or -1 for an ordinary thrown shuriken that
+     * follows vanilla's one-minute lifetime. Set by techniques that leave hundreds of blades in the
+     * world (Blade Rain), so the field is cleaned up on the technique's own schedule.
+     */
+    private int fadeAtTick = -1;
+
+    /** A technique blade lives this long, hit or miss: long enough to be seen, short enough to clear. */
+    public static final int RAIN_LIFETIME = 200;
+
+    /** True for a blade thrown by a technique rather than by hand; such a blade never hits its owner. */
+    private boolean techniqueBlade = false;
 
     public ShurikenEntity(EntityType<? extends ShurikenEntity> type, Level worldIn) {
         super(type, worldIn);
@@ -38,6 +52,16 @@ public class ShurikenEntity extends NoArrowAbstractArrow {
         super(kunaiEntityEntityType, shooter, worldIn);
     }
 
+    /** @param ticks how long the blade may live, counted from now.  */
+    public void setFadeAfterTicks(int ticks) {
+        this.fadeAtTick = this.tickCount + Math.max(1, ticks);
+    }
+
+    /** Marks the blade as a technique's, which makes it unable to hit the one who cast it. */
+    public void markTechniqueBlade() {
+        this.techniqueBlade = true;
+    }
+
     @Override
     public void tick() {
         super.tick();
@@ -45,6 +69,18 @@ public class ShurikenEntity extends NoArrowAbstractArrow {
         if (!this.inGround) {
             this.rotateTicks += 1;
         }
+        if (!this.level().isClientSide && this.fadeAtTick >= 0 && this.tickCount >= this.fadeAtTick) {
+            this.discard();
+        }
+    }
+
+    /** A technique's blade flies through its caster: the rain must never hurt the one who called it. */
+    @Override
+    protected boolean canHitEntity(Entity target) {
+        if (this.techniqueBlade && target == this.getOwner()) {
+            return false;
+        }
+        return super.canHitEntity(target);
     }
 
     @Override

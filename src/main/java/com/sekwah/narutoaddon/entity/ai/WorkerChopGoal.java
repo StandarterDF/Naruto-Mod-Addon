@@ -35,6 +35,9 @@ public class WorkerChopGoal extends WorkerBlockGoal {
      *  (and the loaded chunks around it) in a single take. */
     private static final int MAX_LOGS = 128;
 
+    /** Where the last cleared slice left room to stand, so the worker can step into its tunnel. */
+    private BlockPos step;
+
     public WorkerChopGoal(ShadowCloneEntity worker) {
         super(worker);
     }
@@ -51,6 +54,25 @@ public class WorkerChopGoal extends WorkerBlockGoal {
     @Override
     protected int searchRadius() {
         return 24;
+    }
+
+    /**
+     * A lumberjack scans further up than the other jobs: a trunk at its feet may still have most of
+     * its wood above the worker's head, and a copy that climbed a tree must be able to see the crown.
+     */
+    @Override
+    protected int verticalReach() {
+        return 6;
+    }
+
+    /**
+     * A trunk whose sides are all walled in still gets picked when it is close: the worker hacks the
+     * leaves between itself and the wood and then reaches it. Far trees still need a reachable side,
+     * otherwise the chopper would set off for trunks it has no way through to.
+     */
+    @Override
+    protected boolean needsStand(BlockPos pos) {
+        return this.worker.distanceToSqr(Vec3.atCenterOf(pos)) > 16.0d;
     }
 
     @Override
@@ -108,14 +130,16 @@ public class WorkerChopGoal extends WorkerBlockGoal {
     /**
      * Hacks the leaves out of the way when they wall a tree in so that no path to it opens.
      *
-     * <p>The worker samples the straight line from itself to the trunk and takes the first leaf on
-     * it, one swing at a time: a tunnel through the canopy opens up instead of the whole thing
-     * coming down, and the leaves it clears are genuinely the ones between it and the wood.</p>
+     * <p>The worker samples the straight line from itself to the trunk and opens the first blocking
+     * slice it finds: both the floor and the head block, so a one-wide corridor two blocks tall is
+     * cut in one go. It then steps into what it opened (see {@link #afterClear}) and cuts the next
+     * slice from there, so a tunnel through the canopy advances instead of a single leaf falling and
+     * the worker wandering off to try the other side of the tree.</p>
      */
     @Override
     protected boolean clearPath(ServerLevel level, BlockPos target) {
         Vec3 from = this.worker.position();
-        Vec3 to = new Vec3(target.getX() + 0.5d, target.getY(), target.getZ() + 0.5d);
+        Vec3 to = new Vec3(target.getX() + 0.5d, target.getY() + 0.5d, target.getZ() + 0.5d);
         Vec3 ray = to.subtract(from);
         double length = ray.length();
         if (length < 1.0e-4d) {
@@ -123,20 +147,50 @@ public class WorkerChopGoal extends WorkerBlockGoal {
         }
         Vec3 direction = ray.scale(1.0d / length);
         BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
-        for (double travelled = 0.5d; travelled < length; travelled += 0.45d) {
+        for (double travelled = 0.6d; travelled < length; travelled += 0.4d) {
             Vec3 point = from.add(direction.scale(travelled));
-            // Check the block the line passes through and the one right above it, since a body
-            // standing in the way is usually two leaves tall.
+            BlockPos slice = null;
+            boolean broke = false;
             for (int dy = 0; dy <= 1; dy++) {
                 cursor.set(point.x, point.y + dy, point.z);
-                BlockState state = level.getBlockState(cursor);
-                if (state.is(BlockTags.LEAVES)) {
-                    this.breakBlock(level, cursor, state);
-                    return true;
+                if (cursor.equals(this.worker.blockPosition())) {
+                    continue;
                 }
+                BlockState state = level.getBlockState(cursor);
+                if (!state.is(BlockTags.LEAVES)) {
+                    continue;
+                }
+                BlockPos pos = cursor.immutable();
+                if (slice == null) {
+                    slice = pos;
+                }
+                this.breakBlock(level, pos, state);
+                broke = true;
+            }
+            if (broke) {
+                this.step = slice;
+                return true;
             }
         }
         return false;
+    }
+
+    /**
+     * Steps into the slice just opened and carries on cutting from closer in, the way a miner walks
+     * into its own tunnel. If the slice is not a place to stand the worker falls back to walking at
+     * a standing spot, which is the old behaviour and still fine for a gap in the canopy.
+     */
+    @Override
+    protected void afterClear(ServerLevel level, BlockPos target) {
+        BlockPos next = this.step;
+        this.step = null;
+        if (next != null && this.isStandable(next)
+                && level.getBlockState(next.above()).getCollisionShape(level, next.above()).isEmpty()) {
+            this.worker.getNavigation().moveTo(next.getX() + 0.5d, next.getY(),
+                    next.getZ() + 0.5d, 1.0d);
+            return;
+        }
+        this.walkToStand();
     }
 
     /**
@@ -156,7 +210,7 @@ public class WorkerChopGoal extends WorkerBlockGoal {
     private void breakBlock(ServerLevel level, BlockPos pos, BlockState state) {
         ItemStack tool = this.worker.getMainHandItem();
         for (ItemStack drop : Block.getDrops(state, level, pos, null, this.worker, tool)) {
-            this.worker.collect(drop);
+            this.worker.collect(drop, pos);
         }
         level.levelEvent(LevelEvent.PARTICLES_DESTROY_BLOCK, pos, Block.getId(state));
         // Wears the axe down, and empties its slot when it finally snaps. (A clone is not a

@@ -26,7 +26,14 @@ public enum WorkerJob {
      * grows on its own - sweet berries and melons. It leaves proper crops alone: those are the
      * farmhand's job.
      */
-    HUNT("worker:hunt");
+    HUNT("worker:hunt"),
+
+    /**
+     * A fishing rod in hand: the worker finds open water near its post, casts, and brings in what the
+     * water gives. The catch is the ordinary fishing loot table, so every fish (and every scroll the
+     * fishing table has been given) is fair game.
+     */
+    FISH("worker:fish");
 
     private final String unlockKey;
 
