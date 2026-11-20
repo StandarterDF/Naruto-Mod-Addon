@@ -4,6 +4,7 @@ import com.sekwah.narutoaddon.abilities.Ability;
 import com.sekwah.narutoaddon.abilities.NarutoAbilities;
 import com.sekwah.narutoaddon.abilities.ToggleState;
 import com.sekwah.narutoaddon.abilities.jutsus.GudodamaFormAbility;
+import com.sekwah.narutoaddon.abilities.jutsus.RinneganAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.SixPathsModeAbility;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
@@ -128,6 +129,15 @@ public final class SixPathsEvents {
         }
 
         long now = player.level().getGameTime();
+        // The eye is the key to the mode and stays the key while the minute runs. The menu already
+        // hides the Six Paths block the moment the Rinnegan closes, and this is the other half of
+        // the same rule: without it a caster could shut the eye, stop paying its upkeep and keep a
+        // minute of armour, flight, orbs and mending on a body that no longer has the eye at all.
+        if (!RinneganAbility.isActive(ninjaData)) {
+            end(player, ninjaData);
+            release(player, data);
+            return;
+        }
         // The orb count is kept honest here rather than trusted from the techniques that spend it.
         int maxOrbs = SixPathsModeAbility.maxOrbs(ninjaData);
         if (GudodamaFormAbility.isActive(ninjaData)) {
