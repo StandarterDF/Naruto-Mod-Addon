@@ -1,6 +1,9 @@
 package com.sekwah.narutoaddon.util;
 
+import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.NarutoAbilities;
 import com.sekwah.narutoaddon.abilities.ToggleState;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.abilities.jutsus.ByakuganAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.DharmaEyeAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.ChakraCloakAbility;
@@ -159,20 +162,45 @@ public final class CloneModes {
      */
     private static final float SUSANOO_SHARE = 0.75f;
 
-    /** Guards bought by the other defensive stances, taken as a maximum rather than a sum. */
-    private static final float SIX_PATHS_GUARD = 20.0f;
-    private static final float PERFECT_CLOAK_GUARD = 14.0f;
-    private static final float TAILED_CLOAK_GUARD = 10.0f;
-    private static final float DIVIDED_CLOAK_GUARD = 6.0f;
-    private static final float CHAKRA_CLOAK_GUARD = 4.0f;
-    private static final float LIGHTNING_MODE_GUARD = 4.0f;
+    /**
+     * Guards bought by the other defensive stances, at no mastery and the growth each earns with
+     * mastery. A copy has one point of health, so this guard <em>is</em> its body: the numbers are
+     * what a stance is worth to a body with no pool of its own, and they follow the same ladder the
+     * stances themselves do - Six Paths above the settled cloak, the settled cloak above the tail,
+     * and so on down to the bare chakra shell. They used to be flat and led by nothing (a Six Paths
+     * copy carried 20 while a Susanoo copy carried 120), which made the strongest mode the frailest
+     * clone on the field.
+     */
+    private static final float SIX_PATHS_GUARD = 26.0f;
+    private static final float SIX_PATHS_GUARD_MASTERY = 26.0f;
+    private static final float PERFECT_CLOAK_GUARD = 22.0f;
+    private static final float PERFECT_CLOAK_GUARD_MASTERY = 18.0f;
+    private static final float TAILED_CLOAK_GUARD = 15.0f;
+    private static final float TAILED_CLOAK_GUARD_MASTERY = 13.0f;
+    private static final float DIVIDED_CLOAK_GUARD = 8.0f;
+    private static final float DIVIDED_CLOAK_GUARD_MASTERY = 8.0f;
+    private static final float CHAKRA_CLOAK_GUARD = 6.0f;
+    private static final float CHAKRA_CLOAK_GUARD_MASTERY = 6.0f;
+    private static final float LIGHTNING_MODE_GUARD = 5.0f;
+    private static final float LIGHTNING_MODE_GUARD_MASTERY = 5.0f;
+
+    /**
+     * How much of the second-strongest stance a copy also carries. One stance is the guard; a second
+     * one worn over it is worth a share, so a caster who stacks the cloaks the canon stacks gets a
+     * tougher copy without turning one clone into a wall of free health.
+     */
+    private static final float SECOND_STANCE_SHARE = 0.40f;
 
     /** Share of the guard that mends per beat while the stance stays up. */
     private static final float GUARD_REGEN_SHARE = 0.25f;
 
     /**
-     * How much guard the caster's stances are worth to a copy right now. The strongest stance wins:
-     * stacking every cloak a caster owns would turn one clone into a wall.
+     * How much guard the caster's stances are worth to a copy right now.
+     *
+     * <p>Every stance the caster is wearing is priced, the two strongest are kept, and the rest are
+     * ignored: the guard is a body, not a sum of every toggle a player ever learned. Both numbers
+     * grow with the stance's own mastery, so a practised caster's copy is tougher than a fresh one's,
+     * and the ladder of the modes is the ladder of the copies.</p>
      */
     public static float guardMax(ShadowCloneEntity clone) {
         Player caster = clone.getOwner();
@@ -180,29 +208,49 @@ public final class CloneModes {
             return 0.0f;
         }
         INinjaData data = dataOf(clone);
-        float guard = 0.0f;
-        if (data != null && SusanooAbility.isActive(data)) {
-            guard = Math.max(guard, SusanooAbility.shieldMax(data) * SUSANOO_SHARE);
+        float[] guards = {
+                // Susanoo is the one stance that is nothing but defence, so its copy carries the
+                // thickest echo of all - but still an echo, not the shell itself.
+                data != null && SusanooAbility.isActive(data)
+                        ? SusanooAbility.shieldMax(data) * SUSANOO_SHARE : 0.0f,
+                SixPathsModeAbility.isActive(caster)
+                        ? masteryGuard(data, NarutoAbilities.SIX_PATHS_MODE.get(),
+                                SIX_PATHS_GUARD, SIX_PATHS_GUARD_MASTERY) : 0.0f,
+                PerfectCloakAbility.isActive(caster)
+                        ? masteryGuard(data, NarutoAbilities.PERFECT_CLOAK.get(),
+                                PERFECT_CLOAK_GUARD, PERFECT_CLOAK_GUARD_MASTERY) : 0.0f,
+                TailedCloakAbility.isActive(caster)
+                        ? masteryGuard(data, NarutoAbilities.TAILED_CLOAK.get(),
+                                TAILED_CLOAK_GUARD, TAILED_CLOAK_GUARD_MASTERY) : 0.0f,
+                DividedCloakAbility.isActive(caster)
+                        ? masteryGuard(data, NarutoAbilities.DIVIDED_CLOAK.get(),
+                                DIVIDED_CLOAK_GUARD, DIVIDED_CLOAK_GUARD_MASTERY) : 0.0f,
+                ChakraCloakAbility.isActive(caster)
+                        ? masteryGuard(data, NarutoAbilities.CHAKRA_CLOAK.get(),
+                                CHAKRA_CLOAK_GUARD, CHAKRA_CLOAK_GUARD_MASTERY) : 0.0f,
+                LightningModeAbility.isActive(caster)
+                        ? masteryGuard(data, NarutoAbilities.LIGHTNING_MODE.get(),
+                                LIGHTNING_MODE_GUARD, LIGHTNING_MODE_GUARD_MASTERY) : 0.0f,
+        };
+        float best = 0.0f;
+        float second = 0.0f;
+        for (float guard : guards) {
+            if (guard > best) {
+                second = best;
+                best = guard;
+            } else if (guard > second) {
+                second = guard;
+            }
         }
-        if (SixPathsModeAbility.isActive(caster)) {
-            guard = Math.max(guard, SIX_PATHS_GUARD);
+        return best + second * SECOND_STANCE_SHARE;
+    }
+
+    /** A stance's guard at this caster's mastery, or the plain value when the data is missing. */
+    private static float masteryGuard(INinjaData data, Ability stance, float base, float growth) {
+        if (data == null) {
+            return base;
         }
-        if (PerfectCloakAbility.isActive(caster)) {
-            guard = Math.max(guard, PERFECT_CLOAK_GUARD);
-        }
-        if (TailedCloakAbility.isActive(caster)) {
-            guard = Math.max(guard, TAILED_CLOAK_GUARD);
-        }
-        if (DividedCloakAbility.isActive(caster)) {
-            guard = Math.max(guard, DIVIDED_CLOAK_GUARD);
-        }
-        if (ChakraCloakAbility.isActive(caster)) {
-            guard = Math.max(guard, CHAKRA_CLOAK_GUARD);
-        }
-        if (LightningModeAbility.isActive(caster)) {
-            guard = Math.max(guard, LIGHTNING_MODE_GUARD);
-        }
-        return guard;
+        return base + growth * Mastery.level(data, stance);
     }
 
     /**
