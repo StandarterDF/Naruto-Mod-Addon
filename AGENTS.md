@@ -22,18 +22,66 @@
 ```powershell
 # Gradle 8.1.1 не работает на системной Java 25 — только JDK 17
 $env:JAVA_HOME='C:\Program Files\Java\jdk-17'
-.\gradlew.bat build        # или compileJava
-.\gradlew.bat compileJava --offline   # проверка компиляции аддона
+.\gradlew.bat build --offline          # полная сборка (компиляция + reobf) без сети
+.\gradlew.bat build                    # то же, если понадобилось что-то скачать (с прокси, см. ниже)
+.\gradlew.bat compileJava --offline    # быстрая проверка компиляции аддона
 .\run-dev-client.bat       # дев-клиент, сам находит JDK 17
 .\run-dev-server.bat       # дев-сервер
 ```
 
+* **Gradle запускать только отдельным обычным терминалом, не из shell-инструмента агента.**
+  Это правило появилось после того, как такие запуски оставили несколько zombie-демонов. На Windows
+  shell-инструмент агента держит хэндл/job на дочерний `java.exe`; Gradle с `daemon=false` всё равно
+  форкает одноразовый демон, и после завершения команды (особенно если она ушла в `background`,
+  словила таймаут или harness потерял сессию) процесс остаётся «вышедшим, но не прибранным»:
+  `HasExited=True`, один поток, а `~/.gradle/caches/journal-1/journal-1.lock` всё ещё занят. После
+  этого ни `build`, ни `runClient` не стартуют до перезагрузки, а `taskkill` уже не помогает.
+  Поэтому агент готовит правки и **просит владельца запустить сборку в отдельном терминале**
+  (`run-dev-client.bat`, `run-dev-server.bat` или `.\gradlew.bat build --offline`). Если владелец
+  явно разрешил запуск из агента в конкретной сессии — только foreground, без `background`, без
+  параллельных сборок, с большим запасом по таймауту, и дождаться выхода одноразового демона.
+* **Режим Gradle не трогать.** Проект собирается ровно командой из блока выше —
+  `.\gradlew.bat build --offline` (или `compileJava --offline`) с `JAVA_HOME` на JDK 17.
+  `gradle.properties` уже настроен (`org.gradle.daemon=false`, `org.gradle.jvmargs=-Xmx3G`);
+  **не** добавлять `--no-daemon`, **не** задавать `GRADLE_OPTS`, **не** подменять Gradle home через
+  `-g`, **не** менять `org.gradle.jvmargs`/`org.gradle.daemon` ради «ускорения». Именно такие
+  эксперименты оставляют висящие single-use демоны, которые держат `~/.gradle/caches/journal-1`
+  и `~/.gradle/caches/*/fileHashes`, после чего и сборка, и дев-клиент не стартуют до перезагрузки.
+  Если демон всё же завис: не плодить новые обходные home, а убить процесс `java.exe` с
+  `GradleDaemon` в командной строке (Task Manager / `taskkill /F /PID <pid>`), при отказе доступа —
+  из PowerShell, запущенного от имени администратора. Проверка, что всё свободно:
+  `Get-Process java | Where-Object { $_.Path -like '*jdk-17*' }`.
+  Бывает, что демон уже завершился, но Windows держит его объект и файловые блокировки
+  (`HasExited=True`, один поток, `journal-1.lock` «используется другим процессом»); такой zombie
+  не убивается даже администратором — помогает только перезагрузка. После неё удалить временные
+  `%USERPROFILE%\.gradle2`, `.gradle3` и `.gradle4`, если они остались от обходных запусков.
+* **`build --offline` работает.** NeoGradle просит динамические версии своих инструментов
+  (`net.minecraftforge:ForgeAutoRenamingTool:1.+:all`, `accesstransformers:8.0.+`), и Gradle лез в сеть
+  за списком версий даже при полностью скачанном кэше — из-за этого офлайн-`build` падал на
+  `mavenDownloader_net.minecraftforge_ForgeAutoRenamingTool_1.+`, а онлайн-сборка висела на таймаутах
+  (до 17 минут). Что сделано в `build.gradle`:
+  * `configurations.configureEach { resolutionStrategy { cacheDynamicVersionsFor 365, 'days'; eachDependency { ... } } }`
+    закрепляет `ForgeAutoRenamingTool:1.0.2` и `accesstransformers:8.0.4` — ровно те версии, что уже лежат
+    в `~/.gradle/caches/modules-2` / `~/.gradle/caches/forge_gradle/maven_downloader`;
+  * в `repositories` добавлен локальный Maven-репозиторий `NeoGradleToolCache` на
+    `~/.gradle/caches/forge_gradle/maven_downloader` с `metadataSources { artifact() }` — NeoGradle на время
+    резолва очищает репозитории проекта, и без этого Gradle отвечал «no repositories are defined».
+  Если обновится NeoGradle или понадобится новая версия инструмента: один раз собрать с сетью
+  (`.\gradlew.bat build -Dhttp...`), посмотреть фактическую версию в `maven_downloader`/`modules-2`
+  и поправить пины. Обычный `compileJava --offline` от этих пинов не зависит и работал всегда.
 * Скрипты запускают Gradle с `--offline`: зависимости, Minecraft/Forge, ассеты и нативы уже в кэше
   (`~/.gradle`, `build/fg_cache`, `run/`). Ручной `.\gradlew.bat ...` без сети тоже зови с `--offline`.
   После правки зависимостей — один раз `set NARUTO_ONLINE=1`, дальше снова офлайн.
 * База подключается компиляционным слоем: если в `libs/` лежит `NarutoMod-1.20-1.8.1-deobf.jar` —
   берётся он (офлайн), иначе `build.gradle` тянет официальный файл через `curse.maven`
   (`sekwah41s-naruto-mod-225298:4684253`). `libs/` в `.gitignore`: чужие jar в репозиторий не попадают.
+  **В этом локальном jar вручную дописан манифест** (`MixinConfigs: mixins.narutomod.json`) и пустой
+  `mixins.narutomod.refmap.json`: у деобф-пересборки манифест оказался пустым, из-за чего миксины базы
+  (`client.LocalPlayerMixin`, `client.PlayerModelMixin`, `common.TripWireBlockMixin`) в дев-клиенте
+  **вообще не грузились** — поведение базы в тестах отличалось от собранной сборки (так «двойной
+  прыжок дважды» и не поймали в деве). Если jar заменят на свежий, повторить и проверить, что в
+  `run/logs/latest.log` есть `Registering mixin config: mixins.narutomod.json`:
+  `jar ufm libs\NarutoMod-1.20-1.8.1-deobf.jar <manifest.txt>`; бэкап лежит рядом (`*.jar.bak`).
 * **Java не читает `HTTP_PROXY` из окружения**, поэтому Gradle без сети важных мавенов падает таймаутом
   (`Connection timed out` на `maven.neoforged.net` / `api.modrinth.com`). Если в системе задан прокси
   (`$env:HTTP_PROXY`, у нас `http://192.168.0.250:2081`), передай его JVM явно:
@@ -41,6 +89,9 @@ $env:JAVA_HOME='C:\Program Files\Java\jdk-17'
   Проверить прокси до сборки: `Invoke-WebRequest -Uri https://maven.neoforged.net/releases/ -Proxy $env:HTTP_PROXY -Method Head`.
 * Релизный jar (без суффикса `-SNAPSHOT`) собирается с `$env:IS_RELEASE='true'` — иначе `build.gradle:55`
   добавляет к версии `-SNAPSHOT`. Результат: `build/libs/NarutoModAddon-1.20-<version>-universal.jar`.
+  Ловушка: если забыть переменную, сборка проходит успешно, но свежий jar называется `-SNAPSHOT-universal`,
+  а релизный файл остаётся **старым** — и копирование `*-universal.jar` в папку модов уносит предыдущую
+  сборку. Проверять перед копированием: время файла или `javap -p -cp <jar> <класс>` (что новый код на месте).
 * Дев-клиент идёт с JEI 15.71.0.224 (`runtimeOnly`, CDN Modrinth): это только dev-удобство, код мода на
   его API не опирается.
 * **Тесты в игре делает пользователь.** Агент доводит код до `build`/`compileJava` и останавливается;
@@ -244,6 +295,9 @@ $mc="$env:USERPROFILE\.gradle\caches\forge_gradle\minecraft_user_repo\net\neofor
   свой набор и молча врёт для стойки, включённой другим путём.
 * `GoalSelector` не сортирует по номеру: при равных приоритетах отобрать флаг нельзя, «всегда работающий»
   гол должен иметь номер меньше всех (подбор лута — 0).
+* У базы есть свои миксины (`client/LocalPlayerMixin`, `client/PlayerModelMixin`, `common/TripWireBlockMixin`):
+  свой аналог без отключения базового даёт двойной эффект — так «двойной прыжок» срабатывал дважды
+  (`mixin/common/BaseDoubleJumpDisarmMixin` глушит базовый триггер).
 * Access transformer не доезжает до compile-classpath: приватные поля открывать mixin-аксессором, не
   рефлексией по Mojang-имени.
 * Аддон **переиспользует** контент базы через алиасы (`NarutoItems.X = com.sekwah.narutomod.item.NarutoItems.X`).
@@ -266,6 +320,22 @@ $mc="$env:USERPROFILE\.gradle\caches\forge_gradle\minecraft_user_repo\net\neofor
   получает только владелец капабилити.
 * Порядок регистрации голов и `MeleeAttackGoal#stop` (сбрасывает цель) — учитывать при голах, которые
   временно отбирают флаг (подбор лута).
+* **В структурах блоки с соединениями сами НЕ соединяются, и флаги тут не помогают.**
+  `WorldGenRegion#setBlock` (а структуры пишут именно в него) **игнорирует аргумент flags** — ни с 2,
+  ни с 3 соседние формы не пересчитываются. Поэтому забор/стена/панель, поставленные через
+  `defaultBlockState()`, рисуются столбиком, даже если рядом стоит другой забор.
+  Лечение: задавать соединения **в состоянии блока**. Для заборов есть `world/FenceLine.java`:
+  в него объявляют ячейки (`rail`) и столбы (`anchor`), он отдаёт готовый `BlockState` со всеми
+  `NORTH/SOUTH/EAST/SOUTH/WEST`, поэтому линия сходится и на границе чанков, где сосед ещё не записан.
+  Для окон — `Blocks.GLASS`; `GLASS_PANE`/`IRON_BARS`/`*_WALL` в структурах лучше не использовать.
+* **Тег биомов для структуры с несуществующим id молча убивает структуру целиком** (в 1.20.1 нет
+  `#minecraft:is_plains`): в `run/logs/latest.log` будет `Couldn't load tag [...]` и `Not all defined tags
+  ... are present in data pack`. После правки тегов worldgen — всегда проверять эти строки.
+* `terrain_adaptation: beard_thin` во время генерации **срезает** рельеф вокруг постройки до `minY` её
+  bounding box, поэтому реальная земля может оказаться на 2–4 блока ниже посчитанного якоря. Наши
+  структуры поэтому используют `terrain_adaptation: none` и сами выравнивают площадку (`fillBelow`).
+  И осторожно с `fillBelow`: начинать засыпку нужно НИЖЕ собственного пола (`groundY - 3`), иначе первая
+  же проверка попадает в блок, который мы только что поставили, и функция выходит.
 
 ## Подробности
 
