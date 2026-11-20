@@ -108,6 +108,16 @@ public final class NarutoDebugCommand {
         // the timed windows a stance gate reads. Read-only, so it is safe to run mid-fight.
         debug.then(Commands.literal("state").executes(NarutoDebugCommand::dumpState));
 
+        // Curios is optional and reached reflectively, so a broken or empty slot list is hard to
+        // tell apart from a missing mod. This prints what the compat layer actually sees.
+        debug.then(Commands.literal("curios").executes(ctx -> {
+            ServerPlayer player = ctx.getSource().getPlayerOrException();
+            for (String line : com.sekwah.narutoaddon.compat.CuriosCompat.describe(player)) {
+                player.sendSystemMessage(Component.literal(line));
+            }
+            return Command.SINGLE_SUCCESS;
+        }));
+
         dispatcher.register(Commands.literal("naruto").then(debug).then(MenuClickCommand.node()));
     }
 

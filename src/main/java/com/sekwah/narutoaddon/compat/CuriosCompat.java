@@ -80,9 +80,29 @@ public final class CuriosCompat {
         return false;
     }
 
+    /** Human-readable state for {@code /naruto debug curios}: is the mod there and what is worn. */
+    public static java.util.List<String> describe(Player player) {
+        java.util.List<String> lines = new java.util.ArrayList<>();
+        lines.add("curios loaded: " + isLoaded());
+        IItemHandler equipped = equipped(player);
+        lines.add("handler: " + (equipped != null ? "yes" : "no"));
+        if (equipped != null) {
+            lines.add("slots: " + equipped.getSlots());
+            for (int slot = 0; slot < equipped.getSlots(); slot++) {
+                ItemStack stack = equipped.getStackInSlot(slot);
+                lines.add(slot + ": " + (stack.isEmpty() ? "-" : stack.getCount() + "x " + stack.getItem()));
+            }
+        }
+        for (Item item : new Item[]{com.sekwah.narutoaddon.item.NarutoItems.TONERI_SCARF.get(),
+                com.sekwah.narutoaddon.item.NarutoItems.CHAKRA_SEAL.get(),
+                com.sekwah.narutoaddon.item.NarutoItems.TRAINING_WEIGHTS.get()}) {
+            lines.add("worn " + item + ": " + count(player, item));
+        }
+        return lines;
+    }
+
     /** @return the equipped-curios inventory, or null when Curios is absent or the lookup failed. */
-    private static IItemHandler equipped(Player player) {
-        if (broken || player == null || !isLoaded()) {
+    private static IItemHandler equipped(Player player) {        if (broken || player == null || !isLoaded()) {
             return null;
         }
         try {
