@@ -37,9 +37,10 @@ import net.minecraft.world.entity.player.Player;
  * ordinary techniques. It is the last form of the branch and is meant to stand above any cloak a
  * caster can simply live in - a hundred nature energy and a five-minute wait are what it costs.</p>
  *
- * <p>Once opened, the mode runs on its own clock. The Rinnegan is the key that turns it, not a
- * tether that has to be held open for the whole minute: the ritual already took what the eye was
- * for.</p>
+ * <p>Once opened, the mode is held by the eye that opened it. The Rinnegan is the key that turns it
+ * and it stays the key for the whole minute: closing the eye ends the ritual on the next tick, the
+ * same way it ends every other art of that branch. It is not a separate clock a caster can leave
+ * running while the eye stops paying.</p>
  */
 public class SixPathsModeAbility extends Ability
         implements Ability.Toggled, Ability.HandleEnded, Ability.Cooldown {
