@@ -2580,8 +2580,11 @@ Regeneration I на 8 с, плюс `getCooldowns().addCooldown(this, 60*20)` —
 | --- | --- |
 | 1 | `1` chakra_charge, `2` chakra_fist, `3` water_walk |
 | 2 | `11` shadow_clone, `12` substitution, `13` water_bullet, `21` chakra_dash, `22` rasengan, `23` adhesion/thread, `31` chakra_feeding, `32` kai, `33` palm_block |
-| 3 | `111` silence, `112` fireball, `113` smoke_screen, `121` genjutsu, `122` sharingan, `123` chakra_shield, `131` senjutsu_charging, `132` chakra_sensing, `133` flame_fist, `211` water_hand, `212` henge, `213` elemental_edge, `221` earth_wall, `222` chakra_regeneration, `223` mind_transfer, `231` rasenshuriken, `232` kirin, `233` chibaku_tensei, `311` wide_dig, `312` body_adaptation, `313` byakugan, `321` rinnegan, `322` dharma_eye, `323` senrigan, `331` tenseigan, `332` drunken_fist, `333` kamae |
+| 3 | `111` silence, `112` fireball, `113` smoke_screen, `121` genjutsu, `122` sharingan, `123` chakra_shield, `131` senjutsu_charging, `132` chakra_sensing, `133` flame_fist, `211` water_hand, `212` henge, `213` elemental_edge, `221` earth_wall, `222` chakra_regeneration, `223` mind_transfer, `231` rasenshuriken, `232` vacuum_blade, `233` chibaku_tensei, `311` wide_dig, `312` body_adaptation, `313` byakugan, `321` rinnegan, `322` dharma_eye, `323` senrigan, `331` tenseigan, `332` drunken_fist, `333` kamae |
+| 4 | `1322` kirin |
 | 5 | `21231` suiton_watering, `23112` beast_carry, `23121` storage_chest |
+
+`1322` (Кирин) и `232` (вакуумный клинок) поменяны местами: клинок достаётся в разгар боя и должен вводиться быстро, а Кирин бьёт по площади раз в полминуты и может стоить длинного ввода.
 
 ### Единая сетка комбо (актуально)
 

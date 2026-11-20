@@ -41,8 +41,11 @@ public class VacuumBladeAbility extends Ability implements Ability.Cooldown {
         return 12;
     }
 
-    /** 1 3 2 3 1 2 - the kenjutsu guard seal with the cut added. */
-    public static final long COMBO = 123L;
+    /**
+     * 2 3 2 - the short bind. The blade is drawn in the middle of a swing, so it has to be the three
+     * keys a hand already knows; the long bind it used to share now belongs to Kirin.
+     */
+    public static final long COMBO = 232L;
 
     public static final ResourceLocation ID = new ResourceLocation("narutomod", "vacuum_blade");
 
