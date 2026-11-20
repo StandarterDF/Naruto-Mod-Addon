@@ -473,7 +473,12 @@ Regeneration I на 8 с, плюс `getCooldowns().addCooldown(this, 60*20)` —
   знает, что `sage_mode` не тоггл, а флаг (`INinjaData#isSageMode`), в отличие от остальных записей
   `REQUIRED`, которые идут через `ToggleState.isActive`. Эту проверку используют `JutsuScreen`
   (`requirementActive`) и `ComboGroup#resolve/#resolveForCast`; у `ComboRequirement#allows` (сейчас без
-  вызовов) — тоже. Все последствия призыва — в `events/SummonMedicineEvents`:
+  вызовов) — тоже. **Правило общее: любая техника, которую `handleCost`/`canStartToggle` отказывается
+  пускать без активного режима или глаза, обязана стоять в `REQUIRED`** — иначе строка висит в меню при
+  закрытом режиме и отказывает только на касте. Так висели «Инь-Ян: Восстановление»
+  (`yin_yang_heal` → `six_paths_mode`), `amenominaka` (было `rinnegan`, хотя нужен режим Шести путей) и
+  `tailed_ball` (нужен любой плащ зверя: для него заведён отдельный ключ `beast_chakra`, потому что
+  подходит и совершенный, и хвостатый, и разделённый). Все последствия призыва — в `events/SummonMedicineEvents`:
   срок вышел → `discard()` (без тела), цель берётся только из `Enemy` (`LivingChangeTargetEvent`), и
   **лута нет**: `onDrops` (`LivingDropsEvent`, `EventPriority.LOWEST`) чистит список для любого голема с
   `SUMMON_KEY`. Ванильный голем падает железом и маком — призванный не должен: иначе техника превращается
