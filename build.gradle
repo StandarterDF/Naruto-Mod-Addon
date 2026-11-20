@@ -263,10 +263,19 @@ dependencies {
     // the published jars. It is loaded by the dev runs like any other mod on the classpath.
     runtimeOnly fg.deobf("maven.modrinth:jei:15.71.0.224")
 
-    // Curios in a dev run does not work: its release jar carries a Mixin refmap built for SRG names
-    // (@Shadow field f_35978_ ...), and the dev client runs on official names, so the mixin fails to
-    // apply and the game stops during bootstrap. The addon's curio support is optional and reflective
-    // anyway - test the slots in the pack, where Curios is shipped, after build_and_install.bat.
+    // Curios, dev runs only. The addon reaches the slots reflectively, so nothing depends on Curios
+    // and the jar is not shipped; it is copied from the pack into libs/ (ignored by git) just so the
+    // necklace / charm / belt slots can be tried in the dev client.
+    //
+    // The stock Curios jar cannot be used here: its refmap has no entries for @Shadow *fields*, so
+    // "f_35978_" is looked up literally in a game running on official names and Mixin aborts during
+    // bootstrap. tools/patch_curios_dev.py renames those two field constants to player/enchantment
+    // and writes the -dev jar; rerun it after updating Curios in the pack. Without the file this
+    // block skips itself and the items fall back to the inventory.
+    def curiosDevJar = file('libs/curios-forge-5.14.1+1.20.1-dev.jar')
+    if (curiosDevJar.exists()) {
+        runtimeOnly fg.deobf(files(curiosDevJar))
+    }
     // Trick intellij to allow for better editing in here for the discord task
     // compile "org.apache.httpcomponents:httpmime:4.5.13"
     //implementation fg.deobf("curse.maven:torohealth-damage-indicators-245733:3556931")
