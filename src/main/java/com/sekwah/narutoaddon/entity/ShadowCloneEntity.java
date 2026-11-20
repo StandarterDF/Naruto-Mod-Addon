@@ -1,11 +1,16 @@
 package com.sekwah.narutoaddon.entity;
 
 import com.sekwah.narutoaddon.block.NarutoBlocks;
+import com.sekwah.narutoaddon.abilities.NarutoAbilities;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
+import com.sekwah.narutoaddon.capabilities.mastery.MeditationData;
+import com.sekwah.narutoaddon.client.renderer.ModeAura;
 import com.sekwah.narutoaddon.config.NarutoConfig;
+import com.sekwah.narutoaddon.entity.ai.CloneBladeGuardGoal;
 import com.sekwah.narutoaddon.entity.ai.CloneDefendOwnerGoal;
 import com.sekwah.narutoaddon.entity.ai.CloneFollowOwnerGoal;
+import com.sekwah.narutoaddon.entity.ai.CloneHuntHostileGoal;
 import com.sekwah.narutoaddon.entity.ai.CloneOwnerHurtByTargetGoal;
 import com.sekwah.narutoaddon.entity.ai.CloneOwnerHurtTargetGoal;
 import com.sekwah.narutoaddon.entity.ai.ClonePickupLootGoal;
@@ -13,6 +18,7 @@ import com.sekwah.narutoaddon.entity.ai.CloneRangedAttackGoal;
 import com.sekwah.narutoaddon.entity.ai.CloneUseShieldGoal;
 import com.sekwah.narutoaddon.entity.ai.WorkerChopGoal;
 import com.sekwah.narutoaddon.util.CloneModes;
+import com.sekwah.narutoaddon.entity.ai.WorkerFishGoal;
 import com.sekwah.narutoaddon.entity.ai.WorkerHarvestGoal;
 import com.sekwah.narutoaddon.entity.ai.WorkerHuntGoal;
 import com.sekwah.narutoaddon.entity.ai.WorkerMineGoal;
@@ -31,12 +37,14 @@ import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -73,6 +81,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ShieldItem;
 import net.minecraft.world.item.TridentItem;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraftforge.network.NetworkHooks;
 
 import java.util.ArrayList;
@@ -114,8 +123,35 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
             SynchedEntityData.defineId(ShadowCloneEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> DATA_MEDITATING =
             SynchedEntityData.defineId(ShadowCloneEntity.class, EntityDataSerializers.BOOLEAN);
+    /**
+     * Which pool a meditating clone draws on: false for chakra, true for nature energy. Synced so
+     * the client can draw the right motes around it, and saved with the clone so a pair that is
+     * still sitting there after a restart keeps feeding the pool it was raised for.
+     */
+    private static final EntityDataAccessor<Boolean> DATA_SENIN_MEDITATION =
+            SynchedEntityData.defineId(ShadowCloneEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> DATA_WORKER =
             SynchedEntityData.defineId(ShadowCloneEntity.class, EntityDataSerializers.BOOLEAN);
+
+    /**
+     * Ticks this copy still has before it pops on its own. Synced at a slow beat (once a second) so a
+     * viewer can read the countdown off the name tag; a clone that is dismissed by hand simply
+     * disappears with the rest of its name.
+     */
+    private static final EntityDataAccessor<Integer> DATA_LIFETIME_LEFT =
+            SynchedEntityData.defineId(ShadowCloneEntity.class, EntityDataSerializers.INT);
+
+    /**
+     * Which stance the caster was wearing, as a {@code ModeAura} code (0 for none).
+     *
+     * <p>Synced because the stance itself cannot be looked up on the viewer's side: the addon's
+     * state - gate count, open toggles - reaches only the caster's own client, so anyone else
+     * (including the caster watching their clone through a spectator or a replay) would have
+     * nothing to read. The server stamps the code from the caster's data and every client draws the
+     * same shell from it, see {@code CloneModeAuraLayer}.</p>
+     */
+    private static final EntityDataAccessor<Integer> DATA_AURA =
+            SynchedEntityData.defineId(ShadowCloneEntity.class, EntityDataSerializers.INT);
 
     /** How long a clone sticks around before it runs out of chakra, in ticks. */
     public static final int DEFAULT_LIFETIME = 20 * 25;
@@ -162,6 +198,18 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
     private int lifetime = DEFAULT_LIFETIME;
 
     /**
+     * Ticks during which a freshly summoned clone shrugs off every blow but its caster's. A clone
+     * has a single point of health, so without this it can pop in the same instant it appears -
+     * the mob it landed on turns around, or a landing spot a block deep in a wall and the in-wall
+     * tick takes the only heart it has.
+     *
+     * <p>The window runs down by the clock rather than by blows taken: a body dropped into a fight
+     * is hit several times a second, so swallowing a single blow would leave it just as dead. Not
+     * saved: a guard that outlived a reload would be a free immunity the clone never earned.</p>
+     */
+    private int spawnGuard;
+
+    /**
      * The arrows the clone copied from its caster when it appeared, or empty when the caster had
      * none. A clone only ever shoots while this stack still has arrows in it.
      */
@@ -185,8 +233,25 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
     /** What a worker was told to do, decided by the tool in the caster's main hand. */
     private WorkerJob workerJob = WorkerJob.FARM;
 
+    /**
+     * True for a copy the shadow shuriken left where its blade struck.
+     *
+     * <p>Such a copy is not the caster's escort: it is dropped a field away from them, often into
+     * the middle of a crowd, and its whole point is the ground it landed on. It therefore does not
+     * follow (and above all does not teleport to) its caster, and it goes looking for hostile
+     * bodies on its own, see {@code CloneHuntHostileGoal}.</p>
+     */
+    private boolean hunter;
+
     /** Crops a worker has reaped and is carrying home, see {@link #collect(ItemStack)}. */
     private final List<ItemStack> bag = new ArrayList<>();
+
+    /**
+     * The technique that summoned this copy. Each clone version keeps its own presence gate: a
+     * shadow clone blocks another shadow clone, but never a multi clone, a chibi or a shuriken
+     * copy. Saved with the clone and deliberately not synced - only the server gate reads it.
+     */
+    private ResourceLocation sourceAbility;
 
     /**
      * Torches a worker still has to light the dark it works in, copied from its caster at summon
@@ -213,9 +278,13 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
     public ShadowCloneEntity(Level level, Player owner, int lifetime, boolean chibi, boolean meditating) {
         this(NarutoEntities.SHADOW_CLONE.get(), level);
         this.setOwner(owner);
-        this.lifetime = lifetime;
+        this.setLifetime(lifetime);
         this.setChibi(chibi);
         this.setMeditating(meditating);
+        // The stance is stamped now rather than on the first aura beat: a clone summoned inside a
+        // cloak or under the gates should not stand there plain for a third of a second.
+        owner.getCapability(NinjaCapabilityHandler.NINJA_DATA)
+                .ifPresent(data -> this.setAuraCode(ModeAura.codeOf(data)));
         if (meditating) {
             // Hands meet in a seal, there is nothing to hold and nothing to copy.
             this.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
@@ -243,7 +312,19 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
         this.entityData.define(DATA_OWNER_NAME, "");
         this.entityData.define(DATA_CHIBI, false);
         this.entityData.define(DATA_MEDITATING, false);
+        this.entityData.define(DATA_SENIN_MEDITATION, false);
         this.entityData.define(DATA_WORKER, false);
+        this.entityData.define(DATA_AURA, ModeAura.NONE);
+        this.entityData.define(DATA_LIFETIME_LEFT, DEFAULT_LIFETIME);
+    }
+
+    /** Which {@code ModeAura} shell this clone should wear, 0 for none. See {@link #DATA_AURA}. */
+    public int getAuraCode() {
+        return this.entityData.get(DATA_AURA);
+    }
+
+    public void setAuraCode(int code) {
+        this.entityData.set(DATA_AURA, code);
     }
 
     @Override
@@ -265,6 +346,8 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
         // A worker lights its own way when it works in the dark. The goal holds no flags, so it runs
         // alongside whatever shift is going on rather than competing for movement.
         this.goalSelector.addGoal(1, new WorkerTorchGoal(this));
+        // The fishing shift is its own loop: find water, stand on the shore, cast.
+        this.goalSelector.addGoal(1, new WorkerFishGoal(this));
         // Both weapon goals are always registered and decide for themselves whether they apply, so
         // a clone that is handed a bow later (or loses one) does not need its goals rebuilt. The
         // ranged goal sits above melee and only runs while the target is too far away to hit with a
@@ -274,6 +357,9 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
         // chases it instead of staying glued to its caster.
         this.goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.2d, false));
         this.goalSelector.addGoal(3, new CloneUseShieldGoal(this));
+        // A copy parries with the caster's own training: the goal asks quietly, once the enemy is in
+        // reach, and the parry itself refuses for a caster who never learned the move.
+        this.goalSelector.addGoal(3, new CloneBladeGuardGoal(this));
         this.goalSelector.addGoal(4, new CloneFollowOwnerGoal(this, 1.1d, 10.0f, 2.0f, 20.0f));
         this.goalSelector.addGoal(6, new OpenDoorGoal(this, true));
         this.goalSelector.addGoal(7, new WaterAvoidingRandomStrollGoal(this, 1.0d));
@@ -289,6 +375,9 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
         this.targetSelector.addGoal(2, new CloneDefendOwnerGoal(this));
         this.targetSelector.addGoal(3, new CloneOwnerHurtByTargetGoal(this));
         this.targetSelector.addGoal(4, new CloneOwnerHurtTargetGoal(this));
+        // Last of the target goals, and only ever used by a copy of the shadow shuriken: it is the
+        // only one that goes looking for a fight instead of answering one.
+        this.targetSelector.addGoal(5, new CloneHuntHostileGoal(this));
     }
 
     /**
@@ -544,6 +633,9 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
     @Override
     public void tick() {
         super.tick();
+        if (this.spawnGuard > 0) {
+            this.spawnGuard--;
+        }
         if (this.level().isClientSide) {
             return;
         }
@@ -556,6 +648,11 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
             }
             if (this.tickCount % CloneModes.EFFECT_INTERVAL == 0) {
                 CloneModes.shareEffects(this);
+            }
+            // The caster's defensive stances are worn by the copy too, as a small guard of its own:
+            // without it a Susanoo on the real body left the clones popping in a single hit.
+            if (this.tickCount % CloneModes.GUARD_INTERVAL == 0) {
+                CloneModes.refreshGuard(this);
             }
         }
 
@@ -594,6 +691,11 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
             this.dispel();
             return;
         }
+        // Once a second is enough for a countdown read off a name tag, and it keeps the entity data
+        // from becoming a per-tick packet for every clone on the field.
+        if (this.tickCount % 20 == 0) {
+            this.entityData.set(DATA_LIFETIME_LEFT, this.lifetime);
+        }
 
         if (this.isMeditating() && this.tickCount % 4 == 0
                 && this.level() instanceof ServerLevel serverLevel) {
@@ -623,6 +725,7 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
         this.releaseLoot();
         if (this.isMeditating()) {
             this.dropMeditationLink();
+            this.startMeditationRest();
         }
         this.discard();
     }
@@ -682,6 +785,36 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
         Entity source = damageSource.getEntity();
         return source instanceof Player caster
                 && this.getOwnerUUID().map(uuid -> uuid.equals(caster.getUUID())).orElse(false);
+    }
+
+    /**
+     * Keeps the clone whole for a moment after it appears. Techniques that drop a clone straight
+     * into a fight (the shadow shuriken leaves a pair where its blade lands) call this so their
+     * copies are not cut down before the smoke has cleared.
+     *
+     * <p>The grace is deliberately short and finite: it runs out on its own after the given number
+     * of ticks, so a clone is never left untouchable.</p>
+     *
+     * @param ticks how long the guard lasts, counted from now
+     */
+    public void grantSpawnGuard(int ticks) {
+        this.spawnGuard = Math.max(this.spawnGuard, ticks);
+    }
+
+    /**
+     * A guarded clone ignores every blow for its first moments: the mob it just landed on, the wall
+     * it spawned inside, a stray arrow. The caster's own hand always works - dismissing a clone is
+     * a gesture, not an attack - and so does anything that bypasses invulnerability outright, so
+     * {@code /kill} and the like still mean what they say.
+     */
+    @Override
+    public boolean hurt(DamageSource damageSource, float amount) {
+        if (this.spawnGuard > 0
+                && !this.isCasterBlow(damageSource)
+                && !damageSource.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            return false;
+        }
+        return super.hurt(damageSource, amount);
     }
 
     /**
@@ -936,11 +1069,42 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
 
     public void setMeditating(boolean meditating) {
         this.entityData.set(DATA_MEDITATING, meditating);
+        if (!meditating) {
+            this.setSeninMeditating(false);
+        }
+    }
+
+    /**
+     * Whether this meditating clone draws nature energy instead of chakra. Only meaningful while
+     * {@link #isMeditating()}; a clone that sits down for the sage pool gathers at
+     * {@code SenjutsuChargingAbility}'s rate and levels that technique.
+     */
+    public boolean isSeninMeditating() {
+        return this.entityData.get(DATA_SENIN_MEDITATION);
+    }
+
+    public void setSeninMeditating(boolean senin) {
+        this.entityData.set(DATA_SENIN_MEDITATION, senin);
     }
 
     /** Sets how many ticks this clone still has before it pops on its own. */
     public void setLifetime(int lifetime) {
         this.lifetime = lifetime;
+        this.entityData.set(DATA_LIFETIME_LEFT, Math.max(0, lifetime));
+    }
+
+    /** @return how many ticks this copy still has, as last synced to the viewers. */
+    public int getLifetimeLeftTicks() {
+        return this.entityData.get(DATA_LIFETIME_LEFT);
+    }
+
+    /** The technique that summoned this copy, or null for a clone made outside a combo technique. */
+    public ResourceLocation getSourceAbility() {
+        return this.sourceAbility;
+    }
+
+    public void setSourceAbility(ResourceLocation sourceAbility) {
+        this.sourceAbility = sourceAbility;
     }
 
     /**
@@ -956,7 +1120,10 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
         owner.getCapability(NinjaCapabilityHandler.NINJA_DATA).ifPresent(ninjaData ->
                 ninjaData.getMeditationData().register(this.getUUID(),
                         this.level().dimension().location(), this.position(),
-                        this.level().getGameTime() + Math.max(1, this.lifetime)));
+                        this.level().getGameTime() + Math.max(1, this.lifetime),
+                        this.isSeninMeditating()
+                                ? MeditationData.Kind.SENIN
+                                : MeditationData.Kind.CHAKRA));
     }
 
     /** Takes this clone back out of its caster's list when it goes, so the link does not linger. */
@@ -967,6 +1134,20 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
         }
         owner.getCapability(NinjaCapabilityHandler.NINJA_DATA).ifPresent(ninjaData ->
                 ninjaData.getMeditationData().remove(this.getUUID()));
+    }
+
+    /**
+     * Starts the meditation's rest once the last clone of a pair is gone. Called after this
+     * clone's own link is removed, so a partner still sitting keeps the pair - and the quiet -
+     * alive until it goes too.
+     */
+    private void startMeditationRest() {
+        Player owner = this.getOwner();
+        if (owner == null) {
+            return;
+        }
+        owner.getCapability(NinjaCapabilityHandler.NINJA_DATA).ifPresent(ninjaData ->
+                NarutoAbilities.CHAKRA_MEDITATION.get().onCloneGone(owner, ninjaData));
     }
 
     /**
@@ -995,6 +1176,19 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
     }
 
     /**
+     * Whether this copy was dropped into the field by the shadow shuriken rather than summoned to
+     * stand beside its caster. A hunter holds the ground it landed on: it never follows or teleports
+     * to its caster, and it goes after hostile bodies on its own.
+     */
+    public boolean isHunter() {
+        return this.hunter;
+    }
+
+    public void setHunter(boolean hunter) {
+        this.hunter = hunter;
+    }
+
+    /**
      * Workers do not pick fights through the vanilla target system: a farmhand that wandered off to
      * kill the cows its caster happened to hit would look broken, so a target handed to a worker by
      * its caster - or by another clone's alarm - is dropped. The one exception is self defence: a
@@ -1017,8 +1211,7 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
     }
 
     /** @return the shift this worker was summoned for; meaningless on a non-worker clone. */
-    public WorkerJob getWorkerJob() {
-        return this.workerJob;
+    public WorkerJob getWorkerJob() {        return this.workerJob;
     }
 
     public void setWorkerJob(WorkerJob job) {
@@ -1095,17 +1288,31 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
     /**
      * Takes what a worker just picked up. It goes straight into the caster's supply chest once the
      * caster has learned to open it; anything that will not fit - or a caster who is not around, or
-     * has not learned the chest yet - falls back into the bag, which is handed over when the worker
-     * pops, so nothing is lost either way.
+     * has not learned the chest yet - falls back to the ground where the block stood, so a take is
+     * never swallowed by a bag nobody can open.
      */
     public void collect(ItemStack stack) {
+        this.collect(stack, this.blockPosition());
+    }
+
+    /**
+     * The same hand-over, but with the spot the take came from so a dropped one lands where a player
+     * would expect to find it. Before the supply chest is learned the worker drops its harvest where
+     * it worked and walks on; the bag is only used once the caster has a chest to put things in.
+     */
+    public void collect(ItemStack stack, BlockPos pos) {
         if (stack.isEmpty()) {
             return;
         }
         ItemStack leftover = this.depositInSupplyChest(stack);
-        if (!leftover.isEmpty()) {
-            this.bag.add(leftover);
+        if (leftover.isEmpty()) {
+            return;
         }
+        if (!this.canGatherLoot()) {
+            Block.popResource(this.level(), pos, leftover);
+            return;
+        }
+        this.bag.add(leftover);
     }
 
     /**
@@ -1234,10 +1441,15 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
         tag.putString("OwnerName", this.getOwnerName());
         tag.putBoolean("Chibi", this.isChibi());
         tag.putBoolean("Meditating", this.isMeditating());
+        tag.putBoolean("SeninMeditating", this.isSeninMeditating());
+        if (this.sourceAbility != null) {
+            tag.putString("SourceAbility", this.sourceAbility.toString());
+        }
         tag.putInt("Lifetime", this.lifetime);
         tag.put("Ammo", this.ammo.save(new CompoundTag()));
         tag.putBoolean("Explosive", this.explosive);
         tag.putBoolean("Worker", this.isWorker());
+        tag.putBoolean("Hunter", this.hunter);
         tag.putString("WorkerJob", this.workerJob.name());
         if (this.workerHome != null) {
             tag.putLong("WorkerHome", this.workerHome.asLong());
@@ -1265,9 +1477,14 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
         this.entityData.set(DATA_OWNER_NAME, tag.getString("OwnerName"));
         this.setChibi(tag.getBoolean("Chibi"));
         this.setMeditating(tag.getBoolean("Meditating"));
-        this.lifetime = tag.contains("Lifetime") ? tag.getInt("Lifetime") : DEFAULT_LIFETIME;
+        this.setSeninMeditating(tag.getBoolean("SeninMeditating"));
+        this.sourceAbility = tag.contains("SourceAbility")
+                ? ResourceLocation.tryParse(tag.getString("SourceAbility"))
+                : null;
+        this.setLifetime(tag.contains("Lifetime") ? tag.getInt("Lifetime") : DEFAULT_LIFETIME);
         this.ammo = tag.contains("Ammo") ? ItemStack.of(tag.getCompound("Ammo")) : ItemStack.EMPTY;
         this.explosive = tag.getBoolean("Explosive");
+        this.hunter = tag.getBoolean("Hunter");
         this.workerJob = parseWorkerJob(tag.getString("WorkerJob"));
         if (tag.contains("WorkerHome")) {
             this.workerHome = BlockPos.of(tag.getLong("WorkerHome"));

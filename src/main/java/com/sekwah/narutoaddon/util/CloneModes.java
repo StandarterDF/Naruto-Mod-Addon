@@ -4,7 +4,11 @@ import com.sekwah.narutoaddon.abilities.ToggleState;
 import com.sekwah.narutoaddon.abilities.jutsus.ByakuganAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.DharmaEyeAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.ChakraCloakAbility;
+import com.sekwah.narutoaddon.abilities.jutsus.DividedCloakAbility;
+import com.sekwah.narutoaddon.abilities.jutsus.LightningModeAbility;
+import com.sekwah.narutoaddon.abilities.jutsus.PerfectCloakAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.SixPathsModeAbility;
+import com.sekwah.narutoaddon.abilities.jutsus.SusanooAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.TailedCloakAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.RinneganAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.SenriganAbility;
@@ -12,8 +16,10 @@ import com.sekwah.narutoaddon.abilities.jutsus.SharinganAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.TenseiganAbility;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
+import com.sekwah.narutoaddon.client.renderer.ModeAura;
 import com.sekwah.narutoaddon.entity.ShadowCloneEntity;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
@@ -71,6 +77,10 @@ public final class CloneModes {
         if (data == null) {
             return;
         }
+        // The look itself: the server decides which shell the clone wears and the synced code is
+        // drawn by CloneModeAuraLayer. Recomputed on this beat so a stance switched on or off after
+        // the summon follows the caster, the same way the particles below do.
+        clone.setAuraCode(ModeAura.codeOf(data));
         double x = clone.getX();
         double y = clone.getY() + clone.getBbHeight() * 0.9d;
         double z = clone.getZ();
@@ -129,6 +139,105 @@ public final class CloneModes {
 
     /** Ticks between aura frames, matched to the eye auras drawn around a player. */
     public static final int AURA_INTERVAL = 6;
+
+    // ---------------------------------------------------------------------------------------------
+    // The copy's guard: what the caster's defensive stances are worth to a body with one point of
+    // health. A clone does not have the caster's pool, so the stances are turned into a small pool of
+    // its own that a blow has to eat through before the copy pops.
+    // ---------------------------------------------------------------------------------------------
+
+    /** Persistent key of the guard a copy wears while the caster keeps a defensive stance up. */
+    public static final String GUARD_TAG = "narutoaddon:clone_guard";
+
+    /** How often the guard is recomputed and mended, in ticks. */
+    public static final int GUARD_INTERVAL = 20;
+
+    /**
+     * Share of the caster's Susanoo shell a copy carries. The ribs are the caster's construct, so the
+     * copy gets a thinner echo of the same shell: enough to eat a clean blow instead of popping on
+     * the first one, not enough to make a clone as tough as the body it was copied from.
+     */
+    private static final float SUSANOO_SHARE = 0.75f;
+
+    /** Guards bought by the other defensive stances, taken as a maximum rather than a sum. */
+    private static final float SIX_PATHS_GUARD = 20.0f;
+    private static final float PERFECT_CLOAK_GUARD = 14.0f;
+    private static final float TAILED_CLOAK_GUARD = 10.0f;
+    private static final float DIVIDED_CLOAK_GUARD = 6.0f;
+    private static final float CHAKRA_CLOAK_GUARD = 4.0f;
+    private static final float LIGHTNING_MODE_GUARD = 4.0f;
+
+    /** Share of the guard that mends per beat while the stance stays up. */
+    private static final float GUARD_REGEN_SHARE = 0.25f;
+
+    /**
+     * How much guard the caster's stances are worth to a copy right now. The strongest stance wins:
+     * stacking every cloak a caster owns would turn one clone into a wall.
+     */
+    public static float guardMax(ShadowCloneEntity clone) {
+        Player caster = clone.getOwner();
+        if (caster == null) {
+            return 0.0f;
+        }
+        INinjaData data = dataOf(clone);
+        float guard = 0.0f;
+        if (data != null && SusanooAbility.isActive(data)) {
+            guard = Math.max(guard, SusanooAbility.shieldMax(data) * SUSANOO_SHARE);
+        }
+        if (SixPathsModeAbility.isActive(caster)) {
+            guard = Math.max(guard, SIX_PATHS_GUARD);
+        }
+        if (PerfectCloakAbility.isActive(caster)) {
+            guard = Math.max(guard, PERFECT_CLOAK_GUARD);
+        }
+        if (TailedCloakAbility.isActive(caster)) {
+            guard = Math.max(guard, TAILED_CLOAK_GUARD);
+        }
+        if (DividedCloakAbility.isActive(caster)) {
+            guard = Math.max(guard, DIVIDED_CLOAK_GUARD);
+        }
+        if (ChakraCloakAbility.isActive(caster)) {
+            guard = Math.max(guard, CHAKRA_CLOAK_GUARD);
+        }
+        if (LightningModeAbility.isActive(caster)) {
+            guard = Math.max(guard, LIGHTNING_MODE_GUARD);
+        }
+        return guard;
+    }
+
+    /**
+     * Brings the copy's guard in step with the caster's stances: it mends towards the new maximum
+     * while a stance holds, and is dropped the moment the caster switches the last one off. Chakra
+     * that is no longer being shaped cannot protect a copy.
+     */
+    public static void refreshGuard(ShadowCloneEntity clone) {
+        float max = guardMax(clone);
+        CompoundTag tag = clone.getPersistentData();
+        if (max <= 0.0f) {
+            tag.remove(GUARD_TAG);
+            return;
+        }
+        // A copy that has just been wrapped in the stance comes up whole; one that is already
+        // wearing it mends a quarter of its guard per beat.
+        float current = tag.contains(GUARD_TAG) ? Math.min(tag.getFloat(GUARD_TAG), max) : max;
+        tag.putFloat(GUARD_TAG, Math.min(max, current + max * GUARD_REGEN_SHARE));
+    }
+
+    /** @return the guard the copy has left right now. */
+    public static float guardOf(ShadowCloneEntity clone) {
+        return clone.getPersistentData().getFloat(GUARD_TAG);
+    }
+
+    /** Spends part of the copy's guard after it has eaten a blow. */
+    public static void spendGuard(ShadowCloneEntity clone, float amount) {
+        CompoundTag tag = clone.getPersistentData();
+        float left = Math.max(0.0f, tag.getFloat(GUARD_TAG) - amount);
+        if (left <= 0.0f) {
+            tag.remove(GUARD_TAG);
+        } else {
+            tag.putFloat(GUARD_TAG, left);
+        }
+    }
 
     /** Whether a damage source came from a body that acts on a caster's behalf. */
     public static boolean isCasterStrike(LivingEntity attacker, LivingEntity victim) {

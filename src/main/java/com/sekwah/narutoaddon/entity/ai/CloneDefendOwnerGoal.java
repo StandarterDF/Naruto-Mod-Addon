@@ -56,6 +56,11 @@ public class CloneDefendOwnerGoal extends Goal {
         if (this.clone.isMeditating()) {
             return false;
         }
+        // A hunter of the shadow shuriken guards the ground it was thrown at, not the caster, and
+        // picks its own fights (see CloneHuntHostileGoal).
+        if (this.clone.isHunter()) {
+            return false;
+        }
         Player owner = this.clone.getOwner();
         if (owner == null || owner.isSpectator() || !owner.isAlive()) {
             return false;

@@ -71,6 +71,16 @@ public abstract class WorkerBlockGoal extends Goal {
      */
     private static final int STUCK_TICKS = 40;
 
+    /**
+     * How long a worker stays on the same side after clearing something out of its way.
+     *
+     * <p>Without this the goal nibbled a single leaf, found it still could not reach the log, tried
+     * another standing spot on the far side of the tree, nibbled a leaf there, and went round again -
+     * the corridor was nearly open the whole time, but the worker kept changing its mind about where
+     * the corridor was.</p>
+     */
+    private static final int CLEAR_COMMIT_TICKS = 60;
+
     /** How long a target the worker could not reach is left alone so it is not picked again. */
     private static final int ABANDON_TICKS = 300;
 
@@ -108,6 +118,9 @@ public abstract class WorkerBlockGoal extends Goal {
     private int roamTicks;
     private int clearCooldown;
 
+    /** Tick of the last block cleared out of the walk to the target, see {@link #CLEAR_COMMIT_TICKS}. */
+    private int lastClearTick = -CLEAR_COMMIT_TICKS;
+
     /**
      * The spots the worker may stand at to take the current target, nearest first, and which one it
      * is walking to. Walking at a single spot is fragile - the near side of a trunk may be walled
@@ -126,6 +139,9 @@ public abstract class WorkerBlockGoal extends Goal {
     /** Offsets to probe, nearest ring first (x, y, z triples), and where each ring starts in it. */
     private int[] scanOffsets;
     private int[] scanShellStart;
+
+    /** The vertical reach the cached offsets were built for. */
+    private int scanReach = -1;
 
     /**
      * Targets the worker could not get to, with the tick they may be picked again. Without this the
@@ -175,6 +191,14 @@ public abstract class WorkerBlockGoal extends Goal {
     /** How far around itself a worker looks for its kind of block, in blocks. */
     protected int searchRadius() {
         return 8;
+    }
+
+    /**
+     * How far above and below itself a worker looks. A lumberjack needs a taller window than the
+     * others: it is often standing at the foot of a tree whose crown is well above its feet.
+     */
+    protected int verticalReach() {
+        return VERTICAL_REACH;
     }
 
     /**
@@ -319,8 +343,19 @@ public abstract class WorkerBlockGoal extends Goal {
                         && this.clearPath(level, this.target)) {
                     this.stuckTicks = 0;
                     this.clearCooldown = PATH_CLEAR_TICKS;
+                    this.lastClearTick = this.worker.tickCount;
                     this.afterClear(level, this.target);
                     this.repathTicks = REPATH_TICKS;
+                    return;
+                }
+                // The corridor is still being cut, so stay on this side of the tree instead of
+                // walking round to nibble at the other one: keep at the same standing spot until it
+                // either reaches the block or stops yielding anything to clear.
+                if (this.worker.tickCount - this.lastClearTick < CLEAR_COMMIT_TICKS) {
+                    if (--this.repathTicks <= 0) {
+                        this.repathTicks = REPATH_TICKS;
+                        this.walkToStand();
+                    }
                     return;
                 }
                 // This side did not get the worker there. Try the next spot to stand before giving
@@ -377,6 +412,14 @@ public abstract class WorkerBlockGoal extends Goal {
         this.queue.poll();
         if (this.worker.level() instanceof ServerLevel level) {
             this.take(level, next);
+            // The ground just changed: a block the worker once wrote off as unreachable may be open
+            // now, so the list of abandoned targets is dropped and the next scan looks again.
+            this.abandoned.clear();
+        }
+        if (this.queue.isEmpty()) {
+            // The plan is finished. Look for the next piece of work at once instead of standing over
+            // the stump for the full swing cooldown.
+            this.cooldown = 3;
         }
     }
 
@@ -414,7 +457,12 @@ public abstract class WorkerBlockGoal extends Goal {
 
     private boolean isAbandoned(BlockPos pos) {
         Integer until = this.abandoned.get(pos);
-        return until != null && this.worker.tickCount < until;
+        if (until == null || this.worker.tickCount >= until) {
+            return false;
+        }
+        // A block right under the worker's nose is always worth another look: after digging or
+        // climbing, the thing it once could not reach is often one swing away now.
+        return this.worker.distanceToSqr(Vec3.atCenterOf(pos)) > 9.0d;
     }
 
     private void claimAround(BlockPos pos) {
@@ -457,7 +505,8 @@ public abstract class WorkerBlockGoal extends Goal {
         return claim.holder() != this.worker.getId();
     }
 
-    private void walkToStand() {
+    /** Sends the worker at the standing spot for the current target, if there is one. */
+    protected void walkToStand() {
         if (this.standOptions.isEmpty()) {
             return;
         }
@@ -593,19 +642,21 @@ public abstract class WorkerBlockGoal extends Goal {
      * since the radius never changes; a plain box scan would re-touch the whole volume every time.
      */
     private void buildScanOrder(int radius) {
-        if (this.scanOffsets != null && this.scanShellStart.length > radius) {
+        int reach = this.verticalReach();
+        if (this.scanOffsets != null && this.scanShellStart.length > radius && this.scanReach == reach) {
             return;
         }
+        this.scanReach = reach;
         int entries = 0;
         for (int ring = 0; ring <= radius; ring++) {
-            entries += (ring == 0 ? 1 : 8 * ring) * (2 * VERTICAL_REACH + 1);
+            entries += (ring == 0 ? 1 : 8 * ring) * (2 * reach + 1);
         }
         this.scanOffsets = new int[entries * 3];
         this.scanShellStart = new int[radius + 2];
         int entry = 0;
         for (int ring = 0; ring <= radius; ring++) {
             this.scanShellStart[ring] = entry;
-            for (int dy = -VERTICAL_REACH; dy <= VERTICAL_REACH; dy++) {
+            for (int dy = -reach; dy <= reach; dy++) {
                 int ringSize = ring == 0 ? 1 : 8 * ring;
                 for (int i = 0; i < ringSize; i++) {
                     int dx;

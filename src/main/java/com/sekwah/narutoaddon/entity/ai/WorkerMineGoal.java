@@ -159,7 +159,7 @@ public class WorkerMineGoal extends WorkerBlockGoal {
     private void breakBlock(ServerLevel level, BlockPos pos, BlockState state) {
         ItemStack tool = this.worker.getMainHandItem();
         for (ItemStack drop : Block.getDrops(state, level, pos, null, this.worker, tool)) {
-            this.worker.collect(drop);
+            this.worker.collect(drop, pos);
         }
         level.levelEvent(LevelEvent.PARTICLES_DESTROY_BLOCK, pos, Block.getId(state));
         // Wears the tool down, and empties its slot when it finally snaps. (A clone is not a Player,

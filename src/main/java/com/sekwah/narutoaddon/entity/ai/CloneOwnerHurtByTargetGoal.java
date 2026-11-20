@@ -28,6 +28,10 @@ public class CloneOwnerHurtByTargetGoal extends Goal {
 
     @Override
     public boolean canUse() {
+        // A hunter of the shadow shuriken fights what it finds, not what its caster happened to hit.
+        if (this.clone.isHunter()) {
+            return false;
+        }
         Player owner = this.clone.getOwner();
         if (owner == null || owner.isSpectator()) {
             return false;

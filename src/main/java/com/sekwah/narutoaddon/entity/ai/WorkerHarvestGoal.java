@@ -57,7 +57,7 @@ public class WorkerHarvestGoal extends WorkerBlockGoal {
             return;
         }
         for (ItemStack drop : Block.getDrops(state, level, pos, null, this.worker, ItemStack.EMPTY)) {
-            this.worker.collect(drop);
+            this.worker.collect(drop, pos);
         }
         level.levelEvent(LevelEvent.PARTICLES_DESTROY_BLOCK, pos, Block.getId(state));
         level.destroyBlock(pos, false);

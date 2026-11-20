@@ -4,6 +4,7 @@ import com.sekwah.narutoaddon.friends.Friends;
 import com.sekwah.narutoaddon.damagetypes.NarutoDamageTypes;
 import com.sekwah.narutoaddon.entity.NarutoEntities;
 import com.sekwah.narutoaddon.entity.projectile.AbstractNonGlowingHurtingProjectile;
+import com.sekwah.narutoaddon.events.AmaterasuEvents;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
@@ -121,6 +122,14 @@ public class RasenshurikenJutsuEntity extends AbstractNonGlowingHurtingProjectil
     /** Mastery scaling for the disc's damage: a fully mastered caster hits harder with the same throw. */
     private float masteryDamageMultiplier = 1.0f;
 
+    /**
+     * Whether this disc is the black-flame shuriken of Scorch Release: Halo Hurricane. Set by the
+     * forged item before it is thrown; every body the disc strikes or catches is set alight. Only the
+     * server reads it, so it is not carried over the network - but the flame's own particles are sent
+     * from the server, so the throw still reads black on every client.
+     */
+    private boolean blackFlame;
+
     public RasenshurikenJutsuEntity(EntityType<RasenshurikenJutsuEntity> entityType, Level level) {
         super(entityType, level);
     }
@@ -165,6 +174,16 @@ public class RasenshurikenJutsuEntity extends AbstractNonGlowingHurtingProjectil
         this.masteryDamageMultiplier = multiplier;
     }
 
+    /** Makes this disc the black-flame shuriken: everything it touches catches Amaterasu. */
+    public void setBlackFlame(boolean blackFlame) {
+        this.blackFlame = blackFlame;
+    }
+
+    /** @return whether this disc is the black-flame shuriken. */
+    public boolean isBlackFlame() {
+        return this.blackFlame;
+    }
+
     /** Where the renderer is in the spin, and where it was last frame, so it can be interpolated. */
     public int getSpinTicks() {
         return this.spinTicks;
@@ -205,6 +224,13 @@ public class RasenshurikenJutsuEntity extends AbstractNonGlowingHurtingProjectil
             // A ring of air being dragged round with the blades.
             level.sendParticles(ParticleTypes.SWEEP_ATTACK, this.getX(), this.getY(), this.getZ(),
                     1, 0.0d, 0.0d, 0.0d, 0.0d);
+            if (this.blackFlame) {
+                // The black-flame shuriken drags its own fire behind it.
+                level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, this.getX(), this.getY(), this.getZ(),
+                        3, 0.25d, 0.25d, 0.25d, 0.01d);
+                level.sendParticles(ParticleTypes.SQUID_INK, this.getX(), this.getY(), this.getZ(),
+                        2, 0.2d, 0.2d, 0.2d, 0.0d);
+            }
         }
 
         if (--this.lifeSpan <= 0) {
@@ -242,6 +268,10 @@ public class RasenshurikenJutsuEntity extends AbstractNonGlowingHurtingProjectil
             if (this.carryTicks % 4 == 0) {
                 level.sendParticles(ParticleTypes.SWEEP_ATTACK, carried.getX(), midY, carried.getZ(),
                         2, 1.0d, 0.5d, 1.0d, 0.0d);
+                if (this.blackFlame) {
+                    level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, carried.getX(), midY, carried.getZ(),
+                            8, 0.7d, 0.5d, 0.7d, 0.02d);
+                }
             }
             this.follow(carried);
             return;
@@ -345,6 +375,10 @@ public class RasenshurikenJutsuEntity extends AbstractNonGlowingHurtingProjectil
         }
         entity.hurt(NarutoDamageTypes.getDamageSource(level, NarutoDamageTypes.WIND_RELEASE, this, this.getOwner()),
                 DIRECT_DAMAGE * this.power * this.masteryDamageMultiplier);
+        if (this.blackFlame && this.getOwner() instanceof Player caster
+                && entity instanceof LivingEntity living && !AmaterasuEvents.isBurning(living)) {
+            AmaterasuEvents.ignite(level, living, caster);
+        }
         if (this.getOwner() instanceof LivingEntity owner) {
             this.doEnchantDamageEffects(owner, entity);
         }
@@ -392,6 +426,10 @@ public class RasenshurikenJutsuEntity extends AbstractNonGlowingHurtingProjectil
                 target.setLastHurtByMob(livingOwner);
             }
             target.hurt(NarutoDamageTypes.getDamageSource(level, NarutoDamageTypes.WIND_RELEASE, this, owner), damage);
+            if (this.blackFlame && owner instanceof Player caster
+                    && !AmaterasuEvents.isBurning(target)) {
+                AmaterasuEvents.ignite(level, target, caster);
+            }
             Vec3 push = target.position().subtract(this.position());
             if (push.lengthSqr() < 0.0001d) {
                 push = new Vec3(0.0d, 0.0d, 1.0d);
