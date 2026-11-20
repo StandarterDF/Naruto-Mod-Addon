@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
@@ -20,10 +21,13 @@ import java.util.UUID;
  * Lightning Release worn as a mode: the body is charged until it moves like a spark and bites back at
  * anyone who touches it.
  *
- * <p>The mode is a third again as fast and leaves a wake of sparks. It also turns the caster into a
- * live circuit: a melee attacker is answered with a shock of its own, once every second, see
- * {@code ModeSealEvents}. That retaliation is the whole point - a lightning user is meant to be a bad
- * thing to hit - and it costs nothing beyond the upkeep.</p>
+ * <p>The mode grows from one and a half times the caster's speed to three times as the technique is
+ * practised, and it leaves a wake of sparks. Its upkeep is heavier than the settled cost until a
+ * quarter of the mode is learned, then stays there: after that point mastery only buys speed, never
+ * a cheaper charge. It also turns the caster into a live circuit: a melee attacker is answered with
+ * a shock of its own, once every second, see {@code ModeSealEvents}. That retaliation is the whole
+ * point - a lightning user is meant to be a bad thing to hit - and it costs nothing beyond the
+ * upkeep.</p>
  *
  * <p>Water is the counter, and it is an immediate one. Stepping into rain, a river or the soaked
  * state a water technique leaves behind grounds the charge and drops the mode where it stands, so a
@@ -51,11 +55,26 @@ public class LightningModeAbility extends Ability implements Ability.Toggled, Ab
     /** A stable id, so the same modifier is added and taken off rather than stacking. */
     private static final UUID SPEED_MODIFIER_ID = UUID.fromString("e5b3c972-7a14-4d68-90f2-3c8b6d1a4e75");
 
-    /** A third again as fast. */
-    private static final double SPEED_BONUS = 0.3d;
+    /**
+     * Speed bonus at no mastery and once the mode is fully practised: x1.5 at the start, x3 at the
+     * end. The modifier is MULTIPLY_TOTAL, so the bonus is the multiplier minus one.
+     */
+    private static final double SPEED_MIN_BONUS = 0.5d;
+    private static final double SPEED_MAX_BONUS = 2.0d;
 
-    /** Chakra paid for every tick the charge is held, before mastery. */
-    private static final float UPKEEP = 0.35f;
+    /** How finely the speed is stepped, so a creeping mastery does not resend the attribute every tick. */
+    private static final double SPEED_STEP = 0.05d;
+
+    /** Chakra paid for every tick the charge is held, once the mode has settled. */
+    private static final float UPKEEP = 0.07f;
+
+    /**
+     * Early upkeep is this multiple of the settled cost at no mastery, sliding down to the plain
+     * upkeep by {@link #UPKEEP_SETTLES_AT}. After that the cost never falls again: mastery then
+     * buys only speed, which is what keeps the early mode a real commitment.
+     */
+    private static final float EARLY_UPKEEP_MULTIPLIER = 2.0f;
+    private static final float UPKEEP_SETTLES_AT = 0.25f;
 
     private static final int CHAKRA_REGEN_DELAY = 10;
 
@@ -79,7 +98,12 @@ public class LightningModeAbility extends Ability implements Ability.Toggled, Ab
         if (!(player.level() instanceof ServerLevel level) || !level.isThundering()) {
             base *= 3.0f;
         }
-        float cost = this.masteryCost(ninjaData, base);
+        // The early charge bites harder and settles to the plain upkeep at a quarter mastery. It
+        // deliberately does not go through masteryCost: after that point mastery buys only speed,
+        // never a cheaper charge.
+        float mastery = Mastery.level(ninjaData, this);
+        float settled = Math.min(1.0f, mastery / UPKEEP_SETTLES_AT);
+        float cost = base * (1.0f + (EARLY_UPKEEP_MULTIPLIER - 1.0f) * (1.0f - settled));
         if (ninjaData.getChakra() < cost) {
             player.displayClientMessage(Component.translatable("jutsu.fail.notenoughchakra",
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW)), true);
@@ -96,7 +120,7 @@ public class LightningModeAbility extends Ability implements Ability.Toggled, Ab
 
         long now = player.level().getGameTime();
         boolean opening = player.getPersistentData().getLong(UNTIL_TAG) <= now;
-        applySpeed(player);
+        this.applySpeed(player, ninjaData);
         player.getPersistentData().putLong(UNTIL_TAG, now + MARK_GRACE);
 
         if (player.level() instanceof ServerLevel level) {
@@ -113,13 +137,30 @@ public class LightningModeAbility extends Ability implements Ability.Toggled, Ab
         }
     }
 
-    /** Re-applied every tick so a lost modifier comes back with the stance. */
-    private static void applySpeed(Player player) {
+    /**
+     * Keeps the speed modifier in step with the mode's mastery: x1.5 at the start, x3 at full. The
+     * amount is quantised to a step so the attribute is not re-sent every tick while the per-tick
+     * mastery credit creeps up, and the modifier is replaced only when the rounded value changes.
+     * Re-applied every tick so a lost modifier comes back with the stance.
+     */
+    private void applySpeed(Player player, INinjaData ninjaData) {
         AttributeInstance speed = player.getAttribute(Attributes.MOVEMENT_SPEED);
-        if (speed != null && speed.getModifier(SPEED_MODIFIER_ID) == null) {
-            speed.addTransientModifier(new AttributeModifier(SPEED_MODIFIER_ID, "narutomod:lightning_mode",
-                    SPEED_BONUS, AttributeModifier.Operation.MULTIPLY_TOTAL));
+        if (speed == null) {
+            return;
         }
+        double mastery = Mastery.level(ninjaData, this);
+        double bonus = SPEED_MIN_BONUS + (SPEED_MAX_BONUS - SPEED_MIN_BONUS) * mastery;
+        bonus = Math.round(bonus / SPEED_STEP) * SPEED_STEP;
+
+        AttributeModifier existing = speed.getModifier(SPEED_MODIFIER_ID);
+        if (existing != null && Math.abs(existing.getAmount() - bonus) < 1.0e-4d) {
+            return;
+        }
+        if (existing != null) {
+            speed.removeModifier(SPEED_MODIFIER_ID);
+        }
+        speed.addTransientModifier(new AttributeModifier(SPEED_MODIFIER_ID, "narutomod:lightning_mode",
+                bonus, AttributeModifier.Operation.MULTIPLY_TOTAL));
     }
 
     /**

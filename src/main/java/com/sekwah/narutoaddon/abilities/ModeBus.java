@@ -26,10 +26,13 @@ import java.util.Set;
  * time (see {@code AbstractDojutsuAbility#eyes()}), and a dojutsu is meant to burn alongside a cloak
  * rather than instead of it. Nothing here reads, adds or removes an eye id.</p>
  *
- * <p>Two of the modes are layered by design and have to survive the switch: the tailed cloak is the
- * chakra cloak drawn out into a tail, and the second curse seal is the first one let off its leash.
- * A mode is therefore closed unless it is the one being opened or one of its own prerequisites, which
- * is what {@link #PREREQUISITES} is for.</p>
+ * <p>Some of the modes are layered by design and have to survive the switch: the tailed cloak is the
+ * chakra cloak drawn out into a tail, the second curse seal is the first one let off its leash, and
+ * the divided cloak is worn over the settled cloak - one body carries the beast's strength, the
+ * cloak divides what is left over the line. A mode is therefore closed unless it is the one being
+ * opened or one of its own prerequisites, which is what {@link #PREREQUISITES} is for. The
+ * dependency is written both ways for the divided and the settled cloak so either one may be opened
+ * first without closing the other.</p>
  *
  * <p>Nothing is charged, disabled or announced here. This helper only decides which other stances
  * have to be let go, and it lets them go the ordinary way - through their own ability's end handler -
@@ -53,12 +56,17 @@ public final class ModeBus {
             mode("lightning_mode"));
 
     /**
-     * The modes that may stay up under another one because the second is built on the first. Removing
-     * these instead of closing them would leave the caster wearing a tail with nothing under it.
+     * The modes that may stay up under another one because the second is built on the first, or is
+     * meant to be worn beside it. Removing these instead of closing them would leave the caster
+     * wearing a tail with nothing under it.
      */
     private static final Map<ResourceLocation, Set<ResourceLocation>> PREREQUISITES = Map.of(
             mode("tailed_cloak"), Set.of(mode("chakra_cloak")),
-            mode("curse_seal_two"), Set.of(mode("curse_seal_one")));
+            mode("curse_seal_two"), Set.of(mode("curse_seal_one")),
+            // The divided cloak and the settled cloak are a pair: the beast's own body and the sip of
+            // its chakra handed to the line. Either may be opened first, and neither closes the other.
+            mode("divided_cloak"), Set.of(mode("perfect_cloak")),
+            mode("perfect_cloak"), Set.of(mode("divided_cloak")));
 
     /**
      * The registry id of a body mode.

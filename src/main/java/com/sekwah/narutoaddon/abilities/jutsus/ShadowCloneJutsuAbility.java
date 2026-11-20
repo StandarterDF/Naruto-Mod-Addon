@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.NarutoAbilities;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.entity.ShadowCloneEntity;
@@ -9,16 +10,17 @@ import com.sekwah.narutoaddon.item.NarutoItems;
 import com.sekwah.narutoaddon.skills.SkillEffect;
 import com.sekwah.narutoaddon.skills.SkillTree;
 import com.sekwah.narutoaddon.sounds.NarutoSounds;
+import com.sekwah.narutoaddon.util.ToolKind;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.item.HoeItem;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.PickaxeItem;
 import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.phys.Vec3;
 
@@ -90,9 +92,13 @@ public class ShadowCloneJutsuAbility extends Ability implements Ability.Cooldown
      * speed and damage are zero and their goals are skipped), so all they do is sit there and feed
      * the caster chakra while they last. They are the one clone that is supposed to be a long term
      * investment, so they outlive every other version of the technique by a wide margin.
+     *
+     * <p>The pair is free of chakra on purpose: it is a battery and a refill, and charging a bar
+     * for the privilege of refilling it left a caster with no way back from an empty pool. The
+     * chakra seal is its price until the meditation is mastered.</p>
      */
     public static final Settings CHAKRA_MEDITATION_SETTINGS =
-            new Settings(12222L, 60f, 2, 2, 0, 20 * 180, false, true, true, 0.0d, 0.0d, 20 * 60, 20 * 3);
+            new Settings(12222L, 0f, 2, 2, 0, 20 * 300, false, true, true, 0.0d, 0.0d, 20 * 60, 0);
 
     /** Radius of the ring the clones appear in. */
     private static final double SPAWN_RADIUS = 1.6d;
@@ -113,13 +119,15 @@ public class ShadowCloneJutsuAbility extends Ability implements Ability.Cooldown
      */
     private static final double CLONE_SCAN = 128.0d;
 
-    /** How long a combat summon is shown as on cooldown while its clones are still on the field. */
-    public static final int COMBAT_CLONE_HOLD_SECONDS = 300;
-
     private final Settings settings;
 
     public ShadowCloneJutsuAbility(Settings settings) {
         this.settings = settings;
+    }
+
+    /** The version of the technique this instance was built with, read by its subclasses. */
+    protected Settings settings() {
+        return this.settings;
     }
 
     @Override
@@ -179,12 +187,13 @@ public class ShadowCloneJutsuAbility extends Ability implements Ability.Cooldown
      * Whether the caster has a seal talisman to burn. Creative casters are spared the bookkeeping,
      * the same way they are spared food.
      */
-    private static boolean hasSeal(Player player) {
+    protected static boolean hasSeal(Player player) {
         if (player.isCreative()) {
             return true;
         }
         return player.getInventory().items.stream().anyMatch(ShadowCloneJutsuAbility::isSeal)
-                || player.getInventory().offhand.stream().anyMatch(ShadowCloneJutsuAbility::isSeal);
+                || player.getInventory().offhand.stream().anyMatch(ShadowCloneJutsuAbility::isSeal)
+                || com.sekwah.narutoaddon.compat.CuriosCompat.has(player, NarutoItems.CHAKRA_SEAL.get());
     }
 
     /**
@@ -207,6 +216,8 @@ public class ShadowCloneJutsuAbility extends Ability implements Ability.Cooldown
                 return;
             }
         }
+        // Seals kept in a curio charm slot are still seals: the talisman is worn, not carried.
+        com.sekwah.narutoaddon.compat.CuriosCompat.consumeOne(player, NarutoItems.CHAKRA_SEAL.get());
     }
 
     private static boolean isSeal(ItemStack stack) {
@@ -232,8 +243,10 @@ public class ShadowCloneJutsuAbility extends Ability implements Ability.Cooldown
 
         // Untrained casters (mastery below 10%) sometimes get unstable copies: chibi clones, or
         // clones that turn on their owner. The better the technique is mastered, the rarer this gets.
+        // A meditating pair is never unstable: the whole point is two full-sized clones sitting
+        // there, and a chibi or a rogue one would just be a broken summon.
         float mastery = Mastery.level(ninjaData, this);
-        boolean unstable = mastery < 0.1f;
+        boolean unstable = mastery < 0.1f && !this.settings.meditating();
 
         for (int i = 0; i < cloneCount; i++) {
             int lifetime = summoningWorkers ? ShadowCloneEntity.WORKER_LIFETIME : this.settings.lifetime();
@@ -243,7 +256,7 @@ public class ShadowCloneJutsuAbility extends Ability implements Ability.Cooldown
                     summoningWorkers ? SkillEffect.WORKER_LIFETIME : SkillEffect.CLONE_LIFETIME);
             lifetime = Math.round(lifetime * (1.0f + lifetimeBonus));
             // On top of the branch node, a practised technique keeps its copies around longer.
-            lifetime = Math.round(lifetime * Mastery.durationFactor(ninjaData, this));
+            lifetime = Math.round(lifetime * this.masteryDurationFactor(ninjaData));
 
             boolean chibi = this.settings.chibi();
             boolean rogue = false;
@@ -256,8 +269,11 @@ public class ShadowCloneJutsuAbility extends Ability implements Ability.Cooldown
                 }
             }
 
-            ShadowCloneEntity clone = new ShadowCloneEntity(level, player,
-                    lifetime, chibi, this.settings.meditating());
+            ShadowCloneEntity clone = this.createClone(level, player, lifetime, chibi);
+            ResourceLocation source = NarutoAbilities.idOf(this);
+            if (source != null) {
+                clone.setSourceAbility(source);
+            }
             clone.applyVariantAttributes(this.settings.attackDamage(), this.settings.movementSpeed());
             if (summoningWorkers) {
                 clone.setWorker(true);
@@ -281,15 +297,39 @@ public class ShadowCloneJutsuAbility extends Ability implements Ability.Cooldown
     }
 
     /**
+     * Builds one clone for a summon. The meditation overrides this because it comes in two
+     * flavours - a pair that feeds chakra and a pair that draws nature energy - and the flavour is
+     * stamped on the entity here, where every summon goes through one place.
+     */
+    protected ShadowCloneEntity createClone(ServerLevel level, Player player, int lifetime,
+                                            boolean chibi) {
+        return new ShadowCloneEntity(level, player, lifetime, chibi, this.settings.meditating());
+    }
+
+    /**
+     * How much longer mastery keeps a copy around. The fighting versions use the ordinary mastery
+     * stretch; the meditation overrides it, because its pair is meant to sit for five minutes at
+     * the start and up to ten once the clone branch and its own mastery are in.
+     */
+    protected float masteryDurationFactor(INinjaData ninjaData) {
+        return Mastery.durationFactor(ninjaData, this);
+    }
+
+    /**
      * Reads the job off the item in the caster's main hand: a pickaxe mines, an axe chops, a sword
      * hunts and a hoe farms. Any other item - and an empty hand - means there is no job to read, and
      * the summon is refused rather than turning into a farm hand nobody asked for.
+     *
+     * <p>The pickaxe is asked for by what it can dig, not by its class, so the bone multitool - which
+     * digs stone, wood and dirt alike but extends none of the vanilla tool classes - is handed a
+     * mining shift, like any other pickaxe. It reads first for that reason: a tool that answers to
+     * several trades is sent to the seam, which is the one its own technique is built around.</p>
      *
      * @return the shift the tool means, or null when the caster is not holding a tool at all
      */
     private static WorkerJob workerJob(Player player) {
         ItemStack tool = player.getMainHandItem();
-        if (tool.getItem() instanceof PickaxeItem) {
+        if (ToolKind.isPickaxe(tool)) {
             return WorkerJob.MINE;
         }
         if (tool.getItem() instanceof AxeItem) {
@@ -300,6 +340,9 @@ public class ShadowCloneJutsuAbility extends Ability implements Ability.Cooldown
         }
         if (tool.getItem() instanceof HoeItem) {
             return WorkerJob.FARM;
+        }
+        if (ToolKind.isFishingRod(tool)) {
+            return WorkerJob.FISH;
         }
         return null;
     }
@@ -360,30 +403,25 @@ public class ShadowCloneJutsuAbility extends Ability implements Ability.Cooldown
     }
 
     /**
-     * A clone summon is not held back by a timer but by the clones it already put on the field:
-     * while even one of the caster's clones of that kind is still alive the technique reads as
-     * though it were on a long cooldown, and the moment the last one is gone it can be cast again
-     * for free. That way a ninja either has clones out or can make more, never both - a squad is
-     * never stacked on top of another squad, whether they were summoned to fight or to work.
+     * A clone summon is not held back by a timer but by the clones of <em>that same technique</em>:
+     * while even one shadow clone is still alive, another shadow clone is refused, but a multi
+     * clone, a chibi or a shuriken copy is a different technique and goes through. That lets a
+     * caster keep a bodyguard, a squad and a chibi out at once while still stopping one version
+     * from being stacked on top of itself. Workers are tracked apart from fighters, so a farmhand
+     * posted at a worksite does not keep the caster from raising a fighter of the same technique.
      *
-     * <p>Only the meditation is timed as usual: it is a long lived state rather than a summon, and a
-     * caster is meant to raise a fresh pair once the old ones have emptied out.</p>
+     * <p>Only the meditation is timed as usual: it is a long lived state rather than a summon, and
+     * a caster is meant to raise a fresh pair once the old ones have emptied out.</p>
      */
     @Override
     public boolean checkCooldown(Player player, INinjaData ninjaData, String translationKey) {
         if (this.settings.meditating()) {
             return Ability.Cooldown.super.checkCooldown(player, ninjaData, translationKey);
         }
-        boolean alreadyOut = summoningWorkers(player)
-                ? hasLivingClones(player, true)
-                : hasLivingClones(player, false);
-        if (alreadyOut) {
-            int seconds = Math.max(1,
-                    Mastery.reduceCooldown(ninjaData, translationKey, COMBAT_CLONE_HOLD_SECONDS * 20) / 20);
-            player.displayClientMessage(Component.translatable("jutsu.fail.cooldown",
-                    Component.translatable(translationKey).withStyle(ChatFormatting.YELLOW),
-                    Component.literal(String.valueOf(seconds)).withStyle(ChatFormatting.YELLOW)
-            ), true);
+        if (hasLivingClones(player, NarutoAbilities.idOf(this), summoningWorkers(player))) {
+            player.displayClientMessage(Component.translatable("jutsu.fail.clones.out",
+                    Component.translatable(translationKey).withStyle(ChatFormatting.YELLOW))
+                    .withStyle(ChatFormatting.RED), true);
             return true;
         }
         return false;
@@ -401,14 +439,21 @@ public class ShadowCloneJutsuAbility extends Ability implements Ability.Cooldown
     }
 
     /**
-     * Whether any clone this caster summoned of the given kind is still standing. Workers are left
-     * where they were posted, so the search has to be wide enough to find one that has been left
-     * behind at a worksite; fighters follow their caster and are always close at hand.
+     * Whether any clone this caster summoned with the given technique is still standing. The
+     * source id is what keeps the versions independent: a shadow clone and a multi clone are
+     * different techniques and do not block each other, while a second shadow clone waits for the
+     * first to go. Workers are left where they were posted, so the search has to be wide enough to
+     * find one that has been left behind at a worksite; fighters follow their caster and are always
+     * close at hand.
      */
-    private static boolean hasLivingClones(Player player, boolean workers) {
+    private static boolean hasLivingClones(Player player, ResourceLocation source, boolean workers) {
+        if (source == null) {
+            return false;
+        }
         return !player.level().getEntitiesOfClass(ShadowCloneEntity.class,
                 player.getBoundingBox().inflate(CLONE_SCAN),
                 clone -> clone.isOwnedBy(player) && clone.isWorker() == workers
-                        && !clone.isMeditating()).isEmpty();
+                        && !clone.isMeditating()
+                        && source.equals(clone.getSourceAbility())).isEmpty();
     }
 }

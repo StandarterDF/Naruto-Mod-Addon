@@ -82,18 +82,22 @@ public class ChakraSensingAbility extends Ability implements Ability.Channeled {
 
     /**
      * The sense is taught in steps, and each kind of creature has two of them: a mastery at which it
-     * first shows as a sparse, dim shell of particles, and a later one at which the shell fills in
-     * and resolves into the creature's own body seen through the walls. Between the two the shell
-     * thickens on a plain linear ramp, so the reveal is one continuous thing rather than a jump. The
-     * bands are spread so that finishing one creature leaves a stretch where the sense feels settled
-     * before the next kind starts to appear.
+     * first shows as a sparse, dim shell of particles, and a later one at which that shell is as
+     * dense as it ever gets. Between the two the shell thickens on a plain linear ramp, so the read
+     * grows continuously rather than jumping. The bands are spread so that finishing one creature
+     * leaves a stretch where the sense feels settled before the next kind starts to appear.
+     *
+     * <p>Even the densest shell is still only motes: the sense is a feeling of chakra, not a picture
+     * of the creature. The body itself is never drawn - that is what the Byakugan does, and giving it
+     * to a sense that costs a fraction of a point of chakra per tick made the technique a wallhack
+     * that put the eye to shame.</p>
      */
     public static final float ANIMALS_OUTLINE_AT = 0.0f;
-    public static final float ANIMALS_ESP_AT = 0.15f;
+    public static final float ANIMALS_FULL_AT = 0.15f;
     public static final float HOSTILE_OUTLINE_AT = 0.30f;
-    public static final float HOSTILE_ESP_AT = 0.45f;
+    public static final float HOSTILE_FULL_AT = 0.45f;
     public static final float PLAYERS_OUTLINE_AT = 0.60f;
-    public static final float PLAYERS_ESP_AT = 0.80f;
+    public static final float PLAYERS_FULL_AT = 0.80f;
 
     /** Mastery at which structure markers start turning up; a late reward of a finished sensor. */
     public static final float STRUCTURES_AT = 0.90f;
@@ -102,7 +106,14 @@ public class ChakraSensingAbility extends Ability implements Ability.Channeled {
      * The faintest a creature can show: the moment its band opens it is already a few dim motes, not
      * nothing at all, so the very first sense of a brand new ninja still has something in it.
      */
-    private static final float MIN_VISIBLE = 0.08f;
+    private static final float MIN_VISIBLE = 0.05f;
+
+    /**
+     * The densest a shell of motes ever becomes, whatever the mastery. Deliberately low: a master
+     * feels more of the creature - every corner of the model rather than a handful - but it stays a
+     * faint shimmer of chakra seen through the wall, never a lit-up body.
+     */
+    private static final float MAX_VISIBLE = 0.45f;
 
     /**
      * The extra share of the sense's upkeep that falls away by full mastery, on top of the generic
@@ -277,33 +288,33 @@ public class ChakraSensingAbility extends Ability implements Ability.Channeled {
 
     /**
      * How far a creature of one kind has resolved in the sense at the given mastery: 0 while it is
-     * still hidden, 1 once it is seen in full, and a plain ramp between the two thresholds that the
-     * renderer reads as particle density.
+     * still hidden, {@link #MAX_VISIBLE} once it is felt as well as this sense will ever feel it, and
+     * a plain ramp between the two that the renderer reads as particle density.
      */
-    public static float intensity(float level, float outlineAt, float espAt) {
+    public static float intensity(float level, float outlineAt, float fullAt) {
         if (level < outlineAt) {
             return 0f;
         }
-        if (level >= espAt) {
-            return 1f;
+        if (level >= fullAt) {
+            return MAX_VISIBLE;
         }
-        float t = (level - outlineAt) / (espAt - outlineAt);
-        return MIN_VISIBLE + (1f - MIN_VISIBLE) * t;
+        float t = (level - outlineAt) / (fullAt - outlineAt);
+        return MIN_VISIBLE + (MAX_VISIBLE - MIN_VISIBLE) * t;
     }
 
     /** How resolved ordinary creatures (anything living that is not hostile and not a player) are. */
     public static float animalIntensity(float level) {
-        return intensity(level, ANIMALS_OUTLINE_AT, ANIMALS_ESP_AT);
+        return intensity(level, ANIMALS_OUTLINE_AT, ANIMALS_FULL_AT);
     }
 
     /** How resolved hostile mobs are. */
     public static float hostileIntensity(float level) {
-        return intensity(level, HOSTILE_OUTLINE_AT, HOSTILE_ESP_AT);
+        return intensity(level, HOSTILE_OUTLINE_AT, HOSTILE_FULL_AT);
     }
 
     /** How resolved other players are. */
     public static float playerIntensity(float level) {
-        return intensity(level, PLAYERS_OUTLINE_AT, PLAYERS_ESP_AT);
+        return intensity(level, PLAYERS_OUTLINE_AT, PLAYERS_FULL_AT);
     }
 
     /** @return whether structures have started showing up in the sense. */

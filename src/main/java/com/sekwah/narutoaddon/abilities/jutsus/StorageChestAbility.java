@@ -59,6 +59,24 @@ public class StorageChestAbility extends Ability implements Ability.Channeled, A
         return COMBO;
     }
 
+    /**
+     * The chest is offered in the jutsu menu as a button: a tap in the menu is the same thing as a
+     * tap with the combo, so the caster does not have to remember the seal to look inside.
+     */
+    @Override
+    public boolean isMenuControllable() {
+        return true;
+    }
+
+    /**
+     * There is nothing to switch off: the row is a button, not a stance, so a right click on it must
+     * not grey the technique out.
+     */
+    @Override
+    public boolean canBeDisabledFromMenu() {
+        return false;
+    }
+
     @Override
     public boolean hideChannelMessages() {
         return true;

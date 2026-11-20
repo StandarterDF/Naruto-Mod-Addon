@@ -1,5 +1,6 @@
 package com.sekwah.narutoaddon.events;
 
+import com.sekwah.narutoaddon.abilities.jutsus.CloneSparringAbility;
 import com.sekwah.narutoaddon.entity.ShadowCloneEntity;
 import com.sekwah.narutoaddon.friends.Friends;
 import net.minecraft.server.level.ServerPlayer;
@@ -44,8 +45,12 @@ public class FriendEvents {
         if (attacker == null) {
             return;
         }
-        if (attacker instanceof ShadowCloneEntity) {
-            if (Friends.areFriends(attacker, victim)) {
+        if (attacker instanceof ShadowCloneEntity clone) {
+            // A sparring copy is allowed to land on its caster: that is the whole point of a spar.
+            // Every other clone of the caster's is on their side as usual.
+            boolean sparringOnCaster = victim instanceof Player
+                    && CloneSparringAbility.isSparring(clone) && clone.isOwnedBy((Player) victim);
+            if (!sparringOnCaster && Friends.areFriends(attacker, victim)) {
                 event.setCanceled(true);
             }
             return;

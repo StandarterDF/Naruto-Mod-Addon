@@ -11,9 +11,13 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -22,6 +26,7 @@ import net.minecraft.world.level.block.FarmBlock;
 import net.minecraft.world.level.block.LayeredCauldronBlock;
 import net.minecraft.world.level.block.WeatheringCopper;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.Optional;
@@ -57,6 +62,27 @@ public class WaterBreathAbility extends AbstractBreathAbility {
 
     /** Chance for a block of copper in the jet to weather one step further. */
     private static final float COPPER_WEATHER_CHANCE = 0.12f;
+
+    /**
+     * Chance per pulse that the jet washes an ore nugget out of the sand or gravel in front of it.
+     * One block per pulse at most, so a beach is panned a shovelful at a time rather than erased.
+     */
+    private static final float SAND_WASH_CHANCE_MIN = 0.20f;
+    private static final float SAND_WASH_CHANCE_MAX = 0.50f;
+
+    /** How many pieces one pile of raw ore becomes, from untrained to mastered. */
+    private static final int ORE_ENRICH_MIN = 5;
+    private static final int ORE_ENRICH_MAX = 18;
+
+    /** Marks an item already washed by a jet, so the same pile is not inflated twice. */
+    private static final String WASHED_TAG = "narutomod:ore_washed";
+
+    /** What a washed block of sand or gravel can give up, and how often each is found. */
+    private static final Item[] WASH_FINDS = {
+            Items.COAL, Items.RAW_COPPER, Items.RAW_IRON, Items.RAW_GOLD,
+            Items.REDSTONE, Items.LAPIS_LAZULI, Items.QUARTZ, Items.EMERALD, Items.DIAMOND
+    };
+    private static final int[] WASH_WEIGHTS = {22, 20, 18, 10, 8, 6, 5, 2, 1};
 
     @Override
     public long defaultCombo() {
@@ -122,6 +148,8 @@ public class WaterBreathAbility extends AbstractBreathAbility {
         // the breath still puts out burning creatures but changes no blocks there.
         boolean nether = level.dimension() == Level.NETHER;
         int[] remaining = {MAX_BLOCK_CHANGES};
+        // One shovelful of sand or gravel per pulse at most: a jet should pan a beach, not erase it.
+        boolean[] washed = {false};
         forEachConeBlock(player, range, pos -> {
             if (nether || remaining[0] <= 0) {
                 return;
@@ -180,9 +208,95 @@ public class WaterBreathAbility extends AbstractBreathAbility {
                 if (next.isPresent()) {
                     level.setBlockAndUpdate(pos, next.get());
                     remaining[0]--;
+                    return;
                 }
             }
+            // The jet pans the ground it falls on: sand and gravel give up a nugget now and then,
+            // one shovelful per pulse, and the block is washed away with it.
+            if (!washed[0] && (state.is(BlockTags.SAND) || state.is(Blocks.GRAVEL))
+                    && level.random.nextFloat() < Mth.lerp(mastery, SAND_WASH_CHANCE_MIN,
+                    SAND_WASH_CHANCE_MAX)) {
+                washed[0] = true;
+                level.removeBlock(pos, false);
+                Block.popResource(level, pos, new ItemStack(this.washFind(level), 1));
+                washEffects(level, pos);
+                remaining[0]--;
+            }
         });
+        this.enrichDroppedOre(level, player, mastery, range);
+    }
+
+    /** Rolls what a washed block of sand or gravel gives up, by weight. */
+    private Item washFind(ServerLevel level) {
+        int total = 0;
+        for (int weight : WASH_WEIGHTS) {
+            total += weight;
+        }
+        int roll = level.random.nextInt(total);
+        for (int i = 0; i < WASH_FINDS.length; i++) {
+            roll -= WASH_WEIGHTS[i];
+            if (roll < 0) {
+                return WASH_FINDS[i];
+            }
+        }
+        return WASH_FINDS[0];
+    }
+
+    /**
+     * Rich ore on the ground is washed richer: a jet that plays over a dropped pile of raw ore breaks
+     * it down and leaves more of it behind than it found, the way silting a pan brings up the heavy
+     * grains. One wash per pile, so a single heap cannot be inflated over and over.
+     */
+    private void enrichDroppedOre(ServerLevel level, Player player, float mastery, double range) {
+        Vec3 eye = player.getEyePosition();
+        Vec3 look = player.getViewVector(1.0f);
+        Vec3 centre = eye.add(look.scale(range * 0.5d));
+        AABB area = new AABB(centre, centre).inflate(range);
+        int richer = Math.round(Mth.lerp(mastery, ORE_ENRICH_MIN, ORE_ENRICH_MAX));
+        for (net.minecraft.world.entity.item.ItemEntity drop
+                : level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, area)) {
+            ItemStack stack = drop.getItem();
+            if (stack.isEmpty() || drop.getPersistentData().getBoolean(WASHED_TAG)
+                    || !isOreItem(stack)) {
+                continue;
+            }
+            Vec3 toDrop = drop.position().subtract(eye);
+            if (toDrop.lengthSqr() > range * range || toDrop.normalize().dot(look) < CONE_COS) {
+                continue;
+            }
+            drop.getPersistentData().putBoolean(WASHED_TAG, true);
+            if (stack.getCount() >= richer) {
+                // Already a richer pile than this jet can make: leave it, but do not keep counting it.
+                continue;
+            }
+            ItemStack washed = stack.copy();
+            washed.setCount(Math.min(64, richer));
+            drop.setItem(washed);
+            level.sendParticles(ParticleTypes.SPLASH,
+                    drop.getX(), drop.getY() + 0.15d, drop.getZ(), 8, 0.25d, 0.1d, 0.25d, 0.02d);
+            level.playSound(null, drop.getX(), drop.getY(), drop.getZ(),
+                    SoundEvents.PLAYER_SPLASH, SoundSource.NEUTRAL, 0.35f, 1.2f);
+        }
+    }
+
+    /** @return whether the pile is ore in a form a wash would enrich: raw metal, gems or ore chunks. */
+    private static boolean isOreItem(ItemStack stack) {
+        return stack.is(net.minecraftforge.common.Tags.Items.RAW_MATERIALS)
+                || stack.is(net.minecraftforge.common.Tags.Items.ORES)
+                || stack.is(Items.COAL) || stack.is(Items.REDSTONE)
+                || stack.is(Items.LAPIS_LAZULI) || stack.is(Items.QUARTZ)
+                || stack.is(Items.DIAMOND) || stack.is(Items.EMERALD);
+    }
+
+    /** The splash of a shovelful being panned out of the ground. */
+    private static void washEffects(ServerLevel level, BlockPos pos) {
+        level.playSound(null, pos, SoundEvents.PLAYER_SPLASH, SoundSource.BLOCKS, 0.5f, 1.25f);
+        level.sendParticles(ParticleTypes.SPLASH,
+                pos.getX() + 0.5d, pos.getY() + 0.4d, pos.getZ() + 0.5d,
+                10, 0.3d, 0.2d, 0.3d, 0.02d);
+        level.sendParticles(ParticleTypes.BUBBLE,
+                pos.getX() + 0.5d, pos.getY() + 0.3d, pos.getZ() + 0.5d,
+                4, 0.2d, 0.1d, 0.2d, 0.01d);
     }
 
     private static void extinguishEffects(ServerLevel level, BlockPos pos) {

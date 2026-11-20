@@ -23,6 +23,11 @@ public class SkillDataSyncTracker implements SyncTrackerSerializer<SkillData>, S
         for (ResourceLocation id : objectToSend.getScrolls()) {
             outBuffer.writeResourceLocation(id);
         }
+        outBuffer.writeInt(objectToSend.getScrollDiscounts().size());
+        objectToSend.getScrollDiscounts().forEach((key, value) -> {
+            outBuffer.writeUtf(key);
+            outBuffer.writeFloat(value);
+        });
     }
 
     @Override
@@ -37,6 +42,11 @@ public class SkillDataSyncTracker implements SyncTrackerSerializer<SkillData>, S
         for (int i = 0; i < scrolls; i++) {
             data.learnScroll(inBuffer.readResourceLocation());
         }
+        int discounts = inBuffer.readInt();
+        for (int i = 0; i < discounts; i++) {
+            String key = inBuffer.readUtf();
+            data.getScrollDiscounts().put(key, inBuffer.readFloat());
+        }
         return data;
     }
 
@@ -46,6 +56,7 @@ public class SkillDataSyncTracker implements SyncTrackerSerializer<SkillData>, S
         copy.addPoints(objectToClone.getPoints());
         copy.getUnlocked().addAll(objectToClone.getUnlocked());
         copy.getScrolls().addAll(objectToClone.getScrolls());
+        copy.getScrollDiscounts().putAll(objectToClone.getScrollDiscounts());
         return copy;
     }
 }

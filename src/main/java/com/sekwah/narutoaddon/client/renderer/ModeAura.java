@@ -8,6 +8,8 @@ import com.sekwah.narutoaddon.abilities.jutsus.DividedCloakAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.LightningModeAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.PerfectCloakAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.SixPathsModeAbility;
+import com.sekwah.narutoaddon.abilities.jutsus.SusanooAbility;
+import com.sekwah.narutoaddon.abilities.jutsus.SusanooKagutsuchiAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.TailedCloakAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.TenseiganAbility;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
@@ -41,45 +43,110 @@ public record ModeAura(float red, float green, float blue, float alpha, float sc
      * the eighth gate is not the aura of the first.</p>
      */
     public static ModeAura resolve(INinjaData ninjaData) {
+        return fromCode(codeOf(ninjaData));
+    }
+
+    /**
+     * The aura a body is wearing, as a small number instead of the record itself.
+     *
+     * <p>This exists for bodies whose stance is not on the viewer's side: a shadow clone is an entity,
+     * not a player, and the addon state of its caster (gate count, open stances) is only ever synced
+     * to the caster's own client, so a viewer cannot work out a clone's aura on its own. The server
+     * therefore stamps the code on the clone ({@code ShadowCloneEntity#getAuraCode}) and every client
+     * draws the same shell from it. {@link #resolve} is this method and {@link #fromCode} together,
+     * so the table stays in one place.</p>
+     *
+     * @return {@link #NONE} for a plain body, otherwise a code {@link #fromCode} understands
+     */
+    public static int codeOf(INinjaData ninjaData) {
         if (ninjaData == null) {
-            return null;
+            return NONE;
         }
         int gates = ninjaData.getGateCount();
         if (gates > 0) {
-            return gates(gates);
+            return GATES_FIRST + Mth.clamp(gates, 1, 8) - 1;
+        }
+        // The Susanoo is a whole shell of its own, and its second stage is the same shell in black.
+        if (ToggleState.isActive(ninjaData, SusanooKagutsuchiAbility.ID)) {
+            return SUSANOO_KAGUTSUCHI;
+        }
+        if (ToggleState.isActive(ninjaData, SusanooAbility.ID)) {
+            return SUSANOO;
         }
         if (ToggleState.isActive(ninjaData, PerfectCloakAbility.ID)) {
-            return new ModeAura(1.00f, 0.78f, 0.15f, 0.34f, 1.040f, true, 0.06f, 0.10f);
+            return PERFECT_CLOAK;
         }
         if (ToggleState.isActive(ninjaData, TailedCloakAbility.ID)) {
-            return new ModeAura(0.72f, 0.06f, 0.04f, 0.32f, 1.038f, false, 0.05f, 0.12f);
+            return TAILED_CLOAK;
         }
         if (ToggleState.isActive(ninjaData, SixPathsModeAbility.ID)) {
-            return new ModeAura(1.00f, 0.96f, 0.72f, 0.34f, 1.045f, true, 0.10f, 0.09f);
+            return SIX_PATHS;
         }
         if (ToggleState.isActive(ninjaData, DividedCloakAbility.ID)) {
-            return new ModeAura(1.00f, 0.72f, 0.30f, 0.22f, 1.035f, false, 0.04f, 0.12f);
+            return DIVIDED_CLOAK;
         }
         if (ToggleState.isActive(ninjaData, LightningModeAbility.ID)) {
-            return new ModeAura(0.42f, 0.72f, 1.00f, 0.30f, 1.040f, true, 0.16f, 0.35f);
+            return LIGHTNING;
         }
         if (ToggleState.isActive(ninjaData, CurseSealTwoAbility.ID)) {
-            return new ModeAura(0.52f, 0.16f, 0.62f, 0.32f, 1.042f, true, 0.07f, 0.10f);
+            return CURSE_SEAL_TWO;
         }
         if (ToggleState.isActive(ninjaData, CurseSealOneAbility.ID)) {
-            return new ModeAura(0.58f, 0.28f, 0.48f, 0.22f, 1.035f, false, 0.05f, 0.10f);
+            return CURSE_SEAL_ONE;
         }
         if (ToggleState.isActive(ninjaData, ChakraCloakAbility.ID)) {
-            return new ModeAura(1.00f, 0.32f, 0.08f, 0.30f, 1.035f, false, 0.05f, 0.12f);
+            return CHAKRA_CLOAK;
         }
         if (ninjaData.isSageMode()) {
-            return new ModeAura(0.95f, 0.82f, 0.35f, 0.25f, 1.036f, true, 0.05f, 0.08f);
+            return SAGE;
         }
         if (ToggleState.isActive(ninjaData, TenseiganAbility.ID)) {
-            return new ModeAura(0.36f, 1.00f, 0.92f, 0.22f, 1.040f, true, 0.08f, 0.10f);
+            return TENSEIGAN;
         }
-        return null;
+        return NONE;
     }
+
+    /** @return the aura for a code, or {@code null} when the body wears none. */
+    public static ModeAura fromCode(int code) {
+        if (code >= GATES_FIRST && code <= GATES_LAST) {
+            return gates(code - GATES_FIRST + 1);
+        }
+        return switch (code) {
+            case PERFECT_CLOAK -> new ModeAura(1.00f, 0.78f, 0.15f, 0.34f, 1.040f, true, 0.06f, 0.10f);
+            case TAILED_CLOAK -> new ModeAura(0.72f, 0.06f, 0.04f, 0.32f, 1.038f, false, 0.05f, 0.12f);
+            case SIX_PATHS -> new ModeAura(1.00f, 0.96f, 0.72f, 0.34f, 1.045f, true, 0.10f, 0.09f);
+            case DIVIDED_CLOAK -> new ModeAura(1.00f, 0.72f, 0.30f, 0.22f, 1.035f, false, 0.04f, 0.12f);
+            case LIGHTNING -> new ModeAura(0.42f, 0.72f, 1.00f, 0.30f, 1.040f, true, 0.16f, 0.35f);
+            case CURSE_SEAL_TWO -> new ModeAura(0.52f, 0.16f, 0.62f, 0.32f, 1.042f, true, 0.07f, 0.10f);
+            case CURSE_SEAL_ONE -> new ModeAura(0.58f, 0.28f, 0.48f, 0.22f, 1.035f, false, 0.05f, 0.10f);
+            case CHAKRA_CLOAK -> new ModeAura(1.00f, 0.32f, 0.08f, 0.30f, 1.035f, false, 0.05f, 0.12f);
+            case SAGE -> new ModeAura(0.95f, 0.82f, 0.35f, 0.25f, 1.036f, true, 0.05f, 0.08f);
+            case TENSEIGAN -> new ModeAura(0.36f, 1.00f, 0.92f, 0.22f, 1.040f, true, 0.08f, 0.10f);
+            case SUSANOO -> new ModeAura(0.30f, 0.55f, 1.00f, 0.30f, 1.045f, true, 0.06f, 0.10f);
+            // Not emissive: black light is not light. A near-black shell with a cold violet edge is
+            // what makes the second stage read as the same body wrapped in something darker.
+            case SUSANOO_KAGUTSUCHI -> new ModeAura(0.02f, 0.02f, 0.03f, 0.55f, 1.048f, false, 0.04f, 0.09f);
+            default -> null;
+        };
+    }
+
+    /** A plain body: no shell. */
+    public static final int NONE = 0;
+    /** Codes 1..8 are the eight gates, one per open gate, in order. */
+    public static final int GATES_FIRST = 1;
+    public static final int GATES_LAST = 8;
+    public static final int PERFECT_CLOAK = 9;
+    public static final int TAILED_CLOAK = 10;
+    public static final int SIX_PATHS = 11;
+    public static final int DIVIDED_CLOAK = 12;
+    public static final int LIGHTNING = 13;
+    public static final int CURSE_SEAL_TWO = 14;
+    public static final int CURSE_SEAL_ONE = 15;
+    public static final int CHAKRA_CLOAK = 16;
+    public static final int SAGE = 17;
+    public static final int TENSEIGAN = 18;
+    public static final int SUSANOO = 19;
+    public static final int SUSANOO_KAGUTSUCHI = 20;
 
     /**
      * The eight gates: the shell starts as a thin amber shimmer and ends as a blood-red shroud that

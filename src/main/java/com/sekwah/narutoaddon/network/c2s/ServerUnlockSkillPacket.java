@@ -63,8 +63,10 @@ public class ServerUnlockSkillPacket {
                         return;
                     }
                     if (skill.isUnlock()) {
-                        String base = AbilityUnlocks.baseRequirement(skill.unlock());
-                        if (base != null && !SkillTree.hasUnlock(ninjaData.getSkillData().getUnlocked(), base)) {
+                        for (String base : AbilityUnlocks.baseRequirements(skill.unlock())) {
+                            if (SkillTree.hasUnlock(ninjaData.getSkillData().getUnlocked(), base)) {
+                                continue;
+                            }
                             Skill baseSkill = SkillTree.byUnlock(base);
                             Component baseName = baseSkill != null
                                     ? Component.translatable(baseSkill.nameKey())
@@ -111,9 +113,10 @@ public class ServerUnlockSkillPacket {
                         }
                     }
                     int held = ninjaData.getSkillData().getPoints();
-                    if (held < skill.cost()) {
+                    int price = ninjaData.getSkillData().cost(skill);
+                    if (held < price) {
                         player.displayClientMessage(Component.translatable("naruto.skill.fail.points",
-                                Component.literal(String.format("%,d", skill.cost() - held))
+                                Component.literal(String.format("%,d", price - held))
                                         .withStyle(ChatFormatting.GOLD)).withStyle(ChatFormatting.RED), true);
                         return;
                     }
@@ -124,7 +127,7 @@ public class ServerUnlockSkillPacket {
         }
 
         private static void buy(ServerPlayer player, INinjaData ninjaData, Skill skill) {
-            if (!ninjaData.getSkillData().spendPoints(skill.cost())) {
+            if (!ninjaData.getSkillData().spendPoints(ninjaData.getSkillData().cost(skill))) {
                 return;
             }
             ninjaData.getSkillData().unlock(skill.id());

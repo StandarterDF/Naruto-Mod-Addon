@@ -28,6 +28,18 @@ public class NarutoConfig {
 
     public static final ForgeConfigSpec MOD_CONFIG;
 
+    private static final ForgeConfigSpec.BooleanValue CONFIG_OVERRIDE_BASE_POOL;
+    public static boolean overrideBasePool;
+
+    /**
+     * The baked values above are meaningless until {@link #loadVariables()} has run at least once,
+     * and the pool override must never write those zeroes into the base mod.
+     */
+    private static boolean loaded;
+
+    /** The override is logged once: config events fire for every mod's config, many times over. */
+    private static boolean poolCopyLogged;
+
     private static final ForgeConfigSpec.DoubleValue CONFIG_MAX_CHAKRA;
     public static float maxChakra;
 
@@ -147,12 +159,6 @@ public class NarutoConfig {
     private static final ForgeConfigSpec.DoubleValue CONFIG_MEDITATION_RADIUS_MAX;
     public static double meditationRadiusMax;
 
-    private static final ForgeConfigSpec.DoubleValue CONFIG_MEDITATION_PASSIVE_THRESHOLD;
-    public static double meditationPassiveThreshold;
-
-    private static final ForgeConfigSpec.DoubleValue CONFIG_MEDITATION_PASSIVE_CAPACITY;
-    public static double meditationPassiveCapacity;
-
     private static final ForgeConfigSpec.DoubleValue CONFIG_SENSING_RADIUS_MAX;
     public static double sensingRadiusMax;
 
@@ -240,16 +246,32 @@ public class NarutoConfig {
 
         configBuilder.comment("Stuff such as regen rates and maximum (will likely change with updates, e.g. stats system)").push(ENERGY_BARS);
 
+        CONFIG_OVERRIDE_BASE_POOL = configBuilder
+                .comment("Do the numbers below define the chakra, stamina and substitution bars?",
+                        "The base mod keeps its own numbers in config/naruto-mod.toml, and its defaults are",
+                        "the ones from a later, rebalanced build (100 chakra, 3 substitutions), while every",
+                        "technique cost and the whole skill tree here are balanced around 25 chakra and one",
+                        "substitution. With this on, the addon's maximums AND its regeneration are the ones",
+                        "that count: the base's own maximums and trickle are written over on every config",
+                        "load, and the bars come back at the rates set below. Turn it off to keep the base",
+                        "mod's own numbers - then the addon only adds its bonuses (tree, armour, eyes,",
+                        "scrolls) on top of them and this section's regeneration values are ignored.")
+                .define("overrideBasePool", true);
+
         CONFIG_MAX_CHAKRA = configBuilder.comment("Max Chakra")
                 .defineInRange("maxChakra",  25F ,  0d, Double.MAX_VALUE);
 
-        CONFIG_CHAKRA_REGEN = configBuilder.comment("Chakra Regen")
+        CONFIG_CHAKRA_REGEN = configBuilder.comment("Chakra Regen per tick (20 ticks = one second, so 0.05 is 1 point per second)")
                 .defineInRange("chakraRegen",  0.05d ,  0d, Double.MAX_VALUE);
 
         CONFIG_MAX_STAMINA = configBuilder.comment("Max Stamina")
                 .defineInRange("maxStamina",  100F ,  0d, Double.MAX_VALUE);
 
-        CONFIG_STAMINA_REGEN = configBuilder.comment("Stamina Regen")
+        CONFIG_STAMINA_REGEN = configBuilder.comment(
+                        "Stamina Regen per tick (20 ticks = one second, so 0.4 is 8 points per second,",
+                        "a full 100 bar in about 13 seconds). A sage, chakra flow and creative mode",
+                        "multiply it, armour weight takes up to 30% off it, and a bar taken to zero",
+                        "comes back at half rate.")
                 .defineInRange("staminaRegen",  0.4d ,  0d, Double.MAX_VALUE);
 
         CONFIG_MAX_SUBSTITUTIONS = configBuilder.comment("Max Substitutions (base; skill tree nodes add more)")
@@ -303,14 +325,8 @@ public class NarutoConfig {
         CONFIG_MASTERY_SEAL_FREE = configBuilder.comment("Mastery at which the chakra seal is no longer needed at all, even for the multi shadow clone")
                 .defineInRange("sealFreeAt", 0.9d, 0d, 1d);
 
-        CONFIG_MEDITATION_RADIUS_MAX = configBuilder.comment("How far, in blocks, a fully mastered chakra meditation reaches at most")
+        CONFIG_MEDITATION_RADIUS_MAX = configBuilder.comment("How far, in blocks, a fully mastered meditation reaches at most, for both the chakra and the senin pair")
                 .defineInRange("meditationRadiusMax", 512d, 8d, 100000d);
-
-        CONFIG_MEDITATION_PASSIVE_THRESHOLD = configBuilder.comment("Meditation mastery past which every meditating clone feeds its caster even out of range")
-                .defineInRange("meditationPassiveAt", 0.95d, 0d, 1d);
-
-        CONFIG_MEDITATION_PASSIVE_CAPACITY = configBuilder.comment("Chakra capacity each meditating clone adds while out of range past the threshold")
-                .defineInRange("meditationPassiveCapacity", 25d, 0d, Double.MAX_VALUE);
 
         configBuilder.pop();
 
@@ -524,6 +540,7 @@ public class NarutoConfig {
     }
 
     public static void loadVariables() {
+        overrideBasePool = CONFIG_OVERRIDE_BASE_POOL.get();
         maxChakra = CONFIG_MAX_CHAKRA.get().floatValue();
         maxStamina = CONFIG_MAX_STAMINA.get().floatValue();
         staminaRegen = CONFIG_STAMINA_REGEN.get().floatValue();
@@ -565,8 +582,6 @@ public class NarutoConfig {
         masteryCooldownReduction = CONFIG_MASTERY_COOLDOWN_REDUCTION.get();
         masterySealFree = CONFIG_MASTERY_SEAL_FREE.get();
         meditationRadiusMax = CONFIG_MEDITATION_RADIUS_MAX.get();
-        meditationPassiveThreshold = CONFIG_MEDITATION_PASSIVE_THRESHOLD.get();
-        meditationPassiveCapacity = CONFIG_MEDITATION_PASSIVE_CAPACITY.get();
         sensingRadiusMax = CONFIG_SENSING_RADIUS_MAX.get();
         sensingNightVisionChakraPerSecond = CONFIG_SENSING_NIGHT_VISION_COST.get();
         wideDigEnabled = CONFIG_WIDE_DIG_ENABLED.get();
@@ -591,6 +606,63 @@ public class NarutoConfig {
         ninjaRanksEnabled = CONFIG_NINJA_RANKS_ENABLED.get();
         genjutsuOnPlayers = CONFIG_GENJUTSU_ON_PLAYERS.get();
         //startsAsNinja = CONFIG_STARTS_AS_NINJA.get();
+        loaded = true;
+        applyBasePool();
+    }
+
+    /**
+     * Writes this mod's energy-bar numbers over the ones the base mod baked from its own config:
+     * the three maximums and the regeneration of chakra and stamina.
+     *
+     * <p>The base mod owns the pools (chakra, stamina, substitutions live in its capability and its
+     * HUD), and its own defaults come from a later, rebalanced build of the mod: 100 chakra and 3
+     * substitutions. Everything in this addon - technique costs, the charge technique's per-point
+     * mastery, the "bar is full" checks, the 240 chakra the skill tree hands out - is balanced around
+     * 25 chakra and one substitution, so on a fresh install with the base's numbers the pools are
+     * four times what the techniques expect and nothing costs anything. Copying the baked values is
+     * enough: the base re-reads its static fields every tick ({@code NinjaData#getConfigData}), so
+     * the whole pipeline - the pool, the clamps, the getters, the synced bar - follows.</p>
+     *
+     * <p>Regeneration is copied by switching the base's own rates to zero and paying the whole trickle
+     * in from this layer instead ({@code NinjaData#creditBonusRegen}). That was not a choice of
+     * style: the base regenerates both bars inside its own tick, so a rate in this mod's config could
+     * never slow it down - it could only be added on top, and the brakes the addon wants (the winded
+     * half rate after the bar runs dry, the armour weight, the sage's weightlessness, chakra flow and
+     * the creative multiplier) have no way to touch the base's arithmetic. With the base's rate at
+     * zero those rules live in exactly one place and the config values are the real ones.</p>
+     *
+     * <p>The base reloads those fields on <em>every</em> config event, whatever mod the event belongs
+     * to ({@code NarutoConfig#onLoad/onReload} do not check the event's config), so this has to be
+     * re-applied late on every one of them as well - {@code events/BaseEnergyPoolEvents} does exactly
+     * that at {@code EventPriority.LOWEST}. Doing it here too covers the case where this mod's own
+     * config is what just loaded.</p>
+     *
+     * <p>Nothing is written to {@code config/naruto-mod.toml}: that file belongs to the base mod and
+     * a pack may still want its other settings. The override is only a runtime copy of a few numbers,
+     * and it can be switched off in this mod's own config.</p>
+     */
+    public static void applyBasePool() {
+        if (!loaded || !overrideBasePool) {
+            return;
+        }
+        com.sekwah.narutomod.config.NarutoConfig.maxChakra = maxChakra;
+        com.sekwah.narutomod.config.NarutoConfig.maxStamina = maxStamina;
+        com.sekwah.narutomod.config.NarutoConfig.maxSubstitutions = maxSubstitutions;
+        // Regeneration moves with the bars: the base's own trickle is switched off, see the javadoc.
+        com.sekwah.narutomod.config.NarutoConfig.staminaRegen = 0.0f;
+        com.sekwah.narutomod.config.NarutoConfig.chakraRegen = 0.0f;
+        // Substitutions keep their base-side trickle - the base clamps the count against the maximum
+        // this mod set, and it has no setter for the count itself - but the interval is this mod's
+        // (same units: one charge per configured seconds).
+        com.sekwah.narutomod.config.NarutoConfig.substitutionRegenRate = substitutionRegenRate;
+        if (!poolCopyLogged) {
+            poolCopyLogged = true;
+            org.slf4j.LoggerFactory.getLogger("narutoaddon").info(
+                    "Energy bars taken from narutoaddon-common.toml: chakra {} (+{}/s), stamina {} "
+                            + "(+{}/s), substitutions {} (the base mod's own numbers in "
+                            + "config/naruto-mod.toml are ignored while overrideBasePool is on)",
+                    maxChakra, chakraRegen, maxStamina, staminaRegen, maxSubstitutions);
+        }
     }
 
     @SubscribeEvent

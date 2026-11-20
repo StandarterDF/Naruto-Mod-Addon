@@ -166,6 +166,14 @@ public class ChibakuTenseiAbility extends Ability implements Ability.Channeled {
         if (!(player.level() instanceof ServerLevel level)) {
             return;
         }
+        // The ball is the eye's own work, so the eye has to be open at the moment it is built, not
+        // only when the seals went up. The base mod's hold ends by calling this after a refused
+        // upkeep tick as well - it reads a refusal as "the chakra ran out" and lets the technique
+        // finish with what was charged - so without this check a caster whose Rinnegan closed (or
+        // who never had one to begin with) still ended up with a ball in the sky.
+        if (!NarutoConfig.chibakuTenseiEnabled || !RinneganAbility.isActive(ninjaData)) {
+            return;
+        }
         // A tap arrives as -1, and a hold may stop a tick or two in. Both are still a cast: build
         // the smallest ball rather than returning early, which would look like the technique did
         // nothing when it was only tapped.

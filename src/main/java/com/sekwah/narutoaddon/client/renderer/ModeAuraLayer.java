@@ -2,8 +2,9 @@ package com.sekwah.narutoaddon.client.renderer;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
+import com.sekwah.narutoaddon.client.ClientAuraCodes;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -57,14 +58,42 @@ public class ModeAuraLayer extends RenderLayer<AbstractClientPlayer, PlayerModel
                        AbstractClientPlayer player,
                        float limbSwing, float limbSwingAmount, float partialTick,
                        float ageInTicks, float netHeadYaw, float headPitch) {
-        INinjaData ninjaData = player.getCapability(NinjaCapabilityHandler.NINJA_DATA).orElse(null);
-        ModeAura aura = ModeAura.resolve(ninjaData);
+        ModeAura aura = resolveFor(player);
         if (aura == null) {
             return;
         }
-        PlayerModel<AbstractClientPlayer> model = this.getParentModel();
-        float alpha = aura.alphaAt(ageInTicks);
+        drawShell(this.getParentModel(), poseStack, buffer, aura, aura.alphaAt(ageInTicks), ageInTicks);
+    }
 
+    /**
+     * Which shell a body is wearing.
+     *
+     * <p>The local player's stance is right here, in the capability, so it is read directly - no
+     * latency, and it keeps working when the server is not answering. Anyone else's has to come from
+     * the server ({@code ClientAuraCodes}): the addon's state - gate count, open stances, sage mode -
+     * is synced to its owner's own client only, so a viewer looking at the capability of another
+     * player would find every stance switched off and nobody would ever see a cloak but its wearer.
+     * </p>
+     */
+    private static ModeAura resolveFor(AbstractClientPlayer player) {
+        int code = player == Minecraft.getInstance().player
+                ? ModeAura.codeOf(player.getCapability(NinjaCapabilityHandler.NINJA_DATA).orElse(null))
+                : ClientAuraCodes.get(player.getId());
+        return ModeAura.fromCode(code);
+    }
+
+    /**
+     * Draws the whole shell for any body with a player-shaped model: a real player reads its aura
+     * from the capability on this side, a shadow clone from the code the server stamped on it (see
+     * {@link ModeAura#codeOf}). The look itself lives here so both draw exactly the same thing.
+     *
+     * @param model  the body model, already posed by the renderer
+     * @param aura   which shell, from {@link ModeAura#resolve}
+     * @param alpha  this frame's opacity, {@link ModeAura#alphaAt(float)}
+     * @param ageInTicks the entity's age, which scrolls the plasma and drives the breathing
+     */
+    public static void drawShell(PlayerModel<?> model, PoseStack poseStack, MultiBufferSource buffer,
+                                 ModeAura aura, float alpha, float ageInTicks) {
         // Pass 1: the body itself. A flat sheet tinted by the aura's colour and drawn emissive, so
         // the whole skin lights up instead of showing a faint film over a few highlights.
         RenderType baseType = aura.emissive()
@@ -93,7 +122,7 @@ public class ModeAuraLayer extends RenderLayer<AbstractClientPlayer, PlayerModel
      * body, so the shell covered the skin but left those layers poking out of it. Drawing the full
      * model with a slightly larger scale covers everything the player actually shows.</p>
      */
-    private static void draw(PlayerModel<AbstractClientPlayer> model, PoseStack poseStack,
+    private static void draw(PlayerModel<?> model, PoseStack poseStack,
                              VertexConsumer consumer, ModeAura aura, float alpha, float scale) {
         poseStack.pushPose();
         poseStack.scale(scale, scale, scale);

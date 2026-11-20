@@ -285,8 +285,6 @@ public final class Skill {
                 "ability:vacuum_blade", "ken_great_blades");
         unlock("taijutsu_palm_block", SkillBranch.TAIJUTSU, -1, 1, 26,
                 "ability:palm_block", "body_balance");
-        unlock("taijutsu_inner_strike", SkillBranch.TAIJUTSU, 0, 2, 32,
-                "ability:inner_strike", "body_balance");
         node("kenjutsu", SkillBranch.KENJUTSU, 1, 0, 10,
                 SkillEffect.ATTACK_DAMAGE, 1f);
         node("ken_whetstone", SkillBranch.KENJUTSU, 2, 1, 24,
@@ -513,6 +511,9 @@ public final class Skill {
                 "worker:mine", "labour_grit");
         unlock("labour_hunt", SkillBranch.CLONES, 7, 0, 18,
                 "worker:hunt", "labour_grit");
+        // A rod is its own trade: open water is worked differently from a field, a seam or a wood.
+        unlock("labour_fish", SkillBranch.CLONES, 6, 2, 18,
+                "worker:fish", "labour_grit");
         node("labour_efficiency", SkillBranch.CLONES, 6, 0, 13,
                 SkillEffect.COOLDOWN_REDUCTION, 0.03f, "labour_hunt");
         node("labour_mastery", SkillBranch.CLONES, 8, 2, 12,
@@ -645,6 +646,10 @@ public final class Skill {
                 "ability:kotoamatsukami", "sharingan_mangekyo");
         unlock("sharingan_susanoo", SkillBranch.SHARINGAN, -2, 2, 70,
                 "ability:susanoo", "sharingan_mangekyo");
+        // The second stage is pulled over the first: the same combo pressed again deepens the ribs
+        // into black fire instead of letting them go.
+        unlock("sharingan_susanoo_kagutsuchi", SkillBranch.SHARINGAN, -3, 2, 40,
+                "ability:susanoo_kagutsuchi", "sharingan_susanoo");
         unlock("sharingan_illusory_double", SkillBranch.SHARINGAN, 3, 1, 44,
                 "ability:illusory_double", "sharingan_shape");
         node("sharingan_flame", SkillBranch.SHARINGAN, 2, -1, 30,

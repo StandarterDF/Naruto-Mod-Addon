@@ -23,17 +23,17 @@ import java.util.UUID;
  * Sparring with a copy of yourself: a shadow clone is taken aside and both bodies train against each
  * other.
  *
- * <p>A clone is the cheapest training partner a ninja can have and the only one that never gets
- * tired, so this hold does the bookkeeping of a spar rather than the fighting: the copy is marked as
- * sparring for as long as the seal is kept, both halves of the pair learn from the exchange, and the
- * copy's blows are pulled (see {@code SummonMedicineEvents}) so a training bout cannot turn into a
- * funeral. The mark is what other code reads; nothing here decides how hard a clone hits.</p>
+ * <p>The spar is a stance, not a hold: switching it on picks one of the caster's own copies, makes it
+ * unkillable and sends it at the caster, and switching it off ends the bout and turns the copy
+ * friendly again. Both halves of the pair learn from the exchange, the copy's blows are pulled (see
+ * {@code SummonMedicineEvents}) so a training bout cannot turn into a funeral, and the caster's own
+ * blows on the copy pay a little experience - more of it as the technique is mastered.</p>
  *
- * <p>The partner is caught once, when the seal is made, and held for the rest of the channel - a
+ * <p>The partner is caught once, when the stance is opened, and kept for as long as it is up - a
  * caster cannot swap partners mid-exchange to farm credit from a whole squad. It has to be one of the
  * caster's own clones: training against somebody else's copy is not training your technique.</p>
  */
-public class CloneSparringAbility extends Ability implements Ability.Channeled {
+public class CloneSparringAbility extends Ability implements Ability.Toggled, Ability.HandleEnded {
 
     /** V C V V - the shadow clone seal (C B B V) bent towards the training branch. */
     public static final long COMBO = 1222L;
@@ -60,13 +60,10 @@ public class CloneSparringAbility extends Ability implements Ability.Channeled {
 
     private static final int CHAKRA_REGEN_DELAY = 10;
 
-    /** How long one session may run before it has to be started again. */
-    private static final int MAX_TICKS = 400;
-
     /**
-     * How long the mark lasts past the last tick of the channel. Long enough to cover the gap
-     * between two server ticks, short enough that the copy stops pulling its blows the moment the
-     * caster lets go.
+     * How long the mark lasts past the last tick of the stance. Long enough to cover the gap between
+     * two server ticks, short enough that the copy stops being a training dummy the moment the stance
+     * is switched off.
      */
     private static final int MARK_HOLD_TICKS = 40;
 
@@ -77,8 +74,8 @@ public class CloneSparringAbility extends Ability implements Ability.Channeled {
     private static final int NOISE_RADIUS = 8;
 
     /**
-     * The partner of every caster currently holding the seal. The ability is a registry singleton,
-     * so this is the one place that state lives; it is dropped when the channel ends.
+     * The partner of every caster currently sparring. The ability is a registry singleton, so this is
+     * the one place that state lives; it is dropped when the stance ends.
      */
     private final Map<UUID, UUID> partners = new HashMap<>();
 
@@ -89,7 +86,7 @@ public class CloneSparringAbility extends Ability implements Ability.Channeled {
 
     @Override
     public ActivationType activationType() {
-        return ActivationType.CHANNELED;
+        return ActivationType.TOGGLE;
     }
 
     @Override
@@ -97,21 +94,34 @@ public class CloneSparringAbility extends Ability implements Ability.Channeled {
         return COMBO;
     }
 
-    /** A spar has to be held: a tap would mark a clone for a single exchange and cost the same. */
+    /**
+     * The partner is caught before the stance joins the toggle set, so a caster with no copy gets the
+     * refusal instead of a stance that switches on and immediately off. Switching the spar off never
+     * reaches this check - the press is a switch-off, not a new spar.
+     */
     @Override
-    public boolean canActivateBelowMinCharge() {
-        return false;
+    public boolean canStartToggle(Player player, INinjaData ninjaData) {
+        if (this.partners.containsKey(player.getUUID())) {
+            return true;
+        }
+        ShadowCloneEntity partner = this.findPartner(player);
+        if (partner == null) {
+            player.displayClientMessage(Component.translatable("jutsu.fail.sparring.noclone",
+                    Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
+                    .withStyle(ChatFormatting.RED), true);
+            return false;
+        }
+        this.partners.put(player.getUUID(), partner.getUUID());
+        return true;
     }
 
     @Override
     public boolean handleCost(Player player, INinjaData ninjaData, int chargeAmount) {
-        if (chargeAmount < 0 || chargeAmount >= Math.round(MAX_TICKS * Mastery.durationFactor(ninjaData, this))) {
-            return false;
-        }
-
-        ShadowCloneEntity partner;
-        if (chargeAmount == 0) {
-            partner = this.findPartner(player);
+        // The stance is switched on by the packet without a cost check, so the first upkeep tick is
+        // where the partner is actually chosen: an empty partner map means this is the opening tick.
+        boolean opening = !this.partners.containsKey(player.getUUID());
+        if (opening) {
+            ShadowCloneEntity partner = this.findPartner(player);
             if (partner == null) {
                 player.displayClientMessage(Component.translatable("jutsu.fail.sparring.noclone",
                         Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
@@ -119,18 +129,16 @@ public class CloneSparringAbility extends Ability implements Ability.Channeled {
                 return false;
             }
             this.partners.put(player.getUUID(), partner.getUUID());
-        } else {
-            partner = this.partner(player);
-            if (partner == null) {
-                // The copy popped or wandered off: end the spar quietly rather than charging for a
-                // partner that is no longer there.
-                return false;
-            }
+        } else if (this.partner(player) == null) {
+            // The copy popped or wandered off: end the stance quietly rather than charging for a
+            // partner that is no longer there. Returning false is how either tick loop ends it
+            // without touching the set it is walking.
+            return false;
         }
 
         float cost = this.masteryCost(ninjaData, CHAKRA_PER_TICK);
         if (ninjaData.getChakra() < cost) {
-            if (chargeAmount == 0) {
+            if (opening) {
                 player.displayClientMessage(Component.translatable("jutsu.fail.notenoughchakra",
                         Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW)), true);
             }
@@ -141,18 +149,24 @@ public class CloneSparringAbility extends Ability implements Ability.Channeled {
     }
 
     @Override
-    public void handleChannelling(Player player, INinjaData ninjaData, int ticksChanneled) {
+    public void performServer(Player player, INinjaData ninjaData, int ticksActive) {
         ShadowCloneEntity partner = this.partner(player);
         if (partner == null || !(player.level() instanceof ServerLevel level)) {
             return;
         }
 
-        // The mark is refreshed rather than written once, so the spar ends by itself when the seal
+        // The mark is refreshed rather than written once, so the spar ends by itself when the stance
         // does instead of leaving a copy stuck in a training stance it was never released from.
         partner.getPersistentData().putLong(SPARRING_UNTIL_KEY, level.getGameTime()
                 + Math.round(MARK_HOLD_TICKS * Mastery.durationFactor(ninjaData, this)));
 
-        if (ticksChanneled % MASTERY_INTERVAL == 0) {
+        // A spar is a fight, not a pose: the copy is told to come at the caster, and the order is
+        // repeated so a copied goal that lost the target does not leave the pair standing still.
+        if (player.tickCount % 10 == 0) {
+            partner.setTarget(player);
+        }
+
+        if (player.tickCount % MASTERY_INTERVAL == 0) {
             this.credit(player, ninjaData);
             // A spar is two bodies learning. The copy has no pool of its own, so its half is paid
             // into the caster's mastery - which is exactly who benefits from a better trained copy.
@@ -163,7 +177,7 @@ public class CloneSparringAbility extends Ability implements Ability.Channeled {
             }
         }
 
-        if (ticksChanneled % 4 == 0) {
+        if (player.tickCount % 4 == 0) {
             level.sendParticles(ParticleTypes.CRIT, partner.getX(),
                     partner.getY() + partner.getBbHeight() * 0.6d, partner.getZ(),
                     6, 0.35d, 0.45d, 0.35d, 0.05d);
@@ -171,15 +185,6 @@ public class CloneSparringAbility extends Ability implements Ability.Channeled {
                     player.getY() + player.getBbHeight() * 0.6d, player.getZ(),
                     4, 0.3d, 0.4d, 0.3d, 0.05d);
         }
-    }
-
-    /**
-     * The work happens tick by tick, so letting go has nothing left to do; the mark runs out on its
-     * own within {@link #MARK_HOLD_TICKS}.
-     */
-    @Override
-    public void performServer(Player player, INinjaData ninjaData, int ticksActive) {
-        this.partners.remove(player.getUUID());
     }
 
     /**
@@ -194,6 +199,41 @@ public class CloneSparringAbility extends Ability implements Ability.Channeled {
     /** A spar is mastered by the time spent in it, not by the act of starting it. */
     @Override
     public void recordMastery(Player player, INinjaData ninjaData) {
+    }
+
+    @Override
+    public void performToggleClient(Player player, INinjaData ninjaData) {
+        // The spar itself is server-side; the client only draws the synced stance.
+    }
+
+    /**
+     * How much experience one training blow is worth to the caster: one point at no mastery, up to
+     * five on a mastered technique. The copy is a better sparring partner the better the caster knows
+     * the seal.
+     */
+    public static int experienceFor(INinjaData ninjaData) {
+        if (ninjaData == null) {
+            return 1;
+        }
+        return 1 + Math.round(Mastery.level(ninjaData, ID) * 4.0f);
+    }
+
+    /** Switching the spar off turns the copy loose: the mark goes and it stops hunting its caster. */
+    @Override
+    public void handleAbilityEnded(Player player, INinjaData ninjaData, int ticksActive) {
+        ShadowCloneEntity partner = this.partner(player);
+        this.partners.remove(player.getUUID());
+        if (partner == null) {
+            return;
+        }
+        partner.getPersistentData().remove(SPARRING_UNTIL_KEY);
+        partner.setTarget(null);
+        partner.setLastHurtByMob(null);
+        if (player.level() instanceof ServerLevel level) {
+            level.sendParticles(ParticleTypes.END_ROD, partner.getX(),
+                    partner.getY() + partner.getBbHeight() * 0.6d, partner.getZ(),
+                    10, 0.35d, 0.45d, 0.35d, 0.02d);
+        }
     }
 
     /**
@@ -241,5 +281,17 @@ public class CloneSparringAbility extends Ability implements Ability.Channeled {
     /** A sparring partner has to be the caster's own fighting copy, not a worker or a meditation. */
     private static boolean isTrainable(Player caster, ShadowCloneEntity clone) {
         return clone.isAlive() && clone.isOwnedBy(caster) && !clone.isMeditating();
+    }
+
+    /**
+     * @return whether the copy is currently held in a spar right now. Shared because the damage rules
+     *     have to know: a sparring copy is immortal, its blows are pulled, and its caster's blows are
+     *     practice rather than a real wound.
+     */
+    public static boolean isSparring(ShadowCloneEntity clone) {
+        if (clone == null) {
+            return false;
+        }
+        return clone.getPersistentData().getLong(SPARRING_UNTIL_KEY) > clone.level().getGameTime();
     }
 }

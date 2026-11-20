@@ -11,19 +11,23 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
 import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
 import net.minecraft.client.resources.DefaultPlayerSkin;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.UseAnim;
+import net.minecraft.world.phys.Vec3;
 
+import java.util.Locale;
 import java.util.UUID;
 
 /**
@@ -42,6 +46,24 @@ public class ShadowCloneRenderer extends LivingEntityRenderer<ShadowCloneEntity,
      */
     private static final float MEDITATING_SINK = 0.55f;
 
+    /**
+     * How far a clone is a candidate for its countdown tag, in blocks.
+     */
+    private static final double NAME_RANGE = 32.0d;
+
+    /**
+     * Inside this distance the tag does not have to be exactly under the crosshair: a copy standing
+     * right beside the viewer is being looked at in every sense that matters, and requiring the cone
+     * there only made the tag flicker.
+     */
+    private static final double CLOSE_RANGE = 4.0d;
+
+    /**
+     * Half-angle of the cone that counts as "looking at it": {@code cos} of about 10 degrees. The
+     * bounding box of a player is wide enough that a straight-on stare reads comfortably inside it.
+     */
+    private static final double LOOK_COS = 0.985d;
+
     public ShadowCloneRenderer(EntityRendererProvider.Context context) {
         super(context, new MeditatingCloneModel(context.bakeLayer(ModelLayers.PLAYER), false), 0.5f);
         this.wideModel = this.model;
@@ -53,6 +75,9 @@ public class ShadowCloneRenderer extends LivingEntityRenderer<ShadowCloneEntity,
                 new HumanoidModel<>(context.bakeLayer(ModelLayers.PLAYER_OUTER_ARMOR));
         this.addLayer(new HumanoidArmorLayer<>(this, innerArmor, outerArmor, context.getModelManager()));
         this.addLayer(new ItemInHandLayer<>(this, context.getItemInHandRenderer()));
+        // The caster's stance, worn by the copy as well. Same shell as a real player gets, read from
+        // the code the server synced onto the clone (see CloneModeAuraLayer for why it is synced).
+        this.addLayer(new CloneModeAuraLayer(this));
     }
 
     @Override
@@ -115,11 +140,62 @@ public class ShadowCloneRenderer extends LivingEntityRenderer<ShadowCloneEntity,
 
     /**
      * Clones are meant to be indistinguishable from their caster, so a name tag floating over them
-     * would defeat the point of the technique.
+     * would defeat the point of the technique - unless the caster is actually looking at the copy.
+     * Then the tag is shown with the time it has left, which is the one thing a clone's owner needs
+     * to know: how long a meditation pair has, or how soon a summoned body will pop.
      */
     @Override
     protected boolean shouldShowName(ShadowCloneEntity entity) {
-        return false;
+        return isLookedAt(entity);
+    }
+
+    /**
+     * Rewrites the tag on its way to the screen: the caster's name is kept and the countdown is added
+     * beside it, read from the synced lifetime (see {@code ShadowCloneEntity#getLifetimeLeftTicks}).
+     */
+    @Override
+    protected void renderNameTag(ShadowCloneEntity entity, Component component, PoseStack poseStack,
+                                 MultiBufferSource bufferSource, int packedLight) {
+        super.renderNameTag(entity, countdownName(entity, component), poseStack, bufferSource, packedLight);
+    }
+
+    /** @return the usual name with the time left, as {@code m:ss}. */
+    private static Component countdownName(ShadowCloneEntity entity, Component name) {
+        int seconds = Math.max(0, (entity.getLifetimeLeftTicks() + 19) / 20);
+        String time = String.format(Locale.ROOT, "%d:%02d", seconds / 60, seconds % 60);
+        return Component.translatable("entity.narutoaddon.clone.countdown", name, time);
+    }
+
+    /**
+     * Whether the viewer is looking at this copy right now.
+     *
+     * <p>Not {@code crosshairPickEntity}: that only reaches melee range, while a meditating pair is
+     * usually watched from a few blocks away. A cone around the view vector and a line of sight test
+     * do the same job at a useful distance, and keep the tags off every clone on the field.</p>
+     */
+    private static boolean isLookedAt(ShadowCloneEntity entity) {
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player == null) {
+            return false;
+        }
+        Vec3 eye = player.getEyePosition();
+        double distanceSqr = entity.distanceToSqr(eye);
+        if (distanceSqr > NAME_RANGE * NAME_RANGE) {
+            return false;
+        }
+        // The tag is read by every player who can see the copy, not only by its caster: the data it
+        // reads is synced on the entity, and this check is per viewer.
+        if (distanceSqr <= CLOSE_RANGE * CLOSE_RANGE) {
+            return player.hasLineOfSight(entity);
+        }
+        Vec3 toEntity = entity.getBoundingBox().getCenter().subtract(eye);
+        if (toEntity.lengthSqr() < 1.0e-4d) {
+            return true;
+        }
+        if (player.getViewVector(1.0f).dot(toEntity.normalize()) < LOOK_COS) {
+            return false;
+        }
+        return player.hasLineOfSight(entity);
     }
 
     @Override

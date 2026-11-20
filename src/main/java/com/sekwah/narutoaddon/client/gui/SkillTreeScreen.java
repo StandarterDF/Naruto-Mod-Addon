@@ -99,7 +99,6 @@ public class SkillTreeScreen extends Screen {
 
     /** Pre-built name and price text, which would otherwise be rebuilt every frame. */
     private static final Component[] NODE_NAME = new Component[NODES.length];
-    private static final Component[] NODE_COST = new Component[NODES.length];
 
     /** For each node, the indices of the nodes that must be learned first. */
     private static final int[][] PREREQUISITES = new int[NODES.length][];
@@ -122,7 +121,6 @@ public class SkillTreeScreen extends Screen {
         }
         for (int i = 0; i < NODES.length; i++) {
             NODE_NAME[i] = Component.translatable(NODES[i].nameKey());
-            NODE_COST[i] = Component.literal(formatCost(NODES[i].cost()));
             List<Skill> prerequisites = SkillTree.prerequisites(NODES[i]);
             int[] indices = new int[prerequisites.size()];
             for (int j = 0; j < indices.length; j++) {
@@ -179,6 +177,8 @@ public class SkillTreeScreen extends Screen {
 
     private Set<ResourceLocation> unlocked = Set.of();
     private Set<ResourceLocation> scrolls = Set.of();
+    /** One-time scroll discounts on tree nodes, by unlock key; synced with the rest of SkillData. */
+    private java.util.Map<String, Float> scrollDiscounts = java.util.Map.of();
 
     /** Skill points already banked, and the experience that can still be turned into more. */
     private int skillPoints;
@@ -233,6 +233,8 @@ public class SkillTreeScreen extends Screen {
                 : player.getCapability(NinjaCapabilityHandler.NINJA_DATA).orElse(null);
         this.unlocked = ninjaData == null ? Set.of() : new HashSet<>(ninjaData.getSkillData().getUnlocked());
         this.scrolls = ninjaData == null ? Set.of() : new HashSet<>(ninjaData.getSkillData().getScrolls());
+        this.scrollDiscounts = ninjaData == null ? java.util.Map.of()
+                : new java.util.HashMap<>(ninjaData.getSkillData().getScrollDiscounts());
         this.skillPoints = ninjaData == null ? 0 : ninjaData.getSkillData().getPoints();
         this.xp = player == null ? 0 : ExperienceUtils.currentPoints(player);
     }
@@ -483,7 +485,7 @@ public class SkillTreeScreen extends Screen {
             }
             return;
         }
-        if (this.skillPoints < skill.cost()) {
+        if (this.skillPoints < this.costOf(skill)) {
             return;
         }
         PacketHandler.sendToServer(new ServerUnlockSkillPacket(skill.path()));
@@ -686,7 +688,7 @@ public class SkillTreeScreen extends Screen {
                 && this.hasScroll(skill)
                 && this.eyeGate(skill) == null
                 && this.baseGate(skill) == null;
-        boolean affordable = this.skillPoints >= skill.cost();
+        boolean affordable = this.skillPoints >= this.costOf(skill);
 
         int border;
         int fill;
@@ -705,7 +707,8 @@ public class SkillTreeScreen extends Screen {
         guiGraphics.fill(cx - HALF, cy - HALF, cx + HALF, cy + HALF, fill);
 
         int costColour = learned ? 0xFF9FE89F : (ready && affordable ? 0xFFFFE082 : 0xFFB0B0B0);
-        GuiUtils.centeredText(guiGraphics, this.font, NODE_COST[index], cx, cy - 4, costColour);
+        GuiUtils.centeredText(guiGraphics, this.font,
+                Component.literal(formatCost(this.costOf(NODES[index]))), cx, cy - 4, costColour);
         // Names are the costly part of the frame, so they only appear once the caster has zoomed in
         // far enough to actually read them - the tooltip names the node when it is hovered either way.
         if (this.zoom >= LABEL_ZOOM || skill == this.hovered) {
@@ -716,6 +719,16 @@ public class SkillTreeScreen extends Screen {
 
     private boolean hasScroll(Skill skill) {
         return !skill.requiresScroll() || this.scrolls.contains(skill.scrollKnowledge());
+    }
+
+    /**
+     * The node's price after any scroll discount. The client mirrors the server's rule (see
+     * {@code SkillData#cost(Skill)}) so the price shown is the price actually charged.
+     */
+    private int costOf(Skill skill) {
+        float discount = skill.unlock() == null ? 0f
+                : this.scrollDiscounts.getOrDefault(skill.unlock(), 0f);
+        return Math.max(1, Math.round(skill.cost() * (1f - discount)));
     }
 
     /**
@@ -736,25 +749,25 @@ public class SkillTreeScreen extends Screen {
     }
 
     /**
-     * The reason this node is held back by an eye the caster does not have, or {@code null} when
-     * every such gate is met. The keys are the ones the server checks, so both sides agree.
+     * The reason this node is held back by a technique the caster has not learned, or {@code null}
+     * when every such gate is met. The keys are the ones the server checks, so both sides agree; the
+     * first missing one is the one named, which is always the outermost reason.
      */
     private Component baseGate(Skill skill) {
         if (!skill.isUnlock()) {
             return null;
         }
-        String base = AbilityUnlocks.baseRequirement(skill.unlock());
-        if (base == null) {
-            return null;
+        for (String base : AbilityUnlocks.baseRequirements(skill.unlock())) {
+            if (SkillTree.hasUnlock(this.unlocked, base)) {
+                continue;
+            }
+            Skill baseSkill = SkillTree.byUnlock(base);
+            Component baseName = baseSkill != null
+                    ? Component.translatable(baseSkill.nameKey())
+                    : Component.literal(base);
+            return Component.translatable("naruto.skill.fail.base_required", baseName);
         }
-        if (SkillTree.hasUnlock(this.unlocked, base)) {
-            return null;
-        }
-        Skill baseSkill = SkillTree.byUnlock(base);
-        Component baseName = baseSkill != null
-                ? Component.translatable(baseSkill.nameKey())
-                : Component.literal(base);
-        return Component.translatable("naruto.skill.fail.base_required", baseName);
+        return null;
     }
 
     private Component eyeGate(Skill skill) {
@@ -808,11 +821,11 @@ public class SkillTreeScreen extends Screen {
             if (!this.hasScroll(skill)) {
                 lines.add(Component.translatable("naruto.gui.skill.scroll").withStyle(ChatFormatting.RED));
             }
-            if (this.skillPoints < skill.cost()) {
-                lines.add(Component.translatable("naruto.gui.skill.poor", grouped(skill.cost() - this.skillPoints))
+            if (this.skillPoints < this.costOf(skill)) {
+                lines.add(Component.translatable("naruto.gui.skill.poor", grouped(this.costOf(skill) - this.skillPoints))
                         .withStyle(ChatFormatting.RED));
             }
-            lines.add(Component.translatable("naruto.gui.skill.cost", grouped(skill.cost()))
+            lines.add(Component.translatable("naruto.gui.skill.cost", grouped(this.costOf(skill)))
                     .withStyle(ChatFormatting.YELLOW));
         }
         return lines;

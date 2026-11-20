@@ -16,8 +16,18 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 /**
  * Lets a paper bomb act as one end of a tripwire, and sets off every bomb hanging at an end of the
  * wire when the wire itself is broken.
+ *
+ * <p>The base mod ships its own copy of this mixin ({@code com.sekwah.narutomod.mixin.common
+ * .TripWireBlockMixin}, {@code mixins.narutomod.json}), and it cannot be removed from here - it
+ * lives in the base jar and is merged into the same {@code updateSource} method. It also has a bug of
+ * its own: it removes the bomb at the position it walked from instead of the one opposite it, so the
+ * second bomb's block stays behind and any handler that runs after it detonates that one again. The
+ * fix is ordering rather than surgery: a mixin with a <em>lower</em> priority is applied first, so
+ * this handler runs before the base's at the shared return, detonates every bomb on the wire and
+ * removes them; the base's then finds no bomb block at all and does nothing. Its {@code
+ * shouldConnectTo} half is idempotent, both only answer {@code true} for a paper bomb.</p>
  */
-@Mixin(TripWireBlock.class)
+@Mixin(value = TripWireBlock.class, priority = 500)
 public class TripWireBlockMixin {
 
     /**

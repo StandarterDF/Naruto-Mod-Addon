@@ -29,8 +29,12 @@ import java.util.UUID;
  * be lit up as a target while the chakra burns over them.</p>
  *
  * <p>The two gifts ride on transient attribute modifiers rather than on effects because they have
- * to survive a milk bucket and cannot be stacked: the same two ids are re-applied every tick, so a
+ * to survive a milk bucket and cannot be stacked: the same three ids are re-applied every tick, so a
  * lost modifier (a reload, a respawn) comes back with the stance.</p>
+ *
+ * <p>The shell is heavy. Bare-handed swings are held at {@link #UNARMED_ATTACK_SPEED} while it is
+ * worn: the hand lands harder, but not four times a second, which is what kept every flat bonus in
+ * the mod multiplied by the fastest attack in the game. A held weapon is untouched by the cap.</p>
  */
 public class ChakraCloakAbility extends Ability implements Ability.Toggled, Ability.HandleEnded {
 
@@ -56,13 +60,27 @@ public class ChakraCloakAbility extends Ability implements Ability.Toggled, Abil
      */
     public static final String UNTIL_TAG = "narutomod:chakra_cloak_until";
 
-    /** Stable ids, so the same two modifiers are added and taken off rather than stacking. */
+    /** Stable ids, so the same modifiers are added and taken off rather than stacking. */
     private static final UUID ARMOUR_MODIFIER_ID = UUID.fromString("3f6c2a71-5d84-4b19-8e07-2a9c4f6b1d58");
     private static final UUID DAMAGE_MODIFIER_ID = UUID.fromString("b7e4d190-8c26-4f53-a1b9-6e3d7c0a9254");
+    private static final UUID SPEED_MODIFIER_ID = UUID.fromString("2c9f5b64-8e31-4a0d-9c72-5d1b8f3a6e47");
 
     /** Four points of armour - two pieces' worth - and two points of bare-handed force. */
     private static final double ARMOUR_BONUS = 8.0d;
     private static final double DAMAGE_BONUS = 4.0d;
+
+    /**
+     * Swings per second the shell allows with an empty hand, whatever the caster's own speed is.
+     *
+     * <p>The cloak wraps the body in a heavy shell: the hand lands harder, but a full swing takes
+     * two thirds of a second instead of a quarter. The point is arithmetic, not flavour - the flat
+     * bonuses of the tree, the scrolls and the chakra fist all ride on the fastest attack in the
+     * game, and at four swings a second every one of them was worth four times what it is on a
+     * sword. Capping the pace here is what stops the cloak from turning into a damage multiplier
+     * on top of the damage it already adds. Weapons keep their own speed: a held blade is not the
+     * shell's doing.</p>
+     */
+    private static final float UNARMED_ATTACK_SPEED = 1.5f;
 
     /** Chakra paid to pull the cloak on, before mastery, and every tick it is worn. */
     private static final float OPEN_COST = 25.0f;
@@ -152,6 +170,47 @@ public class ChakraCloakAbility extends Ability implements Ability.Toggled, Abil
             damage.addTransientModifier(new AttributeModifier(DAMAGE_MODIFIER_ID, "narutomod:chakra_cloak_damage",
                     DAMAGE_BONUS, AttributeModifier.Operation.ADDITION));
         }
+        applyUnarmedSpeed(player);
+    }
+
+    /**
+     * Holds the empty-hand swing rate at {@link #UNARMED_ATTACK_SPEED} while the shell is worn.
+     *
+     * <p>Written as a delta against the caster's own value rather than a fixed penalty: the tree,
+     * the attributes of other mods and the weapon slot all move the number, and the cloak has to
+     * land on one pace regardless. A hand already slower than that pace is left alone - the cloak
+     * never speeds anybody up. With a weapon in the main hand the modifier is taken straight back
+     * off, so only the bare hand is affected.</p>
+     */
+    private static void applyUnarmedSpeed(Player player) {
+        AttributeInstance speed = player.getAttribute(Attributes.ATTACK_SPEED);
+        if (speed == null) {
+            return;
+        }
+        AttributeModifier existing = speed.getModifier(SPEED_MODIFIER_ID);
+        if (!player.getMainHandItem().isEmpty()) {
+            if (existing != null) {
+                speed.removeModifier(SPEED_MODIFIER_ID);
+            }
+            return;
+        }
+        // Our own modifier is part of the value, so take it out before working out the delta.
+        float current = (float) speed.getValue();
+        if (existing != null) {
+            current -= (float) existing.getAmount();
+        }
+        float delta = UNARMED_ATTACK_SPEED - current;
+        if (existing != null && Math.abs(existing.getAmount() - delta) < 1.0e-4d) {
+            return;
+        }
+        if (existing != null) {
+            speed.removeModifier(SPEED_MODIFIER_ID);
+        }
+        if (delta < 0.0f) {
+            return;
+        }
+        speed.addTransientModifier(new AttributeModifier(SPEED_MODIFIER_ID, "narutomod:chakra_cloak_speed",
+                delta, AttributeModifier.Operation.ADDITION));
     }
 
     /**
@@ -166,6 +225,10 @@ public class ChakraCloakAbility extends Ability implements Ability.Toggled, Abil
         AttributeInstance damage = player.getAttribute(Attributes.ATTACK_DAMAGE);
         if (damage != null) {
             damage.removeModifier(DAMAGE_MODIFIER_ID);
+        }
+        AttributeInstance speed = player.getAttribute(Attributes.ATTACK_SPEED);
+        if (speed != null) {
+            speed.removeModifier(SPEED_MODIFIER_ID);
         }
     }
 
@@ -188,10 +251,13 @@ public class ChakraCloakAbility extends Ability implements Ability.Toggled, Abil
         if (!isActive(player)) {
             return true;
         }
+        // Kai is allowed through: a body caught in an illusion has to be able to break it, and a
+        // cloak that refused the one cast that frees the caster would trap them in it.
         return ability instanceof ChakraCloakAbility || ability instanceof TailedCloakAbility
                 || ability instanceof TailedBallAbility
                 || ability instanceof SageModeAbility
                 || ability instanceof SenjutsuChargingAbility
+                || ability instanceof KaiAbility
                 || ability.getClass().getPackageName()
                         .equals("com.sekwah.narutoaddon.abilities.utility");
     }

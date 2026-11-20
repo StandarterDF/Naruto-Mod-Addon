@@ -3,18 +3,20 @@ package com.sekwah.narutoaddon.events;
 import com.sekwah.narutoaddon.abilities.ToggleState;
 import com.sekwah.narutoaddon.abilities.Ability;
 import com.sekwah.narutoaddon.abilities.NarutoAbilities;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.abilities.jutsus.AmaterasuAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.IzanagiAbility;
-import com.sekwah.narutoaddon.abilities.jutsus.IzanamiAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.KagutsuchiAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.IllusoryDoubleAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.KotoamatsukamiAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.SharinganAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.SusanooAbility;
+import com.sekwah.narutoaddon.abilities.jutsus.SusanooKagutsuchiAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.TsukuyomiAbility;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutoaddon.entity.ShadowCloneEntity;
+import com.sekwah.narutoaddon.item.HaloHurricaneShurikenItem;
 import com.sekwah.narutoaddon.registries.NarutoRegistries;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
@@ -69,6 +71,12 @@ public final class SharinganAdvancedEvents {
     /** Game time at which the caster is still moving in the eye's picture of the fight. */
     private static final String DODGE_UNTIL_TAG = "narutomod:sharingan_dodge_until";
 
+    /**
+     * Whether the eye was open on the last pass. The forged black shuriken is held together by the
+     * eye itself, so the tick that sees it shut is the tick the weapon has to come apart.
+     */
+    private static final String EYE_OPEN_TAG = "narutomod:sharingan_eye_open";
+
     /** How long the picture lasts after a read - one clean step, not a shield. */
     private static final int DODGE_WINDOW_TICKS = 10;
 
@@ -88,17 +96,20 @@ public final class SharinganAdvancedEvents {
     private static final float ADAPT_PER_STACK = 0.03f;
     private static final int ADAPT_MAX_STACKS = 5;
 
-    /** What is left of a blow caught on the ribs of the Susanoo. */
-    private static final float SUSANOO_ABSORB = 0.60f;
-
     /** How much strain the eye carries, and where each threshold sits. */
     private static final String STRAIN_TAG = "narutomod:sharingan_strain";
     private static final String STRAIN_USED_TAG = "narutomod:sharingan_strain_used";
     private static final String STRAIN_SEEN_PREFIX = "narutomod:strain_casts_";
-    private static final int STRAIN_MAX = 100;
-    private static final int STRAIN_BLIND_AT = 80;
+    /** Close threshold with no Sharingan mastery; mastery raises it by {@link #STRAIN_CAPACITY_BONUS}. */
     private static final int STRAIN_CLOSE_AT = 100;
-    private static final int STRAIN_AFTER_CLOSE = 60;
+    /** The most the capacity can grow: the clamp for the ledger. */
+    private static final int STRAIN_MAX = STRAIN_CLOSE_AT + 60;
+    /** Blindness starts at this share of the close threshold. */
+    private static final float STRAIN_BLIND_SHARE = 0.8f;
+    /** Extra close capacity earned by a fully mastered Sharingan. */
+    private static final int STRAIN_CAPACITY_BONUS = 60;
+    /** Of the close threshold, how much is left on the books after a forced shutdown. */
+    private static final float STRAIN_AFTER_CLOSE_SHARE = 0.6f;
     private static final int STRAIN_BLIND_TICKS = 40;
 
     /** What one cast of a Mangekyo technique costs the eye, on top of the chakra. */
@@ -130,7 +141,6 @@ public final class SharinganAdvancedEvents {
             techniqueId("kagutsuchi"),
             techniqueId("tsukuyomi"),
             techniqueId("izanagi"),
-            techniqueId("izanami"),
             techniqueId("kotoamatsukami"));
 
     /**
@@ -162,6 +172,34 @@ public final class SharinganAdvancedEvents {
             return;
         }
 
+        // The black cage answers for the caster too: the second stage of the Susanoo sets alight
+        // whatever the caster strikes with any weapon. A projectile's flight is not a blow from the
+        // hand, so only damage whose direct entity is the caster counts here.
+        Entity blowSource = event.getSource().getEntity();
+        Entity blowDirect = event.getSource().getDirectEntity();
+        // The forged shuriken is both the Rasenshuriken and this passive: its blows grow with the
+        // average of the two masteries, never below the Rasenshuriken's own.
+        if (blowSource instanceof Player attacker && attacker != victim && blowDirect == attacker
+                && !event.getSource().is(com.sekwah.narutoaddon.damagetypes.NarutoDamageTypes.AMATERASU)
+                && attacker.getMainHandItem().is(com.sekwah.narutoaddon.item.NarutoItems.HALO_HURRICANE_SHURIKEN.get())) {
+            INinjaData attackerData = attacker.getCapability(NinjaCapabilityHandler.NINJA_DATA)
+                    .resolve().orElse(null);
+            if (attackerData != null) {
+                float forgedMastery = com.sekwah.narutoaddon.abilities.jutsus.HaloHurricaneAbility
+                        .combinedMastery(attackerData);
+                event.setAmount(event.getAmount() * (1.0f + 0.5f * forgedMastery));
+            }
+        }
+        if (blowSource instanceof Player attacker && attacker != victim && blowDirect == attacker
+                && attacker.level() instanceof ServerLevel attackerLevel
+                && !AmaterasuEvents.isBurning(victim)) {
+            INinjaData attackerData = attacker.getCapability(NinjaCapabilityHandler.NINJA_DATA)
+                    .resolve().orElse(null);
+            if (attackerData != null && SusanooKagutsuchiAbility.isActive(attackerData)) {
+                AmaterasuEvents.ignite(attackerLevel, victim, attacker);
+            }
+        }
+
         if (!(victim instanceof Player player) || player.isSpectator()) {
             return;
         }
@@ -180,18 +218,22 @@ public final class SharinganAdvancedEvents {
 
         INinjaData ninjaData = player.getCapability(NinjaCapabilityHandler.NINJA_DATA).resolve().orElse(null);
 
-        // The ribs of the Susanoo stand between the caster and whatever is coming: the blow is taken
-        // in full, but the same amount is drawn from chakra instead of health.
+        // The ribs of the Susanoo stand between the caster and whatever is coming: the blow lands on
+        // the shell of chakra, and only what is left after the shell has been spent reaches the body.
         if (data.getLong(SusanooAbility.UNTIL_TAG) > now) {
-            float damage = event.getAmount();
-            float chakra = (ninjaData == null) ? 0.0f : ninjaData.getChakra();
-            float absorbed = Math.min(damage, chakra);
-            if (ninjaData != null) {
-                ninjaData.useChakra(absorbed, 0);
+            event.setAmount(SusanooAbility.absorb(player, ninjaData, event.getAmount()));
+        }
+
+        // The black cage answers for the caster: whoever lands a blow on the body inside it catches
+        // Amaterasu. Thrown weapons do not count - the fire is the cage's arm, not an archer's.
+        if (ninjaData != null && SusanooKagutsuchiAbility.isActive(ninjaData)) {
+            Entity attacker = event.getSource().getEntity();
+            if (attacker instanceof LivingEntity living && attacker != player
+                    && event.getSource().getDirectEntity() == living
+                    && !AmaterasuEvents.isBurning(living)
+                    && player.level() instanceof ServerLevel level) {
+                AmaterasuEvents.ignite(level, living, player);
             }
-            float leftover = damage - absorbed;
-            // At most half a heart (1 HP) gets through, even when chakra runs out.
-            event.setAmount(Math.min(leftover, 1.0f));
         }
 
         if (ninjaData == null || !SharinganAbility.isActive(ninjaData)) {
@@ -246,6 +288,20 @@ public final class SharinganAdvancedEvents {
 
         INinjaData ninjaData = player.getCapability(NinjaCapabilityHandler.NINJA_DATA).resolve().orElse(null);
         boolean eyeOpen = ninjaData != null && SharinganAbility.isActive(ninjaData);
+        // The black shuriken exists only while the eye that forges it is open: the moment the eye
+        // shuts - by the caster's own toggle or by the strain ledger burning it out - the weapon
+        // comes apart in the hand rather than staying in the pack as a free Amaterasu blade.
+        boolean eyeWasOpen = data.getBoolean(EYE_OPEN_TAG);
+        if (eyeOpen != eyeWasOpen) {
+            data.putBoolean(EYE_OPEN_TAG, eyeOpen);
+            if (!eyeOpen) {
+                HaloHurricaneShurikenItem.dissolve(player);
+            }
+        } else if (!eyeOpen && player.tickCount % ADAPT_SWEEP_TICKS == 0) {
+            // A closed eye also cannot hold a weapon that was picked up off the ground: the sweep is
+            // a cheap net for a shuriken that reached the pack while the eye was already shut.
+            HaloHurricaneShurikenItem.dissolve(player);
+        }
         if (eyeOpen) {
             armDodge(data, now);
         } else {
@@ -301,25 +357,32 @@ public final class SharinganAdvancedEvents {
      * is what turns a difference into one cast.
      */
     private static void tickStrain(Player player, INinjaData ninjaData, CompoundTag data, long now) {
+        float mastery = sharinganMastery(ninjaData);
+        float gain = strainGain(mastery);
         boolean running = false;
         for (ResourceLocation technique : MANGEKYO) {
-            running |= countCast(ninjaData, data, technique, now);
+            running |= countCast(ninjaData, data, technique, now, gain);
         }
         if (SusanooAbility.isActive(ninjaData)) {
             running = true;
-            if (player.tickCount % 20 == 0) {
+            // A practised eye carries the same second of Susanoo more cheaply. The interval stretches
+            // instead of the amount shrinking, so the ledger stays whole numbers.
+            int interval = Math.max(20, Math.round(20.0f / gain));
+            if (player.tickCount % interval == 0) {
                 addStrain(data, now, STRAIN_PER_SUSANOO_SECOND);
             }
         }
 
         int strain = data.getInt(STRAIN_TAG);
-        if (strain >= STRAIN_BLIND_AT) {
+        if (strain >= blindThreshold(ninjaData)) {
             // Held open above the threshold, the eye stops seeing: refreshed so it stays shut while
             // the strain is still high, and left to run out on its own once it has been rested.
+            // A mastered eye also loses its sight for longer when it finally gives.
+            int blindTicks = STRAIN_BLIND_TICKS + Math.round(40.0f * mastery);
             player.addEffect(new MobEffectInstance(MobEffects.BLINDNESS,
-                    STRAIN_BLIND_TICKS, 0, false, false));
+                    blindTicks, 0, false, false));
         }
-        if (strain >= STRAIN_CLOSE_AT) {
+        if (strain >= closeThreshold(ninjaData)) {
             closeBurntOutEye(player, ninjaData, data);
             return;
         }
@@ -328,7 +391,31 @@ public final class SharinganAdvancedEvents {
             return;
         }
         data.putLong(STRAIN_USED_TAG, now);
-        data.putInt(STRAIN_TAG, Math.max(0, strain - 1));
+        int recovery = 1 + Math.round(2.0f * mastery);
+        data.putInt(STRAIN_TAG, Math.max(0, strain - recovery));
+    }
+
+    /** How mastered the eye itself is: the whole strain curve is scaled by this. */
+    private static float sharinganMastery(INinjaData ninjaData) {
+        return Mastery.level(ninjaData, SharinganAbility.ID);
+    }
+
+    /** How much strain the eye can carry before it closes: 100 at no mastery, 160 when mastered. */
+    private static int closeThreshold(INinjaData ninjaData) {
+        return STRAIN_CLOSE_AT + Math.round(STRAIN_CAPACITY_BONUS * sharinganMastery(ninjaData));
+    }
+
+    /** Where sight starts failing: four fifths of the close threshold. */
+    private static int blindThreshold(INinjaData ninjaData) {
+        return Math.round(closeThreshold(ninjaData) * STRAIN_BLIND_SHARE);
+    }
+
+    /** The share of a strain point the eye actually pays: 1 at no mastery, near nothing when mastered. */
+    private static float strainGain(float mastery) {
+        // The first factor is the ordinary training discount; the second is the long tail that makes
+        // a ninety-percent eye effectively immune to its own strain. At 0.9 the tax is ~4% of base,
+        // so the ledger takes over an hour to fill while the eyes are open.
+        return (1.0f - 0.75f * mastery) * Math.max(0.01f, 1.0f - 0.98f * mastery);
     }
 
     /**
@@ -341,7 +428,7 @@ public final class SharinganAdvancedEvents {
      * @return whether a cast was found, in which case the eye is busy and does not rest.
      */
     private static boolean countCast(INinjaData ninjaData, CompoundTag data,
-                                     ResourceLocation technique, long now) {
+                                     ResourceLocation technique, long now, float gain) {
         int casts = ninjaData.getMasteryData().getCasts(technique);
         String key = STRAIN_SEEN_PREFIX + technique.getPath();
         if (!data.contains(key)) {
@@ -353,7 +440,8 @@ public final class SharinganAdvancedEvents {
             return false;
         }
         data.putInt(key, casts);
-        addStrain(data, now, STRAIN_PER_CAST * (casts - seen));
+        int amount = Math.max(1, Math.round(STRAIN_PER_CAST * gain * (casts - seen)));
+        addStrain(data, now, amount);
         return true;
     }
 
@@ -365,11 +453,11 @@ public final class SharinganAdvancedEvents {
 
     /**
      * The eye has been burnt to its limit: it shuts itself, the ribs go with it and the caster is
-     * left half blind for a while. What is left of the strain stays on the books, so an eye that is
+     * left blind for a while. What is left of the strain stays on the books, so an eye that is
      * forced open again does not start from a clean slate.
      */
     private static void closeBurntOutEye(Player player, INinjaData ninjaData, CompoundTag data) {
-        data.putInt(STRAIN_TAG, STRAIN_AFTER_CLOSE);
+        data.putInt(STRAIN_TAG, Math.round(closeThreshold(ninjaData) * STRAIN_AFTER_CLOSE_SHARE));
         data.putLong(STRAIN_USED_TAG, player.level().getGameTime());
         player.displayClientMessage(Component.translatable("jutsu.sharingan.strain")
                 .withStyle(ChatFormatting.RED), true);

@@ -22,8 +22,7 @@ import java.util.Map;
  * <p>Only the Dharma branch is listed here. The Byakugan techniques each test their own eye in
  * their own {@code handleCost}, because they also carry per-technique numbers; this table is the
  * place for a branch whose techniques share the same requirement with nothing else to say.</p>
- */
-public final class EyeRequirement {
+ */public final class EyeRequirement {
 
     /** The id of the Dharma Eye, the stance every technique below runs on. */
     public static final ResourceLocation DHARMA_EYE_ID = new ResourceLocation("narutoaddon", "dharma_eye");

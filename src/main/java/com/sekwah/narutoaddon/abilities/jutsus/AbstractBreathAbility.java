@@ -84,6 +84,10 @@ public abstract class AbstractBreathAbility extends Ability implements Ability.C
         emitBreath(level, player, mastery);
         if (ticksChanneled % affectInterval() == 0) {
             affectEntities(level, player, mastery);
+        }
+        // The world is touched on its own, slower beat: a breath that shoves every other tick would
+        // otherwise strip a thicket five times as fast as it used to.
+        if (ticksChanneled % blockInterval() == 0) {
             affectBlocks(level, player, mastery);
         }
         // A breath is lived in, not cast: its mastery comes from the time it is actually on.
@@ -105,6 +109,11 @@ public abstract class AbstractBreathAbility extends Ability implements Ability.C
     /** How often the breath touches creatures and blocks, in ticks. */
     protected int affectInterval() {
         return 20;
+    }
+
+    /** How often the breath touches blocks, in ticks. Defaults to the same beat as creatures. */
+    protected int blockInterval() {
+        return affectInterval();
     }
 
     /** The sound a breath makes when it opens. */

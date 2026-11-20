@@ -67,7 +67,12 @@ public class PerfectCloakAbility extends Ability implements Ability.Toggled, Abi
     /** How often the two arms strike, how far they reach and how hard they land. */
     public static final int ARM_INTERVAL = 20;
     public static final double ARM_RADIUS = 5.0d;
-    public static final float ARM_DAMAGE = 8.0f;
+    /** Damage from an untrained arm to a mastered one. Ordinary monsters are finished outright. */
+    public static final float ARM_DAMAGE_MIN = 12.0f;
+    public static final float ARM_DAMAGE_MAX = 24.0f;
+
+    /** At or below this much health a body counts as an ordinary monster the arms simply end. */
+    public static final float ORDINARY_MOB_HEALTH = 40.0f;
 
     /** Chakra paid to settle the cloak, before mastery, and every tick it is worn. */
     private static final float OPEN_COST = 80.0f;
@@ -75,8 +80,11 @@ public class PerfectCloakAbility extends Ability implements Ability.Toggled, Abi
 
     private static final int CHAKRA_REGEN_DELAY = 10;
 
-    /** How long the boons are handed out for; refreshed every tick, so this is just a hold time. */
-    private static final int EFFECT_DURATION = 200;
+    /** How long the boons are handed out for; refreshed every half second, so this is a hold time. */
+    private static final int EFFECT_DURATION = 400;
+
+    /** How often the worn effects are refreshed: every half second, not every tick. */
+    private static final int EFFECT_REFRESH = 10;
 
     /** How far ahead the mark is kept while the cloak is settled. */
     private static final int MARK_GRACE = 10;
@@ -133,10 +141,14 @@ public class PerfectCloakAbility extends Ability implements Ability.Toggled, Abi
         long now = player.level().getGameTime();
         boolean opening = player.getPersistentData().getLong(UNTIL_TAG) <= now;
         applyModifier(player);
-        player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, EFFECT_DURATION, 1, true, false));
-        player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, EFFECT_DURATION, 2, true, false));
-        player.addEffect(new MobEffectInstance(MobEffects.JUMP, EFFECT_DURATION, 1, true, false));
-        player.addEffect(new MobEffectInstance(MobEffects.DIG_SPEED, EFFECT_DURATION, 1, true, false));
+        if (opening || player.tickCount % EFFECT_REFRESH == 0) {
+            // Visible and not ambient, refreshed every half second: the same fix the chakra cloak
+            // needed, so the HUD shows an honest timer instead of a flickering one.
+            player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, EFFECT_DURATION, 1, false, false, true));
+            player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, EFFECT_DURATION, 2, false, false, true));
+            player.addEffect(new MobEffectInstance(MobEffects.JUMP, EFFECT_DURATION, 1, false, false, true));
+            player.addEffect(new MobEffectInstance(MobEffects.DIG_SPEED, EFFECT_DURATION, 1, false, false, true));
+        }
         player.getPersistentData().putLong(UNTIL_TAG, now + MARK_GRACE);
 
         if (!(player.level() instanceof ServerLevel level)) {
@@ -152,6 +164,23 @@ public class PerfectCloakAbility extends Ability implements Ability.Toggled, Abi
                     player.getY() + player.getBbHeight() * 0.8d, player.getZ(),
                     3, 0.4d, 0.6d, 0.4d, 0.01d);
         }
+    }
+
+    /**
+     * How hard one arm lands.
+     *
+     * <p>The arms are the cloak's whole point, so they grow with it: an untrained pair is a heavy
+     * blow, a mastered pair throws bodies. On top of that, an ordinary monster - the sort a village
+     * guard deals with, a zombie or a creeper - is simply ended by a mastered cloak's arm in one
+     * strike, which is what "a perfect cloak should not struggle with the rank and file" means.</p>
+     */
+    public static float armDamage(LivingEntity target, float mastery) {
+        float damage = ARM_DAMAGE_MIN + (ARM_DAMAGE_MAX - ARM_DAMAGE_MIN) * mastery;
+        if (target instanceof net.minecraft.world.entity.monster.Enemy
+                && target.getMaxHealth() <= ORDINARY_MOB_HEALTH) {
+            damage = Math.max(damage, target.getMaxHealth() + 1.0f);
+        }
+        return damage;
     }
 
     /** How hard the shockwave throws the struck body. */

@@ -2,7 +2,6 @@ package com.sekwah.narutoaddon.events;
 
 import com.sekwah.narutoaddon.NarutoAddonMod;
 import com.sekwah.narutoaddon.abilities.jutsus.IzanagiAbility;
-import com.sekwah.narutoaddon.abilities.jutsus.IzanamiAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.KotoamatsukamiAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.SharinganAbility;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
@@ -28,14 +27,13 @@ import net.minecraftforge.fml.common.Mod;
 import java.util.UUID;
 
 /**
- * The three Sharingan techniques that write their effect on a body instead of finishing it there.
+ * The two Sharingan techniques that write their effect on a body instead of finishing it there.
  *
- * <p>Izanagi rewrites the caster's own death, Izanami waits for a mind to repeat itself, and
- * Kotoamatsukami plants a belief about who is a friend. None of them can be a single moment's work:
- * the first has to answer a blow that has not been thrown yet, the second has to count blows that
- * may come seconds or minutes apart, and the third has to survive the creature walking out of the
- * loaded chunks and back. So each cast writes only a timestamp - and, where it matters, the author's
- * UUID - into the persistent data of the body it affects.</p>
+ * <p>Izanagi rewrites the caster's own death and Kotoamatsukami plants a belief about who is a
+ * friend. Neither can be a single moment's work: the first has to answer a blow that has not been
+ * thrown yet, and the second has to survive the creature walking out of the loaded chunks and back.
+ * So each cast writes only a timestamp - and, where it matters, the author's UUID - into the
+ * persistent data of the body it affects.</p>
  *
  * <p>That is deliberately not a field holding an {@link Entity} or a {@link Player}: a reference
  * would be stale the moment the target relogs, changes dimension or dies, would keep a chunk of the
@@ -46,18 +44,6 @@ import java.util.UUID;
  */
 @Mod.EventBusSubscriber(modid = NarutoAddonMod.MOD_ID)
 public final class SharinganIllusionEvents {
-
-    /** Game time at which a mind caught in the Izanami loop is handed back its own behaviour. */
-    private static final String LOOP_TAG = "narutomod:izanami_loop_until";
-
-    /** Whether the loop was what switched this body's AI off, so the end of the loop only undoes its own work. */
-    private static final String LOOP_HELD_AI_TAG = "narutomod:izanami_ai_held";
-
-    /** Blows from the marked hand it takes to close the loop. */
-    private static final int HITS_TO_CLOSE = 3;
-
-    /** Four seconds frozen: long enough for the victim to lose its place in the fight. */
-    private static final int LOOP_TICKS = 80;
 
     /** The longest the burnt-out eye can be held shut, whatever the mark says. */
     private static final int MAX_BLIND_TICKS = 900;
@@ -81,7 +67,6 @@ public final class SharinganIllusionEvents {
         if (refuseDeath(event, victim, data, now)) {
             return;
         }
-        countLoopBlow(event, victim, data, now);
         breakBelief(event, data, now);
     }
 
@@ -118,55 +103,6 @@ public final class SharinganIllusionEvents {
 
         victim.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, MAX_BLIND_TICKS, 0, false, true));
         return true;
-    }
-
-    /**
-     * Izanami: the same hand striking the same body three times closes the loop.
-     *
-     * <p>Only blows from the hand that landed the first one count. The author is written on that
-     * first hit rather than at cast time, so a mark that was paid for and then ignored by the
-     * caster cannot be handed on to whoever else happens to be nearby.</p>
-     */
-    private static void countLoopBlow(LivingHurtEvent event, LivingEntity victim, CompoundTag data, long now) {
-        if (!data.contains(IzanamiAbility.UNTIL_TAG)) {
-            return;
-        }
-        if (data.getLong(IzanamiAbility.UNTIL_TAG) <= now) {
-            // The window closed without the loop ever closing; let the stale marks go quietly.
-            data.remove(IzanamiAbility.UNTIL_TAG);
-            data.remove(IzanamiAbility.HITS_TAG);
-            data.remove(IzanamiAbility.SOURCE_TAG);
-            return;
-        }
-
-        Entity attacker = event.getSource().getEntity();
-        if (attacker == null || attacker == victim) {
-            return;
-        }
-        String author = data.getString(IzanamiAbility.SOURCE_TAG);
-        if (author.isEmpty()) {
-            data.putString(IzanamiAbility.SOURCE_TAG, attacker.getStringUUID());
-        } else if (!author.equals(attacker.getStringUUID())) {
-            return;
-        }
-
-        int hits = data.getInt(IzanamiAbility.HITS_TAG) + 1;
-        if (hits < HITS_TO_CLOSE) {
-            data.putInt(IzanamiAbility.HITS_TAG, hits);
-            return;
-        }
-
-        data.remove(IzanamiAbility.UNTIL_TAG);
-        data.remove(IzanamiAbility.HITS_TAG);
-        data.remove(IzanamiAbility.SOURCE_TAG);
-        data.putLong(LOOP_TAG, now + LOOP_TICKS);
-        // Only a body with behaviour can lose it; a player is left with the weakness and nothing
-        // else, because freeze-by-illusion on players is not this technique's promise.
-        if (victim instanceof Mob mob) {
-            mob.setNoAi(true);
-            data.putBoolean(LOOP_HELD_AI_TAG, true);
-        }
-        victim.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, LOOP_TICKS, 1, false, true));
     }
 
     /**
@@ -330,26 +266,5 @@ public final class SharinganIllusionEvents {
             }
         }
         return best;
-    }
-
-    /** The loop's four seconds end: the body gets its own behaviour back, but only what was taken. */
-    @SubscribeEvent
-    public static void onLivingTick(LivingEvent.LivingTickEvent event) {
-        LivingEntity entity = event.getEntity();
-        if (entity.level().isClientSide) {
-            return;
-        }
-        CompoundTag data = entity.getPersistentData();
-        if (!data.contains(LOOP_TAG) || entity.level().getGameTime() < data.getLong(LOOP_TAG)) {
-            return;
-        }
-        data.remove(LOOP_TAG);
-        if (!data.getBoolean(LOOP_HELD_AI_TAG)) {
-            return;
-        }
-        data.remove(LOOP_HELD_AI_TAG);
-        if (entity instanceof Mob mob) {
-            mob.setNoAi(false);
-        }
     }
 }

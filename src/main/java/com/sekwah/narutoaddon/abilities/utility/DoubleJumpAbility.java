@@ -45,13 +45,23 @@ public class DoubleJumpAbility extends Ability {
         if (!AbilityUnlocks.isUnlocked(ninjaData, NarutoAbilities.DOUBLE_JUMP.getId())) {
             return false;
         }
-        // The client refuses the jump on an empty bar, but this is the server's copy of the same
-        // rule: a leap has to be paid for, not borrowed.
-        if (ninjaData.getChakra() < this.masteryCost(ninjaData, CHAKRA_COST)
-                || ninjaData.getStamina() < STAMINA_COST) {
+        // A frog has not the legs for a second leap, and a jump the body never made must not leave
+        // the ready flag set - the client re-arms from it and would bounce through the whole minute.
+        if (com.sekwah.narutoaddon.util.FrogState.isFrog(ninjaData)) {
+            ninjaData.getDoubleJumpData().canDoubleJumpServer = false;
             return false;
         }
-        return ninjaData.getDoubleJumpData().canDoubleJumpServer;
+        // The client refuses the jump on an empty bar, but this is the server's copy of the same
+        // rule: a leap has to be paid for, not borrowed. A refused leap spends the flag as well: the
+        // client has already thrown the body up locally, so leaving the server's copy armed lets
+        // stuckCheck hand it back twenty ticks later and the same press becomes a free air jump.
+        if (ninjaData.getChakra() < this.masteryCost(ninjaData, CHAKRA_COST)
+                || ninjaData.getStamina() < STAMINA_COST
+                || !ninjaData.getDoubleJumpData().canDoubleJumpServer) {
+            ninjaData.getDoubleJumpData().canDoubleJumpServer = false;
+            return false;
+        }
+        return true;
     }
 
     @Override

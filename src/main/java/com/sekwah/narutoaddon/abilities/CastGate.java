@@ -66,6 +66,46 @@ public final class CastGate {
         return true;
     }
 
+    /**
+     * The cloak's rule, asked only where a technique <em>starts</em>: a full-body shell of chakra has
+     * no room to shape another technique, but a stance that is already running is not a new technique
+     * and must not be refused by its own upkeep.
+     *
+     * <p>It lives here, next to the rest of the shared rules, because the addon's own menus checked
+     * it while the base mod's combo road did not: a cloak kept a caster from casting from the jutsu
+     * menu and let every key combo through.</p>
+     */
+    public static boolean cloakAllows(Player player, INinjaData ninjaData, Ability ability) {
+        if (com.sekwah.narutoaddon.abilities.jutsus.ChakraCloakAbility.leavesRoomFor(player, ability)) {
+            return true;
+        }
+        return deny(player, Component.translatable("jutsu.fail.chakra_cloak.locked",
+                Component.translatable(ability.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
+                .withStyle(ChatFormatting.RED));
+    }
+
+    /**
+     * The Byakugan tenketsu seal: a closed palm shuts the caster's channels, so no technique may
+     * start while it lasts. Asked only where a cast starts - a stance or hold that is already
+     * running is let go normally, which is what keeps a sealed caster from being trapped in one.
+     */
+    public static boolean sealAllows(Player player, Ability ability) {
+        if (!com.sekwah.narutoaddon.events.ByakuganEvents.isSealed(player)) {
+            return true;
+        }
+        return deny(player, Component.translatable("jutsu.fail.tenketsu").withStyle(ChatFormatting.RED));
+    }
+
+    /**
+     * The stance half of a context combo: a technique collected on a shared combo may only start
+     * while the eye or mode it belongs to is running. The addon's own menus check it; the base
+     * mod's combo road used to skip it, so the arm of another branch could be started from a shared
+     * combination as long as it was learned.
+     */
+    public static boolean comboAllows(Player player, INinjaData ninjaData, ResourceLocation abilityId) {
+        return com.sekwah.narutoaddon.abilities.ComboRequirement.allows(player, ninjaData, abilityId);
+    }
+
     private static boolean deny(Player player, Component message) {
         long now = player.level().getGameTime();
         long last = player.getPersistentData().getLong(DENIED_AT);

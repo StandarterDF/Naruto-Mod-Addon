@@ -7,12 +7,15 @@ import com.sekwah.narutoaddon.abilities.JutsuEffects;
 import com.sekwah.narutoaddon.abilities.NarutoAbilities;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
+import com.sekwah.narutoaddon.entity.ShadowCloneEntity;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.phys.Vec3;
@@ -166,8 +169,82 @@ public class ParryAbility extends Ability implements Ability.Toggled, Ability.Ha
         return ToggleState.isActive(ninjaData, ID);
     }
 
-    /** @return whether the caster is holding a sword in the main hand, which the guard needs. */
+    /** @return whether the body holds a sword in the main hand, which the guard needs. */
     public static boolean hasSword(Player player) {
-        return player.getMainHandItem().getItem() instanceof SwordItem;
+        return hasSword((LivingEntity) player);
+    }
+
+    /** @return whether this body holds a sword in the main hand, player or copy alike. */
+    public static boolean hasSword(LivingEntity entity) {
+        return entity.getMainHandItem().getItem() instanceof SwordItem;
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // The copy's guard: a shadow clone fights with the caster's weapons and the caster's training,
+    // so a caster who learned the parry teaches it to their clones too.
+    // ---------------------------------------------------------------------------------------------
+
+    /** The parry window on a clone, which has no capability of its own to keep it in. */
+    public static final String CLONE_UNTIL_TAG = "narutomod:clone_blade_parry_until";
+
+    /** Game time before which a clone's blade cannot be raised again. */
+    public static final String CLONE_READY_TAG = "narutomod:clone_blade_parry_ready";
+
+    /** Share of a copy's own stamina bar one raise costs: the copies have a much smaller pool. */
+    private static final float CLONE_GUARD_COST_SHARE = 0.05f;
+
+    /**
+     * Raises a copy's blade exactly the way the caster's right click does.
+     *
+     * <p>A clone has no right mouse button, so its guard is raised by {@code CloneBladeGuardGoal}
+     * whenever it is in reach of what it is fighting. The move is still the caster's: the node has to
+     * be learned on the real body, the sword has to be in the copy's hand, and the copy pays out of
+     * its own small stamina pool, so a clone cannot parry forever.</p>
+     *
+     * @return whether the blade actually went up.
+     */
+    public static boolean raiseCloneGuard(ShadowCloneEntity clone) {
+        Player owner = clone.getOwner();
+        if (owner == null) {
+            return false;
+        }
+        INinjaData ninjaData = owner.getCapability(
+                com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler.NINJA_DATA).resolve().orElse(null);
+        if (ninjaData == null || !AbilityUnlocks.isUnlocked(ninjaData, ID)) {
+            return false;
+        }
+        if (!hasSword((LivingEntity) clone)) {
+            return false;
+        }
+        long now = clone.level().getGameTime();
+        CompoundTag data = clone.getPersistentData();
+        if (now < data.getLong(CLONE_READY_TAG)) {
+            return false;
+        }
+        float cost = Math.max(1.0f, clone.getMaxCloneStamina() * CLONE_GUARD_COST_SHARE);
+        if (!clone.useCloneStamina(cost)) {
+            return false;
+        }
+        data.putLong(CLONE_UNTIL_TAG, now + GUARD_TICKS);
+        data.putLong(CLONE_READY_TAG, now + GUARD_COOLDOWN);
+        clone.swing(InteractionHand.MAIN_HAND);
+        if (clone.level() instanceof ServerLevel level) {
+            Vec3 guard = clone.position().add(0.0d, clone.getBbHeight() * 0.65d, 0.0d);
+            level.sendParticles(ParticleTypes.END_ROD, guard.x, guard.y, guard.z,
+                    5, 0.15d, 0.15d, 0.15d, 0.01d);
+            level.playSound(null, clone.getX(), clone.getY(), clone.getZ(),
+                    SoundEvents.SHIELD_BLOCK, SoundSource.PLAYERS, 0.3f, 1.5f);
+        }
+        return true;
+    }
+
+    /** @return whether a copy's blade is up right now. */
+    public static boolean cloneGuardUp(ShadowCloneEntity clone) {
+        return clone.getPersistentData().getLong(CLONE_UNTIL_TAG) > clone.level().getGameTime();
+    }
+
+    /** Spends a copy's raised guard after it has met a blow. */
+    public static void consumeCloneGuard(ShadowCloneEntity clone) {
+        clone.getPersistentData().remove(CLONE_UNTIL_TAG);
     }
 }

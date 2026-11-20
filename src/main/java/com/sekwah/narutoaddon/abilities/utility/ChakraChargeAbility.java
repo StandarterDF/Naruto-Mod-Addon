@@ -1,6 +1,8 @@
 package com.sekwah.narutoaddon.abilities.utility;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.NarutoAbilities;
+import com.sekwah.narutoaddon.capabilities.mastery.MeditationData;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.config.NarutoConfig;
@@ -15,6 +17,8 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.player.Player;
 
+import java.util.List;
+
 /**
  * Sitting on the chakra and pulling more of it in.
  *
@@ -25,12 +29,16 @@ import net.minecraft.world.entity.player.Player;
  * charging is a preparation for the next fight rather than a chore in itself. See
  * {@code NinjaData#updateDataServer} for the other half of that.</p>
  *
+ * <p>The keys have two forms. Held, they draw chakra into the caster directly. Tapped, they raise
+ * the pair of meditating clones instead - the old {@code chakra_meditation} cast now lives on this
+ * tap, while its mastery, cooldown and seal price stay exactly where they were.</p>
+ *
  * <p>Mastery also widens the pool: each level adds a share of {@link #MASTERY_CHAKRA_BONUS}, so a
  * caster who has practised the technique ends up with twenty-five points more maximum chakra than
  * the day they started. It is not a stance or a buff - mastery is saved with the player, so the
  * extra capacity is simply theirs now.</p>
  */
-public class ChakraChargeAbility extends Ability implements Ability.Channeled {
+public class ChakraChargeAbility extends Ability implements Ability.Channeled, Ability.Forms {
     /**
      * How far a cast of this technique carries as a game event. Silent: nothing here disturbs the world.
      */
@@ -44,6 +52,12 @@ public class ChakraChargeAbility extends Ability implements Ability.Channeled {
 
     /** Chakra gathered per tick while the caster moves - quarter of the standing rate. */
     public static final float MOVING_RATE = 0.1f;
+
+    /**
+     * How long a press may last and still count as a tap. The key handler reports a tap in two
+     * ways - a below-minimum channel (-1) or a very short hold - so both have to raise the pair.
+     */
+    private static final int TAP_TICKS = 4;
 
     /** How long the afterglow of a full bar lasts, in ticks. */
     public static final int FLOW_TICKS = 20 * 15;
@@ -82,15 +96,48 @@ public class ChakraChargeAbility extends Ability implements Ability.Channeled {
         return 1;
     }
 
+    /** The menu shows both halves of the keys: the hold is the charge, the tap is the meditation. */
+    @Override
+    public List<Ability.Form> forms() {
+        return List.of(
+                new Ability.Form("naruto.gui.jutsu.form.hold",
+                        NarutoAbilities.idOf(NarutoAbilities.CHAKRA_CHARGE.get())),
+                new Ability.Form("naruto.gui.jutsu.form.tap",
+                        NarutoAbilities.idOf(NarutoAbilities.CHAKRA_MEDITATION.get())));
+    }
+
     @Override
     public boolean handleCost(Player player, INinjaData ninjaData, int chargeAmount) {
-        // This jutsu can always be cast
+        // A tap (chargeAmount -1) is not a short charge: it is the meditation summon. The real
+        // checks belong to that technique, so a missing seal or a running cooldown refuses the tap
+        // before the action bar claims a cast happened.
+        if (chargeAmount == -1) {
+            return NarutoAbilities.CHAKRA_MEDITATION.get().canSummon(player, ninjaData);
+        }
+        // Holding the keys is free: the price of charging is the time it takes.
         return true;
     }
 
     @Override
     public void performServer(Player player, INinjaData ninjaData, int ticksActive) {
-        // Add particle effects n stuff
+        // A tap raises the meditating clones. Depending on how quickly the key came up, the base
+        // handler reports it either as a below-minimum channel (-1) or as a very short hold, so
+        // both count. A real hold paid for itself tick by tick in handleChannelling and has
+        // nothing left to do here.
+        if (ticksActive != -1 && ticksActive > TAP_TICKS) {
+            return;
+        }
+        NarutoAbilities.CHAKRA_MEDITATION.get()
+                .summon(player, ninjaData, MeditationData.Kind.CHAKRA);
+    }
+
+    /**
+     * Credits the technique the meditating pair trains. The pair is a form of this technique, so
+     * the chakra it restores is practice of Chakra Charge itself - see
+     * {@code ChakraMeditationJutsuAbility#tickAura(Player)}.
+     */
+    public static void creditMeditationMastery(Player player, INinjaData ninjaData, float credit) {
+        NarutoAbilities.CHAKRA_CHARGE.get().recordMasteryCredit(player, ninjaData, credit);
     }
 
 
@@ -144,6 +191,8 @@ public class ChakraChargeAbility extends Ability implements Ability.Channeled {
 
     @Override
     public boolean canActivateBelowMinCharge() {
-        return false;
+        // A tap is the meditation summon, not a failed hold: the keys are only held for the direct
+        // chakra draw.
+        return true;
     }
 }

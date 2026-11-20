@@ -1,5 +1,6 @@
 package com.sekwah.narutoaddon.events;
 
+import com.sekwah.narutoaddon.abilities.jutsus.DharmaEyeAbility;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutoaddon.friends.Friends;
@@ -16,8 +17,9 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * Passive aura "Sukunahikona": arrows and fireballs flying toward the owner vanish
- * within 8 blocks of a player who has unlocked the node.
+ * Passive aura "Sukunahikona": while the Dharma eye is open, arrows and fireballs flying toward a
+ * player who has unlocked the node vanish within 8 blocks of them. It is the eye's trick, not a
+ * permanent ward - with the eye closed the projectiles land normally.
  */
 @Mod.EventBusSubscriber(modid = "narutoaddon", bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class SukunahikonaEvents {
@@ -57,6 +59,12 @@ public final class SukunahikonaEvents {
                 continue;
             }
             if (!SkillTree.hasUnlock(data.getSkillData().getUnlocked(), "mechanic:sukunahikona_aura")) {
+                continue;
+            }
+            // The aura is the Dharma eye's, not a permanent ward: with the eye closed an arrow hits
+            // like it would on any other body. Leaving it unconditional made a caster who had bought
+            // the node untouchable by projectiles at all times, even with nothing running.
+            if (!DharmaEyeAbility.isActive(data)) {
                 continue;
             }
 

@@ -5,6 +5,7 @@ import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.AddonNinjaData;
 
 
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.player.Player;
 
@@ -103,13 +104,62 @@ public class AbilityProxy extends com.sekwah.narutomod.abilities.Ability
         return cached;
     }
 
+    /**
+     * Whether this technique may start for this caster right now, asked without spending anything.
+     *
+     * <p>Needed because the base mod opens a channel without asking anything at all: its channel
+     * packet goes straight to {@code NinjaData#setCurrentlyChanneledAbility}, and the first upkeep
+     * tick is the first time anybody looks at the rules. By then the channel already exists, and the
+     * base's loop hands a refused hold to {@code performServer} one tick later - which is how a
+     * technique that was never learned, or whose eye was closed, still went off. See
+     * {@code mixin/common/BaseChannelStartGateMixin}.</p>
+     */
+    public boolean allowsStart(Player player, com.sekwah.narutomod.capabilities.INinjaData ninjaData) {
+        AddonNinjaData data = adapt(ninjaData);
+        if (data == null) {
+            return true;
+        }
+        return com.sekwah.narutoaddon.abilities.CastGate.allows(player, data, delegate)
+                && this.startOnlyGates(player, data);
+    }
+
+    /**
+     * The rules the addon's own packets ask before a technique may start, gathered in one place:
+     * the context combo's arm, the Byakugan tenketsu seal and the chakra cloak. They are start-only
+     * on purpose - the same {@code handleCost} carries the upkeep of every running stance and hold,
+     * and refusing that would strip a stance the caster is legitimately wearing.
+     */
+    private boolean startOnlyGates(Player player, AddonNinjaData data) {
+        ResourceLocation id = com.sekwah.narutoaddon.registries.NarutoRegistries.ABILITIES.getKey(delegate);
+        return com.sekwah.narutoaddon.abilities.CastGate.comboAllows(player, data, id)
+                && com.sekwah.narutoaddon.abilities.CastGate.sealAllows(player, delegate)
+                && com.sekwah.narutoaddon.abilities.CastGate.cloakAllows(player, data, delegate);
+    }
+
+    /**
+     * The cloak rule for a technique being cast from the base mod's combo road. Only an instant cast
+     * is a start here: a stance or a hold reaches this method once a tick as its upkeep, and refusing
+     * that would strip a stance the caster is legitimately wearing instead of blocking a new one.
+     */
+    private boolean cloakAllowsStart(Player player, AddonNinjaData data) {
+        return delegate.activationType() != Ability.ActivationType.INSTANT
+                || this.startOnlyGates(player, data);
+    }
+
     @Override
     public boolean handleCost(Player player, com.sekwah.narutomod.capabilities.INinjaData ninjaData, int chargeAmount) {
         AddonNinjaData data = adapt(ninjaData);
         if (!com.sekwah.narutoaddon.abilities.CastGate.allows(player, data, delegate)) {
             return false;
         }
-        return delegate.handleCost(player, data, chargeAmount);
+        if (data != null && !this.cloakAllowsStart(player, data)) {
+            return false;
+        }
+        boolean paid = delegate.handleCost(player, data, chargeAmount);
+        if (!paid) {
+            this.endUnpaidChannel(player, ninjaData, chargeAmount);
+        }
+        return paid;
     }
 
     @Override
@@ -118,7 +168,29 @@ public class AbilityProxy extends com.sekwah.narutomod.abilities.Ability
         if (!com.sekwah.narutoaddon.abilities.CastGate.allows(player, data, delegate)) {
             return false;
         }
+        if (data != null && !this.cloakAllowsStart(player, data)) {
+            return false;
+        }
         return delegate.handleCost(player, data);
+    }
+
+    /**
+     * Ends a hold whose very first upkeep tick could not be paid for.
+     *
+     * <p>The base mod reads a refused upkeep as "the chakra ran out" and hands the hold to
+     * {@code performServer} one tick later, so a technique that never charged anything was still
+     * cast - a free rock, a free wall, a free sweep for a caster standing on an empty bar. Clearing
+     * the hold here means there is nothing left to hand over. Later refusals keep the base's
+     * behaviour on purpose: a hold that really ran and then ran dry still gets its charged result.</p>
+     */
+    private void endUnpaidChannel(Player player, com.sekwah.narutomod.capabilities.INinjaData ninjaData,
+                                  int chargeAmount) {
+        if (chargeAmount != 0
+                || delegate.activationType() != Ability.ActivationType.CHANNELED
+                || ninjaData == null || player == null) {
+            return;
+        }
+        ninjaData.setCurrentlyChanneledAbility(player, null);
     }
 
     @Override

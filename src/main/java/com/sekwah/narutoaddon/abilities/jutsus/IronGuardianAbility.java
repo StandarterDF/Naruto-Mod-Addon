@@ -3,6 +3,7 @@ package com.sekwah.narutoaddon.abilities.jutsus;
 import com.sekwah.narutoaddon.abilities.Ability;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
+import com.sekwah.narutoaddon.config.NarutoConfig;
 import com.sekwah.narutoaddon.util.Targeting;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
@@ -30,6 +31,11 @@ import net.minecraft.world.phys.Vec3;
  * <p>The guardian is a vanilla golem carrying the summon marks in its persistent data. Living the
  * marks out, and refusing to pick a target that is not a monster, are consequences handled by
  * {@code SummonMedicineEvents} - this class only puts the body down.</p>
+ *
+ * <p>It can only be summoned in sage mode: the guardian is iron held together by nature energy, and
+ * the entry price is paid once from the same pool the other sage arts use. Being able to raise it
+ * outside the mode made a sage-branch technique available to any build with the node and a full bar
+ * - a wall with no trade at all.</p>
  */
 public class IronGuardianAbility extends Ability implements Ability.Cooldown {
 
@@ -92,6 +98,21 @@ public class IronGuardianAbility extends Ability implements Ability.Cooldown {
 
     @Override
     public boolean handleCost(Player player, INinjaData ninjaData, int chargeAmount) {
+        // It is a sage's summon: the guardian is iron held together by nature energy, and a caster
+        // who is not in sage mode has none to give it. Without this the technique was a free wall
+        // from the sage branch that anyone with the node and 80 chakra could raise in a fight.
+        if (!NarutoConfig.sageModeEnabled) {
+            player.displayClientMessage(Component.translatable("jutsu.fail.sage.disabled",
+                    Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
+                    .withStyle(ChatFormatting.RED), true);
+            return false;
+        }
+        if (!ninjaData.isSageMode()) {
+            player.displayClientMessage(Component.translatable("jutsu.fail.guardian.nosage",
+                    Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
+                    .withStyle(ChatFormatting.RED), true);
+            return false;
+        }
         float cost = this.masteryCost(ninjaData, COST);
         if (ninjaData.getChakra() < cost) {
             player.displayClientMessage(Component.translatable("jutsu.fail.notenoughchakra",

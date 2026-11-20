@@ -6,6 +6,7 @@ import com.sekwah.narutoaddon.abilities.jutsus.CloneSacrificeAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.CloneSparringAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.ExplosionSilencerAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.IronGuardianAbility;
+import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutoaddon.entity.ShadowCloneEntity;
 import com.sekwah.narutoaddon.registries.NarutoRegistries;
@@ -56,6 +57,9 @@ public final class SummonMedicineEvents {
     /** Game time the copy last earned its half of the spar at, so the credit is not paid per hit. */
     private static final String SPARRING_CREDITED = "narutomod:sparring_credited";
 
+    /** Game time the copy last paid its caster experience for a training blow. */
+    private static final String SPARRING_XP_AT = "narutomod:sparring_xp_at";
+
     /** How far a copy may be from its caster and still be close enough to die in their place. */
     private static final double SACRIFICE_RANGE = 16.0d;
 
@@ -94,8 +98,8 @@ public final class SummonMedicineEvents {
     }
 
     /**
-     * The normal damage pass: a sparring copy pulls its blow, and an explosion inside a live seal
-     * only lands half of its force.
+     * The normal damage pass: a sparring copy pulls its blow, a copy in a spar cannot be killed, and
+     * an explosion inside a live seal only lands half of its force.
      */
     @SubscribeEvent
     public static void onLivingHurt(LivingHurtEvent event) {
@@ -103,8 +107,28 @@ public final class SummonMedicineEvents {
         if (victim.level().isClientSide) {
             return;
         }
+        keepSparringPartnerAlive(event);
         dampenSparringBlow(event);
         halveSilencedExplosion(event);
+    }
+
+    /**
+     * A sparring copy is a training partner, not a target: the blow is turned aside and the copy is
+     * put back on its feet. The caster's own hits are what the spar is for, so they pay a little
+     * experience - throttled, so a flurry is not a farm - instead of opening a wound.
+     */
+    private static void keepSparringPartnerAlive(LivingHurtEvent event) {
+        if (!(event.getEntity() instanceof ShadowCloneEntity clone)) {
+            return;
+        }
+        if (!isSparring(clone)) {
+            return;
+        }
+        event.setCanceled(true);
+        clone.setHealth(clone.getMaxHealth());
+        if (event.getSource().getEntity() instanceof Player caster && clone.isOwnedBy(caster)) {
+            awardSparringExperience(caster, clone);
+        }
     }
 
     /**
@@ -125,8 +149,22 @@ public final class SummonMedicineEvents {
 
     /** @return whether the copy is currently held in a spar, see {@link CloneSparringAbility}. */
     private static boolean isSparring(ShadowCloneEntity clone) {
-        return clone.getPersistentData().getLong(CloneSparringAbility.SPARRING_UNTIL_KEY)
-                > clone.level().getGameTime();
+        return CloneSparringAbility.isSparring(clone);
+    }
+
+    /** A little experience for landing a training blow, at most once a second per copy. */
+    private static void awardSparringExperience(Player caster, ShadowCloneEntity clone) {
+        CompoundTag data = clone.getPersistentData();
+        long now = clone.level().getGameTime();
+        if (data.getLong(SPARRING_XP_AT) > now) {
+            return;
+        }
+        data.putLong(SPARRING_XP_AT, now + SPARRING_CREDIT_INTERVAL);
+        // A mastered spar is a better drill: up to five points a blow instead of one.
+        INinjaData casterData = caster.getCapability(NinjaCapabilityHandler.NINJA_DATA)
+                .resolve().orElse(null);
+        int base = CloneSparringAbility.experienceFor(casterData);
+        caster.giveExperiencePoints(base + caster.getRandom().nextInt(2));
     }
 
     /** Pays the copy's half of the spar into its caster's mastery, at most once per interval. */
@@ -235,6 +273,24 @@ public final class SummonMedicineEvents {
         if (target != null && !(target instanceof Enemy)) {
             event.setNewTarget(null);
         }
+    }
+
+    /**
+     * A summoned guardian leaves nothing behind.
+     *
+     * <p>A village golem dropping its ingots and a poppy is the reward for defending a village; a
+     * summoned one is chakra holding a shape for a few minutes, and letting it be farmed for iron
+     * would make the technique an ore vein with a cooldown. Everything in the drop list goes - the
+     * golem's own loot table and any equipment a mod may have added - and the handler runs last so
+     * nothing can put it back.</p>
+     */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onDrops(net.minecraftforge.event.entity.living.LivingDropsEvent event) {
+        if (!(event.getEntity() instanceof IronGolem)
+                || !event.getEntity().getPersistentData().getBoolean(IronGuardianAbility.SUMMON_KEY)) {
+            return;
+        }
+        event.getDrops().clear();
     }
 
     /** A summon goes back to the ground when its time is up, without leaving a body behind. */

@@ -11,6 +11,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.food.FoodData;
@@ -29,9 +30,11 @@ import net.minecraft.world.item.ItemStack;
  *
  * <p>Nothing here creates food out of chakra: the food in the pack is the price, and the hold is the
  * work. Only real meals are digested - pills and other always-eatable consumables are left alone,
- * and so is anything that would poison its eater. Restoring saturation costs more of the reserve
- * than restoring hunger, because saturation is the half of the bar that keeps the body going on its
- * own.</p>
+ * and so is anything that would poison its eater. Hunger is always kept up; saturation is only
+ * restored out of combat, because vanilla spends it on healing and on every hit and refilling it in
+ * a fight turned the reserve into an endless healing engine. From 95% mastery the stance also keeps
+ * the Saturation effect on its caster, so a practised ninja can stay fed without paying for every
+ * sliver of the bar.</p>
  */
 public class ChakraFeedingAbility extends Ability implements Ability.Channeled, Ability.HandleEnded {
 
@@ -40,11 +43,22 @@ public class ChakraFeedingAbility extends Ability implements Ability.Channeled, 
 
     public static final ResourceLocation ID = new ResourceLocation("narutomod", "chakra_feeding");
 
-    /** Ticks one item takes to digest without any mastery. */
-    private static final int ABSORB_INTERVAL = 40;
+    /**
+     * Ticks one item takes to digest without any mastery.
+     *
+     * <p>Digesting is work, not a meal: a caster holding the seal breaks a pack down item by item,
+     * and the wait is what the technique asks for. It used to be two seconds per item with the
+     * mastery curve barely helping - a hundred rations took three minutes of standing still - so the
+     * whole scale is shorter: one item a second by hand, and several a second once the seal is
+     * practised.</p>
+     */
+    private static final int ABSORB_INTERVAL = 20;
 
-    /** Ticks one item takes at full mastery, so a mastered ninja empties a pack four times as fast. */
-    private static final int MIN_ABSORB_INTERVAL = 10;
+    /**
+     * Ticks one item takes at full mastery: five times the bare-handed pace, so a mastered ninja
+     * empties a full pack in half a minute instead of three.
+     */
+    private static final int MIN_ABSORB_INTERVAL = 4;
 
     /** Ticks between the last absorbed item and the next, kept on the player because mastery shortens it. */
     private static final String ABSORB_TIMER_TAG = "narutomod:feed_absorb_timer";
@@ -63,8 +77,23 @@ public class ChakraFeedingAbility extends Ability implements Ability.Channeled, 
     /** Reserve points burnt for one point of hunger. */
     private static final float HUNGER_COST = 1.0f;
 
-    /** Reserve points burnt for one point of saturation: the costlier half of a meal. */
-    private static final float SATURATION_COST = 2.0f;
+    /**
+     * Reserve points burnt for one point of saturation. It used to be twice the hunger price, which
+     * made a loaf of bread worth less in the reserve than in the hand; at parity the stance stores
+     * food without taxing the saturation half, so the pack lasts as long as it should.
+     */
+    private static final float SATURATION_COST = 1.0f;
+
+    /**
+     * Mastery at which the feeding stance starts handing out the Saturation effect. It is the
+     * payoff for a mastered technique: the stance can keep the bars up on its own, without burning
+     * the reserve for every point.
+     */
+    private static final float SATURATION_REWARD_MASTERY = 0.95f;
+
+    /** How long the reward effect lasts, and how often it is refreshed while the stance runs. */
+    private static final int SATURATION_EFFECT_TICKS = 60;
+    private static final int SATURATION_REFRESH_TICKS = 20;
 
     @Override
     public int noiseRadius() {
@@ -141,7 +170,7 @@ public class ChakraFeedingAbility extends Ability implements Ability.Channeled, 
             }
         }
 
-        int interval = (int) (ABSORB_INTERVAL - MIN_ABSORB_INTERVAL * Mastery.level(ninjaData, this));
+        int interval = this.absorbInterval(ninjaData);
         int timer = data.getInt(ABSORB_TIMER_TAG) + 1;
         if (timer < interval) {
             data.putInt(ABSORB_TIMER_TAG, timer);
@@ -156,6 +185,20 @@ public class ChakraFeedingAbility extends Ability implements Ability.Channeled, 
     }
 
     /**
+     * Ticks one item of this caster's pack takes, from {@link #ABSORB_INTERVAL} down to
+     * {@link #MIN_ABSORB_INTERVAL} as the seal is mastered.
+     *
+     * <p>Interpolated the right way round: the old line was {@code INTERVAL - MIN * mastery}, which
+     * made a mastered caster only a third quicker than a beginner and never reached the constant that
+     * was meant to be the floor. A full bar now really is five times the bare-handed pace.</p>
+     */
+    private int absorbInterval(INinjaData ninjaData) {
+        float mastery = Mth.clamp(Mastery.level(ninjaData, this), 0.0f, 1.0f);
+        int interval = Math.round(ABSORB_INTERVAL - (ABSORB_INTERVAL - MIN_ABSORB_INTERVAL) * mastery);
+        return Mth.clamp(interval, MIN_ABSORB_INTERVAL, ABSORB_INTERVAL);
+    }
+
+    /**
      * A tap arrives here as {@code ticksActive == -1} and switches the feeding stance. The stance
      * itself is ticked by the stance loop through the two-argument form, which arrives as
      * {@code ticksActive == 0}; a hold that simply ends only leaves the reserve where it is.
@@ -167,6 +210,7 @@ public class ChakraFeedingAbility extends Ability implements Ability.Channeled, 
             return;
         }
         if (ticksActive == 0 && ToggleState.isActive(ninjaData, ID)) {
+            this.keepSaturation(player, ninjaData);
             this.feed(player, ninjaData);
         }
     }
@@ -207,6 +251,26 @@ public class ChakraFeedingAbility extends Ability implements Ability.Channeled, 
                 .withStyle(ChatFormatting.RED), true);
     }
 
+    /**
+     * A mastered feeding stance no longer only tops the bars up out of the reserve: from 95% it
+     * hands the caster the Saturation effect, refreshed while the stance runs. The effect is what
+     * keeps a practised ninja fed without burning a reserve point for every missing half-heart of
+     * hunger, and it fades on its own once the stance is switched off.
+     */
+    private void keepSaturation(Player player, INinjaData ninjaData) {
+        if (Mastery.level(ninjaData, this) < SATURATION_REWARD_MASTERY) {
+            return;
+        }
+        if (player.tickCount % SATURATION_REFRESH_TICKS != 0) {
+            return;
+        }
+        MobEffectInstance current = player.getEffect(MobEffects.SATURATION);
+        if (current == null || current.getDuration() < SATURATION_EFFECT_TICKS - SATURATION_REFRESH_TICKS) {
+            player.addEffect(new MobEffectInstance(MobEffects.SATURATION,
+                    SATURATION_EFFECT_TICKS, 0, true, true, true));
+        }
+    }
+
     /** One feeding step: a little hunger, a little saturation, paid out of the reserve. */
     private void feed(Player player, INinjaData ninjaData) {
         float reserve = ninjaData.getFoodReserve();
@@ -237,11 +301,14 @@ public class ChakraFeedingAbility extends Ability implements Ability.Channeled, 
             reserve -= HUNGER_COST;
             restored = true;
         }
-        // Saturation never sits above the hunger bar, exactly like a real meal. Its last sliver
-        // still spends whatever is left in the reserve instead of stranding a fraction of a point.
+        // Vanilla spends saturation twice over while a caster is hurt: on the healing tick and on
+        // every hit that lands, even a blocked one. Topping saturation back up in a fight turned the
+        // reserve into an endless healing-and-exhaustion engine and ate a loaf every few seconds, so
+        // saturation is only restored out of combat and at full health. Hunger is always kept up.
+        boolean calm = !player.isHurt() && player.getHealth() >= player.getMaxHealth();
         float cap = Math.min(FULL_SATURATION, food.getFoodLevel());
         float missingSaturation = cap - food.getSaturationLevel();
-        if (missingSaturation > 0.0f && reserve > 0.0f) {
+        if (calm && dry && reserve > 0.0f) {
             float added = Math.min(missingSaturation, reserve / SATURATION_COST);
             food.setSaturation(food.getSaturationLevel() + added);
             reserve -= added * SATURATION_COST;
@@ -249,8 +316,9 @@ public class ChakraFeedingAbility extends Ability implements Ability.Channeled, 
         }
 
         ninjaData.setFoodReserve(Math.max(0.0f, reserve));
-        if (reserve <= 0.0f || (!restored && (hungry || dry))) {
-            // Either the last bite just went down, or what is left cannot buy even one point.
+        if (reserve <= 0.0f || (!restored && hungry)) {
+            // Either the last bite just went down, or what is left cannot buy even one point of
+            // hunger. A low saturation bar in a fight is not a reason to switch the feeding off.
             this.stopDepleted(player, ninjaData);
         }
     }

@@ -57,8 +57,9 @@ public class ServerToggleAbilityDisabledPacket {
                         return;
                     }
                     // Only techniques that stay on are controllable; a fireball is cast with its
-                    // combo, not switched off from a list.
-                    if (!ability.isMenuControllable()) {
+                    // combo, not switched off from a list. A menu button (the supply chest) is
+                    // clickable but has no state to put aside.
+                    if (!ability.canBeDisabledFromMenu()) {
                         return;
                     }
                     // Only learned techniques can be put aside: an unknown row is already unusable.

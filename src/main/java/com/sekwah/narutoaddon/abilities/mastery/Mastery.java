@@ -84,11 +84,59 @@ public final class Mastery {
     }
 
     /**
-     * How far chakra meditation reaches before any mastery at all. It is a usable handful of steps
-     * from the very first cast, because a technique that does nothing until it is half learned is
-     * a technique nobody keeps casting.
+     * Adds a fraction of the mastery bar, as a scroll of practice does.
+     *
+     * <p>Mastery is stored as a cast count and the bar is a curve over it, so "two percent" is not
+     * two percent of a number: the cast count that reaches the new level is inverted out of the
+     * curve (see {@link #castsForLevel(float)}) and the difference is added. The bar is capped just
+     * short of full so the curve can still be inverted safely - a scroll on a mastered technique is
+     * worth experience instead, decided by the caller.</p>
+     *
+     * @return the mastery level after the read.
      */
-    private static final double MEDITATION_BASE_RADIUS = 64.0d;
+    public static float addPercent(INinjaData ninjaData, ResourceLocation ability, float fraction) {
+        if (!NarutoConfig.masteryEnabled || ninjaData == null || ability == null || fraction <= 0f) {
+            return level(ninjaData, ability);
+        }
+        ResourceLocation id = canonical(ability);
+        float current = level(ninjaData, id);
+        float target = Math.min(MAX_LEVEL, current + fraction);
+        if (target <= current) {
+            return current;
+        }
+        int needed = castsForLevel(target);
+        int casts = ninjaData.getMasteryData().getCasts(id);
+        if (needed > casts) {
+            ninjaData.getMasteryData().addCasts(id, needed - casts);
+        }
+        return level(ninjaData, id);
+    }
+
+    /** The highest level the curve is allowed to reach: full, but still invertible. */
+    private static final float MAX_LEVEL = 0.999f;
+
+    /**
+     * Inverts the mastery curve: how many casts reach {@code level}. Used when a scroll has to add a
+     * slice of the bar rather than whole casts.
+     */
+    public static int castsForLevel(float level) {
+        if (level <= 0f) {
+            return 0;
+        }
+        float half = Math.max(1f, NarutoConfig.masteryHalfwayCasts);
+        double exponent = exponent();
+        double clamped = Math.min(level, MAX_LEVEL);
+        double ratio = clamped / (1.0d - clamped);
+        double casts = Math.pow(ratio, 1.0d / exponent) * half;
+        return (int) Math.ceil(casts);
+    }
+
+    /**
+     * How far chakra meditation reaches before any mastery at all. Fifty blocks is a usable camp
+     * radius from the very first cast, because a technique that does nothing until it is half
+     * learned is a technique nobody keeps casting.
+     */
+    private static final double MEDITATION_BASE_RADIUS = 50.0d;
 
     /** The curve's exponent, read once per call so a config change takes effect without a restart. */
     private static double exponent() {
@@ -236,8 +284,8 @@ public final class Mastery {
     }
 
     /**
-     * How far the chakra meditation reaches at this mastery: a plain eight blocks at the start,
-     * growing hard towards the end so a finished ninja can sit anywhere while their clones work.
+     * How far a meditating pair reaches at this mastery: fifty blocks at the start, growing hard
+     * towards the end so a finished ninja can sit anywhere while their clones work.
      */
     public static float meditationRadius(INinjaData ninjaData, Ability ability) {
         float level = level(ninjaData, ability);

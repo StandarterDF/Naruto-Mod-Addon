@@ -39,6 +39,18 @@ public class BoneToolsAbility extends Ability implements Ability.Cooldown {
         return ActivationType.INSTANT;
     }
 
+    /**
+     * Bone tools are a technique that teaches by the work it does, and a tool used constantly is
+     * meant to be trained by using it - but the first pass was far too quick: ten minutes of mining
+     * grew a netherite-grade tool. Every cast is worth a tenth of an ordinary one here, on top of
+     * the work credit in {@link BoneMultitoolItem} being cut to a tenth as well, so the whole
+     * technique now takes ten times the effort it did.
+     */
+    @Override
+    public float masteryGain() {
+        return 0.1f * super.masteryGain();
+    }
+
     @Override
     public long defaultCombo() {
         return COMBO;
@@ -70,7 +82,7 @@ public class BoneToolsAbility extends Ability implements Ability.Cooldown {
         // A practised hand grows a better tool: wood-like at first, a netherite sword's equal at 90%+.
         float mastery = Mastery.level(ninjaData, this);
         int tier = mastery >= 0.9f ? 4 : Math.min(3, (int) (mastery * 5.0f));
-        ItemStack tool = BoneMultitoolItem.create(tier);
+        ItemStack tool = BoneMultitoolItem.create(tier, BoneMultitoolItem.luckFor(mastery));
         if (!player.getInventory().add(tool)) {
             player.drop(tool, false);
         }

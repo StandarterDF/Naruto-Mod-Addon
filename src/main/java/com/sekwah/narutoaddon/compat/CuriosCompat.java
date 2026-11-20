@@ -1,0 +1,110 @@
+package com.sekwah.narutoaddon.compat;
+
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.common.util.LazyOptional;
+import net.minecraftforge.fml.ModList;
+import net.minecraftforge.items.IItemHandler;
+import net.minecraftforge.items.IItemHandlerModifiable;
+
+import java.lang.reflect.Method;
+
+/**
+ * Curios, if it is installed, without depending on it.
+ *
+ * <p>Theaddon ships without Curios in its own dependency list: the mod is a pack extra, and a build
+ * that hard-requires it would not compile or run anywhere else. Everything here is reflective and
+ * guarded, so with Curios absent the calls simply answer "not equipped" and the items fall back to
+ * the inventory - which is exactly how they behaved before the slots existed.</p>
+ *
+ * <p>No item implements {@code ICurioItem} on purpose: a class that implements an interface from an
+ * optional mod cannot even be loaded without that mod. Slot eligibility is expressed with item tags
+ * under {@code data/curios/tags/items/}, which is data and costs nothing when Curios is missing.</p>
+ */
+public final class CuriosCompat {
+
+    private static final String API = "top.theillusivec4.curios.api.CuriosApi";
+
+    /** Cached lookups; a failure is remembered, so a missing or renamed API is not retried every tick. */
+    private static Method inventoryMethod;
+    private static Method equippedMethod;
+    private static boolean broken;
+
+    private CuriosCompat() {
+    }
+
+    /** @return whether Curios is present in this instance. */
+    public static boolean isLoaded() {
+        return ModList.get().isLoaded("curios");
+    }
+
+    /** @return how many of this item the player has in curio slots, zero without Curios. */
+    public static int count(Player player, Item item) {
+        IItemHandler equipped = equipped(player);
+        if (equipped == null) {
+            return 0;
+        }
+        int total = 0;
+        for (int slot = 0; slot < equipped.getSlots(); slot++) {
+            ItemStack stack = equipped.getStackInSlot(slot);
+            if (!stack.isEmpty() && stack.is(item)) {
+                total += stack.getCount();
+            }
+        }
+        return total;
+    }
+
+    /** @return whether one of this item is worn in a curio slot. */
+    public static boolean has(Player player, Item item) {
+        return count(player, item) > 0;
+    }
+
+    /** Takes exactly one of this item out of the curio slots, if there is one. */
+    public static boolean consumeOne(Player player, Item item) {
+        IItemHandler equipped = equipped(player);
+        if (!(equipped instanceof IItemHandlerModifiable slots)) {
+            return false;
+        }
+        for (int slot = 0; slot < slots.getSlots(); slot++) {
+            ItemStack stack = slots.getStackInSlot(slot);
+            if (!stack.isEmpty() && stack.is(item)) {
+                ItemStack taken = slots.extractItem(slot, 1, false);
+                return !taken.isEmpty();
+            }
+        }
+        return false;
+    }
+
+    /** @return the equipped-curios inventory, or null when Curios is absent or the lookup failed. */
+    private static IItemHandler equipped(Player player) {
+        if (broken || player == null || !isLoaded()) {
+            return null;
+        }
+        try {
+            if (inventoryMethod == null) {
+                Class<?> api = Class.forName(API);
+                inventoryMethod = api.getMethod("getCuriosInventory", LivingEntity.class);
+            }
+            Object optional = inventoryMethod.invoke(null, player);
+            if (!(optional instanceof LazyOptional<?> lazy)) {
+                return null;
+            }
+            Object handler = lazy.resolve().orElse(null);
+            if (handler == null) {
+                return null;
+            }
+            if (equippedMethod == null) {
+                equippedMethod = handler.getClass().getMethod("getEquippedCurios");
+            }
+            Object slots = equippedMethod.invoke(handler);
+            return slots instanceof IItemHandler equipped ? equipped : null;
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError failure) {
+            // A different Curios major version is not worth a crash: the items keep working from the
+            // pack, they just do not get their slots.
+            broken = true;
+            return null;
+        }
+    }
+}

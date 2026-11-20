@@ -3,6 +3,8 @@ package com.sekwah.narutoaddon.events;
 import com.sekwah.narutoaddon.abilities.jutsus.OreVeinMiningAbility;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
+import com.sekwah.narutoaddon.util.BlockBreaking;
+import com.sekwah.narutoaddon.util.ToolKind;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
@@ -11,7 +13,6 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.PickaxeItem;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.event.level.BlockEvent;
@@ -72,7 +73,7 @@ public final class OreVeinEvents {
             return;
         }
         ItemStack tool = player.getMainHandItem();
-        if (!(tool.getItem() instanceof PickaxeItem) || !tool.isCorrectToolForDrops(broken)) {
+        if (!ToolKind.isPickaxe(tool) || !tool.isCorrectToolForDrops(broken)) {
             return;
         }
         if (player.getPersistentData().getBoolean(WORKING_TAG)) {
@@ -95,11 +96,15 @@ public final class OreVeinEvents {
                 }
                 ItemStack held = player.getMainHandItem();
                 BlockState state = level.getBlockState(pos);
-                if (!(held.getItem() instanceof PickaxeItem) || !held.isCorrectToolForDrops(state)) {
+                if (!ToolKind.isPickaxe(held) || !held.isCorrectToolForDrops(state)) {
                     break;
                 }
                 ninjaData.useChakra(perBlock, CHAKRA_REGEN_DELAY);
-                level.destroyBlock(pos, true, player);
+                // The extra blocks of the seam are broken exactly as the first one was by the swing:
+                // with the held pickaxe, so its Fortune, Silk Touch and the ore's experience count.
+                if (!BlockBreaking.breakWithTool(level, player, pos, held)) {
+                    continue;
+                }
                 held.mineBlock(level, state, pos, player);
             }
         } finally {

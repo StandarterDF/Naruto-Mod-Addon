@@ -150,9 +150,9 @@ public class CurseSealTwoAbility extends Ability implements Ability.Toggled, Abi
 
     /** The second stage hits harder, moves faster and leaps further than a body should. */
     private static void applyBoons(Player player) {
-        player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, EFFECT_DURATION, 1, true, false));
-        player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, EFFECT_DURATION, 1, true, false));
-        player.addEffect(new MobEffectInstance(MobEffects.JUMP, EFFECT_DURATION, 1, true, false));
+        player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, EFFECT_DURATION, 1, false, false, true));
+        player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, EFFECT_DURATION, 1, false, false, true));
+        player.addEffect(new MobEffectInstance(MobEffects.JUMP, EFFECT_DURATION, 1, false, false, true));
     }
 
     /** A seal is mastered by the time it is worn, so the credit is paid per tick above. */
@@ -177,7 +177,14 @@ public class CurseSealTwoAbility extends Ability implements Ability.Toggled, Abi
         player.removeEffect(MobEffects.SLOW_FALLING);
     }
 
-    /** Hands the caster their wings, remembering what they had before so the seal can give it back. */
+    /**
+     * Hands the caster their wings, remembering what they had before so the seal can give it back.
+     *
+     * <p>Only {@code mayfly} is lent, never the {@code flying} flag: the client raises and drops
+     * flight itself on a double jump, exactly the way creative flight works. Forcing the flag on
+     * every tick made the seal a body that could not come down, which read as broken flight rather
+     * than a gift. The same shape is used by {@link SenriganFlightAbility}.</p>
+     */
     private static void grantFlight(Player player) {
         CompoundTag tag = player.getPersistentData();
         if (!tag.contains(FLIGHT_TAG)) {
@@ -186,9 +193,8 @@ public class CurseSealTwoAbility extends Ability implements Ability.Toggled, Abi
             saved.putBoolean(FLYING_TAG, player.getAbilities().flying);
             tag.put(FLIGHT_TAG, saved);
         }
-        if (!player.getAbilities().mayfly || !player.getAbilities().flying) {
+        if (!player.getAbilities().mayfly) {
             player.getAbilities().mayfly = true;
-            player.getAbilities().flying = true;
             player.onUpdateAbilities();
         }
     }

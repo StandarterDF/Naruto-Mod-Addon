@@ -173,7 +173,6 @@ public class JutsuScreen extends Screen {
             Map.entry("shadow_clone", Category.CLONES),
             Map.entry("chibi_shadow_clone", Category.CLONES),
             Map.entry("multi_shadow_clone", Category.CLONES),
-            Map.entry("chakra_meditation", Category.CLONES),
             Map.entry("clone_recall", Category.CLONES),
             Map.entry("shuriken_shadow", Category.CLONES),
 
@@ -197,12 +196,20 @@ public class JutsuScreen extends Screen {
 
             Map.entry("substitution", Category.SPACE),
             Map.entry("chakra_marker", Category.SPACE),
-            Map.entry("kamui", Category.SPACE),
-            Map.entry("kamui_phasing", Category.SPACE),
+            // The two Kamui arts belong to the eye, not to the space branch: they are Mangekyo
+            // techniques and read as Sharingan rows.
+            Map.entry("kamui", Category.SHARINGAN),
+            Map.entry("kamui_phasing", Category.SHARINGAN),
             Map.entry("chakra_thread", Category.SPACE),
 
             Map.entry("senjutsu_charging", Category.SAGE),
             Map.entry("sage_mode", Category.SAGE),
+            // The sage branch's summons live in the sage section rather than falling through to
+            // "body": Katsuyu's healing network and the iron guardian are both called with nature
+            // chakra and play no part in a physical build. Everything else in that branch either has
+            // its own entry above (curse seals, cloaks) or is a plain stat node.
+            Map.entry("katsuyu_network", Category.SAGE),
+            Map.entry("iron_guardian", Category.SAGE),
             Map.entry("chakra_sensing", Category.BODY),
             Map.entry("ore_sense", Category.BODY),
             Map.entry("eight_gates", Category.GATES),
@@ -213,6 +220,9 @@ public class JutsuScreen extends Screen {
             Map.entry("curse_seal_one", Category.CURSE_SEAL),
             Map.entry("curse_seal_two", Category.CURSE_SEAL),
             Map.entry("chakra_feeding", Category.BODY),
+            // No combo of its own: the meditation pair is raised by tapping Chakra Charge, so it
+            // reads as a passive row that explains what the clones do.
+            Map.entry("chakra_meditation", Category.PASSIVE),
 
             Map.entry("chakra_cloak", Category.TAILED),
             Map.entry("tailed_cloak", Category.TAILED),
@@ -236,6 +246,10 @@ public class JutsuScreen extends Screen {
             Map.entry("sharingan", Category.SHARINGAN),
             Map.entry("amaterasu", Category.SHARINGAN),
             Map.entry("kagutsuchi", Category.SHARINGAN),
+            // No combo of its own: forged by a short tap of the Rasenshuriken combo, so it reads as
+            // a passive row that explains the road instead of a key row.
+            Map.entry("izanami", Category.SHARINGAN),
+            Map.entry("susanoo_kagutsuchi", Category.SHARINGAN),
 
             Map.entry("byakugan", Category.BYAKUGAN),
             Map.entry("rotation", Category.BYAKUGAN),
@@ -700,6 +714,12 @@ public class JutsuScreen extends Screen {
             if (passive == null) {
                 continue;
             }
+            // A passive that still runs on an eye or a mode obeys the same rule as a combo row: a
+            // closed eye hides its arts instead of offering them.
+            ResourceLocation passiveId = NarutoAbilities.idOf(passive);
+            if (!requirementActive(passiveId == null ? new ResourceLocation("narutomod", path) : passiveId)) {
+                continue;
+            }
             // The row is titled by the id the ability is actually registered under. Building it as
             // "narutomod:<path>" left passives with no such lang key showing the raw key (the Double
             // Jump row read "narutomod:double_jump" instead of its translated name).
@@ -707,7 +727,9 @@ public class JutsuScreen extends Screen {
             if (id == null) {
                 id = new ResourceLocation("narutomod", path);
             }
-            result.add(new Entry(id.toString(), 0L, categoryOf(id), null));
+            // Every technique without a combo of its own is a passive row: it always files on the
+            // passive page at the very end of the menu, whatever branch or category it belongs to.
+            result.add(new Entry(id.toString(), 0L, Category.PASSIVE, null));
         }
         result.sort(Comparator.comparingInt((Entry entry) -> entry.category().ordinal())
                 .thenComparingInt(JutsuScreen::orderOf)
@@ -718,8 +740,7 @@ public class JutsuScreen extends Screen {
 
     /** @return whether a technique's eye or mode requirement is satisfied right now. */
     private boolean requirementActive(ResourceLocation abilityId) {
-        ResourceLocation required = ComboGroup.requiredFor(abilityId);
-        return required == null || ToggleState.isActive(this.ninjaData, required);
+        return ComboGroup.isRunning(ComboGroup.requiredFor(abilityId), this.ninjaData);
     }
 
     /**
@@ -888,18 +909,70 @@ public class JutsuScreen extends Screen {
     /** Whether the technique on a row is one of the ones currently running in the background. */
     private boolean isActive(Entry entry) {
         ResourceLocation id = ResourceLocation.tryParse(entry.nameKey());
-        return id != null && this.activeAbilities.contains(id);
+        if (id == null) {
+            return false;
+        }
+        if (this.activeAbilities.contains(id)) {
+            return true;
+        }
+        // A combo group is one row named after its tap arm, but the stance that is running may be
+        // another arm (the living pickaxe is the hold arm of the ore-excavation row), so the marker
+        // has to look at every arm or the row reads as inactive while the technique is up.
+        ComboGroup.Group group = ComboGroup.groupOf(id);
+        if (group == null) {
+            return false;
+        }
+        for (ResourceLocation arm : new ResourceLocation[]{group.click(), group.shift(), group.hold()}) {
+            if (arm != null && this.activeAbilities.contains(arm)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * The technique a row actually stands for in the menu.
+     *
+     * <p>A combo group is one row named after its tap arm, but its tap arm may be a one-shot cast
+     * while the stance the menu can switch lives in the hold arm - the ore row's living pickaxe is
+     * exactly that. When the tap arm is not menu-controllable, the first controllable arm is used
+     * instead, so the marker, the right-click and the click all talk about the stance rather than
+     * about the cast.
+     */
+    private ResourceLocation menuTarget(Entry entry) {
+        ResourceLocation id = ResourceLocation.tryParse(entry.nameKey());
+        if (id == null) {
+            return null;
+        }
+        Ability own = NarutoAbilities.byId(id);
+        if (own != null && own.isMenuControllable()) {
+            return id;
+        }
+        ComboGroup.Group group = ComboGroup.groupOf(id);
+        if (group == null) {
+            return id;
+        }
+        for (ResourceLocation arm : new ResourceLocation[]{group.hold(), group.shift()}) {
+            if (arm == null) {
+                continue;
+            }
+            Ability ability = NarutoAbilities.byId(arm);
+            if (ability != null && ability.isMenuControllable()) {
+                return arm;
+            }
+        }
+        return id;
     }
 
     /** Whether the technique on a row is in effect without a per-tick drain. */
     private boolean isArmed(Entry entry) {
-        ResourceLocation id = ResourceLocation.tryParse(entry.nameKey());
+        ResourceLocation id = this.menuTarget(entry);
         return id != null && this.armedAbilities.contains(id);
     }
 
     /** Whether the caster has switched this technique off in the menu. */
     private boolean isDisabled(Entry entry) {
-        ResourceLocation id = ResourceLocation.tryParse(entry.nameKey());
+        ResourceLocation id = this.menuTarget(entry);
         return id != null && this.disabledAbilities.contains(id);
     }
 
@@ -909,7 +982,7 @@ public class JutsuScreen extends Screen {
      * one-shot cast like a fireball.
      */
     private boolean isControllable(Entry entry) {
-        ResourceLocation id = ResourceLocation.tryParse(entry.nameKey());
+        ResourceLocation id = this.menuTarget(entry);
         Ability ability = id == null ? null : NarutoAbilities.byId(id);
         return ability != null && ability.isMenuControllable();
     }
@@ -1130,6 +1203,7 @@ public class JutsuScreen extends Screen {
                     Style.EMPTY.withColor(ChatFormatting.GRAY)));
         }
         appendGroupVariants(lines, id);
+        appendForms(lines, id);
         if (locked) {
             lines.add(Component.empty());
             lines.add(Component.translatable("naruto.gui.jutsu.hover.locked")
@@ -1220,6 +1294,34 @@ public class JutsuScreen extends Screen {
     }
 
     /**
+     * The other ways the same keys press a technique that is not a combo group: a tap of Chakra
+     * Charge raises the meditation pair and a hold of Senjutsu Charging raises the senin one.
+     * They are drawn exactly like a group's arms - gold label, white technique name, dark grey
+     * description - so the menu does not explain one technique in a sentence and another in a
+     * labelled block.
+     */
+    private void appendForms(List<FormattedText> lines, ResourceLocation id) {
+        Ability ability = id == null ? null : NarutoAbilities.byId(id);
+        if (!(ability instanceof Ability.Forms forms)) {
+            return;
+        }
+        for (Ability.Form form : forms.forms()) {
+            if (form.abilityId().equals(id)) {
+                continue;
+            }
+            lines.add(Component.empty());
+            lines.add(Component.translatable(form.labelKey(),
+                    Component.translatable(form.abilityId().toString()).withStyle(ChatFormatting.WHITE))
+                    .withStyle(ChatFormatting.GOLD));
+            Component description = this.descriptionOf(form.abilityId());
+            if (description != null) {
+                lines.addAll(this.font.getSplitter().splitLines(description.getString(), TOOLTIP_WIDTH,
+                        Style.EMPTY.withColor(ChatFormatting.DARK_GRAY)));
+            }
+        }
+    }
+
+    /**
      * Which row of the current page is under the pointer, or -1. Headers count as rows: they take a
      * line like everything else, so the index is the same one the drawing loop uses.
      */
@@ -1243,11 +1345,12 @@ public class JutsuScreen extends Screen {
 
     /**
      * Left click uses a technique from the list: a stance is toggled on or off, an armed instant
-     * like the chakra shield is cast. Only rows {@link #isClickable} accepts reach this point, so a
-     * one-shot cast cannot be fired by a stray click unless the caster asked for that.
+     * like the chakra shield is cast. The server is asked and answers - it owns the locked and
+     * disabled sets and says why it refused - so the only rows stopped here are one-shot casts with
+     * the click-any-technique preference off, which a stray click must not fire.
      */
     private void activate(Entry entry) {
-        ResourceLocation id = ResourceLocation.tryParse(entry.nameKey());
+        ResourceLocation id = this.menuTarget(entry);
         if (id == null) {
             return;
         }
@@ -1279,37 +1382,50 @@ public class JutsuScreen extends Screen {
         if (row.isHeader()) {
             return false;
         }
-        if (!this.isClickable(row.entry())) {
-            ResourceLocation lockedId = ResourceLocation.tryParse(row.entry().nameKey());
-            Ability lockedAbility = lockedId == null ? null : NarutoAbilities.byId(lockedId);
-            if (lockedAbility != null && this.minecraft != null && this.minecraft.player != null) {
-                this.minecraft.player.displayClientMessage(
-                        Component.translatable("jutsu.fail.notunlocked",
-                                Component.translatable(lockedAbility.getTranslationKey(this.ninjaData))
-                                        .withStyle(ChatFormatting.YELLOW)).withStyle(ChatFormatting.RED), true);
-            }
-            return false;
-        }
         boolean controllable = this.isControllable(row.entry());
         if (button == 1) {
             // Right click puts a technique aside, or brings it back. Only techniques that stay on
-            // have anything to put aside, so the other rows ignore the right button.
-            if (!controllable) {
+            // have anything to put aside, so the other rows ignore the right button - and so does a
+            // menu button such as the supply chest, which is opened rather than switched on.
+            ResourceLocation menuId = this.menuTarget(row.entry());
+            Ability menuAbility = menuId == null ? null : NarutoAbilities.byId(menuId);
+            if (!controllable || menuAbility == null || !menuAbility.canBeDisabledFromMenu()) {
                 return false;
             }
             // The client only asks; the server owns the set and syncs it straight back.
-            ResourceLocation id = ResourceLocation.tryParse(row.entry().nameKey());
+            ResourceLocation id = this.menuTarget(row.entry());
             if (id != null) {
                 PacketHandler.sendToServer(new ServerToggleAbilityDisabledPacket(id,
                         !this.isDisabled(row.entry())));
             }
             return true;
         }
-        if (!controllable || !this.isDisabled(row.entry())) {
-            this.activate(row.entry());
-            return true;
+        // Left click always asks the server.
+        //
+        // The menu used to refuse the click itself when its own copy of the locked/disabled state
+        // said no, and that copy is only a mirror of the server's: it arrives late, and it compares
+        // ids by full name while the server compares them after resolving the namespace, so a row
+        // whose id is spelled with the base namespace could be refused here and cast fine from its
+        // keys - a click that did nothing and said nothing. The server checks the same rules again
+        // (and answers with the exact reason), so sending the request is both correct and honest.
+        // Only one rule is kept here, because it is about the menu rather than the technique: a
+        // one-shot cast is not something a stray click should fire.
+        if (!this.clickAnyTechnique && !controllable) {
+            ResourceLocation id = this.menuTarget(row.entry());
+            Ability ability = id == null ? null : NarutoAbilities.byId(id);
+            if (ability != null && this.minecraft != null && this.minecraft.player != null) {
+                // Two reasons a one-shot row is refused here, and the player is told which one it is:
+                // not learned yet, or simply not something the menu switches.
+                String reason = this.isUnlocked(row.entry()) ? "jutsu.fail.notcontrollable" : "jutsu.fail.notunlocked";
+                this.minecraft.player.displayClientMessage(
+                        Component.translatable(reason,
+                                Component.translatable(ability.getTranslationKey(this.ninjaData))
+                                        .withStyle(ChatFormatting.YELLOW)).withStyle(ChatFormatting.RED), true);
+            }
+            return false;
         }
-        return false;
+        this.activate(row.entry());
+        return true;
     }
 
 

@@ -71,6 +71,14 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
     private float chakraCapacityBonus;
 
     /**
+     * Nature energy capacity granted on top of the configured maximum by the live senin meditation
+     * clones. Recomputed every tick like {@link #chakraCapacityBonus}, and kept apart from it so
+     * the two pairs can stand together without one wiping the other's bonus.
+     */
+    @Sync(minTicks = 1)
+    private float seninCapacityBonus;
+
+    /**
      * Chakra capacity handed out by the armour the player is wearing, see
      * {@code events/NarutoArmorEvents}. Kept apart from {@link #chakraCapacityBonus} so the
      * meditation clones and the armour do not fight over one field, and out of the save file like it.
@@ -226,6 +234,14 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
     @Sync(minTicks = 1)
     private boolean sageMode;
 
+    /**
+     * How many times the caster has been turned into a frog by a dry nature pool. It is the
+     * progression that decides when the mode may be released by hand, so it is saved with the rest
+     * of the character rather than left on the entity's transient data - a relog or a death used to
+     * reset it and every sage had to start the three transformations again.
+     */
+    private int sageFrogCount;
+
     private int sixPathsOrbs;
 
     /**
@@ -260,20 +276,20 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
     private int nightVisionTicks;
 
     /**
-     * UUID of the player whose form the caster is wearing, or an empty string. Synced because the
-     * client renderer is what turns it into a copied skin and name tag, and deliberately not written
-     * to disk: logging out drops the disguise.
+     * UUID of the player whose form the caster is wearing, or an empty string. Kept in the owner's
+     * addon snapshot and broadcast to every viewer by {@code HengeBroadcast}; deliberately not
+     * written to disk: logging out drops the disguise.
      */
     private String hengeTarget = "";
 
     /**
      * Registry id of the mob whose form the caster is wearing, or an empty string for a player (or no
-     * disguise at all). Synced for the same reason as {@link #hengeTarget}: the client renderer is
-     * the only thing that reads it.
+     * disguise at all). Same owner snapshot and {@code HengeBroadcast} as {@link #hengeTarget} - the
+     * client renderer is the only thing that reads it.
      */
     private String hengeEntityType = "";
 
-    /** Display name that goes with {@link #hengeTarget}, synced for the same reason. */
+    /** Display name that goes with {@link #hengeTarget}, broadcast the same way. */
     private String hengeName = "";
 
     /** Ticks of disguise left, server side only. */
@@ -432,6 +448,10 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
     private static final String KAMUI_RETURN_TAG = "kamuiReturn";
     private static final String KAMUI_RETURN_DIMENSION_TAG = "kamuiReturnDimension";
     private static final String SENIN_MANA_TAG = "seninMana";
+
+    /** Frog transformations survived, see {@link #sageFrogCount}. */
+    private static final String SAGE_FROG_COUNT_TAG = "sageFrogCount";
+
     /**
      * The bought chakra shield and the armed second breath live in the bar rather than in a block or
      * an effect, so they have to be written down: a caster who spent the whole bar on the shield must
@@ -443,6 +463,7 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
     private static final String SKILLS_TAG = "skills";
     private static final String SKILL_POINTS_TAG = "skillPoints";
     private static final String SCROLLS_TAG = "scrolls";
+    private static final String SCROLL_DISCOUNTS_TAG = "scrollDiscounts";
     private static final String BOSS_MILESTONES_TAG = "bossMilestones";
     private static final String NINJA_RANK_TAG = "ninjaRank";
     private static final String CHAKRA_BONUS_TAG = "chakraBonus";
@@ -510,6 +531,21 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
     @Override
     public void setChakraCapacityBonus(float bonus) {
         this.chakraCapacityBonus = bonus;
+    }
+
+    @Override
+    public float getSeninCapacityBonus() {
+        return this.seninCapacityBonus;
+    }
+
+    @Override
+    public void setSeninCapacityBonus(float bonus) {
+        this.seninCapacityBonus = Math.max(0.0f, bonus);
+        // A pair that popped can leave more energy in the pool than the pool now holds. Cut it back
+        // here rather than letting the bar read over its own maximum until the next tick that adds.
+        if (this.seninMana > this.getMaxSeninMana()) {
+            this.seninMana = this.getMaxSeninMana();
+        }
     }
 
     @Override
@@ -658,8 +694,33 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
         this.chakraRegenInfo.cooldown = Math.max(cooldown, this.chakraRegenInfo.cooldown);
     }
 
+    /**
+     * Records that the base pool just paid for something, so the tick before its recovery starts is
+     * the same one the base used to give: the pause lives on this layer because this layer is what
+     * regenerates the pool now ({@link #creditBonusRegen}). The adapter calls this next to the base's
+     * own {@code useChakra}; the base's own cooldown is kept as well, it simply gates a rate of zero.
+     */
+    public void noteChakraSpent(int cooldownTicks) {
+        this.chakraRegenInfo.cooldown = Math.max(cooldownTicks, this.chakraRegenInfo.cooldown);
+    }
+
+    /** Stamina's half of {@link #noteChakraSpent(int)}. */
+    public void noteStaminaSpent(int cooldownTicks) {
+        this.staminaRegenInfo.cooldown = Math.max(cooldownTicks, this.staminaRegenInfo.cooldown);
+    }
+
     /** Extra stamina every action costs, from the training weights the body is carrying. */
     private float staminaCostMultiplier = 1.0f;
+
+    /**
+     * The current cost multiplier, refreshed on this layer's tick: training weights make every action
+     * cost more until the body learns to carry them, and a sage's body is held up by nature, so
+     * everything costs half. The adapter multiplies what an ability spends through here, because the
+     * pool itself is the base's and it knows nothing about either.
+     */
+    public float staminaCostMultiplier() {
+        return this.staminaCostMultiplier;
+    }
 
     @Override
     public void useStamina(float amount, int cooldown) {
@@ -853,7 +914,8 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
         }
         return NarutoConfig.maxSeninMana + this.eyeSeninBonus
                 + SkillTree.bonus(this.skillData.getUnlocked(), SkillEffect.SENIN_MANA)
-                + this.enchantSeninBonus;
+                + this.enchantSeninBonus
+                + this.seninCapacityBonus;
     }
 
     @Override
@@ -864,6 +926,16 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
     @Override
     public void setSageMode(boolean sage) {
         this.sageMode = sage;
+    }
+
+    @Override
+    public int getSageFrogCount() {
+        return this.sageFrogCount;
+    }
+
+    @Override
+    public void setSageFrogCount(int count) {
+        this.sageFrogCount = Math.max(0, count);
     }
 
     @Override
@@ -1167,141 +1239,23 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
         }
     }
 
+    /**
+     * The interface's own tick, which the adapter never reaches: {@link AddonNinjaData} ticks this
+     * layer through {@link #updateAddonLayer(Player, com.sekwah.narutomod.capabilities.INinjaData)},
+     * because that is the half that has the base pool in hand. This used to be a full second copy of
+     * the layer's tick - regeneration with its own multipliers, substitutions and the channel upkeep -
+     * and none of it ever ran: the pools, the channels and their cooldowns all live in the base
+     * capability, which ticks them itself. Anything that reached this method by another road would
+     * have credited every one of them a second time.
+     *
+     * <p>So it delegates instead of duplicating: the layer is ticked exactly once per player per
+     * tick, whatever brought the call here, and there is only one copy of the regeneration rules to
+     * keep in step with the config.</p>
+     */
     @Override
     public void updateDataServer(Player player) {
-        if(this.invisibleTicks > 0) {
-            this.invisibleTicks--;
-            this.isInvisible = true;
-        } else {
-            this.isInvisible = false;
-        }
-
-        if(!this.isNinjaModeEnabled()) {
-            return;
-        }
-
-        this.getConfigData();
-        Iterator<DelayedPlayerTickEvent> iterator = this.delayedTickEvents.iterator();
-        while (iterator.hasNext()) {
-            DelayedPlayerTickEvent event = iterator.next();
-            event.tick();
-            if (event.shouldRun()) {
-                event.run(player);
-                iterator.remove();
-            }
-        }
-
-        // Compile list of keys from cooldown map
-        ArrayList<String> completeList = new ArrayList<>(cooldownTickEvents.keySet());
-        //  loop through to tick and then remove cooldown if complete
-        for (String name : completeList) {
-            CooldownTickEvent event = cooldownTickEvents.get(name);
-            event.tick();
-            if (event.isComplete()) {
-                cooldownTickEvents.remove(name);
-            }
-        }
-
-        this.staminaCostMultiplier = com.sekwah.narutoaddon.item.TrainingWeightsItem
-                .staminaMultiplier(player);
-        this.trainingWeightsStaminaBonus = com.sekwah.narutoaddon.item.TrainingWeightsItem
-                .staminaCapacityBonus(player);
-        this.trainingWeightsRegenBonus = com.sekwah.narutoaddon.item.TrainingWeightsItem
-                .staminaRegenBonus(player);
-        // A sage's body is held up by nature: everything costs half the stamina it should.
-        if (this.isSageMode() && NarutoConfig.sageBuffsEnabled) {
-            this.staminaCostMultiplier *= 0.5f;
-        }
-        if (this.staminaRegenInfo.canRegen()) {
-            // Open gates burn stamina faster than it can be made back: while any gate is open the
-            // bar only goes down, which is the price of the stance.
-            if (this.getGateCount() <= 3) {
-                float staminaRegen = NarutoConfig.staminaRegen
-                        + SkillTree.bonus(this.skillData.getUnlocked(), SkillEffect.STAMINA_REGEN) / 20.0f
-                        + this.trainingWeightsRegenBonus / 20.0f
-                        + this.staminaRegenBonus / 20.0f;
-                // Running dry leaves the body winded for a few seconds: the bar comes back at half rate,
-                // which is what makes spending the last point a decision rather than a formality.
-                if (this.stamina <= 0.0f) {
-                    player.getPersistentData().putLong("narutomod:winded_until",
-                            player.level().getGameTime() + 100L);
-                }
-                if (player.getPersistentData().getLong("narutomod:winded_until")
-                        > player.level().getGameTime()) {
-                    staminaRegen *= 0.5f;
-                }
-                // Weight is real: every point of armour takes a little off the recovery. A sage
-                // does not feel the weight - nature carries it - so the penalty is waived in sage mode.
-                if (!(this.isSageMode() && NarutoConfig.sageBuffsEnabled)) {
-                    staminaRegen *= 1.0f - Math.min(0.3f, player.getArmorValue() * 0.01f);
-                }
-                if (player.isCreative()) {
-                    staminaRegen *= CREATIVE_REGEN_MULTIPLIER;
-                }
-                this.stamina += staminaRegen;
-            }
-        }
-        if (this.chakraRegenInfo.canRegen()
-                && player.getPersistentData().getLong("narutomod:node_rupture_until")
-                <= player.level().getGameTime()
-                && !GenjutsuEvents.isUnderGenjutsu(player)) {
-            // Open gates burn chakra faster than it can be made back: while any gate is open the
-            // pool only goes down, which is the price of the stance.
-            if (this.getGateCount() <= 3) {
-                float regen = NarutoConfig.chakraRegen
-                        + SkillTree.bonus(this.skillData.getUnlocked(), SkillEffect.CHAKRA_REGEN) / 20.0f
-                        + this.chakraRegenBonus / 20.0f;
-                // A freshly filled pool keeps trickling in faster for a while, which is what makes
-                // topping the bar up before a fight worth the time, see ChakraChargeAbility.
-                if (player.hasEffect(NarutoEffects.CHAKRA_FLOW.get()) && NarutoConfig.chakraFlowEnabled) {
-                    regen *= CHAKRA_FLOW_MULTIPLIER;
-                }
-                // Creative is faster rather than free, see CREATIVE_REGEN_MULTIPLIER.
-                if (player.isCreative()) {
-                    regen *= CREATIVE_REGEN_MULTIPLIER;
-                }
-                this.chakra += regen;
-            }
-        }
-        this.substitutions += NarutoConfig.substitutionRegenRate
-                * (1.0f + SkillTree.bonus(this.skillData.getUnlocked(), SkillEffect.SUBSTITUTION_REGEN));
-        this.substitutions = Math.min(Math.max(this.substitutions, 0), this.getMaxSubstitutions());
-        this.stamina = Math.min(Math.max(this.stamina, 0), this.getMaxStamina());
-        this.chakra = Math.min(Math.max(this.chakra, 0), this.getMaxChakra());
-        // The exhaustion rule is not applied here: it is about the real bar, and the numbers above
-        // belong to this layer's unused pools. {@link #updateAddonLayer} applies it against the
-        // base capability, which is the pool the player actually casts from.
-
-        if (this.currentlyChanneled != null) {
-            Ability ability = NarutoAbilities.byId(this.currentlyChanneled);
-            if (ability != null && ability.activationType() == Ability.ActivationType.CHANNELED) {
-                // A cast held open is paid for tick by tick too, so it also gets to run on battery
-                // power before its upkeep check decides the caster cannot afford it any more.
-                ChakraBatteryItem.fuelUpkeep(player, this);
-                if(ability.handleCost(player, this, this.ticksChanneled)) {
-                    if (ability instanceof Ability.Channeled channeled) {
-                        channeled.handleChannelling(player, this, this.ticksChanneled);
-                    }
-                } else {
-                    // A channel that could not even pay its first tick must end quietly: calling
-                    // performServer(0) here would hand the caster the release effect (a free earth
-                    // wall, a free rasengan hit) for a cast the server just refused, and leaving the
-                    // channel set would keep re-checking it every tick.
-                    if (this.ticksChanneled > 0) {
-                        int finalTicksChanneled = this.ticksChanneled - 1;
-                        ability.performServer(player, this, finalTicksChanneled);
-                    }
-                    this.setCurrentlyChanneledAbility(player, null);
-                }
-            } else {
-                LOGGER.error("Somehow non channeled ability has been set to ninja data {}", this.currentlyChanneled);
-            }
-            this.ticksChanneled++;
-        }
-
-        if(player.onGround()) {
-            this.doubleJumpData.canDoubleJumpServer = true;
-        }
+        player.getCapability(com.sekwah.narutomod.capabilities.NinjaCapabilityHandler.NINJA_DATA)
+                .ifPresent(base -> this.updateAddonLayer(player, base));
     }
 
     /**
@@ -1364,8 +1318,11 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
         }
 
         // This layer owns the double jump flag the adapter hands out, so re-arming it on the ground
-        // has to happen in its tick.
-        if(player.onGround()) {
+        // has to happen in its tick. A frog never re-arms it: a second leap is not something a toad
+        // can make, and leaving the flag set made the client's stuckCheck hand it back in mid-air.
+        if (com.sekwah.narutoaddon.util.FrogState.isFrog(this)) {
+            this.doubleJumpData.canDoubleJumpServer = false;
+        } else if (player.onGround()) {
             this.doubleJumpData.canDoubleJumpServer = true;
         }
 
@@ -1378,43 +1335,96 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
     }
 
     /**
-     * Chakra and stamina the addon adds on top of the base pool's own trickle.
+     * The whole trickle of both bars, paid into the base pool once per tick.
      *
-     * <p>Neither bar is duplicated: the base capability holds both, and it regenerates them itself
-     * at its configured rate. All this method does is pay in what the base cannot know about - the
-     * tree's regeneration nodes, the regeneration bonuses picked up from scrolls and the training
-     * weights - through the base's own {@code addChakra}/{@code addStamina}, once per tick. The
-     * bar's ceiling stays the base's: the capacity the addon's rules add is folded into the base's
-     * own maximum by {@code BaseNinjaDataCapacityMixin}, so the base's clamp remains the real
-     * ceiling and nothing credited here can push a pool past what it can hold, and nothing here
-     * re-runs the base rate (that would count it twice).</p>
+     * <p>The base capability holds chakra and stamina, and while {@code overrideBasePool} is on the
+     * base's own rates are zeroed ({@code NarutoConfig#applyBasePool}), so this is not an addition on
+     * top of anything: it is the regeneration. The rate comes from this mod's config - the same
+     * values the base used to read from its own file - plus everything the base cannot know about:
+     * the tree's regeneration nodes, the regeneration bonuses picked up from scrolls and armour, and
+     * the training weights' hard-won recovery.</p>
+     *
+     * <p>The brakes live here too, and that is the reason the rate was taken over at all: the base's
+     * arithmetic is a bare {@code stamina += config}, with nowhere to put them. They are:</p>
+     * <ul>
+     *     <li>the pause after spending ({@code noteStaminaSpent}/{@code noteChakraSpent} on the
+     *     adapter's {@code useStamina}/{@code useChakra} fill this layer's own cooldowns, because the
+     *     base's cooldown only ever gated the base's now-zero rate);</li>
+     *     <li>a bar taken to zero leaves the body winded for five seconds, and the bar comes back at
+     *     half rate until then - spending the last point has to cost something;</li>
+     *     <li>armour weight: every armour point takes 1% off the recovery, up to 30% - a sage, held up
+     *     by nature, does not feel it;</li>
+     *     <li>chakra flow multiplies the chakra trickle while the effect is up;</li>
+     *     <li>creative is ten times faster rather than free, so a creative caster still pays;</li>
+     *     <li>open gates stop both: the stance eats faster than the body can gather. Ruptured
+     *     tenketsu and a genjutsu stop chakra gathering for the same reason.</li>
+     * </ul>
+     *
+     * <p>Ceilings stay the base's: the capacity this layer adds is folded into the base's own maximum
+     * by {@code BaseNinjaDataCapacityMixin}, so {@code addChakra}/{@code addStamina} clamp against the
+     * real bar and nothing here can push a pool past what it can hold.</p>
      */
     private void creditBonusRegen(Player player, com.sekwah.narutomod.capabilities.INinjaData base) {
-        // The base only regenerates in ninja mode, so a bonus trickle outside it would be the only
-        // thing moving the bar; keep both out together.
-        if (base == null || !base.isNinjaModeEnabled()) {
+        if (base == null) {
             return;
         }
-        // Open gates burn both pools faster than they come back: while any gate is open the tree's
-        // trickle is off too, which is the price of the stance.
+        // Tick both pauses unconditionally: a cooldown has to run out whether or not the bar can
+        // currently be topped up.
+        boolean chakraReady = this.chakraRegenInfo.canRegen();
+        boolean staminaReady = this.staminaRegenInfo.canRegen();
+        // The base only regenerated in ninja mode, so a trickle outside it would be the only thing
+        // moving the bar; keep both out together.
+        if (!base.isNinjaModeEnabled()) {
+            return;
+        }
+        // Open gates burn both pools faster than they come back: while any gate is open neither bar
+        // moves, which is the price of the stance.
         if (this.getGateCount() > 0) {
             return;
         }
-        // The tree stores regeneration in points per second, the tick works in points per tick.
-        float chakraRegen = (SkillTree.bonus(this.skillData.getUnlocked(), SkillEffect.CHAKRA_REGEN)
-                + this.chakraRegenBonus) / 20.0f;
-        // Ruptured tenketsu and a genjutsu both stop the caster from gathering chakra at all, and a
-        // node in the tree does not change that.
-        if (chakraRegen > 0.0f
+
+        // The config is per tick (it is the number the base applied per tick); the tree, armour and
+        // scroll bonuses are per second, hence the division.
+        float chakraRegen = (NarutoConfig.overrideBasePool ? NarutoConfig.chakraRegen : 0.0f)
+                + (SkillTree.bonus(this.skillData.getUnlocked(), SkillEffect.CHAKRA_REGEN)
+                        + this.chakraRegenBonus) / 20.0f;
+        // Ruptured tenketsu and a genjutsu both stop the caster from gathering chakra at all.
+        if (chakraRegen > 0.0f && chakraReady
                 && player.getPersistentData().getLong("narutomod:node_rupture_until")
                         <= player.level().getGameTime()
                 && !GenjutsuEvents.isUnderGenjutsu(player)) {
+            if (player.hasEffect(NarutoEffects.CHAKRA_FLOW.get()) && NarutoConfig.chakraFlowEnabled) {
+                chakraRegen *= CHAKRA_FLOW_MULTIPLIER;
+            }
+            if (player.isCreative()) {
+                chakraRegen *= CREATIVE_REGEN_MULTIPLIER;
+            }
             base.addChakra(chakraRegen);
         }
-        float staminaRegen = (SkillTree.bonus(this.skillData.getUnlocked(), SkillEffect.STAMINA_REGEN)
-                + this.trainingWeightsRegenBonus
-                + this.staminaRegenBonus) / 20.0f;
-        if (staminaRegen > 0.0f) {
+
+        float staminaRegen = (NarutoConfig.overrideBasePool ? NarutoConfig.staminaRegen : 0.0f)
+                + (SkillTree.bonus(this.skillData.getUnlocked(), SkillEffect.STAMINA_REGEN)
+                        + this.trainingWeightsRegenBonus
+                        + this.staminaRegenBonus) / 20.0f;
+        if (staminaRegen > 0.0f && staminaReady) {
+            // Running dry leaves the body winded for a few seconds: the bar comes back at half rate,
+            // which is what makes spending the last point a decision rather than a formality.
+            if (base.getStamina() <= 0.0f) {
+                player.getPersistentData().putLong("narutomod:winded_until",
+                        player.level().getGameTime() + 100L);
+            }
+            if (player.getPersistentData().getLong("narutomod:winded_until")
+                    > player.level().getGameTime()) {
+                staminaRegen *= 0.5f;
+            }
+            // Weight is real: every point of armour takes a little off the recovery. A sage does not
+            // feel the weight - nature carries it - so the penalty is waived in sage mode.
+            if (!(this.isSageMode() && NarutoConfig.sageBuffsEnabled)) {
+                staminaRegen *= 1.0f - Math.min(0.3f, player.getArmorValue() * 0.01f);
+            }
+            if (player.isCreative()) {
+                staminaRegen *= CREATIVE_REGEN_MULTIPLIER;
+            }
             base.addStamina(staminaRegen);
         }
     }
@@ -1495,6 +1505,7 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
             nbt.putString(KAMUI_RETURN_DIMENSION_TAG, this.kamuiReturnDimension.toString());
         }
         nbt.putFloat(SENIN_MANA_TAG, this.seninMana);
+        nbt.putInt(SAGE_FROG_COUNT_TAG, this.sageFrogCount);
         nbt.putFloat(SHIELD_TAG, this.shieldPoints);
         nbt.putBoolean(SECOND_BREATH_TAG, this.secondBreathArmed);
         CompoundTag masteryTag = new CompoundTag();
@@ -1511,6 +1522,9 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
             scrollTag.putBoolean(knowledge.toString(), true);
         }
         nbt.put(SCROLLS_TAG, scrollTag);
+        CompoundTag discountTag = new CompoundTag();
+        this.skillData.getScrollDiscounts().forEach(discountTag::putFloat);
+        nbt.put(SCROLL_DISCOUNTS_TAG, discountTag);
         CompoundTag bossTag = new CompoundTag();
         for (String boss : this.claimedBossMilestones) {
             bossTag.putBoolean(boss, true);
@@ -1531,6 +1545,9 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
         nbt.putFloat(STAMINA_REGEN_BONUS_TAG, this.staminaRegenBonus);
         nbt.putInt(VITALITY_BONUS_TAG, this.vitalityBonus);
         nbt.putInt(STRENGTH_BONUS_TAG, this.strengthBonus);
+        // The reserve the food-feeding technique builds up is a resource, not a session state: a
+        // ninja who has eaten a pack full of rations is still fed after the world is reloaded.
+        nbt.putFloat(FOOD_RESERVE_TAG, this.foodReserve);
         return nbt;
     }
 
@@ -1550,7 +1567,6 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
         tag.putInt(TENSEIGAN_ORBS_TAG, this.tenseiganOrbs);
         tag.putInt(SEAL_VESSEL_TAG, this.sealVesselIntegrity);
         tag.putFloat(SENSING_RADIUS_TAG, this.sensingRadius);
-        tag.putFloat(FOOD_RESERVE_TAG, this.foodReserve);
         tag.putInt(NIGHT_VISION_TAG, this.nightVisionTicks);
         tag.putString(HENGE_TARGET_TAG, this.hengeTarget);
         tag.putString(HENGE_ENTITY_TYPE_TAG, this.hengeEntityType);
@@ -1622,6 +1638,7 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
                 this.kamuiReturnDimension = new ResourceLocation(compoundTag.getString(KAMUI_RETURN_DIMENSION_TAG));
             }
             this.seninMana = compoundTag.getFloat(SENIN_MANA_TAG);
+            this.sageFrogCount = Math.max(0, compoundTag.getInt(SAGE_FROG_COUNT_TAG));
             this.shieldPoints = compoundTag.getFloat(SHIELD_TAG);
             this.secondBreathArmed = compoundTag.getBoolean(SECOND_BREATH_TAG);
             CompoundTag masteryTag = compoundTag.getCompound(MASTERY_TAG);
@@ -1650,6 +1667,10 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
                     this.skillData.learnScroll(knowledge);
                 }
             }
+            CompoundTag discountTag = compoundTag.getCompound(SCROLL_DISCOUNTS_TAG);
+            for (String key : discountTag.getAllKeys()) {
+                this.skillData.getScrollDiscounts().put(key, discountTag.getFloat(key));
+            }
             // Clamped once the learned nodes are back: without the gathering technique the pool is
             // zero, so a value saved by an older build cannot linger as a bar a fresh ninja owns.
             this.setSeninMana(this.seninMana);
@@ -1668,6 +1689,7 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
             this.staminaRegenBonus = compoundTag.getFloat(STAMINA_REGEN_BONUS_TAG);
             this.vitalityBonus = compoundTag.getInt(VITALITY_BONUS_TAG);
             this.strengthBonus = compoundTag.getInt(STRENGTH_BONUS_TAG);
+            this.foodReserve = Math.max(compoundTag.getFloat(FOOD_RESERVE_TAG), 0.0f);
             this.disabledAbilityData.getAbilities().clear();
             CompoundTag disabledTag = compoundTag.getCompound(DISABLED_ABILITIES_TAG);
             for (String key : disabledTag.getAllKeys()) {
@@ -1696,7 +1718,6 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
             this.tenseiganOrbs = compoundTag.getInt(TENSEIGAN_ORBS_TAG);
             this.sealVesselIntegrity = compoundTag.getInt(SEAL_VESSEL_TAG);
             this.sensingRadius = compoundTag.getFloat(SENSING_RADIUS_TAG);
-        this.foodReserve = compoundTag.getFloat(FOOD_RESERVE_TAG);
             this.nightVisionTicks = compoundTag.getInt(NIGHT_VISION_TAG);
             this.hengeTarget = compoundTag.getString(HENGE_TARGET_TAG);
             this.hengeEntityType = compoundTag.getString(HENGE_ENTITY_TYPE_TAG);

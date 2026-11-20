@@ -17,6 +17,11 @@ import net.minecraftforge.fml.common.Mod;
 
 @Mod.EventBusSubscriber(modid = NarutoAddonMod.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class HidanScytheEvents {
+
+    /** How long one application lasts, and how often it is renewed while the scythe is held. */
+    private static final int EFFECT_DURATION = 200;
+    private static final int EFFECT_REFRESH = 10;
+
     private HidanScytheEvents() {
     }
 
@@ -40,9 +45,13 @@ public final class HidanScytheEvents {
             return;
         }
         // Contract with Jashin: while the scythe is held, the caster is kept alive and hardened.
-        player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 40, 49, true, false));
-        player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 40, 2, true, false));
-        player.addEffect(new MobEffectInstance(MobEffects.SATURATION, 40, 10, true, false));
+        // Renewed twice a second with a long, visible duration instead of every tick with a short
+        // ambient one, which left the HUD timer frozen and the icons flickering.
+        if (player.tickCount % EFFECT_REFRESH == 0) {
+            player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, EFFECT_DURATION, 49, false, false, true));
+            player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, EFFECT_DURATION, 2, false, false, true));
+            player.addEffect(new MobEffectInstance(MobEffects.SATURATION, EFFECT_DURATION, 10, false, false, true));
+        }
         FoodData food = player.getFoodData();
         food.eat(1, 1.0f);
         food.setSaturation(food.getFoodLevel());

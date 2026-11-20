@@ -69,6 +69,12 @@ public class AmaterasuAbility extends Ability implements Ability.Cooldown, Abili
 
     @Override
     public boolean handleCost(Player player, INinjaData ninjaData, int chargeAmount) {
+        // The eye's cooldown is asked once, when the cast starts: a tap or the first tick of a hold.
+        // The framework never asks it for a hold by itself, so without this the black flame could be
+        // thrown again the moment the bar refilled.
+        if (chargeAmount <= 0 && this.checkCooldown(player, ninjaData, this.getTranslationKey(ninjaData))) {
+            return false;
+        }
         if (!NarutoConfig.sharinganEnabled) {
             player.displayClientMessage(Component.translatable("jutsu.fail.sharingan.disabled")
                     .withStyle(ChatFormatting.RED), true);
@@ -151,6 +157,9 @@ public class AmaterasuAbility extends Ability implements Ability.Cooldown, Abili
 
     @Override
     public void performServer(Player player, INinjaData ninjaData, int ticksActive) {
+        // The eye is spent once the cast is over, whether it was a tap or a held burn. Registered
+        // here because the channel framework only asks about cooldowns for instant techniques.
+        this.registerCooldown(player, ninjaData, this.getTranslationKey(ninjaData));
         if (ticksActive >= 0) {
             return;
         }

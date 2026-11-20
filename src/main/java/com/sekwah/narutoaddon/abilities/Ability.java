@@ -12,8 +12,11 @@ import com.sekwah.narutoaddon.skills.SkillTree;
 import com.sekwah.narutomod.sounds.NarutoSounds;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.player.Player;
+
+import java.util.List;
 
 public abstract class Ability {
 
@@ -24,6 +27,25 @@ public abstract class Ability {
         INSTANT,
         TOGGLE,
         CHANNELED
+    }
+
+    /**
+     * A technique the same keys press in more than one way, such as Chakra Charge (tap to raise the
+     * meditating clones, hold to draw the chakra yourself). The jutsu menu lists the forms the same
+     * way it lists the arms of a combo group: a gold label, the form's name and its own description,
+     * instead of one grey paragraph that has to explain both in prose.
+     */
+    public interface Forms {
+
+        /** @return the forms of this technique, in the order they should be read. */
+        List<Form> forms();
+    }
+
+    /**
+     * One way the keys can be pressed. The label says tap or hold; the id is the technique whose
+     * name and description are shown under it.
+     */
+    public record Form(String labelKey, ResourceLocation abilityId) {
     }
 
     /**
@@ -57,6 +79,18 @@ public abstract class Ability {
      */
     public boolean isMenuControllable() {
         return this.activationType() == ActivationType.TOGGLE;
+    }
+
+    /**
+     * Whether the jutsu menu may put this technique aside with a right click.
+     *
+     * <p>Only techniques that stay on have anything to put aside, so this follows
+     * {@link #isMenuControllable()} by default. A technique that is offered in the menu purely as a
+     * button - the supply chest is opened, not switched on - overrides this to {@code false}: it is
+     * clickable, but there is no state for a right click to change.</p>
+     */
+    public boolean canBeDisabledFromMenu() {
+        return this.isMenuControllable();
     }
 
     /**
@@ -386,6 +420,18 @@ public abstract class Ability {
          * @return true when the press was consumed and the toggle must stay in the active set.
          */
         boolean onRetoggle(Player player, INinjaData ninjaData);
+    }
+
+    /**
+     * A technique that answers the hold arm of its combo on release rather than on press.
+     *
+     * <p>A hold arm that is not channelled is normally switched on the moment the last key goes
+     * down, which is right for a mode that is meant to wrap the caster at once. A stance that is
+     * aimed at the world - the living pickaxe, which takes over the next swing - reads better when
+     * it starts as the keys are let go, so the caster can aim first and commit after. The client
+     * mixin keeps it back until the release, see {@code ComboModifierMixin}.</p>
+     */
+    public interface HoldRelease {
     }
 
     /**

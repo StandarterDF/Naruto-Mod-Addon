@@ -19,12 +19,21 @@ public final class ComboRequirement {
     /** @return true when the technique needs no mode or the mode it needs is active. */
     public static boolean allows(Player player, INinjaData ninjaData, ResourceLocation abilityId) {
         ResourceLocation required = ComboGroup.requiredFor(abilityId);
-        if (required == null || ToggleState.isActive(ninjaData, required)) {
+        if (ComboGroup.isRunning(required, ninjaData)) {
             return true;
         }
         Ability ability = NarutoAbilities.byId(abilityId);
         Component technique = ability == null ? Component.empty()
                 : Component.translatable(ability.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW);
+        // The eight gates are a count rather than a technique, so there is no ability to name as the
+        // missing mode; they get their own line instead of a message with a blank in the middle.
+        if (ComboGroup.EIGHT_GATES.equals(required)) {
+            if (player != null) {
+                player.displayClientMessage(Component.translatable("jutsu.fail.eight_gates.required", technique)
+                        .withStyle(ChatFormatting.RED), true);
+            }
+            return false;
+        }
         Ability mode = NarutoAbilities.byId(required);
         Component modeName = mode == null ? Component.empty()
                 : Component.translatable(mode.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW);

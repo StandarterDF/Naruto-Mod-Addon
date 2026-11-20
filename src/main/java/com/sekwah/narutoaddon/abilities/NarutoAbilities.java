@@ -49,14 +49,13 @@ import com.sekwah.narutoaddon.abilities.jutsus.SuggestionAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.TsukuyomiAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.KuraiAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.IzanagiAbility;
-import com.sekwah.narutoaddon.abilities.jutsus.IzanamiAbility;
+import com.sekwah.narutoaddon.abilities.jutsus.HaloHurricaneAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.KotoamatsukamiAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.PlayerGenjutsuAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.FaceSwapAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.ParryAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.VacuumBladeAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.PalmBlockAbility;
-import com.sekwah.narutoaddon.abilities.jutsus.InnerStrikeAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.GatePeacockAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.GateTigerAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.GateElephantAbility;
@@ -175,6 +174,7 @@ import com.sekwah.narutoaddon.abilities.jutsus.RinboHengokuAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.OuterPathChainsAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.OuterPathArmorAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.SusanooAbility;
+import com.sekwah.narutoaddon.abilities.jutsus.SusanooKagutsuchiAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.IllusoryDoubleAbility;
 import com.sekwah.narutoaddon.abilities.utility.ChakraChargeAbility;
 import com.sekwah.narutoaddon.abilities.utility.ChakraDashAbility;
@@ -559,9 +559,13 @@ public class NarutoAbilities {
     public static final RegistryObject<IzanagiAbility> IZANAGI =
             ABILITY.register("izanagi", IzanagiAbility::new);
 
-    /** The loop that closes on the third blow. See {@link IzanamiAbility}. */
-    public static final RegistryObject<IzanamiAbility> IZANAMI =
-            ABILITY.register("izanami", IzanamiAbility::new);
+    /**
+     * Scorch Release: Halo Hurricane Jet Black Arrow Style Zero - the forge of the black shuriken.
+     * Registered under the old {@code izanami} path so saves, mastery and the skill node keep
+     * pointing at the technique that replaced it. See {@link HaloHurricaneAbility}.
+     */
+    public static final RegistryObject<HaloHurricaneAbility> IZANAMI =
+            ABILITY.register("izanami", HaloHurricaneAbility::new);
 
     /** The whisper that makes a creature believe the caster is an ally. See
      * {@link KotoamatsukamiAbility}. */
@@ -587,10 +591,6 @@ public class NarutoAbilities {
     /** The empty-hand guard. See {@link PalmBlockAbility}. */
     public static final RegistryObject<PalmBlockAbility> PALM_BLOCK =
             ABILITY.register("palm_block", PalmBlockAbility::new);
-
-    /** The short palm that breaks a hold. See {@link InnerStrikeAbility}. */
-    public static final RegistryObject<InnerStrikeAbility> INNER_STRIKE =
-            ABILITY.register("inner_strike", InnerStrikeAbility::new);
 
     /** Morning Peacock. See {@link GatePeacockAbility}. */
     public static final RegistryObject<GatePeacockAbility> GATE_PEACOCK =
@@ -1066,6 +1066,10 @@ public class NarutoAbilities {
     /** The ribcage of a god. See {@link SusanooAbility}. */
     public static final RegistryObject<SusanooAbility> SUSANOO =
             ABILITY.register("susanoo", SusanooAbility::new);
+
+    /** The same ribs pulled over with Amaterasu. See {@link SusanooKagutsuchiAbility}. */
+    public static final RegistryObject<SusanooKagutsuchiAbility> SUSANOO_KAGUTSUCHI =
+            ABILITY.register("susanoo_kagutsuchi", SusanooKagutsuchiAbility::new);
 
     /** The copy that stands where the caster is not. See {@link IllusoryDoubleAbility}. */
     public static final RegistryObject<IllusoryDoubleAbility> ILLUSORY_DOUBLE =
