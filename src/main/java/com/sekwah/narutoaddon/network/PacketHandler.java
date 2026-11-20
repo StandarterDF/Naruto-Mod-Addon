@@ -93,6 +93,7 @@ public class PacketHandler {
         NARUTO_CHANNEL.registerMessage(getPacketID(), ServerWorldDominionPacket.class, ServerWorldDominionPacket::encode, ServerWorldDominionPacket::decode, ServerWorldDominionPacket.Handler::handle);
         NARUTO_CHANNEL.registerMessage(getPacketID(), ServerToggleAbilityDisabledPacket.class, ServerToggleAbilityDisabledPacket::encode, ServerToggleAbilityDisabledPacket::decode, ServerToggleAbilityDisabledPacket.Handler::handle);
         NARUTO_CHANNEL.registerMessage(getPacketID(), ServerboundMindAbilityPacket.class, ServerboundMindAbilityPacket::encode, ServerboundMindAbilityPacket::decode, ServerboundMindAbilityPacket.Handler::handle);
+        NARUTO_CHANNEL.registerMessage(getPacketID(), ServerSentrySealNamePacket.class, ServerSentrySealNamePacket::encode, ServerSentrySealNamePacket::decode, ServerSentrySealNamePacket.Handler::handle);
     }
 
     private static int packetId = 0;

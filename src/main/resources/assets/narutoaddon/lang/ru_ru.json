@@ -2139,13 +2139,19 @@
   "item.narutoaddon.tooltip.chakra_food": "Восстанавливает чакру и стамину в режиме ниндзя",
   "item.narutoaddon.military_pills.tooltip": "Возвращает чакру и стамину и бодрит ненадолго. Одна пилюля в минуту.",
   "item.narutoaddon.chakra_seal.desc": "Расходуется на призыв теневого клона: одна печать на призыв, сколько бы клонов ни вышло. С освоением призыва печать больше не нужна.",
-  "block.narutoaddon.sentry_seal.desc": "Сторожевая печать: ставится на пол, стену или потолок. Пишет владельцу в чат, когда рядом появляется враждебный моб, и один раз поглощает взрыв крипера — ценой самой печати. Никого не ранит.",
+  "block.narutoaddon.sentry_seal.desc": "Сторожевая печать: ставится на пол, стену или потолок. Пишет владельцу в чат, когда рядом появляется враждебный моб, и один раз поглощает взрыв крипера — ценой самой печати. Никого не ранит. ПКМ по печати — дать ей имя.",
   "item.narutoaddon.training_weights.adaptation": "Пока гири в сумке или в поясе, тело привыкает к грузу: со временем скорость, удар и запас сил становятся выше, чем без них.",
   "item.narutoaddon.training_weights.curio": "Носятся в слоте пояса Curios.",
   "item.narutoaddon.toneri_scarf.curio": "Носится в нагруднике или в слоте шеи Curios.",
   "item.narutoaddon.tooltip.effect": "Накладывает эффект «%s»",
   "item.narutoaddon.tooltip.chakra_only": "Восстанавливает чакру в режиме ниндзя",
   "item.narutoaddon.tooltip.stamina_only": "Восстанавливает стамину в режиме ниндзя",
-  "block.narutoaddon.sentry_seal.alert": "Печать-сторож (%s, %s, %s): рядом %s",
-  "block.narutoaddon.sentry_seal.absorbed": "Печать-сторож (%s, %s, %s) поглотила взрыв крипера и рассыпалась"
+  "block.narutoaddon.sentry_seal.alert": "%s (%s, %s, %s): рядом %s",
+  "block.narutoaddon.sentry_seal.absorbed": "%s (%s, %s, %s) поглотила взрыв крипера и рассыпалась",
+  "block.narutoaddon.sentry_seal.named": "Печать названа «%s»",
+  "block.narutoaddon.sentry_seal.cleared": "Имя печати сброшено",
+  "naruto.gui.sentry.name.title": "Имя печати",
+  "naruto.gui.sentry.name.hint": "Пустое поле вернёт обычное имя",
+  "naruto.gui.sentry.name.save": "Готово",
+  "naruto.gui.sentry.name.cancel": "Отмена"
 }

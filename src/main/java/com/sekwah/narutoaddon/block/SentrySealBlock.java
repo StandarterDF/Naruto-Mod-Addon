@@ -43,14 +43,14 @@ public class SentrySealBlock extends BaseEntityBlock {
     /** Which way the seal faces: UP lies on the floor, DOWN on a ceiling, the rest are walls. */
     public static final DirectionProperty FACING = BlockStateProperties.FACING;
 
-    /** A thin plate for each mounting direction. */
+    /** A thin plate for each mounting direction; the plate sits against its support. */
     private static final Map<Direction, VoxelShape> SHAPES = Map.of(
             Direction.UP, Block.box(2.0d, 0.0d, 2.0d, 14.0d, 1.0d, 14.0d),
             Direction.DOWN, Block.box(2.0d, 15.0d, 2.0d, 14.0d, 16.0d, 14.0d),
-            Direction.NORTH, Block.box(2.0d, 2.0d, 0.0d, 14.0d, 14.0d, 1.0d),
-            Direction.SOUTH, Block.box(2.0d, 2.0d, 15.0d, 14.0d, 14.0d, 16.0d),
-            Direction.WEST, Block.box(0.0d, 2.0d, 2.0d, 1.0d, 14.0d, 14.0d),
-            Direction.EAST, Block.box(15.0d, 2.0d, 2.0d, 16.0d, 14.0d, 14.0d));
+            Direction.NORTH, Block.box(2.0d, 2.0d, 15.0d, 14.0d, 14.0d, 16.0d),
+            Direction.SOUTH, Block.box(2.0d, 2.0d, 0.0d, 14.0d, 14.0d, 1.0d),
+            Direction.WEST, Block.box(15.0d, 2.0d, 2.0d, 16.0d, 14.0d, 14.0d),
+            Direction.EAST, Block.box(0.0d, 2.0d, 2.0d, 1.0d, 14.0d, 14.0d));
 
     public SentrySealBlock(Properties properties) {
         super(properties);
@@ -73,6 +73,19 @@ public class SentrySealBlock extends BaseEntityBlock {
         Direction facing = state.getValue(FACING);
         BlockPos support = pos.relative(facing.getOpposite());
         return level.getBlockState(support).isFaceSturdy(level, support, facing);
+    }
+
+    @Override
+    public net.minecraft.world.InteractionResult use(BlockState state, net.minecraft.world.level.Level level,
+                                                    BlockPos pos, net.minecraft.world.entity.player.Player player,
+                                                    net.minecraft.world.InteractionHand hand,
+                                                    net.minecraft.world.phys.BlockHitResult hit) {
+        if (level.isClientSide) {
+            net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(
+                    net.minecraftforge.api.distmarker.Dist.CLIENT,
+                    () -> () -> com.sekwah.narutoaddon.client.ClientSentrySeal.open(pos));
+        }
+        return net.minecraft.world.InteractionResult.sidedSuccess(level.isClientSide);
     }
 
     @Override

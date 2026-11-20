@@ -105,6 +105,12 @@ $env:JAVA_HOME='C:\Program Files\Java\jdk-17'
   `runtimeOnly`, если файл есть. Обновили Curios в модпаке — пересоздать:
   `.\.venv\Scripts\python.exe tools\patch_curios_dev.py <пак/curios.jar> libs/curios-forge-5.14.1+1.20.1-dev.jar`.
   Наш код от Curios не зависит (рефлексия), без файла слоты просто не тестируются в деве.
+* **Слоты Curios нужно не только объявить, но и выдать сущности.** У Curios 5.14.1 в jar лежат
+  только определения слотов (`data/curios/curios/slots/*`), но нет `entities/player.json` — без
+  назначения у игрока **ноль слотов**, и кнопка открывает пустую панель. Поэтому аддон держит
+  `data/narutoaddon/curios/entities/player.json` со списком `necklace`, `charm`, `belt` (так же
+  поступают Artifacts/ElytraSlot своими `curios/entities/*.json`). В модпаке Artifacts добавляет
+  свои слоты, файлы просто сливаются.
 * **Тесты в игре делает пользователь.** Агент доводит код до `build`/`compileJava` и останавливается;
   клиент, сервер и игровые сценарии не запускает. Автотест готовить только по отдельной просьбе:
   `runClient --args=--quickPlaySingleplayer=clonetest`, `runServer --args=--nogui`, проверка по маркеру
