@@ -98,6 +98,11 @@ public final class CuriosCompat {
                 com.sekwah.narutoaddon.item.NarutoItems.TRAINING_WEIGHTS.get()}) {
             lines.add("worn " + item + ": " + count(player, item));
         }
+        net.minecraft.tags.TagKey<Item> chakraTag = net.minecraft.tags.TagKey.create(
+                net.minecraft.core.registries.Registries.ITEM,
+                new net.minecraft.resources.ResourceLocation("curios", "chakra_seal"));
+        lines.add("chakra tag: " + new ItemStack(
+                com.sekwah.narutoaddon.item.NarutoItems.CHAKRA_SEAL.get()).is(chakraTag));
         return lines;
     }
 
