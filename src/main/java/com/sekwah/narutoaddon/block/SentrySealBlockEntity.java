@@ -4,7 +4,9 @@ import com.sekwah.narutoaddon.config.NarutoConfig;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
@@ -17,29 +19,34 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
 import javax.annotation.Nullable;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
 /**
- * The brain of the sentry seal: a small scan loop and an alarm.
+ * The brain of the sentry seal: a small scan loop, an alarm, and a per-mob memory so that a field of
+ * seals does not report the same intruder once per seal.
  *
  * <p>Scanning every tick would be wasteful for a block that only cares about a perimeter, so the
  * scan runs once a second, staggered by position so a field full of seals does not all scan on the
- * same tick. The alarm itself has a cooldown - a mob standing in the radius should not turn the
- * base into a car alarm.</p>
+ * same tick. A mob gets one warning per {@link #ALERT_COOLDOWN}: the first seal that sees it writes
+ * the time into the mob's own persistent data, and every other seal - and the same seal on a later
+ * scan - skips that mob until the timestamp passes.</p>
  *
- * <p>Owner is stored mostly for the tracker and for future per-ninja filtering; the seal sounds
- * for anyone nearby, which is what a perimeter ward is for.</p>
+ * <p>The warning goes to the owner's chat, not to the whole server: a ward is a private alarm, and
+ * an owner with a hundred seals should not get a hundred copies of one mob. The chime and sparks
+ * still play at the reporting seal so anyone standing there notices too.</p>
  */
 public class SentrySealBlockEntity extends BlockEntity {
 
     /** How often the seal looks for intruders, in ticks. */
     private static final int SCAN_INTERVAL = 20;
 
-    /** The pause between two chimes once something hostile is inside. */
-    private static final int ALARM_COOLDOWN = 60;
+    /** How long one mob stays "already reported" for one owner, in ticks. */
+    private static final int ALERT_COOLDOWN = 20 * 60;
 
     private static final String OWNER_TAG = "Owner";
+    private static final String ALERT_TAG = "narutoaddon:sentry_alert:";
 
     private int alarmCooldown;
 
@@ -55,6 +62,11 @@ public class SentrySealBlockEntity extends BlockEntity {
             this.owner = living.getUUID();
             this.setChanged();
         }
+    }
+
+    @Nullable
+    public UUID getOwner() {
+        return this.owner;
     }
 
     @Override
@@ -105,13 +117,44 @@ public class SentrySealBlockEntity extends BlockEntity {
         if (intruders.isEmpty()) {
             return;
         }
-        if (seal.alarmCooldown > 0) {
+
+        long now = level.getGameTime();
+        List<Mob> fresh = new ArrayList<>();
+        for (Mob mob : intruders) {
+            CompoundTag data = mob.getPersistentData();
+            String key = ALERT_TAG + (seal.owner == null ? "any" : seal.owner);
+            if (data.getLong(key) > now) {
+                continue;
+            }
+            data.putLong(key, now + ALERT_COOLDOWN);
+            fresh.add(mob);
+        }
+        if (fresh.isEmpty()) {
             return;
         }
-        seal.alarmCooldown = ALARM_COOLDOWN;
-        level.playSound(null, pos, SoundEvents.NOTE_BLOCK_PLING.value(), SoundSource.BLOCKS, 0.9f, 1.7f);
-        serverLevel.sendParticles(ParticleTypes.END_ROD,
-                pos.getX() + 0.5d, pos.getY() + 0.3d, pos.getZ() + 0.5d,
-                8, 0.35d, 0.15d, 0.35d, 0.01d);
+
+        for (Mob mob : fresh) {
+            notify(serverLevel, seal.owner, Component.translatable(
+                    "block.narutoaddon.sentry_seal.alert",
+                    pos.getX(), pos.getY(), pos.getZ(), mob.getDisplayName()));
+        }
+        if (seal.alarmCooldown <= 0) {
+            seal.alarmCooldown = ALERT_COOLDOWN;
+            level.playSound(null, pos, SoundEvents.NOTE_BLOCK_PLING.value(), SoundSource.BLOCKS, 0.9f, 1.7f);
+            serverLevel.sendParticles(ParticleTypes.END_ROD,
+                    pos.getX() + 0.5d, pos.getY() + 0.3d, pos.getZ() + 0.5d,
+                    8, 0.35d, 0.15d, 0.35d, 0.01d);
+        }
+    }
+
+    /** Delivers a warning to one player, if that player is around to read it. */
+    public static void notify(ServerLevel level, @Nullable UUID owner, Component message) {
+        if (owner == null) {
+            return;
+        }
+        ServerPlayer player = level.getServer().getPlayerList().getPlayer(owner);
+        if (player != null) {
+            player.sendSystemMessage(message);
+        }
     }
 }

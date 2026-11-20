@@ -1,25 +1,44 @@
 package com.sekwah.narutoaddon.events;
 
+import com.sekwah.narutoaddon.block.SentrySealBlock;
+import com.sekwah.narutoaddon.block.SentrySealBlockEntity;
 import com.sekwah.narutoaddon.block.SentrySealTracker;
 import com.sekwah.narutoaddon.config.NarutoConfig;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.event.entity.living.MobSpawnEvent;
+import net.minecraftforge.event.level.ExplosionEvent;
 import net.minecraftforge.eventbus.api.Event;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
+import java.util.UUID;
+
 /**
- * Keeps hostile spawns out of a warded perimeter.
+ * The two world-facing jobs of the sentry seal.
  *
- * <p>This is the optional half of the sentry seal, off by default: on a server where the ward is
+ * <p>The optional half keeps hostile spawns out of a warded perimeter: on a server where the ward is
  * meant to be a real base defence rather than a doorbell, turning it on makes the seal suppress
  * monster spawns in its radius. Spawner-driven spawns are left alone - a dungeon should stay a
  * dungeon even if a ward is planted next to it.</p>
+ *
+ * <p>The other half is the creeper blast. A creeper that detonates within reach of a seal spends its
+ * explosion on the ward: the bolt is cancelled before it hurts anything, the nearest seal breaks,
+ * and its owner is told which seal paid for it. Only the nearest seal is spent, so a row of wards
+ * does not vanish to one creeper.</p>
  */
 @Mod.EventBusSubscriber(modid = "narutoaddon", bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class SentrySealEvents {
+
+    /** How close to a seal a creeper has to be for the blast to be swallowed, in blocks. */
+    private static final double ABSORB_RADIUS = 8.0d;
 
     private SentrySealEvents() {
     }
@@ -42,5 +61,43 @@ public final class SentrySealEvents {
                 NarutoConfig.sentrySealRadius)) {
             event.setResult(Event.Result.DENY);
         }
+    }
+
+    /**
+     * A creeper's blast next to a ward is eaten by the ward.
+     *
+     * <p>Cancelling at {@code Start} means nothing is damaged, no block is broken and no entity is
+     * hurt; the creeper's own code still discards it afterwards, so the mob is spent. The seal is
+     * removed with no drops - that is the price of the save.</p>
+     */
+    @SubscribeEvent
+    public static void onExplosionStart(ExplosionEvent.Start event) {
+        if (!(event.getLevel() instanceof ServerLevel level)) {
+            return;
+        }
+        if (!(event.getExplosion().getDirectSourceEntity() instanceof Creeper)) {
+            return;
+        }
+        BlockPos sealPos = SentrySealTracker.nearest(level,
+                event.getExplosion().getPosition(), ABSORB_RADIUS);
+        if (sealPos == null) {
+            return;
+        }
+        BlockState state = level.getBlockState(sealPos);
+        if (!(state.getBlock() instanceof SentrySealBlock)) {
+            // A stale tracker entry from a chunk that unloaded between ticks: drop it and let the
+            // explosion happen.
+            SentrySealTracker.unregister(level, sealPos);
+            return;
+        }
+        UUID owner = level.getBlockEntity(sealPos) instanceof SentrySealBlockEntity seal
+                ? seal.getOwner() : null;
+
+        event.setCanceled(true);
+        level.removeBlock(sealPos, false);
+        level.playSound(null, sealPos, SoundEvents.BEACON_DEACTIVATE, SoundSource.BLOCKS, 1.2f, 0.8f);
+        SentrySealBlockEntity.notify(level, owner, Component.translatable(
+                "block.narutoaddon.sentry_seal.absorbed",
+                sealPos.getX(), sealPos.getY(), sealPos.getZ()));
     }
 }

@@ -2139,11 +2139,13 @@
   "item.narutoaddon.tooltip.chakra_food": "Restores chakra and stamina in ninja mode",
   "item.narutoaddon.military_pills.tooltip": "Restores chakra and stamina and keeps you moving for a while. One pill a minute.",
   "item.narutoaddon.chakra_seal.desc": "Spent on a shadow clone summon: one seal per summon, however many clones appear. Once the summon is mastered the seal is no longer needed.",
-  "block.narutoaddon.sentry_seal.desc": "Sentry seal: it chimes and throws sparks when a hostile mob comes close. It hurts nobody - it only warns.",
+  "block.narutoaddon.sentry_seal.desc": "Sentry seal: mounts on the floor, a wall or a ceiling. It whispers to its owner in chat when a hostile mob comes close, and once swallows a creeper blast at the cost of the seal itself. It hurts nobody.",
   "item.narutoaddon.training_weights.adaptation": "While the weights sit in the pack or on the belt, the body adapts: over time speed, strike and stamina end up better than without them.",
   "item.narutoaddon.training_weights.curio": "Worn in a Curios belt slot.",
   "item.narutoaddon.toneri_scarf.curio": "Worn in the chest slot or a Curios neck slot.",
   "item.narutoaddon.tooltip.effect": "Grants the %s effect",
   "item.narutoaddon.tooltip.chakra_only": "Restores chakra in ninja mode",
-  "item.narutoaddon.tooltip.stamina_only": "Restores stamina in ninja mode"
+  "item.narutoaddon.tooltip.stamina_only": "Restores stamina in ninja mode",
+  "block.narutoaddon.sentry_seal.alert": "Sentry seal (%s, %s, %s): %s nearby",
+  "block.narutoaddon.sentry_seal.absorbed": "Sentry seal (%s, %s, %s) swallowed a creeper blast and crumbled"
 }
