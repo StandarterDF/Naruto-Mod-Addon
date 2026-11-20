@@ -68,6 +68,18 @@ archivesBaseName = project.archive
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 
 repositories {
+    // NeoGradle downloads its own tools (ForgeAutoRenamingTool, accesstransformers) into a plain
+    // Maven-layout cache and resolves them through the project repositories. Pointing a repository
+    // there makes those tools resolvable with no network at all - which is what the offline build
+    // needs, because NeoGradle asks for them while it has temporarily cleared the other project
+    // repositories. Jars in that cache have no poms, so artifact-only metadata is used.
+    maven {
+        name = 'NeoGradleToolCache'
+        url = uri("${gradle.gradleUserHomeDir}/caches/forge_gradle/maven_downloader")
+        metadataSources {
+            artifact()
+        }
+    }
     maven { url = "https://maven.sekwah.com" }
     maven {
         url "https://www.cursemaven.com"
@@ -78,6 +90,31 @@ repositories {
     // Where the JEI jar for the dev runs is pulled from - see the dependency below. (JEI also lives
     // on maven.blamejared.com, but that one can crawl; Modrinth serves the same jar off a CDN.)
     maven { url = "https://api.modrinth.com/maven" }
+}
+
+// Offline builds: NeoGradle's maven downloader asks for dynamic versions
+// (net.minecraftforge:ForgeAutoRenamingTool:1.+:all, accesstransformers:8.0.+, and a few others),
+// and Gradle has to list versions on the repositories before it can pick one. That is what made
+// `build --offline` fail with "Could not resolve ... ForgeAutoRenamingTool_1.+" even though the exact
+// jars were already downloaded, and what made online builds hang on proxy timeouts.
+// The versions below are the ones already in the local cache (verified in
+// ~/.gradle/caches/forge_gradle/maven_downloader and ~/.gradle/caches/modules-2). Pinning them turns
+// the dynamic request into a static one, so nothing has to be looked up; the long dynamic cache also
+// keeps any future dynamic request from re-checking the network for a year.
+configurations.configureEach {
+    resolutionStrategy {
+        cacheDynamicVersionsFor 365, 'days'
+        eachDependency { details ->
+            if (details.requested.group == 'net.minecraftforge') {
+                switch (details.requested.name) {
+                    // Versions already present in ~/.gradle/caches/modules-2 (and in NeoGradle's
+                    // maven_downloader for FART), so the static request resolves from cache.
+                    case 'ForgeAutoRenamingTool': details.useVersion '1.0.2'; break
+                    case 'accesstransformers': details.useVersion '8.0.4'; break
+                }
+            }
+        }
+    }
 }
 
 println('Java: ' + System.getProperty('java.version') + ' JVM: ' + System.getProperty('java.vm.version') + '(' + System.getProperty('java.vendor') + ') Arch: ' + System.getProperty('os.arch'))
@@ -225,6 +262,11 @@ dependencies {
     // compile classpath, so no mod code can accidentally start building on the JEI API, and out of
     // the published jars. It is loaded by the dev runs like any other mod on the classpath.
     runtimeOnly fg.deobf("maven.modrinth:jei:15.71.0.224")
+
+    // Curios in a dev run does not work: its release jar carries a Mixin refmap built for SRG names
+    // (@Shadow field f_35978_ ...), and the dev client runs on official names, so the mixin fails to
+    // apply and the game stops during bootstrap. The addon's curio support is optional and reflective
+    // anyway - test the slots in the pack, where Curios is shipped, after build_and_install.bat.
     // Trick intellij to allow for better editing in here for the discord task
     // compile "org.apache.httpcomponents:httpmime:4.5.13"
     //implementation fg.deobf("curse.maven:torohealth-damage-indicators-245733:3556931")
