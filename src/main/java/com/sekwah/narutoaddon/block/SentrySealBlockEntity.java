@@ -46,12 +46,16 @@ public class SentrySealBlockEntity extends BlockEntity {
     private static final int ALERT_COOLDOWN = 20 * 60;
 
     private static final String OWNER_TAG = "Owner";
+    private static final String NAME_TAG = "CustomName";
     private static final String ALERT_TAG = "narutoaddon:sentry_alert:";
 
     private int alarmCooldown;
 
     @Nullable
     private UUID owner;
+
+    @Nullable
+    private String customName;
 
     public SentrySealBlockEntity(BlockPos pos, BlockState state) {
         super(NarutoBlocks.SENTRY_SEAL_ENTITY.get(), pos, state);
@@ -67,6 +71,46 @@ public class SentrySealBlockEntity extends BlockEntity {
     @Nullable
     public UUID getOwner() {
         return this.owner;
+    }
+
+    /** @return the name the owner gave this seal, or {@code null} for the default one. */
+    @Nullable
+    public String getCustomName() {
+        return this.customName;
+    }
+
+    /** Sets or clears the seal's name; the client is refreshed so the next click opens it pre-filled. */
+    public void setCustomName(@Nullable String name) {
+        String cleaned = name == null ? null : name.strip();
+        if (cleaned != null && cleaned.isEmpty()) {
+            cleaned = null;
+        }
+        if (cleaned != null && cleaned.length() > 32) {
+            cleaned = cleaned.substring(0, 32);
+        }
+        this.customName = cleaned;
+        this.setChanged();
+        if (this.level != null) {
+            this.level.sendBlockUpdated(this.worldPosition, this.getBlockState(), this.getBlockState(), 3);
+        }
+    }
+
+    /** The name used in chat: the one the owner gave, or the block's ordinary name. */
+    public Component displayName() {
+        return this.customName == null
+                ? Component.translatable("block.narutoaddon.sentry_seal")
+                : Component.literal(this.customName);
+    }
+
+    @Override
+    public CompoundTag getUpdateTag() {
+        return this.saveWithoutMetadata();
+    }
+
+    @Nullable
+    @Override
+    public net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket getUpdatePacket() {
+        return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
     }
 
     @Override
@@ -91,12 +135,16 @@ public class SentrySealBlockEntity extends BlockEntity {
         if (this.owner != null) {
             tag.putUUID(OWNER_TAG, this.owner);
         }
+        if (this.customName != null) {
+            tag.putString(NAME_TAG, this.customName);
+        }
     }
 
     @Override
     public void load(CompoundTag tag) {
         super.load(tag);
         this.owner = tag.hasUUID(OWNER_TAG) ? tag.getUUID(OWNER_TAG) : null;
+        this.customName = tag.contains(NAME_TAG) ? tag.getString(NAME_TAG) : null;
     }
 
     /** The per-tick work of a placed seal. */
@@ -136,7 +184,7 @@ public class SentrySealBlockEntity extends BlockEntity {
         for (Mob mob : fresh) {
             notify(serverLevel, seal.owner, Component.translatable(
                     "block.narutoaddon.sentry_seal.alert",
-                    pos.getX(), pos.getY(), pos.getZ(), mob.getDisplayName()));
+                    seal.displayName(), pos.getX(), pos.getY(), pos.getZ(), mob.getDisplayName()));
         }
         if (seal.alarmCooldown <= 0) {
             seal.alarmCooldown = ALERT_COOLDOWN;

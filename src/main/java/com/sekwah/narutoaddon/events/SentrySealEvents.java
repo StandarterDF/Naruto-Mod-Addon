@@ -90,14 +90,18 @@ public final class SentrySealEvents {
             SentrySealTracker.unregister(level, sealPos);
             return;
         }
-        UUID owner = level.getBlockEntity(sealPos) instanceof SentrySealBlockEntity seal
-                ? seal.getOwner() : null;
+        UUID owner = null;
+        Component sealName = Component.translatable("block.narutoaddon.sentry_seal");
+        if (level.getBlockEntity(sealPos) instanceof SentrySealBlockEntity seal) {
+            owner = seal.getOwner();
+            sealName = seal.displayName();
+        }
 
         event.setCanceled(true);
         level.removeBlock(sealPos, false);
         level.playSound(null, sealPos, SoundEvents.BEACON_DEACTIVATE, SoundSource.BLOCKS, 1.2f, 0.8f);
         SentrySealBlockEntity.notify(level, owner, Component.translatable(
                 "block.narutoaddon.sentry_seal.absorbed",
-                sealPos.getX(), sealPos.getY(), sealPos.getZ()));
+                sealName, sealPos.getX(), sealPos.getY(), sealPos.getZ()));
     }
 }
