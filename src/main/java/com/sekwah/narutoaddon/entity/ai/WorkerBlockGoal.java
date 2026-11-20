@@ -413,6 +413,7 @@ public abstract class WorkerBlockGoal extends Goal {
         if (this.worker.level() instanceof ServerLevel level) {
             // A visible swing with the axe/pick/hoe on every take, so the worker is not a statue
             // that makes blocks disappear.
+            this.worker.startWorkSwing();
             this.worker.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
             this.take(level, next);
             // The ground just changed: a block the worker once wrote off as unreachable may be open

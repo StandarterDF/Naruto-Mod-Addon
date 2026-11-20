@@ -141,6 +141,10 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
     private static final EntityDataAccessor<BlockPos> DATA_FISHING_POS =
             SynchedEntityData.defineId(ShadowCloneEntity.class, EntityDataSerializers.BLOCK_POS);
 
+    /** Whether a worker is mid-swing with its tool; the client model turns this into an arm arc. */
+    private static final EntityDataAccessor<Boolean> DATA_WORK_SWING =
+            SynchedEntityData.defineId(ShadowCloneEntity.class, EntityDataSerializers.BOOLEAN);
+
     /**
      * Ticks this copy still has before it pops on its own. Synced at a slow beat (once a second) so a
      * viewer can read the countdown off the name tag; a clone that is dismissed by hand simply
@@ -257,6 +261,9 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
     /** Crops a worker has reaped and is carrying home, see {@link #collect(ItemStack)}. */
     private final List<ItemStack> bag = new ArrayList<>();
 
+    /** Ticks the current tool swing stays visible; refreshed by every take. */
+    private int workSwingTicks;
+
     /**
      * The technique that summoned this copy. Each clone version keeps its own presence gate: a
      * shadow clone blocks another shadow clone, but never a multi clone, a chibi or a shuriken
@@ -327,6 +334,7 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
         this.entityData.define(DATA_WORKER, false);
         this.entityData.define(DATA_FISHING, false);
         this.entityData.define(DATA_FISHING_POS, BlockPos.ZERO);
+        this.entityData.define(DATA_WORK_SWING, false);
         this.entityData.define(DATA_AURA, ModeAura.NONE);
         this.entityData.define(DATA_LIFETIME_LEFT, DEFAULT_LIFETIME);
     }
@@ -651,6 +659,9 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
         }
         if (this.level().isClientSide) {
             return;
+        }
+        if (this.workSwingTicks > 0 && --this.workSwingTicks == 0) {
+            this.entityData.set(DATA_WORK_SWING, false);
         }
 
         // A clone is a copy of the caster, so it carries the caster's open eye and the effects the
@@ -1192,6 +1203,16 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
 
     public void setFishingPos(BlockPos pos) {
         this.entityData.set(DATA_FISHING_POS, pos == null ? BlockPos.ZERO : pos);
+    }
+
+    /** Stamps the start of a tool swing; the renderer turns it into an arm arc. */
+    public void startWorkSwing() {
+        this.workSwingTicks = 10;
+        this.entityData.set(DATA_WORK_SWING, true);
+    }
+
+    public boolean isWorkSwing() {
+        return this.entityData.get(DATA_WORK_SWING);
     }
 
     public void setWorker(boolean worker) {
