@@ -108,9 +108,9 @@ $env:JAVA_HOME='C:\Program Files\Java\jdk-17'
 * **Слоты Curios нужно не только объявить, но и выдать сущности.** У Curios 5.14.1 в jar лежат
   только определения слотов (`data/curios/curios/slots/*`), но нет `entities/player.json` — без
   назначения у игрока **ноль слотов**, и кнопка открывает пустую панель. Поэтому аддон держит
-  `data/narutoaddon/curios/entities/player.json` со списком `necklace`, `charm`, `belt` (так же
-  поступают Artifacts/ElytraSlot своими `curios/entities/*.json`). В модпаке Artifacts добавляет
-  свои слоты, файлы просто сливаются.
+  `data/narutoaddon/curios/entities/player.json` со списком `necklace`, `charm`, `belt` и
+  `chakra_seal` (так же поступают Artifacts/ElytraSlot своими `curios/entities/*.json`). В модпаке
+  Artifacts добавляет свои слоты, файлы просто сливаются.
 * **Тесты в игре делает пользователь.** Агент доводит код до `build`/`compileJava` и останавливается;
   клиент, сервер и игровые сценарии не запускает. Автотест готовить только по отдельной просьбе:
   `runClient --args=--quickPlaySingleplayer=clonetest`, `runServer --args=--nogui`, проверка по маркеру

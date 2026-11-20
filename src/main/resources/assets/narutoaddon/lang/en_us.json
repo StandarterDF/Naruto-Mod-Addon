@@ -2138,7 +2138,7 @@
   "narutomod.note.104": "Librarians trade in technique scrolls.",
   "item.narutoaddon.tooltip.chakra_food": "Restores chakra and stamina in ninja mode",
   "item.narutoaddon.military_pills.tooltip": "Restores chakra and stamina and keeps you moving for a while. One pill a minute.",
-  "item.narutoaddon.chakra_seal.desc": "Spent on a shadow clone summon: one seal per summon, however many clones appear. Once the summon is mastered the seal is no longer needed.",
+  "item.narutoaddon.chakra_seal.desc": "Spent on a shadow clone summon: one seal per summon, however many clones appear. Once the summon is mastered the seal is no longer needed. Worn in its own Curios chakra-seal slot.",
   "block.narutoaddon.sentry_seal.desc": "Sentry seal: mounts on the floor, a wall or a ceiling. It whispers to its owner in chat when a hostile mob comes close, and once swallows a creeper or paper-bomb blast at the cost of the seal itself. It hurts nobody. Right-click the seal to name it.",
   "item.narutoaddon.training_weights.adaptation": "While the weights sit in the pack or on the belt, the body adapts: over time speed, strike and stamina end up better than without them.",
   "item.narutoaddon.training_weights.curio": "Worn in a Curios belt slot.",
@@ -2154,5 +2154,7 @@
   "naruto.gui.sentry.name.hint": "An empty field restores the ordinary name",
   "naruto.gui.sentry.name.save": "Done",
   "naruto.gui.sentry.name.cancel": "Cancel",
-  "item.narutoaddon.smoke_bomb.desc": "Right-click to throw. Smoke rises where it lands: mobs inside lose their target and other players are blinded. Your own smoke does not blind you."
+  "item.narutoaddon.smoke_bomb.desc": "Right-click to throw. Smoke rises where it lands: mobs inside lose their target and other players are blinded. Your own smoke does not blind you.",
+  "curios.identifier.chakra_seal": "Chakra Seal",
+  "curios.modifiers.chakra_seal": "When worn as a chakra seal:"
 }
