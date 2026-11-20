@@ -31,8 +31,38 @@ public class BoneBladeItem extends SwordItem {
     /** NBT key holding the strikes left in this particular blade. */
     public static final String CHARGES_TAG = "narutomod:bone_charges";
 
-    /** How many cuts one grown blade is worth. */
+    /** NBT key holding the whole life of this particular blade. */
+    public static final String MAX_CHARGES_TAG = "narutomod:bone_charges_max";
+
+    /** How many cuts one grown blade is worth before mastery is counted in. */
     public static final int MAX_CHARGES = 8;
+
+    /**
+     * Mastery at which the blade carries {@link #CHARGES_AT_MASTERED}, and the hard cap a finished
+     * technique grows to. The blade is the Kaguya's own body, so it grows with the dance: a beginner
+     * gets a few cuts, a master gets a small fight's worth.
+     */
+    private static final float CHARGES_BOOST_AT = 0.95f;
+    private static final int CHARGES_AT_BOOST = 32;
+    private static final int CHARGES_AT_MASTERED = 64;
+
+    /**
+     * How many strikes a blade grown at the given mastery carries. From the base eight up to
+     * thirty-two at 95%, then a final doubling to sixty-four at the cap of the curve.
+     */
+    public static int chargesFor(float mastery) {
+        float level = Math.max(0.0f, Math.min(1.0f, mastery));
+        if (level >= 0.99f) {
+            // The mastery curve stops just short of one; 99% is the practical "finished" point.
+            return CHARGES_AT_MASTERED;
+        }
+        if (level <= CHARGES_BOOST_AT) {
+            return Math.round(MAX_CHARGES
+                    + (CHARGES_AT_BOOST - MAX_CHARGES) * (level / CHARGES_BOOST_AT));
+        }
+        float over = (level - CHARGES_BOOST_AT) / (0.99f - CHARGES_BOOST_AT);
+        return Math.round(CHARGES_AT_BOOST + (CHARGES_AT_MASTERED - CHARGES_AT_BOOST) * over);
+    }
 
     public BoneBladeItem(Properties properties) {
         // 1 (the body) + 1.5 (the tier) + 7 here = 9.5, past a netherite sword's 8, and the dance's
@@ -70,7 +100,14 @@ public class BoneBladeItem extends SwordItem {
     /** @return how many cuts are left before the bone gives out. */
     public static int remaining(ItemStack stack) {
         CompoundTag tag = stack.getTag();
-        return tag != null && tag.contains(CHARGES_TAG) ? tag.getInt(CHARGES_TAG) : MAX_CHARGES;
+        return tag != null && tag.contains(CHARGES_TAG) ? tag.getInt(CHARGES_TAG) : maxCharges(stack);
+    }
+
+    /** @return the whole life of this particular blade, which grows with the dance that grew it. */
+    public static int maxCharges(ItemStack stack) {
+        CompoundTag tag = stack.getTag();
+        return tag != null && tag.contains(MAX_CHARGES_TAG)
+                ? Math.max(1, tag.getInt(MAX_CHARGES_TAG)) : MAX_CHARGES;
     }
 
     /**
@@ -94,9 +131,23 @@ public class BoneBladeItem extends SwordItem {
 
     /** A fresh blade starts with its full, short life. */
     public static ItemStack create() {
+        return create(0.0f);
+    }
+
+    /** A blade grown by a caster of the given mastery carries the strikes that mastery is worth. */
+    public static ItemStack create(float mastery) {
+        int charges = chargesFor(mastery);
         ItemStack stack = new ItemStack(com.sekwah.narutoaddon.item.NarutoItems.BONE_BLADE.get());
-        stack.getOrCreateTag().putInt(CHARGES_TAG, MAX_CHARGES);
+        stack.getOrCreateTag().putInt(MAX_CHARGES_TAG, charges);
+        stack.getOrCreateTag().putInt(CHARGES_TAG, charges);
         return stack;
+    }
+
+    /** Renews a grown blade to the strikes its caster's current mastery is worth. */
+    public static void renew(ItemStack stack, float mastery) {
+        int charges = chargesFor(mastery);
+        stack.getOrCreateTag().putInt(MAX_CHARGES_TAG, charges);
+        stack.getOrCreateTag().putInt(CHARGES_TAG, charges);
     }
 
     @Override
@@ -158,7 +209,7 @@ public class BoneBladeItem extends SwordItem {
         super.appendHoverText(stack, level, tooltip, flag);
         tooltip.add(Component.translatable("item.narutoaddon.bone_blade.charges",
                 Component.literal(String.valueOf(remaining(stack))).withStyle(ChatFormatting.YELLOW),
-                Component.literal(String.valueOf(MAX_CHARGES)).withStyle(ChatFormatting.YELLOW))
+                Component.literal(String.valueOf(maxCharges(stack))).withStyle(ChatFormatting.YELLOW))
                 .withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("item.narutoaddon.bone_blade.no_enchant")
                 .withStyle(ChatFormatting.DARK_GRAY));
@@ -170,18 +221,18 @@ public class BoneBladeItem extends SwordItem {
      */
     @Override
     public boolean isBarVisible(ItemStack stack) {
-        return remaining(stack) < MAX_CHARGES;
+        return remaining(stack) < maxCharges(stack);
     }
 
     @Override
     public int getBarWidth(ItemStack stack) {
-        float fraction = (float) remaining(stack) / (float) MAX_CHARGES;
+        float fraction = (float) remaining(stack) / (float) maxCharges(stack);
         return Math.round(13.0f * Math.max(0.0f, Math.min(1.0f, fraction)));
     }
 
     @Override
     public int getBarColor(ItemStack stack) {
-        float fraction = (float) remaining(stack) / (float) MAX_CHARGES;
+        float fraction = (float) remaining(stack) / (float) maxCharges(stack);
         return net.minecraft.util.Mth.hsvToRgb(Math.max(0.0f, Math.min(1.0f, fraction)) / 3.0f, 1.0f, 1.0f);
     }
 }

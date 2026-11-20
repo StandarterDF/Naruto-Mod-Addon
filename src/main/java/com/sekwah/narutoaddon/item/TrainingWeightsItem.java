@@ -102,7 +102,7 @@ public class TrainingWeightsItem extends Item {
      */
     public static int carried(Player player) {
         Inventory inventory = player.getInventory();
-        int carried = 0;
+        int carried = com.sekwah.narutoaddon.compat.CuriosCompat.count(player, NarutoItems.TRAINING_WEIGHTS.get());
         for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
             ItemStack stack = inventory.getItem(slot);
             if (stack.getItem() instanceof TrainingWeightsItem) {
@@ -262,10 +262,11 @@ public class TrainingWeightsItem extends Item {
             }
         }
 
-        // Dig speed is an effect rather than an attribute: refresh it every tick while it is earned.
-        if (adapt > 0.0f && isCarrying(player)) {
+        // Dig speed is an effect rather than an attribute: renew it twice a second while it is earned,
+        // with a long visible duration so the HUD timer is honest.
+        if (adapt > 0.0f && isCarrying(player) && player.tickCount % 10 == 0) {
             int amplifier = Math.min(DIG_SPEED_AMPLIFIER_MAX, (int) (DIG_SPEED_AMPLIFIER_MAX * adapt + 0.5f));
-            player.addEffect(new MobEffectInstance(MobEffects.DIG_SPEED, 40, amplifier, true, false));
+            player.addEffect(new MobEffectInstance(MobEffects.DIG_SPEED, 200, amplifier, false, false, true));
         }
     }
 
@@ -279,6 +280,10 @@ public class TrainingWeightsItem extends Item {
         tooltip.add(Component.translatable("item.narutoaddon.training_weights.stamina",
                 percent(STAMINA_EXTRA_PER_WEIGHT * weights)).withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("item.narutoaddon.training_weights.hint", MAX_WEIGHTS)
+                .withStyle(ChatFormatting.DARK_GRAY));
+        tooltip.add(Component.translatable("item.narutoaddon.training_weights.adaptation")
+                .withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatable("item.narutoaddon.training_weights.curio")
                 .withStyle(ChatFormatting.DARK_GRAY));
     }
 

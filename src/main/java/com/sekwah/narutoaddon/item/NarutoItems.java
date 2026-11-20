@@ -372,17 +372,25 @@ public class NarutoItems {
 
     // Stat scrolls: permanent passive bonuses from exploring the world.
     public static final RegistryObject<Item> SCROLL_CHAKRA = ITEMS.register("scroll_chakra",
-            () -> new StatScrollItem(new Item.Properties().stacksTo(1), StatScrollItem.Stat.CHAKRA));
+            () -> new StatScrollItem(new Item.Properties().stacksTo(16), StatScrollItem.Stat.CHAKRA));
     public static final RegistryObject<Item> SCROLL_STAMINA = ITEMS.register("scroll_stamina",
-            () -> new StatScrollItem(new Item.Properties().stacksTo(1), StatScrollItem.Stat.STAMINA));
+            () -> new StatScrollItem(new Item.Properties().stacksTo(16), StatScrollItem.Stat.STAMINA));
     public static final RegistryObject<Item> SCROLL_CHAKRA_REGEN = ITEMS.register("scroll_chakra_regen",
-            () -> new StatScrollItem(new Item.Properties().stacksTo(1), StatScrollItem.Stat.CHAKRA_REGEN));
+            () -> new StatScrollItem(new Item.Properties().stacksTo(16), StatScrollItem.Stat.CHAKRA_REGEN));
     public static final RegistryObject<Item> SCROLL_STAMINA_REGEN = ITEMS.register("scroll_stamina_regen",
-            () -> new StatScrollItem(new Item.Properties().stacksTo(1), StatScrollItem.Stat.STAMINA_REGEN));
+            () -> new StatScrollItem(new Item.Properties().stacksTo(16), StatScrollItem.Stat.STAMINA_REGEN));
     public static final RegistryObject<Item> SCROLL_VITALITY = ITEMS.register("scroll_vitality",
-            () -> new StatScrollItem(new Item.Properties().stacksTo(1), StatScrollItem.Stat.VITALITY));
+            () -> new StatScrollItem(new Item.Properties().stacksTo(16), StatScrollItem.Stat.VITALITY));
     public static final RegistryObject<Item> SCROLL_STRENGTH = ITEMS.register("scroll_strength",
-            () -> new StatScrollItem(new Item.Properties().stacksTo(1), StatScrollItem.Stat.STRENGTH));
+            () -> new StatScrollItem(new Item.Properties().stacksTo(16), StatScrollItem.Stat.STRENGTH));
+
+    /**
+     * A scroll about one ordinary technique, named in its stack data. It teaches nothing: it is
+     * practice for a learned technique, experience for a mastered one, and a one-time discount for
+     * one that is not learned yet. See {@link TrainingScrollItem}.
+     */
+    public static final RegistryObject<Item> TECHNIQUE_SCROLL = ITEMS.register("technique_scroll",
+            () -> new TrainingScrollItem(new Item.Properties().stacksTo(16)));
 
     /**
      * A scrap of somebody else's map: right-click to turn it into a real filled map pointing at the
@@ -443,6 +451,13 @@ public class NarutoItems {
             () -> new TechniqueSwordItem(NinjaTier.KATANA, 4, -2.4F, new Item.Properties().stacksTo(1),
                     0.5f, 20, 20 * 4, TechniqueSwordItem.Art.SHIBUKI));
 
+    /**
+     * The black shuriken forged by Scorch Release: Halo Hurricane Jet Black Arrow Style Zero. It is
+     * not crafted: the technique puts it in the caster's hand, and it is worth eight blows or throws.
+     */
+    public static final RegistryObject<Item> HALO_HURRICANE_SHURIKEN = ITEMS.register("halo_hurricane_shuriken",
+            () -> new HaloHurricaneShurikenItem(new Item.Properties()));
+
     /** A bottle of rice wine: the price of the Drunken Fist. */
     public static final RegistryObject<Item> SAKE = ITEMS.register("sake",
             () -> new SakeItem(new Item.Properties().stacksTo(16)));
@@ -460,7 +475,7 @@ public class NarutoItems {
         }
         ResourceLocation baseId = base == null ? null : new ResourceLocation("narutomod", base);
         return ITEMS.register("scroll_" + knowledge, () -> new JutsuScrollItem(
-                new Item.Properties().stacksTo(1).rarity(Rarity.RARE),
+                new Item.Properties().stacksTo(16).rarity(Rarity.RARE),
                 new ResourceLocation("narutomod", knowledge), baseId, poolIds));
     }
 

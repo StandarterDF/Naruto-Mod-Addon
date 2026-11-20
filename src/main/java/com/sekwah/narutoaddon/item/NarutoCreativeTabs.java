@@ -38,6 +38,7 @@ public class NarutoCreativeTabs {
             acceptOwn(event, NarutoItems.HIRAMEKAREI.get());
             acceptOwn(event, NarutoItems.SHIBUKI.get());
             acceptOwn(event, NarutoItems.ASURA_MISSILE.get());
+            acceptOwn(event, NarutoItems.HALO_HURRICANE_SHURIKEN.get());
             acceptOwn(event, NarutoItems.SAKE.get());
         } else if (event.getTabKey() == com.sekwah.narutomod.item.NarutoCreativeTabs.NINJA_ARMOR.getKey()) {
             acceptOwn(event, NarutoItems.RED_ANBU_MASK.get());
@@ -165,6 +166,7 @@ public class NarutoCreativeTabs {
             acceptOwn(event, NarutoItems.SCROLL_BLACK_ROD_THROW.get());
             acceptOwn(event, NarutoItems.SCROLL_CUBE_SUMMON.get());
             acceptOwn(event, NarutoItems.TREASURE_MAP.get());
+            acceptOwn(event, NarutoItems.TECHNIQUE_SCROLL.get());
         }
     }
 

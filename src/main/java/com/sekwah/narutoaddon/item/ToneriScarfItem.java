@@ -31,11 +31,12 @@ public class ToneriScarfItem extends ArmorItem {
     }
 
     /**
-     * @return whether this player is wearing a Toneri scarf in the chest slot. A single scarf is
-     *         enough; wearing more does not stack.
+     * @return whether this player is wearing a Toneri scarf in the chest slot or in a curio slot.
+     *         A single scarf is enough; wearing more does not stack.
      */
     public static boolean hasScarf(Player player) {
-        return player.getItemBySlot(EquipmentSlot.CHEST).getItem() instanceof ToneriScarfItem;
+        return player.getItemBySlot(EquipmentSlot.CHEST).getItem() instanceof ToneriScarfItem
+                || com.sekwah.narutoaddon.compat.CuriosCompat.has(player, NarutoItems.TONERI_SCARF.get());
     }
 
     @Override
@@ -43,5 +44,7 @@ public class ToneriScarfItem extends ArmorItem {
         super.appendHoverText(stack, level, tooltip, flag);
         tooltip.add(Component.translatable("item.narutoaddon.toneri_scarf.desc")
                 .withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatable("item.narutoaddon.toneri_scarf.curio")
+                .withStyle(ChatFormatting.DARK_GRAY));
     }
 }

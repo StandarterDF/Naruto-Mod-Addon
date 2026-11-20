@@ -1,0 +1,108 @@
+{
+  "type": "narutoaddon:add_loot",
+  "conditions": [
+    {
+      "condition": "narutoaddon:table_path",
+      "contains": [
+        "chests/"
+      ],
+      "not_contains": [
+        "narutoaddon:"
+      ]
+    }
+  ],
+  "entries": [
+    {
+      "item": "narutomod:kunai",
+      "weight": 14
+    },
+    {
+      "item": "narutomod:shuriken",
+      "weight": 14
+    },
+    {
+      "item": "narutomod:senbon",
+      "weight": 10
+    },
+    {
+      "item": "narutoaddon:chakra_seal",
+      "weight": 10
+    },
+    {
+      "item": "narutoaddon:military_pills",
+      "weight": 8
+    },
+    {
+      "item": "narutoaddon:onigiri",
+      "weight": 8
+    },
+    {
+      "item": "narutoaddon:ninja_ration",
+      "weight": 7
+    },
+    {
+      "item": "narutoaddon:ramen",
+      "weight": 6
+    },
+    {
+      "item": "narutoaddon:dango",
+      "weight": 5
+    },
+    {
+      "item": "narutoaddon:scroll_chakra",
+      "weight": 7
+    },
+    {
+      "item": "narutoaddon:scroll_stamina",
+      "weight": 7
+    },
+    {
+      "item": "narutoaddon:scroll_vitality",
+      "weight": 7
+    },
+    {
+      "item": "narutoaddon:scroll_strength",
+      "weight": 4
+    },
+    {
+      "item": "narutoaddon:technique_scroll",
+      "weight": 8
+    },
+    {
+      "item": "narutomod:fabric",
+      "weight": 8
+    },
+    {
+      "item": "narutomod:armor_plate",
+      "weight": 4
+    },
+    {
+      "item": "narutoaddon:training_weights",
+      "weight": 3
+    },
+    {
+      "item": "narutoaddon:treasure_map",
+      "weight": 4
+    },
+    {
+      "item": "narutoaddon:scroll_rasengan",
+      "weight": 6
+    },
+    {
+      "item": "narutoaddon:scroll_multi_shadow_clone",
+      "weight": 5
+    },
+    {
+      "item": "narutoaddon:scroll_sharingan",
+      "weight": 3
+    },
+    {
+      "item": "narutoaddon:scroll_byakugan",
+      "weight": 3
+    }
+  ],
+  "chance": 0.4,
+  "luck_bonus": 0.03,
+  "min": 1,
+  "max": 2
+}

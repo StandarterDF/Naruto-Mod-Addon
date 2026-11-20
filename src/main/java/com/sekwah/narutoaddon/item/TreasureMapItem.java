@@ -41,6 +41,13 @@ public class TreasureMapItem extends Item {
     /** How far the search looks, in chunks. */
     private static final int SEARCH_RADIUS_CHUNKS = 120;
 
+    /**
+     * How far from the caster a scrap insists its find is, in blocks. A map taken out of a chest in
+     * the very village it points at is worse than useless, so the search is started from a point out
+     * in the wild instead of from the caster's feet when the nearest site is too close.
+     */
+    private static final int MIN_DISTANCE_BLOCKS = 128;
+
     /** The kinds of places a scrap can lead to, each with the name shown on the map. */
     private static final Kind[] KINDS = {
             new Kind(StructureTags.VILLAGE, "village", MapDecoration.Type.TARGET_X),
@@ -61,12 +68,39 @@ public class TreasureMapItem extends Item {
         if (!(level instanceof ServerLevel serverLevel)) {
             return InteractionResultHolder.sidedSuccess(held, true);
         }
-        Kind kind = KINDS[player.getRandom().nextInt(KINDS.length)];
-        BlockPos target = serverLevel.findNearestMapStructure(kind.tag(), player.blockPosition(),
-                SEARCH_RADIUS_CHUNKS, false);
+        Kind kind = null;
+        BlockPos target = null;
+        // Ask from a point out in the wild rather than from the chest the scrap was found in: the
+        // nearest site of a kind is very often the one the player is already standing in.
+        for (int attempt = 0; attempt < 12 && target == null; attempt++) {
+            Kind candidate = KINDS[player.getRandom().nextInt(KINDS.length)];
+            int dx = (player.getRandom().nextBoolean() ? 1 : -1) * (24 + player.getRandom().nextInt(56));
+            int dz = (player.getRandom().nextBoolean() ? 1 : -1) * (24 + player.getRandom().nextInt(56));
+            BlockPos centre = player.blockPosition().offset(dx, 0, dz);
+            BlockPos found = serverLevel.findNearestMapStructure(candidate.tag(), centre,
+                    SEARCH_RADIUS_CHUNKS, false);
+            if (found == null
+                    || found.distSqr(player.blockPosition())
+                    < (double) MIN_DISTANCE_BLOCKS * MIN_DISTANCE_BLOCKS) {
+                continue;
+            }
+            kind = candidate;
+            target = found;
+        }
+        // Nothing far enough turned up: fall back to the nearest of a random kind rather than eating
+        // the scrap with nothing to show for it.
+        if (target == null) {
+            Kind candidate = KINDS[player.getRandom().nextInt(KINDS.length)];
+            BlockPos found = serverLevel.findNearestMapStructure(candidate.tag(), player.blockPosition(),
+                    SEARCH_RADIUS_CHUNKS, false);
+            if (found != null) {
+                kind = candidate;
+                target = found;
+            }
+        }
         if (target == null) {
             player.displayClientMessage(Component.translatable("naruto.map.none",
-                    Component.translatable("naruto.map.type." + kind.id()).withStyle(ChatFormatting.YELLOW))
+                    Component.translatable("naruto.map.type." + KINDS[0].id()).withStyle(ChatFormatting.YELLOW))
                     .withStyle(ChatFormatting.RED), true);
             return InteractionResultHolder.fail(held);
         }

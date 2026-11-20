@@ -1,0 +1,86 @@
+{
+  "type": "narutoaddon:add_loot",
+  "conditions": [
+    {
+      "condition": "narutoaddon:table_path",
+      "contains": [
+        "vault",
+        "spawner"
+      ],
+      "not_contains": [
+        "narutoaddon:",
+        "blocks/"
+      ]
+    }
+  ],
+  "entries": [
+    {
+      "item": "narutoaddon:technique_scroll",
+      "weight": 12
+    },
+    {
+      "item": "narutoaddon:scroll_chakra",
+      "weight": 10
+    },
+    {
+      "item": "narutoaddon:scroll_stamina",
+      "weight": 10
+    },
+    {
+      "item": "narutoaddon:scroll_vitality",
+      "weight": 10
+    },
+    {
+      "item": "narutoaddon:scroll_strength",
+      "weight": 6
+    },
+    {
+      "item": "narutoaddon:scroll_chakra_regen",
+      "weight": 2
+    },
+    {
+      "item": "narutoaddon:scroll_stamina_regen",
+      "weight": 2
+    },
+    {
+      "item": "narutoaddon:military_pills",
+      "weight": 8
+    },
+    {
+      "item": "narutoaddon:chakra_seal",
+      "weight": 8
+    },
+    {
+      "item": "narutoaddon:ramen",
+      "weight": 6
+    },
+    {
+      "item": "narutoaddon:onigiri",
+      "weight": 6
+    },
+    {
+      "item": "narutoaddon:training_weights",
+      "weight": 4
+    },
+    {
+      "item": "narutoaddon:scroll_rasengan",
+      "weight": 4
+    },
+    {
+      "item": "narutoaddon:scroll_multi_shadow_clone",
+      "weight": 4
+    },
+    {
+      "item": "narutoaddon:scroll_sharingan",
+      "weight": 2
+    },
+    {
+      "item": "narutoaddon:scroll_byakugan",
+      "weight": 2
+    }
+  ],
+  "chance": 0.5,
+  "luck_bonus": 0.05,
+  "min": 1,
+  "max": 1
+}

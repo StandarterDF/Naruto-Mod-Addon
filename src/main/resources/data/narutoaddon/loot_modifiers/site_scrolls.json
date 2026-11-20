@@ -1,0 +1,32 @@
+{
+  "type": "narutoaddon:add_loot",
+  "conditions": [
+    {
+      "condition": "minecraft:any_of",
+      "terms": [
+        { "condition": "forge:loot_table_id", "loot_table_id": "narutoaddon:chests/dungeon" },
+        { "condition": "forge:loot_table_id", "loot_table_id": "narutoaddon:chests/outpost_barrel" },
+        { "condition": "forge:loot_table_id", "loot_table_id": "narutoaddon:chests/sacred_tree" },
+        { "condition": "forge:loot_table_id", "loot_table_id": "narutoaddon:chests/inari_shrine" },
+        { "condition": "forge:loot_table_id", "loot_table_id": "narutoaddon:chests/swordsmith_forge" },
+        { "condition": "forge:loot_table_id", "loot_table_id": "narutoaddon:chests/anbu_camp" },
+        { "condition": "forge:loot_table_id", "loot_table_id": "narutoaddon:chests/ramen_stand" },
+        { "condition": "forge:loot_table_id", "loot_table_id": "narutoaddon:chests/naka_shrine" },
+        { "condition": "forge:loot_table_id", "loot_table_id": "narutoaddon:chests/samurai_dojo" }
+      ]
+    }
+  ],
+  "entries": [
+    { "item": "narutoaddon:technique_scroll", "weight": 10 },
+    { "item": "narutoaddon:scroll_chakra", "weight": 7 },
+    { "item": "narutoaddon:scroll_stamina", "weight": 7 },
+    { "item": "narutoaddon:scroll_vitality", "weight": 7 },
+    { "item": "narutoaddon:scroll_strength", "weight": 5 },
+    { "item": "narutoaddon:scroll_chakra_regen", "weight": 1 },
+    { "item": "narutoaddon:scroll_stamina_regen", "weight": 1 }
+  ],
+  "chance": 0.85,
+  "luck_bonus": 0.05,
+  "min": 1,
+  "max": 2
+}
