@@ -2153,5 +2153,6 @@
   "naruto.gui.sentry.name.title": "Seal name",
   "naruto.gui.sentry.name.hint": "An empty field restores the ordinary name",
   "naruto.gui.sentry.name.save": "Done",
-  "naruto.gui.sentry.name.cancel": "Cancel"
+  "naruto.gui.sentry.name.cancel": "Cancel",
+  "item.narutoaddon.smoke_bomb.desc": "Right-click to throw. Smoke rises where it lands: mobs inside lose their target and other players are blinded. Your own smoke does not blind you."
 }
