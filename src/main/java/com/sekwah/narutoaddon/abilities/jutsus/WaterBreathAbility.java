@@ -121,6 +121,7 @@ public class WaterBreathAbility extends AbstractBreathAbility {
         Vec3 look = player.getViewVector(1.0f);
         for (LivingEntity target : coneEntities(level, player, range)) {
             if (target.isSensitiveToWater()) {
+                com.sekwah.narutoaddon.util.KillCredit.credit(player, target);
                 target.hurt(level.damageSources().drown(), damage);
                 level.sendParticles(ParticleTypes.CLOUD,
                         target.getX(), target.getY() + target.getBbHeight() * 0.5d, target.getZ(),

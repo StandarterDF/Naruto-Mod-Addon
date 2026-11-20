@@ -74,6 +74,7 @@ public class KibaItem extends SwordItem {
         int kills = getKills(stack);
         if (level instanceof ServerLevel serverLevel) {
             float damage = lightningDamage(kills);
+            com.sekwah.narutoaddon.util.KillCredit.credit(attacker, target);
             target.hurt(level.damageSources().lightningBolt(), damage);
             serverLevel.sendParticles(ParticleTypes.ELECTRIC_SPARK,
                     target.getX(), target.getY() + target.getBbHeight() * 0.5d, target.getZ(),
@@ -82,7 +83,9 @@ public class KibaItem extends SwordItem {
                     target.getBoundingBox().inflate(8.0d),
                     e -> e.isAlive() && e != target && e != attacker
                             && !(e instanceof Player p && (p.isCreative() || p.isSpectator()))
-                            && !attacker.isAlliedTo(e) && !Friends.areFriends(attacker, e));
+                            // Own side, the same way every other blast asks it: the other direction
+                            // of isAlliedTo left the wielder's own clones in the storm's reach.
+                            && !Friends.isOwnSide(attacker, e));
             candidates.sort(Comparator.comparingDouble(e -> target.distanceTo(e)));
             int need = maxTargets(kills) - 1;
             int taken = 0;
@@ -90,6 +93,7 @@ public class KibaItem extends SwordItem {
                 if (taken >= need) {
                     break;
                 }
+                com.sekwah.narutoaddon.util.KillCredit.credit(attacker, extra);
                 extra.hurt(level.damageSources().lightningBolt(), damage);
                 serverLevel.sendParticles(ParticleTypes.ELECTRIC_SPARK,
                         extra.getX(), extra.getY() + extra.getBbHeight() * 0.5d, extra.getZ(),

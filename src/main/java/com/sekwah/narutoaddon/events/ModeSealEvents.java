@@ -123,6 +123,7 @@ public final class ModeSealEvents {
         }
 
         data.putLong(ZAP_READY_TAG, now + ZAP_COOLDOWN);
+        com.sekwah.narutoaddon.util.KillCredit.credit(caster, attacker);
         attacker.hurt(caster.damageSources().magic(), ZAP_DAMAGE);
         if (caster.level() instanceof ServerLevel level) {
             level.sendParticles(ParticleTypes.ELECTRIC_SPARK,

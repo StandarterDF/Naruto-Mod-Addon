@@ -188,6 +188,7 @@ public class TailedCloakAbility extends Ability implements Ability.Toggled, Abil
                 player.getBoundingBox().inflate(radius),
                 target -> Friends.isAggressor(player, target));
         for (LivingEntity target : targets) {
+            com.sekwah.narutoaddon.util.KillCredit.credit(player, target);
             target.hurt(player.damageSources().magic(), damage);
             if (target.isAlive()) {
                 target.knockback(0.4d, target.getX() - player.getX(), target.getZ() - player.getZ());

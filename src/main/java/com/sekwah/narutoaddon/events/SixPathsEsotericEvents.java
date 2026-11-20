@@ -200,6 +200,7 @@ public class SixPathsEsotericEvents {
         if (victim == null) {
             return;
         }
+        com.sekwah.narutoaddon.util.KillCredit.credit(owner, victim);
         victim.hurt(shadow.damageSources().magic(), LimboAbility.STRIKE_DAMAGE);
         level.sendParticles(ParticleTypes.REVERSE_PORTAL, victim.getX(),
                 victim.getY() + victim.getBbHeight() * 0.5d, victim.getZ(),

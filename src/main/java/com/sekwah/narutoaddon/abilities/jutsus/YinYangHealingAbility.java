@@ -202,6 +202,7 @@ public class YinYangHealingAbility extends Ability implements Ability.Channeled 
                     }
                     e.heal(1.0f + 2.0f * mastery);
                 } else {
+                    com.sekwah.narutoaddon.util.KillCredit.credit(player, e);
                     e.hurt(player.damageSources().magic(), perEnemy);
                     drained += perEnemy;
                     enemies++;
