@@ -39,8 +39,12 @@ import java.util.List;
  */
 public class KirinAbility extends Ability implements Ability.Cooldown {
 
-    /** B B V V. */
-    public static final long COMBO = 111213L;
+    /**
+     * 1 3 2 2 - the storm's own bind, the longest one the branch uses. Kirin is called once a fight
+     * and hits everything in thirty blocks, so it can afford the keys; the cut of the vacuum blade
+     * is swung mid-melee and was moved to the short bind for exactly that reason.
+     */
+    public static final long COMBO = 1322L;
 
     public static final ResourceLocation ID = new ResourceLocation(NarutoAddonMod.MOD_ID, "kirin");
 
