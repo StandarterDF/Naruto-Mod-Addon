@@ -3,6 +3,9 @@ package com.sekwah.narutoaddon.loot;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.sekwah.narutoaddon.config.NarutoConfig;
+import com.sekwah.narutoaddon.item.NarutoItems;
+import com.sekwah.narutoaddon.item.StatScrollItem;
+import com.sekwah.narutoaddon.item.TrainingScrollItem;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.util.Mth;
@@ -109,6 +112,13 @@ public class AddLootModifier extends LootModifier {
                 } else {
                     stack = new ItemStack(picked.item(), count);
                 }
+            } else if (picked.item() instanceof StatScrollItem statScroll) {
+                // Every copy of a stat scroll is the same stackable item; the gift is rolled on read.
+                stack = statScroll.createRolled();
+            } else if (picked.item() == NarutoItems.TECHNIQUE_SCROLL.get()) {
+                // The technique scroll is one item for every technique, so the roll decides which
+                // technique it names rather than the JSON entry.
+                stack = TrainingScrollItem.randomScroll(random);
             } else {
                 stack = new ItemStack(picked.item(), count);
             }

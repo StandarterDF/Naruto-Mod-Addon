@@ -179,14 +179,14 @@ public class JutsuScrollItem extends Item {
     }
 
     /**
-     * The technique's own name, never its registry id.
+     * The technique's own name, never its registry id, for any item that has to name a technique.
      *
      * <p>Ability names live under the addon's namespace even when a technique class still declares
      * its id in the base mod's one, so the id is put into that namespace first. A technique with no
      * translation at all falls back to a readable form of its path rather than showing
      * {@code narutomod:something} to the player.</p>
      */
-    private static Component abilityName(ResourceLocation id) {
+    public static Component abilityName(ResourceLocation id) {
         ResourceLocation canonical = "narutomod".equals(id.getNamespace())
                 ? new ResourceLocation("narutoaddon", id.getPath())
                 : id;

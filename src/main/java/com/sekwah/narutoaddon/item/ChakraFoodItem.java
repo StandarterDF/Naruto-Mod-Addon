@@ -1,11 +1,18 @@
 package com.sekwah.narutoaddon.item;
 
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.List;
 
 /**
  * A proper ninja meal: food that also puts something back into the pools the body runs on.
@@ -48,5 +55,22 @@ public class ChakraFoodItem extends Item {
             }
         });
         return result;
+    }
+
+    @Override
+    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip,
+                                TooltipFlag flag) {
+        super.appendHoverText(stack, level, tooltip, flag);
+        FoodProperties food = stack.getItem().getFoodProperties(stack, null);
+        if (food != null) {
+            tooltip.add(Component.translatable("item.narutoaddon.tooltip.food",
+                    food.getNutrition(), Math.round(food.getSaturationModifier() * 100.0f))
+                    .withStyle(ChatFormatting.GRAY));
+        }
+        if (this.chakra != 0.0f || this.stamina != 0.0f) {
+            tooltip.add(Component.translatable("item.narutoaddon.tooltip.chakra_food",
+                    Math.round(this.chakra), Math.round(this.stamina))
+                    .withStyle(ChatFormatting.AQUA));
+        }
     }
 }

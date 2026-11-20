@@ -1,0 +1,37 @@
+{
+  "type": "narutoaddon:add_loot",
+  "conditions": [
+    {
+      "condition": "minecraft:any_of",
+      "terms": [
+        { "condition": "forge:loot_table_id", "loot_table_id": "minecraft:gameplay/fishing" },
+        { "condition": "forge:loot_table_id", "loot_table_id": "aquaculture:gameplay/fishing/nether/fishing" },
+        { "condition": "forge:loot_table_id", "loot_table_id": "aquaculture:gameplay/fishing/lava/fishing" }
+      ]
+    }
+  ],
+  "entries": [
+    { "item": "narutomod:kunai", "weight": 12 },
+    { "item": "narutomod:shuriken", "weight": 12 },
+    { "item": "narutomod:senbon", "weight": 10 },
+    { "item": "narutoaddon:poisoned_needles", "weight": 6 },
+    { "item": "narutoaddon:smoke_bomb", "weight": 6 },
+    { "item": "narutomod:explosive_kunai", "weight": 3 },
+    { "item": "narutoaddon:ninja_note", "weight": 6 },
+    { "item": "narutoaddon:sake", "weight": 5 },
+    { "item": "narutoaddon:ramen_seafood", "weight": 6 },
+    { "item": "narutoaddon:onigiri", "weight": 6 },
+    { "item": "narutoaddon:military_pills", "weight": 5 },
+    { "item": "narutoaddon:chakra_seal", "weight": 4 },
+    { "item": "narutoaddon:chakra_crystal", "weight": 4 },
+    { "item": "narutomod:fabric", "weight": 6 },
+    { "item": "narutomod:armor_plate", "weight": 4 },
+    { "item": "narutoaddon:treasure_map", "weight": 3 },
+    { "item": "narutoaddon:scroll_chakra", "weight": 4 },
+    { "item": "narutoaddon:scroll_stamina", "weight": 4 }
+  ],
+  "chance": 0.1,
+  "luck_bonus": 0.02,
+  "min": 1,
+  "max": 2
+}

@@ -15,7 +15,8 @@
     { "item": "narutoaddon:scroll_tailed_ball", "weight": 1 },
     { "item": "narutoaddon:scroll_susanoo", "weight": 2 },
     { "item": "narutoaddon:scroll_tsukuyomi", "weight": 2 },
-    { "item": "narutoaddon:scroll_amaterasu", "weight": 2 }
+    { "item": "narutoaddon:scroll_amaterasu", "weight": 2 },
+    { "item": "narutoaddon:toneri_scarf", "weight": 1 }
   ],
   "chance": 1.0,
   "luck_bonus": 0.05,

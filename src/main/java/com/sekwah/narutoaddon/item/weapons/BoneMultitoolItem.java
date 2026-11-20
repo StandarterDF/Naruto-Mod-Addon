@@ -50,6 +50,13 @@ public class BoneMultitoolItem extends DiggerItem {
     /** NBT key holding the grown tier, 0 (wood-like) to 4 (netherite-like). */
     public static final String TIER_TAG = "narutomod:bone_tool_tier";
 
+    /**
+     * NBT key holding the Fortune the tool is currently worth. The bone cannot be enchanted, so the
+     * luck is grown into it instead and read by {@link #getEnchantmentLevel} when the loot table asks
+     * how much fortune the mining tool carries.
+     */
+    public static final String LUCK_TAG = "narutomod:bone_tool_luck";
+
     /** Dig speeds per tier, matching wood through netherite - and past it at the top. */
     private static final float[] SPEEDS = {2.0f, 4.0f, 6.0f, 8.0f, 12.0f};
 
@@ -66,6 +73,14 @@ public class BoneMultitoolItem extends DiggerItem {
 
     /** Uses per tier: a practised hand grows a tool that lasts. */
     private static final int[] USES = {32, 48, 64, 96, 256};
+
+    /**
+     * Mastery gates at which the tool starts carrying a level of Fortune, as the Kaguya learns where
+     * to strike a seam: a half-practised hand finds a little extra, a master finds a lot.
+     */
+    private static final float LUCK_TWO_AT = 0.75f;
+    private static final float LUCK_THREE_AT = 0.90f;
+    private static final float LUCK_FIVE_AT = 0.99f;
 
     /** How many uses one grown tool is worth, before tier is known. */
     public static final int MAX_USES = 64;
@@ -95,6 +110,46 @@ public class BoneMultitoolItem extends DiggerItem {
     /** @return the full life of a tier. */
     public static int maxUsesFor(int tier) {
         return USES[Math.max(0, Math.min(USES.length - 1, tier))];
+    }
+
+    /**
+     * The Fortune the tool carries at a given mastery of the Bone Tools technique: none below half,
+     * then one, two, three and finally five as the hand learns the seam. There is deliberately no
+     * four: the last step is the reward for a nearly finished technique.
+     */
+    public static int luckFor(float mastery) {
+        if (mastery >= LUCK_FIVE_AT) {
+            return 5;
+        }
+        if (mastery >= LUCK_THREE_AT) {
+            return 3;
+        }
+        if (mastery >= LUCK_TWO_AT) {
+            return 2;
+        }
+        if (mastery >= 0.5f) {
+            return 1;
+        }
+        return 0;
+    }
+
+    /** @return the Fortune grown into this particular tool. */
+    public static int luckOf(ItemStack stack) {
+        CompoundTag tag = stack.getTag();
+        return tag != null ? Math.max(0, tag.getInt(LUCK_TAG)) : 0;
+    }
+
+    /**
+     * The bone cannot be enchanted, but the loot tables still ask the tool how much Fortune it
+     * carries - this is where the grown luck answers instead of an enchantment tag.
+     */
+    @Override
+    public int getEnchantmentLevel(ItemStack stack, Enchantment enchantment) {
+        int vanilla = super.getEnchantmentLevel(stack, enchantment);
+        if (enchantment == net.minecraft.world.item.enchantment.Enchantments.BLOCK_FORTUNE) {
+            return Math.max(vanilla, luckOf(stack));
+        }
+        return vanilla;
     }
 
     public BoneMultitoolItem(Tier tier) {
@@ -177,7 +232,7 @@ public class BoneMultitoolItem extends DiggerItem {
             level.playSound(null, pos, SoundEvents.HOE_TILL, SoundSource.BLOCKS, 1.0f, 1.0f);
             spendUse(stack, player);
             if (player != null) {
-                practice(player, 0.5f);
+                practice(player, stack, 0.05f);
             }
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
@@ -189,7 +244,7 @@ public class BoneMultitoolItem extends DiggerItem {
         if (!attacker.level().isClientSide) {
             spendUse(stack, attacker instanceof Player player ? player : null);
             if (attacker instanceof Player player) {
-                practice(player, 0.5f);
+                practice(player, stack, 0.05f);
             }
         }
         return true;
@@ -200,9 +255,11 @@ public class BoneMultitoolItem extends DiggerItem {
         if (!level.isClientSide && this.getDestroySpeed(stack, state) > 1.0f) {
             spendUse(stack, miner instanceof Player player ? player : null);
             if (miner instanceof Player player) {
-                // Most of the practice comes from the work, not the cast: a cast is rare once the
-                // tool lasts, so each broken block counts as a full cast-equivalent.
-                practice(player, 1.0f);
+                // The work is where the practice is, but the hand learns slowly: one broken block is
+                // a tenth of a cast-equivalent, so reaching the top tier takes ten times the mining
+                // it used to. A cast of the technique itself is scaled the same way in
+                // BoneToolsAbility#masteryGain.
+                practice(player, stack, 0.1f);
             }
         }
         return true;
@@ -210,12 +267,20 @@ public class BoneMultitoolItem extends DiggerItem {
 
     /**
      * Credits the Bone Tools technique for work done with the tool it grew, in cast-equivalents.
-     * Server side only; mastery itself decides whether it counts.
+     * Server side only; mastery itself decides whether it counts. Also refreshes the Fortune grown
+     * into the tool, so a hand that crosses a threshold mid-life starts finding more at once.
      */
-    private static void practice(Player player, float credit) {
+    private static void practice(Player player, ItemStack stack, float credit) {
         player.getCapability(com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler.NINJA_DATA)
-                .ifPresent(ninjaData -> com.sekwah.narutoaddon.abilities.mastery.Mastery.recordCredit(
-                        player, ninjaData, com.sekwah.narutoaddon.abilities.NarutoAbilities.BONE_TOOLS.get(), credit));
+                .ifPresent(ninjaData -> {
+                    com.sekwah.narutoaddon.abilities.Ability tools =
+                            com.sekwah.narutoaddon.abilities.NarutoAbilities.BONE_TOOLS.get();
+                    float mastery = com.sekwah.narutoaddon.abilities.mastery.Mastery
+                            .level(ninjaData, tools);
+                    stack.getOrCreateTag().putInt(LUCK_TAG, luckFor(mastery));
+                    com.sekwah.narutoaddon.abilities.mastery.Mastery.recordCredit(
+                            player, ninjaData, tools, credit);
+                });
     }
 
     /** Spends one use, crumbling the tool on the last one. */
@@ -254,15 +319,21 @@ public class BoneMultitoolItem extends DiggerItem {
 
     /** A fresh tool starts with its full, short life. */
     public static ItemStack create() {
-        return create(1);
+        return create(1, 0);
     }
 
     /** A fresh tool of the given tier starts with that tier's full life. */
     public static ItemStack create(int tier) {
+        return create(tier, 0);
+    }
+
+    /** A fresh tool of the given tier and grown Fortune starts with that tier's full life. */
+    public static ItemStack create(int tier, int luck) {
         tier = Math.max(0, Math.min(SPEEDS.length - 1, tier));
         ItemStack stack = new ItemStack(com.sekwah.narutoaddon.item.NarutoItems.BONE_MULTITOOL.get());
         stack.getOrCreateTag().putInt(TIER_TAG, tier);
         stack.getOrCreateTag().putInt(USES_TAG, maxUsesFor(tier));
+        stack.getOrCreateTag().putInt(LUCK_TAG, Math.max(0, luck));
         return stack;
     }
 
@@ -326,6 +397,9 @@ public class BoneMultitoolItem extends DiggerItem {
         tooltip.add(Component.translatable("item.narutoaddon.bone_multitool.uses",
                 Component.literal(String.valueOf(remaining(stack))).withStyle(ChatFormatting.YELLOW),
                 Component.literal(String.valueOf(maxUsesFor(tierOf(stack)))).withStyle(ChatFormatting.YELLOW))
+                .withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatable("item.narutoaddon.bone_multitool.luck",
+                Component.literal(String.valueOf(luckOf(stack))).withStyle(ChatFormatting.YELLOW))
                 .withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("item.narutoaddon.bone_multitool.hint")
                 .withStyle(ChatFormatting.DARK_GRAY));
