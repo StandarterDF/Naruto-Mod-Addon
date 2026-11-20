@@ -1,0 +1,19 @@
+{
+  "values": [
+    "#minecraft:is_mountain",
+    "#minecraft:is_taiga",
+    "#minecraft:is_forest",
+    "#minecraft:is_savanna",
+    "#forge:is_mountain",
+    "#forge:is_peak",
+    "#forge:is_slope",
+    "#forge:is_coniferous",
+    "#forge:is_plains",
+    "#forge:is_sparse",
+    "minecraft:stony_shore",
+    "minecraft:windswept_hills",
+    "minecraft:plains",
+    "minecraft:sunflower_plains",
+    "minecraft:meadow"
+  ]
+}

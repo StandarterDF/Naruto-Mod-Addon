@@ -1,0 +1,7 @@
+{
+  "type": "narutoaddon:ramen_stand",
+  "biomes": "#narutoaddon:has_structure/ramen_stand",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}

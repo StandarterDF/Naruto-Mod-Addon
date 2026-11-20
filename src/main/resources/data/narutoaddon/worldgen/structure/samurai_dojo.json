@@ -1,0 +1,7 @@
+{
+  "type": "narutoaddon:samurai_dojo",
+  "biomes": "#narutoaddon:has_structure/samurai_dojo",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}

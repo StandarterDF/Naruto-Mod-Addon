@@ -28,16 +28,36 @@ public class SacredTreeStructure extends Structure {
 
     public static final Codec<SacredTreeStructure> CODEC = simpleCodec(SacredTreeStructure::new);
 
+    /**
+     * How far a sampled point of the footprint may sit from the ground under the trunk.
+     *
+     * <p>Five blocks over an eighteen-wide footprint is a strict demand in taiga and hilly country:
+     * the tree was the last structure still sitting more than a kilometre out in a world of exactly
+     * that terrain. The piece cuts and floors its own clearing, so a gentle slope is not a reason to
+     * refuse the site - seven is what the shrines and the camp already use.</p>
+     */
+    private static final int MAX_DEVIATION = 7;
+
+    /**
+     * How far the tree is set into the ground relative to the sampled surface. The surface is measured
+     * under the middle of the footprint and the piece lays its own clearing, so no extra sink is
+     * needed - a raised or sunken base just reads as a badly placed structure.
+     */
+    private static final int SITE_SINK = 0;
+
     public SacredTreeStructure(StructureSettings settings) {
         super(settings);
     }
 
     @Override
     protected Optional<GenerationStub> findGenerationPoint(GenerationContext context) {
-        // The middle of the chunk, on the surface of the highest corner of the 16x16 area, so the
-        // tree never starts inside a hill.
-        int y = getLowestY(context, 16, 16);
-        BlockPos center = context.chunkPos().getMiddleBlockPosition(y);
+        // The tree stands on the ground under its trunk, so the roots meet the grass instead of
+        // floating over it. Cliffs and hillsides inside the footprint are refused (see StructureSite).
+        Optional<Integer> surface = StructureSite.find(context, RADIUS, MAX_DEVIATION);
+        if (surface.isEmpty()) {
+            return Optional.empty();
+        }
+        BlockPos center = context.chunkPos().getMiddleBlockPosition(surface.get() - SITE_SINK);
         return Optional.of(new GenerationStub(center, builder -> addPieces(builder, center)));
     }
 

@@ -1,0 +1,7 @@
+{
+  "type": "narutoaddon:anbu_camp",
+  "biomes": "#narutoaddon:has_structure/anbu_camp",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}

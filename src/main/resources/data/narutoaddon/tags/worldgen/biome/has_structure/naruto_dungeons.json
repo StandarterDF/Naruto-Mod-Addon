@@ -1,11 +1,19 @@
 {
   "values": [
     "#minecraft:is_forest",
-    "#minecraft:is_plains",
-    "#minecraft:is_taiga",
     "#minecraft:is_savanna",
     "#minecraft:is_jungle",
     "#minecraft:is_badlands",
-    "#minecraft:is_hill"
+    "#minecraft:is_hill",
+    "#minecraft:is_mountain",
+    "#forge:is_plains",
+    "#forge:is_mountain",
+    "#forge:is_slope",
+    "#forge:is_dense",
+    "#forge:is_sparse",
+    "minecraft:plains",
+    "minecraft:sunflower_plains",
+    "minecraft:meadow",
+    "minecraft:cherry_grove"
   ]
 }

@@ -1,0 +1,14 @@
+{
+  "structures": [
+    {
+      "structure": "narutoaddon:naka_shrine",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 907121,
+    "spacing": 72,
+    "separation": 26
+  }
+}

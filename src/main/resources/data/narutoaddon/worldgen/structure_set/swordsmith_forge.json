@@ -1,0 +1,14 @@
+{
+  "structures": [
+    {
+      "structure": "narutoaddon:swordsmith_forge",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 683419,
+    "spacing": 52,
+    "separation": 18
+  }
+}

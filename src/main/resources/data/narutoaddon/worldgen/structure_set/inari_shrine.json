@@ -1,0 +1,14 @@
+{
+  "structures": [
+    {
+      "structure": "narutoaddon:inari_shrine",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 512771,
+    "spacing": 40,
+    "separation": 14
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "values": [
+    "minecraft:plains",
+    "minecraft:sunflower_plains",
+    "minecraft:meadow",
+    "#minecraft:is_forest",
+    "#minecraft:is_savanna",
+    "#minecraft:is_jungle",
+    "#minecraft:is_beach",
+    "#forge:is_plains",
+    "#forge:is_dense",
+    "#forge:is_sparse",
+    "minecraft:beach",
+    "minecraft:snowy_beach"
+  ]
+}

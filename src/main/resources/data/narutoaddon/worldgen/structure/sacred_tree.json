@@ -1,7 +1,7 @@
 {
   "type": "narutoaddon:sacred_tree",
-  "biomes": "#minecraft:is_forest",
+  "biomes": "#narutoaddon:has_structure/sacred_tree",
   "step": "surface_structures",
   "spawn_overrides": {},
-  "terrain_adaptation": "beard_thin"
+  "terrain_adaptation": "none"
 }

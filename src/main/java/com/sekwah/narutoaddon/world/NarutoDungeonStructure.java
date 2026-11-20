@@ -47,6 +47,15 @@ public class NarutoDungeonStructure extends Structure {
 
     private final Variant variant;
 
+    /** How far a sampled point of the footprint may sit from the ground under the ruin's centre. */
+    private static final int MAX_DEVIATION = 6;
+
+    /**
+     * How far the ruin is set into the ground relative to the sampled surface. The surface is measured
+     * under the middle of the footprint and the piece lays its own floor, so no extra sink is needed.
+     */
+    private static final int SITE_SINK = 0;
+
     public NarutoDungeonStructure(StructureSettings settings, Variant variant) {
         super(settings);
         this.variant = variant;
@@ -58,8 +67,14 @@ public class NarutoDungeonStructure extends Structure {
 
     @Override
     protected Optional<GenerationStub> findGenerationPoint(GenerationContext context) {
-        int y = getLowestY(context, 16, 16);
-        BlockPos center = context.chunkPos().getMiddleBlockPosition(y);
+        // The ruin sits on the ground under its own centre; the site is only refused when the
+        // footprint runs into a cliff or a hillside (see StructureSite).
+        int radius = this.variant == Variant.ABANDONED_OUTPOST ? 11 : 15;
+        Optional<Integer> surface = StructureSite.find(context, radius, MAX_DEVIATION);
+        if (surface.isEmpty()) {
+            return Optional.empty();
+        }
+        BlockPos center = context.chunkPos().getMiddleBlockPosition(surface.get() - SITE_SINK);
         return Optional.of(new GenerationStub(center,
                 builder -> addPieces(builder, center, this.variant)));
     }
