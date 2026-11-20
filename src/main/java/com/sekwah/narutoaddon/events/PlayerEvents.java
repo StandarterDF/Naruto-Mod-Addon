@@ -89,8 +89,10 @@ public class PlayerEvents {
         player.getCapability(NinjaCapabilityHandler.NINJA_DATA).ifPresent(nd ->
                 com.sekwah.narutoaddon.item.StatScrollItem.applyBonuses(player, nd));
         // Two clones sat down to meditate keep their caster topped up and their jutsu coming back
-        // twice as fast, see ChakraMeditationJutsuAbility.
+        // twice as fast, see ChakraMeditationJutsuAbility. The senin pair draws nature energy
+        // instead, see SenjutsuChargingAbility.
         ChakraMeditationJutsuAbility.tickAura(player);
+        SenjutsuChargingAbility.tickMeditationAura(player);
         // The open gates have to be fed and refreshed every tick they are held, see EightGatesAbility.
         player.getCapability(NinjaCapabilityHandler.NINJA_DATA).ifPresent(ninjaData -> {
             EightGatesAbility.maintain(player, ninjaData);

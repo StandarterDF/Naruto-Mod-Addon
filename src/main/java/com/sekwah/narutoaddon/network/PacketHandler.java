@@ -5,8 +5,9 @@ import com.sekwah.narutoaddon.network.s2c.ClientTestPacket;
 import com.sekwah.narutoaddon.network.s2c.ClientboundCameraPacket;
 import com.sekwah.narutoaddon.network.s2c.ClientboundMindTimerPacket;
 import com.sekwah.narutoaddon.network.s2c.ClientboundMorphPacket;
-import com.sekwah.narutoaddon.network.s2c.ClientboundFriendNoticePacket;
-import com.sekwah.narutoaddon.network.s2c.ClientboundFriendsPacket;
+import com.sekwah.narutoaddon.network.s2c.ClientboundAuraCodePacket;
+import com.sekwah.narutoaddon.network.s2c.ClientboundHengePacket;
+import com.sekwah.narutoaddon.network.s2c.ClientboundFriendNoticePacket;import com.sekwah.narutoaddon.network.s2c.ClientboundFriendsPacket;
 import com.sekwah.narutoaddon.network.s2c.ClientboundOreSensePacket;
 import com.sekwah.narutoaddon.network.s2c.ClientboundOreVeinPacket;
 import com.sekwah.narutoaddon.network.s2c.ClientboundRevealPacket;
@@ -76,6 +77,8 @@ public class PacketHandler {
         NARUTO_CHANNEL.registerMessage(getPacketID(), ClientboundMorphPacket.class, ClientboundMorphPacket::encode, ClientboundMorphPacket::decode, ClientboundMorphPacket.Handler::handle);
         NARUTO_CHANNEL.registerMessage(getPacketID(), ClientboundMindTimerPacket.class, ClientboundMindTimerPacket::encode, ClientboundMindTimerPacket::decode, ClientboundMindTimerPacket.Handler::handle);
         NARUTO_CHANNEL.registerMessage(getPacketID(), ClientboundFriendNoticePacket.class, ClientboundFriendNoticePacket::encode, ClientboundFriendNoticePacket::decode, ClientboundFriendNoticePacket.Handler::handle);
+        NARUTO_CHANNEL.registerMessage(getPacketID(), ClientboundAuraCodePacket.class, ClientboundAuraCodePacket::encode, ClientboundAuraCodePacket::decode, ClientboundAuraCodePacket.Handler::handle);
+        NARUTO_CHANNEL.registerMessage(getPacketID(), ClientboundHengePacket.class, ClientboundHengePacket::encode, ClientboundHengePacket::decode, ClientboundHengePacket.Handler::handle);
 
         // Client to server packets
         NARUTO_CHANNEL.registerMessage(getPacketID(), ServerJutsuCastingPacket.class, ServerJutsuCastingPacket::encode, ServerJutsuCastingPacket::decode, ServerJutsuCastingPacket.Handler::handle);

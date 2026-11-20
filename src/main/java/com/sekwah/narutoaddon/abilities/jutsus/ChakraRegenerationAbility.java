@@ -18,9 +18,9 @@ import net.minecraft.world.food.FoodData;
  * wound and food to feed the process, so a caster who is full of chakra and has a meal in them can
  * put themselves back together in the middle of a fight instead of waiting for the hunger bar.</p>
  *
- * <p>The balance is deliberately flat: one point of health per mouthful of food and a small handful
- * of chakra, two points of health a second. Food is the real cost, so running out of it makes the
- * technique roughly twice as expensive in chakra and eventually impossible.</p>
+ * <p>The balance is deliberately flat: one mouthful of food per two points of health and a small
+ * handful of chakra, two points of health a second. Food is the real cost, so running out of it
+ * makes the technique roughly twice as expensive in chakra and eventually impossible.</p>
  *
  * <p>It closes wounds fast, faster than any potion does, because the price is paid twice over for
  * every point it knits shut: it is meant to be the thing a ninja falls back on when they are losing
@@ -54,7 +54,12 @@ public class ChakraRegenerationAbility extends Ability implements Ability.Toggle
     /** Chakra for one point of health with an empty stomach, where chakra has to do all the work. */
     private static final float CHAKRA_PER_HEAL_STARVING = 15.0f;
 
-    /** Food points burned per point of health. Two of these make one drumstick on the hunger bar. */
+    /**
+     * Food points burned for a paying heal. The stance heals every ten ticks, but only pays food
+     * every second heal, so a point of hunger buys two points of health instead of one - the old
+     * price ate a whole loaf of bread in a couple of minutes of fighting and left no room for any
+     * other food use.
+     */
     private static final int FOOD_PER_HEAL = 1;
 
     @Override
@@ -99,7 +104,7 @@ public class ChakraRegenerationAbility extends Ability implements Ability.Toggle
         }
 
         ninjaData.useChakra(cost, HEAL_INTERVAL);
-        if (fed) {
+        if (fed && player.tickCount % (HEAL_INTERVAL * 2) == 0) {
             food.setFoodLevel(Math.max(0, food.getFoodLevel() - FOOD_PER_HEAL));
         }
         player.heal(1.0f);

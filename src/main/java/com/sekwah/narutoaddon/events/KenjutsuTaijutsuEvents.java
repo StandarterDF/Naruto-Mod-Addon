@@ -4,7 +4,6 @@ import com.sekwah.narutoaddon.abilities.Ability;
 import com.sekwah.narutoaddon.abilities.NarutoAbilities;
 import com.sekwah.narutoaddon.abilities.JutsuEffects;
 import com.sekwah.narutoaddon.abilities.jutsus.CamelliaDanceAbility;
-import com.sekwah.narutoaddon.abilities.jutsus.InnerStrikeAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.PalmBlockAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.ParryAbility;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
@@ -12,23 +11,31 @@ import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutoaddon.entity.ShadowCloneEntity;
 import com.sekwah.narutoaddon.item.ComboSwordItem;
+import com.sekwah.narutoaddon.item.weapons.BoneBladeItem;
 import com.sekwah.narutoaddon.registries.NarutoRegistries;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ShieldItem;
+import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.registries.ForgeRegistries;
 
 /**
  * What the kenjutsu and taijutsu stances do that an ability cannot do for itself.
@@ -132,6 +139,20 @@ public final class KenjutsuTaijutsuEvents {
             return;
         }
 
+        // A copy of the caster raises the same blade the caster does: if the caster learned the
+        // parry, the clone's guard turns its next blow aside outright, exactly like the player's.
+        if (victim instanceof ShadowCloneEntity clone && ParryAbility.hasSword(clone)
+                && ParryAbility.cloneGuardUp(clone)) {
+            ParryAbility.consumeCloneGuard(clone);
+            event.setCanceled(true);
+            guardSparks(clone, true);
+            if (attacker != null && attacker.isAlive()) {
+                // The cut belongs to the copy that made it, not to nobody.
+                attacker.hurt(clone.damageSources().thrown(clone, clone), ParryAbility.COUNTER_DAMAGE);
+            }
+            return;
+        }
+
         // Great swords held up in a guard (right mouse button) take the edge off a blow instead of
         // turning it aside outright. The heavier blades also shrug off more of it and may send an
         // arrow back the way it came. Clones do the same with a blade in hand.
@@ -178,6 +199,65 @@ public final class KenjutsuTaijutsuEvents {
     }
 
     /**
+     * The katana's guard.
+     *
+     * <p>The mod's own great swords raise a parry from their own {@code Item#use}, which the base
+     * mod's katana cannot do: it is a plain {@code SwordItem} shipped in the base jar, so its right
+     * click is handled by vanilla and does nothing. This hook is the missing trigger - a right click
+     * with a katana in the main hand raises the same parry the heavy blades do, with the same node,
+     * the same stamina and the same window.</p>
+     *
+     * <p>It is deliberately narrow: only blades of this mod's two namespaces, only in the main hand,
+     * and never while a shield is carried, because a shield is the better guard and vanilla should
+     * get the click. Blades that already raise their own guard (great swords, the bone blade) are
+     * skipped so the parry is not charged twice.</p>
+     */
+    @SubscribeEvent
+    public static void onRightClickItem(PlayerInteractEvent.RightClickItem event) {
+        if (event.getLevel().isClientSide() || event.getHand() != InteractionHand.MAIN_HAND) {
+            return;
+        }
+        Player player = event.getEntity();
+        ItemStack held = player.getMainHandItem();
+        if (!(held.getItem() instanceof SwordItem)) {
+            return;
+        }
+        if (held.getItem() instanceof ComboSwordItem || held.getItem() instanceof BoneBladeItem) {
+            return;
+        }
+        ResourceLocation id = ForgeRegistries.ITEMS.getKey(held.getItem());
+        if (id == null || !("narutomod".equals(id.getNamespace()) || "narutoaddon".equals(id.getNamespace()))) {
+            return;
+        }
+        if (player.getMainHandItem().getItem() instanceof ShieldItem
+                || player.getOffhandItem().getItem() instanceof ShieldItem) {
+            return;
+        }
+        // Refuses on its own when the parry node is not learned, the stamina is short or the blade is
+        // still recovering, so a refused click simply changes nothing.
+        ParryAbility.raiseGuard(player);
+    }
+
+    /**
+     * Tells the caster that the katana's right click is a guard now. The base mod's blade has no
+     * tooltip of its own for this, and a move nobody can find is a move nobody uses.
+     */
+    @SubscribeEvent
+    public static void onItemTooltip(net.minecraftforge.event.entity.player.ItemTooltipEvent event) {
+        ItemStack stack = event.getItemStack();
+        if (!(stack.getItem() instanceof SwordItem) || stack.getItem() instanceof ComboSwordItem
+                || stack.getItem() instanceof BoneBladeItem) {
+            return;
+        }
+        ResourceLocation id = ForgeRegistries.ITEMS.getKey(stack.getItem());
+        if (id == null || !"narutomod".equals(id.getNamespace())) {
+            return;
+        }
+        event.getToolTip().add(Component.translatable("item.narutoaddon.katana.guard")
+                .withStyle(ChatFormatting.GRAY));
+    }
+
+    /**
      * Runs the timed marks left on bodies: a wound that keeps bleeding, and a mind that has to come
      * back when the inner strike's count runs out.
      *
@@ -194,13 +274,6 @@ public final class KenjutsuTaijutsuEvents {
         }
         long now = entity.level().getGameTime();
         CompoundTag data = entity.getPersistentData();
-
-        if (data.contains(InnerStrikeAbility.UNTIL_TAG) && now >= data.getLong(InnerStrikeAbility.UNTIL_TAG)) {
-            data.remove(InnerStrikeAbility.UNTIL_TAG);
-            if (entity instanceof Mob mob) {
-                mob.setNoAi(false);
-            }
-        }
 
         long bleedUntil = data.getLong(CamelliaDanceAbility.BLEED_TAG);
         if (bleedUntil <= 0L) {

@@ -66,8 +66,14 @@ public class ComboModifierMixin {
                             ServerAbilityChannelPacket.ChannelStatus.START));
                 } else if (id != null) {
                     // A held technique that is not a channel (the final will) is a toggle: the hold
-                    // switches it on, and the release below leaves it running.
-                    PacketHandler.sendToServer(new ServerAbilityActivatePacket(id));
+                    // switches it on, and the release below leaves it running. A HoldRelease stance is
+                    // kept back so the caster can aim while the keys are down; START remembers it and
+                    // STOP casts it.
+                    if (isHoldRelease(id)) {
+                        narutoaddon$holdArm = id;
+                    } else {
+                        PacketHandler.sendToServer(new ServerAbilityActivatePacket(id));
+                    }
                 } else {
                     noArm();
                 }
@@ -81,11 +87,20 @@ public class ComboModifierMixin {
                     id = ComboGroup.resolveForCast(combo, ComboGroup.Modifier.HOLD, data());
                 }
                 if (id != null) {
-                    PacketHandler.sendToServer(new ServerAbilityChannelPacket(id,
-                            ServerAbilityChannelPacket.ChannelStatus.STOP));
+                    if (isHoldRelease(id)) {
+                        PacketHandler.sendToServer(new ServerAbilityActivatePacket(id));
+                    } else {
+                        PacketHandler.sendToServer(new ServerAbilityChannelPacket(id,
+                                ServerAbilityChannelPacket.ChannelStatus.STOP));
+                    }
                 }
             }
             case MIN_ACTIVATE -> {
+                // A short hold on a HoldRelease arm must not leave it armed for the release, or the
+                // same press would cast both the click technique and the stance.
+                if (narutoaddon$holdArm != null && isHoldRelease(narutoaddon$holdArm)) {
+                    narutoaddon$holdArm = null;
+                }
                 ResourceLocation id = ComboGroup.resolveForCast(combo, modifier(), data());
                 if (id != null) {
                     sendTap(id);
@@ -142,5 +157,11 @@ public class ComboModifierMixin {
     private static boolean isChanneled(ResourceLocation id) {
         Ability ability = NarutoAbilities.byId(id);
         return ability != null && ability.activationType() == Ability.ActivationType.CHANNELED;
+    }
+
+    /** A stance that starts when the hold is let go rather than when it begins. */
+    private static boolean isHoldRelease(ResourceLocation id) {
+        Ability ability = NarutoAbilities.byId(id);
+        return ability instanceof Ability.HoldRelease;
     }
 }

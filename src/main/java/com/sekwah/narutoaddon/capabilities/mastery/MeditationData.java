@@ -21,14 +21,28 @@ import java.util.UUID;
  */
 public class MeditationData {
 
-    /** One standing meditating clone: where it is and when it is due to go. */
-    public record Link(ResourceLocation dimension, Vec3 position, long expiresAt) {
+    /**
+     * What a meditating clone draws on. The pair is the same technique either way, but one pair
+     * feeds the chakra bar and the other draws nature energy, and each is levelled by the parent
+     * technique it belongs to, see {@code ChakraMeditationJutsuAbility} and
+     * {@code SenjutsuChargingAbility}.
+     */
+    public enum Kind {
+        /** Hands chakra back to the caster and adds capacity while linked. */
+        CHAKRA,
+        /** Draws nature energy for the sage pool while the caster sits still nearby. */
+        SENIN
+    }
+
+    /** One standing meditating clone: where it is, when it is due to go and what it draws on. */
+    public record Link(ResourceLocation dimension, Vec3 position, long expiresAt, Kind kind) {
     }
 
     private final Map<UUID, Link> links = new HashMap<>();
 
-    public void register(UUID clone, ResourceLocation dimension, Vec3 position, long expiresAt) {
-        this.links.put(clone, new Link(dimension, position, expiresAt));
+    public void register(UUID clone, ResourceLocation dimension, Vec3 position, long expiresAt,
+                         Kind kind) {
+        this.links.put(clone, new Link(dimension, position, expiresAt, kind));
     }
 
     public void remove(UUID clone) {

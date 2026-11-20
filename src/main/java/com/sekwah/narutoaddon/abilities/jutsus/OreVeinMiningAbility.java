@@ -3,11 +3,11 @@ package com.sekwah.narutoaddon.abilities.jutsus;
 import com.sekwah.narutoaddon.abilities.ToggleState;
 import com.sekwah.narutoaddon.abilities.Ability;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
+import com.sekwah.narutoaddon.util.ToolKind;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.PickaxeItem;
 
 /**
  * The mastered form of {@link OreExcavationJutsuAbility}: a stance that follows the pickaxe instead
@@ -22,7 +22,7 @@ import net.minecraft.world.item.PickaxeItem;
  * <p>The stance has no visible body of its own. The work is done by {@code OreVeinEvents} on the
  * block break, and the only cost here is a trickle of chakra to keep the stance alive.</p>
  */
-public class OreVeinMiningAbility extends Ability implements Ability.Toggled {
+public class OreVeinMiningAbility extends Ability implements Ability.Toggled, Ability.HoldRelease {
 
     /** Silent: the pickaxe is what is heard. */
     @Override
@@ -52,7 +52,7 @@ public class OreVeinMiningAbility extends Ability implements Ability.Toggled {
 
     @Override
     public boolean canStartToggle(Player player, INinjaData ninjaData) {
-        if (!(player.getMainHandItem().getItem() instanceof PickaxeItem)) {
+        if (!ToolKind.isPickaxe(player.getMainHandItem())) {
             player.displayClientMessage(Component.translatable("jutsu.fail.needpickaxe",
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
                     .withStyle(ChatFormatting.RED), true);
@@ -63,6 +63,16 @@ public class OreVeinMiningAbility extends Ability implements Ability.Toggled {
 
     @Override
     public boolean handleCost(Player player, INinjaData ninjaData, int chargeAmount) {
+        // The stance is the pickaxe's habit, not a spell the body can hold on its own: the moment
+        // the tool leaves the hand the technique goes with it, instead of quietly draining chakra
+        // for a habit the caster can no longer use. Returning false here is how a stance ends in
+        // both tick loops (the addon's and the base mod's) without touching the set they are walking.
+        if (!ToolKind.isPickaxe(player.getMainHandItem())) {
+            player.displayClientMessage(Component.translatable("jutsu.fail.needpickaxe",
+                    Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
+                    .withStyle(ChatFormatting.RED), true);
+            return false;
+        }
         float cost = this.masteryCost(ninjaData, UPKEEP);
         if (ninjaData.getChakra() < cost) {
             return false;

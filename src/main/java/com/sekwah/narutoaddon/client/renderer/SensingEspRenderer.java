@@ -42,9 +42,12 @@ import java.util.Set;
 /**
  * Draws what the chakra sense is feeling out, in the world and through walls.
  *
- * <p>The ordinary sense is staged: a creature that has only just begun to appear is a thin cloud of
- * dim motes and, once it resolves, its own body is drawn in place. The Byakugan is not staged - it
- * is a way of seeing, not a roll against mastery - so it takes a separate path in here.</p>
+ * <p>The ordinary sense is a cloud of dim motes on the creature's own model, never the creature
+ * itself: the body is the Byakugan's business, and handing it to a sense that costs a fraction of a
+ * chakra point per tick made the technique a better wallhack than the eye. What mastery buys here is
+ * which kinds of creature are felt at all and how much of the shape the motes trace - more of them,
+ * still faint. The Byakugan is not staged - it is a way of seeing, not a roll against mastery - so it
+ * takes a separate path in here and does draw the body, as chakra.</p>
  *
  * <p>The eye deliberately does not draw the creature's texture through the wall. A full coloured
  * mob seen through stone is the cheapest kind of ESP: it says "there is a zombie somewhere" but not
@@ -66,9 +69,6 @@ public final class SensingEspRenderer {
 
     private SensingEspRenderer() {
     }
-
-    /** A ceiling on how many creatures are drawn as full bodies at once, nearest first. */
-    private static final int MAX_MODELS = 24;
 
     /** A ceiling on how many creatures are drawn as particle shells at once, nearest first. */
     private static final int MAX_SHELLS = 24;
@@ -157,7 +157,6 @@ public final class SensingEspRenderer {
                 drawEye(mc, pose, camera, cam, partial, fade, entries);
             } else {
                 drawShells(mc, pose, camera, cam, partial, fade, entries);
-                drawBodies(mc, pose, cam, partial, fade, entries);
             }
         } finally {
             modelView.popPose();
@@ -561,19 +560,19 @@ public final class SensingEspRenderer {
     // ---------------------------------------------------------------------------------------
 
     /**
-     * Draws the dim motes that stand in for a creature that has not resolved all the way yet.
+     * Draws the dim motes that stand in for a creature the sense has felt.
      *
      * <p>The motes are placed on the creature's own model, not on its bounding box: the renderer is
      * run once into a vertex sink and the positions it would have drawn are collected, so the shell
      * traces the actual shape - head, legs, held sword and all. A beginner sees only a share of them
-     * and a master sees nearly all, which is what makes one creature recognisable before another.</p>
+     * and a master sees more, which is what makes one creature recognisable before another, but the
+     * share is capped well below the whole: the sense stays a faint shimmer of chakra.</p>
      *
-     * <p>While the sense is dissolving even the fully resolved bodies fall back to motes, so the
-     * whole picture comes apart as specks of chakra rather than a body blinking out.</p>
+     * <p>While the sense is dissolving the shell is drawn the same way, just dimmer, so the picture
+     * comes apart as specks rather than blinking out.</p>
      */
     private static void drawShells(Minecraft mc, PoseStack pose, Camera camera, Vec3 cam, float partial,
                                    float fade, List<Map.Entry<LivingEntity, Float>> entries) {
-        boolean dissolving = fade < 1f;
         Matrix4f matrix = pose.last().pose();
         Vector3f left = camera.getLeftVector();
         Vector3f upVector = camera.getUpVector();
@@ -588,7 +587,7 @@ public final class SensingEspRenderer {
         for (Map.Entry<LivingEntity, Float> entry : entries) {
             LivingEntity entity = entry.getKey();
             float intensity = entry.getValue();
-            if (entity.isRemoved() || (intensity >= 1f && !dissolving)) {
+            if (entity.isRemoved()) {
                 continue;
             }
             if (shells++ >= MAX_SHELLS) {
@@ -596,8 +595,9 @@ public final class SensingEspRenderer {
             }
             // Even the faintest first reading keeps a handful of motes on the creature, so a new
             // sense never looks broken; past that the share of the model drawn follows the intensity.
-            float density = dissolving ? 1f : Math.max(intensity, 0.15f);
-            float alpha = fade * (0.3f + 0.7f * density);
+            float density = Math.max(intensity, 0.15f);
+            // Faint on purpose: the sense is a shimmer of chakra through the wall, not a light.
+            float alpha = fade * (0.10f + 0.30f * density);
             float[] rgb = colourOf(entity);
             double distance = Math.sqrt(entity.distanceToSqr(cam));
             // Motes grow with distance so a creature a few chunks away still reads as a speck
@@ -621,8 +621,8 @@ public final class SensingEspRenderer {
             }
 
             // The points already sit on the model's surface, deduplicated down to its corners. Only
-            // a share is drawn at low intensity; as the sense resolves the share climbs to all of
-            // them and the full body takes over from the shell.
+            // a share is drawn at low intensity; as the sense settles the share climbs, so a trained
+            // sensor feels more of the shape - still as motes, never as the creature.
             int stride = Math.max(1, shape.size() / MAX_MOTES_PER_ENTITY);
             for (int i = random.nextInt(stride); i < shape.size(); i += stride) {
                 if (random.nextFloat() > density) {
@@ -650,50 +650,6 @@ public final class SensingEspRenderer {
         RenderSystem.depthMask(true);
         RenderSystem.enableDepthTest();
         RenderSystem.disableBlend();
-    }
-
-    /** Draws fully resolved creatures as their own bodies, in place, over the terrain. */
-    private static void drawBodies(Minecraft mc, PoseStack pose, Vec3 cam, float partial, float fade,
-                                   List<Map.Entry<LivingEntity, Float>> entries) {
-        if (fade < 1f) {
-            return;
-        }
-        List<LivingEntity> bodies = new ArrayList<>();
-        for (Map.Entry<LivingEntity, Float> entry : entries) {
-            if (entry.getValue() >= 1f && !entry.getKey().isRemoved()) {
-                bodies.add(entry.getKey());
-                if (bodies.size() >= MAX_MODELS) {
-                    break;
-                }
-            }
-        }
-        if (bodies.isEmpty()) {
-            return;
-        }
-        MultiBufferSource.BufferSource buffer = mc.renderBuffers().bufferSource();
-        // The light layer is normally only bound while the vanilla pass needs it, so it is brought
-        // back for the bodies; they are lit full-bright anyway, but the sampler still has to point
-        // at the lightmap or the entity shader reads whatever texture happened to be bound last.
-        LightTexture light = mc.gameRenderer.lightTexture();
-        light.turnOnLightLayer();
-        try {
-            // The bodies are meant to be seen through the terrain, so the depth buffer is wiped
-            // clean first: without that a wall in front of a creature would hide it and full ESP
-            // would be no more than the outline. The Byakugan never comes through here - it draws
-            // chakra silhouettes instead of textures.
-            RenderSystem.clear(GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
-            RenderSystem.enableDepthTest();
-            for (LivingEntity entity : bodies) {
-                Vec3 p = entity.getPosition(partial);
-                float yaw = Mth.rotLerp(partial, entity.yRotO, entity.getYRot());
-                mc.getEntityRenderDispatcher().render(entity,
-                        p.x - cam.x, p.y - cam.y, p.z - cam.z,
-                        yaw, partial, pose, buffer, LightTexture.FULL_BRIGHT);
-            }
-            buffer.endBatch();
-        } finally {
-            light.turnOffLightLayer();
-        }
     }
 
     /**

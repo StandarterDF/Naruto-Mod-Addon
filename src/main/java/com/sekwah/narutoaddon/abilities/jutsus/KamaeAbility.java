@@ -68,10 +68,13 @@ public class KamaeAbility extends Ability implements Ability.Toggled, Ability.Ha
     private static final double SPEED_BONUS = 0.1d;
 
     /**
-     * How long each gift lasts. It is renewed every tick, so this is only how long it lingers after
-     * the guard drops - short enough that the body is honest again by the next breath.
+     * How long each gift lasts. Renewed twice a second, so this is only how long it lingers after
+     * the guard drops - long enough not to flicker in the HUD, short enough to be honest.
      */
-    private static final int EFFECT_DURATION = 20;
+    private static final int EFFECT_DURATION = 60;
+
+    /** How often the guard's gift is renewed. */
+    private static final int EFFECT_REFRESH = 10;
 
     /** Stable ids, so the same modifier is added and taken off rather than stacking. */
     private static final UUID DAMAGE_MODIFIER_ID = UUID.fromString("3f7c1a52-8b64-4d19-a7e0-52c9f1b73d01");
@@ -154,9 +157,9 @@ public class KamaeAbility extends Ability implements Ability.Toggled, Ability.Ha
 
         // The middle guard is the one the plate cannot give: it is given as an effect, refreshed
         // with a short duration so it is gone within a second of the blade being lowered.
-        if (stance == MIDDLE) {
+        if (stance == MIDDLE && player.tickCount % EFFECT_REFRESH == 0) {
             player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE,
-                    EFFECT_DURATION, 0, true, false, false));
+                    EFFECT_DURATION, 0, false, false, true));
         }
     }
 

@@ -2,7 +2,9 @@ package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
+import com.sekwah.narutoaddon.util.BlockBreaking;
 import com.sekwah.narutoaddon.util.Targeting;
+import com.sekwah.narutoaddon.util.ToolKind;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -13,7 +15,6 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.PickaxeItem;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
@@ -93,7 +94,7 @@ public class OreExcavationJutsuAbility extends Ability {
     public boolean handleCost(Player player, INinjaData ninjaData, int chargeAmount) {
         // The technique borrows the caster's arm, so the arm has to be holding a pickaxe. Refusing
         // here rather than in performServer means a caster with the wrong tool is not charged.
-        if (!(player.getMainHandItem().getItem() instanceof PickaxeItem)) {
+        if (!ToolKind.isPickaxe(player.getMainHandItem())) {
             player.displayClientMessage(Component.translatable("jutsu.fail.needpickaxe",
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW)).withStyle(ChatFormatting.RED), true);
             return false;
@@ -125,14 +126,18 @@ public class OreExcavationJutsuAbility extends Ability {
         for (BlockPos pos : toBreak) {
             BlockState state = level.getBlockState(pos);
             ItemStack held = player.getMainHandItem();
-            if (!(held.getItem() instanceof PickaxeItem) || !held.isCorrectToolForDrops(state)) {
+            if (!ToolKind.isPickaxe(held) || !held.isCorrectToolForDrops(state)) {
                 break;
             }
             if (ninjaData.getChakra() < perBlock) {
                 break;
             }
             ninjaData.useChakra(perBlock, CHAKRA_REGEN_DELAY);
-            level.destroyBlock(pos, true, player);
+            // Broken with the stack in hand, not with a bare hand: Fortune, Silk Touch and the ore's
+            // own experience all come from the pickaxe the caster is holding.
+            if (!BlockBreaking.breakWithTool(level, player, pos, held)) {
+                continue;
+            }
             held.mineBlock(level, state, pos, player);
             broken++;
         }

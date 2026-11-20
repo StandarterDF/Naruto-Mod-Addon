@@ -90,6 +90,12 @@ public class KusaGiriAbility extends Ability implements Ability.Cooldown, Abilit
 
     @Override
     public boolean handleCost(Player player, INinjaData ninjaData, int chargeAmount) {
+        // Asked once, when the stroke starts: a tap or the first tick of a hold. A hold's cooldown is
+        // never asked by the framework, so without this the scythe could be swung again as soon as
+        // the arm had stamina for it.
+        if (chargeAmount <= 0 && this.checkCooldown(player, ninjaData, this.getTranslationKey(ninjaData))) {
+            return false;
+        }
         if (chargeAmount < 0) {
             float cost = this.masteryCost(ninjaData, COST);
             if (ninjaData.getStamina() < cost) {
@@ -164,6 +170,10 @@ public class KusaGiriAbility extends Ability implements Ability.Cooldown, Abilit
         level.addFreshEntity(wave);
 
         if (cut > 0) {
+            // A stroke that actually took something is what the cooldown is for; a swing at air costs
+            // nothing but the effort. Registered here because a hold's cooldown is never asked for by
+            // the channel framework.
+            this.registerCooldown(player, ninjaData, this.getTranslationKey(ninjaData));
             level.playSound(null, player.getX(), player.getY(), player.getZ(),
                     SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 0.9f, 1.4f);
         } else {

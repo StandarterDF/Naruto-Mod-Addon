@@ -4,6 +4,7 @@ import com.sekwah.narutoaddon.abilities.NarutoAbilities;
 import com.sekwah.narutoaddon.abilities.jutsus.WideDigAbility;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
+import com.sekwah.narutoaddon.util.BlockBreaking;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -101,8 +102,9 @@ public final class WideDigEvents {
                 }
                 // Drops first, then the tool: a pickaxe that snaps on this block still took it.
                 // The chakra is only taken for a block that actually came out of the ground, and the
-                // mastery is credited the same way - per block, never per tick.
-                if (level.destroyBlock(pos, true, player)) {
+                // mastery is credited the same way - per block, never per tick. The block is broken
+                // with the stack in hand so its Fortune and Silk Touch apply to the whole plane.
+                if (BlockBreaking.breakWithTool(level, player, pos, held)) {
                     ninjaData.useChakra(perBlock, WideDigAbility.REGEN_DELAY_PER_BLOCK);
                     held.mineBlock(level, state, pos, player);
                     ability.creditBrokenBlock(player, ninjaData);

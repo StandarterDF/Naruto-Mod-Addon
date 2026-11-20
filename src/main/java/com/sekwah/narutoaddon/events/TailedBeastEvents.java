@@ -222,7 +222,8 @@ public final class TailedBeastEvents {
         int strikes = Math.min(ARMS, near.size());
         for (int i = 0; i < strikes; i++) {
             LivingEntity target = near.get(i);
-            target.hurt(player.damageSources().magic(), PerfectCloakAbility.ARM_DAMAGE);
+            target.hurt(player.damageSources().magic(),
+                    PerfectCloakAbility.armDamage(target, mastery));
             level.sendParticles(ParticleTypes.SWEEP_ATTACK,
                     target.getX(), target.getY() + target.getBbHeight() * 0.5d, target.getZ(),
                     1, 0.0d, 0.0d, 0.0d, 0.0d);
@@ -252,7 +253,9 @@ public final class TailedBeastEvents {
         }
         near.sort(Comparator.comparingDouble(player::distanceToSqr));
         LivingEntity target = near.get(0);
-        target.hurt(player.damageSources().magic(), 3.0f);
+        // The plain cloak's tail is the weakest of the three arms and grows the least: the tailed
+        // cloak and the perfect cloak are meant to be steps up from it.
+        target.hurt(player.damageSources().magic(), 3.0f + 3.0f * cloakMastery);
         level.sendParticles(ParticleTypes.SWEEP_ATTACK, target.getX(),
                 target.getY() + target.getBbHeight() * 0.5d, target.getZ(),
                 1, 0.0d, 0.0d, 0.0d, 0.0d);
@@ -293,6 +296,11 @@ public final class TailedBeastEvents {
                 && data.getLong(PerfectCloakAbility.UNTIL_TAG) <= now
                 && !ToggleState.isActive(ninjaData, PerfectCloakAbility.ID)) {
             PerfectCloakAbility.clear(player);
+        }
+        if (data.contains(TailedCloakAbility.UNTIL_TAG)
+                && data.getLong(TailedCloakAbility.UNTIL_TAG) <= now
+                && !ToggleState.isActive(ninjaData, TailedCloakAbility.ID)) {
+            TailedCloakAbility.clear(player);
         }
     }
 

@@ -65,6 +65,23 @@ public class GenjutsuJutsuAbility extends Ability implements Ability.Channeled {
     /** Chakra for one cast. */
     public static final float CHAKRA_COST = 35.0f;
 
+    /**
+     * How much of the caster's own health a victim may still have and be taken. A mind is easier to
+     * bend than a body is to break, but not without a limit: a fresh genjutsu reaches a victim with
+     * three quarters of the caster's health at most.
+     */
+    public static final float HP_CAP_START = 0.75f;
+
+    /** The same ceiling at full mastery: an illusionist can take something three times their size. */
+    public static final float HP_CAP_MAX = 3.0f;
+
+    /**
+     * An open eye multiplies the whole curve rather than just its end: a Sharingan reads a mind
+     * four thirds as deep at any level of practice, a Rinnegan five thirds.
+     */
+    public static final float SHARINGAN_HP_CAP_MULTIPLIER = 4.0f / 3.0f;
+    public static final float RINNEGAN_HP_CAP_MULTIPLIER = 5.0f / 3.0f;
+
     /** How far the ninja can reach with the technique. */
     public static final double RANGE = 24.0d;
 
@@ -108,17 +125,33 @@ public class GenjutsuJutsuAbility extends Ability implements Ability.Channeled {
         // A tap needs something to take hold of; a held channel stays open even with nothing in
         // sight yet, so the caster can sweep the illusion across whatever enters their view later.
         if (tap && target == null && playerTarget == null
-                && !(mass && !findTargets(player, player.isShiftKeyDown() ? 1 : MAX_MASS_TARGETS).isEmpty())) {
-            // A player under the gaze is refused by the config, not by the absence of a target, so
-            // say so instead of claiming there is nothing alive in front of the caster.
-            net.minecraft.network.chat.MutableComponent refusal = !NarutoConfig.genjutsuOnPlayers && aimedPlayer(player) != null
-                    ? Component.translatable("jutsu.fail.genjutsu.players_disabled")
-                    : Component.translatable("jutsu.fail.genjutsu.notarget",
-                            Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW));
+                && !(mass && !findTargets(player, hpCap(ninjaData), player.isShiftKeyDown() ? 1 : MAX_MASS_TARGETS).isEmpty())) {
+            // Three different reasons can leave the caster with nothing to take, and they deserve
+            // three different answers: a friend under the gaze is not a missing target, and a player
+            // under the gaze may be refused by the server rather than by the absence of a body.
+            LivingEntity friend = aimedFriend(player);
+            net.minecraft.network.chat.MutableComponent refusal;
+            if (friend != null) {
+                refusal = Component.translatable("jutsu.fail.genjutsu.friend",
+                        friend.getDisplayName().copy().withStyle(ChatFormatting.YELLOW));
+            } else if (!NarutoConfig.genjutsuOnPlayers && aimedPlayer(player) != null) {
+                refusal = Component.translatable("jutsu.fail.genjutsu.players_disabled");
+            } else {
+                refusal = Component.translatable("jutsu.fail.genjutsu.notarget",
+                        Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW));
+            }
             player.displayClientMessage(refusal.withStyle(ChatFormatting.RED), true);
             return false;
         }
         LivingEntity activeTarget = playerTarget != null ? playerTarget : target;
+        // A mind that sits on more life than the illusion can hold is out of reach: the ceiling grows
+        // with practice and further still with an open eye, see hpCap.
+        if (activeTarget != null && !canHold(player, activeTarget, ninjaData)) {
+            player.displayClientMessage(Component.translatable("jutsu.fail.genjutsu.toostrong",
+                    activeTarget.getDisplayName().copy().withStyle(ChatFormatting.YELLOW),
+                    formatHpCap(ninjaData)).withStyle(ChatFormatting.RED), true);
+            return false;
+        }
         // A fresh tap on an already-affected mob is refused.
         if (activeTarget != null && !mass && opening) {
             boolean under = (activeTarget instanceof Mob mob && GenjutsuEvents.isUnderGenjutsu(mob))
@@ -173,7 +206,7 @@ public class GenjutsuJutsuAbility extends Ability implements Ability.Channeled {
         } else if (SharinganAbility.isActive(ninjaData)) {
             duration *= 2;
         }
-        for (Mob target : findTargets(player, limit)) {
+        for (Mob target : findTargets(player, hpCap(ninjaData), limit)) {
             GenjutsuEvents.apply(player, target, duration);
             tryTame(player, target);
             player.displayClientMessage(Component.translatable("jutsu.genjutsu.cast",
@@ -187,6 +220,10 @@ public class GenjutsuJutsuAbility extends Ability implements Ability.Channeled {
         }
         if (NarutoConfig.genjutsuOnPlayers) {
             Player playerVictim = findPlayerTarget(player);
+            if (playerVictim != null && !canHold(player, playerVictim, ninjaData)) {
+                // Too much life in the mind to be held: the sweep simply passes over it.
+                playerVictim = null;
+            }
             if (playerVictim != null) {
                 GenjutsuEvents.apply(player, playerVictim, duration);
                 player.displayClientMessage(Component.translatable("jutsu.genjutsu.cast",
@@ -210,13 +247,41 @@ public class GenjutsuJutsuAbility extends Ability implements Ability.Channeled {
     }
 
     /** Only the mob the caster is actually looking at: a raycast, not the whole view. */
-    private static java.util.List<Mob> findTargets(Player player, int limit) {
+    private static java.util.List<Mob> findTargets(Player player, float hpCap, int limit) {
         java.util.List<Mob> found = new java.util.ArrayList<>();
         Mob aimed = findTarget(player);
-        if (aimed != null && !Friends.areFriends(player, aimed)) {
+        if (aimed != null && !Friends.areFriends(player, aimed)
+                && aimed.getMaxHealth() <= player.getMaxHealth() * hpCap + 1.0E-4d) {
             found.add(aimed);
         }
         return found;
+    }
+
+    /**
+     * How much of the caster's own maximum health a victim may have at this mastery, as a fraction
+     * of the caster's health: three quarters at the first cast, three times their own at full
+     * mastery, and further still with an open eye.
+     */
+    public float hpCap(INinjaData ninjaData) {
+        float mastery = NarutoConfig.masteryEnabled ? this.masteryLevel(ninjaData) : 1.0f;
+        float curve = HP_CAP_START + (HP_CAP_MAX - HP_CAP_START) * mastery;
+        if (RinneganAbility.isActive(ninjaData)) {
+            return curve * RINNEGAN_HP_CAP_MULTIPLIER;
+        }
+        if (SharinganAbility.isActive(ninjaData)) {
+            return curve * SHARINGAN_HP_CAP_MULTIPLIER;
+        }
+        return curve;
+    }
+
+    /** Whether the illusion has enough reach for this victim's life. */
+    public boolean canHold(Player caster, LivingEntity victim, INinjaData ninjaData) {
+        return victim.getMaxHealth() <= caster.getMaxHealth() * this.hpCap(ninjaData) + 1.0E-4d;
+    }
+
+    /** The ceiling as a whole number percentage of the caster's health, for the refusal message. */
+    private String formatHpCap(INinjaData ninjaData) {
+        return Integer.toString(Math.round(this.hpCap(ninjaData) * 100.0f));
     }
 
     /** Same as {@code Targeting.lookedAtEntity}, inlined so the cast never depends on that class. */
@@ -242,9 +307,30 @@ public class GenjutsuJutsuAbility extends Ability implements Ability.Channeled {
         // The full moon makes an illusion reach further; by day or on a new moon it is the plain range.
         double range = RANGE * (1.0d + MOON_RANGE_BONUS * WorldEnvironment.moonClarity(player));
         Entity lookedAt = lookedAtEntity(player, range);
-        // A ninja does not fool their own shadow clone: it is their own mind in duplicate.
-        if (lookedAt instanceof Mob mob && mob.isAlive() && !isOwnClone(player, mob)) {
+        // A ninja does not fool their own shadow clone: it is their own mind in duplicate. A friend's
+        // body - or their own pet - is on their side for the same reason and is refused here so that a
+        // tap on it is not silently paid for and then wasted.
+        if (lookedAt instanceof Mob mob && mob.isAlive() && !isOwnClone(player, mob)
+                && !Friends.areFriends(player, mob) && !mob.isAlliedTo(player)) {
             return mob;
+        }
+        return null;
+    }
+
+    /**
+     * @return a body under the caster's gaze that the illusion must not touch because it is on the
+     *         caster's side - a friend, a teammate or a pet whose owner is the caster - or null.
+     *
+     * <p>Kept apart from {@link #findTarget} so the refusal can name the real reason. Saying "there
+     * is nobody in front of you" while a friend stands there reads like a bug, which is exactly what
+     * it looked like.</p>
+     */
+    private static LivingEntity aimedFriend(Player caster) {
+        double range = RANGE * (1.0d + MOON_RANGE_BONUS * WorldEnvironment.moonClarity(caster));
+        Entity lookedAt = lookedAtEntity(caster, range);
+        if (lookedAt instanceof LivingEntity living && living != caster && living.isAlive()
+                && (Friends.areFriends(caster, living) || living.isAlliedTo(caster))) {
+            return living;
         }
         return null;
     }

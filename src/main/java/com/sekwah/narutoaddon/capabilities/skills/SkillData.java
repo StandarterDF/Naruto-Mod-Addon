@@ -6,7 +6,10 @@ import com.sekwah.narutoaddon.skills.SkillEffect;
 import com.sekwah.narutoaddon.skills.SkillTree;
 import net.minecraft.resources.ResourceLocation;
 
+import javax.annotation.Nullable;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
@@ -25,6 +28,13 @@ public class SkillData {
 
     /** The techniques whose scrolls the caster has found and read. */
     private final Set<ResourceLocation> scrolls = new HashSet<>();
+
+    /**
+     * One-time price cuts on tree nodes, by unlock key ("ability:blade_rain"), as a fraction off.
+     * Written by a technique scroll read before the technique was learned, so finding a scroll of a
+     * technique you cannot use yet still helps.
+     */
+    private final Map<String, Float> scrollDiscounts = new HashMap<>();
 
     /** Banked skill points, already paid for with experience. */
     private int points;
@@ -60,6 +70,36 @@ public class SkillData {
         return this.scrolls.add(knowledge);
     }
 
+    /** The one-time discounts on tree nodes, by unlock key. */
+    public Map<String, Float> getScrollDiscounts() {
+        return this.scrollDiscounts;
+    }
+
+    /** The discount already banked for a node, 0 when none. */
+    public float scrollDiscount(@Nullable String unlockKey) {
+        if (unlockKey == null) {
+            return 0f;
+        }
+        return this.scrollDiscounts.getOrDefault(unlockKey, 0f);
+    }
+
+    /** @return true if the discount is new; false when one is already banked for this node. */
+    public boolean addScrollDiscount(String unlockKey, float fraction) {
+        if (unlockKey == null || fraction <= 0f || this.scrollDiscounts.containsKey(unlockKey)) {
+            return false;
+        }
+        this.scrollDiscounts.put(unlockKey, fraction);
+        return true;
+    }
+
+    /** Price of a tree node after any scroll discount, never below one point. */
+    public int cost(Skill skill) {
+        if (skill == null) {
+            return 0;
+        }
+        return Math.max(1, Math.round(skill.cost() * (1f - scrollDiscount(skill.unlock()))));
+    }
+
     public void addPoints(int amount) {
         if (amount > 0) {
             this.points += amount;
@@ -83,6 +123,7 @@ public class SkillData {
     public void reset() {
         this.unlocked.clear();
         this.scrolls.clear();
+        this.scrollDiscounts.clear();
         this.points = 0;
     }
 
@@ -112,11 +153,12 @@ public class SkillData {
         }
         return other instanceof SkillData data && this.points == data.points
                 && this.unlocked.equals(data.unlocked)
-                && this.scrolls.equals(data.scrolls);
+                && this.scrolls.equals(data.scrolls)
+                && this.scrollDiscounts.equals(data.scrollDiscounts);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(this.unlocked, this.scrolls, this.points);
+        return Objects.hash(this.unlocked, this.scrolls, this.points, this.scrollDiscounts);
     }
 }

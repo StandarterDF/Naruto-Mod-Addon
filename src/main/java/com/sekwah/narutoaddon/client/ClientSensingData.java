@@ -22,11 +22,12 @@ import java.util.Map;
  * resolved, plus the structure markers the server found.
  *
  * <p>The sense is staged. Every creature the caster can feel is carried here with an intensity from
- * zero to one: below one it is shown as a shell of particles that thickens as the intensity climbs,
- * and at one it is shown as the creature's own body through the walls. Only the creatures of a kind
- * the caster has mastered are listed at all, and {@code ChakraSensingAbility} owns those thresholds -
- * this class only asks it. The work of actually drawing all this lives in {@code SensingEspRenderer};
- * this is the state it reads.</p>
+ * zero to {@code ChakraSensingAbility}'s ceiling: the higher it is, the more motes of the creature's
+ * own shape are drawn and the brighter they are. The body itself is never drawn - that is the
+ * Byakugan's job - so the sense stays a faint shimmer of chakra through the wall however practised
+ * the caster is. Only the creatures of a kind the caster has mastered are listed at all, and
+ * {@code ChakraSensingAbility} owns those thresholds - this class only asks it. The work of actually
+ * drawing all this lives in {@code SensingEspRenderer}; this is the state it reads.</p>
  *
  * <p>When the sense is let go the picture does not blink out: the last set of creatures is kept and
  * the whole thing is faded to nothing over a fraction of a second, so it reads as the sense letting

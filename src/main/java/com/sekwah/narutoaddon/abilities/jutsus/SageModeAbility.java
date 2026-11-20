@@ -67,8 +67,13 @@ public class SageModeAbility extends Ability {
     /** Nature energy needed to open the mode at all. */
     public static final float MIN_SENIN = 50.0f;
 
-    /** Where the frog-transformation counter lives on the player. */
-    private static final String FROG_COUNT_TAG = "narutomod:sage_frog_count";
+    /**
+     * Old home of the frog-transformation counter. It used to live on the player entity's transient
+     * data, which is cleared on death: a sage who died once had to start the three transformations
+     * over. The value is now part of the saved character ({@code INinjaData#getSageFrogCount}); this
+     * key is only read once to carry an existing count across.
+     */
+    private static final String LEGACY_FROG_COUNT_TAG = "narutomod:sage_frog_count";
 
     /**
      * Where the re-entry lockout ends, in game time. The body that has just been torn out of the mode
@@ -115,6 +120,9 @@ public class SageModeAbility extends Ability {
 
     /** How long the effects are handed out for; refreshed every tick, so this is just a hold time. */
     private static final int EFFECT_DURATION = 200;
+
+    /** How often the mode's perks are re-applied: every half second, not every tick. */
+    private static final int EFFECT_REFRESH = 10;
 
     /**
      * Mastery at which each of the mode's perks first appears, and where the two that grow get their
@@ -211,7 +219,7 @@ public class SageModeAbility extends Ability {
             // The first three times nature energy runs dry the body turns into a frog on its own.
             // Until that has happened three times the mode cannot be released by hand: the sage has
             // not learned to let go of it yet.
-            if (player.getPersistentData().getInt(FROG_COUNT_TAG) < FROG_TRANSFORMATIONS) {
+            if (frogCount(player, ninjaData) < FROG_TRANSFORMATIONS) {
                 player.displayClientMessage(Component.translatable("jutsu.fail.sage.cannot_exit")
                         .withStyle(ChatFormatting.RED), true);
                 return false;
@@ -250,6 +258,19 @@ public class SageModeAbility extends Ability {
     }
 
     /**
+     * The frog transformations this caster has already survived. The count lives on the saved
+     * character; an old value left on the entity's transient data by a previous build is carried
+     * over once, so nobody loses progress to the migration.
+     */
+    private static int frogCount(Player player, INinjaData ninjaData) {
+        int legacy = player.getPersistentData().getInt(LEGACY_FROG_COUNT_TAG);
+        if (legacy > ninjaData.getSageFrogCount()) {
+            ninjaData.setSageFrogCount(legacy);
+        }
+        return ninjaData.getSageFrogCount();
+    }
+
+    /**
      * Sets the lockout the dry-pool exit earns. A beginner who has barely held the mode needs three
      * minutes to settle; a master whose body knows it needs half a minute.
      */
@@ -282,7 +303,7 @@ public class SageModeAbility extends Ability {
         if (ninjaData.isSageMode()) {
             // Same guard as handleCost: a menu toggle must not slip past the first three frog
             // transformations either.
-            if (player.getPersistentData().getInt(FROG_COUNT_TAG) < FROG_TRANSFORMATIONS) {
+            if (frogCount(player, ninjaData) < FROG_TRANSFORMATIONS) {
                 player.displayClientMessage(Component.translatable("jutsu.fail.sage.cannot_exit")
                         .withStyle(ChatFormatting.RED), true);
                 return;
@@ -384,9 +405,9 @@ public class SageModeAbility extends Ability {
             ninjaData.setSeninMana(0.0f);
             // The first three times a sage's nature energy runs dry, the body reverts to a frog
             // for a minute - the price of drawing on the toads' power without mastering it.
-            int frogCount = player.getPersistentData().getInt(FROG_COUNT_TAG);
+            int frogCount = frogCount(player, ninjaData);
             if (frogCount < FROG_TRANSFORMATIONS) {
-                player.getPersistentData().putInt(FROG_COUNT_TAG, frogCount + 1);
+                ninjaData.setSageFrogCount(frogCount + 1);
                 // The frog takes the body over, and a frog holds nothing: every stance is closed
                 // first, then both pools are emptied. The stances have to go before end() below,
                 // which is what turns the mode itself off, so a mode that cannot be held alongside
@@ -408,7 +429,9 @@ public class SageModeAbility extends Ability {
         }
 
         ninjaData.addChakra(Mth.lerp(mastery, CHAKRA_PER_TICK_MIN, CHAKRA_PER_TICK_MAX));
-        applyPerks(player, mastery);
+        if (player.tickCount % EFFECT_REFRESH == 0) {
+            applyPerks(player, mastery);
+        }
         if (NarutoConfig.sageBuffsEnabled) {
             applyBody(player, ninjaData, mastery);
             if (player.tickCount % 20 == 0) {
@@ -475,16 +498,16 @@ public class SageModeAbility extends Ability {
      */
     private static void applyPerks(Player player, float mastery) {
         int speed = mastery >= SPEED_UP_AT ? 1 : 0;
-        player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, EFFECT_DURATION, speed, true, false));
+        player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, EFFECT_DURATION, speed, false, false, true));
         if (mastery >= STRENGTH_AT) {
             int strength = mastery >= STRENGTH_UP_AT ? 1 : 0;
-            player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, EFFECT_DURATION, strength, true, false));
+            player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, EFFECT_DURATION, strength, false, false, true));
         }
         if (mastery >= RESISTANCE_AT) {
-            player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, EFFECT_DURATION, 0, true, false));
+            player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, EFFECT_DURATION, 0, false, false, true));
         }
         if (mastery >= JUMP_AT) {
-            player.addEffect(new MobEffectInstance(MobEffects.JUMP, EFFECT_DURATION, 0, true, false));
+            player.addEffect(new MobEffectInstance(MobEffects.JUMP, EFFECT_DURATION, 0, false, false, true));
         }
         if (mastery >= REGENERATION_AT) {
             // Mending is its own trickle rather than the regeneration effect: a fraction of a point

@@ -7,7 +7,9 @@ import com.sekwah.narutoaddon.skills.SkillBranch;
 import com.sekwah.narutoaddon.skills.SkillTree;
 import net.minecraft.resources.ResourceLocation;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -41,7 +43,17 @@ public final class AbilityUnlocks {
     private static final Set<String> SCROLL_ONLY = Set.of(
             "kirin");
 
-    private static final Map<String, String> BASE_REQUIREMENTS = new HashMap<>();
+    /**
+     * Techniques that have to be learned before another one, in the order they are checked. Most
+     * entries hold a single key; a few hold two, because a technique can be built on more than one
+     * foundation (the black shuriken is the Rasenshuriken with Amaterasu folded into it).
+     */
+    private static final Map<String, List<String>> BASE_REQUIREMENTS = new HashMap<>();
+
+    /** Records that {@code unlockKey} cannot be learned until every one of {@code bases} is. */
+    private static void require(String unlockKey, String... bases) {
+        BASE_REQUIREMENTS.computeIfAbsent(unlockKey, key -> new ArrayList<>()).addAll(List.of(bases));
+    }
 
     static {
         // Dharma techniques grow out of the Dharma eye itself.
@@ -49,17 +61,17 @@ public final class AbilityUnlocks {
                 "ability:size_shift",
                 "ability:dimension_banish", "ability:armor_collapse", "ability:space_drill",
                 "ability:black_rod_throw", "ability:cube_summon"};
-        for (String k : dharma) BASE_REQUIREMENTS.put(k, "ability:dharma_eye");
+        for (String k : dharma) require(k, "ability:dharma_eye");
 
         // Tenseigan techniques grow out of the Tenseigan itself.
         String[] tenseigan = {"ability:gravity_well", "ability:telekinesis_loot",
                 "ability:projectile_reflect", "ability:gravity_press", "ability:zero_gravity",
                 "ability:orb_shot", "ability:orb_cocoon", "ability:golden_wheel",
                 "ability:flesh_rupture", "ability:gravity_drill", "ability:otsutsuki_will"};
-        for (String k : tenseigan) BASE_REQUIREMENTS.put(k, "ability:tenseigan");
+        for (String k : tenseigan) require(k, "ability:tenseigan");
         // The Tenseigan is the Byakugan carried to its next form: the eye cannot be learned by a
         // caster who never opened the Byakugan at all.
-        BASE_REQUIREMENTS.put("ability:tenseigan", "ability:byakugan");
+        require("ability:tenseigan", "ability:byakugan");
 
         // Senrigan techniques all grow out of the eye itself.
         String[] senrigan = {
@@ -69,7 +81,7 @@ public final class AbilityUnlocks {
                 "ability:senrigan_deathmark", "ability:senrigan_deathstep",
                 "ability:senrigan_world"
         };
-        for (String k : senrigan) BASE_REQUIREMENTS.put(k, "ability:senrigan");
+        for (String k : senrigan) require(k, "ability:senrigan");
 
         // Sharingan techniques that are Mangekyo-level still need the eye itself.
         String[] sharingan = {
@@ -77,7 +89,7 @@ public final class AbilityUnlocks {
                 "ability:tsukuyomi", "ability:izanagi", "ability:izanami",
                 "ability:kamui", "ability:kamui_phasing", "ability:kotoamatsukami"
         };
-        for (String k : sharingan) BASE_REQUIREMENTS.put(k, "ability:sharingan");
+        for (String k : sharingan) require(k, "ability:sharingan");
 
         // Rinnegan techniques need the Rinnegan itself.
         String[] rinnegan = {
@@ -86,7 +98,7 @@ public final class AbilityUnlocks {
                 "ability:outer_armor", "ability:momoshiki_absorption", "ability:limbo",
                 "ability:rinnegan_prison", "ability:item_attraction", "ability:black_rod"
         };
-        for (String k : rinnegan) BASE_REQUIREMENTS.put(k, "ability:rinnegan");
+        for (String k : rinnegan) require(k, "ability:rinnegan");
 
         // Byakugan techniques need the Byakugan itself.
         String[] byakugan = {
@@ -95,24 +107,33 @@ public final class AbilityUnlocks {
                 "ability:circular_block", "ability:palm_lance", "ability:eight_trigrams_collapse",
                 "ability:juken_stance", "ability:juken_purge"
         };
-        for (String k : byakugan) BASE_REQUIREMENTS.put(k, "ability:byakugan");
+        for (String k : byakugan) require(k, "ability:byakugan");
 
         // Mode techniques need their base mode/technique.
-        BASE_REQUIREMENTS.put("ability:curse_seal_two", "ability:curse_seal_one");
-        BASE_REQUIREMENTS.put("ability:senrigan_deathmark", "ability:chakra_marker");
-        BASE_REQUIREMENTS.put("ability:senrigan_deathstep", "ability:chakra_marker");
-        BASE_REQUIREMENTS.put("ability:tailed_cloak", "ability:chakra_cloak");
-        BASE_REQUIREMENTS.put("ability:perfect_cloak", "ability:tailed_cloak");
-        BASE_REQUIREMENTS.put("ability:divided_cloak", "ability:tailed_cloak");
-        BASE_REQUIREMENTS.put("ability:seal_vessel", "ability:perfect_cloak");
-        BASE_REQUIREMENTS.put("ability:tailed_ball", "ability:perfect_cloak");
+        require("ability:curse_seal_two", "ability:curse_seal_one");
+        require("ability:senrigan_deathmark", "ability:chakra_marker");
+        require("ability:senrigan_deathstep", "ability:chakra_marker");
+        require("ability:tailed_cloak", "ability:chakra_cloak");
+        require("ability:perfect_cloak", "ability:tailed_cloak");
+        require("ability:divided_cloak", "ability:tailed_cloak");
+        require("ability:seal_vessel", "ability:perfect_cloak");
+        require("ability:tailed_ball", "ability:perfect_cloak");
         // A technique that only makes sense on top of another one. The tree cannot say this across
         // branches (a branch may not depend on another), so the gate lives here and is checked on
         // every use: the suggestion is a shaped illusion, the black flame can only be shaped by a
         // caster who already commands Amaterasu, and Kurai is the same illusion craft.
-        BASE_REQUIREMENTS.put("ability:suggestion", "ability:genjutsu");
-        BASE_REQUIREMENTS.put("ability:kurai", "ability:genjutsu");
-        BASE_REQUIREMENTS.put("ability:kagutsuchi", "ability:amaterasu");
+        require("ability:suggestion", "ability:genjutsu");
+        require("ability:kurai", "ability:genjutsu");
+        require("ability:kagutsuchi", "ability:amaterasu");
+        // The black flame is fire chakra shaped by the eye: a caster who never learned the fire
+        // breath has nothing to shape into Amaterasu, however good the eye is.
+        require("ability:amaterasu", "ability:fire_breath");
+        // The black-flame shuriken is the Rasenshuriken with Amaterasu folded into it, so both the
+        // disc and the flame have to be known before the technique can forge its black twin.
+        require("ability:izanami", "ability:rasenshuriken", "ability:amaterasu");
+        // The second stage of the Susanoo is pulled over the first with Amaterasu: the bare ribs
+        // have to be learned, and the flame that is laid over them has to be known.
+        require("ability:susanoo_kagutsuchi", "ability:susanoo", "ability:amaterasu");
     }
 
     private AbilityUnlocks() {
@@ -136,9 +157,12 @@ public final class AbilityUnlocks {
         return ninjaData.getSkillData().hasScroll(new ResourceLocation(twin, abilityId.getPath()));
     }
 
-    /** The base eye/mode an unlock key depends on, or null when none. */
-    public static String baseRequirement(String unlockKey) {
-        return unlockKey == null ? null : BASE_REQUIREMENTS.get(unlockKey);
+    /** The base techniques an unlock key depends on, in check order; empty when it stands alone. */
+    public static List<String> baseRequirements(String unlockKey) {
+        if (unlockKey == null) {
+            return List.of();
+        }
+        return BASE_REQUIREMENTS.getOrDefault(unlockKey, List.of());
     }
 
     /** The skill-tree key a technique is gated behind. */
@@ -185,13 +209,6 @@ public final class AbilityUnlocks {
             return SkillTree.hasUnlock(ninjaData.getSkillData().getUnlocked(), "ability:six_paths_mode")
                     || hasScroll(ninjaData, abilityId);
         }
-        // Shadow shuriken leaves a shadow clone where it lands, so it is only usable once the caster
-        // has actually learned to shape one. The tree alone only asks for the chakra node next to it.
-        if (abilityId != null && "shuriken_shadow".equals(abilityId.getPath())) {
-            if (!SkillTree.hasUnlock(ninjaData.getSkillData().getUnlocked(), "ability:shadow_clone")) {
-                return false;
-            }
-        }
         // The Rinnegan is the eye the Sharingan grows into: it no longer needs the whole Sharingan
         // branch, only the Sharingan itself and at least one Mangekyo technique such as Susanoo.
         if (abilityId != null && "rinnegan".equals(abilityId.getPath())) {
@@ -202,6 +219,8 @@ public final class AbilityUnlocks {
             boolean hasMangekyo = SkillTree.hasUnlock(unlocked, "ability:tsukuyomi")
                     || SkillTree.hasUnlock(unlocked, "ability:susanoo")
                     || SkillTree.hasUnlock(unlocked, "ability:izanagi")
+                    // The deep node still counts even though it now teaches the black shuriken: it
+                    // sits in the Mangekyo cluster and a save that bought it should keep its Rinnegan.
                     || SkillTree.hasUnlock(unlocked, "ability:izanami");
             if (!hasMangekyo) {
                 return false;
@@ -226,8 +245,7 @@ public final class AbilityUnlocks {
             // different branch (a suggestion is a genjutsu, Kamui is a Sharingan technique): the
             // tree cannot draw that link, so it is checked here. Until now this table was written
             // down but never read, and a technique could be used without the one it is built on.
-            String base = baseRequirement(key);
-            if (base != null) {
+            for (String base : baseRequirements(key)) {
                 ResourceLocation baseId = new ResourceLocation("narutoaddon", base.substring("ability:".length()));
                 if (!isUnlocked(ninjaData, baseId)) {
                     LOGGER.trace("Denied {} (needs {} first)", abilityId, base);

@@ -41,10 +41,12 @@ import java.util.Optional;
  * burns hotter, up to a point, and it pays for its mastery by the time it is actually lit rather than
  * by the act of starting it.</p>
  *
- * <p>It is a breath of hot chakra, not fire: it hurts, but it <b>never</b> sets a target or a random
- * block alight and never spreads. What it does do to the world is warm what is in front of it - a wet
+ * <p>It is a breath of hot chakra, and it lights what it touches: anything caught in the cone that
+ * is not naturally fire-proof is set alight for a few seconds and takes the burn. It never spreads
+ * through the world by itself, and a soaked creature is dried by it rather than ignited - see
+ * {@link #scorch(ServerLevel, Player, float)}. What it does to the world in front of it - a wet
  * sponge dries, candles and campfires catch, snow and ice melt, a cauldron dries out, food on the
- * ground cooks, and a furnace or a campfire is driven along without fuel - see
+ * ground cooks, and a furnace or a campfire is driven along without fuel - is described in
  * {@link #applyBlockHeat(ServerLevel, Player, float)}.</p>
  */
 public class FireBreathJutsuAbility extends Ability implements Ability.Channeled {
@@ -69,6 +71,9 @@ public class FireBreathJutsuAbility extends Ability implements Ability.Channeled
     private static final float DAMAGE_MIN = 3.0f;
     private static final float DAMAGE_MAX = 6.0f;
     private static final int DAMAGE_INTERVAL = 20;
+
+    /** How long a struck, not-soaked creature keeps burning. */
+    private static final int BURN_SECONDS = 4;
 
     /** How hard a breath tick drives a furnace along, and how long it keeps it lit. */
     private static final int FURNACE_COOK_BOOST = 2;
@@ -164,8 +169,9 @@ public class FireBreathJutsuAbility extends Ability implements Ability.Channeled
 
     /**
      * Burns everything alive caught in the cone, except creatures that are naturally immune to fire
-     * (blazes, magma cubes, striders, zoglins...). Nothing is ever set on fire by it - the breath is
-     * hot chakra, not a flame.
+     * (blazes, magma cubes, striders, zoglins...), and sets the rest of them alight for a few
+     * seconds. A soaked target is dried by the flame instead of catching: water and fire cancel out,
+     * which is the same trade the water breath works the other way round.
      */
     private static void scorch(ServerLevel level, Player player, float mastery) {
         double range = range(player, mastery);
@@ -178,7 +184,8 @@ public class FireBreathJutsuAbility extends Ability implements Ability.Channeled
             // Fire and water are rock-paper-scissors: a soaked target takes less of the burn and is
             // dried by it, while a chilled one is warmed through and takes extra.
             float dealt = damage;
-            if (ElementalStates.isWet(target)) {
+            boolean soaked = ElementalStates.isWet(target);
+            if (soaked) {
                 dealt *= ElementalStates.WET_FIRE_DAMAGE_FACTOR;
                 ElementalStates.dry(target);
             }
@@ -188,6 +195,11 @@ public class FireBreathJutsuAbility extends Ability implements Ability.Channeled
             }
             target.hurt(NarutoDamageTypes.getDamageSource(level, NarutoDamageTypes.FIRE_BREATH, player),
                     dealt);
+            if (target.isAlive() && !soaked) {
+                // The breath is flame, so it clings: four seconds is long enough to matter and short
+                // enough that the caster can see who is burning.
+                target.setSecondsOnFire(BURN_SECONDS);
+            }
         }
     }
 

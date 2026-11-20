@@ -82,6 +82,14 @@ public class BoneBulletsAbility extends Ability implements Ability.Channeled {
     private static final int LINE_POINTS = 10;
     private static final int IMPACT_PARTICLES = 6;
 
+    /**
+     * Mastery earned per shard that actually leaves the hand, in cast-equivalents: ten shards make one
+     * cast. It used to be paid only when a shard found a body, so a caster practising against a wall
+     * or a moving target saw the bar stay at zero while the stream worked; the practice is the stream
+     * itself, and the shard is the work.
+     */
+    private static final float SHARD_CREDIT = 0.1f;
+
     @Override
     public ActivationType activationType() {
         return ActivationType.CHANNELED;
@@ -151,11 +159,12 @@ public class BoneBulletsAbility extends Ability implements Ability.Channeled {
         Vec3 look = player.getLookAngle();
         Vec3 end = target != null ? centreOf(target) : hand.add(look.scale(RANGE));
         drawShard(level, hand, end);
+        // Every shard that leaves the hand is practice, hit or miss.
+        this.recordMasteryCredit(player, ninjaData, SHARD_CREDIT);
 
         if (target != null) {
             // Magic: a shard that grew inside the body is not armour's business, and it breaks no block.
             target.hurt(player.damageSources().magic(), damage);
-            this.recordMasteryCredit(player, ninjaData, 1.0f);
             Vec3 impact = centreOf(target);
             level.sendParticles(ParticleTypes.CRIT, impact.x, impact.y, impact.z,
                     IMPACT_PARTICLES, 0.15d, 0.15d, 0.15d, 0.02d);

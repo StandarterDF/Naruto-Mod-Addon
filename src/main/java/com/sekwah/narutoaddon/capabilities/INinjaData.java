@@ -23,11 +23,21 @@ public interface INinjaData extends INBTSerializable<Tag> {
     float getStamina();
 
     /**
-     * Extra chakra capacity on top of the configured maximum. Currently handed out by the chakra
-     * meditation clones, a hundred points per clone, and cleared again as soon as they are gone.
+     * Extra chakra capacity on top of the configured maximum. Handed out by the live chakra
+     * meditation clones - twenty-five to a hundred points per clone, growing with the Chakra
+     * Charge mastery - and cleared again as soon as they are gone.
      */
     float getChakraCapacityBonus();
     void setChakraCapacityBonus(float bonus);
+
+    /**
+     * Extra nature energy capacity on top of the configured maximum, handed out by the live senin
+     * meditation clones - twenty-five to a hundred points per clone, growing with the Senjutsu
+     * Charging mastery - and cleared with them. Kept apart from the chakra bonus because the two
+     * pairs can stand at the same time.
+     */
+    float getSeninCapacityBonus();
+    void setSeninCapacityBonus(float bonus);
 
     /**
      * Extra chakra capacity that comes from the armour the caster is wearing, kept apart from
@@ -214,20 +224,21 @@ public interface INinjaData extends INBTSerializable<Tag> {
 
     /**
      * UUID of the player whose form is currently worn as a disguise, or an empty string when the
-     * caster is wearing their own face or the form of a mob. Synced, because the only thing that uses
-     * it is the client side renderer, see {@code HengeRenderEvents}.
+     * caster is wearing their own face or the form of a mob. Kept in the owner snapshot and
+     * broadcast to every viewer by {@code HengeBroadcast}, because the only thing that uses it is
+     * the client side renderer, see {@code HengeRenderEvents}.
      */
     String getHengeTarget();
     void setHengeTarget(String uuid);
 
     /**
      * Registry id of the mob whose form is currently worn, or an empty string when the disguise is a
-     * player (or when nothing is worn). Synced for the same reason as {@link #getHengeTarget()}.
+     * player (or when nothing is worn). Broadcast the same way as {@link #getHengeTarget()}.
      */
     String getHengeEntityType();
     void setHengeEntityType(String entityType);
 
-    /** Display name of the copied form, synced so the name tag can lie along with the shape. */
+    /** Display name of the copied form, broadcast so the name tag can lie along with the shape. */
     String getHengeName();
     void setHengeName(String name);
 
@@ -237,6 +248,13 @@ public interface INinjaData extends INBTSerializable<Tag> {
 
     /** @return whether the caster is currently wearing somebody else's form. */
     boolean isHenged();
+
+    /**
+     * How many times a dry nature pool has turned this caster into a frog. Saved with the rest of
+     * the character: it is the progression that decides when sage mode may be released by hand.
+     */
+    int getSageFrogCount();
+    void setSageFrogCount(int count);
 
     DoubleJumpData getDoubleJumpData();
 

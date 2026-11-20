@@ -75,7 +75,7 @@ public final class ComboGroup {
         group(3112L, "kurai", "suggestion", "chakra_trail");
         group(3113L, "kagutsuchi", null, "amaterasu");
         group(3121L, "illusory_double", "izanagi", "kotoamatsukami");
-        group(3321L, "susanoo", "tsukuyomi", "izanami");
+        group(3321L, "susanoo", "tsukuyomi", null);
         // Branch 5 - Rinnegan. Two channeled techniques keep their own combos: the grid has only
         // four hold slots and the branch has six channels.
         group(3112L, "black_rod", "naraka_path", "outer_chains");
@@ -90,6 +90,14 @@ public final class ComboGroup {
         // The grip under the feet and the line thrown from the hand are two halves of one cast:
         // a tap holds, a held press throws.
         group(23L, "chakra_adhesion", null, "chakra_thread");
+
+        // Elemental techniques that are one idea worked two ways: a tap does the small, instant
+        // form and holding the last key does the sustained one. They used to be two combos each,
+        // which made the menu read as duplicates and left the breath to be discovered by chance.
+        group(13L, "water_bullet", null, "water_breath");
+        group(3211L, "mokuton_growth", null, "wood_breath");
+        // Mining is the same split: a cast at the seam, and a stance that follows the pickaxe.
+        group(2311L, "ore_excavation", null, "ore_vein_mining");
 
         require("juken_stance", "byakugan");
         require("juken_purge", "byakugan");
@@ -125,7 +133,6 @@ public final class ComboGroup {
         require("kotoamatsukami", "sharingan");
         require("susanoo", "sharingan");
         require("tsukuyomi", "sharingan");
-        require("izanami", "sharingan");
         require("black_rod", "rinnegan");
         require("naraka_path", "rinnegan");
         require("outer_chains", "rinnegan");
@@ -164,6 +171,20 @@ public final class ComboGroup {
         require("senrigan_flight", "senrigan");
         require("senrigan_world", "senrigan");
         require("senrigan_guidance", "senrigan");
+        // The two sage summons are of the mode itself: Katsuyu's network can only be held in sage
+        // mode and the iron guardian can only be raised in it, so the menu lists them when the mode
+        // is open and hides them otherwise - the same rule the eyes follow for their own arts.
+        require("katsuyu_network", "sage_mode");
+        require("iron_guardian", "sage_mode");
+        // The gate techniques shape a body that is already burning its gates: with the count at
+        // zero they are refused and hidden, the same way an eye keeps its arts to itself.
+        require("gate_elephant", "eight_gates");
+        require("gate_peacock", "eight_gates");
+        require("gate_tiger", "eight_gates");
+        // The two techniques without a combo of their own are still Sharingan arts: the menu lists
+        // them only while the eye is open, and a stale client cannot start them with the eye shut.
+        require("izanami", "sharingan");
+        require("susanoo_kagutsuchi", "susanoo");
     }
 
     private ComboGroup() {
@@ -210,9 +231,40 @@ public final class ComboGroup {
         REQUIRED.put(id(ability), id(toggle));
     }
 
+    /**
+     * The requirement that stands for sage mode. Unlike every other entry in {@link #REQUIRED} it is
+     * not a stance in the toggle sets: sage mode is a flag on the caster ({@code INinjaData#isSageMode}),
+     * opened by the charging technique and lost when the pool runs dry, so it needs its own answer.
+     */
+    public static final ResourceLocation SAGE_MODE = id("sage_mode");
+
+    /**
+     * The requirement that stands for the eight gates. Like sage mode it is not a toggle in either
+     * set: the gates are a number on the caster that the channelled opening counts up and the body
+     * spends, so "is the mode up?" is the same question as "has the count left zero?".
+     */
+    public static final ResourceLocation EIGHT_GATES = id("eight_gates");
+
     /** @return the stance or eye a technique needs, or null when it needs none. */
     public static ResourceLocation requiredFor(ResourceLocation abilityId) {
         return abilityId == null ? null : REQUIRED.get(abilityId);
+    }
+
+    /**
+     * @return whether the eye, stance or mode a technique needs is running right now. {@code null}
+     *     (a technique that needs nothing) is always satisfied.
+     */
+    public static boolean isRunning(@Nullable ResourceLocation required, @Nullable INinjaData data) {
+        if (required == null) {
+            return true;
+        }
+        if (SAGE_MODE.equals(required)) {
+            return data != null && data.isSageMode();
+        }
+        if (EIGHT_GATES.equals(required)) {
+            return data != null && data.getGateCount() > 0;
+        }
+        return ToggleState.isActive(data, required);
     }
 
     public static ResourceLocation resolve(long combo, Modifier modifier) {
@@ -233,8 +285,7 @@ public final class ComboGroup {
             if (member == null) {
                 continue;
             }
-            ResourceLocation required = requiredFor(member);
-            if (required != null && !ToggleState.isActive(data, required)) {
+            if (!isRunning(requiredFor(member), data)) {
                 continue;
             }
             return member;
@@ -259,8 +310,7 @@ public final class ComboGroup {
         List<Group> groups = groupsFor(combo);
         boolean runningModeWithoutThisArm = false;
         for (Group group : groups) {
-            ResourceLocation required = requiredFor(group.click());
-            if (required != null && !ToggleState.isActive(data, required)) {
+            if (!isRunning(requiredFor(group.click()), data)) {
                 continue;
             }
             ResourceLocation member = armOf(group, modifier);

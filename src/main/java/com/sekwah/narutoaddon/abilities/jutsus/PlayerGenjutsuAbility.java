@@ -66,9 +66,14 @@ public class PlayerGenjutsuAbility extends Ability implements Ability.Cooldown {
         }
         Player target = target(player);
         if (target == null) {
-            player.displayClientMessage(Component.translatable("jutsu.fail.player_genjutsu.notarget",
-                    Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
-                    .withStyle(ChatFormatting.RED), true);
+            // A friend under the gaze is not a missing target: name the real reason.
+            Player friend = aimedFriend(player);
+            Component refusal = friend != null
+                    ? Component.translatable("jutsu.fail.genjutsu.friend",
+                            friend.getDisplayName().copy().withStyle(ChatFormatting.YELLOW))
+                    : Component.translatable("jutsu.fail.player_genjutsu.notarget",
+                            Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW));
+            player.displayClientMessage(refusal.copy().withStyle(ChatFormatting.RED), true);
             return false;
         }
         float cost = this.masteryCost(ninjaData, COST);
@@ -111,6 +116,16 @@ public class PlayerGenjutsuAbility extends Ability implements Ability.Cooldown {
                 && !other.isSpectator()
                 && !other.isAlliedTo(caster)
                 && !Friends.areFriends(caster, other)
+                ? other : null;
+    }
+
+    /** @return the player under the gaze who is on the caster's side, or null. */
+    private Player aimedFriend(Player caster) {
+        return Targeting.lookedAtEntity(caster, RANGE) instanceof Player other
+                && other != caster
+                && other.isAlive()
+                && !other.isSpectator()
+                && (other.isAlliedTo(caster) || Friends.areFriends(caster, other))
                 ? other : null;
     }
 }

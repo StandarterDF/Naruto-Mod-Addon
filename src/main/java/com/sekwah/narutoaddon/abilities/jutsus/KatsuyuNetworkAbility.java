@@ -80,7 +80,8 @@ public class KatsuyuNetworkAbility extends Ability implements Ability.Channeled 
     @Override
     public boolean handleCost(Player player, INinjaData ninjaData, int chargeAmount) {
         if (!NarutoConfig.sageModeEnabled) {
-            player.displayClientMessage(Component.translatable("jutsu.fail.sage.disabled")
+            player.displayClientMessage(Component.translatable("jutsu.fail.sage.disabled",
+                    Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
                     .withStyle(ChatFormatting.RED), true);
             return false;
         }

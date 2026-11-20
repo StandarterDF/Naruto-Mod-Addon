@@ -46,16 +46,23 @@ public class WindBreathAbility extends AbstractBreathAbility {
 
     public static final ResourceLocation ID = new ResourceLocation("narutomod", "wind_breath");
 
-    /** How hard a gust shoves, from untrained to mastered. */
-    private static final float PUSH_MIN = 0.35f;
-    private static final float PUSH_MAX = 0.8f;
+    /**
+     * How hard one pulse of the gust shoves, from untrained to mastered.
+     *
+     * <p>Five times the original numbers, as asked: 0.35…0.8 per pulse used to move a body a step,
+     * and a stream of small beats (the first attempt at this) was eaten by the mob's own movement and
+     * friction before it added up. A real impulse per pulse is what reads as a knockback, so the
+     * pulse keeps the old cadence and carries five times the force.</p>
+     */
+    private static final float PUSH_MIN = 1.75f;
+    private static final float PUSH_MAX = 4.0f;
 
-    /** A touch of lift so a shoved creature skips rather than slides. */
-    private static final double PUSH_LIFT = 0.25d;
+    /** Lift that goes with the shove, so a shoved body is thrown in an arc rather than dragged. */
+    private static final double PUSH_LIFT = 0.5d;
 
     /** Flapping creatures get a stronger shove: it is meant to ground them. */
     private static final double FLYING_PUSH_MULTIPLIER = 1.5d;
-    private static final double FLYING_LIFT = 0.5d;
+    private static final double FLYING_LIFT = 0.9d;
 
     /** How often the gust shoves and tears, in ticks. */
     private static final int PUSH_INTERVAL = 10;
@@ -125,7 +132,11 @@ public class WindBreathAbility extends AbstractBreathAbility {
             } else {
                 target.push(look.x * push, PUSH_LIFT, look.z * push);
             }
+            // Both flags: hurtMarked is what vanilla uses to re-send a velocity, and hasImpulse
+            // makes sure a body whose own movement would otherwise overwrite the shove still
+            // travels on the next server tick.
             target.hurtMarked = true;
+            target.hasImpulse = true;
         }
         pushLooseThings(level, player, look, push, range);
     }

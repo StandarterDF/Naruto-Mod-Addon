@@ -21,4 +21,13 @@ public final class FrogState {
         }
         return ninjaData.getHengeTicks() > 0 && FROG_ENTITY.equals(ninjaData.getHengeEntityType());
     }
+
+    /**
+     * Whether the caster is wearing the frog's shape, without asking how long is left. The remaining
+     * ticks are server-only, so the client cannot use {@link #isFrog}; the copied shape is synced,
+     * and the only frog shape a caster can wear is the one a failed sage is given.
+     */
+    public static boolean wearsFrogForm(INinjaData ninjaData) {
+        return ninjaData != null && FROG_ENTITY.equals(ninjaData.getHengeEntityType());
+    }
 }

@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.events;
 
 import com.sekwah.narutoaddon.capabilities.size.EntitySize;
+import com.sekwah.narutoaddon.util.BlockBreaking;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
@@ -66,10 +67,14 @@ public final class SizeDigEvents {
                     continue;
                 }
                 boolean keeps = !state.requiresCorrectToolForDrops() || held.isCorrectToolForDrops(state);
-                if (level.destroyBlock(pos, keeps, player)) {
-                    if (keeps) {
-                        held.mineBlock(level, state, pos, player);
-                    }
+                if (!keeps) {
+                    level.destroyBlock(pos, false);
+                    continue;
+                }
+                // The giant's hand still holds the tool: the cube comes out with its Fortune and
+                // Silk Touch, and ore that pays experience pays it.
+                if (BlockBreaking.breakWithTool(level, player, pos, held)) {
+                    held.mineBlock(level, state, pos, player);
                 }
             }
         } finally {

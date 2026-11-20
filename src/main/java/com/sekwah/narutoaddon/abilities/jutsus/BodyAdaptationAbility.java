@@ -46,11 +46,14 @@ public class BodyAdaptationAbility extends Ability implements Ability.Toggled, A
     private static final int CHAKRA_REGEN_DELAY = 10;
 
     /**
-     * How long each gift lasts. It is renewed every tick, so this is only how long it lingers after
-     * the stance ends - long enough not to cut off a breath mid-swim, short enough to be gone by the
-     * time the caster has moved on.
+     * How long each gift lasts. Renewed twice a second rather than every tick, so the HUD shows a
+     * timer that actually moves and the effect packets are not re-sent twenty times a second. It is
+     * still short enough that the gift is gone a few seconds after the stance ends.
      */
-    private static final int EFFECT_DURATION = 60;
+    private static final int EFFECT_DURATION = 100;
+
+    /** How often the gifts are renewed while the stance is up. */
+    private static final int EFFECT_REFRESH = 10;
 
     @Override
     public ActivationType activationType() {
@@ -85,14 +88,19 @@ public class BodyAdaptationAbility extends Ability implements Ability.Toggled, A
         // Mastery is paid for the time the body is actually adapted, not for switching it on.
         this.recordMasteryCredit(player, ninjaData, MASTERY_CREDIT_PER_TICK);
 
+        boolean refresh = player.tickCount % EFFECT_REFRESH == 0;
         if (player.isInWater()) {
-            player.addEffect(new MobEffectInstance(MobEffects.WATER_BREATHING,
-                    EFFECT_DURATION, 0, true, false, false));
+            if (refresh) {
+                player.addEffect(new MobEffectInstance(MobEffects.WATER_BREATHING,
+                        EFFECT_DURATION, 0, false, false, false));
+            }
             player.setAirSupply(player.getMaxAirSupply());
         }
         if (player.isInLava() || player.isOnFire() || player.getRemainingFireTicks() > 0) {
-            player.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE,
-                    EFFECT_DURATION, 0, true, false, false));
+            if (refresh) {
+                player.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE,
+                        EFFECT_DURATION, 0, false, false, false));
+            }
             player.setRemainingFireTicks(0);
         }
         if (player.isInPowderSnow || player.getTicksFrozen() > 0) {

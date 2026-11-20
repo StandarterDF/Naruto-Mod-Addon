@@ -8,6 +8,7 @@ import com.sekwah.narutoaddon.entity.jutsuprojectile.RasenshurikenJutsuEntity;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -40,6 +41,8 @@ public class RasenshurikenJutsuAbility extends Ability implements Ability.Channe
 
     /** C B B C B V - the rasengan's seals, then one more to shape it. */
     public static final long COMBO = 31233L;
+
+    public static final ResourceLocation ID = new ResourceLocation("narutomod", "rasenshuriken");
 
     /** Ticks of channelling before the disc is worth throwing. */
     private static final int MIN_CHARGE = 20;
@@ -136,8 +139,13 @@ public class RasenshurikenJutsuAbility extends Ability implements Ability.Channe
                     .withStyle(ChatFormatting.RED), true);
             return;
         }
-        // A tap that never charged: there is nothing to throw, and nothing to pay for.
+        // A tap that never charged has nothing to throw - but a caster who has learned Scorch
+        // Release: Halo Hurricane forges the black shuriken with that same tap. A real hold still
+        // throws the ordinary disc, so the combo keeps both roads without a key of its own.
         if (ticksActive < MIN_CHARGE) {
+            if (HaloHurricaneAbility.grantFromRasenshurikenTap(player, ninjaData)) {
+                return;
+            }
             level.playSound(null, player, SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, 0.5f, 1.4f);
             com.sekwah.narutoaddon.bridge.CastResult.failed(player, this);
             return;

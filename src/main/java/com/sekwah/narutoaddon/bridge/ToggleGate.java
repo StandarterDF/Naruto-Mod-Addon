@@ -3,11 +3,14 @@ package com.sekwah.narutoaddon.bridge;
 import com.sekwah.narutoaddon.abilities.ToggleState;
 import com.sekwah.narutoaddon.abilities.Ability;
 import com.sekwah.narutoaddon.abilities.AbilityUnlocks;
+import com.sekwah.narutoaddon.abilities.CastGate;
 import com.sekwah.narutoaddon.abilities.ModeBus;
 import com.sekwah.narutoaddon.abilities.jutsus.AbstractDojutsuAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.ChakraCloakAbility;
 import com.sekwah.narutoaddon.capabilities.AddonNinjaData;
 import com.sekwah.narutoaddon.events.ByakuganEvents;
+import com.sekwah.narutoaddon.events.GenjutsuEvents;
+import com.sekwah.narutoaddon.util.FrogState;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
@@ -42,6 +45,21 @@ public final class ToggleGate {
                     .map(ResourceKey::location).orElse(null);
         }
 
+        // 0. A body worn as a toad has no hands for seals, and a mind held by an illusion cannot draw
+        // on its chakra. Both are checked by the jutsu menu's packet; the base's combo road never
+        // looked at either, so a frog or an illusioned caster could still switch stances on.
+        if (FrogState.isFrog(ninjaData)) {
+            player.displayClientMessage(Component.translatable("jutsu.fail.frog")
+                    .withStyle(ChatFormatting.RED), true);
+            return false;
+        }
+        if (GenjutsuEvents.isUnderGenjutsu(player)
+                && !"KaiAbility".equals(ability.getClass().getSimpleName())) {
+            player.displayClientMessage(Component.translatable("jutsu.fail.genjutsu.held")
+                    .withStyle(ChatFormatting.RED), true);
+            return false;
+        }
+
         // 1. Unlock gate (matches ServerAbilityActivatePacket 88-93).
         if (!AbilityUnlocks.isUnlocked(ninjaData, abilityId)) {
             player.displayClientMessage(Component.translatable("jutsu.fail.notunlocked",
@@ -60,6 +78,11 @@ public final class ToggleGate {
         boolean closesRunningToggle = ability.activationType() == Ability.ActivationType.TOGGLE
                 && abilityId != null
                 && ToggleState.isActive(ninjaData, abilityId);
+        // 3a. Context combo's arm (matches 118-122): a shared combination only means the technique of
+        // the eye or mode that is running, never the other branch's arm.
+        if (!closesRunningToggle && !CastGate.comboAllows(player, ninjaData, abilityId)) {
+            return false;
+        }
         if (ByakuganEvents.isSealed(player) && !closesRunningToggle) {
             player.displayClientMessage(Component.translatable("jutsu.fail.tenketsu")
                     .withStyle(ChatFormatting.RED), true);

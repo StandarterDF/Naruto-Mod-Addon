@@ -79,6 +79,10 @@ public class EightGatesAbility extends Ability implements Ability.Channeled {
     /** How often, in ticks, the open gates take their toll on the caster. */
     private static final int DRAIN_INTERVAL = 20;
 
+    /** How long one application of the gate buffs lasts, and how stale it may get before renewal. */
+    private static final int GATE_EFFECT_DURATION = 200;
+    private static final int GATE_EFFECT_STALE = 20;
+
     /**
      * How long the last key has to stay down, counted from the moment the channel starts, before the
      * hold is read as "seal" rather than "open". The client only starts the channel after its own
@@ -483,16 +487,21 @@ public class EightGatesAbility extends Ability implements Ability.Channeled {
             return;
         }
 
-        int shortDuration = DRAIN_INTERVAL + 20;
+        int shortDuration = GATE_EFFECT_DURATION;
         // Speed rises with every gate; strength is carried by a transient attribute modifier
         // (ATTACK_DAMAGE) applied below, so technique damage is not doubled by it. Damage from
         // outside is soaked through vanilla DAMAGE_RESISTANCE, growing with the open gates:
         // 1 gate = I (20%), 2 = II (40%), 3 = III (60%), 4-5 = IV (80%). On gates 6-8 the effect
         // is already capped at 80%, so an extra multiplier (see extraDamageFactor) cuts the
         // remainder further: 6 = 0.5 (90% total), 7 = 0.4 (92% total), 8 = 0.25 (95% total).
-        player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, shortDuration, gates - 1, true, false));
-        player.addEffect(new MobEffectInstance(MobEffects.JUMP, shortDuration, Math.min(gates - 1, 3), true, false));
-        player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, shortDuration, Math.min(3, gates - 1), true, false));
+        //
+        // The effects are re-applied about once a second with a long, visible duration rather than
+        // every tick with a two-second ambient one: the old way showed a HUD timer that never moved
+        // and re-sent every effect packet twenty times a second. A level change (a gate opening or
+        // closing) is applied at once, because the refresh check also compares the amplifier.
+        keepEffect(player, MobEffects.MOVEMENT_SPEED, gates - 1, shortDuration);
+        keepEffect(player, MobEffects.JUMP, Math.min(gates - 1, 3), shortDuration);
+        keepEffect(player, MobEffects.DAMAGE_RESISTANCE, Math.min(3, gates - 1), shortDuration);
 
         // Constant melee bonus for as long as the gates are open: goes only onto melee attacks, never
         // onto technique damage. Applied only when the value actually changes, so the attribute is not
@@ -592,6 +601,20 @@ public class EightGatesAbility extends Ability implements Ability.Channeled {
 
         player.setHealth(0.0f);
         player.die(NarutoDamageTypes.getDamageSource(player.level(), NarutoDamageTypes.GATE_BACKLASH));
+    }
+
+    /**
+     * Keeps one gate buff up: applies it when it is missing, when its level changed, or when it is
+     * within {@link #GATE_EFFECT_STALE} ticks of running out. Cheap enough to ask every tick.
+     */
+    private static void keepEffect(Player player, net.minecraft.world.effect.MobEffect effect,
+                                   int amplifier, int duration) {
+        MobEffectInstance current = player.getEffect(effect);
+        if (current != null && current.getAmplifier() == amplifier
+                && current.getDuration() > duration - GATE_EFFECT_STALE) {
+            return;
+        }
+        player.addEffect(new MobEffectInstance(effect, duration, amplifier, false, false, true));
     }
 
     /**

@@ -59,7 +59,7 @@ public class TenseiganEvents {
         }
         // Strength and the rest of the mode, refreshed on a slower beat.
         if (player.tickCount % 10 == 0) {
-            player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 40, 0, false, true));
+            player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 200, 0, false, false, false));
         }
     }
 

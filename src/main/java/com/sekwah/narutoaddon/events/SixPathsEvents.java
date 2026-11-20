@@ -5,6 +5,7 @@ import com.sekwah.narutoaddon.abilities.NarutoAbilities;
 import com.sekwah.narutoaddon.abilities.ToggleState;
 import com.sekwah.narutoaddon.abilities.jutsus.GudodamaFormAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.SixPathsModeAbility;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutoaddon.friends.Friends;
@@ -53,9 +54,10 @@ import java.util.UUID;
  *
  * <p>The mark is the source of truth rather than the toggle set, because a body can lose its stance
  * in ways the ability never hears about - a relog, a death, a stale set - and a mark with a deadline
- * is something the server can always settle on its own. Gravity and the speed bonus are the only
- * things the mode changes outside the caster's data, and both are put back exactly as they were
- * found when the mark runs out or is lifted by hand.</p>
+ * is something the server can always settle on its own. The armour, the force, the pace and the
+ * weight the mode lends, and gravity itself, are the only things it changes outside the caster's
+ * data, and all of them are put back exactly as they were found when the mark runs out or is lifted
+ * by hand.</p>
  */
 @Mod.EventBusSubscriber(modid = "narutoaddon")
 public final class SixPathsEvents {
@@ -65,11 +67,26 @@ public final class SixPathsEvents {
     private static final String MAYFLY_TAG = "mayfly";
     private static final String FLYING_TAG = "flying";
 
-    /** A stable id, so the speed bonus is added and taken off rather than stacking. */
+    /** Stable ids, so the body's gifts are added and taken off rather than stacked. */
     private static final UUID SPEED_MODIFIER_ID = UUID.fromString("b3e5d9a2-4c17-4f6b-8a90-2d7e1c6f5b48");
+    private static final UUID ARMOUR_MODIFIER_ID = UUID.fromString("7d2f4b18-93c6-4e0a-b5d7-8a1c3f6e9b24");
+    private static final UUID DAMAGE_MODIFIER_ID = UUID.fromString("4a91c6e2-8d35-4f70-a1b9-6c2e5d8f0a37");
+    private static final UUID KNOCKBACK_MODIFIER_ID = UUID.fromString("e58b0d31-2a7c-4c96-9f14-b3d8a60e7c52");
 
-    /** A sage on the move is a third again as fast as the body they were born in. */
-    private static final double SPEED_BONUS = 0.3d;
+    /**
+     * What the divine body carries while the mode is up, at no mastery and at full mastery. The mode
+     * is the branch's last ritual - a hundred nature energy and a five-minute wait - so it has to be
+     * worth more than any cloak a caster can simply live in: the armour and the force of a whole
+     * beast's chakra, a pace no ordinary body reaches, and a weight that cannot be shoved.
+     */
+    private static final double ARMOUR_MIN = 6.0d;
+    private static final double ARMOUR_MAX = 12.0d;
+    private static final double DAMAGE_MIN = 6.0d;
+    private static final double DAMAGE_MAX = 12.0d;
+    private static final double SPEED_MIN = 0.3d;
+    private static final double SPEED_MAX = 0.5d;
+    private static final double KNOCKBACK_MIN = 0.3d;
+    private static final double KNOCKBACK_MAX = 0.6d;
 
     /** How much of a technique's damage the mode swallows. */
     private static final float TECHNIQUE_DAMAGE_FACTOR = 0.5f;
@@ -137,6 +154,14 @@ public final class SixPathsEvents {
             }
             if (player.tickCount % 20 == 0) {
                 ninjaData.addStamina(4.0f);
+                // The body refuses the blow as well as the spell: armour alone is wasted on a caster
+                // already wearing plate (the reduction caps), while Resistance multiplies with it.
+                // Resistance II from the first tick, III once the mode is half mastered, which puts
+                // the divine minute at least level with a settled cloak and above it through the
+                // technique halving in onLivingHurt.
+                float sixMastery = Mastery.level(ninjaData, SixPathsModeAbility.ID);
+                player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 40,
+                        sixMastery >= 0.5f ? 2 : 1, true, false));
             }
             // The body no longer needs to breathe, but the air bar is what the game watches: refill it
             // every second so drowning damage never starts, not just gets cancelled.
@@ -168,7 +193,7 @@ public final class SixPathsEvents {
         } else {
             grantFlight(player, data);
         }
-        applySpeed(player);
+        applyModifiers(player, ninjaData);
 
         if (player.tickCount % REGEN_INTERVAL == 0) {
             regenerate(player);
@@ -268,12 +293,12 @@ public final class SixPathsEvents {
         }
     }
 
-    /** Puts the body back: the wings if this mod lent them, and the speed of an ordinary ninja. */
+    /** Puts the body back: the wings if this mod lent them, the weight and force of an ordinary ninja. */
     private static void release(Player player, CompoundTag data) {
-        AttributeInstance speed = player.getAttribute(Attributes.MOVEMENT_SPEED);
-        if (speed != null && speed.getModifier(SPEED_MODIFIER_ID) != null) {
-            speed.removeModifier(SPEED_MODIFIER_ID);
-        }
+        removeModifier(player, Attributes.MOVEMENT_SPEED, SPEED_MODIFIER_ID);
+        removeModifier(player, Attributes.ARMOR, ARMOUR_MODIFIER_ID);
+        removeModifier(player, Attributes.ATTACK_DAMAGE, DAMAGE_MODIFIER_ID);
+        removeModifier(player, Attributes.KNOCKBACK_RESISTANCE, KNOCKBACK_MODIFIER_ID);
         releaseFlight(player, data);
     }
 
@@ -301,12 +326,48 @@ public final class SixPathsEvents {
         player.onUpdateAbilities();
     }
 
-    /** Re-applied every tick so a modifier lost to a reload or a respawn comes back with the mode. */
-    private static void applySpeed(Player player) {
-        AttributeInstance speed = player.getAttribute(Attributes.MOVEMENT_SPEED);
-        if (speed != null && speed.getModifier(SPEED_MODIFIER_ID) == null) {
-            speed.addTransientModifier(new AttributeModifier(SPEED_MODIFIER_ID,
-                    "narutomod:six_paths_mode", SPEED_BONUS, AttributeModifier.Operation.MULTIPLY_TOTAL));
+    /**
+     * Re-applied every tick so a modifier lost to a reload or a respawn comes back with the mode, and
+     * so a value that grows with mastery is not frozen at whatever it was on the first tick. The
+     * mode is read from its own mark, so this runs only while the body is really wearing it.
+     */
+    private static void applyModifiers(Player player, INinjaData ninjaData) {
+        float mastery = Mastery.level(ninjaData, SixPathsModeAbility.ID);
+        setModifier(player, Attributes.ARMOR, ARMOUR_MODIFIER_ID, "narutomod:six_paths_mode",
+                ARMOUR_MIN + (ARMOUR_MAX - ARMOUR_MIN) * mastery, AttributeModifier.Operation.ADDITION);
+        setModifier(player, Attributes.ATTACK_DAMAGE, DAMAGE_MODIFIER_ID, "narutomod:six_paths_mode_damage",
+                DAMAGE_MIN + (DAMAGE_MAX - DAMAGE_MIN) * mastery, AttributeModifier.Operation.ADDITION);
+        setModifier(player, Attributes.MOVEMENT_SPEED, SPEED_MODIFIER_ID, "narutomod:six_paths_mode",
+                SPEED_MIN + (SPEED_MAX - SPEED_MIN) * mastery, AttributeModifier.Operation.MULTIPLY_TOTAL);
+        setModifier(player, Attributes.KNOCKBACK_RESISTANCE, KNOCKBACK_MODIFIER_ID,
+                "narutomod:six_paths_mode_weight",
+                KNOCKBACK_MIN + (KNOCKBACK_MAX - KNOCKBACK_MIN) * mastery, AttributeModifier.Operation.ADDITION);
+    }
+
+    /** Replaces a modifier whose amount has changed, so mastery growth is not lost after the first tick. */
+    private static void setModifier(Player player, net.minecraft.world.entity.ai.attributes.Attribute attribute,
+                                    UUID id, String name, double amount,
+                                    AttributeModifier.Operation operation) {
+        AttributeInstance instance = player.getAttribute(attribute);
+        if (instance == null) {
+            return;
+        }
+        AttributeModifier existing = instance.getModifier(id);
+        if (existing != null && Math.abs(existing.getAmount() - amount) < 1.0E-6d) {
+            return;
+        }
+        if (existing != null) {
+            instance.removeModifier(id);
+        }
+        instance.addTransientModifier(new AttributeModifier(id, name, amount, operation));
+    }
+
+    /** Takes one of the mode's modifiers off, if the body is still carrying it. */
+    private static void removeModifier(Player player, net.minecraft.world.entity.ai.attributes.Attribute attribute,
+                                       UUID id) {
+        AttributeInstance instance = player.getAttribute(attribute);
+        if (instance != null) {
+            instance.removeModifier(id);
         }
     }
 

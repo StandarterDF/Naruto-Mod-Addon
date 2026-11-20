@@ -32,6 +32,11 @@ import net.minecraft.world.entity.player.Player;
  * the immunities are enforced in {@code events/SixPathsEvents}, because those are consequences of
  * the mode being up rather than things the ability does on a cast.</p>
  *
+ * <p>The ritual buys a body that is more than a body: armour, force, pace and a weight that cannot
+ * be shoved, all of them growing with mastery, on top of the flight, the mending and the refusal of
+ * ordinary techniques. It is the last form of the branch and is meant to stand above any cloak a
+ * caster can simply live in - a hundred nature energy and a five-minute wait are what it costs.</p>
+ *
  * <p>Once opened, the mode runs on its own clock. The Rinnegan is the key that turns it, not a
  * tether that has to be held open for the whole minute: the ritual already took what the eye was
  * for.</p>

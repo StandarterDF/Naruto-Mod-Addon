@@ -75,7 +75,9 @@ public class TailedCloakAbility extends Ability implements Ability.Toggled, Abil
     /** How often the tail sweeps, how far it reaches and how hard it lands. */
     private static final int SWEEP_INTERVAL = 20;
     private static final double SWEEP_RADIUS = 5.0d;
-    private static final float SWEEP_DAMAGE = 8.0f;
+    /** Damage of the tail sweep at no mastery and at full mastery: it grows with the tail. */
+    private static final float SWEEP_DAMAGE_MIN = 8.0f;
+    private static final float SWEEP_DAMAGE_MAX = 16.0f;
 
     /** How often the cloak roars, and how far the roar is heard by the mobs it marks. */
     private static final int ROAR_INTERVAL = 100;
@@ -85,8 +87,11 @@ public class TailedCloakAbility extends Ability implements Ability.Toggled, Abil
     /** How far ahead the mark is kept while the cloak is worn. */
     private static final int MARK_GRACE = 10;
 
-    /** How long the boons are handed out for; refreshed every tick, so this is just a hold time. */
+    /** How long the boons are handed out for; refreshed every half second, so this is a hold time. */
     private static final int EFFECT_DURATION = 400;
+
+    /** How often the worn effects are refreshed: every half second, not every tick. */
+    private static final int EFFECT_REFRESH = 10;
 
     @Override
     public ActivationType activationType() {
@@ -142,7 +147,9 @@ public class TailedCloakAbility extends Ability implements Ability.Toggled, Abil
         long now = player.level().getGameTime();
         boolean opening = player.getPersistentData().getLong(UNTIL_TAG) <= now;
         applyArmour(player);
-        applyBoons(player);
+        if (opening || player.tickCount % EFFECT_REFRESH == 0) {
+            applyBoons(player);
+        }
         player.getPersistentData().putLong(UNTIL_TAG, now + MARK_GRACE);
 
         if (!(player.level() instanceof ServerLevel level)) {
@@ -174,11 +181,14 @@ public class TailedCloakAbility extends Ability implements Ability.Toggled, Abil
         float mastery = ninjaData == null ? 0.0f : com.sekwah.narutoaddon.abilities.mastery.Mastery.level(ninjaData, ID);
         // Reduced base reach that grows with mastery: 3 blocks at the start, up to 5 when mastered.
         double radius = 3.0d + (5.0d - 3.0d) * mastery;
+        // The tail is the cloak's own arm, so it grows with it: an untrained tail is a shove, a
+        // mastered one is a killing blow.
+        float damage = SWEEP_DAMAGE_MIN + (SWEEP_DAMAGE_MAX - SWEEP_DAMAGE_MIN) * mastery;
         List<LivingEntity> targets = level.getEntitiesOfClass(LivingEntity.class,
                 player.getBoundingBox().inflate(radius),
                 target -> Friends.isAggressor(player, target));
         for (LivingEntity target : targets) {
-            target.hurt(player.damageSources().magic(), SWEEP_DAMAGE);
+            target.hurt(player.damageSources().magic(), damage);
             if (target.isAlive()) {
                 target.knockback(0.4d, target.getX() - player.getX(), target.getZ() - player.getZ());
             }
@@ -205,12 +215,17 @@ public class TailedCloakAbility extends Ability implements Ability.Toggled, Abil
                 player.getY() + 1.2d, player.getZ(), 12, 0.8d, 0.3d, 0.8d, 0.02d);
     }
 
-    /** Re-applied every tick so lost gifts come back with the stance. */
+    /**
+     * Re-applied every half second so lost gifts come back with the stance, without re-sending an
+     * effect packet every single tick. Visible and not ambient, the same way the chakra cloak works:
+     * a two-second ambient effect refreshed 20 times a second showed the HUD a timer that never moved
+     * and made the icons flicker.
+     */
     private static void applyBoons(Player player) {
-        player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, EFFECT_DURATION, 1, true, false));
-        player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, EFFECT_DURATION, 1, true, false));
-        player.addEffect(new MobEffectInstance(MobEffects.JUMP, EFFECT_DURATION, 0, true, false));
-        player.addEffect(new MobEffectInstance(MobEffects.DIG_SPEED, EFFECT_DURATION, 0, true, false));
+        player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, EFFECT_DURATION, 1, false, false, true));
+        player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, EFFECT_DURATION, 1, false, false, true));
+        player.addEffect(new MobEffectInstance(MobEffects.JUMP, EFFECT_DURATION, 0, false, false, true));
+        player.addEffect(new MobEffectInstance(MobEffects.DIG_SPEED, EFFECT_DURATION, 0, false, false, true));
     }
 
     /** Every blow the tail lands comes with a burst of chakra, so the hit reads as one, and the body
@@ -289,6 +304,11 @@ public class TailedCloakAbility extends Ability implements Ability.Toggled, Abil
     /** Dropping the tail takes its mark, its armour and its boons back off at once. */
     @Override
     public void handleAbilityEnded(Player player, INinjaData ninjaData, int ticksActive) {
+        clear(player);
+    }
+
+    /** The same clean-up for a mark that outlived its stance (a death, a relog). */
+    public static void clear(Player player) {
         player.getPersistentData().remove(UNTIL_TAG);
         removeModifiers(player);
         player.removeEffect(MobEffects.DAMAGE_BOOST);

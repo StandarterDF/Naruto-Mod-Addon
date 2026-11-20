@@ -34,6 +34,10 @@ import java.util.UUID;
  */
 public class DrunkenFistAbility extends Ability implements Ability.Toggled, Ability.HandleEnded {
 
+    /** How long the sway lasts per application, and how often it is renewed. */
+    private static final int EFFECT_DURATION = 200;
+    private static final int EFFECT_REFRESH = 10;
+
     /** The mark the parent's dodge and miss hooks read: kept a few ticks ahead while the stance is up. */
     public static final String UNTIL_TAG = "narutomod:drunken_fist_until";
 
@@ -118,7 +122,11 @@ public class DrunkenFistAbility extends Ability implements Ability.Toggled, Abil
         this.recordMasteryCredit(player, ninjaData, MASTERY_CREDIT_PER_TICK);
         applySpeed(player);
         // The world swims while the stance is held: the unsteadiness is the style, not a side effect.
-        player.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 40, 0, true, false));
+        // Long and visible, renewed twice a second, so the HUD shows a real timer instead of a
+        // flickering two-second one.
+        if (player.tickCount % EFFECT_REFRESH == 0) {
+            player.addEffect(new MobEffectInstance(MobEffects.CONFUSION, EFFECT_DURATION, 0, false, false, true));
+        }
         player.getPersistentData().putLong(UNTIL_TAG,
                 player.level().getGameTime() + MARK_GRACE);
     }

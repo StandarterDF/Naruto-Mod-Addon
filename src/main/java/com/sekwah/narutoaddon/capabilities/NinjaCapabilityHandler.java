@@ -119,6 +119,12 @@ public class NinjaCapabilityHandler {
                     data.updateDataServer(player);
                     if (event.player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
                         com.sekwah.narutoaddon.network.AddonDataSync.tick(serverPlayer);
+                        // Everyone who can see this body needs to know which stance it is wearing,
+                        // see AuraBroadcast: the stance itself is synced only to its owner.
+                        com.sekwah.narutoaddon.network.AuraBroadcast.tick(serverPlayer);
+                        // The henge and the frog form are in the owner-only snapshot, so every
+                        // viewer needs its own copy of the three strings; see HengeBroadcast.
+                        com.sekwah.narutoaddon.network.HengeBroadcast.tick(serverPlayer);
                     }
                     if(!player.isSpectator()) {
                         // Toggles are paid for tick by tick, so a battery in the ninja's inventory

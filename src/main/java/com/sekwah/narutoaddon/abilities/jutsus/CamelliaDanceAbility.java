@@ -110,7 +110,7 @@ public class CamelliaDanceAbility extends Ability implements Ability.Cooldown {
             return;
         }
         player.getPersistentData().putLong(UNTIL_TAG, level.getGameTime() + DURATION);
-        growBlade(player);
+        growBlade(player, ninjaData);
 
         Vec3 hand = JutsuEffects.handPosition(player);
         level.sendParticles(ParticleTypes.CRIT, hand.x, hand.y, hand.z,
@@ -120,24 +120,26 @@ public class CamelliaDanceAbility extends Ability implements Ability.Cooldown {
     }
 
     /**
-     * Puts the bone blade in the caster's hand. Anything already held is stowed in the inventory (or
-     * dropped if there is no room), because the dance is a blade grown from the body, not a stance
-     * that can be held alongside another weapon. A blade already in hand has its few strikes renewed
-     * rather than a second one being stacked on top.
+     * Grows the bone blade. A blade already in hand has its strikes renewed to what the caster's
+     * mastery is worth rather than a second one being stacked on top. Otherwise the blade is put
+     * into the inventory, or straight into an empty main hand so the dance can be used at once; a
+     * weapon already held is never taken away, and a full inventory only means the blade is dropped
+     * at the caster's feet. A stack of diamonds stays a stack of diamonds.
      */
-    private static void growBlade(Player player) {
+    private static void growBlade(Player player, INinjaData ninjaData) {
+        float mastery = Mastery.level(ninjaData, ID);
         ItemStack held = player.getMainHandItem();
         if (held.getItem() instanceof BoneBladeItem) {
-            held.getOrCreateTag().putInt(BoneBladeItem.CHARGES_TAG, BoneBladeItem.MAX_CHARGES);
+            BoneBladeItem.renew(held, mastery);
             return;
         }
-        if (!held.isEmpty()) {
-            ItemStack stowed = held.copy();
-            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-            if (!player.getInventory().add(stowed)) {
-                player.drop(stowed, false);
-            }
+        ItemStack blade = BoneBladeItem.create(mastery);
+        if (held.isEmpty()) {
+            player.setItemInHand(InteractionHand.MAIN_HAND, blade);
+            return;
         }
-        player.setItemInHand(InteractionHand.MAIN_HAND, BoneBladeItem.create());
+        if (!player.getInventory().add(blade)) {
+            player.drop(blade, false);
+        }
     }
 }

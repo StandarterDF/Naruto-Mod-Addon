@@ -70,6 +70,9 @@ public class WaterCloneAbility extends Ability implements Ability.Cooldown {
     private static final float COST = 35.0f;
     private static final int COOLDOWN = 160;
 
+    /** How much body a water clone has: an ordinary villager's twenty points, not one. */
+    private static final float WATER_HEALTH = 20.0f;
+
     /** How long the body holds together, in ticks; the same number the hook reads off the mark. */
     private static final int DURATION = 400;
 
@@ -124,6 +127,14 @@ public class WaterCloneAbility extends Ability implements Ability.Cooldown {
         data.putUUID(WATER_OWNER_KEY, player.getUUID());
 
         position(water, level, player);
+        // A water clone is a body, not a soap bubble: twenty points, the same as an ordinary
+        // villager, so a single skeleton arrow does not end it. Stated here rather than inherited,
+        // because the entity type's default is the one-point fighting clone.
+        if (water.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH) != null) {
+            water.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH)
+                    .setBaseValue(WATER_HEALTH);
+        }
+        water.setHealth(WATER_HEALTH);
         if (!level.addFreshEntity(water)) {
             player.displayClientMessage(Component.translatable("jutsu.fail.water_clone.failed",
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))

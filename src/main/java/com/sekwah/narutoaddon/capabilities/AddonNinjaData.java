@@ -97,10 +97,26 @@ public class AddonNinjaData implements INinjaData, net.minecraftforge.common.cap
     public void setChakra(float amount) { base.setChakra(amount); }
     @Override
     public void setStamina(float amount) { base.setStamina(amount); }
+    /**
+     * Pays from the base pool and tells this layer about it.
+     *
+     * <p>Two things the base pool cannot know happen here. The cost multiplier - training weights
+     * and the sage's light body - is applied to the amount before the base sees it, because every
+     * technique spends through this method and the base's {@code useStamina} has no notion of it.
+     * The pause before recovery starts is recorded on the layer as well, because the layer is what
+     * regenerates the pool now ({@code NinjaData#creditBonusRegen}); the base's own cooldown is kept
+     * meaning, it just gates a rate that is zero while {@code overrideBasePool} is on.</p>
+     */
     @Override
-    public void useChakra(float amount, int cooldown) { base.useChakra(amount, cooldown); }
+    public void useStamina(float amount, int cooldown) {
+        base.useStamina(amount * addon.staminaCostMultiplier(), cooldown);
+        addon.noteStaminaSpent(cooldown);
+    }
     @Override
-    public void useStamina(float amount, int cooldown) { base.useStamina(amount, cooldown); }
+    public void useChakra(float amount, int cooldown) {
+        base.useChakra(amount, cooldown);
+        addon.noteChakraSpent(cooldown);
+    }
     @Override
     public void useSubstitution(float amount) { base.useSubstitution(amount); }
     @Override
@@ -161,6 +177,10 @@ public class AddonNinjaData implements INinjaData, net.minecraftforge.common.cap
     public float getChakraCapacityBonus() { return addon.getChakraCapacityBonus(); }
     @Override
     public void setChakraCapacityBonus(float bonus) { addon.setChakraCapacityBonus(bonus); }
+    @Override
+    public float getSeninCapacityBonus() { return addon.getSeninCapacityBonus(); }
+    @Override
+    public void setSeninCapacityBonus(float bonus) { addon.setSeninCapacityBonus(bonus); }
     @Override
     public float getArmorChakraBonus() { return addon.getArmorChakraBonus(); }
     @Override
@@ -301,6 +321,10 @@ public class AddonNinjaData implements INinjaData, net.minecraftforge.common.cap
     public void setHengeTicks(int ticks) { addon.setHengeTicks(ticks); }
     @Override
     public boolean isHenged() { return addon.isHenged(); }
+    @Override
+    public int getSageFrogCount() { return addon.getSageFrogCount(); }
+    @Override
+    public void setSageFrogCount(int count) { addon.setSageFrogCount(count); }
     @Override
     public com.sekwah.narutoaddon.capabilities.absorption.AbsorptionData getAbsorptionData() { return addon.getAbsorptionData(); }
     @Override
