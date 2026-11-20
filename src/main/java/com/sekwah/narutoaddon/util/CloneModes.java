@@ -5,10 +5,14 @@ import com.sekwah.narutoaddon.abilities.NarutoAbilities;
 import com.sekwah.narutoaddon.abilities.ToggleState;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.abilities.jutsus.ByakuganAbility;
+import com.sekwah.narutoaddon.abilities.jutsus.CurseSealOneAbility;
+import com.sekwah.narutoaddon.abilities.jutsus.CurseSealTwoAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.DharmaEyeAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.ChakraCloakAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.DividedCloakAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.LightningModeAbility;
+import com.sekwah.narutoaddon.abilities.jutsus.OtsutsukiWillAbility;
+import com.sekwah.narutoaddon.abilities.jutsus.OuterPathArmorAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.PerfectCloakAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.SixPathsModeAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.SusanooAbility;
@@ -185,6 +189,25 @@ public final class CloneModes {
     private static final float LIGHTNING_MODE_GUARD_MASTERY = 5.0f;
 
     /**
+     * Guards for the stances that defend the body without being one of the big cloaks. Sage mode is a
+     * flag rather than a toggle, which is why it was left out of this table for so long: a sage's copy
+     * fought with the shared potion effects and nothing else, so the one mode whose whole point is a
+     * body made stronger gave its clones no body at all. The seals and the rattling handful of
+     * defensive stances that follow were missing for the same reason - the table only knew the modes
+     * of the body bus.
+     */
+    private static final float SAGE_MODE_GUARD = 10.0f;
+    private static final float SAGE_MODE_GUARD_MASTERY = 8.0f;
+    private static final float CURSE_SEAL_ONE_GUARD = 4.0f;
+    private static final float CURSE_SEAL_ONE_GUARD_MASTERY = 4.0f;
+    private static final float CURSE_SEAL_TWO_GUARD = 8.0f;
+    private static final float CURSE_SEAL_TWO_GUARD_MASTERY = 8.0f;
+    /** A flat six points of armour, so a flat six points of body. */
+    private static final float OUTER_ARMOR_GUARD = 6.0f;
+    /** The will lends twenty points of life; a copy carries half of that as its body. */
+    private static final float OTSUTSUKI_WILL_GUARD = 10.0f;
+
+    /**
      * How much of the second-strongest stance a copy also carries. One stance is the guard; a second
      * one worn over it is worth a share, so a caster who stacks the cloaks the canon stacks gets a
      * tougher copy without turning one clone into a wall of free health.
@@ -231,6 +254,21 @@ public final class CloneModes {
                 LightningModeAbility.isActive(caster)
                         ? masteryGuard(data, NarutoAbilities.LIGHTNING_MODE.get(),
                                 LIGHTNING_MODE_GUARD, LIGHTNING_MODE_GUARD_MASTERY) : 0.0f,
+                // Sage mode is a flag on the caster rather than a stance in the sets, so it is read
+                // from the ninja data the copy already resolves.
+                data != null && data.isSageMode()
+                        ? masteryGuard(data, NarutoAbilities.SAGE_MODE.get(),
+                                SAGE_MODE_GUARD, SAGE_MODE_GUARD_MASTERY) : 0.0f,
+                ToggleState.isActive(data, CurseSealOneAbility.ID)
+                        ? masteryGuard(data, NarutoAbilities.CURSE_SEAL_ONE.get(),
+                                CURSE_SEAL_ONE_GUARD, CURSE_SEAL_ONE_GUARD_MASTERY) : 0.0f,
+                // The second stage is built on the first, so both are worn at once: this is the same
+                // best-plus-a-share rule every other stacked pair goes through.
+                ToggleState.isActive(data, CurseSealTwoAbility.ID)
+                        ? masteryGuard(data, NarutoAbilities.CURSE_SEAL_TWO.get(),
+                                CURSE_SEAL_TWO_GUARD, CURSE_SEAL_TWO_GUARD_MASTERY) : 0.0f,
+                ToggleState.isActive(data, OuterPathArmorAbility.ID) ? OUTER_ARMOR_GUARD : 0.0f,
+                ToggleState.isActive(data, OtsutsukiWillAbility.ID) ? OTSUTSUKI_WILL_GUARD : 0.0f,
         };
         float best = 0.0f;
         float second = 0.0f;
