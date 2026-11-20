@@ -1784,7 +1784,7 @@
   "narutoaddon:henge.desc": "Copies the shape and name of the player or mob you are looking at for a minute. A disguise, not a real change.",
   "narutoaddon:storage_chest.desc": "A short tap opens the supply chest from anywhere - including a click on this row in the jutsu menu. Holding the last key summons an item-collector clone with 1 HP that stands still for a minute and picks dropped items into your inventory.",
   "narutoaddon:fire_breath.desc": "Hold to breathe a cone of flame that burns longer and reaches further the longer you channel. It sets anything not immune to fire alight.",
-  "narutoaddon:water_breath.desc": "Hold to pour out cold water: it snuffs fire and burning creatures and pushes them back. Water-born creatures take damage. The jet washes ore out of sand and gravel, and makes ore lying on the ground richer - one piece comes back as a handful, more of it the more practised the breath.",
+  "narutoaddon:water_breath.desc": "Hold to pour out cold water: it snuffs fire and burning creatures and pushes them back. Water-born creatures take damage. The jet washes the sand or gravel right under the crosshair and frees the ore in it. Ore lying on the ground is panned too: iron and gold break into nuggets, and the other ores come back richer - more so the more practised the breath.",
   "narutoaddon:wind_breath.desc": "Hold to blow a hard gust that harms nothing but shoves everything back, strips cobwebs and vines, and snuffs out flames.",
   "narutoaddon:wood_breath.desc": "Hold to breathe life into plants in front of you, growing crops, saplings, bamboo and vines like bonemeal.",
   "narutoaddon:water_walk.desc": "A toggle that lets you run across water and gives a small speed boost. Costs chakra while it holds.",

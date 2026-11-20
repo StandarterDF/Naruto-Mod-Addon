@@ -74,6 +74,10 @@ public class WaterBreathAbility extends AbstractBreathAbility {
     private static final int ORE_ENRICH_MIN = 5;
     private static final int ORE_ENRICH_MAX = 18;
 
+    /** Iron and gold break down into nuggets: one ore gives an ingot's worth, a mastered jet more. */
+    private static final int NUGGETS_PER_ORE = 9;
+    private static final int NUGGET_BONUS_MAX = 9;
+
     /** Marks an item already washed by a jet, so the same pile is not inflated twice. */
     private static final String WASHED_TAG = "narutomod:ore_washed";
 
@@ -281,19 +285,50 @@ public class WaterBreathAbility extends AbstractBreathAbility {
             if (sideSqr > corridor * corridor) {
                 continue;
             }
-            if (stack.getCount() >= richer) {
-                // Already a richer pile than this jet can make: leave it, but do not keep counting it.
-                continue;
+            if (isNuggetOre(stack)) {
+                // Iron and gold do not just become a bigger pile: one ore breaks down into nuggets.
+                // A stack is worked one piece per pulse, so nothing is lost when it is larger than
+                // the nugget stack can hold.
+                Item nugget = isIronNuggetOre(stack) ? Items.IRON_NUGGET : Items.GOLD_NUGGET;
+                int perOre = NUGGETS_PER_ORE + Math.round(mastery * NUGGET_BONUS_MAX);
+                if (stack.getCount() > 1) {
+                    stack.shrink(1);
+                    drop.setItem(stack);
+                    Block.popResource(level, drop.blockPosition(), new ItemStack(nugget, perOre));
+                } else {
+                    drop.setItem(new ItemStack(nugget, perOre));
+                    drop.getPersistentData().putBoolean(WASHED_TAG, true);
+                }
+            } else {
+                if (stack.getCount() >= richer) {
+                    // Already a richer pile than this jet can make: leave it, but do not keep
+                    // counting it.
+                    continue;
+                }
+                ItemStack washed = stack.copy();
+                washed.setCount(Math.min(64, richer));
+                drop.setItem(washed);
+                drop.getPersistentData().putBoolean(WASHED_TAG, true);
             }
-            ItemStack washed = stack.copy();
-            washed.setCount(Math.min(64, richer));
-            drop.setItem(washed);
-            drop.getPersistentData().putBoolean(WASHED_TAG, true);
             level.sendParticles(ParticleTypes.SPLASH,
                     drop.getX(), drop.getY() + 0.15d, drop.getZ(), 8, 0.25d, 0.1d, 0.25d, 0.02d);
             level.playSound(null, drop.getX(), drop.getY(), drop.getZ(),
                     SoundEvents.PLAYER_SPLASH, SoundSource.NEUTRAL, 0.35f, 1.2f);
         }
+    }
+
+    private static boolean isNuggetOre(ItemStack stack) {
+        return isIronNuggetOre(stack) || isGoldNuggetOre(stack);
+    }
+
+    private static boolean isIronNuggetOre(ItemStack stack) {
+        return stack.is(Items.RAW_IRON) || stack.is(Items.IRON_ORE)
+                || stack.is(Items.DEEPSLATE_IRON_ORE);
+    }
+
+    private static boolean isGoldNuggetOre(ItemStack stack) {
+        return stack.is(Items.RAW_GOLD) || stack.is(Items.GOLD_ORE)
+                || stack.is(Items.DEEPSLATE_GOLD_ORE) || stack.is(Items.NETHER_GOLD_ORE);
     }
 
     /** @return whether the pile is ore in a form a wash would enrich: raw metal, gems or ore chunks. */
