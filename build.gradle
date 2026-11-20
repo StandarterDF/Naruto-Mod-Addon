@@ -267,11 +267,13 @@ dependencies {
     // and the jar is not shipped; it is copied from the pack into libs/ (ignored by git) just so the
     // necklace / charm / belt slots can be tried in the dev client.
     //
-    // The stock Curios jar cannot be used here: its refmap has no entries for @Shadow *fields*, so
-    // "f_35978_" is looked up literally in a game running on official names and Mixin aborts during
-    // bootstrap. tools/patch_curios_dev.py renames those two field constants to player/enchantment
-    // and writes the -dev jar; rerun it after updating Curios in the pack. Without the file this
-    // block skips itself and the items fall back to the inventory.
+    // The stock Curios jar cannot be used here: it is reobfuscated (SRG member names) while the dev
+    // game runs on official names, and ForgeGradle does not remap a mod added as a raw file. The
+    // runtime refmap bridge only covers members listed in the mixin refmap, so @Shadow fields are
+    // looked up literally and ordinary code hits NoSuchFieldError. tools/patch_curios_dev.py builds
+    // the same SRG->official name map ForgeGradle already has and rewrites those UTF-8 constants in
+    // every class; rerun it after updating Curios in the pack. Without the file this block skips
+    // itself and the items fall back to the inventory.
     def curiosDevJar = file('libs/curios-forge-5.14.1+1.20.1-dev.jar')
     if (curiosDevJar.exists()) {
         runtimeOnly fg.deobf(files(curiosDevJar))
