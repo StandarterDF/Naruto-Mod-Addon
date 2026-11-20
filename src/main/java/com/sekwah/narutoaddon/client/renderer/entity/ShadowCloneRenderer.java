@@ -97,6 +97,11 @@ public class ShadowCloneRenderer extends LivingEntityRenderer<ShadowCloneEntity,
         if (stack.isEmpty()) {
             return HumanoidModel.ArmPose.EMPTY;
         }
+        if (hand == InteractionHand.MAIN_HAND && entity.isFishingCast()) {
+            // Arm forward on the rod: the same silhouette a spear throw uses, and close enough to a
+            // cast that a worker by the water reads as fishing rather than standing still.
+            return HumanoidModel.ArmPose.THROW_SPEAR;
+        }
         if (entity.getUsedItemHand() == hand && entity.getUseItemRemainingTicks() > 0) {
             UseAnim animation = stack.getUseAnimation();
             if (animation == UseAnim.BLOCK) {

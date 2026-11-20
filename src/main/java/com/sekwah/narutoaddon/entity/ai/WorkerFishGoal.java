@@ -113,6 +113,7 @@ public class WorkerFishGoal extends Goal {
     @Override
     public void stop() {
         this.worker.getNavigation().stop();
+        this.worker.setFishingCast(false);
         this.water = null;
         this.stand = null;
         this.cooldown = SEARCH_COOLDOWN;
@@ -121,22 +122,43 @@ public class WorkerFishGoal extends Goal {
     @Override
     public void tick() {
         if (this.water == null) {
+            this.worker.setFishingCast(false);
             return;
         }
         this.worker.getLookControl().setLookAt(Vec3.atCenterOf(this.water));
         if (--this.spotTicks <= 0) {
             // This pond is not producing: look for another one.
+            this.worker.setFishingCast(false);
             this.water = null;
             this.stand = null;
             this.cooldown = SEARCH_COOLDOWN;
             return;
         }
         if (this.worker.distanceToSqr(Vec3.atCenterOf(this.water)) > CAST_RANGE_SQR) {
+            this.worker.setFishingCast(false);
             if (this.worker.getNavigation().isDone() && this.stand != null) {
                 this.worker.getNavigation().moveTo(this.stand.getX() + 0.5d, this.stand.getY(),
                         this.stand.getZ() + 0.5d, 1.0d);
             }
             return;
+        }
+
+        // Reaching the shore is the cast: the arm goes forward, the line is drawn, and the bobber
+        // sits on the water until the pull. A clone that used to stand still now visibly fishes.
+        if (!this.worker.isFishingCast()) {
+            this.castTicks = this.rollCast();
+            this.worker.setFishingCast(true);
+            this.worker.level().playSound(null, this.worker.blockPosition(),
+                    SoundEvents.FISHING_BOBBER_THROW, SoundSource.NEUTRAL, 0.5f, 0.9f);
+            this.drawLine();
+        }
+        if (this.worker.tickCount % 3 == 0) {
+            this.drawLine();
+        }
+        if (this.worker.tickCount % 10 == 0 && this.worker.level() instanceof ServerLevel level) {
+            Vec3 bobber = Vec3.atCenterOf(this.water).add(0.0d, 0.35d, 0.0d);
+            level.sendParticles(ParticleTypes.FISHING, bobber.x, bobber.y, bobber.z,
+                    2, 0.08d, 0.02d, 0.08d, 0.005d);
         }
         if (--this.castTicks > 0) {
             return;
@@ -145,6 +167,24 @@ public class WorkerFishGoal extends Goal {
             this.catchFish(level);
         }
         this.castTicks = this.rollCast();
+    }
+
+    /** Draws the taut line from the rod tip to the bobber, so a still clone visibly has a cast out. */
+    private void drawLine() {
+        if (this.water == null || !(this.worker.level() instanceof ServerLevel level)) {
+            return;
+        }
+        Vec3 start = this.worker.getEyePosition()
+                .add(this.worker.getViewVector(1.0f).scale(0.45d))
+                .add(0.0d, -0.15d, 0.0d);
+        Vec3 end = Vec3.atCenterOf(this.water).add(0.0d, 0.35d, 0.0d);
+        Vec3 delta = end.subtract(start);
+        int steps = Math.max(4, (int) Math.min(16, delta.length() * 2.0d));
+        for (int step = 1; step <= steps; step++) {
+            Vec3 point = start.add(delta.scale(step / (double) steps));
+            level.sendParticles(ParticleTypes.FISHING, point.x, point.y, point.z,
+                    1, 0.0d, 0.0d, 0.0d, 0.0d);
+        }
     }
 
     /** Rolls the catch at the water block and hands it where a worker's take goes. */
@@ -171,6 +211,8 @@ public class WorkerFishGoal extends Goal {
                 4, 0.2d, 0.05d, 0.2d, 0.01d);
         level.playSound(null, this.water, SoundEvents.FISHING_BOBBER_SPLASH, SoundSource.NEUTRAL,
                 0.4f, 0.9f + this.worker.getRandom().nextFloat() * 0.3f);
+        level.playSound(null, this.water, SoundEvents.FISHING_BOBBER_RETRIEVE, SoundSource.NEUTRAL,
+                0.35f, 0.9f + this.worker.getRandom().nextFloat() * 0.2f);
         rod.hurtAndBreak(1, this.worker, entity -> { });
     }
 

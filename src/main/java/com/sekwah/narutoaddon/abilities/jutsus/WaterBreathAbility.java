@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.util.ElementalStates;
+import com.sekwah.narutoaddon.util.Targeting;
 import com.sekwah.narutoaddon.world.WorldEnvironment;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleOptions;
@@ -27,6 +28,7 @@ import net.minecraft.world.level.block.LayeredCauldronBlock;
 import net.minecraft.world.level.block.WeatheringCopper;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.Optional;
@@ -64,11 +66,9 @@ public class WaterBreathAbility extends AbstractBreathAbility {
     private static final float COPPER_WEATHER_CHANCE = 0.12f;
 
     /**
-     * Chance per pulse that the jet washes an ore nugget out of the sand or gravel in front of it.
-     * One block per pulse at most, so a beach is panned a shovelful at a time rather than erased.
+     * The jet washes one shovelful out of the sand or gravel under the crosshair per pulse, so a
+     * beach is panned deliberately rather than erased at random.
      */
-    private static final float SAND_WASH_CHANCE_MIN = 0.20f;
-    private static final float SAND_WASH_CHANCE_MAX = 0.50f;
 
     /** How many pieces one pile of raw ore becomes, from untrained to mastered. */
     private static final int ORE_ENRICH_MIN = 5;
@@ -148,7 +148,11 @@ public class WaterBreathAbility extends AbstractBreathAbility {
         // the breath still puts out burning creatures but changes no blocks there.
         boolean nether = level.dimension() == Level.NETHER;
         int[] remaining = {MAX_BLOCK_CHANGES};
-        // One shovelful of sand or gravel per pulse at most: a jet should pan a beach, not erase it.
+        // Only the block under the crosshair is panned. A jet that removes a random shovelful from
+        // the whole cone is not something the caster can aim, and it makes a beach disappear without
+        // ever touching the block being looked at.
+        BlockHitResult lookedAt = Targeting.lookedAtBlock(player, range);
+        BlockPos target = lookedAt == null ? null : lookedAt.getBlockPos();
         boolean[] washed = {false};
         forEachConeBlock(player, range, pos -> {
             if (nether || remaining[0] <= 0) {
@@ -211,11 +215,10 @@ public class WaterBreathAbility extends AbstractBreathAbility {
                     return;
                 }
             }
-            // The jet pans the ground it falls on: sand and gravel give up a nugget now and then,
-            // one shovelful per pulse, and the block is washed away with it.
-            if (!washed[0] && (state.is(BlockTags.SAND) || state.is(Blocks.GRAVEL))
-                    && level.random.nextFloat() < Mth.lerp(mastery, SAND_WASH_CHANCE_MIN,
-                    SAND_WASH_CHANCE_MAX)) {
+            // The jet pans the ground it falls on: sand and gravel under the crosshair give up a
+            // nugget now and then, one shovelful per pulse, and that block is washed away with it.
+            if (!washed[0] && target != null && pos.equals(target)
+                    && (state.is(BlockTags.SAND) || state.is(Blocks.GRAVEL))) {
                 washed[0] = true;
                 level.removeBlock(pos, false);
                 Block.popResource(level, pos, new ItemStack(this.washFind(level), 1));
@@ -223,7 +226,13 @@ public class WaterBreathAbility extends AbstractBreathAbility {
                 remaining[0]--;
             }
         });
-        this.enrichDroppedOre(level, player, mastery, range);
+        // Items are washed only up to the first block in the way, so a jet cannot enrich a pile
+        // through a wall it is pointed at.
+        double reach = range;
+        if (lookedAt != null) {
+            reach = Math.min(range, player.getEyePosition().distanceTo(lookedAt.getLocation()));
+        }
+        this.enrichDroppedOre(level, player, mastery, reach);
     }
 
     /** Rolls what a washed block of sand or gravel gives up, by weight. */
@@ -261,10 +270,17 @@ public class WaterBreathAbility extends AbstractBreathAbility {
                 continue;
             }
             Vec3 toDrop = drop.position().subtract(eye);
-            if (toDrop.lengthSqr() > range * range || toDrop.normalize().dot(look) < CONE_COS) {
+            // A jet is a corridor, not a narrow cone: a pile on the ground at the caster's feet is
+            // still in the water, and the old angle test rejected anything steeply below the eye.
+            double along = toDrop.dot(look);
+            if (along < 0.0d || along > range) {
                 continue;
             }
-            drop.getPersistentData().putBoolean(WASHED_TAG, true);
+            double sideSqr = toDrop.lengthSqr() - along * along;
+            double corridor = 2.0d + along * 0.3d;
+            if (sideSqr > corridor * corridor) {
+                continue;
+            }
             if (stack.getCount() >= richer) {
                 // Already a richer pile than this jet can make: leave it, but do not keep counting it.
                 continue;
@@ -272,6 +288,7 @@ public class WaterBreathAbility extends AbstractBreathAbility {
             ItemStack washed = stack.copy();
             washed.setCount(Math.min(64, richer));
             drop.setItem(washed);
+            drop.getPersistentData().putBoolean(WASHED_TAG, true);
             level.sendParticles(ParticleTypes.SPLASH,
                     drop.getX(), drop.getY() + 0.15d, drop.getZ(), 8, 0.25d, 0.1d, 0.25d, 0.02d);
             level.playSound(null, drop.getX(), drop.getY(), drop.getZ(),
