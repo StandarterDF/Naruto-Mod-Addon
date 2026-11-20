@@ -148,12 +148,9 @@ public class WorkerFishGoal extends Goal {
         if (!this.worker.isFishingCast()) {
             this.castTicks = this.rollCast();
             this.worker.setFishingCast(true);
+            this.worker.setFishingPos(this.water);
             this.worker.level().playSound(null, this.worker.blockPosition(),
                     SoundEvents.FISHING_BOBBER_THROW, SoundSource.NEUTRAL, 0.5f, 0.9f);
-            this.drawLine();
-        }
-        if (this.worker.tickCount % 3 == 0) {
-            this.drawLine();
         }
         if (this.worker.tickCount % 10 == 0 && this.worker.level() instanceof ServerLevel level) {
             Vec3 bobber = Vec3.atCenterOf(this.water).add(0.0d, 0.35d, 0.0d);
@@ -167,24 +164,6 @@ public class WorkerFishGoal extends Goal {
             this.catchFish(level);
         }
         this.castTicks = this.rollCast();
-    }
-
-    /** Draws the taut line from the rod tip to the bobber, so a still clone visibly has a cast out. */
-    private void drawLine() {
-        if (this.water == null || !(this.worker.level() instanceof ServerLevel level)) {
-            return;
-        }
-        Vec3 start = this.worker.getEyePosition()
-                .add(this.worker.getViewVector(1.0f).scale(0.45d))
-                .add(0.0d, -0.15d, 0.0d);
-        Vec3 end = Vec3.atCenterOf(this.water).add(0.0d, 0.35d, 0.0d);
-        Vec3 delta = end.subtract(start);
-        int steps = Math.max(4, (int) Math.min(16, delta.length() * 2.0d));
-        for (int step = 1; step <= steps; step++) {
-            Vec3 point = start.add(delta.scale(step / (double) steps));
-            level.sendParticles(ParticleTypes.FISHING, point.x, point.y, point.z,
-                    1, 0.0d, 0.0d, 0.0d, 0.0d);
-        }
     }
 
     /** Rolls the catch at the water block and hands it where a worker's take goes. */

@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.client.renderer.entity;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.sekwah.narutoaddon.client.model.entity.MeditatingCloneModel;
 import com.sekwah.narutoaddon.entity.ShadowCloneEntity;
 import net.minecraft.client.Minecraft;
@@ -13,11 +14,13 @@ import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
 import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
 import net.minecraft.client.resources.DefaultPlayerSkin;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
@@ -26,6 +29,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix4f;
 
 import java.util.Locale;
 import java.util.UUID;
@@ -89,7 +93,38 @@ public class ShadowCloneRenderer extends LivingEntityRenderer<ShadowCloneEntity,
         // is using, exactly like PlayerRenderer#setModelProperties does for real players.
         this.model.rightArmPose = getArmPose(entity, InteractionHand.MAIN_HAND);
         this.model.leftArmPose = getArmPose(entity, InteractionHand.OFF_HAND);
+        this.drawFishingLine(entity, poseStack, bufferSource);
         super.render(entity, entityYaw, partialTicks, poseStack, bufferSource, packedLight);
+    }
+
+    /**
+     * The black line a player's rod draws, not a trail of water particles: from the rod tip to the
+     * bobber block the server synced. Drawn in the entity's local space before the model, so it
+     * follows the world position without fighting the body rotation.
+     */
+    private void drawFishingLine(ShadowCloneEntity entity, PoseStack poseStack,
+                                 MultiBufferSource bufferSource) {
+        BlockPos water = entity.getFishingPos();
+        boolean fishing = entity.isFishingCast()
+                || (entity.isWorker() && entity.getMainHandItem().getItem()
+                        instanceof net.minecraft.world.item.FishingRodItem);
+        if (!fishing || water.equals(BlockPos.ZERO)) {
+            return;
+        }
+        Vec3 start = new Vec3(0.0d, entity.getEyeHeight() - 0.20d, 0.0d)
+                .add(entity.getViewVector(1.0f).scale(0.45d));
+        Vec3 end = Vec3.atCenterOf(water).add(0.0d, 0.35d, 0.0d).subtract(entity.position());
+        Vec3 normal = end.subtract(start).normalize();
+        VertexConsumer line = bufferSource.getBuffer(RenderType.lines());
+        Matrix4f matrix = poseStack.last().pose();
+        line.vertex(matrix, (float) start.x, (float) start.y, (float) start.z)
+                .color(0.0f, 0.0f, 0.0f, 1.0f)
+                .normal((float) normal.x, (float) normal.y, (float) normal.z)
+                .endVertex();
+        line.vertex(matrix, (float) end.x, (float) end.y, (float) end.z)
+                .color(0.0f, 0.0f, 0.0f, 1.0f)
+                .normal((float) normal.x, (float) normal.y, (float) normal.z)
+                .endVertex();
     }
 
     private static HumanoidModel.ArmPose getArmPose(ShadowCloneEntity entity, InteractionHand hand) {

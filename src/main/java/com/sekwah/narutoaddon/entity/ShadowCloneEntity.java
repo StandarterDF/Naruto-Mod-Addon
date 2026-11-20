@@ -137,6 +137,10 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
     private static final EntityDataAccessor<Boolean> DATA_FISHING =
             SynchedEntityData.defineId(ShadowCloneEntity.class, EntityDataSerializers.BOOLEAN);
 
+    /** Where the fisher's bobber sits while the line is out; zero when nothing is cast. */
+    private static final EntityDataAccessor<BlockPos> DATA_FISHING_POS =
+            SynchedEntityData.defineId(ShadowCloneEntity.class, EntityDataSerializers.BLOCK_POS);
+
     /**
      * Ticks this copy still has before it pops on its own. Synced at a slow beat (once a second) so a
      * viewer can read the countdown off the name tag; a clone that is dismissed by hand simply
@@ -322,6 +326,7 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
         this.entityData.define(DATA_SENIN_MEDITATION, false);
         this.entityData.define(DATA_WORKER, false);
         this.entityData.define(DATA_FISHING, false);
+        this.entityData.define(DATA_FISHING_POS, BlockPos.ZERO);
         this.entityData.define(DATA_AURA, ModeAura.NONE);
         this.entityData.define(DATA_LIFETIME_LEFT, DEFAULT_LIFETIME);
     }
@@ -1175,6 +1180,18 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
 
     public void setFishingCast(boolean fishing) {
         this.entityData.set(DATA_FISHING, fishing);
+        if (!fishing) {
+            this.entityData.set(DATA_FISHING_POS, BlockPos.ZERO);
+        }
+    }
+
+    /** @return the water block the line is cast at, or {@link BlockPos#ZERO} when it is reeled in. */
+    public BlockPos getFishingPos() {
+        return this.entityData.get(DATA_FISHING_POS);
+    }
+
+    public void setFishingPos(BlockPos pos) {
+        this.entityData.set(DATA_FISHING_POS, pos == null ? BlockPos.ZERO : pos);
     }
 
     public void setWorker(boolean worker) {
