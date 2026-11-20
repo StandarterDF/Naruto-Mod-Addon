@@ -282,7 +282,12 @@ $mc="$env:USERPROFILE\.gradle\caches\forge_gradle\minecraft_user_repo\net\neofor
 * **Новое измерение** — JSON в `data/narutoaddon/dimension(_type)/`. Если файл битый, `getLevel` вернёт
   `null` (без падения) — проверяй и показывай игроку сообщение.
 * **Рецепты, лут, теги, worldgen** — руками в `data/`, датаген не гоняется.
-* **Текстуры** — в легаси-папки `textures/items|blocks`; атлас тянет их через `assets/minecraft/atlases/blocks.json`.
+* **Текстуры** — в легаси-папки `textures/items|blocks`. Атлас для них задаёт **базовый jar**
+  (`assets/minecraft/atlases/blocks.json` в `NarutoMod-*.jar` объявляет `directory`-источники `items` и
+  `blocks`, а `DirectoryLister` обходит эти папки во **всех** namespace), поэтому спрайт
+  `narutoaddon:items/<file>` = `assets/narutoaddon/textures/items/<file>.png` — этим же путём Curios
+  берёт иконку слота (`icon` в `data/<ns>/curios/slots/*.json`). Свою `assets/minecraft/atlases/blocks.json`
+  заводить не нужно; папка `textures/gui` в атлас не попадает и даёт фиолетовый «missing texture».
 * **Дерево скилов** — правится через `tools/skilltree_preview.py`: правки в браузере → `--check` →
   `--apply` → `build`. Линтер ловит дубли, межветковые связи, технику на технике и пустые ключи.
 * **Кейбинды**: при смене набора кейбиндов удалять `run/options.txt` (Forge пересоздаст дефолты; задвоенные
