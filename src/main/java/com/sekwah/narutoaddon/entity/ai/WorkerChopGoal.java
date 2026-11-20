@@ -184,6 +184,7 @@ public class WorkerChopGoal extends WorkerBlockGoal {
      */
     @Override
     protected void afterClear(ServerLevel level, BlockPos target) {
+        this.worker.stopWorkSwing();
         BlockPos next = this.step;
         this.step = null;
         if (next != null && this.isStandable(next)

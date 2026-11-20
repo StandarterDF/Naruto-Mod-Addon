@@ -1215,6 +1215,12 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
         return this.entityData.get(DATA_WORK_SWING);
     }
 
+    /** Cuts the swing short when the worker starts walking again instead of working. */
+    public void stopWorkSwing() {
+        this.workSwingTicks = 0;
+        this.entityData.set(DATA_WORK_SWING, false);
+    }
+
     public void setWorker(boolean worker) {
         this.entityData.set(DATA_WORKER, worker);        if (worker) {
             // A worker is not a front line fighter, but it should not pop at the first touch either:

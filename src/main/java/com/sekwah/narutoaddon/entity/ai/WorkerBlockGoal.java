@@ -303,6 +303,7 @@ public abstract class WorkerBlockGoal extends Goal {
         this.queue.clear();
         this.target = null;
         this.worker.getNavigation().stop();
+        this.worker.stopWorkSwing();
     }
 
     @Override
@@ -511,6 +512,7 @@ public abstract class WorkerBlockGoal extends Goal {
 
     /** Sends the worker at the standing spot for the current target, if there is one. */
     protected void walkToStand() {
+        this.worker.stopWorkSwing();
         if (this.standOptions.isEmpty()) {
             return;
         }
