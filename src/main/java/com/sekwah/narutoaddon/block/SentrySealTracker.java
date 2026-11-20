@@ -4,7 +4,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 
+import javax.annotation.Nullable;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -51,5 +53,30 @@ public final class SentrySealTracker {
             }
         }
         return false;
+    }
+
+    /**
+     * @return the loaded seal closest to a point, or {@code null} when none is within {@code radius}.
+     *
+     * <p>An explosion is absorbed by exactly one seal. Picking the nearest keeps the choice
+     * predictable when a base has several wards in range, and the caller removes only that one.</p>
+     */
+    @Nullable
+    public static BlockPos nearest(ServerLevel level, Vec3 point, double radius) {
+        Set<BlockPos> seals = SEALS.get(level.dimension());
+        if (seals == null || seals.isEmpty()) {
+            return null;
+        }
+        double radiusSqr = radius * radius;
+        BlockPos best = null;
+        double bestDistance = Double.MAX_VALUE;
+        for (BlockPos pos : seals) {
+            double distance = pos.distToCenterSqr(point);
+            if (distance <= radiusSqr && distance < bestDistance) {
+                best = pos;
+                bestDistance = distance;
+            }
+        }
+        return best;
     }
 }

@@ -1,7 +1,22 @@
 {
   "variants": {
-    "": {
-      "model": "narutoaddon:block/sentry_seal"
+    "facing=up": {
+      "model": "narutoaddon:block/sentry_seal_up"
+    },
+    "facing=down": {
+      "model": "narutoaddon:block/sentry_seal_down"
+    },
+    "facing=north": {
+      "model": "narutoaddon:block/sentry_seal_north"
+    },
+    "facing=south": {
+      "model": "narutoaddon:block/sentry_seal_south"
+    },
+    "facing=west": {
+      "model": "narutoaddon:block/sentry_seal_west"
+    },
+    "facing=east": {
+      "model": "narutoaddon:block/sentry_seal_east"
     }
   }
 }
