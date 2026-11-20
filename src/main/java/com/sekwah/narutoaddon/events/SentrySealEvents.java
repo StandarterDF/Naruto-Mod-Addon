@@ -29,10 +29,10 @@ import java.util.UUID;
  * monster spawns in its radius. Spawner-driven spawns are left alone - a dungeon should stay a
  * dungeon even if a ward is planted next to it.</p>
  *
- * <p>The other half is the creeper blast. A creeper that detonates within reach of a seal spends its
- * explosion on the ward: the bolt is cancelled before it hurts anything, the nearest seal breaks,
- * and its owner is told which seal paid for it. Only the nearest seal is spent, so a row of wards
- * does not vanish to one creeper.</p>
+ * <p>The other half is the blast. A creeper or a paper bomb that detonates within reach of a seal
+ * spends its explosion on the ward: the blast is cancelled before it hurts anything, the nearest
+ * seal breaks, and its owner is told which seal paid for it. Only the nearest seal is spent, so a
+ * row of wards does not vanish to one explosion.</p>
  */
 @Mod.EventBusSubscriber(modid = "narutoaddon", bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class SentrySealEvents {
@@ -64,18 +64,23 @@ public final class SentrySealEvents {
     }
 
     /**
-     * A creeper's blast next to a ward is eaten by the ward.
+     * A creeper or paper-bomb blast next to a ward is eaten by the ward.
      *
      * <p>Cancelling at {@code Start} means nothing is damaged, no block is broken and no entity is
-     * hurt; the creeper's own code still discards it afterwards, so the mob is spent. The seal is
-     * removed with no drops - that is the price of the save.</p>
+     * hurt; a creeper's own code still discards it afterwards, and a paper bomb is already gone when
+     * it calls explode, so neither can try again. The seal is removed with no drops - that is the
+     * price of the save.</p>
      */
     @SubscribeEvent
     public static void onExplosionStart(ExplosionEvent.Start event) {
         if (!(event.getLevel() instanceof ServerLevel level)) {
             return;
         }
-        if (!(event.getExplosion().getDirectSourceEntity() instanceof Creeper)) {
+        net.minecraft.world.entity.Entity source = event.getExplosion().getDirectSourceEntity();
+        boolean absorbedKind = source instanceof Creeper
+                || source instanceof com.sekwah.narutoaddon.entity.item.PaperBombEntity
+                || source instanceof com.sekwah.narutomod.entity.item.PaperBombEntity;
+        if (!absorbedKind) {
             return;
         }
         BlockPos sealPos = SentrySealTracker.nearest(level,
