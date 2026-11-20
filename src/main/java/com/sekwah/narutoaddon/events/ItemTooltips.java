@@ -4,12 +4,15 @@ import com.sekwah.narutoaddon.block.NarutoBlocks;
 import com.sekwah.narutoaddon.item.NarutoItems;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.event.entity.player.ItemTooltipEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.registries.ForgeRegistries;
+
+import java.util.List;
 
 /**
  * Tooltips for the items that are plain vanilla classes: the sentry seal is a block item and the
@@ -27,6 +30,20 @@ public final class ItemTooltips {
 
     @SubscribeEvent
     public static void onTooltip(ItemTooltipEvent event) {
+        // Vanilla drops a blank line before the "When in main hand:" attribute block. It reads as a
+        // missing description on short tooltips (a kunai looks like it has an empty line under the
+        // name), so the blank is taken back out. Only that one is removed - our own sections keep
+        // their spacing.
+        List<Component> lines = event.getToolTip();
+        for (int i = 1; i < lines.size(); i++) {
+            if (lines.get(i).getContents() instanceof TranslatableContents content
+                    && content.getKey().startsWith("item.modifiers.")
+                    && lines.get(i - 1).getString().isEmpty()) {
+                lines.remove(i - 1);
+                i--;
+            }
+        }
+
         ItemStack stack = event.getItemStack();
         ResourceLocation id = ForgeRegistries.ITEMS.getKey(stack.getItem());
         if (id == null || !"narutoaddon".equals(id.getNamespace())) {
