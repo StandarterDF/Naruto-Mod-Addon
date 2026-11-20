@@ -53,10 +53,10 @@ public class MeditatingCloneModel extends PlayerModel<ShadowCloneEntity> {
             return;
         }
         if (entity.isWorker() && (entity.isWorkSwing() || entity.swinging) && !entity.isMeditating()) {
-            // A worker's tool swing: a slow, smooth overhead hack while the job is taking blocks.
+            // A worker's tool swing: a brisk overhead hack while the job is taking blocks.
             // ageInTicks includes the partial tick, so the arm interpolates between frames instead
             // of stepping once per game tick.
-            float swing = Mth.sin(ageInTicks * 0.30f);
+            float swing = Mth.sin(ageInTicks * 1.20f);
             this.rightArm.xRot = -1.10f - (swing * 0.5f + 0.5f) * 1.15f;
             this.rightArm.yRot = -0.08f;
             this.rightArm.zRot = 0.0f;
