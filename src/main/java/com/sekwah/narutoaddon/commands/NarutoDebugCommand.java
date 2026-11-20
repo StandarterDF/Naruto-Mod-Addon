@@ -330,6 +330,11 @@ public final class NarutoDebugCommand {
             {"blade_parry", "narutomod:blade_parry"},
             {"palm_block", "narutomod:palm_block"},
             {"juken_stance", "narutoaddon:juken_stance"},
+            // The two Susanoo stages are toggles like any other, and the second one is what puts
+            // fire on blows: seeing which of them is in the sets tells a silent deepening apart
+            // from a fire technique the caster forgot was running.
+            {"susanoo", "narutomod:susanoo"},
+            {"susanoo_kagutsuchi", "narutomod:susanoo_kagutsuchi"},
     };
 
     private static String keys(Set<ResourceLocation> ids) {
@@ -358,6 +363,12 @@ public final class NarutoDebugCommand {
         long parry = player.getPersistentData().getLong("narutoaddon:parry_until");
         long cocoon = player.getPersistentData().getLong("narutoaddon:cocoon_until");
         return "parry_until=" + (parry - now) + "t cocoon_until=" + (cocoon - now) + "t"
+                + " susanoo_until=" + (player.getPersistentData().getLong(
+                        com.sekwah.narutoaddon.abilities.jutsus.SusanooAbility.UNTIL_TAG) - now) + "t"
+                + " susanoo_guard=" + player.getPersistentData().getFloat(
+                        com.sekwah.narutoaddon.abilities.jutsus.SusanooAbility.SHIELD_TAG)
+                + " kagutsuchi_until=" + (player.getPersistentData().getLong(
+                        com.sekwah.narutoaddon.abilities.jutsus.SusanooKagutsuchiAbility.UNTIL_TAG) - now) + "t"
                 + " izanagi_armed=" + player.getPersistentData().getBoolean("narutomod:izanagi_armed");
     }
 
