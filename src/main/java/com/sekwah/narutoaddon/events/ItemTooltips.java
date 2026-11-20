@@ -1,12 +1,10 @@
 package com.sekwah.narutoaddon.events;
 
 import com.sekwah.narutoaddon.block.NarutoBlocks;
-import com.sekwah.narutoaddon.item.ChakraFoodItem;
 import com.sekwah.narutoaddon.item.NarutoItems;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.event.entity.player.ItemTooltipEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -14,11 +12,12 @@ import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.registries.ForgeRegistries;
 
 /**
- * Tooltips for the items that are plain vanilla classes: a bowl of ramen has no class of its own to
- * hang a description on, and the same goes for a block item such as the sentry seal.
+ * Tooltips for the items that are plain vanilla classes: the sentry seal is a block item and the
+ * chakra seal is an ordinary item, so neither has a class of its own to hang a description on.
  *
- * <p>The one thing a player keeps forgetting is what a thing actually does, so every modded food
- * says what it feeds and what it puts back, and the few utility items say how they are used.</p>
+ * <p>Only things with a behaviour worth explaining get a line. Food is not listed here: its effects
+ * are printed by {@link com.sekwah.narutoaddon.item.ChakraFoodItem} for the dishes that have any,
+ * and a plain meal needs no description at all.</p>
  */
 @Mod.EventBusSubscriber(modid = "narutoaddon")
 public final class ItemTooltips {
@@ -32,15 +31,6 @@ public final class ItemTooltips {
         ResourceLocation id = ForgeRegistries.ITEMS.getKey(stack.getItem());
         if (id == null || !"narutoaddon".equals(id.getNamespace())) {
             return;
-        }
-        // ChakraFoodItem writes its own lines; everything else with a food value is a plain Item.
-        if (!(stack.getItem() instanceof ChakraFoodItem)) {
-            FoodProperties food = stack.getItem().getFoodProperties(stack, null);
-            if (food != null) {
-                event.getToolTip().add(Component.translatable("item.narutoaddon.tooltip.food",
-                        food.getNutrition(), Math.round(food.getSaturationModifier() * 100.0f))
-                        .withStyle(ChatFormatting.GRAY));
-            }
         }
         if (stack.is(NarutoItems.MILITARY_PILLS.get())) {
             event.getToolTip().add(Component.translatable("item.narutoaddon.military_pills.tooltip")

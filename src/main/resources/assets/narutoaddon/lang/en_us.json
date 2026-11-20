@@ -2136,12 +2136,14 @@
   "narutomod.note.102": "The Warden may give up one of the seven swords of the Mist.",
   "narutomod.note.103": "With the Senrigan open, traders ask for a single item.",
   "narutomod.note.104": "Librarians trade in technique scrolls.",
-  "item.narutoaddon.tooltip.food": "Hunger: %s · saturation: %s%%",
-  "item.narutoaddon.tooltip.chakra_food": "Chakra: +%s · stamina: +%s",
+  "item.narutoaddon.tooltip.chakra_food": "Restores chakra and stamina in ninja mode",
   "item.narutoaddon.military_pills.tooltip": "Restores chakra and stamina and keeps you moving for a while. One pill a minute.",
   "item.narutoaddon.chakra_seal.desc": "Spent on a shadow clone summon: one seal per summon, however many clones appear. Once the summon is mastered the seal is no longer needed.",
   "block.narutoaddon.sentry_seal.desc": "Sentry seal: it chimes and throws sparks when a hostile mob comes close. It hurts nobody - it only warns.",
   "item.narutoaddon.training_weights.adaptation": "While the weights sit in the pack or on the belt, the body adapts: over time speed, strike and stamina end up better than without them.",
   "item.narutoaddon.training_weights.curio": "Worn in a Curios belt slot.",
-  "item.narutoaddon.toneri_scarf.curio": "Worn in the chest slot or a Curios neck slot."
+  "item.narutoaddon.toneri_scarf.curio": "Worn in the chest slot or a Curios neck slot.",
+  "item.narutoaddon.tooltip.effect": "Grants the %s effect",
+  "item.narutoaddon.tooltip.chakra_only": "Restores chakra in ninja mode",
+  "item.narutoaddon.tooltip.stamina_only": "Restores stamina in ninja mode"
 }

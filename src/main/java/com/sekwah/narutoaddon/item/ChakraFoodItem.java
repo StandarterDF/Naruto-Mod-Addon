@@ -61,15 +61,27 @@ public class ChakraFoodItem extends Item {
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip,
                                 TooltipFlag flag) {
         super.appendHoverText(stack, level, tooltip, flag);
+        // A bowl is eaten for what it does, not for its hunger numbers: the effects are named and
+        // the pools it puts back are described in words. The amounts are deliberately left off -
+        // the player can feel them, and a table of figures is not a description.
         FoodProperties food = stack.getItem().getFoodProperties(stack, null);
         if (food != null) {
-            tooltip.add(Component.translatable("item.narutoaddon.tooltip.food",
-                    food.getNutrition(), Math.round(food.getSaturationModifier() * 100.0f))
-                    .withStyle(ChatFormatting.GRAY));
+            for (var effect : food.getEffects()) {
+                if (effect.getFirst() != null) {
+                    tooltip.add(Component.translatable("item.narutoaddon.tooltip.effect",
+                                    effect.getFirst().getEffect().getDisplayName())
+                            .withStyle(ChatFormatting.GRAY));
+                }
+            }
         }
-        if (this.chakra != 0.0f || this.stamina != 0.0f) {
-            tooltip.add(Component.translatable("item.narutoaddon.tooltip.chakra_food",
-                    Math.round(this.chakra), Math.round(this.stamina))
+        if (this.chakra != 0.0f && this.stamina != 0.0f) {
+            tooltip.add(Component.translatable("item.narutoaddon.tooltip.chakra_food")
+                    .withStyle(ChatFormatting.AQUA));
+        } else if (this.chakra != 0.0f) {
+            tooltip.add(Component.translatable("item.narutoaddon.tooltip.chakra_only")
+                    .withStyle(ChatFormatting.AQUA));
+        } else if (this.stamina != 0.0f) {
+            tooltip.add(Component.translatable("item.narutoaddon.tooltip.stamina_only")
                     .withStyle(ChatFormatting.AQUA));
         }
     }

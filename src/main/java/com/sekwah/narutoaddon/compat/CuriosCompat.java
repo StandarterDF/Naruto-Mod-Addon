@@ -27,6 +27,9 @@ public final class CuriosCompat {
 
     private static final String API = "top.theillusivec4.curios.api.CuriosApi";
 
+    /** The public handler interface; looking the method up here avoids package-private impl classes. */
+    private static final String HANDLER = "top.theillusivec4.curios.api.type.capability.ICuriosItemHandler";
+
     /** Cached lookups; a failure is remembered, so a missing or renamed API is not retried every tick. */
     private static Method inventoryMethod;
     private static Method equippedMethod;
@@ -96,7 +99,7 @@ public final class CuriosCompat {
                 return null;
             }
             if (equippedMethod == null) {
-                equippedMethod = handler.getClass().getMethod("getEquippedCurios");
+                equippedMethod = Class.forName(HANDLER).getMethod("getEquippedCurios");
             }
             Object slots = equippedMethod.invoke(handler);
             return slots instanceof IItemHandler equipped ? equipped : null;

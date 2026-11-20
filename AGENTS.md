@@ -94,6 +94,13 @@ $env:JAVA_HOME='C:\Program Files\Java\jdk-17'
   сборку. Проверять перед копированием: время файла или `javap -p -cp <jar> <класс>` (что новый код на месте).
 * Дев-клиент идёт с JEI 15.71.0.224 (`runtimeOnly`, CDN Modrinth): это только dev-удобство, код мода на
   его API не опирается.
+* **Curios в дев-клиенте — только патченый jar.** Обычный релизный Curios падает на бутстрапе:
+  в его refmap нет записей для `@Shadow`-полей, и `f_35978_` ищется буквально в игре на official-именах
+  (`@Shadow field f_35978_ was not located`). `tools/patch_curios_dev.py` переименовывает два таких
+  поля (`player`, `enchantment`) и пишет `libs/curios-forge-5.14.1+1.20.1-dev.jar`; `build.gradle`
+  подключает его как dev-only `runtimeOnly`, если файл есть. Обновили Curios в модпаке — пересоздать:
+  `.\\.venv\\Scripts\\python.exe tools\\patch_curios_dev.py <пак/curios.jar> libs/curios-forge-5.14.1+1.20.1-dev.jar`.
+  Наш код от Curios не зависит (рефлексия), без файла слоты просто не тестируются в деве.
 * **Тесты в игре делает пользователь.** Агент доводит код до `build`/`compileJava` и останавливается;
   клиент, сервер и игровые сценарии не запускает. Автотест готовить только по отдельной просьбе:
   `runClient --args=--quickPlaySingleplayer=clonetest`, `runServer --args=--nogui`, проверка по маркеру
