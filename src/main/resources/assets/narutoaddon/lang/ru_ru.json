@@ -371,6 +371,8 @@
   "death.attack.narutomod.senjutsu.player": "%1$s сражён игроком %2$s при помощи сендзюцу",
   "death.attack.narutomod.chibaku_tensei": "%1$s раздавлен падающей горой",
   "death.attack.narutomod.chibaku_tensei.player": "%1$s раздавлен горой, которую обрушил %2$s",
+  "death.attack.narutomod.kirin": "%1$s испепелён молнией Кирин",
+  "death.attack.narutomod.kirin.player": "%1$s испепелён молнией Кирин, призванной %2$s",
   "narutomod.subtitle.clone_poof": "Теневой Клон Исчезает",
   "item.narutoaddon.samehada": "Самехада",
   "item.narutoaddon.kubikiribocho": "Кубикирибочо",

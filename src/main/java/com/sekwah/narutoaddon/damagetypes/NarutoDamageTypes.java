@@ -72,6 +72,16 @@ public class NarutoDamageTypes {
     public static final ResourceKey<DamageType> SENJUTSU = create("senjutsu");
 
     /**
+     * What Kirin strikes with. Its own type for two reasons: the death message can name the storm,
+     * and the damage has to carry the caster. The vanilla lightning-bolt source has no attacker at
+     * all, so a kill made with it awarded no experience, no advancement and no kill credit - the
+     * caster stood next to a corpse the game did not consider theirs. Like every other custom type
+     * it needs its JSON in {@code data/narutoaddon/damage_type/} or the server falls over the first
+     * time it lands.
+     */
+    public static final ResourceKey<DamageType> KIRIN = create("kirin");
+
+    /**
      * Builds a key in the addon's namespace: the type itself is registered by the JSON in
      * {@code data/narutoaddon/damage_type/}, so the key has to live in the same namespace or the
      * registry lookup throws the first time the technique lands (a real crash, not a warning).
@@ -114,5 +124,6 @@ public class NarutoDamageTypes {
         register(context, AMATERASU);
         register(context, TAILED_BALL);
         register(context, SENJUTSU);
+        register(context, KIRIN);
     }
 }
