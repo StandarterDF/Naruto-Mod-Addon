@@ -52,14 +52,14 @@ public class MeditatingCloneModel extends PlayerModel<ShadowCloneEntity> {
             this.rightSleeve.copyFrom(this.rightArm);
             return;
         }
-        if (entity.isWorker() && entity.swinging && !entity.isMeditating()) {
-            // A worker's tool swing: wider than a bare-handed tap, so a chopper visibly hacks at
-            // the trunk instead of the block simply disappearing.
-            float swing = Mth.sin(entity.attackAnim * (float) Math.PI);
-            this.rightArm.xRot = -1.25f - swing * 1.05f;
+        if (entity.isWorker() && (entity.isWorkSwing() || entity.swinging) && !entity.isMeditating()) {
+            // A worker's tool swing: a steady overhead hack while the job is taking blocks, so the
+            // arm is never frozen between two breaks.
+            float swing = Mth.sin(entity.tickCount * 0.75f);
+            this.rightArm.xRot = -1.10f - (swing * 0.5f + 0.5f) * 1.15f;
             this.rightArm.yRot = -0.08f;
             this.rightArm.zRot = 0.0f;
-            this.leftArm.xRot = -0.25f + swing * 0.15f;
+            this.leftArm.xRot = -0.25f + (swing * 0.5f + 0.5f) * 0.15f;
             this.leftArm.yRot = 0.10f;
             this.leftArm.zRot = 0.0f;
             this.leftSleeve.copyFrom(this.leftArm);
