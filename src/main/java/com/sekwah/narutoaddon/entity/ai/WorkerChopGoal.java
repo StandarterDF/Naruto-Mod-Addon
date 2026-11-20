@@ -165,7 +165,6 @@ public class WorkerChopGoal extends WorkerBlockGoal {
                     slice = pos;
                 }
                 this.worker.startWorkSwing();
-                this.worker.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
                 this.breakBlock(level, pos, state);
                 broke = true;
             }
