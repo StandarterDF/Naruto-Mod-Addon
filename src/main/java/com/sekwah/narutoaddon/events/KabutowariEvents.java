@@ -78,6 +78,7 @@ public class KabutowariEvents {
             return;
         }
         event.setCanceled(true);
+        com.sekwah.narutoaddon.util.KillCredit.credit(attacker, victim);
         victim.hurt(victim.level().damageSources().magic(), event.getAmount());
     }
 }

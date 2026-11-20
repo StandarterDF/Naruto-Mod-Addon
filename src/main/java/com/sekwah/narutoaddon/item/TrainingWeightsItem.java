@@ -192,6 +192,7 @@ public class TrainingWeightsItem extends Item {
                         net.minecraft.world.entity.LivingEntity.class,
                         player.getBoundingBox().inflate(2.5d),
                         t -> t != player && t.isAlive())) {
+                    com.sekwah.narutoaddon.util.KillCredit.credit(player, target);
                     target.hurt(player.damageSources().magic(), 2.0f);
                     Vec3 push = target.position().subtract(player.position());
                     if (push.lengthSqr() < 0.0001d) {

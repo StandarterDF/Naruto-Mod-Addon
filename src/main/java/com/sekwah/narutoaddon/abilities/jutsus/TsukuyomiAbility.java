@@ -131,6 +131,7 @@ public class TsukuyomiAbility extends Ability implements Ability.Cooldown {
             mob.setNoAi(true);
             mob.getPersistentData().putLong(STUN_TAG, level.getGameTime() + duration);
         }
+        com.sekwah.narutoaddon.util.KillCredit.credit(player, target);
         target.hurt(player.damageSources().magic(), DAMAGE);
 
         // The illusion itself has no shape outside the victim's head, so the only thing to see is

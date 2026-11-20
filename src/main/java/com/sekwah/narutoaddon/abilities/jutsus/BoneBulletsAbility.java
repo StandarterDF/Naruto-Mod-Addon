@@ -164,6 +164,7 @@ public class BoneBulletsAbility extends Ability implements Ability.Channeled {
 
         if (target != null) {
             // Magic: a shard that grew inside the body is not armour's business, and it breaks no block.
+            com.sekwah.narutoaddon.util.KillCredit.credit(player, target);
             target.hurt(player.damageSources().magic(), damage);
             Vec3 impact = centreOf(target);
             level.sendParticles(ParticleTypes.CRIT, impact.x, impact.y, impact.z,

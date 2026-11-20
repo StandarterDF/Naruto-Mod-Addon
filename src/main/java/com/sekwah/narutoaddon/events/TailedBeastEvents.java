@@ -173,6 +173,7 @@ public final class TailedBeastEvents {
                 target -> target != player && target.isAlive() && !target.isSpectator()
                         && !(target instanceof Player other && other.isCreative()));
         for (LivingEntity target : caught) {
+            com.sekwah.narutoaddon.util.KillCredit.credit(player, target);
             target.hurt(player.damageSources().magic(), damage);
         }
         if (!caught.isEmpty()) {
@@ -222,6 +223,7 @@ public final class TailedBeastEvents {
         int strikes = Math.min(ARMS, near.size());
         for (int i = 0; i < strikes; i++) {
             LivingEntity target = near.get(i);
+            com.sekwah.narutoaddon.util.KillCredit.credit(player, target);
             target.hurt(player.damageSources().magic(),
                     PerfectCloakAbility.armDamage(target, mastery));
             level.sendParticles(ParticleTypes.SWEEP_ATTACK,
@@ -255,6 +257,7 @@ public final class TailedBeastEvents {
         LivingEntity target = near.get(0);
         // The plain cloak's tail is the weakest of the three arms and grows the least: the tailed
         // cloak and the perfect cloak are meant to be steps up from it.
+        com.sekwah.narutoaddon.util.KillCredit.credit(player, target);
         target.hurt(player.damageSources().magic(), 3.0f + 3.0f * cloakMastery);
         level.sendParticles(ParticleTypes.SWEEP_ATTACK, target.getX(),
                 target.getY() + target.getBbHeight() * 0.5d, target.getZ(),
