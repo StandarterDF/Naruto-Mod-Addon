@@ -123,6 +123,17 @@ public final class ComboGroup {
         require("gudodama_launch", "six_paths_mode");
         require("gudodama_guard", "six_paths_mode");
         require("gudodama_form", "six_paths_mode");
+        // The seal of Yin-Yang belongs to the same block as the orbs: it is refused without the
+        // Six Paths mode, so the menu must not offer it either. It was missing here and stayed on
+        // the list with the mode closed - the one row of that block that never hid.
+        require("yin_yang_heal", "six_paths_mode");
+        // Amenominaka needs the Rinnegan to be shaped and the Six Paths to be opened; naming only
+        // the eye left a row that was listed whenever the eye was, and then refused on the cast.
+        // The mode already refuses to open without its eye, so it stands for both.
+        require("amenominaka", "six_paths_mode");
+        // The Tailed Beast Bomb is shaped out of a worn cloak and refused without one, so it obeys
+        // the same rule as the rest: no beast chakra, no row. Any of the three cloaks will do.
+        require("tailed_ball", "beast_chakra");
         require("kurai", "sharingan");
         require("suggestion", "sharingan");
         require("chakra_trail", "sharingan");
@@ -149,7 +160,7 @@ public final class ComboGroup {
         // them while the eye is closed instead of offering a cast the body cannot shape.
         require("kamui", "sharingan");
         require("kamui_phasing", "sharingan");
-        require("amenominaka", "rinnegan");
+        // Amenominaka is filed above with the Six Paths block: the eye is not enough to cast it.
         require("animal_path", "rinnegan");
         require("rinbo_hengoku", "rinnegan");
         require("six_paths_mode", "rinnegan");
@@ -245,6 +256,15 @@ public final class ComboGroup {
      */
     public static final ResourceLocation EIGHT_GATES = id("eight_gates");
 
+    /**
+     * The requirement that stands for "a beast's chakra is being worn". The Tailed Beast Bomb is not
+     * tied to one cloak: the settled and divided cloaks shape it as readily as the tailed one, and a
+     * cracked vessel can force it for a few seconds. All three stances are real toggles, so the
+     * question is answered from the toggle sets; the cracked-vessel window is not a toggle and is
+     * deliberately left out - it lasts eight seconds and the menu is not the way it is used.
+     */
+    public static final ResourceLocation BEAST_CHAKRA = id("beast_chakra");
+
     /** @return the stance or eye a technique needs, or null when it needs none. */
     public static ResourceLocation requiredFor(ResourceLocation abilityId) {
         return abilityId == null ? null : REQUIRED.get(abilityId);
@@ -263,6 +283,12 @@ public final class ComboGroup {
         }
         if (EIGHT_GATES.equals(required)) {
             return data != null && data.getGateCount() > 0;
+        }
+        if (BEAST_CHAKRA.equals(required)) {
+            return data != null
+                    && (ToggleState.isActive(data, id("perfect_cloak"))
+                            || ToggleState.isActive(data, id("tailed_cloak"))
+                            || ToggleState.isActive(data, id("divided_cloak")));
         }
         return ToggleState.isActive(data, required);
     }
