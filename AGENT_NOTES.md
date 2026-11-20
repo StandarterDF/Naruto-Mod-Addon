@@ -691,6 +691,12 @@ Regeneration I на 8 с, плюс `getCooldowns().addCooldown(this, 60*20)` —
   6 — 67 с, 7 — 49 с. `EightGatesAbility.close` вызывает либо `seal` (по удержанию), либо смерть
   (`PlayerEvents#onPlayerClone`); `gateCount` в NBT не пишется, поэтому выход из игры врата тоже
   сбрасывает.
+  **Освоение врат капало не за то**: `EightGatesAbility` не звал `recordMasteryCredit`, а свой
+  `recordMastery` (один «каст» за тап) удалён — теперь кредит капает по тикам из `maintain` с
+  `MASTERY_CREDIT_PER_TICK` (15 с = 1 каст), но только пока тело реально работает во вратах
+  (`inUse`: движение, не на земле, плавание, замах/недозаряженный удар). Просто стоять под вратами
+  бесполезно. `maxGates` считает `1 + round(level * 7)`, а не `1 + (int)(level * 7)`: кривая только
+  приближается к единице, и floor делал восьмые врата недостижимыми в принципе.
 * **Камуи** — техника-два-в-одном, различимая по способу ввода: **тап** (`chargeAmount == -1`) это шаг
   в карманное измерение `narutomod:kamui` и обратно (40 чакры, точка возврата —
   `INinjaData#getKamuiReturnLoc/getKamuiReturnDimension`, пишется в NBT, поэтому выход из игры внутри

@@ -213,9 +213,29 @@ public class EightGatesAbility extends Ability implements Ability.Channeled {
     }
 
     /**
-     * Shuts every gate the caster can still shut and says why when they cannot. Sealing costs
-     * nothing; the only price was opening them in the first place.
+     * The gates are lived in rather than cast, so the credit is paid per tick inside them (see
+     * {@link #maintain}) and the tap that opens one is not worth a cast of its own. Without this,
+     * the only way to learn the technique was to open and seal it over and over: time spent under
+     * the gates, which is what the technique actually costs the body, taught nothing at all.
      */
+    @Override
+    public void recordMastery(Player player, INinjaData ninjaData) {
+    }
+
+    /**
+     * Whether the caster is actually working inside the gates. Standing still earns nothing - the
+     * gates are paid for in torn muscle, so they are trained by being used, not by being worn while
+     * the player is away from the keyboard. Walking, jumping, swimming and swinging all count.
+     */
+    private static boolean inUse(Player player) {
+        if (player.getDeltaMovement().horizontalDistanceSqr() > 1.0e-4d
+                || !player.onGround() || player.isSwimming()) {
+            return true;
+        }
+        return player.swinging || player.getAttackStrengthScale(0.0f) < 0.95f;
+    }
+
+
     private static void seal(Player player, INinjaData ninjaData) {
         int gates = ninjaData.getGateCount();
         if (gates <= 0) {
@@ -257,12 +277,15 @@ public class EightGatesAbility extends Ability implements Ability.Channeled {
 
     /**
      * How many gates the caster may have open at once. Grows with mastery of the technique: an
-     * untrained caster can only force the first gate, and the eighth opens only once the technique
-     * has been lived in. The absolute ceiling stays {@link #MAX_GATES}.
+     * untrained caster can only force the first gate, and each seventh of the bar opens one more.
+     *
+     * <p>The bar is rounded rather than truncated, because the mastery curve only ever approaches
+     * one: a floor left the eighth gate needing a mastery nobody can reach, so the deepest gate of
+     * all was locked for every caster no matter how long they trained.</p>
      */
     public static int maxGates(INinjaData ninjaData) {
         float level = Mastery.level(ninjaData, NarutoAbilities.EIGHT_GATES.getId());
-        int gates = 1 + (int) (level * (MAX_GATES - 1));
+        int gates = 1 + Math.round(level * (MAX_GATES - 1));
         return Math.min(MAX_GATES, Math.max(1, gates));
     }
 
@@ -488,6 +511,15 @@ public class EightGatesAbility extends Ability implements Ability.Channeled {
         }
 
         int shortDuration = GATE_EFFECT_DURATION;
+
+        // Living in the gates is what teaches them: fifteen seconds of actually working in them is
+        // worth one cast, the same rate every other stance in the mod pays. A caster who opens a
+        // gate and then walks away from the keyboard learns nothing, which is why the credit only
+        // runs while the body is moving or swinging.
+        if (inUse(player)) {
+            NarutoAbilities.EIGHT_GATES.get().recordMasteryCredit(player, ninjaData,
+                    MASTERY_CREDIT_PER_TICK);
+        }
         // Speed rises with every gate; strength is carried by a transient attribute modifier
         // (ATTACK_DAMAGE) applied below, so technique damage is not doubled by it. Damage from
         // outside is soaked through vanilla DAMAGE_RESISTANCE, growing with the open gates:
