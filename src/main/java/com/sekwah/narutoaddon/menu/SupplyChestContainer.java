@@ -125,8 +125,17 @@ public class SupplyChestContainer implements Container {
         return true;
     }
 
+    /**
+     * Whether a slot number addresses the grid. The window scrolls over the chest, so a slot past
+     * the end must read as empty rather than throw: the chest can shrink under a window that was
+     * scrolled further down, and an exception there would take the whole player tick with it.
+     */
+    private boolean inRange(int slot) {
+        return slot >= 0 && slot < this.size;
+    }
+
     public int getAmount(int slot) {
-        return this.amounts[slot];
+        return this.inRange(slot) ? this.amounts[slot] : 0;
     }
 
     /** A copy of every slot's amount, for the sync packet. */
@@ -136,11 +145,17 @@ public class SupplyChestContainer implements Container {
 
     /** Adds to (or takes from) a slot's amount, keeping its item template. */
     public void addAmount(int slot, int delta) {
+        if (!this.inRange(slot)) {
+            return;
+        }
         this.setEntry(slot, this.items.get(slot), this.amounts[slot] + delta);
     }
 
     /** Writes one slot from a template (its own count is ignored) and an amount. */
     public void setEntry(int slot, ItemStack template, int amount) {
+        if (!this.inRange(slot)) {
+            return;
+        }
         if (amount <= 0 || template.isEmpty()) {
             this.items.set(slot, ItemStack.EMPTY);
             this.amounts[slot] = 0;
@@ -228,11 +243,14 @@ public class SupplyChestContainer implements Container {
 
     @Override
     public ItemStack getItem(int slot) {
-        return this.amounts[slot] > 0 ? this.items.get(slot) : ItemStack.EMPTY;
+        return this.inRange(slot) && this.amounts[slot] > 0 ? this.items.get(slot) : ItemStack.EMPTY;
     }
 
     @Override
     public ItemStack removeItem(int slot, int amount) {
+        if (!this.inRange(slot)) {
+            return ItemStack.EMPTY;
+        }
         int taken = Math.min(amount, this.amounts[slot]);
         if (taken <= 0) {
             return ItemStack.EMPTY;
@@ -245,7 +263,7 @@ public class SupplyChestContainer implements Container {
 
     @Override
     public ItemStack removeItemNoUpdate(int slot) {
-        if (this.amounts[slot] <= 0) {
+        if (!this.inRange(slot) || this.amounts[slot] <= 0) {
             return ItemStack.EMPTY;
         }
         ItemStack result = this.items.get(slot).copy();

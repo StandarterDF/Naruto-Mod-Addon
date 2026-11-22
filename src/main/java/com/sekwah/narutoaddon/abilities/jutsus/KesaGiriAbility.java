@@ -135,6 +135,7 @@ public class KesaGiriAbility extends Ability implements Ability.Cooldown {
         float physical = DAMAGE * (1.0f - MAGIC_SHARE) * (1.0f + 0.5f * mastery);
         float magic = DAMAGE * MAGIC_SHARE * (1.0f + 0.5f * mastery);
 
+        com.sekwah.narutoaddon.util.KillCredit.credit(caster, target);
         target.hurt(caster.damageSources().playerAttack(caster), physical);
         if (!target.isAlive()) {
             return;

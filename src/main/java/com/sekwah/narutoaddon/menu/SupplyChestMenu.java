@@ -186,6 +186,9 @@ public class SupplyChestMenu extends AbstractContainerMenu {
         this.syncedTotalSize = total;
         this.clientAmounts = new int[total];
         System.arraycopy(amounts, 0, this.clientAmounts, 0, Math.min(amounts.length, total));
+        // The chest may have shrunk while the window was scrolled down; follow it here as well so
+        // the client never points at a slot the server has already dropped.
+        this.clampScroll();
     }
 
     public int getScrollRow() {
@@ -211,8 +214,26 @@ public class SupplyChestMenu extends AbstractContainerMenu {
         return this.window.getOffset() + windowSlot;
     }
 
+    /**
+     * Pulls the window back inside the chest if the chest has shrunk under it. Taking items out
+     * compacts and sorts the chest, which can drop its trailing empty rows while the caster is still
+     * scrolled down to them; the window would then look at slots past the end of the grid and the
+     * read would throw out of the player tick (and get the caster kicked by Neruina). This is cheap,
+     * so it runs before every sync rather than only after the paths that can shrink the chest.
+     */
+    private void clampScroll() {
+        this.scrollRow = Mth.clamp(this.scrollRow, 0, this.getMaxScrollRow());
+        this.window.setOffset(this.scrollRow * COLUMNS);
+    }
+
     @Override
     public void broadcastChanges() {
+        if (!this.player.level().isClientSide) {
+            // The container's own size is the truth on the server; a stale larger total would keep
+            // the window scrolled past the end after a compaction.
+            this.syncedTotalSize = this.container.getContainerSize();
+        }
+        this.clampScroll();
         if (this.player instanceof ServerPlayer serverPlayer
                 && visibleRows(this.container.getContainerSize()) != this.visibleRows
                 && this.getCarried().isEmpty()) {

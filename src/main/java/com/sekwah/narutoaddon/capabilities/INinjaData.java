@@ -123,6 +123,19 @@ public interface INinjaData extends INBTSerializable<Tag> {
     void addStaminaBonus(float amount);
     float getChakraRegenBonus();
     void addChakraRegenBonus(float amount);
+
+    /**
+     * A temporary chakra regeneration lent by another body - the divided cloak. In points per second,
+     * like the scroll bonus, and it lapses on its own after {@code ticks} unless it is refreshed, so
+     * an ally who walks out of the cloak's reach stops being carried.
+     */
+    void applySharedChakraRegen(float perSecond, int ticks);
+
+    /**
+     * A temporary chakra capacity lent by the divided cloak, folded into the ally's maximum while
+     * they stay under it and lapsing on its own after {@code ticks}.
+     */
+    void applySharedChakraCapacity(float amount, int ticks);
     float getStaminaRegenBonus();
     void addStaminaRegenBonus(float amount);
     int getVitalityBonus();

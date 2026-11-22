@@ -15,6 +15,8 @@ import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutoaddon.friends.Friends;
 import com.sekwah.narutoaddon.registries.NarutoRegistries;
+import com.sekwah.narutoaddon.util.CloakEntry;
+import com.sekwah.narutoaddon.util.CloneModes;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -74,6 +76,10 @@ public final class TailedBeastEvents {
             return;
         }
         Player player = event.player;
+        // A cloak pulled on last tick dismisses the caster's copies and switches off the modes its
+        // shell leaves no room for; the work is deferred here so the toggle loop is never edited
+        // from inside itself.
+        CloakEntry.enforce(player);
         INinjaData ninjaData = player.getCapability(NinjaCapabilityHandler.NINJA_DATA).resolve().orElse(null);
         if (ninjaData == null) {
             return;
@@ -318,39 +324,38 @@ public final class TailedBeastEvents {
         if (event.getEntity().level().isClientSide) {
             return;
         }
-        if (event.getEntity() instanceof LivingEntity) {
-            LivingEntity victim = (LivingEntity) event.getEntity();
-            Entity src = event.getSource().getEntity();
-            if (src instanceof Player caster && src != victim) {
-                Friends.rememberAttacker(victim, caster);
-            }
+        LivingEntity victim = event.getEntity();
+        Entity src = event.getSource().getEntity();
+        // The caster behind the blow, whether the hand was the caster's own or a copy's: a clone's
+        // strikes carry the caster's gates and cloaks exactly as the caster's own do.
+        Player caster = CloneModes.casterOf(src);
+        if (src instanceof LivingEntity living && living != victim) {
+            Friends.rememberAttacker(victim, caster != null ? caster : living);
         }
-        Entity attacker = event.getSource().getEntity();
-        if (!(attacker instanceof Player caster) || attacker == event.getEntity()) {
+        if (caster == null || src == victim || caster == victim) {
             return;
         }
         if (SealBreakAbility.isActive(caster) && event.isCanceled()) {
             event.setCanceled(false);
         }
+        INinjaData data = CloneModes.dataOf(src);
+        int gates = data == null ? 0 : data.getGateCount();
         // Gate 7: muscle fibres ripped - any hit taken deals one extra point.
-        if (caster.getCapability(NinjaCapabilityHandler.NINJA_DATA).resolve()
-                .map(INinjaData::getGateCount).orElse(0) >= 7) {
+        if (gates >= 7) {
             event.setAmount(event.getAmount() + 1.0f);
+        }
+        if (!(src instanceof LivingEntity striker)) {
+            return;
         }
         // Every cloak and the open gates hit hard enough to look like a blow: the mini-burst
         // lands on the body struck, so the power reads as one instead of a silent stat bump.
-        Entity struck = event.getEntity();
-        if (!(struck instanceof LivingEntity target) || target == caster) {
-            return;
-        }
         if (PerfectCloakAbility.isActive(caster)) {
-            PerfectCloakAbility.onHit(caster, target);
+            PerfectCloakAbility.onHit(striker, caster, victim);
         } else if (TailedCloakAbility.isActive(caster)) {
-            TailedCloakAbility.onHit(caster, target);
+            TailedCloakAbility.onHit(striker, caster, victim);
         }
-        if (caster.getCapability(NinjaCapabilityHandler.NINJA_DATA).resolve()
-                .map(INinjaData::getGateCount).orElse(0) > 0) {
-            EightGatesAbility.onHit(caster, target);
+        if (gates > 0) {
+            EightGatesAbility.onHit(striker, caster, victim);
         }
     }
 }

@@ -50,9 +50,17 @@ public final class NuibariEvents {
         long until = data.getLong(NuibariItem.THREAD_TAG);
         if (until <= now) {
             data.remove(NuibariItem.THREAD_TAG);
+            data.remove(NuibariItem.THREAD_BY_TAG);
             return;
         }
         if (now % 20 == 0L && entity.isAlive() && !entity.isSpectator()) {
+            // The thread bleeds through an anonymous magic source, so the owner written down when
+            // it was set has to be credited for the wound to count as their kill.
+            if (entity.level() instanceof ServerLevel level && data.hasUUID(NuibariItem.THREAD_BY_TAG)) {
+                Player owner = level.getServer().getPlayerList()
+                        .getPlayer(data.getUUID(NuibariItem.THREAD_BY_TAG));
+                com.sekwah.narutoaddon.util.KillCredit.credit(owner, entity);
+            }
             entity.hurt(entity.damageSources().magic(), NuibariItem.BLEED_DAMAGE);
         }
         if (entity.level() instanceof ServerLevel level && entity.tickCount % 10 == 0) {

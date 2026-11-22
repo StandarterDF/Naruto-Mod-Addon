@@ -427,10 +427,19 @@ public class EightGatesAbility extends Ability implements Ability.Channeled {
     /** Every blow the eighth-gate caster lands comes with a burst, so the power reads as one, and the
      *  body is thrown hard enough to leave a crater. The strength scales with the open gate. */
     public static void onHit(Player player, LivingEntity target) {
-        if (!(player.level() instanceof ServerLevel level)) {
+        onHit(player, player, target);
+    }
+
+    /**
+     * The same burst for a blow landed by a copy. The gates are the caster's, so the strength is read
+     * from their data; the stamina comes out of the body that actually threw the punch, and a copy
+     * that runs dry simply cannot land the burst (its gates are not its to seal).
+     */
+    public static void onHit(LivingEntity striker, Player caster, LivingEntity target) {
+        if (!(striker.level() instanceof ServerLevel level)) {
             return;
         }
-        INinjaData ninjaData = player.getCapability(com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler.NINJA_DATA)
+        INinjaData ninjaData = caster.getCapability(com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler.NINJA_DATA)
                 .resolve().orElse(null);
         if (ninjaData == null) {
             return;
@@ -440,13 +449,21 @@ public class EightGatesAbility extends Ability implements Ability.Channeled {
         // Every blow is paid for in stamina. Running dry slams the gates shut instead of letting the
         // caster keep hitting for free, and the blow itself is then dropped.
         float cost = STAMINA_PER_HIT_BASE + STAMINA_PER_HIT_PER_GATE * gates;
-        if (ninjaData.getStamina() < cost) {
-            close(player, ninjaData);
-            player.displayClientMessage(Component.translatable("jutsu.eight_gates.out_of_stamina")
-                    .withStyle(ChatFormatting.RED), true);
+        if (striker == caster) {
+            if (ninjaData.getStamina() < cost) {
+                close(caster, ninjaData);
+                caster.displayClientMessage(Component.translatable("jutsu.eight_gates.out_of_stamina")
+                        .withStyle(ChatFormatting.RED), true);
+                return;
+            }
+            ninjaData.useStamina(cost, 20);
+        } else if (striker instanceof com.sekwah.narutoaddon.entity.ShadowCloneEntity clone) {
+            if (!clone.useCloneStamina(cost)) {
+                return;
+            }
+        } else {
             return;
         }
-        ninjaData.useStamina(cost, 20);
 
         double push = knockbackFor(gates);
         double lift = liftFor(gates);
@@ -468,18 +485,18 @@ public class EightGatesAbility extends Ability implements Ability.Channeled {
                     SoundEvents.RAVAGER_ROAR, SoundSource.PLAYERS, 0.6f, 1.0f);
         }
 
-        Vec3 swing = target.position().subtract(player.position());
+        Vec3 swing = target.position().subtract(striker.position());
         if (swing.lengthSqr() < 0.0001d) {
             swing = new Vec3(0.0d, 0.0d, 1.0d);
         }
         Vec3 pushVec = swing.normalize().scale(push);
         target.push(pushVec.x, lift, pushVec.z);
         target.hurtMarked = true;
-        extraDamageOnWall(level, target, pushVec, gates);
+        extraDamageOnWall(level, caster, target, pushVec, gates);
     }
 
     /** The rest of the blow, delivered if the thrown body meets a wall on the way out. */
-    private static void extraDamageOnWall(ServerLevel level, LivingEntity target, Vec3 push, int gates) {
+    private static void extraDamageOnWall(ServerLevel level, Player caster, LivingEntity target, Vec3 push, int gates) {
         double check = wallCheckFor(gates);
         double dx = push.x * check;
         double dz = push.z * check;
@@ -491,6 +508,9 @@ public class EightGatesAbility extends Ability implements Ability.Channeled {
         if (damage < 1.0f) {
             damage = 1.0f;
         }
+        // Anonymous magic, so the wall hit cannot re-enter the gate hook that threw the body; the
+        // caster is still credited so the finishing blow is theirs.
+        com.sekwah.narutoaddon.util.KillCredit.credit(caster, target);
         target.hurt(target.damageSources().magic(), damage);
         level.sendParticles(ParticleTypes.CLOUD, target.getX(),
                 target.getY() + target.getBbHeight() * 0.5d, target.getZ(),

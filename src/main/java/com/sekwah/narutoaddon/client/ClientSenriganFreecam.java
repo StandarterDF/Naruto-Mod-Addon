@@ -39,8 +39,12 @@ public final class ClientSenriganFreecam {
 
         // Movement input is consumed by the body's tick loop; zero it out while the eye is out so the
         // real body stands still. The camera itself reads the keys directly, so flight still works.
+        //
+        // A spectator is the one body that must never be held: their movement *is* the camera, so
+        // zeroing the input left a spectator frozen in place with no way to fly out. The stance is
+        // also pointless there (there is no separate body to leave behind), so it is simply skipped.
         if (event.phase == TickEvent.Phase.START) {
-            if (active && mc.player != null) {
+            if (active && mc.player != null && !mc.player.isSpectator()) {
                 mc.player.input.forwardImpulse = 0.0F;
                 mc.player.input.leftImpulse = 0.0F;
                 mc.player.input.jumping = false;
@@ -147,6 +151,30 @@ public final class ClientSenriganFreecam {
         if (offset.length() > 50.0d) {
             offset = offset.normalize().scale(50.0d);
         }
+    }
+
+    /**
+     * Drops the local state when the body it belonged to is gone. The offsets and the saved camera
+     * type are per-body; carrying them into a new level or a respawn would leave the camera looking
+     * from where the old body stood, which reads as "the world did not load".
+     */
+    private static void reset() {
+        active = false;
+        offset = Vec3.ZERO;
+        prevOffset = Vec3.ZERO;
+        savedCameraType = null;
+    }
+
+    @SubscribeEvent
+    public static void onLoggingOut(
+            net.minecraftforge.client.event.ClientPlayerNetworkEvent.LoggingOut event) {
+        reset();
+    }
+
+    @SubscribeEvent
+    public static void onClone(
+            net.minecraftforge.client.event.ClientPlayerNetworkEvent.Clone event) {
+        reset();
     }
 
     public static boolean isActive() {

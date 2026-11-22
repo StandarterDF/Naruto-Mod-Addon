@@ -82,6 +82,16 @@ public class GenjutsuJutsuAbility extends Ability implements Ability.Channeled {
     public static final float SHARINGAN_HP_CAP_MULTIPLIER = 4.0f / 3.0f;
     public static final float RINNEGAN_HP_CAP_MULTIPLIER = 5.0f / 3.0f;
 
+    /**
+     * How much longer an illusion holds under an open eye. The eye's own mastery lengthens it: a
+     * fresh Sharingan doubles the duration and a mastered one triples it; a fresh Rinnegan triples
+     * it and a mastered one makes it five times as long.
+     */
+    public static final float SHARINGAN_DURATION_START = 2.0f;
+    public static final float SHARINGAN_DURATION_MAX = 3.0f;
+    public static final float RINNEGAN_DURATION_START = 3.0f;
+    public static final float RINNEGAN_DURATION_MAX = 5.0f;
+
     /** How far the ninja can reach with the technique. */
     public static final double RANGE = 24.0d;
 
@@ -200,14 +210,12 @@ public class GenjutsuJutsuAbility extends Ability implements Ability.Channeled {
         int duration = DURATION + (mass ? Math.min(HELD_BONUS_MAX, ticksChanneled * HELD_BONUS_PER_TICK) : 0);
         // Practice makes the hold last longer; the eye multipliers below still apply on top.
         duration = Math.round(duration * Mastery.durationFactor(ninjaData, this));
-        // An open eye reads the mind it is taking hold of far more deeply.
-        if (RinneganAbility.isActive(ninjaData)) {
-            duration *= 5;
-        } else if (SharinganAbility.isActive(ninjaData)) {
-            duration *= 2;
-        }
+        // An open eye reads the mind it is taking hold of far more deeply, and the eye's own
+        // practice deepens that reach: Sharingan x2 at the first cast up to x3, Rinnegan x3 up to x5.
+        boolean rinnegan = RinneganAbility.isActive(ninjaData);
+        duration = Math.round(duration * this.eyeDurationMultiplier(ninjaData));
         for (Mob target : findTargets(player, hpCap(ninjaData), limit)) {
-            GenjutsuEvents.apply(player, target, duration);
+            GenjutsuEvents.apply(player, target, duration, rinnegan);
             tryTame(player, target);
             player.displayClientMessage(Component.translatable("jutsu.genjutsu.cast",
                     target.getDisplayName().copy().withStyle(ChatFormatting.LIGHT_PURPLE))
@@ -282,6 +290,35 @@ public class GenjutsuJutsuAbility extends Ability implements Ability.Channeled {
     /** The ceiling as a whole number percentage of the caster's health, for the refusal message. */
     private String formatHpCap(INinjaData ninjaData) {
         return Integer.toString(Math.round(this.hpCap(ninjaData) * 100.0f));
+    }
+
+    /**
+     * How much longer the illusion holds while an eye is open, scaled by that eye's own mastery.
+     *
+     * <p>The eye is a technique of its own and is practised by holding it open, so the multiplier
+     * creeps from its first value to its last as the eye is used: a Sharingan starts at x2 and
+     * reaches x3, a Rinnegan starts at x3 and reaches x5. With mastery turned off the eye counts as
+     * fully practised, which is the same rule {@link #hpCap} follows.</p>
+     */
+    private float eyeDurationMultiplier(INinjaData ninjaData) {
+        if (RinneganAbility.isActive(ninjaData)) {
+            return lerp(RINNEGAN_DURATION_START, RINNEGAN_DURATION_MAX,
+                    eyeMastery(ninjaData, RinneganAbility.ID));
+        }
+        if (SharinganAbility.isActive(ninjaData)) {
+            return lerp(SHARINGAN_DURATION_START, SHARINGAN_DURATION_MAX,
+                    eyeMastery(ninjaData, SharinganAbility.ID));
+        }
+        return 1.0f;
+    }
+
+    /** @return the eye's own mastery, or full when the server does not use mastery. */
+    private static float eyeMastery(INinjaData ninjaData, ResourceLocation eye) {
+        return NarutoConfig.masteryEnabled ? Mastery.level(ninjaData, eye) : 1.0f;
+    }
+
+    private static float lerp(float start, float end, float t) {
+        return start + (end - start) * t;
     }
 
     /** Same as {@code Targeting.lookedAtEntity}, inlined so the cast never depends on that class. */

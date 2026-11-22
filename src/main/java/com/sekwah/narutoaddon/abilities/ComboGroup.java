@@ -63,8 +63,10 @@ public final class ComboGroup {
 
         // Branch 3 - Tenseigan.
         // Truth-Seeking Orbs are the same idea in both modes, so the slot is shared: the Six Paths
-        // mode is listed first and wins while it is up.
-        group(3113L, "gudodama_launch", "gudodama_guard", "gudodama_form");
+        // mode is listed first and wins while it is up. Tap throws one orb, holding gathers more and
+        // throws them all at once, shift folds an orb into the brawling shape. The guard is a
+        // technique of its own now (see its own combo), so the held arm belongs to the throw again.
+        group(3113L, "gudodama_launch", "gudodama_form", "gudodama_launch");
         group(3112L, "flesh_rupture", null, "zero_gravity");
         // The cocoon is the shift arm, the held arm is the gathering: tap to throw one orb, hold to
         // pull the whole ring into one sphere and throw it, shift to wrap up in the cocoon.

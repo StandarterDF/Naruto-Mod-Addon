@@ -114,6 +114,7 @@ public final class ComboLayout {
             "2232 kusa_giri",
             "2233 kesa_giri",
             "2312 ore_sense",
+            "2313 gudodama_guard",
             "2321 orochimaru_body",
             "2322 kamui",
             "2323 eight_gates",

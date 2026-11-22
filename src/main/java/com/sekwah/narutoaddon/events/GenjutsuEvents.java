@@ -2,6 +2,7 @@ package com.sekwah.narutoaddon.events;
 
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -15,7 +16,11 @@ import net.minecraft.world.entity.monster.piglin.AbstractPiglin;
 import net.minecraft.world.entity.player.Player;
 
 import com.sekwah.narutoaddon.config.NarutoConfig;
+import com.sekwah.narutoaddon.network.GenjutsuBroadcast;
+import net.minecraft.world.level.GameRules;
+import net.minecraftforge.event.ForgeEventFactory;
 import net.minecraftforge.event.entity.living.LivingChangeTargetEvent;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -44,6 +49,16 @@ public class GenjutsuEvents {
     /** Who cast it. */
     private static final String CASTER_TAG = "narutomod:genjutsu_caster";
 
+    /**
+     * Marks a victim whose illusion was laid through an open Rinnegan. Such a mind breaks when the
+     * illusion lets go: the body is given the eye's own strength while it lasts, and dies when it
+     * ends.
+     */
+    private static final String RINNEGAN_TAG = "narutomod:genjutsu_rinnegan";
+
+    /** How much experience a mind broken by the Rinnegan is worth, against a normal kill. */
+    private static final int RINNEGAN_XP_MULTIPLIER = 3;
+
     /** How far a victim looks for something else to fight. */
     private static final double SEARCH_RANGE = 16.0d;
 
@@ -55,6 +70,15 @@ public class GenjutsuEvents {
      * mob is a sensible victim.
      */
     public static void apply(Player caster, Mob victim, int duration) {
+        apply(caster, victim, duration, false);
+    }
+
+    /**
+     * The same, with the eye that laid it. A Rinnegan illusion is heavier: the victim is given the
+     * eye's own strength and speed for as long as it holds, and the mind breaks - the body dies -
+     * when it lets go. See {@link #breakUnderRinnegan}.
+     */
+    public static void apply(Player caster, Mob victim, int duration, boolean rinnegan) {
         // Kai leaves a short window in which the mind refuses another illusion.
         if (victim.getPersistentData().getLong("narutomod:kai_immunity_until") > victim.level().getGameTime()) {
             return;
@@ -62,6 +86,16 @@ public class GenjutsuEvents {
         CompoundTag data = victim.getPersistentData();
         data.putLong(END_TAG, victim.level().getGameTime() + duration);
         data.putString(CASTER_TAG, caster.getUUID().toString());
+        if (rinnegan) {
+            data.putBoolean(RINNEGAN_TAG, true);
+            victim.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, duration, 1, false, true));
+            victim.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, duration, 0, false, true));
+        } else {
+            data.remove(RINNEGAN_TAG);
+        }
+        // Only the caster gets a countdown tag over the victim; the illusion itself stays on the
+        // server (see GenjutsuBroadcast).
+        GenjutsuBroadcast.send(caster, victim, duration);
         // Whatever it was about to hit, it is no longer its enemy.
         victim.setTarget(null);
         // Piglins think with their brain, not with setTarget: clear the attack target and the
@@ -77,7 +111,7 @@ public class GenjutsuEvents {
             for (Vex vex : victim.level().getEntitiesOfClass(Vex.class,
                     victim.getBoundingBox().inflate(32.0d),
                     v -> v.isAlive() && v.getOwner() == victim)) {
-                apply(caster, vex, duration);
+                apply(caster, vex, duration, rinnegan);
             }
         }
     }
@@ -110,8 +144,22 @@ public class GenjutsuEvents {
     /** Drops the illusion early. */
     public static void clear(Mob victim) {
         CompoundTag data = victim.getPersistentData();
+        // The caster is read before the tag is wiped: their client has to hear that the timer is
+        // over, or an old countdown would keep floating over a mob that is already free.
+        UUID casterId = parseUuid(data.getString(CASTER_TAG));
         data.remove(END_TAG);
         data.remove(CASTER_TAG);
+        if (data.getBoolean(RINNEGAN_TAG)) {
+            data.remove(RINNEGAN_TAG);
+            victim.removeEffect(MobEffects.DAMAGE_BOOST);
+            victim.removeEffect(MobEffects.MOVEMENT_SPEED);
+        }
+        if (casterId != null && !victim.level().isClientSide) {
+            Player caster = onlineCaster(victim, casterId);
+            if (caster != null) {
+                GenjutsuBroadcast.send(caster, victim, 0);
+            }
+        }
         victim.setTarget(null);
         if (victim instanceof AbstractPiglin piglin) {
             piglin.getBrain().eraseMemory(MemoryModuleType.ATTACK_TARGET);
@@ -127,6 +175,34 @@ public class GenjutsuEvents {
         victim.removeEffect(MobEffects.DARKNESS);
         victim.removeEffect(MobEffects.CONFUSION);
         victim.removeEffect(MobEffects.BLINDNESS);
+    }
+
+    /**
+     * Breaks a Rinnegan-held mind when the illusion lets go: the body dies and the caster is paid
+     * three times the experience of an ordinary kill.
+     *
+     * <p>The blow is the level's own {@code kill}, not a damage source of the technique, so the
+     * death is clean and the loot table still runs. Vanilla's automatic experience is switched off
+     * first - a mob that a player happened to hit earlier in its life would otherwise spill orbs on
+     * top of the reward below - and the reward is handed to the caster directly, the way
+     * {@code KillCreditEvents} pays for a clone's kill.</p>
+     */
+    private static void breakUnderRinnegan(Mob mob) {
+        if (!mob.isAlive() || mob.isDeadOrDying()) {
+            return;
+        }
+        Player caster = onlineCaster(mob, getCasterUUID(mob));
+        int reward = 0;
+        if (caster != null
+                && mob.level().getGameRules().getBoolean(GameRules.RULE_DOMOBLOOT)
+                && mob.shouldDropExperience()) {
+            reward = ForgeEventFactory.getExperienceDrop(mob, caster, mob.getExperienceReward());
+        }
+        mob.skipDropExperience();
+        mob.kill();
+        if (caster != null && reward > 0) {
+            caster.giveExperiencePoints(reward * RINNEGAN_XP_MULTIPLIER);
+        }
     }
 
     /** @return whether the mob is currently under the illusion. */
@@ -155,7 +231,16 @@ public class GenjutsuEvents {
 
     /** @return the caster's id, or null when the player is not affected. */
     public static UUID getCasterUUID(Player player) {
-        String value = player.getPersistentData().getString(CASTER_TAG);
+        return parseUuid(player.getPersistentData().getString(CASTER_TAG));
+    }
+
+    /** @return the caster's id, or null when the mob is not affected. */
+    public static UUID getCasterUUID(Mob mob) {
+        return parseUuid(mob.getPersistentData().getString(CASTER_TAG));
+    }
+
+    /** @return the parsed id, or null for an empty or broken tag. */
+    private static UUID parseUuid(String value) {
         if (value == null || value.isEmpty()) {
             return null;
         }
@@ -164,6 +249,23 @@ public class GenjutsuEvents {
         } catch (IllegalArgumentException ignored) {
             return null;
         }
+    }
+
+    /**
+     * Finds the caster wherever they are, not only in the victim's own level: a caster who stepped
+     * into the Kamui pocket still owns what their illusion is doing in the overworld, and the
+     * countdown or the Rinnegan's reward must reach them there.
+     */
+    private static Player onlineCaster(Mob mob, UUID id) {
+        if (id == null) {
+            return null;
+        }
+        Player local = mob.level().getPlayerByUUID(id);
+        if (local != null) {
+            return local;
+        }
+        MinecraftServer server = mob.getServer();
+        return server == null ? null : server.getPlayerList().getPlayer(id);
     }
 
     /**
@@ -187,6 +289,18 @@ public class GenjutsuEvents {
         }
     }
 
+    /**
+     * A victim that dies on its own (or to somebody else) is no longer under the illusion: the tag
+     * and the caster's countdown are dropped here, so the timer does not outlive the body and the
+     * Rinnegan's end-of-illusion death never fires for a mob that is already gone.
+     */
+    @SubscribeEvent
+    public static void onLivingDeath(LivingDeathEvent event) {
+        if (event.getEntity() instanceof Mob mob && !mob.level().isClientSide && isUnderGenjutsu(mob)) {
+            clear(mob);
+        }
+    }
+
     @SubscribeEvent
     public static void onLivingTick(LivingEvent.LivingTickEvent event) {
         LivingEntity entity = event.getEntity();
@@ -198,6 +312,9 @@ public class GenjutsuEvents {
                 return;
             }
             if (mob.level().getGameTime() >= getEnd(mob)) {
+                if (mob.getPersistentData().getBoolean(RINNEGAN_TAG)) {
+                    breakUnderRinnegan(mob);
+                }
                 clear(mob);
                 return;
             }

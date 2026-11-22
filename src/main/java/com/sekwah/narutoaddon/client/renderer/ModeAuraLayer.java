@@ -94,6 +94,20 @@ public class ModeAuraLayer extends RenderLayer<AbstractClientPlayer, PlayerModel
      */
     public static void drawShell(PlayerModel<?> model, PoseStack poseStack, MultiBufferSource buffer,
                                  ModeAura aura, float alpha, float ageInTicks) {
+        // Iris draws every entity layer once into its shadow map. A translucent shell of light has no
+        // place there: it adds a body-shaped shadow that shimmers with the pose, and on some packs it
+        // bleeds back into the visible frame. Skipping the pass is enough.
+        if (ShaderCompat.renderingShadowPass()) {
+            return;
+        }
+        // Shader packs replace the entity pipeline and mishandle the energy-swirl core shader and
+        // additive blending this shell is built from: under a pack the aura flickers. There the shell
+        // falls back to ordinary translucent entity passes, which every pack already understands.
+        if (ShaderCompat.shadersActive()) {
+            drawShaderSafe(model, poseStack, buffer, aura, alpha);
+            return;
+        }
+
         // Pass 1: the body itself. A flat sheet tinted by the aura's colour and drawn emissive, so
         // the whole skin lights up instead of showing a faint film over a few highlights.
         RenderType baseType = aura.emissive()
@@ -112,6 +126,28 @@ public class ModeAuraLayer extends RenderLayer<AbstractClientPlayer, PlayerModel
         VertexConsumer halo = buffer.getBuffer(RenderType.energySwirl(NOISE,
                 0.5f, (ageInTicks * -0.006f) % 1.0f));
         draw(model, poseStack, halo, aura, alpha * 0.25f, aura.scale() * HALO);
+    }
+
+    /**
+     * The shell as a shader pack can draw it: two ordinary translucent entity passes, no custom core
+     * shader and no additive blending.
+     *
+     * <p>The look is deliberately close to the normal one - the tinted base over the body and a
+     * wider, dimmer halo outside it - but the plasma is a still texture instead of a scrolled
+     * energy-swirl shader, because that shader is exactly what the packs mishandle. The aura still
+     * breathes: {@code alpha} already carries {@link ModeAura#alphaAt(float)}.</p>
+     */
+    private static void drawShaderSafe(PlayerModel<?> model, PoseStack poseStack,
+                                       MultiBufferSource buffer, ModeAura aura, float alpha) {
+        RenderType baseType = aura.emissive()
+                ? RenderType.entityTranslucentEmissive(SHEET)
+                : RenderType.entityTranslucent(SHEET);
+        draw(model, poseStack, buffer.getBuffer(baseType), aura, alpha, aura.scale());
+
+        RenderType haloType = aura.emissive()
+                ? RenderType.entityTranslucentEmissive(NOISE)
+                : RenderType.entityTranslucent(NOISE);
+        draw(model, poseStack, buffer.getBuffer(haloType), aura, alpha * 0.35f, aura.scale() * HALO);
     }
 
     /**

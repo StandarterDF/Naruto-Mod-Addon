@@ -683,11 +683,13 @@ public class JutsuScreen extends Screen {
                 if (!requirementActive(group.click())) {
                     continue;
                 }
-                // One row per group, always named by the main (tap) technique: the shift and hold
-                // arms live in that row's tooltip. Listing them as rows read as duplicates of one
-                // technique. The row stays visible if any arm is learned, see isUnlocked(Entry).
-                result.add(new Entry(group.click().toString(), group.combo(),
-                        categoryOf(group.click()), null));
+                // One row per group: the shift and hold arms live in that row's tooltip instead of
+                // being rows of their own, which read as duplicates of one technique. The row stays
+                // visible if any arm is learned (see isUnlocked(Entry)) and is titled by the learned
+                // arm, so the reader never sees a technique they cannot cast at the top of a tooltip.
+                ResourceLocation display = this.groupDisplay(group);
+                result.add(new Entry(display.toString(), group.combo(),
+                        categoryOf(display), null));
             }
         }
         // Hidden passives: techniques that are never cast through a combo (double jump, leap and
@@ -1001,9 +1003,9 @@ public class JutsuScreen extends Screen {
      * tree has something to point at - a locked row is dimmed and says so rather than hiding, which is
      * how the menu tells a new ninja what there is to learn.
      *
-     * <p>A combo-group row is named by its main (tap) technique but stands for the whole group, so
-     * learning any arm of that group counts: otherwise a caster who bought only the shift arm saw
-     * nothing at all, since the row carries the tap technique's name.</p>
+     * <p>A combo-group row stands for the whole group: learning any arm of it counts, and the row is
+     * titled by the learned arm (see {@link #groupDisplay(ComboGroup.Group)}), so a caster who bought
+     * only the hold arm still sees a row they can actually use.</p>
      */
     private boolean isUnlocked(Entry entry) {
         ResourceLocation id = ResourceLocation.tryParse(entry.nameKey());
@@ -1017,6 +1019,24 @@ public class JutsuScreen extends Screen {
     /** @return whether a shift or hold arm exists and is learned. */
     private boolean armLearned(ResourceLocation arm) {
         return arm != null && AbilityUnlocks.isUnlocked(this.ninjaData, arm);
+    }
+
+    /**
+     * The arm a combo-group row is titled by: the tap arm when it is learned, otherwise the first
+     * learned arm. A caster who bought only the hold arm of a group used to see the locked tap
+     * technique's name and description above the one they could actually cast.
+     */
+    private ResourceLocation groupDisplay(ComboGroup.Group group) {
+        if (AbilityUnlocks.isUnlocked(this.ninjaData, group.click())) {
+            return group.click();
+        }
+        if (this.armLearned(group.shift())) {
+            return group.shift();
+        }
+        if (this.armLearned(group.hold())) {
+            return group.hold();
+        }
+        return group.click();
     }
 
     /** Pushes the state into the widgets: which are lit, where they sit and whether they show. */
@@ -1165,8 +1185,11 @@ public class JutsuScreen extends Screen {
      * rather than permanent lines so the list stays readable and the explanation appears exactly
      * where it applies.
      *
-     * <p>Locked techniques are described too. A new ninja needs to know what a node is worth before
-     * spending points on it, and hiding the text until it is bought made the tree a row of names.</p>
+     * <p>Only techniques the caster has actually learned are described; a locked row shows its name,
+     * its kind and the line that says to unlock it in the skill tree, and the tree itself is where
+     * the lesson is read. Showing a locked technique's full text here read as if it were already
+     * available, and a group row dumped the description of every arm - including the ones the caster
+     * had not bought - on top of the one they could cast.</p>
      */
     private void renderHoverTooltip(GuiGraphics guiGraphics, int mouseX, int mouseY) {
         if (!this.ninjaModeEnabled || this.pages == null || this.entries == null) {
@@ -1196,7 +1219,8 @@ public class JutsuScreen extends Screen {
                         case CHANNELED -> "naruto.gui.jutsu.hover.channeled";
                     }).withStyle(ChatFormatting.AQUA));
         }
-        Component description = this.descriptionOf(id);
+        Component description = AbilityUnlocks.isUnlocked(this.ninjaData, id)
+                ? this.descriptionOf(id) : null;
         if (description != null) {
             lines.add(Component.empty());
             lines.addAll(this.font.getSplitter().splitLines(description.getString(), TOOLTIP_WIDTH,
@@ -1263,7 +1287,8 @@ public class JutsuScreen extends Screen {
     /**
      * The shift and hold arms of the row's combo, spelled out in its tooltip. They used to be rows of
      * their own, which tripled the list and read as three separate techniques instead of one combo
-     * with three ways to press it.
+     * with three ways to press it. Only the arms the caster has learned are listed: a locked arm is
+     * the skill tree's business, not the menu's.
      */
     private void appendGroupVariants(List<FormattedText> lines, ResourceLocation id) {
         ComboGroup.Group group = ComboGroup.groupOf(id);
@@ -1282,6 +1307,11 @@ public class JutsuScreen extends Screen {
         if (variant == null || variant.equals(rowId)) {
             return;
         }
+        // An arm that is not learned yet stays out of the tooltip entirely: its description belongs
+        // to the skill tree until the caster buys it.
+        if (!AbilityUnlocks.isUnlocked(this.ninjaData, variant)) {
+            return;
+        }
         lines.add(Component.empty());
         lines.add(Component.translatable(labelKey,
                 Component.translatable(variant.toString()).withStyle(ChatFormatting.WHITE))
@@ -1295,10 +1325,10 @@ public class JutsuScreen extends Screen {
 
     /**
      * The other ways the same keys press a technique that is not a combo group: a tap of Chakra
-     * Charge raises the meditation pair and a hold of Senjutsu Charging raises the senin one.
+     * Charge raises the meditation pair and a tap of Senjutsu Charging raises the senin one.
      * They are drawn exactly like a group's arms - gold label, white technique name, dark grey
      * description - so the menu does not explain one technique in a sentence and another in a
-     * labelled block.
+     * labelled block. A form that is not learned yet is left out, like a locked arm.
      */
     private void appendForms(List<FormattedText> lines, ResourceLocation id) {
         Ability ability = id == null ? null : NarutoAbilities.byId(id);
@@ -1307,6 +1337,9 @@ public class JutsuScreen extends Screen {
         }
         for (Ability.Form form : forms.forms()) {
             if (form.abilityId().equals(id)) {
+                continue;
+            }
+            if (!this.formUnlocked(id, form.abilityId())) {
                 continue;
             }
             lines.add(Component.empty());
@@ -1319,6 +1352,19 @@ public class JutsuScreen extends Screen {
                         Style.EMPTY.withColor(ChatFormatting.DARK_GRAY)));
             }
         }
+    }
+
+    /**
+     * Whether a form is learned. Most forms name a real technique and answer through the same gate
+     * as a row; the senin pair is a menu-only id with no node of its own, so it is learned with the
+     * technique whose keys raise it.
+     */
+    private boolean formUnlocked(ResourceLocation ownerId, ResourceLocation formId) {
+        if (AbilityUnlocks.isUnlocked(this.ninjaData, formId)) {
+            return true;
+        }
+        return NarutoAbilities.byId(formId) == null
+                && AbilityUnlocks.isUnlocked(this.ninjaData, ownerId);
     }
 
     /**

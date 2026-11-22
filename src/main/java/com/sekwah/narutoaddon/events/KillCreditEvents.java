@@ -1,13 +1,16 @@
 package com.sekwah.narutoaddon.events;
 
+import com.sekwah.narutoaddon.damagetypes.NarutoDamageTypes;
 import com.sekwah.narutoaddon.entity.ShadowCloneEntity;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.GameRules;
 import net.minecraftforge.event.ForgeEventFactory;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.living.LivingExperienceDropEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -61,6 +64,39 @@ public class KillCreditEvents {
         if (reward > 0) {
             owner.giveExperiencePoints(reward);
         }
+    }
+
+    /**
+     * Pays Chibaku Tensei's kills straight to the caster instead of leaving the orbs where the ball
+     * killed them.
+     *
+     * <p>The technique grinds its catch down eight to twenty-six blocks up in the air, and the
+     * caster is usually on the ground below - or has already walked off by the time the ball drops.
+     * Vanilla does credit those kills and does drop the orbs, but they land under a mountain of
+     * rock, far out of the pickup range, so in practice the caster often sees no experience at all
+     * for a battlefield they cleared. The reward is unchanged; only the delivery is made direct,
+     * exactly as for a clone's kill.</p>
+     */
+    @SubscribeEvent
+    public static void onExperienceDrop(LivingExperienceDropEvent event) {
+        LivingEntity victim = event.getEntity();
+        if (victim.level().isClientSide) {
+            return;
+        }
+        Player caster = event.getAttackingPlayer();
+        if (caster == null) {
+            return;
+        }
+        DamageSource source = victim.getLastDamageSource();
+        if (source == null || !source.is(NarutoDamageTypes.CHIBAKU_TENSEI)) {
+            return;
+        }
+        int reward = event.getDroppedExperience();
+        if (reward <= 0) {
+            return;
+        }
+        event.setDroppedExperience(0);
+        caster.giveExperiencePoints(reward);
     }
 
     /**

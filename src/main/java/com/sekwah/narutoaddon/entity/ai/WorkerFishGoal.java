@@ -181,6 +181,10 @@ public class WorkerFishGoal extends Goal {
         for (ItemStack caught : table.getRandomItems(params)) {
             this.worker.collect(caught, this.water);
         }
+        // A real retrieve hands the angler 1-6 experience on top of the catch. The clone rolls the
+        // same amount here and pays it to the caster directly; left as orbs at the water it would
+        // never be picked up while the worker fishes away from its owner.
+        this.worker.giveOwnerExperience(1 + this.worker.getRandom().nextInt(6));
 
         // The splash a real rod makes, and the wear a real rod takes.
         Vec3 splash = Vec3.atCenterOf(this.water).add(0.0d, 0.35d, 0.0d);

@@ -228,6 +228,9 @@ public class NarutoConfig {
     private static final ForgeConfigSpec.BooleanValue CONFIG_GENJUTSU_ON_PLAYERS;
     public static boolean genjutsuOnPlayers;
 
+    private static final ForgeConfigSpec.BooleanValue CONFIG_MOBS_TARGET_CLONES;
+    public static boolean mobsTargetClones;
+
     //private static final ForgeConfigSpec.BooleanValue CONFIG_STARTS_AS_NINJA;
     //public static boolean startsAsNinja;
 
@@ -379,6 +382,15 @@ public class NarutoConfig {
                 .define("silenceEnabled", true);
 
         configBuilder.pop();
+
+        configBuilder.pop();
+
+        configBuilder.comment("How the rest of the world treats a shadow clone").push("clones");
+
+        CONFIG_MOBS_TARGET_CLONES = configBuilder.comment("Do hostile mobs see a shadow clone as a player and go"
+                        + " for it on their own, instead of only fighting back after the clone hits them? A clone"
+                        + " still never starts a fight for no reason; it only answers a mob that marked it.")
+                .define("mobsTargetClones", true);
 
         configBuilder.pop();
 
@@ -605,6 +617,7 @@ public class NarutoConfig {
         elementalStatesEnabled = CONFIG_ELEMENTAL_STATES_ENABLED.get();
         ninjaRanksEnabled = CONFIG_NINJA_RANKS_ENABLED.get();
         genjutsuOnPlayers = CONFIG_GENJUTSU_ON_PLAYERS.get();
+        mobsTargetClones = CONFIG_MOBS_TARGET_CLONES.get();
         //startsAsNinja = CONFIG_STARTS_AS_NINJA.get();
         loaded = true;
         applyBasePool();

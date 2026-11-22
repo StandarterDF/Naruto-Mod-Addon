@@ -125,6 +125,10 @@ public class NinjaCapabilityHandler {
                         // The henge and the frog form are in the owner-only snapshot, so every
                         // viewer needs its own copy of the three strings; see HengeBroadcast.
                         com.sekwah.narutoaddon.network.HengeBroadcast.tick(serverPlayer);
+                        // The phasing body is a toggle as well: viewers have to know to draw it as
+                        // smoke instead of a solid player standing inside a wall; see
+                        // PhasingBroadcast.
+                        com.sekwah.narutoaddon.network.PhasingBroadcast.tick(serverPlayer);
                     }
                     if(!player.isSpectator()) {
                         // Toggles are paid for tick by tick, so a battery in the ninja's inventory

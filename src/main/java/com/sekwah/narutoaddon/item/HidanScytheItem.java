@@ -124,6 +124,7 @@ public class HidanScytheItem extends SwordItem {
         }
         float selfDamage = 4.0f;
         player.hurt(player.damageSources().magic(), selfDamage);
+        com.sekwah.narutoaddon.util.KillCredit.credit(player, target);
         target.hurt(player.damageSources().magic(), selfDamage);
         serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.DAMAGE_INDICATOR, target.getX(),
                 target.getY() + target.getBbHeight() * 0.5d, target.getZ(), 8, 0.3d, 0.3d, 0.3d, 0.0d);

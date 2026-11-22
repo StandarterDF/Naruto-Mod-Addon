@@ -281,9 +281,18 @@ public final class KenjutsuTaijutsuEvents {
         }
         if (bleedUntil <= now) {
             data.remove(CamelliaDanceAbility.BLEED_TAG);
+            data.remove(CamelliaDanceAbility.BLEED_BY_TAG);
             return;
         }
         if (now % BLEED_INTERVAL == 0L && entity.isAlive() && !entity.isSpectator()) {
+            // The wound keeps no attacker - that is what stops it re-entering the cut hook that
+            // opened it - so the owner written down at the cut is credited here instead. Without
+            // this, a bleed that finished a mob dropped no experience at all.
+            if (entity.level() instanceof ServerLevel level && data.hasUUID(CamelliaDanceAbility.BLEED_BY_TAG)) {
+                Player owner = level.getServer().getPlayerList()
+                        .getPlayer(data.getUUID(CamelliaDanceAbility.BLEED_BY_TAG));
+                com.sekwah.narutoaddon.util.KillCredit.credit(owner, entity);
+            }
             entity.hurt(entity.damageSources().magic(), BLEED_DAMAGE);
         }
     }

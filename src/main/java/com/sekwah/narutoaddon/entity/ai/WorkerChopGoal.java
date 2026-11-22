@@ -9,6 +9,7 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.LevelEvent;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -25,18 +26,54 @@ import java.util.Set;
  * The axe shift of a worker clone: it fells the trees around itself and carries the logs back in its
  * bag.
  *
- * <p>Reaching a trunk plans the whole thing, but the goal brings it down a log at a time (from the
- * stump up), so a tree visibly falls apart instead of vanishing in one swing. The cap keeps a worker
- * from clearing a whole forest, or wandering off the loaded chunks, in a single take.</p>
+ * <p>Reaching a trunk plans the whole thing - the connected logs of that tree, and the crown that
+ * hangs off them - but the goal brings it down a log at a time (from the stump up), so a tree visibly
+ * falls apart instead of vanishing in one swing. The plan is the reason an upper log does not have
+ * to be reachable in its own right, and it is what the tree-capitator mods do as well: an
+ * upward-biased search over connected logs of the tree, a cap so a logged-out world does not eat a
+ * whole forest, and the crown treated as part of the tree.</p>
+ *
+ * <p>The crown used to be left to vanilla leaf decay, which only runs on random ticks: on a server
+ * with a low random-tick speed, or on trees whose leaves were placed with persistence, the trunk
+ * came down and the top stayed floating. The felling therefore takes the canopy with it: the leaves
+ * within leaf-decay distance of the trunk are collected when the tree is planned and removed when the
+ * last log falls.</p>
  */
 public class WorkerChopGoal extends WorkerBlockGoal {
 
-    /** Cap on one felling. High enough for a jungle giant, low enough not to eat a whole forest
-     *  (and the loaded chunks around it) in a single take. */
-    private static final int MAX_LOGS = 128;
+    /**
+     * Cap on one felling. High enough for a modded giant, low enough not to eat a whole forest (and
+     * the loaded chunks around it) in a single take. The old 128 was reached by large modded trees;
+     * when it is reached the plan is taken from the top down instead, so whatever is left is the low
+     * part of the trunk, which the worker can still see from the ground.
+     */
+    private static final int MAX_LOGS = 512;
+
+    /**
+     * How many leaves of one crown are taken with the tree. A vanilla crown is a couple of hundred;
+     * the cap only exists so a pathological canopy cannot turn one felling into a minute of work.
+     */
+    private static final int MAX_CANOPY_LEAVES = 1024;
+
+    /**
+     * How many leaf steps from a log still count as the same crown. Vanilla leaf decay lets a leaf
+     * live up to six steps from a log, so this is the same measure the game itself uses.
+     */
+    private static final int LEAF_SUPPORT_STEPS = 6;
+
+    private static final Direction[] DIRECTIONS = Direction.values();
 
     /** Where the last cleared slice left room to stand, so the worker can step into its tunnel. */
     private BlockPos step;
+
+    /** Logs of the felling in progress that the worker has not taken yet. */
+    private Set<BlockPos> plannedLogs = Set.of();
+
+    /** Leaves of the crown that come down once the last log of the plan is gone. */
+    private Set<BlockPos> plannedCanopy = Set.of();
+
+    /** True while {@link #plannedLogs} describes a felling whose crown is still to be cleared. */
+    private boolean felling;
 
     public WorkerChopGoal(ShadowCloneEntity worker) {
         super(worker);
@@ -92,7 +129,7 @@ public class WorkerChopGoal extends WorkerBlockGoal {
             return false;
         }
         Level level = this.worker.level();
-        for (Direction dir : Direction.values()) {
+        for (Direction dir : DIRECTIONS) {
             if (level.getBlockState(pos.relative(dir)).is(BlockTags.LOGS)) {
                 return true;
             }
@@ -103,13 +140,28 @@ public class WorkerChopGoal extends WorkerBlockGoal {
     /**
      * The whole trunk, hung from the stump up. The base goal then takes them one at a time, which is
      * why the upper logs do not need a way to walk to them.
+     *
+     * <p>The crown is planned with the trunk, but not queued: leaves at the top of a thirty-block
+     * tree are not something to walk to, they are what is left when the wood is gone. They are kept
+     * aside and taken when the last log of the plan falls.</p>
      */
     @Override
     protected List<BlockPos> plan(ServerLevel level, BlockPos pos) {
         BlockState state = level.getBlockState(pos);
         if (state.is(BlockTags.LOGS)) {
-            List<BlockPos> trunk = new ArrayList<>(this.connectedLogs(level, pos));
-            trunk.sort(Comparator.comparingInt(BlockPos::getY));
+            Set<BlockPos> logs = this.connectedLogs(level, pos);
+            boolean truncated = logs.size() >= MAX_LOGS;
+            List<BlockPos> trunk = new ArrayList<>(logs);
+            // A complete tree falls from the stump up, which reads well. A capped one has to start at
+            // the top: the part left behind is then low enough for the worker to pick up again.
+            if (truncated) {
+                trunk.sort(Comparator.<BlockPos>comparingInt(BlockPos::getY).reversed());
+            } else {
+                trunk.sort(Comparator.comparingInt(BlockPos::getY));
+            }
+            this.plannedLogs = new HashSet<>(logs);
+            this.plannedCanopy = truncated ? Set.of() : this.crown(level, logs);
+            this.felling = true;
             return trunk;
         }
         if (this.secondary(state, pos)) {
@@ -122,9 +174,90 @@ public class WorkerChopGoal extends WorkerBlockGoal {
     @Override
     protected void take(ServerLevel level, BlockPos pos) {
         BlockState state = level.getBlockState(pos);
-        if (state.is(BlockTags.LOGS) || this.secondary(state, pos)) {
+        boolean log = state.is(BlockTags.LOGS);
+        if (log || this.secondary(state, pos)) {
             this.breakBlock(level, pos, state);
         }
+        // The felling remembers its own logs so the crown is only dropped once the wood is gone,
+        // even if some blocks were already broken by something else.
+        if (this.felling && this.plannedLogs.remove(pos) && this.plannedLogs.isEmpty()) {
+            this.felling = false;
+            this.clearCrown(level);
+        }
+    }
+
+    /**
+     * The crown of the tree: leaves within {@link #LEAF_SUPPORT_STEPS} steps of one of its logs. The
+     * search starts at the leaves touching the trunk and spreads through foliage only, so the crown
+     * of a neighbouring tree is not carried off with this one (unless the two touch, in which case
+     * they are one canopy anyway).
+     *
+     * <p>Leaves placed with shears carry the {@code persistent} flag and are left alone: they are a
+     * hedge or a decoration, not part of a tree that grew here, and a felling has no business taking
+     * them.</p>
+     */
+    private Set<BlockPos> crown(Level level, Set<BlockPos> logs) {
+        Set<BlockPos> leaves = new HashSet<>();
+        Deque<BlockPos> queue = new ArrayDeque<>();
+        for (BlockPos log : logs) {
+            for (Direction dir : DIRECTIONS) {
+                BlockPos candidate = log.relative(dir).immutable();
+                if (leaves.contains(candidate)) {
+                    continue;
+                }
+                BlockState state = level.getBlockState(candidate);
+                if (state.is(BlockTags.LEAVES) && !isPersistent(state)) {
+                    leaves.add(candidate);
+                    queue.add(candidate);
+                    if (leaves.size() >= MAX_CANOPY_LEAVES) {
+                        return leaves;
+                    }
+                }
+            }
+        }
+        for (int step = 1; step < LEAF_SUPPORT_STEPS && !queue.isEmpty(); step++) {
+            int layer = queue.size();
+            for (int i = 0; i < layer; i++) {
+                BlockPos current = queue.poll();
+                for (Direction dir : DIRECTIONS) {
+                    BlockPos candidate = current.relative(dir).immutable();
+                    if (leaves.contains(candidate)) {
+                        continue;
+                    }
+                    BlockState state = level.getBlockState(candidate);
+                    if (state.is(BlockTags.LEAVES) && !isPersistent(state)) {
+                        leaves.add(candidate);
+                        queue.add(candidate);
+                        if (leaves.size() >= MAX_CANOPY_LEAVES) {
+                            return leaves;
+                        }
+                    }
+                }
+            }
+        }
+        return leaves;
+    }
+
+    /** @return whether these leaves were placed by hand and must survive a felling. */
+    private static boolean isPersistent(BlockState state) {
+        return state.hasProperty(LeavesBlock.PERSISTENT) && state.getValue(LeavesBlock.PERSISTENT);
+    }
+
+    /**
+     * Takes the crown down once the last log of its tree is gone. Vanilla leaf decay does the same,
+     * one random tick at a time; doing it here means a treetop never outlives its trunk, whether the
+     * server runs random ticks or not.
+     */
+    private void clearCrown(ServerLevel level) {
+        for (BlockPos pos : this.plannedCanopy) {
+            BlockState state = level.getBlockState(pos);
+            if (state.is(BlockTags.LEAVES) && !isPersistent(state)) {
+                // No drops and no break effect: this is the leaf losing its branch, not the worker
+                // cutting every leaf by hand.
+                level.removeBlock(pos, false);
+            }
+        }
+        this.plannedCanopy = Set.of();
     }
 
     /**

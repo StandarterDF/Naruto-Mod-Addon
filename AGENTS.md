@@ -310,6 +310,11 @@ $mc="$env:USERPROFILE\.gradle\caches\forge_gradle\minecraft_user_repo\net\neofor
   камера и хитбокс откатываются к обычному росту.
 * `Player#tick` сбрасывает `noPhysics` каждый тик: флаги движения ставить в `LivingTickEvent`, на обеих
   сторонах (Камуи-фаза, сцепление).
+* **`noPhysics` не даёт вида спектатора.** Ванильный рендер не читает этот флаг нигде, кроме блочного
+  оверлея: «прозрачность» спектатора — это отдельные проверки `isSpectator()` в `LevelRenderer`
+  (culling), `FogRenderer`, `ScreenEffectRenderer` и `LivingEntityRenderer`. Поэтому у фазового тела
+  Камуи свои миксины (`Phasing*`) и своя рассылка состояния (`PhasingBroadcast`), а не один флаг
+  движения; подробности — в `AGENT_NOTES.md`.
 * **Стойки живут в двух наборах.** Тоггл, включённый из меню, попадает в набор аддона
   (`AddonNinjaData.getToggleAbilityData()`), включённый клавишами — в набор базовой капабилити
   (`base.getToggleAbilityData()`), и тикают их разные циклы. Проверять «включено ли» только

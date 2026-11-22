@@ -17,20 +17,22 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 
 /**
- * Six Paths mode: the sage's body opened all the way, for a minute at a time.
+ * Six Paths mode: the sage's body opened all the way, held by its chakra upkeep.
  *
  * <p>This is not another eye and not another element. It is what a Rinnegan is for: the nature
- * energy a sage spends a whole fight gathering is poured out at once, and for one minute the caster
- * stops being bound by the ground, by wounds, by poison or by an illusion. The price is the whole
- * ritual pool - a hundred nature energy, spent in the moment the mode opens - and a chakra upkeep on
- * top of it, so the mode never becomes something a ninja simply leaves on.</p>
+ * energy a sage spends a whole fight gathering is poured out at once, and while the upkeep is paid
+ * the caster stops being bound by the ground, by wounds, by poison or by an illusion. The price is
+ * the whole ritual pool - a hundred nature energy, spent in the moment the mode opens - and a chakra
+ * upkeep on top of it, so the mode never becomes something a ninja simply leaves on.</p>
  *
- * <p>The mode carries nine Truth-Seeking Orbs. They are not items: each is a charge written on the
- * caster and spent by the three techniques built on them - {@link GudodamaLaunchAbility},
- * {@link GudodamaGuardAbility} and {@link GudodamaFormAbility}. When the last one is gone the mode
- * closes with it; running dry is a defeat, not a refresh. The tags and the flight, the healing and
- * the immunities are enforced in {@code events/SixPathsEvents}, because those are consequences of
- * the mode being up rather than things the ability does on a cast.</p>
+ * <p>The mode carries up to eight Truth-Seeking Orbs. They are not items: each is a charge written
+ * on the caster and spent by the three techniques built on them - {@link GudodamaLaunchAbility},
+ * {@link GudodamaGuardAbility} and {@link GudodamaFormAbility}. The stock starts empty when the
+ * ritual opens and mends one orb every ten seconds while the mode runs; spending the last one does
+ * not close the mode, it only leaves the orb arts with nothing to shape until the stock recovers.
+ * The mode itself ends when its chakra upkeep can no longer be paid or the stance is dropped. The
+ * tags and the flight, the healing and the immunities are enforced in {@code events/SixPathsEvents},
+ * because those are consequences of the mode being up rather than things the ability does on a cast.</p>
  *
  * <p>The ritual buys a body that is more than a body: armour, force, pace and a weight that cannot
  * be shoved, all of them growing with mastery, on top of the flight, the mending and the refusal of
@@ -64,7 +66,10 @@ public class SixPathsModeAbility extends Ability
 
     private static final int CHAKRA_REGEN_DELAY = 10;
 
-    /** A minute, and then the body is only a body again. */
+    /**
+     * The ritual's own minute, stamped on opening. The mode is lived in until its chakra runs out;
+     * the esoteric arts read this stamp as the window in which they answer to it.
+     */
     private static final int DURATION = 1200;
 
     /** Five minutes before the ritual can be attempted again. */
@@ -85,7 +90,10 @@ public class SixPathsModeAbility extends Ability
         return Math.max(BASE_ORBS, BASE_ORBS + Math.round(mastery * (MAX_ORBS - BASE_ORBS)));
     }
 
-    /** Tick the mode closes on its own. */
+    /**
+     * Game time the ritual's first minute ends. The mode itself lives on its chakra upkeep (see
+     * {@code events/SixPathsEvents}); this stamp is what the esoteric arts read as their own window.
+     */
     public static final String UNTIL_TAG = "narutomod:six_paths_until";
 
     /** Tick the mode was opened on, kept so anything that looks back can see how long it has run. */

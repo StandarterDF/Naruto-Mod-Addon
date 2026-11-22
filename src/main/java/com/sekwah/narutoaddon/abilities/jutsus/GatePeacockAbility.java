@@ -144,6 +144,7 @@ public class GatePeacockAbility extends Ability implements Ability.Cooldown {
                 // Every palm has to land: the flurry is one long opening rather than eight separate
                 // blows, so the invulnerability window of the one before is cleared rather than waited
                 // out. Without that only the first of the eight would count.
+                com.sekwah.narutoaddon.util.KillCredit.credit(player, target);
                 target.invulnerableTime = 0;
                 target.hurt(player.damageSources().playerAttack(player), physical);
                 target.invulnerableTime = 0;
