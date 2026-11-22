@@ -27,6 +27,7 @@ $env:JAVA_HOME='C:\Program Files\Java\jdk-17'
 .\gradlew.bat compileJava --offline    # быстрая проверка компиляции аддона
 .\run-dev-client.bat       # дев-клиент, сам находит JDK 17
 .\run-dev-server.bat       # дев-сервер
+.\build_and_install.bat    # собрать и положить universal-jar в модпак Beyond Depth
 ```
 
 * **Gradle запускать только отдельным обычным терминалом, не из shell-инструмента агента.**
