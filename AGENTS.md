@@ -8,8 +8,8 @@
 читать при портировании.
 
 Это **карта проекта, а не энциклопедия**: здесь «где что лежит» и правила работы. Числа техник, точные
-механики, история решений и грабли — в **[`AGENT_NOTES.md`](AGENT_NOTES.md)** (открывать по теме, не целиком).
-Вики — в `docs/`, но агент её **не правит** (см. правило про `docs/` ниже).
+механики, история решений и грабли — в **[`notes/README.md`](notes/README.md)** (открывать по теме, не
+целиком). Вики — в `docs/`, но агент её **не правит** (см. правило про `docs/` ниже).
 
 ## Доска задач
 
@@ -161,15 +161,17 @@ $env:JAVA_HOME='C:\Program Files\Java\jdk-17'
 | `data/narutoaddon/recipes/`, `loot_modifiers/`, `loot_tables/`, `tags/`, `worldgen/`, `advancements/` | Рецепты, лут, теги, генерация — руками |
 
 Корень: `tools/` — python-скрипты (редактор/линтер дерева скилов, сборка вики), `docs/` — вики,
-`research/` — дизайн-доки, `run/` — дев-мир, `tmp/` — рабочие артефакты, `WEBChanges.md` — очередь
-правок вики.
+`research/` — дизайн-доки и постановки задач, `run/` — дев-мир, `tmp/` — временные артефакты (в git не
+входит, чистится), `notes/` — справочник по механике, `WEBChanges.md` — очередь правок вики.
 
-## Исходники Minecraft и Forge: `.mc_sources/`
+## Исходники Minecraft и Forge (вне репозитория)
 
-В корне лежит `.mc_sources/` — **декомпилированные исходники ровно нашей сборки** (Forge
-1.20.1-47.1.62, моджанг-имена, 5438 `.java`): `Player.java`, `LivingEntity.java`,
+Декомпилированные исходники ровно нашей сборки лежат **рядом с проектом**, чтобы не засорять корень:
+`E:\DefaultDF\Programming\Qwen\Projects\_naruto_sources\mc_sources_1.20.1-forge-47.1.62\`
+(Forge 1.20.1-47.1.62, моджанг-имена, ~5500 `.java`): `Player.java`, `LivingEntity.java`,
 `PlayerRenderer.java`, `EntityDimensions.java`, `Attributes.java` и т.д. **Читать ванилу и Forge
-только оттуда** через `Grep`/`Read` по `.mc_sources/net/minecraft/...`, не `javap` и не байт-код.
+только оттуда** через `Grep`/`Read` по `net/minecraft/...`, не `javap` и не байт-код. Если папки нет —
+её можно пересоздать (см. ниже) или декомпилировать нужный jar заново.
 
 Получено Vineflower из
 `%USERPROFILE%\.gradle\caches\forge_gradle\minecraft_user_repo\net\neoforged\forge\1.20.1-47.1.62_mapped_official_1.20.1\forge-1.20.1-47.1.62_mapped_official_1.20.1.jar`
@@ -179,20 +181,19 @@ $env:JAVA_HOME='C:\Program Files\Java\jdk-17'
 $env:JAVA_HOME='C:\Program Files\Java\jdk-17'
 $vf="$env:USERPROFILE\.gradle\caches\modules-2\files-2.1\org.vineflower\vineflower\1.12.0\85570609a0a5941a7d2918b6260b209de810f66f\vineflower-1.12.0.jar"
 $mc="$env:USERPROFILE\.gradle\caches\forge_gradle\minecraft_user_repo\net\neoforged\forge\1.20.1-47.1.62_mapped_official_1.20.1\forge-1.20.1-47.1.62_mapped_official_1.20.1.jar"
-& "$env:JAVA_HOME\bin\java.exe" -Xmx4G -jar $vf -dgs=1 -hdc=0 $mc .mc_sources
+& "$env:JAVA_HOME\bin\java.exe" -Xmx4G -jar $vf -dgs=1 -hdc=0 $mc "E:\DefaultDF\Programming\Qwen\Projects\_naruto_sources\mc_sources_1.20.1-forge-47.1.62"
 ```
 
 **Не брать** `sourcesAndCompiledWithNeoForge_*.jar` из `~/.gradle/caches/neoformruntime/` — там
 исходники другой версии (1.21), и их API вводит в заблуждение (например, `Attributes.SCALE` есть в
-1.21, но **нет** в 1.20.1). Папка в `.gitignore`, в сборку не входит (`sourceSets` — только
-`src/main/java`).
+1.21, но **нет** в 1.20.1). В сборку папка не входит (`sourceSets` — только `src/main/java`).
 
-### Исходники базового мода: `.base_sources/`
+### Исходники базового мода: `_naruto_sources\base_sources_narutomod-1.8.1\`
 
-Рядом лежит `.base_sources/` — **настоящие исходники базы** из `libs/NarutoMod-1.20-1.8.1-sources.jar`
-(111 `.java` + ресурсы). Вопросы про поведение базы (ключевой обработчик, `NinjaData`, пакеты,
-`COMBO_MAP`, тогглы) решать чтением `.base_sources/com/sekwah/narutomod/...`, а не `javap` по
-`*-deobf.jar`. Папка в `.gitignore`.
+Рядом, в той же внешней папке, лежат **настоящие исходники базы** из
+`libs/NarutoMod-1.20-1.8.1-sources.jar` (111 `.java` + ресурсы). Вопросы про поведение базы (ключевой
+обработчик, `NinjaData`, пакеты, `COMBO_MAP`, тогглы) решать чтением
+`...\base_sources_narutomod-1.8.1\com\sekwah\narutomod\...`, а не `javap` по `*-deobf.jar`.
 
 ### Внешние справочники для 1.20.1 (без декомпиляции)
 
@@ -213,7 +214,7 @@ $mc="$env:USERPROFILE\.gradle\caches\forge_gradle\minecraft_user_repo\net\neofor
   https://parchmentmc.org/docs/getting-started.html ; артефакт
   `org.parchmentmc.data:parchment-1.20.1:2023.09.03@zip`. Подключается в `build.gradle` слоем к
   `mappings channel: 'official', version: '1.20.1'`; требует одной онлайн-сборки. Если подключить —
-  декомпилировать `.mc_sources` из parchment- jar, тогда исходники читаются с нормальными именами.
+  декомпилировать исходники из parchment- jar, тогда они читаются с нормальными именами.
 
 ## Мост в базовый мод
 
@@ -297,7 +298,7 @@ $mc="$env:USERPROFILE\.gradle\caches\forge_gradle\minecraft_user_repo\net\neofor
 * **Локальные правила**: Python — только venv проекта; тестовые артефакты — в `tmp/`/`run/`, не в
   системном temp; глобальные npm/pip/winget не ставить.
 
-## Хрупкие места (подробности — в `AGENT_NOTES.md`)
+## Хрупкие места (подробности — в `notes/pitfalls.md`)
 
 * `player.pick(...)` видит только блоки. Цель — `util/Targeting#lookedAtEntity`, блок — `#lookedAtBlock`.
 * `Player` переопределяет `getDimensions(Pose)` и `getStandingEyeHeight(...)` **без `super`**, а
@@ -314,7 +315,7 @@ $mc="$env:USERPROFILE\.gradle\caches\forge_gradle\minecraft_user_repo\net\neofor
   оверлея: «прозрачность» спектатора — это отдельные проверки `isSpectator()` в `LevelRenderer`
   (culling), `FogRenderer`, `ScreenEffectRenderer` и `LivingEntityRenderer`. Поэтому у фазового тела
   Камуи свои миксины (`Phasing*`) и своя рассылка состояния (`PhasingBroadcast`), а не один флаг
-  движения; подробности — в `AGENT_NOTES.md`.
+  движения; подробности — в `notes/pitfalls.md`.
 * **Стойки живут в двух наборах.** Тоггл, включённый из меню, попадает в набор аддона
   (`AddonNinjaData.getToggleAbilityData()`), включённый клавишами — в набор базовой капабилити
   (`base.getToggleAbilityData()`), и тикают их разные циклы. Проверять «включено ли» только
@@ -330,7 +331,7 @@ $mc="$env:USERPROFILE\.gradle\caches\forge_gradle\minecraft_user_repo\net\neofor
 * Аддон **переиспользует** контент базы через алиасы (`NarutoItems.X = com.sekwah.narutomod.item.NarutoItems.X`).
   Такой предмет/блок/снаряд — экземпляр **базового** класса, а не нашей копии, поэтому `instanceof <наш класс>`
   для него всегда `false`. Бонусы брони из-за этого не начислялись, имя под маской не скрывалось. Проверять
-  оба класса (или держать таблицу «предмет → поведение»); готовый детектор — `tmp/check_alias_parity.ps1`.
+  оба класса (или держать таблицу «предмет → поведение»).
 * `LivingSpawnEvent.CheckSpawn` в 1.20.1 нет — `MobSpawnEvent.PositionCheck`.
 * Свой `ChunkGenerator`: реализовать **все** абстрактные методы, включая `addDebugScreenInfo`;
   `applyBiomeDecoration` — no-op, иначе биомные фичи дорисуют «потолок». Параметр — `WorldGenLevel`.
@@ -364,15 +365,37 @@ $mc="$env:USERPROFILE\.gradle\caches\forge_gradle\minecraft_user_repo\net\neofor
   И осторожно с `fillBelow`: начинать засыпку нужно НИЖЕ собственного пола (`groundY - 3`), иначе первая
   же проверка попадает в блок, который мы только что поставили, и функция выходит.
 
+
 ## Подробности
 
-`AGENT_NOTES.md` — полный справочник: механики клонов и рабочих, все техники и их числа, додзюцу,
-друзья, освоение, дерево скилов, отладочные команды, устройство вики и развёрнутый список грабель.
+Справочник разложен по темам в `notes/` (индекс — `notes/README.md`):
 
+| Файл | Темы |
+| --- | --- |
+| `notes/build.md` | Gradle, JDK 17, офлайн-сборка, дев-клиент/сервер |
+| `notes/clones.md` | тени-клоны, ИИ, рабочие смены, рендер |
+| `notes/techniques.md` | техники второго набора, предметы, оружие, броня |
+| `notes/combos.md` | **актуальные комбо** из `ComboLayout`/`ComboGroup` и механизм ввода |
+| `notes/dojutsu.md` | Шаринган, Бьякуган, Риннеган, Дхарма, Тенсейган, Сенриган |
+| `notes/friends.md` | друзья и союзники |
+| `notes/progression.md` | чакра, стамина, освоение, медитация |
+| `notes/skills.md` | дерево скилов |
+| `notes/data-sync.md` | NBT-снимок и синхронизация клиента |
+| `notes/debug.md` | `/naruto debug`, `/jutsu`, `menuclick` |
+| `notes/wiki.md` | устройство `docs/` и правила `WEBChanges.md` |
+| `notes/pitfalls.md` | грабли, на которые уже наступали |
+| `notes/journal/` | датированные пакеты правок и история решений |
 
-## ��������� ������� (�����)
-- ����������� ������� ��� Sekwah ��� ������� � ������ 1.8.1 (NarutoMod-1.20-1.8.1-universal.jar).
-- ������ 1.11.0 (NarutoMod-1.20-1.11.0-deobf.jar) � ��� ����������� ���� (StandarterDF), ������ ����������� ����������.
-- ����: ���������� ���� 1.11.0 � ����� � ������������ 1.8.1 ��-�� ������� � ��������� ������ (��).
-- ���� ��������� ��� ����� (�����, �����-����, ����������, ����� � �.�.) ������ ���� �������� � ����� ��� ����� narutoaddon, � ����� ������ ������������ � �������� � ������ NarutoMod 1.8.1.
-- �� ������� ������ ����� �� ��� ������� �� 1.11.0-deobf (�����), ��� ��� ������ ������� ������� ����������� �������� ������ ������� � ���� �� ��������.
+`AGENT_NOTES.md` оставлен как короткая заглушка со ссылкой на `notes/README.md`; новый текст туда не
+добавлять.
+
+## Границы проекта (важно)
+
+- Единственный источник для сверки поведения — официальная база Sekwah `NarutoMod-1.20-1.8.1-universal.jar`.
+- `NarutoMod-1.20-1.11.0-deobf.jar` — сборка пользовательского форка (StandarterDF), а не официальный релиз;
+  наборы классов и ресурсов у 1.8.1 и 1.11.0 не совпадают.
+- Поэтому контент 1.11.0 нельзя просто «взять и смешать» с 1.8.1: его нужно переписывать заново.
+- Любой контент из 1.11.0 (предметы, блоки, сущности, механики и т.п.) делается в пакете `narutoaddon` и
+  сверяется по поведению с базой 1.8.1.
+- Не копировать код и ресурсы из `*-deobf.jar` 1.11.0: это чужая сборка, декомпиляция и перенос кода
+  нарушают авторские права. Допустимо только изучение поведения как ориентира.

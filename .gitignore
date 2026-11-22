@@ -1,6 +1,4 @@
-# Minecraft/Forge sources unpacked for reading (not part of the mod)
-/.mc_sources/
-/.base_sources/
+# Minecraft/Forge sources are unpacked outside the repository (see AGENTS.md).
 
 # Build output
 /build/

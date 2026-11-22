@@ -1,0 +1,253 @@
+# Грабли
+
+> Часть разбитого справочника (бывший `AGENT_NOTES.md`). Индекс — `notes/README.md`.
+
+* **sekclib присылает null за ещё не тикнувшие поля.** На `PlayerEvent.StartTracking` sekclib делает
+  `CapabilityBroadcaster.broadcastCapToPlayer`, который собирает **все** глобально синкаемые поля
+  (`collectEntries(entity, true)`), а не только изменённые. У только что вошедшего игрока трекеры ещё
+  не тикали, `sendValue == null`, и пакет кодирует это как «данных нет». Обработчик на клиенте в этом
+  случае всё равно зовёт сеттер через method handle: примитивы падают с
+  `NullPointerException ... unboxBoolean` («There was a problem setting a value» в логе, поле остаётся
+  дефолтным), а **ссылочные поля молча получают null**. Так `toggleAbilityData` пропадал у клиента, и
+  `SixPathsOrbRenderer` ронял игру NPE при подключении второго игрока (1.10.0 → фикс в 1.10.1).
+  Поэтому в `NinjaData` все вложенные данные (`ToggleAbilityData`, `MasteryData`, `SkillData`,
+  `DisabledAbilityData`, `AbsorptionData`, `DoubleJumpData`) берутся только через геттеры, которые
+  пересоздают объект, если поле обнулилось, а строки хенге возвращают `""` вместо null. Не
+  «оптимизируй» это обратно в `return this.field`, и не читай эти поля напрямую в рендере — только
+  через геттер. ПРОВЕРИТЬ: на практике поля `NinjaData` так не доезжают (см. раздел про синхронизацию).
+
+* **`minecraft:alternative` не существует — лут-модификаторы молча умирали.** Восемь из десяти
+  `data/narutomod/loot_modifiers/*.json` (`scrolls_tier1..3`, `notes`, `goods`, `relics`,
+  `archaeology_common/rare`) использовали `"condition": "minecraft:alternative"` — это условие из
+  Fabric/NeoForge, в Forge 47.1.x его нет. Загрузчик пишет в лог
+  `Could not decode GlobalLootModifier with json id narutomod:<name> - error: Unknown type
+  'minecraft:alternative'` и **выбрасывает модификатор целиком** (не только условие), так что свитки,
+  записки, товары, реликвии и археология не попадали ни в один сундук. Правильное ванильное
+  объединение «или» — `minecraft:any_of` (тот же массив `terms`; у Forge 47 есть только
+  `forge:loot_table_id` и `forge:can_tool_perform_action`, `forge:alternative` тоже нет). Проверять
+  лут — по этой строке в `latest.log`, ошибка не видна в игре.
+* **Лут покрывал только ванильные сундуки, список которых кто-то набрал руками.** Условие
+  `forge:loot_table_id` принимает **один точный id**, поэтому наши модификаторы работали в перечисленных
+  ванильных таблицах и больше нигде. В сборке с сотней структурных модов это значит «ничего»: Trial
+  Chambers (backport `Trials-Final.jar`) раздаёт награды из `trials:gameplay/vault_loot`,
+  `spawner_loot`, `chests/tower_loot`, YUNG's — из `betterdungeons:*/chests/*`, Cataclysm — из
+  `cataclysm:chests/*`, Dungeon Now Loading — из `dungeonnowloading:chests/*`, и все они оставались
+  пустыми. Плюс из ванильных не были покрыты деревни (кроме кузницы), `jungle_temple_dispenser` и
+  `buried_treasure` (там был только археологический модификатор с 20 %).
+  Лечение — своё условие `narutoaddon:table_path` (`loot/LootTablePathCondition`): `contains` — список
+  фрагментов id, любого из которых достаточно, `not_contains` — фрагменты-исключения. Матчинг идёт по
+  строке `namespace:path`. Два новых модификатора: `dungeons.json` (`contains: ["chests/"]`,
+  `not_contains: ["narutoaddon:"]`, шанс 0.4, 1–2 предмета) закрывает **любые** сундуки любых модов, и
+  `trial_rewards.json` (`contains: ["vault", "spawner"]`, `not_contains: ["narutoaddon:", "blocks/"]`,
+  шанс 0.5) — награды испытательных камер. `blocks/` исключён не зря: у Trials есть блочная таблица
+  `blocks/trial_vault`, и без этого условия предмет падал бы при каждом сломе блока сейфа.
+  **Ловушка на будущее:** не писать фрагмент `"chest"` без слэша — под него попадёт
+  `minecraft:blocks/chest`, и вещи начнут дублироваться при сломе любого сундука.
+* **Типы урона мода задаются вручную.** Датаген в проект не запускается при сборке
+  (`src/generated/resources` пуст), поэтому JSON-ы типов урона (`fireball`, `water_bullet`,
+  `gate_backlash`) лежат руками в `src/main/resources/data/narutomod/damage_type/`. Если файла нет,
+  `NarutoDamageTypes#getDamageSource` падает с `Missing key in ResourceKey[... narutomod:<name>]`
+  в первый же момент, когда снаряд попадает по цели, и **роняет сервер**. Поэтому в
+  `NarutoDamageTypes` есть только те ключи, на которые есть JSON (плюс теги `bypasses_*` для
+  `gate_backlash`). Добавляешь новый тип урона — сразу пиши и JSON.
+* **Ванильная регенерация от еды.** При сытости ≥ 18 и насыщении игрок лечит до 2 HP/с, что больше
+  любого слива здоровья в моде. Если технике нужно «сжигать» жизнь (восемь врат), одного урона
+  мало — надо гасить и лечение: см. `PlayerEvents#livingHeal` (`LivingHealEvent#setAmount(0)` при
+  `getGateCount() > 0`).
+* **Измерения — тоже датапак, и тоже руками.** Как и типы урона, кастомное измерение задаётся файлами
+  в `src/main/resources/data/narutomod/dimension(_type)/`, датаген для них не запускается. Формат
+  сверяй по ванильным данным из `client.jar` (там же, в кэше Gradle, лежат
+  `data/minecraft/dimension_type/*.json` и `worldgen/flat_level_generator_preset/*.json`). Если
+  `dimension_type` битый или отсутствует, сервер **не падает**: измерение просто не регистрируется, а
+  `Server#getLevel(...)` возвращает `null` — поэтому в коде всегда проверяй результат и показывай
+  игроку `jutsu.fail.kamui.nodimension`, а не телепортируй «в никуда».
+* **Свой `ChunkGenerator` требует реализации больше, чем кажется.** В 1.20.1 кроме `codec()` абстрактны
+  `fillFromNoise`, `applyCarvers`, `buildSurface`, `spawnOriginalMobs`, `getGenDepth`, `getSeaLevel`,
+  `getMinY`, `getBaseHeight`, `getBaseColumn` **и `addDebugScreenInfo(List<String>, RandomState,
+  BlockPos)`** — последний легко забыть: он не имеет диапазона строк в `client_mappings.txt`, но
+  именно он даёт ошибку «is not abstract and does not override abstract method». Генератор
+  регистрируется как кодек (`DeferredRegister.create(Registries.CHUNK_GENERATOR, MOD_ID)`), а его
+  `codec()` — `RecordCodecBuilder` с полем `biome_source` (`BiomeSource.CODEC`), потому что генератор
+  обязан получить источник биомов из JSON (`{"type": "minecraft:fixed", "biome": "minecraft:the_void"}`).
+  Официальные имена методов и сигнатуры удобно доставать грепом по `client_mappings.txt` из кэша
+  ForgeGradle (`mcp_repo/.../joined/downloadClientMappings/client_mappings.txt`), а не угадывать.
+* **`LivingSpawnEvent.CheckSpawn` в 1.20.1 больше нет.** Проверка позиции моба в цепочке спавна — это
+  `net.minecraftforge.event.entity.living.MobSpawnEvent.PositionCheck` (`@HasResult`;
+  `setResult(Event.Result.DENY)` запрещает спавн). Старый `CheckSpawn` из туториалов не компилируется:
+  класса `LivingSpawnEvent` в Forge 47 нет (проверено по `forge-...-sources.jar`).
+* **`ITeleporter.placeEntity`.** Переброска не-игрока между измерениями — это
+  `entity.changeDimension(level, teleporter)`, где `placeEntity(...) -> repositionEntity.apply(false)`
+  выполняет **ванильную** логику переноса (патч `Entity.java.patch`: «Forge: Start vanilla logic»), то
+  есть сущность уже добавлена в целевой уровень и чанк загружен. Позицию можно выставить после этого
+  через `moveTo`. Игрока проще телепортировать `ServerPlayer#teleportTo(ServerLevel, ...)`: у
+  `Entity` такой перегрузки нет (в SRG видно только
+  `m_264318_(ServerLevel, double, double, double, Set<RelativeMovement>, float, float)`).
+* **`player.pick(...)` видит только блоки.** `Entity#pick` строит `ClipContext` по блокам и возвращает
+  `BlockHitResult` или `MISS` — `EntityHitResult` из него не приходит **никогда**, поэтому «найди, на
+  кого смотрит игрок» через `player.pick` не работает (гендзюцу, хенге и затяг Камуи так и не находили
+  цель). Клиент строит свой луч для прицела в рендере, но он недоступен на сервере. Правильный путь —
+  `util/Targeting.lookedAtEntity(player, range)`: сначала `level().clip(new ClipContext(..., Block.COLLIDER, ...))`
+  до первой стены, затем `ProjectileUtil.getEntityHitResult(shooter, eye, end, box, isPickable, distSq)`
+  на этом отрезке. Так луч не проходит сквозь стены и упирается в чужую цель.
+  Для «найди блок, на который смотрит игрок» в `Targeting` есть `lookedAtBlock(player, range)`: он делает
+  только `level().clip(new ClipContext(..., Block.COLLIDER, ...))` и возвращает `BlockHitResult` (или
+  `null`), и этим лучом пользуется техника костра. Смотреть сквозь стены он не даёт — это и нужно.
+
+* **Текстуры предметов/блоков.** В моде они лежат в легаси-папках `textures/items/` и `textures/blocks/`
+  (множественное число, как в 1.7.10), а в 1.19.4+/1.20.1 атлас собирается из директорий
+  `textures/item/` и `textures/block/` (единственное число) плюс описаний атласа. Поэтому в моде есть
+  `src/main/resources/assets/minecraft/atlases/blocks.json` с `directory`-источниками на `items/` и
+  `blocks/`. Без него в логе 79 предупреждений `Missing textures in model ...` и все предметы
+  фиолетово-чёрные. **Описание атласа обязано лежать в namespace самого атласа** (`assets/minecraft/atlases/blocks.json`);
+  файл в своём namespace (`assets/narutomod/atlases/blocks.json`) не читается вообще (проверено:
+  `SpriteResourceLoader.create` ищет `atlases/<path>.json` в namespace атласа, а `getResourceStack`
+  склеивает описания из всех паков — поэтому ванильные источники при этом не теряются).
+* **Переводы строк.** На машине `core.autocrlf=true`, из-за этого ломался `version.txt` (в версии
+  попадал `\r`, и Gradle не собирал jar). Лечится `.gitattributes` (LF для `version.txt`, CRLF для
+  `*.bat`) и `replaceAll('[\\r\\n]', '')` в `build.gradle`. Не откатывать.
+* **Порядок аргументов `Goal`.** У `Goal` без флагов (`CloneUseShieldGoal`) приоритет не важен для
+  параллельного запуска, но голы, которые борются за руки (`startUsingItem`), нужно разводить условиями,
+  иначе один голос навсегда блокирует второй.
+* **`@Override` на `performRangedAttack`** требует `implements RangedAttackMob`: в 1.20.1 `Mob` его не
+  реализует (в отличие от `AbstractSkeleton`).
+* **`noPhysics` у игрока ваниль сбрасывает каждый тик.** `Player#tick()` начинается с
+  `this.noPhysics = this.isSpectator()`, а движение (`aiStep`) идёт позже в том же `tick()`. Поэтому
+  «пройти сквозь стену» нельзя включить из `TickEvent.PlayerTickEvent` (ни START, ни END — START
+  раньше сброса, END позже движения): флаг не доживает до шага. Рабочий хук — `LivingEvent.LivingTickEvent`
+  (`LivingEntity#tick` — уже внутри `Player#tick`, после сброса, до `aiStep`). Так же нужны **обе
+  стороны**: сервер авторитетен по позиции лишь формально, клиент считает коллизии сам и выталкивает
+  игрока из стены. Флаг состояния живёт в `toggleAbilityData` (едет на клиент через NBT-снимок serializeSyncNBT, не через `@Sync`), так что клиент знает о стойке.
+* **`Component.keybind` следует раскладке клавиатуры.** Внутри он берёт имя клавиши через
+  `GLFW.glfwGetKeyName`, поэтому на русской раскладке `C V B` приходят кириллицей (с/м/и, что визуально
+  похоже на C/M/H) — в меню техник это выглядело как «C H M». Код клавиши от раскладки не зависит,
+  поэтому буква вычисляется из `InputConstants.Key#getValue()` (A–Z = 65–90, 0–9 = 48–57), а fallback
+  на `getDisplayName()` остаётся только для не-букв. Так делает `JutsuScreen#keyLetter`.
+* **`ChunkGenerator#applyBiomeDecoration(WorldGenLevel, ChunkAccess, StructureManager)`** — первый
+  параметр `WorldGenLevel` (`net.minecraft.world.level.WorldGenLevel`), **не** `WorldGenRegion`;
+  перепутаешь — получишь «does not override or implement a method from a supertype». Переопределение
+  в no-op нужно, если генератор сам кладёт рельеф: иначе биомные фичи (`the_void` →
+  `minecraft:void_start_platform`) дорисовываются поверх и в измерении появляется «каменный потолок».
+* **Навигация мобов к сплошному блоку — путь в никуда.** `PathNavigation#moveTo` на координаты
+  блока, в котором стоит `BLOCKED`-нода (бревно, камень, любой блок с коллизией), молча возвращает
+  «пути нет», и моб просто стоит. Грядки/факелы/трава (без коллизии) работают, а вот бревно — уже нет:
+  именно на этом рабочий-лесоруб «зависал» с топором. Идти надо в **проходимого соседа** цели (см.
+  `WorkerBlockGoal#standPosition`), а недостижимые цели отсеивать заранее (`hasStand`). Тот же капкан
+  ждёт любой другой «подойди и сломай блок» гол (`WorkerMineGoal`, `WorkerChopGoal`). Отдельный случай —
+  **шахтёр**: ему `needsStand` переопределён в `false`, а `WorkerBlockGoal#clearPath`/`afterClear` дают
+  пробить первый камень перед рудой и войти в нишу (см. рабочие смены).
+* **Access transformer не доезжает до compile-classpath — брать mixin-аксессор.** `accessTransformer =
+  file('src/main/resources/META-INF/accesstransformer.cfg')` в `build.gradle` есть, но новые строки в нём
+  на компиляцию не влияют: `forge-1.20.1-47.1.62_mapped_official_1.20.1.jar` собирается из
+  `injected.jar` отдельной задачей, и приватные поля там так и остаются приватными (`javap` показывал
+  package-private `cookingProgress` в `AbstractFurnaceBlockEntity` даже с AT-строкой). Проверено на
+  попытке открыть поля печки. Рабочий путь — **mixin-аксессор**: `@Mixin(Target.class)` +
+  `interface` с `@Accessor("field")`/сеттерами (см. `mixin/common/AbstractFurnaceAccessor`), он ещё и
+  ремапится через refmap (`cookingProgress → f_58318_:I`), то есть корректен после обфускации. Не
+  полагаться на reflection по Mojang-имени: в продакшене поле зовётся SRG (`f_58318_`), и такой код
+  молча не найдёт поле.
+* **Миксин на метод базового мода: в релизном jar имя SRG, если метод переопределяет MC-метод.**
+  `getRepairIngredient` в `NarutoArmorMaterial` реализует `ArmorMaterial`, поэтому в universal-jar базы
+  он `m_6230_`, а в deobf-jar воркспейса — по-человечески. Собственные методы и поля мода
+  (`updateDataServer`, `triggerAbility`, `addAbilityStarted`, `maxChakra`, `JUTSU_C_KEY`) в релизе **не**
+  переименовываются, на них `remap = false` верен — проверять `javap` по реальному
+  `mods/NarutoMod-...-universal.jar`, а не по `libs/*-deobf.jar`. Refmap этот случай не закрывает: он
+  строится по мейппингам Minecraft, класса мода там нет (с `remap = true` AP всё-таки пишет запись
+  `getRepairIngredient -> m_6230_`, но dev-ран её не откатит: `createSrgToMcp/output.srg` знает только
+  `ArmorMaterial`/`ArmorMaterials`). Приём, который работает в обеих сборках — перечислить оба имени и
+  поставить `require = 0`: лишний селектор просто ничего не находит (у селектора по умолчанию min-match
+  0, фатальной бывает только проверка `require`). Так сделан `BaseArmorMaterialRepairMixin`; с одним
+  dev-именем он валил запуск собранной сборки на `common_setup` базы
+  (`InvalidInjectionException: could not find any targets matching 'getRepairIngredient'`).
+* **Растяжка «бумажная бомба на конце нити» — это миксин, и ванильные пути у неё разные.**
+  `TripWireBlockMixin` умеет две вещи: `shouldConnectTo` (HEAD, отдаёт `true` для бомбы, иначе
+  ваниль вообще не считает её концом нити) и `detonateAttachedBombs` на `RETURN` у **`updateSource`**.
+  `updateSource` вызывается из `onPlace` (непитанное состояние) и из `onRemove` (состояние там уже
+  форсируется в `POWERED = true`), поэтому взрыв вешается именно на снятие/постановку нити, а не на
+  «кто-то прошёл». Обход идёт по **всем четырём** горизонтальным направлениям на `WIRE_REACH = 42`
+  (ванильные `SOUTH`/`WEST` не покрывают бомбу с другой стороны разрыва), и взрывается **каждая**
+  бомба на конце, а не только та, что стоит на месте сломанного блока. Бомба снимается через
+  `level.removeBlock(..., false)` после `spawnPaperbomb`, иначе сущность и блок дают двойной взрыв.
+  `(Block)(Object)this` в миксине не работает — брать блок из `state.getBlock()`.
+  **Порядок важнее правки**: у базы есть свой `TripWireBlockMixin` (из её же `mixins.narutomod.json`), он
+  встаёт в тот же `updateSource`, и в нём `removeBlock(blockpos, ...)` вместо `checkOpposite` — вторая
+  бомба остаётся блоком и взрывается вторым обработчиком ещё раз. Поэтому наш миксин объявлен с
+  `priority = 500` (база — 1000): миксины с **меньшим** приоритетом применяются раньше, наш коллбек
+  выполняется первым, снимает все бомбы с нити — и базовый обработчик уже ничего не находит.
+
+---
+
+## Базовая дорога каста и гейты
+базовая не спрашивает ничего: `com.sekwah.narutomod.network.c2s.ServerAbilityChannelPacket` (START)
+зовёт `NinjaData#setCurrentlyChanneledAbility` напрямую, а `handleCost` вызывается только в базовом
+тик-апкипе. Хуже того, отказ апкипа база трактует как «чакра кончилась» и через тик зовёт
+`performServer` с накопленными тиками (внешние исходники базы, `NinjaData`, строки ~346-350) — то есть
+техника срабатывала **после** отказа. Так Чибаку Тенсей выходил у каста без узла дерева и без
+открытого Риннегана: канал открывался, первый апкип отказывал, база строила шар из отказа.
+Лечение:
+* `mixin/common/BaseChannelStartGateMixin` — `@Inject(HEAD, cancellable, remap=false)` на
+  `com.sekwah.narutomod.capabilities.NinjaData#setCurrentlyChanneledAbility`: если передан
+  `AbilityProxy` и `AbilityProxy#allowsStart(player, baseData)` (внутри — `CastGate#allows`: узел,
+  глаз, выключатель в меню) против, старт отменяется. `null` (конец канала) всегда пропускается,
+  иначе каст застрянет в удержании. Только сервер.
+* `ChibakuTenseiAbility#performServer` повторяет свой гейт (`chibakuTenseiEnabled` + открытый
+  Риннеган): шар — работа глаза, и закрытый в удержании глаз теперь не даёт шару появиться.
+Правило на будущее: `CastGate` закрывает **только** те дороги, где кто-то его позвал. Для каналов
+базовая дорога зовёт лишь `handleCost` в апкипе, а его отказ всё равно завершается `performServer`
+— поэтому любой новый канальный гейт проверять ещё и в `performServer` либо полагаться на миксин
+старта.
+
+**Краш `ConcurrentModificationException` в базовом тик-цикле стоек.** База тикает стойки так:
+`data.getToggleAbilityData().getAbilitiesHashSet().forEach(...)`, а внутри тела при отказе
+`handleCost` зовёт `removeAbilityEnded` — то есть **удаляет из того самого `HashSet`, по которому
+идёт обход**. Первый же отказ (кончилась чакра, закрылся глаз, выключили стойку) роняет сервер
+`Ticking player` / `java.util.ConcurrentModificationException` в
+`NinjaCapabilityHandler.lambda$onPlayerUpdate$2(NinjaCapabilityHandler.java:42)`. Это баг базы, но
+аддон его провоцирует постоянно: у его стоек есть настоящий апкип (глаза, плащи, режим мудреца,
+полёт Сеннигана), который как раз и отказывает. Лечение — `mixin/common/BaseToggleLoopSnapshotMixin`:
+`@Redirect` на оба вызова `getAbilitiesHashSet()` внутри `lambda$onPlayerUpdate$2` (ordinal 0 —
+серверная половина, 1 — клиентская) отдаёт **копию** множества, так что обход защищён, а удаление
+по-прежнему идёт в живой набор (оно через `removeAbility*`, а не через геттер). Геттер целиком
+подменять нельзя: базовый `ToggleAbilityDataSyncTracker` пишет через него декодированный набор
+(`.add`/`.addAll`), и копия сломала бы синхронизацию. Цель — скомпилированная лямбда базы (имя
+`lambda$onPlayerUpdate$2`, `remap = false`); при обновлении базы миксин должен падать на старте,
+чтобы его поправили, а не молча оставлять краш.
+
+**Плащ чакры не блокировал техники с клавиш.** Правило «в сплошной оболочке нет места для другой техники»
+(`ChakraCloakAbility#leavesRoomFor` + `jutsu.fail.chakra_cloak.locked`) стояло только в двух наших
+пакетах каста — `ServerAbilityActivatePacket` и `ServerAbilityChannelPacket` — и в `ToggleGate` (для
+стоек по клавишам). А мгновенные техники и каналы по клавишам идут **базовой** дорогой: её активация
+зовёт `AbilityProxy#handleCost`, то есть `CastGate`, где этого правила не было; канал в базовой дороге
+вообще стартовал без проверок, пока не появился `BaseChannelStartGateMixin`. Итог: из меню плащ всё
+запрещал, а теми же техниками с комбо можно было пользоваться. Лечение: `CastGate#cloakAllows`
+(рядом с остальными общими правилами) и вызовы из `AbilityProxy#allowsStart` (старт канала) и из
+`AbilityProxy#handleCost` — **только для `ActivationType.INSTANT`**, потому что этот же `handleCost`
+каждый тик обслуживает апкип стоек и каналов, и отказ там снимал бы уже надетую стойку, а не запрещал
+новую. `KaiAbility` добавлен в исключения `leavesRoomFor`: иначе попавший в гендзюцу в плаще не смог
+бы разорвать иллюзию (плащ сам себя и всё утилитарное разрешает).
+
+**Аудит «правило есть в наших пакетах, но не на базовой дороге» (18.11.2026).** Сверены обе дороги
+каста: наши `network/c2s/*Packet` (меню) и базовая (комбо → `AbilityProxy` / `ToggleGate` /
+`BaseChannelStartGateMixin`). Найдено и исправлено:
+* **Печать Бьякугана** (`jutsu.fail.tenketsu`) проверялась только в наших пакетах, поэтому через комбо
+  мгновенные техники и каналы кастовались со «сшитыми» каналами. Теперь `CastGate#sealAllows` в
+  стартовых ветках: `AbilityProxy#handleCost` для INSTANT и `allowsStart`; у стоек проверка была.
+* **Лягушка и гендзюцу для стоек**: `ToggleGate#tryStart` не смотрел `FrogState` и `GenjutsuEvents` —
+  стойку можно было включить, будучи жабой или в иллюзии. Добавлены шагом 0.
+* **Рука общего комбо** (`ComboRequirement`): наш пакет требовал, чтобы техника из общего комбо
+  принадлежала работающему глазу/режиму; через комбо-дорогу можно было стартовать чужую руку (если
+  изучена). Теперь `CastGate#comboAllows` в `ToggleGate` (с послаблением «закрываю уже надетую
+  стойку») и в стартовых гейтах прокси.
+* **Бесплатный каст отказанного канала.** База читает отказ `handleCost` как «чакра кончилась» и через
+  тик всё равно зовёт `performServer` с 0 тиков — техника срабатывала, ничего не заплатив (шар Чибаку
+  на 20 %, стена, взмах). Теперь `AbilityProxy#endUnpaidChannel`: если CHANNELED отказал на самом
+  первом апкипе (`chargeAmount == 0`), канал снимается и `performServer` не вызывается. Отказы на
+  поздних тиках оставлены как есть — это осознанное «доделать на то, что успело накопиться».
+* **Мёртвые КД у каналов**: framework вообще не спрашивает `Ability.Cooldown` для каналов. Восемь
+  техник заводят КД вручную (`EarthWall`, `MindTransfer`, `OrbShot`, `SixtyFourPalms`, `SewingLock`,
+  `StorageChest`, `RinneganPrison`, `ChakraTransfer`), а **`Amaterasu`** и **`KusaGiri`** — нет, их КД
+  (400 и 100 тиков) не работал никогда. Добавлены проверка на старте (`chargeAmount <= 0`) и
+  регистрация в конце (`performServer`; у KusaGiri — только если что-то срезано).
+Известное отличие, оставленное сознательно: `Ability#emitNoise` (шум техники для скалк-сенсоров ивардена) зовётся только нашими пакетами; на базовой дороге база шлёт общий `JUTSU_CASTING` лишь при
+непустом `castingSound`, поэтому «беззвучные» техники с комбо всё же шумят, а громкие — нет. Чинить
+отдельно и осторожно: `performServer` у стоек и каналов зовётся каждый тик, шум оттуда полился бы
+потоком.
