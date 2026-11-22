@@ -22,8 +22,10 @@ import java.util.List;
  * cannot be held longer than the orbs last, so it is a decision about when to open the guard rather
  * than something to leave running.</p>
  *
- * <p>When the orbs run out the mode closes on its own (see {@link SixPathsModeAbility}); the guard
- * stance is then refused by its own upkeep, because it cannot stand on nothing.</p>
+ * <p>The orbs it spends are the mode's shared stock, not a charge of the stance: the mode opens
+ * with none and refills one every ten seconds, so a long volley can leave the ring with nothing to
+ * eat while the upkeep still runs. The guard itself is ended by the mode closing or by its own
+ * chakra upkeep running out - an empty stock does not switch it off.</p>
  */
 public class GudodamaGuardAbility extends Ability implements Ability.Toggled, Ability.HandleEnded {
 
@@ -33,8 +35,8 @@ public class GudodamaGuardAbility extends Ability implements Ability.Toggled, Ab
         return 0;
     }
 
-    /** C C C C B C, one key on from the throw. */
-    public static final long COMBO = 3113L;
+    /** V B C B - the guard's own seal. */
+    public static final long COMBO = 2313L;
 
     public static final ResourceLocation ID = new ResourceLocation("narutomod", "gudodama_guard");
 

@@ -2,12 +2,7 @@ package com.sekwah.narutoaddon.events;
 
 import com.sekwah.narutoaddon.entity.ShadowCloneEntity;
 import com.sekwah.narutoaddon.util.CloneModes;
-import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.event.entity.living.LivingDamageEvent;
@@ -57,13 +52,11 @@ public class ShadowCloneEvents {
      * the exception: their own hand always pops a clone, totem or not.</p>
      */
     /**
-     * The copy wears the caster's defensive stances as a small guard of its own.
-     *
-     * <p>A clone has one point of health and no capability, so the mod's stances - Susanoo, the
-     * cloaks, Six Paths - never reached it: they live on the caster's data and only potion effects
-     * were ever copied across. A blow is therefore met by the guard first, and only what is left
-     * after it has been eaten goes on to the one-point body. The guard itself comes from
-     * {@link CloneModes#guardMax(ShadowCloneEntity)} and mends while the stance stays up.</p>
+     * The copy wears the caster's defensive stances as a small guard of its own, and the rest of the
+     * body the modes lend: a read by the Sharingan, the Wheel of Dharma, the gates' hardening, the
+     * outer shell, the lightning charge's answer. A clone has one point of health and no capability,
+     * so all of this lives in {@link CloneModes#mitigateBlow} and is applied to the blow before it
+     * reaches the one-point body.
      *
      * <p>The caster's own hand is exempt: popping a clone with a swing is how clones have always
      * been dismissed, and a guard must not take that away.</p>
@@ -83,20 +76,7 @@ public class ShadowCloneEvents {
         if (caster != null && CloneModes.casterOf(event.getSource().getEntity()) == caster) {
             return;
         }
-        float guard = CloneModes.guardOf(clone);
-        if (guard <= 0.0f) {
-            return;
-        }
-        float absorbed = Math.min(guard, event.getAmount());
-        CloneModes.spendGuard(clone, absorbed);
-        event.setAmount(event.getAmount() - absorbed);
-        if (clone.level() instanceof ServerLevel level) {
-            level.sendParticles(ParticleTypes.ENCHANT,
-                    clone.getX(), clone.getY() + clone.getBbHeight() * 0.6d, clone.getZ(),
-                    8, 0.3d, 0.35d, 0.3d, 0.02d);
-            level.playSound(null, clone.getX(), clone.getY(), clone.getZ(),
-                    SoundEvents.SHIELD_BLOCK, SoundSource.PLAYERS, 0.35f, 1.4f);
-        }
+        CloneModes.mitigateBlow(clone, event);
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)

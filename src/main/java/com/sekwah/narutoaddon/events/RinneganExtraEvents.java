@@ -346,15 +346,25 @@ public final class RinneganExtraEvents {
                 6, 0.25d, 0.35d, 0.25d, 0.01d);
     }
 
-    /** A body inside the shell does not get pushed around. */
+    /** A body inside the shell does not get pushed around. A copy wears the caster's shell too. */
     @SubscribeEvent
     public static void onKnockBack(LivingKnockBackEvent event) {
         LivingEntity entity = event.getEntity();
         if (entity.level().isClientSide) {
             return;
         }
-        if (entity.getPersistentData().getLong(OuterPathArmorAbility.UNTIL_TAG)
-                > entity.level().getGameTime()) {
+        long now = entity.level().getGameTime();
+        boolean shell = entity.getPersistentData().getLong(OuterPathArmorAbility.UNTIL_TAG) > now;
+        if (!shell && entity instanceof ShadowCloneEntity clone) {
+            Player caster = clone.getOwner();
+            if (caster != null) {
+                shell = caster.getCapability(NinjaCapabilityHandler.NINJA_DATA)
+                        .map(data -> com.sekwah.narutoaddon.abilities.ToggleState.isActive(
+                                data, OuterPathArmorAbility.ID))
+                        .orElse(false);
+            }
+        }
+        if (shell) {
             event.setStrength(0.0f);
             event.setRatioX(0.0d);
             event.setRatioZ(0.0d);

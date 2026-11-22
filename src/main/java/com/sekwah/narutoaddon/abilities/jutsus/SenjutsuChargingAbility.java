@@ -45,6 +45,10 @@ import java.util.UUID;
  *
  * <p>The pool is written into the player's saved data, so logging out with a full set of nature
  * energy does not throw it away. Spending it is {@link SageModeAbility}'s business.</p>
+ *
+ * <p>The keys have two forms. Held, they gather as described above. Tapped, they raise the pair of
+ * senin-meditating clones once and do no gathering - the hold itself never summons anything, so a
+ * caster gathering for a long time is not surprised by a pair appearing beside them.</p>
  */
 public class SenjutsuChargingAbility extends Ability implements Ability.Channeled, Ability.Forms {
     /**
@@ -65,6 +69,13 @@ public class SenjutsuChargingAbility extends Ability implements Ability.Channele
     /** Nature energy gathered per tick of perfect stillness at no mastery, and at full mastery. */
     private static final float CHARGE_MIN_PER_TICK = 0.10f;
     private static final float CHARGE_MAX_PER_TICK = 0.35f;
+
+    /**
+     * How long a press may last and still count as a tap. The base key handler reports a tap in two
+     * ways - a below-minimum channel (-1) or a very short hold (0..4 ticks) - so both raise the
+     * pair, exactly like the tap of Chakra Charge does.
+     */
+    private static final int TAP_TICKS = 4;
 
     /** A sacred tree is a well of natural energy: gathering near one is twice as fast. */
     private static final float SACRED_TREE_BONUS = 2.0f;
@@ -134,12 +145,12 @@ public class SenjutsuChargingAbility extends Ability implements Ability.Channele
     }
 
     /**
-     * The menu shows the other half of the keys: holding this combo also raises the pair that draws
+     * The menu shows the other half of the keys: tapping this combo raises the pair that draws
      * nature energy, and that pair is levelled by this technique rather than by Chakra Charge.
      */
     @Override
     public List<Ability.Form> forms() {
-        return List.of(new Ability.Form("naruto.gui.jutsu.form.with_hold",
+        return List.of(new Ability.Form("naruto.gui.jutsu.form.tap",
                 ChakraMeditationJutsuAbility.SENIN_FORM_ID));
     }
 
@@ -151,18 +162,17 @@ public class SenjutsuChargingAbility extends Ability implements Ability.Channele
                     .withStyle(ChatFormatting.RED), true);
             return false;
         }
-        // Free: the price of nature energy is the time spent standing still.
+        // A tap is the summon, not a one-tick gather: the real checks belong to the meditation, so a
+        // missing unlock, a busy pair or its cooldown refuses the tap before the action bar claims a
+        // cast happened. Holding the keys is free - the price of gathering is the time spent still.
+        if (chargeAmount == -1) {
+            return NarutoAbilities.CHAKRA_MEDITATION.get().canSummon(player, ninjaData);
+        }
         return true;
     }
 
     @Override
     public void handleChannelling(Player player, INinjaData ninjaData, int ticksChanneled) {
-        // The first tick of a hold is also the moment the pair is raised: the same keys draw
-        // nature energy into the caster and set two clones to drawing it on their own. A running
-        // meditation timer simply means no fresh pair this time, and the gathering carries on.
-        if (ticksChanneled == 0) {
-            this.summonClones(player, ninjaData, false);
-        }
         if (!isStill(player)) {
             if (ticksChanneled % PROGRESS_INTERVAL == 0) {
                 player.displayClientMessage(Component.translatable("jutsu.senin.moving")
@@ -294,24 +304,23 @@ public class SenjutsuChargingAbility extends Ability implements Ability.Channele
     }
 
     /**
-     * A tap is the summon: the pair that draws nature energy, raised without a hold. A hold has
-     * already tried on its first tick, but a hold too short to be ticked once still lands here, so
-     * the quiet attempt is repeated - after a successful summon the meditation's timer stops a
-     * second pair from appearing.
+     * A tap raises the pair: either the below-minimum channel (-1) or a hold short enough to never
+     * reach the gathering (0..4 ticks), the same two shapes the Chakra Charge tap accepts. A real
+     * hold has already gathered by the tick and has nothing to summon here.
      */
     @Override
     public void performServer(Player player, INinjaData ninjaData, int ticksActive) {
-        this.summonClones(player, ninjaData, ticksActive == -1);
+        if (!NarutoConfig.sageModeEnabled) {
+            return;
+        }
+        if (ticksActive == -1 || ticksActive <= TAP_TICKS) {
+            this.summonClones(player, ninjaData);
+        }
     }
 
-    /** Raises the senin pair; a tap says why it cannot, the first tick of a hold does not. */
-    private void summonClones(Player player, INinjaData ninjaData, boolean announce) {
-        ChakraMeditationJutsuAbility meditation = NarutoAbilities.CHAKRA_MEDITATION.get();
-        if (announce) {
-            meditation.summon(player, ninjaData, MeditationData.Kind.SENIN);
-        } else {
-            meditation.summonQuietly(player, ninjaData, MeditationData.Kind.SENIN);
-        }
+    /** Raises the senin pair and says why it cannot. */
+    private void summonClones(Player player, INinjaData ninjaData) {
+        NarutoAbilities.CHAKRA_MEDITATION.get().summon(player, ninjaData, MeditationData.Kind.SENIN);
     }
 
     /**

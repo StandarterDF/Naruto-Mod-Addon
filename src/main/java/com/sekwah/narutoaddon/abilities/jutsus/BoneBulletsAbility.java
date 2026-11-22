@@ -12,6 +12,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
@@ -38,8 +39,14 @@ import java.util.Optional;
  * is drawn afterwards, from the same hand, so what the target sees is where the bone went.</p>
  *
  * <p>The stream fires faster than before: the first shard leaves after half a second and the rhythm
- * bottoms out at one shard every three ticks. Damage grows with mastery, from 3.0 at no mastery up
- * to 10.0 at full mastery.</p>
+ * bottoms out at one shard every three ticks. Damage grows with mastery, from 4.0 at no mastery up
+ * to 12.0 at full mastery.</p>
+ *
+ * <p>Two things make the stream actually land. The shard clears the victim's hurt cooldown before it
+ * bites, otherwise the body's half-second invulnerability would swallow every shot after the first
+ * and a five-shard burst would deal one shard's damage. And the blow carries the caster as its
+ * attacker, so the open modes scale it like any other technique instead of treating it as anonymous
+ * magic.</p>
  */
 public class BoneBulletsAbility extends Ability implements Ability.Channeled {
 
@@ -49,7 +56,7 @@ public class BoneBulletsAbility extends Ability implements Ability.Channeled {
         return 12;
     }
 
-    /** B C B B A V - the Kaguya seal with the thrown key. */
+    /** B V B B - the Kaguya seal with the thrown key. */
     public static final long COMBO = 133L;
 
     public static final ResourceLocation ID = new ResourceLocation(NarutoAddonMod.MOD_ID, "bone_bullets");
@@ -58,10 +65,10 @@ public class BoneBulletsAbility extends Ability implements Ability.Channeled {
     private static final double RANGE = 24.0d;
 
     /** One shard does not kill, but the stream adds up. */
-    private static final float DAMAGE = 3.0f;
+    private static final float DAMAGE = 4.0f;
 
-    /** A shard grows harder with the caster's command of the technique (3.0 at zero, 10.0 at max). */
-    private static final float MASTERY_DAMAGE_BONUS = 7.0f;
+    /** A shard grows harder with the caster's command of the technique (4.0 at zero, 12.0 at max). */
+    private static final float MASTERY_DAMAGE_BONUS = 8.0f;
 
     /** Chakra paid for every shard, before mastery. */
     private static final float SHOT_COST = 7.0f;
@@ -163,9 +170,15 @@ public class BoneBulletsAbility extends Ability implements Ability.Channeled {
         this.recordMasteryCredit(player, ninjaData, SHARD_CREDIT);
 
         if (target != null) {
-            // Magic: a shard that grew inside the body is not armour's business, and it breaks no block.
+            // Magic: a shard that grew inside the body is not armour's business, and it breaks no
+            // block. The source is the same magic type, but it now names the caster, so the open
+            // modes scale the blow and the kill belongs to the player.
             com.sekwah.narutoaddon.util.KillCredit.credit(player, target);
-            target.hurt(player.damageSources().magic(), damage);
+            // A stream fires faster than the body's half-second hurt cooldown. Without clearing it,
+            // every shard after the first inside the same window was silently dropped, which is why
+            // the technique landed about one shot in five.
+            target.invulnerableTime = 0;
+            target.hurt(shardSource(player), damage);
             Vec3 impact = centreOf(target);
             level.sendParticles(ParticleTypes.CRIT, impact.x, impact.y, impact.z,
                     IMPACT_PARTICLES, 0.15d, 0.15d, 0.15d, 0.02d);
@@ -235,5 +248,16 @@ public class BoneBulletsAbility extends Ability implements Ability.Channeled {
 
     private static Vec3 centreOf(LivingEntity entity) {
         return entity.position().add(0.0d, entity.getBbHeight() * 0.5d, 0.0d);
+    }
+
+    /**
+     * The shard's blow: magic, so armour does not blunt it, but with the caster named as the
+     * attacker. {@code damageSources().magic()} on its own carries no entity, so every mode hook that
+     * looks for an attacker skipped the shard and the modes never made the stream hit harder.
+     * Naming the caster only - not the body as the direct entity - keeps it magic and keeps a raised
+     * shield from treating the shot as a melee blow.
+     */
+    private static DamageSource shardSource(Player player) {
+        return new DamageSource(player.damageSources().magic().typeHolder(), null, player);
     }
 }

@@ -131,6 +131,12 @@ public class ChakraCloakAbility extends Ability implements Ability.Toggled, Abil
 
         long now = player.level().getGameTime();
         boolean opening = player.getPersistentData().getLong(UNTIL_TAG) <= now;
+        if (opening) {
+            // The shell has no room to shape a copy: the caster's clones are dismissed and the modes
+            // it leaves no room for are switched off on the next player tick.
+            com.sekwah.narutoaddon.util.CloakEntry.opened(player,
+                    com.sekwah.narutoaddon.util.CloakEntry.STAGE_CHAKRA);
+        }
         applyModifiers(player);
         // The chakra burning over the body hides it from anything that would mark it out.
         player.removeEffect(MobEffects.GLOWING);

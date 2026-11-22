@@ -5,6 +5,7 @@ import com.sekwah.narutoaddon.abilities.JutsuEffects;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
+import com.sekwah.narutoaddon.entity.ShadowCloneEntity;
 import com.sekwah.narutoaddon.friends.Friends;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
@@ -34,9 +35,11 @@ import java.util.UUID;
  * enough to be under the caster's shadow is under the same cloak, and the chakra of a sealed beast
  * is enough to keep a line of ninja standing. An ally is not merely hardened by it, the way the canon
  * shared cloak worked: their wounds close, their blows land harder while the caster is learned
- * enough to give more, and, above all, the caster's own chakra is poured into them so an exhausted
- * ninja can keep fighting. The threads are visible from the caster's hand to each body they reach,
- * so it is always clear who is being carried and who has walked out of reach.</p>
+ * enough to give more, their own chakra gathers many times faster, and they wear the caster's shell
+ * as a look of their own (the stance stays with the caster). Above all, the caster's own chakra is
+ * poured into them so an exhausted ninja can keep fighting. The threads are visible from the caster's
+ * hand to each body they reach, so it is always clear who is being carried and who has walked out of
+ * reach.</p>
  *
  * <p>It is the cheapest form of the branch: nothing in it spends the vessel beyond the wear that time
  * puts on any vessel, so it is the one form a caster can keep up through a long fight. It is worn
@@ -82,13 +85,33 @@ public class DividedCloakAbility extends Ability implements Ability.Toggled, Abi
     private static final double SPEED_MIN = 0.05d;
     private static final double SPEED_MAX = 0.10d;
 
-    /** How far the cloak reaches: close enough to be a fighting line, not a field. */
-    private static final double SHARE_RANGE_MIN = 6.0d;
-    private static final double SHARE_RANGE_MAX = 8.0d;
+    /** How far the cloak reaches: a fighting line, and later a whole field. */
+    private static final double SHARE_RANGE_MIN = 15.0d;
+    private static final double SHARE_RANGE_MAX = 30.0d;
+
+    /** Chakra capacity an ally gains while standing under the cloak. */
+    private static final float SHARED_CHAKRA_CAPACITY = 100.0f;
 
     /** How much of the caster's chakra is poured into one ally, per share tick. */
     private static final float CHAKRA_SHARE_MIN = 1.0f;
     private static final float CHAKRA_SHARE_MAX = 3.0f;
+
+    /**
+     * Chakra per second the cloak lends to each ally's own regeneration, at no mastery and at full.
+     * The transfer above is a sip from the caster's pool; this is the real gift - an ally under the
+     * cloak gathers several times faster than the trickle their body manages alone.
+     */
+    private static final float REGEN_SHARE_MIN = 15.0f;
+    private static final float REGEN_SHARE_MAX = 45.0f;
+
+    /**
+     * How long the shared aura and the lent regeneration linger after an ally steps out of reach, in
+     * ticks. Both are refreshed on every {@link #EFFECT_REFRESH} beat while the ally stays close.
+     */
+    private static final int ALLY_GRACE = 40;
+
+    /** Persistent mark on an ally, so every client draws the caster's cloak on them too. */
+    public static final String SHARED_AURA_TAG = "narutomod:divided_cloak_aura_until";
 
     /** How often the chakra is shared: once a second, so it reads as a flow and not a teleport. */
     private static final int CHAKRA_INTERVAL = 20;
@@ -194,8 +217,10 @@ public class DividedCloakAbility extends Ability implements Ability.Toggled, Abi
      * Hands the cloak to everybody on the caster's side within reach. The gifts are given as short
      * effects rather than attribute modifiers: an effect expires on its own, so an ally who walks out
      * of range or a caster who dies does not leave a body carrying somebody else's chakra for ever.
-     * The chakra itself is the exception - it is moved once a second from the caster's pool into an
-     * ally's, which is what makes the cloak a support form rather than a small pile of buffs.
+     * Chakra is the exception twice over - a sip is moved once a second from the caster's pool into an
+     * ally's, and the cloak lends a much stronger trickle to the ally's own regeneration, both
+     * refreshed while they stay close. The visible shell is stamped on an ally as a marker for the
+     * aura broadcast, so it is a look only: the stance never becomes theirs.
      */
     private static void share(ServerLevel level, Player caster, INinjaData casterData, float mastery) {
         double range = SHARE_RANGE_MIN + (SHARE_RANGE_MAX - SHARE_RANGE_MIN) * mastery;
@@ -210,33 +235,72 @@ public class DividedCloakAbility extends Ability implements Ability.Toggled, Abi
         int resistance = mastery >= 0.5f ? 1 : 0;
         int strength = mastery >= 0.75f ? 1 : 0;
         float chakra = CHAKRA_SHARE_MIN + (CHAKRA_SHARE_MAX - CHAKRA_SHARE_MIN) * mastery;
+        float regen = REGEN_SHARE_MIN + (REGEN_SHARE_MAX - REGEN_SHARE_MIN) * mastery;
+        long now = level.getGameTime();
         for (LivingEntity ally : allies) {
             if (refresh) {
                 ally.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, EFFECT_DURATION, resistance, false, false, true));
                 ally.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, EFFECT_DURATION, strength, false, false, true));
                 ally.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, EFFECT_DURATION, 0, false, false, true));
                 ally.addEffect(new MobEffectInstance(MobEffects.REGENERATION, EFFECT_DURATION, 0, false, false, true));
+                if (ally instanceof Player player) {
+                    // The cloak is worn as a look, not as a stance of the ally's own: the marker
+                    // makes every client draw the caster's shell on them, and the lent regeneration
+                    // lapses on its own once they step away.
+                    player.getPersistentData().putLong(SHARED_AURA_TAG, now + ALLY_GRACE);
+                    player.getCapability(NinjaCapabilityHandler.NINJA_DATA)
+                            .ifPresent(allyData -> {
+                                allyData.applySharedChakraRegen(regen, ALLY_GRACE);
+                                allyData.applySharedChakraCapacity(SHARED_CHAKRA_CAPACITY, ALLY_GRACE);
+                            });
+                }
             }
             if (drawThreads) {
                 drawThread(level, caster, ally);
             }
-            if (feed && ally instanceof Player player) {
-                feedChakra(casterData, player, chakra);
+            if (feed) {
+                feedChakra(casterData, ally, chakra);
             }
         }
     }
 
     /**
+     * @return whether this body is currently under somebody's divided cloak - used by the aura
+     *     broadcast so the ally is drawn wearing the caster's shell even though the stance is not
+     *     their own
+     */
+    public static boolean hasSharedAura(Player player) {
+        return player.getPersistentData().getLong(SHARED_AURA_TAG) > player.level().getGameTime();
+    }
+
+    /**
      * Moves a sip of the caster's chakra into an ally's pool. A share is capped by what the caster
      * still has and by the room in the ally's bar, so a full or empty body simply does not drink.
+     *
+     * <p>Both kinds of ally drink: a player from the base pool, a shadow clone from the pool it was
+     * seeded with. The pair raised by the meditation is on the caster's side but no longer fights, so
+     * the feed simply does it no harm.</p>
      */
-    private static void feedChakra(INinjaData casterData, Player ally, float amount) {
-        INinjaData allyData = ally.getCapability(NinjaCapabilityHandler.NINJA_DATA).resolve().orElse(null);
-        if (allyData == null || ally.isSpectator()) {
+    private static void feedChakra(INinjaData casterData, LivingEntity ally, float amount) {
+        float available = casterData.getChakra();
+        if (available <= 0.01f) {
+            return;
+        }
+        if (ally instanceof ShadowCloneEntity clone) {
+            float moved = clone.addCloneChakra(Math.min(amount, available));
+            if (moved > 0.01f) {
+                casterData.addChakra(-moved);
+            }
+            return;
+        }
+        if (!(ally instanceof Player player) || player.isSpectator()) {
+            return;
+        }
+        INinjaData allyData = player.getCapability(NinjaCapabilityHandler.NINJA_DATA).resolve().orElse(null);
+        if (allyData == null) {
             return;
         }
         float room = allyData.getMaxChakra() - allyData.getChakra();
-        float available = casterData.getChakra();
         float moved = Math.min(Math.min(amount, room), available);
         if (moved <= 0.01f) {
             return;

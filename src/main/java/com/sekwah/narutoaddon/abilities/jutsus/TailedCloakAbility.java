@@ -146,6 +146,12 @@ public class TailedCloakAbility extends Ability implements Ability.Toggled, Abil
 
         long now = player.level().getGameTime();
         boolean opening = player.getPersistentData().getLong(UNTIL_TAG) <= now;
+        if (opening) {
+            // Pulling the tail over the body is a full-body shell: it dismisses the caster's copies
+            // and switches off the modes it leaves no room for, on the next player tick.
+            com.sekwah.narutoaddon.util.CloakEntry.opened(player,
+                    com.sekwah.narutoaddon.util.CloakEntry.STAGE_TAILED);
+        }
         applyArmour(player);
         if (opening || player.tickCount % EFFECT_REFRESH == 0) {
             applyBoons(player);
@@ -175,15 +181,24 @@ public class TailedCloakAbility extends Ability implements Ability.Toggled, Abil
         }
     }
 
+    /** How far the tail reaches at this mastery: three blocks at the start, five when mastered. */
+    public static double sweepRadius(float mastery) {
+        return 3.0d + (5.0d - 3.0d) * mastery;
+    }
+
+    /** What one sweep of the tail is worth: a shove at no mastery, a killing blow at full. */
+    public static float sweepDamage(float mastery) {
+        return SWEEP_DAMAGE_MIN + (SWEEP_DAMAGE_MAX - SWEEP_DAMAGE_MIN) * mastery;
+    }
+
     /** The tail answers blows, not presence: only whoever is hunting the caster is swept. */
     private static void sweep(Player player, ServerLevel level) {
         INinjaData ninjaData = player.getCapability(NinjaCapabilityHandler.NINJA_DATA).resolve().orElse(null);
         float mastery = ninjaData == null ? 0.0f : com.sekwah.narutoaddon.abilities.mastery.Mastery.level(ninjaData, ID);
-        // Reduced base reach that grows with mastery: 3 blocks at the start, up to 5 when mastered.
-        double radius = 3.0d + (5.0d - 3.0d) * mastery;
+        double radius = sweepRadius(mastery);
         // The tail is the cloak's own arm, so it grows with it: an untrained tail is a shove, a
         // mastered one is a killing blow.
-        float damage = SWEEP_DAMAGE_MIN + (SWEEP_DAMAGE_MAX - SWEEP_DAMAGE_MIN) * mastery;
+        float damage = sweepDamage(mastery);
         List<LivingEntity> targets = level.getEntitiesOfClass(LivingEntity.class,
                 player.getBoundingBox().inflate(radius),
                 target -> Friends.isAggressor(player, target));
@@ -232,7 +247,16 @@ public class TailedCloakAbility extends Ability implements Ability.Toggled, Abil
     /** Every blow the tail lands comes with a burst of chakra, so the hit reads as one, and the body
      *  is thrown hard enough to leave a crater. */
     public static void onHit(Player player, LivingEntity target) {
-        if (!(player.level() instanceof ServerLevel level)) {
+        onHit(player, player, target);
+    }
+
+    /**
+     * The same burst for a blow landed by a copy. The body that threw the punch supplies the
+     * position and the direction; the caster behind it keeps the kill, exactly as the caster's own
+     * blow does.
+     */
+    public static void onHit(LivingEntity striker, Player caster, LivingEntity target) {
+        if (!(striker.level() instanceof ServerLevel level)) {
             return;
         }
         level.sendParticles(ParticleTypes.FLAME, target.getX(),
@@ -243,18 +267,18 @@ public class TailedCloakAbility extends Ability implements Ability.Toggled, Abil
                 1, 0.0d, 0.0d, 0.0d, 0.0d);
         level.playSound(null, target.getX(), target.getY(), target.getZ(),
                 SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 0.8f, 0.9f);
-        Vec3 push = target.position().subtract(player.position());
+        Vec3 push = target.position().subtract(striker.position());
         if (push.lengthSqr() < 0.0001d) {
             push = new Vec3(0.0d, 0.0d, 1.0d);
         }
         push = push.normalize().scale(1.6d);
         target.push(push.x, 0.6d, push.z);
         target.hurtMarked = true;
-        extraDamageOnWall(level, target, push);
+        extraDamageOnWall(level, caster, target, push);
     }
 
     /** The rest of the blow, delivered if the thrown body meets a wall on the way out. */
-    private static void extraDamageOnWall(ServerLevel level, LivingEntity target, Vec3 push) {
+    private static void extraDamageOnWall(ServerLevel level, Player caster, LivingEntity target, Vec3 push) {
         double dx = push.x * 1.2d;
         double dz = push.z * 1.2d;
         if (level.noCollision(target, target.getBoundingBox().move(dx, 0.0d, dz))) {
@@ -264,6 +288,9 @@ public class TailedCloakAbility extends Ability implements Ability.Toggled, Abil
         if (damage < 1.0f) {
             damage = 1.0f;
         }
+        // Anonymous magic keeps this out of the hook that landed the blow; the credit keeps the
+        // kill the caster's if this is the hit that finishes it.
+        com.sekwah.narutoaddon.util.KillCredit.credit(caster, target);
         target.hurt(target.damageSources().magic(), damage);
         level.sendParticles(ParticleTypes.CLOUD, target.getX(),
                 target.getY() + target.getBbHeight() * 0.5d, target.getZ(),

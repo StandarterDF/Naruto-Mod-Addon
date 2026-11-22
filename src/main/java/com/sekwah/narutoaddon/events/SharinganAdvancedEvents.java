@@ -177,6 +177,9 @@ public final class SharinganAdvancedEvents {
         // hand, so only damage whose direct entity is the caster counts here.
         Entity blowSource = event.getSource().getEntity();
         Entity blowDirect = event.getSource().getDirectEntity();
+        // The body behind the blow: the caster's own, or a copy's. A copy's punch carries the
+        // caster's black flame exactly as the caster's own does.
+        Player blowCaster = com.sekwah.narutoaddon.util.CloneModes.casterOf(blowSource);
         // The forged shuriken is both the Rasenshuriken and this passive: its blows grow with the
         // average of the two masteries, never below the Rasenshuriken's own.
         if (blowSource instanceof Player attacker && attacker != victim && blowDirect == attacker
@@ -190,13 +193,12 @@ public final class SharinganAdvancedEvents {
                 event.setAmount(event.getAmount() * (1.0f + 0.5f * forgedMastery));
             }
         }
-        if (blowSource instanceof Player attacker && attacker != victim && blowDirect == attacker
-                && attacker.level() instanceof ServerLevel attackerLevel
+        if (blowCaster != null && blowCaster != victim && blowDirect == blowSource
+                && blowCaster.level() instanceof ServerLevel attackerLevel
                 && !AmaterasuEvents.isBurning(victim)) {
-            INinjaData attackerData = attacker.getCapability(NinjaCapabilityHandler.NINJA_DATA)
-                    .resolve().orElse(null);
+            INinjaData attackerData = com.sekwah.narutoaddon.util.CloneModes.dataOf(blowSource);
             if (attackerData != null && SusanooKagutsuchiAbility.isActive(attackerData)) {
-                AmaterasuEvents.ignite(attackerLevel, victim, attacker);
+                AmaterasuEvents.ignite(attackerLevel, victim, blowCaster);
             }
         }
 

@@ -5,6 +5,9 @@ import com.sekwah.narutoaddon.entity.WorkerJob;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.LevelEvent;
 import net.minecraft.world.level.block.state.BlockState;
@@ -160,6 +163,15 @@ public class WorkerMineGoal extends WorkerBlockGoal {
         ItemStack tool = this.worker.getMainHandItem();
         for (ItemStack drop : Block.getDrops(state, level, pos, null, this.worker, tool)) {
             this.worker.collect(drop, pos);
+        }
+        // The experience a player would have picked up from the ore. The block is removed with
+        // drops disabled below (the bag already has them), which also skips vanilla's experience
+        // step, so the amount is asked for here and paid to the caster directly.
+        if (level.getGameRules().getBoolean(GameRules.RULE_DOBLOCKDROPS)) {
+            int fortune = EnchantmentHelper.getItemEnchantmentLevel(Enchantments.BLOCK_FORTUNE, tool);
+            int silk = EnchantmentHelper.getItemEnchantmentLevel(Enchantments.SILK_TOUCH, tool);
+            this.worker.giveOwnerExperience(
+                    state.getExpDrop(level, level.getRandom(), pos, fortune, silk));
         }
         level.levelEvent(LevelEvent.PARTICLES_DESTROY_BLOCK, pos, Block.getId(state));
         // Wears the tool down, and empties its slot when it finally snaps. (A clone is not a Player,

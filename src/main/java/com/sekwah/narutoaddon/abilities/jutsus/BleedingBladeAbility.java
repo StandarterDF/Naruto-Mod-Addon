@@ -91,6 +91,7 @@ public class BleedingBladeAbility extends Ability implements Ability.Toggled, Ab
     public static void onMeleeHit(Player caster, LivingEntity victim) {
         victim.getPersistentData().putLong(CamelliaDanceAbility.BLEED_TAG,
                 caster.level().getGameTime() + BLEED_TICKS);
+        victim.getPersistentData().putUUID(CamelliaDanceAbility.BLEED_BY_TAG, caster.getUUID());
     }
 
     /** @return whether the stance is up right now, asked by the melee hook. */

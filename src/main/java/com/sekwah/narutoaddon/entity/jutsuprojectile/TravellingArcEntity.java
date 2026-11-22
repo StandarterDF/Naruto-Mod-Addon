@@ -232,6 +232,12 @@ public class TravellingArcEntity extends Entity {
             if (bleed > 0) {
                 target.getPersistentData().putLong(CamelliaDanceAbility.BLEED_TAG,
                         level.getGameTime() + bleed);
+                if (caster instanceof Player player) {
+                    target.getPersistentData().putUUID(CamelliaDanceAbility.BLEED_BY_TAG, player.getUUID());
+                } else {
+                    // A mob's arc must not leave a stale player credit on the victim.
+                    target.getPersistentData().remove(CamelliaDanceAbility.BLEED_BY_TAG);
+                }
             }
             level.sendParticles(ParticleTypes.CRIT, target.getX(),
                     target.getY() + target.getBbHeight() * 0.6d, target.getZ(),

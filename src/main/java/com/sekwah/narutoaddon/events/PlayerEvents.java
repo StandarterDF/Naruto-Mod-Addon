@@ -267,7 +267,9 @@ public class PlayerEvents {
             if (ninjaData.getShieldPoints() > 0.0f) {
                 ChakraShieldAbility.applyShield(player, ninjaData.getShieldPoints());
             }
-            PacketHandler.sendToPlayer(new ClientboundAddonDataPacket((net.minecraft.nbt.CompoundTag) ninjaData.serializeNBT()), player);
+            // The sync snapshot, not the plain one: it also carries the fields the client needs but
+            // that are not part of the saved data (the ninja flag, states and toggles).
+            PacketHandler.sendToPlayer(new ClientboundAddonDataPacket(ninjaData.serializeSyncNBT()), player);
         });
     }
 

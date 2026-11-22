@@ -9,6 +9,7 @@ import com.sekwah.narutoaddon.client.renderer.ModeAura;
 import com.sekwah.narutoaddon.config.NarutoConfig;
 import com.sekwah.narutoaddon.entity.ai.CloneBladeGuardGoal;
 import com.sekwah.narutoaddon.entity.ai.CloneDefendOwnerGoal;
+import com.sekwah.narutoaddon.entity.ai.CloneDefendSelfGoal;
 import com.sekwah.narutoaddon.entity.ai.CloneFollowOwnerGoal;
 import com.sekwah.narutoaddon.entity.ai.CloneHuntHostileGoal;
 import com.sekwah.narutoaddon.entity.ai.CloneOwnerHurtByTargetGoal;
@@ -17,6 +18,7 @@ import com.sekwah.narutoaddon.entity.ai.ClonePickupLootGoal;
 import com.sekwah.narutoaddon.entity.ai.CloneRangedAttackGoal;
 import com.sekwah.narutoaddon.entity.ai.CloneUseShieldGoal;
 import com.sekwah.narutoaddon.entity.ai.WorkerChopGoal;
+import com.sekwah.narutoaddon.util.CloneArms;
 import com.sekwah.narutoaddon.util.CloneModes;
 import com.sekwah.narutoaddon.entity.ai.WorkerFishGoal;
 import com.sekwah.narutoaddon.entity.ai.WorkerHarvestGoal;
@@ -102,8 +104,9 @@ import java.util.UUID;
  * (a copy, not a loan, which is spent arrow by arrow until the clone pops), while a trident is
  * simply hurled at whatever it is fighting.</p>
  *
- * <p>Two more things rub off on a clone. It inherits any potion effects the caster was under when it
- * appeared, and if the caster was holding a paper bomb then so is the clone: when a killing blow
+ * <p>Two more things rub off on a clone. It inherits the caster's beneficial potion effects (a
+ * drawback is not something the caster switched on, so it is left behind), and if the caster was
+ * holding a paper bomb then so is the clone: when a killing blow
  * pops it, it takes the charge with it, hurting everything around it but neither its caster (or
  * their other clones) nor a single block.</p>
  *
@@ -393,6 +396,9 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
         // while their clones stand and watch. It still never picks a fight on its own, so it will not
         // run off to beat on a piglin the caster was peacefully trading with.
         this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
+        // First of the look-around goals: a mob that has already marked this clone gets answered
+        // before the fight costs the clone its one point of health.
+        this.targetSelector.addGoal(2, new CloneDefendSelfGoal(this));
         this.targetSelector.addGoal(2, new CloneDefendOwnerGoal(this));
         this.targetSelector.addGoal(3, new CloneOwnerHurtByTargetGoal(this));
         this.targetSelector.addGoal(4, new CloneOwnerHurtTargetGoal(this));
@@ -461,11 +467,15 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
     }
 
     /**
-     * Copies every effect the caster is under, with its remaining duration. Drawbacks come along too,
-     * which is only fair: a clone of a poisoned caster is just as doomed as the caster is.
+     * Copies what the caster is currently running that is worth having: a stance's boons, a potion
+     * they drank. Drawbacks are left behind - a clone is meant to mirror what the caster switched
+     * on, not to inherit the poison - which is also the rule the slower handover follows.
      */
     private void copyEffects(Player owner) {
         for (MobEffectInstance effect : owner.getActiveEffects()) {
+            if (!effect.getEffect().isBeneficial()) {
+                continue;
+            }
             this.addEffect(new MobEffectInstance(effect));
         }
     }
@@ -674,10 +684,15 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
                 CloneModes.shareEffects(this);
             }
             // The caster's defensive stances are worn by the copy too, as a small guard of its own:
-            // without it a Susanoo on the real body left the clones popping in a single hit.
+            // without it a Susanoo on the real body left the clones popping in a single hit. The
+            // same beat also keeps the copy's attributes, eye capacity and step in step with the
+            // stances it is wearing.
             if (this.tickCount % CloneModes.GUARD_INTERVAL == 0) {
-                CloneModes.refreshGuard(this);
+                CloneModes.maintainBody(this);
             }
+            // The cloak's own arms, lent to the copy: the tail of the thin cloak, the sweep of the
+            // tailed one, two arms of the settled one.
+            CloneArms.tick(this);
         }
 
         if (this.tickCount % 20 == 0) {
@@ -971,7 +986,7 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
     public static final String MAX_STAMINA_TAG = "narutoaddon:clone_max_stamina";
 
     /** The share of the caster's pools a copy carries: half, as the technique is taught. */
-    private static final float RESOURCE_SHARE = 0.5f;
+    public static final float RESOURCE_SHARE = 0.5f;
 
     /** How much of each pool comes back per second, as a fraction of the copy's own maximum. */
     private static final float RESOURCE_REGEN_SHARE = 0.01f;
@@ -1036,6 +1051,28 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
         return true;
     }
 
+    /**
+     * Pours chakra into the copy's own pool, up to its maximum. This is what the divided cloak feeds
+     * a clone: a copy is on the caster's side and spends chakra of its own, so a cloak that only
+     * shared with other players left the most common ally standing next to the caster dry.
+     *
+     * @return how much actually went in, so the caller can take exactly that from the caster
+     */
+    public float addCloneChakra(float amount) {
+        if (amount <= 0f) {
+            return 0.0f;
+        }
+        this.ensureResources();
+        CompoundTag tag = this.getPersistentData();
+        float have = this.getCloneChakra();
+        float moved = Math.min(amount, Math.max(0.0f, this.getMaxCloneChakra() - have));
+        if (moved <= 0.0f) {
+            return 0.0f;
+        }
+        tag.putFloat(CHAKRA_TAG, have + moved);
+        return moved;
+    }
+
     /** Takes stamina from the copy's own pool. @return whether it could pay. */
     public boolean useCloneStamina(float amount) {
         if (amount <= 0f) {
@@ -1073,6 +1110,29 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
         return this.getOwnerUUID()
                 .map(uuid -> server == null ? null : server.getPlayerList().getPlayer(uuid))
                 .orElse(null);
+    }
+
+    /**
+     * Hands experience earned by the clone's own work to its caster.
+     *
+     * <p>Vanilla pays experience to the player who did the job: an angler gets 1-6 points with each
+     * retrieve, a miner gets the ore's own drop. A clone is not a player, and it is usually nowhere
+     * near the caster, so experience orbs left at the spot were simply lost. The workers pay the
+     * same amounts straight to the owner, the way {@code KillCreditEvents} already pays for their
+     * kills.</p>
+     *
+     * @return the amount actually paid, or 0 when the caster is offline or the amount is nothing.
+     */
+    public int giveOwnerExperience(int amount) {
+        if (amount <= 0) {
+            return 0;
+        }
+        Player owner = this.getOwner();
+        if (owner == null) {
+            return 0;
+        }
+        owner.giveExperiencePoints(amount);
+        return amount;
     }
 
     public boolean isChibi() {

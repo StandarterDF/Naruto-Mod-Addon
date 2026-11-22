@@ -32,12 +32,12 @@ import java.util.List;
  * them, they get their chakra back far quicker than they would on their own and any jutsu still on
  * cooldown comes down twice as fast, which is what the technique is really for.</p>
  *
- * <p>There are two pairs, raised by the two techniques that own the keys. Tapping Chakra Charge
- * raises the chakra pair, which is the one described above and trains Chakra Charge itself; holding
- * the Senjutsu Charging keys raises the senin pair, which draws nature energy into the sage pool
- * while the caster sits still and trains that technique instead. Both pairs share this technique's
- * mastery, range, cooldown and seal price - see {@link #summon(Player, INinjaData,
- * MeditationData.Kind)}.</p>
+ * <p>There are two pairs, raised by tapping the two techniques that own the keys. Tapping Chakra
+ * Charge raises the chakra pair, which is the one described above and trains Chakra Charge itself;
+ * tapping the Senjutsu Charging keys raises the senin pair, which draws nature energy into the sage
+ * pool while the caster sits still and trains that technique instead. Holding the Senjutsu keys only
+ * gathers and never raises a pair. Both pairs share this technique's mastery, range, cooldown and
+ * seal price - see {@link #summon(Player, INinjaData, MeditationData.Kind)}.</p>
  *
  * <p>That range is not fixed: it grows hard with mastery, from a few steps up to many chunks, so a
  * seasoned ninja can leave their clones behind and still draw on them. Past the passive threshold,
@@ -100,17 +100,6 @@ public class ChakraMeditationJutsuAbility extends ShadowCloneJutsuAbility {
         return true;
     }
 
-    /**
-     * The quiet form used while the Senjutsu keys are held: there the pair is a bonus to the
-     * gathering rather than the cast itself, so a missing seal or a running timer simply means no
-     * clones this time instead of an error message on every hold.
-     */
-    public void summonQuietly(Player player, INinjaData ninjaData, MeditationData.Kind kind) {
-        if (this.canSummonQuietly(player, ninjaData)) {
-            this.spawnPair(player, ninjaData, kind);
-        }
-    }
-
     /** @return whether the pair can be raised now, telling the caster why when it cannot. */
     public boolean canSummon(Player player, INinjaData ninjaData) {
         ResourceLocation id = NarutoAbilities.idOf(this);
@@ -166,23 +155,6 @@ public class ChakraMeditationJutsuAbility extends ShadowCloneJutsuAbility {
         if (links.getLinks().isEmpty()) {
             this.registerCooldown(player, ninjaData, this.getTranslationKey(ninjaData));
         }
-    }
-
-    /** The same question without any messages, for a summon that rides on another technique. */
-    private boolean canSummonQuietly(Player player, INinjaData ninjaData) {
-        ResourceLocation id = NarutoAbilities.idOf(this);
-        if (id == null || !AbilityUnlocks.isUnlocked(ninjaData, id)) {
-            return false;
-        }
-        if (hasLivingPair(player, ninjaData)) {
-            return false;
-        }
-        if (this.getCooldown() > 0
-                && ninjaData.getCooldownEvents().containsKey(this.getTranslationKey(ninjaData))) {
-            return false;
-        }
-        // The pair burns a seal until the meditation is mastered, exactly as a spoken cast does.
-        return !this.settings().requiresSeal() || Mastery.sealFree(ninjaData, this) || hasSeal(player);
     }
 
     private void spawnPair(Player player, INinjaData ninjaData, MeditationData.Kind kind) {

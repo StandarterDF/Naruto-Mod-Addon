@@ -39,6 +39,9 @@ public class NuibariItem extends SwordItem {
     /** Persistent data key marking a threaded victim, game time the thread snaps. */
     public static final String THREAD_TAG = "narutomod:nuibari_thread_until";
 
+    /** Who threaded the victim, so a bleed that finishes them still counts as that player's kill. */
+    public static final String THREAD_BY_TAG = "narutomod:nuibari_thread_by";
+
     /** How long a thread holds, in ticks. */
     public static final int THREAD_DURATION = 100;
 
@@ -128,6 +131,7 @@ public class NuibariItem extends SwordItem {
             boolean willKill = target.getHealth() <= damage;
             target.hurt(player.damageSources().playerAttack(player), damage);
             target.getPersistentData().putLong(THREAD_TAG, now + THREAD_DURATION);
+            target.getPersistentData().putUUID(THREAD_BY_TAG, player.getUUID());
             if (willKill || !target.isAlive()) {
                 addKill(stack);
             }

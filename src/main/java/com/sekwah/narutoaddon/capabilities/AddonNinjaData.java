@@ -20,6 +20,9 @@ import java.util.function.Consumer;
  */
 public class AddonNinjaData implements INinjaData, net.minecraftforge.common.capabilities.ICapabilityProvider {
 
+    /** Key the ninja mode rides under in the addon snapshot; see {@link #serializeSyncNBT()}. */
+    private static final String NINJA_MODE_TAG = "NinjaModeEnabled";
+
     private final com.sekwah.narutomod.capabilities.INinjaData base;
     private final NinjaData addon;
 
@@ -236,6 +239,10 @@ public class AddonNinjaData implements INinjaData, net.minecraftforge.common.cap
     @Override
     public void addChakraRegenBonus(float amount) { addon.addChakraRegenBonus(amount); }
     @Override
+    public void applySharedChakraRegen(float perSecond, int ticks) { addon.applySharedChakraRegen(perSecond, ticks); }
+    @Override
+    public void applySharedChakraCapacity(float amount, int ticks) { addon.applySharedChakraCapacity(amount, ticks); }
+    @Override
     public float getStaminaRegenBonus() { return addon.getStaminaRegenBonus(); }
     @Override
     public void addStaminaRegenBonus(float amount) { addon.addStaminaRegenBonus(amount); }
@@ -361,9 +368,27 @@ public class AddonNinjaData implements INinjaData, net.minecraftforge.common.cap
     @Override
     public Tag serializeNBT() { return addon.serializeNBT(); }
 
-    public net.minecraft.nbt.CompoundTag serializeSyncNBT() { return addon.serializeSyncNBT(); }
+    /**
+     * The addon snapshot, plus the base mod's ninja flag.
+     *
+     * <p>The flag itself lives in the base capability and sekclib only announces it when it
+     * <em>changes</em>, so a client that joins with the flag already set can end up believing it is
+     * not a ninja until the caster toggles the mode: the Jutsu menu then offers to become one and
+     * the chakra bars stay hidden while the server has the flag on. Carrying it in our own snapshot
+     * (sent on login and on every delta) makes the client start in the right state.</p>
+     */
+    public net.minecraft.nbt.CompoundTag serializeSyncNBT() {
+        net.minecraft.nbt.CompoundTag tag = addon.serializeSyncNBT();
+        tag.putBoolean(NINJA_MODE_TAG, base.isNinjaModeEnabled());
+        return tag;
+    }
 
-    public void deserializeSyncNBT(net.minecraft.nbt.Tag tag) { addon.deserializeSyncNBT(tag); }
+    public void deserializeSyncNBT(net.minecraft.nbt.Tag tag) {
+        addon.deserializeSyncNBT(tag);
+        if (tag instanceof net.minecraft.nbt.CompoundTag compoundTag && compoundTag.contains(NINJA_MODE_TAG)) {
+            base.setIsNinja(compoundTag.getBoolean(NINJA_MODE_TAG));
+        }
+    }
 
     @Override
     public void deserializeNBT(Tag nbt) { addon.deserializeNBT(nbt); }

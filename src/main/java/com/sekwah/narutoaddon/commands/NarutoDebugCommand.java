@@ -8,6 +8,8 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.NarutoAbilities;
 import com.sekwah.narutoaddon.abilities.ToggleState;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.AddonNinjaData;
@@ -107,6 +109,11 @@ public final class NarutoDebugCommand {
         // "Why is this stance still running?" in one line per group: the toggle sets, the eyes and
         // the timed windows a stance gate reads. Read-only, so it is safe to run mid-fight.
         debug.then(Commands.literal("state").executes(NarutoDebugCommand::dumpState));
+
+        // The escape hatch for a stuck stance: ends every running toggle through its own
+        // handleAbilityEnded, so a pinned body, a camera that will not come home or a cloak that
+        // will not drop are all let go at once without touching progression.
+        debug.then(Commands.literal("untoggle").executes(NarutoDebugCommand::endAllToggles));
 
         // Curios is optional and reached reflectively, so a broken or empty slot list is hard to
         // tell apart from a missing mod. This prints what the compat layer actually sees.
@@ -254,6 +261,37 @@ public final class NarutoDebugCommand {
         ctx.getSource().sendSuccess(() -> Component.translatable(enable
                 ? "commands.narutomod.debug.ninja.on"
                 : "commands.narutomod.debug.ninja.off"), true);
+        return Command.SINGLE_SUCCESS;
+    }
+
+    /**
+     * Ends every stance currently running, through {@link ToggleState#deactivate} so each one gives
+     * back what it took (a pinned body, a borrowed camera, a size, a cloak). This is the way out of
+     * a stance that outlived the circumstances it was cast in - the classic case being a kick that
+     * left a toggle in the set with nothing left to end it.
+     */
+    private static int endAllToggles(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
+        INinjaData data = data(ctx);
+        java.util.Set<ResourceLocation> running =
+                new java.util.LinkedHashSet<>(ToggleState.activeToggles(data));
+        int ended = 0;
+        for (ResourceLocation id : running) {
+            Ability ability = NarutoAbilities.byId(id);
+            if (ability == null) {
+                // A stale key from a technique that no longer exists: just drop it.
+                ToggleState.clear(data, id);
+                continue;
+            }
+            ToggleState.deactivate(player, data, ability);
+            ended++;
+        }
+        // Push the now-empty sets to the client so its own stance state (the freecam camera, the
+        // sage bar, the phasing body) clears in the same moment.
+        AddonDataSync.send(player);
+        final int count = ended;
+        ctx.getSource().sendSuccess(() -> Component.translatable(
+                "commands.narutomod.debug.untoggle", count), true);
         return Command.SINGLE_SUCCESS;
     }
 

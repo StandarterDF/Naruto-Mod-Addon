@@ -77,11 +77,23 @@ public class ChakraOrbEntity extends AbstractNonGlowingHurtingProjectile {
     public static ChakraOrbEntity launch(LivingEntity caster, double speed, float renderRadius, byte style,
                                          float damage, float blastRadius, int blasts, boolean tagOrbLaunch,
                                          float mastery) {
+        return launch(caster, speed, renderRadius, style, damage, blastRadius, blasts, tagOrbLaunch,
+                mastery, caster.getLookAngle());
+    }
+
+    /**
+     * The same throw along a given direction instead of straight down the caster's look. A volley
+     * needs this: several orbs leave the hand on one tick, each with a slightly different heading,
+     * and the caster's own rotation must not be touched to aim them.
+     */
+    public static ChakraOrbEntity launch(LivingEntity caster, double speed, float renderRadius, byte style,
+                                         float damage, float blastRadius, int blasts, boolean tagOrbLaunch,
+                                         float mastery, Vec3 direction) {
         ChakraOrbEntity orb = new ChakraOrbEntity(NarutoEntities.CHAKRA_ORB.get(), caster.level());
         Vec3 spawnPos = caster.getEyePosition().subtract(0.0d, 0.2d, 0.0d);
         orb.moveTo(spawnPos.x, spawnPos.y, spawnPos.z);
         orb.setOwner(caster);
-        Vec3 look = caster.getLookAngle().scale(speed);
+        Vec3 look = direction.normalize().scale(speed);
         orb.xPower = look.x;
         orb.yPower = look.y;
         orb.zPower = look.z;

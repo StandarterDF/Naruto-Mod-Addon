@@ -1,5 +1,7 @@
 package com.sekwah.narutoaddon.network;
 
+import com.sekwah.narutoaddon.abilities.jutsus.DividedCloakAbility;
+import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutoaddon.client.renderer.ModeAura;
 import com.sekwah.narutoaddon.network.s2c.ClientboundAuraCodePacket;
@@ -51,7 +53,14 @@ public final class AuraBroadcast {
 
     /** The stance a player is in, as a {@code ModeAura} code. */
     public static int codeOf(ServerPlayer player) {
-        return ModeAura.codeOf(player.getCapability(NinjaCapabilityHandler.NINJA_DATA).resolve().orElse(null));
+        INinjaData data = player.getCapability(NinjaCapabilityHandler.NINJA_DATA).resolve().orElse(null);
+        int code = ModeAura.codeOf(data);
+        // An ally standing under somebody's divided cloak wears that shell without owning the
+        // stance, so the code is stamped on them here. Their own aura, if they have one, wins.
+        if (code == ModeAura.NONE && DividedCloakAbility.hasSharedAura(player)) {
+            return ModeAura.DIVIDED_CLOAK;
+        }
+        return code;
     }
 
     /** Hands one player's current stance to one viewer, for a login or a start of tracking. */

@@ -178,7 +178,9 @@ public class ElementalEdgeAbility extends Ability implements Ability.Toggled, Ab
             return;
         }
         // The element is a separate hit of its own, so the invulnerability window the steel just
-        // opened is cleared rather than letting the element go missing.
+        // opened is cleared rather than letting the element go missing. Both halves are credited,
+        // so an elemental finish still drops experience.
+        com.sekwah.narutoaddon.util.KillCredit.credit(caster, victim);
         victim.invulnerableTime = 0;
         victim.hurt(caster.damageSources().magic(), ELEMENT_DAMAGE);
 

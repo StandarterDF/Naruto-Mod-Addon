@@ -49,6 +49,13 @@ public class CamelliaDanceAbility extends Ability implements Ability.Cooldown {
     public static final String BLEED_TAG = "narutomod:bleed_until";
 
     /**
+     * Who opened the wound. The bleed ticks damage without an attacker - that is what keeps it from
+     * re-entering the cut hook that applied it - so the owner has to be written down here for the
+     * kill to still count as theirs.
+     */
+    public static final String BLEED_BY_TAG = "narutomod:bleed_by";
+
+    /**
      * What a landed blow carries on top of the swing, and how much of the whole cuts past armour.
      * The bonus grows with mastery of the dance itself: a fresh cut is a shard, a mastered one is a
      * wound that goes through the body.

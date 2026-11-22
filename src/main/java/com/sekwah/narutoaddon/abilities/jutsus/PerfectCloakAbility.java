@@ -28,7 +28,8 @@ import java.util.UUID;
  * tail's worth of chakra wrapped around one body, and it comes with limbs of its own - the arms
  * answer whoever is hunting the caster every second, whether or not the caster is swinging. The
  * ninja is blindingly fast, leaps like the wind, digs through stone like sand, is far harder to
- * cut and heavy-handed with anything they touch.</p>
+ * cut, closes their wounds twice as fast as the thin chakra cloak does, and is heavy-handed with
+ * anything they touch.</p>
  *
  * <p>It asks for a vessel at least two fifths whole and wears it down slowly while it is worn, which
  * is the trade: the form is strong, so a caster cannot simply live in it. The arms and the wear are
@@ -86,6 +87,13 @@ public class PerfectCloakAbility extends Ability implements Ability.Toggled, Abi
     /** How often the worn effects are refreshed: every half second, not every tick. */
     private static final int EFFECT_REFRESH = 10;
 
+    /**
+     * Regeneration handed out with the cloak, as a vanilla amplifier (1 = Regeneration II). The
+     * thin chakra cloak closes wounds at amplifier 0; a whole tail's worth of the beast's chakra
+     * has to do better than the shell it grew out of, so a settled cloak heals at twice that pace.
+     */
+    private static final int REGENERATION_AMPLIFIER = 1;
+
     /** How far ahead the mark is kept while the cloak is settled. */
     private static final int MARK_GRACE = 10;
 
@@ -140,6 +148,12 @@ public class PerfectCloakAbility extends Ability implements Ability.Toggled, Abi
 
         long now = player.level().getGameTime();
         boolean opening = player.getPersistentData().getLong(UNTIL_TAG) <= now;
+        if (opening) {
+            // The settled cloak is dense enough to hold a copy together, so it keeps the caster's
+            // clones - but it still leaves no room for another mode.
+            com.sekwah.narutoaddon.util.CloakEntry.opened(player,
+                    com.sekwah.narutoaddon.util.CloakEntry.STAGE_PERFECT);
+        }
         applyModifier(player);
         if (opening || player.tickCount % EFFECT_REFRESH == 0) {
             // Visible and not ambient, refreshed every half second: the same fix the chakra cloak
@@ -148,6 +162,8 @@ public class PerfectCloakAbility extends Ability implements Ability.Toggled, Abi
             player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, EFFECT_DURATION, 2, false, false, true));
             player.addEffect(new MobEffectInstance(MobEffects.JUMP, EFFECT_DURATION, 1, false, false, true));
             player.addEffect(new MobEffectInstance(MobEffects.DIG_SPEED, EFFECT_DURATION, 1, false, false, true));
+            player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, EFFECT_DURATION,
+                    REGENERATION_AMPLIFIER, false, false, true));
         }
         player.getPersistentData().putLong(UNTIL_TAG, now + MARK_GRACE);
 
@@ -192,10 +208,23 @@ public class PerfectCloakAbility extends Ability implements Ability.Toggled, Abi
     /** How far the caster has to look for a wall behind the target. */
     private static final double WALL_CHECK = 1.2d;
 
+    /** How far the arms reach at this mastery: three blocks at the start, five when mastered. */
+    public static double armRadius(float mastery) {
+        return 3.0d + (5.0d - 3.0d) * mastery;
+    }
+
     /** Every blow the settled cloak lands comes with a burst of beast chakra, so the hit reads as
      *  one, and the body is thrown hard enough to leave a crater. */
     public static void onHit(Player player, LivingEntity target) {
-        if (!(player.level() instanceof ServerLevel level)) {
+        onHit(player, player, target);
+    }
+
+    /**
+     * The same burst for a blow landed by a copy. The copy supplies the position and the direction;
+     * the caster behind it keeps the kill.
+     */
+    public static void onHit(LivingEntity striker, Player caster, LivingEntity target) {
+        if (!(striker.level() instanceof ServerLevel level)) {
             return;
         }
         level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, target.getX(),
@@ -206,18 +235,18 @@ public class PerfectCloakAbility extends Ability implements Ability.Toggled, Abi
                 1, 0.0d, 0.0d, 0.0d, 0.0d);
         level.playSound(null, target.getX(), target.getY(), target.getZ(),
                 SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 0.8f, 0.9f);
-        Vec3 push = target.position().subtract(player.position());
+        Vec3 push = target.position().subtract(striker.position());
         if (push.lengthSqr() < 0.0001d) {
             push = new Vec3(0.0d, 0.0d, 1.0d);
         }
         push = push.normalize().scale(KNOCKBACK);
         target.push(push.x, 0.6d, push.z);
         target.hurtMarked = true;
-        extraDamageOnWall(level, target, push);
+        extraDamageOnWall(level, caster, target, push);
     }
 
     /** The rest of the blow, delivered if the thrown body meets a wall on the way out. */
-    private static void extraDamageOnWall(ServerLevel level, LivingEntity target, Vec3 push) {
+    private static void extraDamageOnWall(ServerLevel level, Player caster, LivingEntity target, Vec3 push) {
         double dx = push.x * WALL_CHECK;
         double dz = push.z * WALL_CHECK;
         if (level.noCollision(target, target.getBoundingBox().move(dx, 0.0d, dz))) {
@@ -227,6 +256,9 @@ public class PerfectCloakAbility extends Ability implements Ability.Toggled, Abi
         if (damage < 1.0f) {
             damage = 1.0f;
         }
+        // Anonymous magic keeps this out of the hook that landed the blow; the credit keeps the
+        // kill the caster's if this is the hit that finishes it.
+        com.sekwah.narutoaddon.util.KillCredit.credit(caster, target);
         target.hurt(target.damageSources().magic(), damage);
         level.sendParticles(ParticleTypes.CLOUD, target.getX(),
                 target.getY() + target.getBbHeight() * 0.5d, target.getZ(),
@@ -260,6 +292,7 @@ public class PerfectCloakAbility extends Ability implements Ability.Toggled, Abi
         player.removeEffect(MobEffects.DAMAGE_RESISTANCE);
         player.removeEffect(MobEffects.JUMP);
         player.removeEffect(MobEffects.DIG_SPEED);
+        player.removeEffect(MobEffects.REGENERATION);
     }
 
     /** @return whether the cloak is currently settled on the caster. */

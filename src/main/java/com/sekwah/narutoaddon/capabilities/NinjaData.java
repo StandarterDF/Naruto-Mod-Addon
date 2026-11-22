@@ -169,6 +169,23 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
     @Sync
     private float chakraRegenBonus = 0.0f;
 
+    /**
+     * Chakra per second lent by a divided cloak, and how long that loan still has to run. Server only:
+     * the cloak refreshes it on every share beat, and it lapses by itself when the ally walks away,
+     * so nothing has to be taken back when the stance ends.
+     */
+    private float sharedChakraRegen = 0.0f;
+    private int sharedChakraRegenTicks = 0;
+
+    /**
+     * Chakra capacity lent by a divided cloak while the ally stays under it. Server only, like the
+     * regeneration loan: it is folded into the base maximum each tick by
+     * {@code BaseNinjaDataCapacityMixin}, and the ally's own HUD reads that raised maximum, so it
+     * needs no field in the client snapshot.
+     */
+    private float sharedChakraCapacity = 0.0f;
+    private int sharedChakraCapacityTicks = 0;
+
     @Sync
     private float staminaRegenBonus = 0.0f;
 
@@ -492,6 +509,13 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
     private static final String TOGGLE_ABILITIES_TAG = "toggleAbilities";
     private static final String EYE_SENIN_BONUS_TAG = "eyeSeninBonus";
     private static final String ENCHANT_SENIN_BONUS_TAG = "enchantSeninBonus";
+
+    /**
+     * The cap the live senin meditation clones add to the nature pool. It is recomputed on the
+     * server every tick from the clones that are still alive, and the client cannot see them, so
+     * without this the HUD knew a smaller ceiling than the server and clamped the synced pool to it.
+     */
+    private static final String SENIN_CAPACITY_BONUS_TAG = "seninCapacityBonus";
     /** Below this share of the pool the caster is running on fumes and moves slower. */
     private static final float EXHAUSTION_THRESHOLD = 0.15f;
 
@@ -517,6 +541,7 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
     public float getMaxChakra() {
         return this.maxChakra + this.chakraCapacityBonus + this.armorChakraBonus + this.eyeChakraBonus
                 + this.enchantChakraBonus
+                + this.lentChakraCapacity()
                 + ChakraChargeAbility.masteryChakraBonus(this)
                 + SkillTree.bonus(this.skillData.getUnlocked(), SkillEffect.MAX_CHAKRA)
                 + SkillTree.bonus(this.skillData.getUnlocked(), SkillEffect.ALL_ROUNDED)
@@ -771,6 +796,34 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
     @Override
     public void addChakraRegenBonus(float amount) {
         this.chakraRegenBonus += amount;
+    }
+
+    /**
+     * Lends chakra regeneration from the divided cloak. Two cloaks do not stack: the stronger loan
+     * wins and its timer is refreshed, because the same body cannot be fed twice by one idea.
+     */
+    @Override
+    public void applySharedChakraRegen(float perSecond, int ticks) {
+        if (perSecond <= 0.0f || ticks <= 0) {
+            return;
+        }
+        this.sharedChakraRegen = Math.max(this.sharedChakraRegen, perSecond);
+        this.sharedChakraRegenTicks = Math.max(this.sharedChakraRegenTicks, ticks);
+    }
+
+    /** Lends chakra capacity while an ally stands under the divided cloak. */
+    @Override
+    public void applySharedChakraCapacity(float amount, int ticks) {
+        if (amount <= 0.0f || ticks <= 0) {
+            return;
+        }
+        this.sharedChakraCapacity = Math.max(this.sharedChakraCapacity, amount);
+        this.sharedChakraCapacityTicks = Math.max(this.sharedChakraCapacityTicks, ticks);
+    }
+
+    /** @return the capacity currently lent by a divided cloak, or zero when the loan has lapsed. */
+    private float lentChakraCapacity() {
+        return this.sharedChakraCapacityTicks > 0 ? this.sharedChakraCapacity : 0.0f;
     }
 
     @Override
@@ -1274,6 +1327,14 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
      */
     public void updateAddonLayer(Player player, com.sekwah.narutomod.capabilities.INinjaData base) {
         this.getConfigData();
+        // Loans from a divided cloak run their own clocks: an ally who steps out of reach stops being
+        // carried even if the caster logs out, and nothing has to be taken back by hand.
+        if (this.sharedChakraCapacityTicks > 0 && --this.sharedChakraCapacityTicks == 0) {
+            this.sharedChakraCapacity = 0.0f;
+        }
+        if (this.sharedChakraRegenTicks > 0 && --this.sharedChakraRegenTicks == 0) {
+            this.sharedChakraRegen = 0.0f;
+        }
         // The adapter forwards its own delayed events to the base capability, so this list is
         // normally empty; ticking it keeps the layer consistent if anything schedules on it directly.
         Iterator<DelayedPlayerTickEvent> iterator = this.delayedTickEvents.iterator();
@@ -1384,10 +1445,12 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
         }
 
         // The config is per tick (it is the number the base applied per tick); the tree, armour and
-        // scroll bonuses are per second, hence the division.
+        // scroll bonuses are per second, hence the division. The divided cloak's loan is per second
+        // too; its own timer runs in updateAddonLayer.
+        float shared = this.sharedChakraRegenTicks > 0 ? this.sharedChakraRegen : 0.0f;
         float chakraRegen = (NarutoConfig.overrideBasePool ? NarutoConfig.chakraRegen : 0.0f)
                 + (SkillTree.bonus(this.skillData.getUnlocked(), SkillEffect.CHAKRA_REGEN)
-                        + this.chakraRegenBonus) / 20.0f;
+                        + this.chakraRegenBonus + shared) / 20.0f;
         // Ruptured tenketsu and a genjutsu both stop the caster from gathering chakra at all.
         if (chakraRegen > 0.0f && chakraReady
                 && player.getPersistentData().getLong("narutomod:node_rupture_until")
@@ -1583,6 +1646,7 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
         tag.put(TOGGLE_ABILITIES_TAG, toggleTag);
         tag.putFloat(EYE_SENIN_BONUS_TAG, this.eyeSeninBonus);
         tag.putFloat(ENCHANT_SENIN_BONUS_TAG, this.enchantSeninBonus);
+        tag.putFloat(SENIN_CAPACITY_BONUS_TAG, this.seninCapacityBonus);
         return tag;
     }
 
@@ -1743,6 +1807,12 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
             }
             this.eyeSeninBonus = compoundTag.getFloat(EYE_SENIN_BONUS_TAG);
             this.enchantSeninBonus = compoundTag.getFloat(ENCHANT_SENIN_BONUS_TAG);
+            // The clone battery has to be known before the pool is trusted: deserializeNBT above
+            // clamped it to the ceiling this side knew at the time, which on the client does not
+            // include the pair (nor the eye and the enchantment just read). Restore the value the
+            // server sent now that the ceiling is right.
+            this.seninCapacityBonus = Math.max(0.0f, compoundTag.getFloat(SENIN_CAPACITY_BONUS_TAG));
+            this.setSeninMana(compoundTag.getFloat(SENIN_MANA_TAG));
         }
     }
 

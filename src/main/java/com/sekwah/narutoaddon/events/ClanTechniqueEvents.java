@@ -76,6 +76,7 @@ public final class ClanTechniqueEvents {
 
         CompoundTag data = victim.getPersistentData();
         data.putLong(CamelliaDanceAbility.BLEED_TAG, victim.level().getGameTime() + CamelliaDanceAbility.BLEED_TICKS);
+        data.putUUID(CamelliaDanceAbility.BLEED_BY_TAG, caster.getUUID());
         // Vanilla has no bleed, so wither stands in for it: it drains the same way and reads as a wound.
         victim.addEffect(new MobEffectInstance(MobEffects.WITHER, CamelliaDanceAbility.BLEED_TICKS,
                 0, false, false));
@@ -86,6 +87,8 @@ public final class ClanTechniqueEvents {
         }
 
         // The second hit carries no entity, so it cannot come back through this hook and cut again.
+        // The owner is still written onto the victim, so a kill it lands stays the caster's.
+        com.sekwah.narutoaddon.util.KillCredit.credit(caster, victim);
         victim.hurt(attacker.damageSources().magic(), total * CamelliaDanceAbility.ARMOUR_BYPASS);
     }
 

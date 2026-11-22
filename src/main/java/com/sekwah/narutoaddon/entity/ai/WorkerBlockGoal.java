@@ -96,6 +96,13 @@ public abstract class WorkerBlockGoal extends Goal {
     /** How long a claimed block stays spoken for without being touched again. */
     private static final long CLAIM_TICKS = 1200L;
 
+    /**
+     * How far a worker may be from a queued block before the rest of the plan is dropped. A worker
+     * called away from its tree keeps the plan, but one that has been recalled across the map should
+     * not go on felling a wood it can no longer see.
+     */
+    private static final double ABANDON_PLAN_SQR = 64.0d * 64.0d;
+
     /** Ticks between two swings at whatever is blocking the walk to the target. */
     private static final int PATH_CLEAR_TICKS = 5;
 
@@ -253,6 +260,15 @@ public abstract class WorkerBlockGoal extends Goal {
             // fight is over.
             return false;
         }
+        if (!this.queue.isEmpty()) {
+            // A take that was interrupted (a dropped item, a fight) resumes where it left off. The
+            // plan is the whole reason a treetop does not have to be reachable in its own right, so
+            // throwing it away on every interruption was what left the crowns standing.
+            this.cooldown = 0;
+            this.target = null;
+            this.standOptions = List.of();
+            return true;
+        }
         if (this.cooldown > 0) {
             this.cooldown--;
             return false;
@@ -292,7 +308,9 @@ public abstract class WorkerBlockGoal extends Goal {
         this.reachTicks = 0;
         this.stuckTicks = 0;
         this.roamTicks = ROAM_TICKS;
-        this.standOptions = this.standOptions(this.target);
+        // A resumed take has no target to stand at: the queue is worked from wherever the worker
+        // is, which is the point of a plan that already holds the whole tree.
+        this.standOptions = this.target == null ? List.of() : this.standOptions(this.target);
         this.standIndex = 0;
         this.walkToStand();
         this.repathTicks = REPATH_TICKS;
@@ -300,7 +318,9 @@ public abstract class WorkerBlockGoal extends Goal {
 
     @Override
     public void stop() {
-        this.queue.clear();
+        // The queue is deliberately kept. A fight, a dropped item or another goal cutting in must not
+        // throw away the rest of a felling: the upper logs are already spoken for and cannot be
+        // reached from the ground again. Finished or stale blocks are skipped when they come up.
         this.target = null;
         this.worker.getNavigation().stop();
         this.worker.stopWorkSwing();
@@ -405,6 +425,11 @@ public abstract class WorkerBlockGoal extends Goal {
     /** Takes the next planned block once the swing timer is up, so a take comes down block by block. */
     private void takeFromQueue() {
         BlockPos next = this.queue.peek();
+        if (this.worker.distanceToSqr(Vec3.atCenterOf(next)) > ABANDON_PLAN_SQR) {
+            this.queue.clear();
+            this.cooldown = EMPTY_COOLDOWN;
+            return;
+        }
         this.worker.getLookControl().setLookAt(Vec3.atCenterOf(next));
         if (--this.queueTicks > 0) {
             return;

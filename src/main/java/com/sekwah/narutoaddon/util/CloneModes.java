@@ -5,17 +5,19 @@ import com.sekwah.narutoaddon.abilities.NarutoAbilities;
 import com.sekwah.narutoaddon.abilities.ToggleState;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.abilities.jutsus.ByakuganAbility;
+import com.sekwah.narutoaddon.abilities.jutsus.ChakraCloakAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.CurseSealOneAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.CurseSealTwoAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.DharmaEyeAbility;
-import com.sekwah.narutoaddon.abilities.jutsus.ChakraCloakAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.DividedCloakAbility;
+import com.sekwah.narutoaddon.abilities.jutsus.EightGatesAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.LightningModeAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.OtsutsukiWillAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.OuterPathArmorAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.PerfectCloakAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.SixPathsModeAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.SusanooAbility;
+import com.sekwah.narutoaddon.abilities.jutsus.SusanooKagutsuchiAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.TailedCloakAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.RinneganAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.SenriganAbility;
@@ -23,25 +25,38 @@ import com.sekwah.narutoaddon.abilities.jutsus.SharinganAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.TenseiganAbility;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
+import com.sekwah.narutoaddon.capabilities.dharma.DharmaWheel;
 import com.sekwah.narutoaddon.client.renderer.ModeAura;
 import com.sekwah.narutoaddon.entity.ShadowCloneEntity;
+import com.sekwah.narutoaddon.skills.SkillTree;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
+import net.minecraftforge.event.entity.living.LivingHurtEvent;
+
+import java.util.UUID;
 
 /**
  * What a shadow clone borrows from its caster.
  *
  * <p>A clone is a copy of the body, so it should also be a copy of what the body is currently
- * running: an open eye, a tailed cloak, the gates. Two pieces make that true. The <em>look</em> is a
+ * running: an open eye, a tailed cloak, the gates. Three pieces make that true. The <em>look</em> is a
  * periodic tick that paints the caster's eye aura around the clone and hands it the caster's
- * beneficial effects. The <em>rules</em> are the hit handlers, which ask this class who was really
- * acting - the clone pays for and benefits from the caster's stances rather than being an ordinary
- * mob in a copied skin.</p>
+ * beneficial effects. The <em>body</em> is the guard and the attributes a copy wears - built from the
+ * caster's stances, because a copy has one point of health and no pool of its own. The
+ * <em>rules</em> are the hit handlers, which ask this class who was really acting - the clone pays for
+ * and benefits from the caster's stances rather than being an ordinary mob in a copied skin.</p>
  *
  * <p>Only server-side callers should use this: {@link ShadowCloneEntity#getOwner()} resolves through
  * the player list and is null on the client.</p>
@@ -156,7 +171,7 @@ public final class CloneModes {
     /** Persistent key of the guard a copy wears while the caster keeps a defensive stance up. */
     public static final String GUARD_TAG = "narutoaddon:clone_guard";
 
-    /** How often the guard is recomputed and mended, in ticks. */
+    /** How often the body is recomputed and mended, in ticks. */
     public static final int GUARD_INTERVAL = 20;
 
     /**
@@ -171,9 +186,7 @@ public final class CloneModes {
      * mastery. A copy has one point of health, so this guard <em>is</em> its body: the numbers are
      * what a stance is worth to a body with no pool of its own, and they follow the same ladder the
      * stances themselves do - Six Paths above the settled cloak, the settled cloak above the tail,
-     * and so on down to the bare chakra shell. They used to be flat and led by nothing (a Six Paths
-     * copy carried 20 while a Susanoo copy carried 120), which made the strongest mode the frailest
-     * clone on the field.
+     * and so on down to the bare chakra shell.
      */
     private static final float SIX_PATHS_GUARD = 26.0f;
     private static final float SIX_PATHS_GUARD_MASTERY = 26.0f;
@@ -189,13 +202,13 @@ public final class CloneModes {
     private static final float LIGHTNING_MODE_GUARD_MASTERY = 5.0f;
 
     /**
-     * Guards for the stances that defend the body without being one of the big cloaks. Sage mode is a
-     * flag rather than a toggle, which is why it was left out of this table for so long: a sage's copy
-     * fought with the shared potion effects and nothing else, so the one mode whose whole point is a
-     * body made stronger gave its clones no body at all. The seals and the rattling handful of
-     * defensive stances that follow were missing for the same reason - the table only knew the modes
-     * of the body bus.
+     * The eight gates are the one stance whose body is a body: speed, resistance and a hand like a
+     * hammer. They were missing from this table, so the loudest shell on the field belonged to the
+     * frailest copy. Each open gate is worth its own slice of body, growing with the technique.
      */
+    private static final float GATE_GUARD = 2.5f;
+    private static final float GATE_GUARD_MASTERY = 1.5f;
+
     private static final float SAGE_MODE_GUARD = 10.0f;
     private static final float SAGE_MODE_GUARD_MASTERY = 8.0f;
     private static final float CURSE_SEAL_ONE_GUARD = 4.0f;
@@ -216,6 +229,13 @@ public final class CloneModes {
 
     /** Share of the guard that mends per beat while the stance stays up. */
     private static final float GUARD_REGEN_SHARE = 0.25f;
+
+    /**
+     * How much guard a worn Regeneration is worth per beat, as a share of the guard, per amplifier
+     * above zero. The effect used to do nothing for a copy - one point of health has nothing to heal
+     * - so the mending is put into the body instead, which is what the guard is.
+     */
+    private static final float REGENERATION_GUARD_SHARE = 0.35f;
 
     /**
      * How much guard the caster's stances are worth to a copy right now.
@@ -254,6 +274,10 @@ public final class CloneModes {
                 LightningModeAbility.isActive(caster)
                         ? masteryGuard(data, NarutoAbilities.LIGHTNING_MODE.get(),
                                 LIGHTNING_MODE_GUARD, LIGHTNING_MODE_GUARD_MASTERY) : 0.0f,
+                // The gates are counted rather than toggled, so the body they lend grows per gate.
+                data != null && data.getGateCount() > 0
+                        ? data.getGateCount() * masteryGuard(data, NarutoAbilities.EIGHT_GATES.get(),
+                                GATE_GUARD, GATE_GUARD_MASTERY) : 0.0f,
                 // Sage mode is a flag on the caster rather than a stance in the sets, so it is read
                 // from the ninja data the copy already resolves.
                 data != null && data.isSageMode()
@@ -292,6 +316,19 @@ public final class CloneModes {
     }
 
     /**
+     * Brings the copy's body in step with the caster's stances: the guard is mended towards the new
+     * maximum while a stance holds and is dropped the moment the caster switches the last one off,
+     * while the attributes and the step the copy walks with follow the same stances.
+     */
+    public static void maintainBody(ShadowCloneEntity clone) {
+        refreshGuard(clone);
+        INinjaData data = dataOf(clone);
+        clone.setMaxUpStep(stepHeight(data));
+        applyAttributes(clone, data);
+        syncEyeCapacity(clone, data);
+    }
+
+    /**
      * Brings the copy's guard in step with the caster's stances: it mends towards the new maximum
      * while a stance holds, and is dropped the moment the caster switches the last one off. Chakra
      * that is no longer being shaped cannot protect a copy.
@@ -306,7 +343,28 @@ public final class CloneModes {
         // A copy that has just been wrapped in the stance comes up whole; one that is already
         // wearing it mends a quarter of its guard per beat.
         float current = tag.contains(GUARD_TAG) ? Math.min(tag.getFloat(GUARD_TAG), max) : max;
-        tag.putFloat(GUARD_TAG, Math.min(max, current + max * GUARD_REGEN_SHARE));
+        float mend = max * GUARD_REGEN_SHARE;
+        MobEffectInstance regeneration = clone.getEffect(MobEffects.REGENERATION);
+        if (regeneration != null) {
+            // A copy has one point of health, so Regeneration has nothing to heal. The body it is
+            // wearing is the guard, so that is what the mending is put into. The curse seal's price
+            // is the same on a copy as on its caster: the flesh does not close properly.
+            float factor = 1.0f + regeneration.getAmplifier();
+            mend += max * REGENERATION_GUARD_SHARE * factor * healingFactor(clone);
+        }
+        tag.putFloat(GUARD_TAG, Math.min(max, current + mend));
+    }
+
+    /** How much of any mending reaches the body: the curse seals slow it, as they do for a player. */
+    private static float healingFactor(ShadowCloneEntity clone) {
+        INinjaData data = dataOf(clone);
+        if (ToggleState.isActive(data, CurseSealTwoAbility.ID)) {
+            return CurseSealTwoAbility.HEALING_FACTOR;
+        }
+        if (ToggleState.isActive(data, CurseSealOneAbility.ID)) {
+            return CurseSealOneAbility.HEALING_FACTOR;
+        }
+        return 1.0f;
     }
 
     /** @return the guard the copy has left right now. */
@@ -323,6 +381,297 @@ public final class CloneModes {
         } else {
             tag.putFloat(GUARD_TAG, left);
         }
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // Step assist. A copy is not a player: it does not tap jump, it walks its path. Following a
+    // caster over a wall of blocks therefore meant a dozen little hops, and under the great modes -
+    // where the caster simply strides up - the copy fell behind. The stances raise its step instead.
+    // ---------------------------------------------------------------------------------------------
+
+    /** A body in no stance walks like any other mob. */
+    private static final float STEP_NONE = 0.6f;
+    /** A cloak or a seal is light enough to step over one block without breaking stride. */
+    private static final float STEP_MODE = 1.0f;
+    /** The great modes carry the body: two blocks are a stride, not a climb. */
+    private static final float STEP_GREAT_MODE = 2.0f;
+
+    /** How high a copy steps right now, read off the caster's stances. */
+    public static float stepHeight(INinjaData data) {
+        if (data == null) {
+            return STEP_NONE;
+        }
+        if (data.getGateCount() > 0
+                || ToggleState.isActive(data, SixPathsModeAbility.ID)
+                || ToggleState.isActive(data, PerfectCloakAbility.ID)
+                || ToggleState.isActive(data, SusanooAbility.ID)
+                || ToggleState.isActive(data, SusanooKagutsuchiAbility.ID)) {
+            return STEP_GREAT_MODE;
+        }
+        if (ToggleState.isActive(data, ChakraCloakAbility.ID)
+                || ToggleState.isActive(data, TailedCloakAbility.ID)
+                || ToggleState.isActive(data, LightningModeAbility.ID)
+                || ToggleState.isActive(data, CurseSealTwoAbility.ID)
+                || ToggleState.isActive(data, OtsutsukiWillAbility.ID)
+                || data.isSageMode()) {
+            return STEP_MODE;
+        }
+        return STEP_NONE;
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // Attributes: the modes a player wears as an attribute rather than an effect. Effects are shared
+    // on the slower beat, but an attribute must be written onto the copy itself.
+    // ---------------------------------------------------------------------------------------------
+
+    private static final UUID GATE_ATTACK_ID = UUID.fromString("6f1b2d94-3a7c-4e51-9b0d-c2e84a7f5631");
+    private static final UUID WILL_ATTACK_ID = UUID.fromString("1c9e4b73-58d2-4a6f-b09e-7d3a5c21f8e4");
+    private static final UUID WILL_SPEED_ID = UUID.fromString("8a2d5f61-9c34-4b7e-a1d8-0e6f3c94b275");
+    private static final UUID LIGHTNING_SPEED_ID = UUID.fromString("4d7a1e93-6b28-4c05-8f7a-2e9d1b6c3a58");
+
+    /** What the will lends: ten points of force and half again the pace. */
+    private static final double WILL_ATTACK_BONUS = 10.0d;
+    private static final double WILL_SPEED_BONUS = 0.5d;
+
+    /** Lightning mode's pace, from a half again to three times at full mastery, in steps. */
+    private static final double LIGHTNING_SPEED_MIN = 0.5d;
+    private static final double LIGHTNING_SPEED_MAX = 2.0d;
+    private static final double LIGHTNING_SPEED_STEP = 0.05d;
+
+    private static void applyAttributes(ShadowCloneEntity clone, INinjaData data) {
+        AttributeInstance attack = clone.getAttribute(Attributes.ATTACK_DAMAGE);
+        AttributeInstance speed = clone.getAttribute(Attributes.MOVEMENT_SPEED);
+        if (data == null) {
+            clearModifier(attack, GATE_ATTACK_ID);
+            clearModifier(attack, WILL_ATTACK_ID);
+            clearModifier(speed, WILL_SPEED_ID);
+            clearModifier(speed, LIGHTNING_SPEED_ID);
+            return;
+        }
+        // Eight gates: a hand like a hammer, the same bonus the caster's own attribute carries.
+        setModifier(attack, GATE_ATTACK_ID, "narutoaddon:clone_gates",
+                EightGatesAbility.meleeBonus(data), AttributeModifier.Operation.ADDITION);
+        // Otsutsuki will: force and pace, no life (a copy has one point of it, the guard is its body).
+        boolean will = ToggleState.isActive(data, OtsutsukiWillAbility.ID);
+        setModifier(attack, WILL_ATTACK_ID, "narutoaddon:clone_will_damage",
+                will ? WILL_ATTACK_BONUS : 0.0d, AttributeModifier.Operation.ADDITION);
+        setModifier(speed, WILL_SPEED_ID, "narutoaddon:clone_will_speed",
+                will ? WILL_SPEED_BONUS : 0.0d, AttributeModifier.Operation.MULTIPLY_TOTAL);
+        // Lightning mode: the charge in the copy's legs, in the same steps as the caster's.
+        double lightning = 0.0d;
+        if (ToggleState.isActive(data, LightningModeAbility.ID)) {
+            double mastery = Mastery.level(data, NarutoAbilities.LIGHTNING_MODE.get());
+            lightning = LIGHTNING_SPEED_MIN + (LIGHTNING_SPEED_MAX - LIGHTNING_SPEED_MIN) * mastery;
+            lightning = Math.round(lightning / LIGHTNING_SPEED_STEP) * LIGHTNING_SPEED_STEP;
+        }
+        setModifier(speed, LIGHTNING_SPEED_ID, "narutoaddon:clone_lightning_speed",
+                lightning, AttributeModifier.Operation.MULTIPLY_TOTAL);
+    }
+
+    private static void setModifier(AttributeInstance attribute, UUID id, String name, double amount,
+                                    AttributeModifier.Operation operation) {
+        if (attribute == null) {
+            return;
+        }
+        AttributeModifier existing = attribute.getModifier(id);
+        if (amount <= 0.0d) {
+            clearModifier(attribute, id);
+            return;
+        }
+        if (existing != null && Math.abs(existing.getAmount() - amount) < 1.0e-4d) {
+            return;
+        }
+        if (existing != null) {
+            attribute.removeModifier(id);
+        }
+        attribute.addTransientModifier(new AttributeModifier(id, name, amount, operation));
+    }
+
+    private static void clearModifier(AttributeInstance attribute, UUID id) {
+        if (attribute != null && attribute.getModifier(id) != null) {
+            attribute.removeModifier(id);
+        }
+    }
+
+    /**
+     * The Rinnegan's capacity is part of the body the eye is worn on, so a copy made before the eye
+     * was opened grows with it afterwards: the copy's pool follows half of the caster's, never down.
+     * Without this the eye's sixty points of chakra only reached copies summoned after it was open,
+     * which made the same technique give a different copy depending on the order of two keys.
+     */
+    private static void syncEyeCapacity(ShadowCloneEntity clone, INinjaData data) {
+        Player caster = clone.getOwner();
+        if (caster == null || data == null || !RinneganAbility.isActive(data)) {
+            return;
+        }
+        CompoundTag tag = clone.getPersistentData();
+        if (!tag.contains(ShadowCloneEntity.MAX_CHAKRA_TAG)) {
+            return;
+        }
+        float target = Math.max(1.0f, data.getMaxChakra() * ShadowCloneEntity.RESOURCE_SHARE);
+        float max = tag.getFloat(ShadowCloneEntity.MAX_CHAKRA_TAG);
+        if (target <= max + 0.5f) {
+            return;
+        }
+        tag.putFloat(ShadowCloneEntity.MAX_CHAKRA_TAG, target);
+        tag.putFloat(ShadowCloneEntity.CHAKRA_TAG,
+                Math.min(target, tag.getFloat(ShadowCloneEntity.CHAKRA_TAG) + (target - max)));
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // What the caster's modes are worth to a blow the copy takes. All of it is server side, and all of
+    // it happens before the guard is spent, so the body the stance lends is what absorbs the hit.
+    // ---------------------------------------------------------------------------------------------
+
+    /** Per copy: game time at which the Sharingan can read another blow for it. */
+    private static final String READ_TAG = "narutoaddon:clone_sharingan_read";
+
+    /** How long the eye needs between two reads for a copy. Mirrors {@code SharinganEvents}. */
+    private static final int READ_COOLDOWN = 100;
+
+    /** Per attacker: stacks of that attacker's style the copy has been shown. */
+    private static final String ADAPT_PREFIX = "narutoaddon:clone_adapt_";
+    private static final String ADAPT_TICK_PREFIX = "narutoaddon:clone_adapt_tick_";
+    private static final int ADAPT_WINDOW = 40;
+    private static final int ADAPT_MAX_STACKS = 5;
+    private static final float ADAPT_PER_STACK = 0.03f;
+
+    /** The charge's answer to a body that touched the copy, once a second. */
+    private static final String ZAP_TAG = "narutoaddon:clone_zap";
+    private static final float ZAP_DAMAGE = 4.0f;
+    private static final int ZAP_COOLDOWN = 20;
+    private static final double ZAP_RANGE = 4.0d;
+
+    /**
+     * Applies everything the caster's modes do to a blow the copy takes, then spends the guard.
+     *
+     * <p>The order is the player's own: a read first (the eye has already stepped aside), then the
+     * learned style, the wheel, the gates' hardening and the outer shell, and only what survives all
+     * of that reaches the body - which for a copy is the guard. A blow that empties the guard still
+     * goes on to the one point of health behind it.</p>
+     */
+    public static void mitigateBlow(ShadowCloneEntity clone, LivingHurtEvent event) {
+        Player caster = clone.getOwner();
+        INinjaData data = dataOf(clone);
+        DamageSource source = event.getSource();
+        Entity attacker = source.getEntity();
+        long now = clone.level().getGameTime();
+        CompoundTag tag = clone.getPersistentData();
+
+        // The Sharingan has already read the blow: nothing lands at all. This is the copy's half of
+        // the caster's dodge, but a copy has one point of health, so a read that only softened the
+        // hit would still pop it.
+        if (data != null && attacker != null && attacker != clone
+                && SharinganAbility.isActive(data) && tag.getLong(READ_TAG) <= now) {
+            tag.putLong(READ_TAG, now + READ_COOLDOWN);
+            showRead(clone, attacker);
+            event.setCanceled(true);
+            return;
+        }
+
+        float amount = event.getAmount();
+        if (data != null && SharinganAbility.isActive(data) && attacker != null && attacker != clone) {
+            amount *= adaptFactor(clone, attacker, now);
+        }
+        if (data != null && hasDharmaWheel(data)) {
+            DharmaWheel.recordHit(clone, source);
+            if (DharmaWheel.isAdapted(clone, source)) {
+                amount *= 0.5f;
+            }
+        }
+        if (data != null && data.getGateCount() >= 6) {
+            amount *= EightGatesAbility.extraDamageFactor(data.getGateCount());
+        }
+        if (ToggleState.isActive(data, OuterPathArmorAbility.ID)) {
+            amount *= OuterPathArmorAbility.DAMAGE_MULTIPLIER;
+        }
+        if (caster != null && data != null && ToggleState.isActive(data, LightningModeAbility.ID)) {
+            answerWithCharge(clone, caster, source, now);
+        }
+
+        float guard = guardOf(clone);
+        if (guard > 0.0f) {
+            float absorbed = Math.min(guard, amount);
+            if (absorbed > 0.0f) {
+                spendGuard(clone, absorbed);
+                amount -= absorbed;
+                if (clone.level() instanceof ServerLevel level) {
+                    level.sendParticles(ParticleTypes.ENCHANT,
+                            clone.getX(), clone.getY() + clone.getBbHeight() * 0.6d, clone.getZ(),
+                            8, 0.3d, 0.35d, 0.3d, 0.02d);
+                    level.playSound(null, clone.getX(), clone.getY(), clone.getZ(),
+                            SoundEvents.SHIELD_BLOCK, SoundSource.PLAYERS, 0.35f, 1.4f);
+                }
+            }
+        }
+        event.setAmount(Math.max(0.0f, amount));
+    }
+
+    /** @return whether the caster has trained the Wheel of Dharma, so the copy carries one too. */
+    private static boolean hasDharmaWheel(INinjaData data) {
+        return SkillTree.hasUnlock(data.getSkillData().getUnlocked(), "mechanic:dharma_wheel");
+    }
+
+    /** The same hand hitting the same body inside one window is a style the eye has already seen. */
+    private static float adaptFactor(ShadowCloneEntity clone, Entity attacker, long now) {
+        CompoundTag tag = clone.getPersistentData();
+        String id = attacker.getStringUUID();
+        String stacksKey = ADAPT_PREFIX + id;
+        String tickKey = ADAPT_TICK_PREFIX + id;
+        boolean sameWindow = now - tag.getLong(tickKey) <= ADAPT_WINDOW;
+        int stacks = sameWindow ? Math.min(ADAPT_MAX_STACKS, tag.getInt(stacksKey) + 1) : 1;
+        tag.putInt(stacksKey, stacks);
+        tag.putLong(tickKey, now);
+        return 1.0f - ADAPT_PER_STACK * stacks;
+    }
+
+    /** The lightning mode's answer: whoever lands a bare blow on the copy is shocked back. */
+    private static void answerWithCharge(ShadowCloneEntity clone, Player caster, DamageSource source, long now) {
+        Entity attacker = source.getEntity();
+        if (!(attacker instanceof LivingEntity living) || living == clone) {
+            return;
+        }
+        if (source.getDirectEntity() != living) {
+            return;
+        }
+        if (living.distanceToSqr(clone) > ZAP_RANGE * ZAP_RANGE) {
+            return;
+        }
+        CompoundTag tag = clone.getPersistentData();
+        if (tag.getLong(ZAP_TAG) > now) {
+            return;
+        }
+        tag.putLong(ZAP_TAG, now + ZAP_COOLDOWN);
+        KillCredit.credit(caster, living);
+        living.hurt(clone.damageSources().magic(), ZAP_DAMAGE);
+        if (clone.level() instanceof ServerLevel level) {
+            level.sendParticles(ParticleTypes.ELECTRIC_SPARK,
+                    living.getX(), living.getY() + living.getBbHeight() * 0.6d, living.getZ(),
+                    20, 0.3d, 0.4d, 0.3d, 0.1d);
+            level.playSound(null, living, SoundEvents.TRIDENT_HIT, SoundSource.PLAYERS, 0.5f, 1.6f);
+        }
+    }
+
+    /** The little picture of a read: the copy blurs out of the blow's way. */
+    private static void showRead(ShadowCloneEntity clone, Entity attacker) {
+        if (!(clone.level() instanceof ServerLevel level)) {
+            return;
+        }
+        level.sendParticles(ParticleTypes.SWEEP_ATTACK, clone.getX(),
+                clone.getY() + clone.getBbHeight() * 0.5d, clone.getZ(),
+                3, 0.45d, 0.25d, 0.45d, 0.0d);
+        level.sendParticles(ParticleTypes.ENCHANT, clone.getX(),
+                clone.getY() + clone.getBbHeight() * 0.65d, clone.getZ(),
+                8, 0.35d, 0.35d, 0.35d, 0.03d);
+        if (attacker != null) {
+            level.sendParticles(ParticleTypes.CRIT,
+                    (clone.getX() + attacker.getX()) * 0.5d,
+                    (clone.getY() + attacker.getY() + attacker.getBbHeight() * 0.5d) * 0.5d,
+                    (clone.getZ() + attacker.getZ()) * 0.5d,
+                    6, 0.25d, 0.25d, 0.25d, 0.02d);
+        }
+        level.playSound(null, clone.getX(), clone.getY(), clone.getZ(),
+                SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 0.6f, 1.4f);
     }
 
     /** Whether a damage source came from a body that acts on a caster's behalf. */
