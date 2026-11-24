@@ -149,6 +149,10 @@ public class HengeRenderEvents {
             float yaw = Mth.rotLerp(event.getPartialTick(), player.yRotO, player.getYRot());
             renderer.render(mob, yaw, event.getPartialTick(), event.getPoseStack(),
                     event.getMultiBufferSource(), event.getPackedLight());
+            // A cancelled Pre also swallows the matching Post, so the carried beast has to be drawn
+            // here or a disguised carrier would lose it on their shoulders.
+            BeastCarryRenderEvents.renderCarried(player, event.getPoseStack(),
+                    event.getMultiBufferSource(), event.getPackedLight(), event.getPartialTick());
         } finally {
             rendering = false;
         }

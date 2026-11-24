@@ -31,7 +31,7 @@
     "common.TargetGoalAccessMixin",
     "common.SuggestedTradeMixin"
   ],
-  "client": ["client.BaseKeyHandlerAccessor", "client.CameraSizeMixin", "client.ComboModifierMixin", "client.FreecamCameraMixin", "client.KeyHandlerMixin", "client.LocalPlayerMixin", "client.PlayerModelMixin", "client.PlayerRendererScaleMixin", "client.MobBodyTraitsClientMixin", "client.PhasingBodyRenderMixin", "client.PhasingFogMixin", "client.PhasingLevelRenderMixin", "client.PhasingScreenEffectMixin"],
+  "client": ["client.BaseKeyHandlerAccessor", "client.CameraSizeMixin", "client.CarryArmsMixin", "client.ComboModifierMixin", "client.FreecamCameraMixin", "client.KeyHandlerMixin", "client.LocalPlayerMixin", "client.PlayerModelMixin", "client.PlayerRendererScaleMixin", "client.MobBodyTraitsClientMixin", "client.PhasingBodyRenderMixin", "client.PhasingFogMixin", "client.PhasingLevelRenderMixin", "client.PhasingScreenEffectMixin"],
   "injectors": {
     "defaultRequire": 1
   }

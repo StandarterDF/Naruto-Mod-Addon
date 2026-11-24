@@ -21,7 +21,6 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 import java.util.List;
-import java.util.UUID;
 
 /**
  * The timed marks the newer techniques leave on bodies.
@@ -232,32 +231,12 @@ public final class TechniqueMarkEvents {
             return;
         }
         Player player = event.player;
-        // The body on the shoulders has to follow every step, so it is pinned every tick; the
-        // medic clone only has something to do once a second.
-        carryBody(player);
+        // The body on the shoulders is no longer pinned here: it is stored as NBT and drawn on the
+        // client, see BeastCarryAbility and BeastCarryRenderEvents.
         if (player.tickCount % 20 != 0) {
             return;
         }
         tickMedicClones(player);
-    }
-
-    /** A body on the shoulders is held above the head and rides along with every step. */
-    private static void carryBody(Player player) {
-        UUID carried = com.sekwah.narutoaddon.abilities.jutsus.BeastCarryAbility.carried(player);
-        if (carried == null) {
-            return;
-        }
-        if (!(player.level() instanceof ServerLevel level)) {
-            return;
-        }
-        Entity body = level.getEntity(carried);
-        if (!(body instanceof LivingEntity living) || !living.isAlive()) {
-            com.sekwah.narutoaddon.abilities.jutsus.BeastCarryAbility.clear(player);
-            return;
-        }
-        living.setPos(player.getX(), player.getY() + player.getBbHeight() + 0.1d, player.getZ());
-        living.setDeltaMovement(0.0d, 0.0d, 0.0d);
-        living.fallDistance = 0.0f;
     }
 
     /** Each medic clone pays its caster one heart's worth of health every two seconds. */
@@ -322,7 +301,7 @@ public final class TechniqueMarkEvents {
     /** Carrying a body takes both arms, so the carrier cannot swing at anything. */
     @SubscribeEvent
     public static void onAttack(AttackEntityEvent event) {
-        if (com.sekwah.narutoaddon.abilities.jutsus.BeastCarryAbility.carried(event.getEntity()) != null) {
+        if (com.sekwah.narutoaddon.abilities.jutsus.BeastCarryAbility.isCarrying(event.getEntity())) {
             event.setCanceled(true);
             return;
         }
