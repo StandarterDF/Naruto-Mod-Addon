@@ -181,6 +181,11 @@ public final class AbilityUnlocks {
     }
 
     /** Whether the caster may use this technique right now. */
+    /** @return whether this technique is one of the basics every ninja starts with. */
+    public static boolean isBasic(ResourceLocation abilityId) {
+        return abilityId != null && BASIC.contains(abilityId.getPath());
+    }
+
     public static boolean isUnlocked(INinjaData ninjaData, ResourceLocation abilityId) {
         if (abilityId == null || ninjaData == null) {
             return true;

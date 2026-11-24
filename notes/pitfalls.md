@@ -267,3 +267,31 @@
 в тултипе печатается сырой ключ (например, `enchantment.narutoaddon.senin_regen.desc`). Шесть
 зачарований аддона получили `.desc` в `en_us`/`ru_ru`, а `check_lang.py` теперь требует `.desc`
 для каждого `ENCHANTMENTS.register(...)` в `NarutoEnchantments`.
+
+## `%s` в lang: одиночный `%` ломает всю строку
+
+`TranslatableContents` понимает только `%s`, `%N$s` и `%%`. Любой другой процент — в том числе обычное
+«95% mastery» или «10% less» — не матчится шаблоном, и `decompose` уходит в fallback: строка выводится
+**сырым шаблоном**, поэтому игрок видит literal `%s` вместо подставленного названия. Симптом: сообщение
+вида «%s требует 95% освоения» или «%s needs 95% mastery». Лечение — `95%%`, `10%%` и т.п. Если в строке
+нет ни одного `%s`, fallback визуально не отличим от нормального текста, но строка остаётся минным полем:
+добавишь в неё плейсхолдер — сломается. `check_lang.py` теперь делает такие строки с плейсхолдером
+жёсткой ошибкой, а строки без плейсхолдера — предупреждением (в отчёте `tmp/lang_report.md`).
+Конкретный найденный случай: `jutsu.fail.kamui.mastery` и `commands.narutomod.nature.set`.
+
+Зачарования: мод **Enchantment Descriptions** ищет `enchantment.<namespace>.<path>.desc`; без него
+в тултипе печатается сырой ключ (например, `enchantment.narutoaddon.senin_regen.desc`). Шесть
+зачарований аддона получили `.desc` в `en_us`/`ru_ru`, а `check_lang.py` теперь требует `.desc`
+для каждого `ENCHANTMENTS.register(...)` в `NarutoEnchantments`.
+
+
+## Предпосылки в тултипе дерева: `SkillTree.hasUnlock` — не весь набор
+
+`AbilityUnlocks.baseRequirements` смешивает жёсткие гейты `BASE_REQUIREMENTS` и мягкие связи
+`TechniqueDependencies`. Среди них есть **базовые** техники (`leap`, `chakra_charge`,
+`substitution`): они известны с первого тика, в `SkillTree`-наборе их нет, и сервер считает их
+изученными через `AbilityUnlocks.isBasic`. Клиентский тултип `SkillTreeScreen.baseGate` проверял
+только `SkillTree.hasUnlock` и потому писал «Сначала изучите ability:leap» / «ability:chakra_charge»
+— ложный гейт плюс сырой ключ. Лечение: пропускать `AbilityUnlocks.isBasic` и для баз без узла
+использовать `JutsuScrollItem.abilityName(id)`, а не `Component.literal(base)`. Правило на будущее:
+в UI для ability-предпосылок спрашивать `AbilityUnlocks` (или `isBasic`), а не один `SkillTree`.

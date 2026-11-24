@@ -6,6 +6,7 @@ import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutoaddon.network.PacketHandler;
 import com.sekwah.narutoaddon.network.c2s.ServerBuySkillPointsPacket;
 import com.sekwah.narutoaddon.network.c2s.ServerUnlockSkillPacket;
+import com.sekwah.narutoaddon.item.JutsuScrollItem;
 import com.sekwah.narutoaddon.skills.Skill;
 import com.sekwah.narutoaddon.skills.SkillBranch;
 import com.sekwah.narutoaddon.skills.SkillPoints;
@@ -758,13 +759,17 @@ public class SkillTreeScreen extends Screen {
             return null;
         }
         for (String base : AbilityUnlocks.baseRequirements(skill.unlock())) {
-            if (SkillTree.hasUnlock(this.unlocked, base)) {
+            Skill baseSkill = SkillTree.byUnlock(base);
+            ResourceLocation baseId = new ResourceLocation("narutoaddon",
+                    base.startsWith("ability:") ? base.substring("ability:".length()) : base);
+            // Basics such as Leap are known from the first tick and never appear in the unlocked
+            // set; the server knows that, and the tooltip must not offer a gate nobody can buy.
+            if (AbilityUnlocks.isBasic(baseId) || SkillTree.hasUnlock(this.unlocked, base)) {
                 continue;
             }
-            Skill baseSkill = SkillTree.byUnlock(base);
             Component baseName = baseSkill != null
                     ? Component.translatable(baseSkill.nameKey())
-                    : Component.literal(base);
+                    : JutsuScrollItem.abilityName(baseId);
             return Component.translatable("naruto.skill.fail.base_required", baseName);
         }
         return null;
