@@ -8,6 +8,7 @@ import com.sekwah.narutoaddon.network.s2c.ClientboundMorphPacket;
 import com.sekwah.narutoaddon.network.s2c.ClientboundAuraCodePacket;
 import com.sekwah.narutoaddon.network.s2c.ClientboundHengePacket;
 import com.sekwah.narutoaddon.network.s2c.ClientboundGenjutsuTimerPacket;
+import com.sekwah.narutoaddon.network.s2c.ClientboundBeastCarryPacket;
 import com.sekwah.narutoaddon.network.s2c.ClientboundPhasingPacket;
 import com.sekwah.narutoaddon.network.s2c.ClientboundFriendNoticePacket;import com.sekwah.narutoaddon.network.s2c.ClientboundFriendsPacket;
 import com.sekwah.narutoaddon.network.s2c.ClientboundOreSensePacket;
@@ -83,6 +84,7 @@ public class PacketHandler {
         NARUTO_CHANNEL.registerMessage(getPacketID(), ClientboundHengePacket.class, ClientboundHengePacket::encode, ClientboundHengePacket::decode, ClientboundHengePacket.Handler::handle);
         NARUTO_CHANNEL.registerMessage(getPacketID(), ClientboundPhasingPacket.class, ClientboundPhasingPacket::encode, ClientboundPhasingPacket::decode, ClientboundPhasingPacket.Handler::handle);
         NARUTO_CHANNEL.registerMessage(getPacketID(), ClientboundGenjutsuTimerPacket.class, ClientboundGenjutsuTimerPacket::encode, ClientboundGenjutsuTimerPacket::decode, ClientboundGenjutsuTimerPacket.Handler::handle);
+        NARUTO_CHANNEL.registerMessage(getPacketID(), ClientboundBeastCarryPacket.class, ClientboundBeastCarryPacket::encode, ClientboundBeastCarryPacket::decode, ClientboundBeastCarryPacket.Handler::handle);
 
         // Client to server packets
         NARUTO_CHANNEL.registerMessage(getPacketID(), ServerJutsuCastingPacket.class, ServerJutsuCastingPacket::encode, ServerJutsuCastingPacket::decode, ServerJutsuCastingPacket.Handler::handle);
