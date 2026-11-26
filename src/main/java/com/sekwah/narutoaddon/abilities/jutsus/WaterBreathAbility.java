@@ -50,7 +50,7 @@ public class WaterBreathAbility extends AbstractBreathAbility {
     /** C V B V */
     public static final long COMBO = 32123L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "water_breath");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "water_breath");
 
     /** How hard the jet presses a creature back, from untrained to mastered. */
     private static final float PUSH_MIN = 0.12f;

@@ -305,7 +305,7 @@ public class NarutoItems {
      */
     public static final RegistryObject<Item> SCROLL_RASENGAN = createScroll("rasengan");
     public static final RegistryObject<Item> SCROLL_RASENSHURIKEN = createScroll("rasenshuriken", "rasengan");
-    public static final RegistryObject<Item> SCROLL_EIGHT_GATES = createScroll("eight_gates", null, "gate_peacock", "gate_tiger", "gate_elephant");
+    public static final RegistryObject<Item> SCROLL_EIGHT_GATES = createScroll("eight_gates", null, "gate_peacock");
     public static final RegistryObject<Item> SCROLL_GATE_PEACOCK = createScroll("gate_peacock", "eight_gates");
     public static final RegistryObject<Item> SCROLL_GATE_TIGER = createScroll("gate_tiger", "eight_gates");
     public static final RegistryObject<Item> SCROLL_GATE_ELEPHANT = createScroll("gate_elephant", "eight_gates");
@@ -317,11 +317,11 @@ public class NarutoItems {
     public static final RegistryObject<Item> SCROLL_TSUKUYOMI = createScroll("tsukuyomi", "sharingan");
     public static final RegistryObject<Item> SCROLL_IZANAGI = createScroll("izanagi", "sharingan");
     public static final RegistryObject<Item> SCROLL_IZANAMI = createScroll("izanami", "sharingan");
-    public static final RegistryObject<Item> SCROLL_SAGE_MODE = createScroll("sage_mode", "senjutsu_charging", "curse_seal_two", "seal_vessel", "perfect_cloak", "tailed_cloak", "tailed_ball", "divided_cloak", "seal_break");
+    public static final RegistryObject<Item> SCROLL_SAGE_MODE = createScroll("sage_mode", "senjutsu_charging");
     public static final RegistryObject<Item> SCROLL_KIRIN = createScroll("kirin", "lightning_mode");
     public static final RegistryObject<Item> SCROLL_RINNEGAN = createScroll("rinnegan", "sharingan");
     public static final RegistryObject<Item> SCROLL_CHIBAKU_TENSEI = createScroll("chibaku_tensei", "rinnegan");
-    public static final RegistryObject<Item> SCROLL_SHARINGAN = createScroll("sharingan", null, "kamui", "kamui_phasing", "amaterasu", "kagutsuchi", "susanoo", "tsukuyomi", "izanagi", "izanami", "kirin");
+    public static final RegistryObject<Item> SCROLL_SHARINGAN = createScroll("sharingan", null);
     public static final RegistryObject<Item> SCROLL_BYAKUGAN = createScroll("byakugan");
     public static final RegistryObject<Item> SCROLL_SENRIGAN = createScroll("senrigan", null, "senrigan_sight", "senrigan_flight", "senrigan_evasion", "senrigan_guidance", "senrigan_pulse", "senrigan_freecam", "senrigan_deathmark", "senrigan_deathstep", "senrigan_world");
     public static final RegistryObject<Item> SCROLL_SENRIGAN_SIGHT = createScroll("senrigan_sight", "senrigan");
@@ -337,10 +337,10 @@ public class NarutoItems {
     public static final RegistryObject<Item> SCROLL_SIX_PATHS_MODE = createScroll("six_paths_mode", "rinnegan");
     public static final RegistryObject<Item> SCROLL_MULTI_SHADOW_CLONE = createScroll("multi_shadow_clone", "shadow_clone");
     public static final RegistryObject<Item> SCROLL_CURSE_SEAL_TWO = createScroll("curse_seal_two", "curse_seal_one");
-    public static final RegistryObject<Item> SCROLL_SEAL_VESSEL = createScroll("seal_vessel", "perfect_cloak", "seal_break");
+    public static final RegistryObject<Item> SCROLL_SEAL_VESSEL = createScroll("seal_vessel", "perfect_cloak");
     public static final RegistryObject<Item> SCROLL_SEAL_BREAK = createScroll("seal_break", "seal_vessel");
     public static final RegistryObject<Item> SCROLL_PERFECT_CLOAK = createScroll("perfect_cloak", "tailed_cloak");
-    public static final RegistryObject<Item> SCROLL_TAILED_CLOAK = createScroll("tailed_cloak", "chakra_cloak", "tailed_ball", "divided_cloak");
+    public static final RegistryObject<Item> SCROLL_TAILED_CLOAK = createScroll("tailed_cloak", "chakra_cloak");
     public static final RegistryObject<Item> SCROLL_TAILED_BALL = createScroll("tailed_ball", "tailed_cloak");
     public static final RegistryObject<Item> SCROLL_DIVIDED_CLOAK = createScroll("divided_cloak", "tailed_cloak");
     public static final RegistryObject<Item> SCROLL_TENSEIGAN = createScroll("tenseigan", "byakugan",
@@ -472,12 +472,12 @@ public class NarutoItems {
     private static RegistryObject<Item> createScroll(String knowledge, String base, String... pool) {
         List<ResourceLocation> poolIds = new ArrayList<>();
         for (String id : pool) {
-            poolIds.add(new ResourceLocation("narutomod", id));
+            poolIds.add(new ResourceLocation("narutoaddon", id));
         }
-        ResourceLocation baseId = base == null ? null : new ResourceLocation("narutomod", base);
+        ResourceLocation baseId = base == null ? null : new ResourceLocation("narutoaddon", base);
         return ITEMS.register("scroll_" + knowledge, () -> new JutsuScrollItem(
                 new Item.Properties().stacksTo(16).rarity(Rarity.RARE),
-                new ResourceLocation("narutomod", knowledge), baseId, poolIds));
+                new ResourceLocation("narutoaddon", knowledge), baseId, poolIds));
     }
 
     /**

@@ -34,7 +34,7 @@ public class ChakraGripAbility extends Ability implements Ability.Channeled, Abi
 
     public static final long COMBO = 3121L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "chakra_grip");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "chakra_grip");
 
     private static final double RANGE = 12.0d;
 

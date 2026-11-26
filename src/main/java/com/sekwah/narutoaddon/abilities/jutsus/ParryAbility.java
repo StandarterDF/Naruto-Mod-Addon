@@ -49,7 +49,7 @@ public class ParryAbility extends Ability implements Ability.Toggled, Ability.Ha
     /** The guard has no combo: it is raised with the right mouse button while a mod sword is held. */
     public static final long COMBO = -1L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "blade_parry");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "blade_parry");
 
     /** The mark the hit hook reads: the next blow met by the raised blade. */
     public static final String UNTIL_TAG = "narutomod:blade_parry_until";

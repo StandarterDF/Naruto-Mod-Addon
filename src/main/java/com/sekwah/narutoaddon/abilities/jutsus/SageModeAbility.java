@@ -2,11 +2,12 @@ package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.ToggleState;
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.ModeResourceCurve;
+import com.sekwah.narutoaddon.abilities.ModeSynergyRules;
 import com.sekwah.narutoaddon.abilities.NarutoAbilities;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.config.NarutoConfig;
-import com.sekwah.narutoaddon.registries.NarutoRegistries;
 import com.sekwah.narutoaddon.skills.SkillEffect;
 import com.sekwah.narutoaddon.skills.SkillTree;
 import net.minecraft.ChatFormatting;
@@ -62,7 +63,7 @@ public class SageModeAbility extends Ability {
     public static final long COMBO = 331L;
 
     /** The registry id of this technique, which is also the key its mastery is stored under. */
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "sage_mode");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "sage_mode");
 
     /** Nature energy needed to open the mode at all. */
     public static final float MIN_SENIN = 50.0f;
@@ -95,21 +96,6 @@ public class SageModeAbility extends Ability {
 
     /** How many times a dry pool turns the sage into a frog before the mode can be released. */
     private static final int FROG_TRANSFORMATIONS = 3;
-
-    /** Nature energy burned every tick the mode is up at full mastery (a full 100 is a bit over four minutes). */
-    private static final float DRAIN_PER_TICK = 0.02f;
-
-    /**
-     * How much faster a beginner burns through nature energy. Holding it is a skill: someone who has
-     * barely opened the mode once cannot keep it steady and it slips away quickly, while a master
-     * holds the same pool for many times as long. This is the progression the mode lives on - the
-     * duration grows with every use, on top of the perks below unlocking one by one.
-     *
-     * <p>At twelve times the base burn, a full hundred energy is about twenty seconds of mode for a
-     * beginner and half that off the fifty it takes to open at all, which is the ten to twenty second
-     * window the mode is meant to sit in until it is practised.</p>
-     */
-    private static final float BEGINNER_DRAIN_MULTIPLIER = 12.0f;
 
     /** Chakra the mode feeds its caster every tick, from a trickle at the start to a steady flow. */
     private static final float CHAKRA_PER_TICK_MIN = 0.15f;
@@ -336,6 +322,7 @@ public class SageModeAbility extends Ability {
      */
     private static void end(Player player, INinjaData ninjaData) {
         ninjaData.setSageMode(false);
+        ninjaData.resetModeElapsed(ID);
         clearPerks(player);
         player.displayClientMessage(Component.translatable("jutsu.sage.end").withStyle(ChatFormatting.YELLOW), true);
     }
@@ -349,19 +336,19 @@ public class SageModeAbility extends Ability {
      * is handed back properly instead of being left on the player.
      */
     private static void stripAllModes(Player player, INinjaData ninjaData) {
-        Set<ResourceLocation> active = new HashSet<>(ninjaData.getToggleAbilityData().getAbilitiesHashSet());
+        Set<ResourceLocation> active = new HashSet<>(ToggleState.activeToggles(ninjaData));
         for (ResourceLocation id : active) {
             // A stance already closed by one of the endings above is skipped, so no ending runs
             // twice on the same ability.
             if (!ToggleState.isActive(ninjaData, id)) {
                 continue;
             }
-            Ability ability = NarutoRegistries.ABILITIES.getValue(id);
+            Ability ability = NarutoAbilities.byId(id);
             if (ability != null) {
-                ninjaData.getToggleAbilityData().removeAbilityEnded(player, ninjaData, ability);
+                ToggleState.deactivate(player, ninjaData, ability);
             } else {
                 // Gone from the registry: there is nothing to end, so the stale id is just dropped.
-                ninjaData.getToggleAbilityData().removeAbility(id);
+                ToggleState.clear(ninjaData, id);
             }
         }
     }
@@ -377,12 +364,19 @@ public class SageModeAbility extends Ability {
     }
 
     /**
-     * Nature energy burned every tick the mode is up, for the caster's current mastery. Shared with
-     * the HUD, which turns it into the "seconds left" the bar is really about.
+     * Nature energy burned every tick the mode is up, shared with the HUD, which turns it into the
+     * "seconds left" the bar is really about. The base keeps the old beginner-to-master burn; the
+     * rising part comes from the session clock the server sends in its snapshot. Reading the clock
+     * without advancing it is important here: {@code SeninGUI} calls this on the client too.
+     *
+     * <p>Under the Six Paths the body carries part of the burden, so the nature-energy burn is cut
+     * to a fifth. The server and the bar ask the same rule, so the seconds-left readout agrees with
+     * what the pool actually loses.</p>
      */
     public static float currentDrain(INinjaData ninjaData) {
-        float mastery = Mastery.level(ninjaData, ID);
-        return DRAIN_PER_TICK * Mth.lerp(mastery, BEGINNER_DRAIN_MULTIPLIER, 1.0f);
+        float drain = ModeResourceCurve.currentDrainPerSecond(ID,
+                ninjaData.getModeElapsedSeconds(ID), ninjaData.getModeStrainSeconds(ID), ninjaData) / 20.0f;
+        return drain * ModeSynergyRules.seninDrainMultiplier(ninjaData);
     }
 
     /**
@@ -398,6 +392,9 @@ public class SageModeAbility extends Ability {
         if (!ninjaData.isSageMode()) {
             return;
         }
+        // First active tick starts the session clock at zero; after that the curve climbs. The HUD
+        // reads the same value from the sync snapshot without ever advancing it.
+        ninjaData.tickModeElapsed(ID);
         float mastery = Mastery.level(ninjaData, ID);
         float drain = currentDrain(ninjaData);
         ninjaData.addSeninMana(-drain);

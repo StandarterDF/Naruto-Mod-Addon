@@ -25,9 +25,19 @@
 - Открытие 2-х (Gate of Healing): +25% отсутствующей стамины.
 - При открытии: частицы `FLAME` 10+6·gates, звук `RAVAGER_ROAR` pitch 0.6+0.05·gates.
 
-### 1.2 Лимит по освоению
+### 1.2 Лимит по освоению и прогрессии
 
-`maxGates = 1 + round(mastery · 7)`, clamp [1,8]. Без освоения — только 1 врата; полное — все 8.
+`ProgressionRules.maxGates(data)` — минимум трёх капов, не просто формула освоения:
+
+| Кап | Формула | Диапазон |
+|---|---|---|
+| Освоение (`masteryCap`) | `clamp(1 + round(Mastery.level · 7), 1, 8)` | 1 без освоения, 8 при полном |
+| Ветка (`trainingCap`) | купленные узлы TAIJUTSU: 3→3, 6→4, 8→5, 10→6, 13→7, 16→8; меньше трёх → 2 | 2..8 |
+| Боссы (`bossCap`) | `wither` → 6, `wither + ender_dragon` → 7, `wither + ender_dragon + warden` → 8, иначе 5 | 5..8 |
+
+Поведение по конфигу/миграции: при `hardProgressionEnabled = false` действует только `masteryCap`;
+для legacy-персонажа — `min(masteryCap, legacyGateCap)`; иначе — `min(masteryCap, trainingCap, bossCap)`.
+Таким образом, полное освоение **не гарантирует** 8 врат при жёсткой прогрессии: нужны ещё узлы ветки и боссы.
 
 ### 1.3 Бафы по числу врат (`maintain`, каждый тик)
 
@@ -61,22 +71,36 @@ Speed: `MOVEMENT_SPEED` амп. `gates-1`; Jump: `min(gates-1,3)`; Resistance: `
 
 ### 1.5 Дрен здоровья (backlash)
 
-`drainPerSecond(gates, mastery)` (начисляется раз в 20 тиков):
+Кривая P1 начисляется каждый тик (`currentDamagePerSecond`), а не по плоской таблице за 20 тиков:
 
-| Врата | HP за 20 тиков |
-|---|---|
-| 1–2 | 0 |
-| 3 | 0.05·(1-m) |
-| 4 | 0.15·(1-0.9m) |
-| 5 | 0.30·(1-0.9m) |
-| 6 | 0.55·(1-0.7m) |
-| 7 | 0.80·(1-0.5m) |
-| 8 | 0.90 (фиксировано) |
+```
+x = effectiveElapsed / ((1 + 3m) * ramp)
+DPS = growth * expm1(x) / (1 + 3m)
+total = growth * ramp * (expm1(x) - x)
+```
 
-- Дрен идёт напрямую на HP (`setHealth`), **не через damage pipeline**: игнорирует броню, resistance, absorption, chakra shield, creative. При HP ≤ 0 — `die(GATE_BACKLASH)`.
-- Carry-остаток в `NinjaData.gateBacklashCarry`.
-- Лечение: врата 1–5 — разрешено; 6–8 — полностью запрещено (`PlayerEvents.livingHeal` amount=0). Также критическое истощение (красная пилюля) запрещает всю регенерацию.
-- Backlash не щитится (`ChakraShieldEvents` пропускает `GATE_BACKLASH`).
+`m` — освоение Врат; `effectiveElapsed` — время текущего удержания плюс напряжение, доставшееся от
+прошлых входов. Параметры кривой (`EightGatesAbility.GATE_RAMP_SECONDS` / `GATE_GROWTH`, индекс =
+врата − 1):
+
+| Врата | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| ramp, с | 1500 | 500 | 125 | 33.33 | 10 | 5.83 | 4.17 | 2.5 |
+| growth | 1.9291e−10 | 5.7874e−10 | 2.3150e−9 | 8.6811e−9 | 2.8937e−8 | 4.9606e−8 | 6.9449e−8 | 1.1575e−7 |
+
+Цели до safety на 1 HP без регена при `m = 1`: 30 ч / 10 ч / 2.5 ч / 40 мин / 12 мин /
+7 мин / 5 мин / **180 с** для врат 1–8; первое целое HP — 25.1 ч / 8.4 ч / 2.09 ч / 33.5 мин /
+10.0 мин / 5.9 мин / 4.2 мин / ≈150.6 с. Цели строго убывают: старшие Врата всегда опаснее.
+На 8-х при `m = 1`: ≈0.95 HP и ≈0.095 HP/с на 150 с, 19 HP и ≈1.9 HP/с на 180 с — полоска
+стоит до ≈150 с, но анимация/звук/частицы идут с первого тика. При регене 2 HP/с окно
+растёт до ≈211.5 с. Источник чисел — каноническая формула и `tools/gate_forecast.py --check`.
+
+- Дрен идёт напрямую на HP (`setHealth`), **не через damage pipeline**: игнорирует броню, resistance, absorption, chakra shield, creative. При достижении `GATE_SAFETY_HP = 1` HP врата закрываются автоматически (P0 safety); смерти от backlash нет. Внешний урон не клампится и может убить.
+- Carry-остаток в `NinjaData.gateBacklashCarry` копит дробный DPS до целого HP; визуальный отклик начинается раньше движения полоски.
+- Лечение разрешено на всех вратах 1–8 (`PlayerEvents.livingHeal` теперь не трогает Врата). Полный запрет остаётся только у критического истощения (красная пилюля, `CRITICAL_EXHAUSTION`). Блокировка восстановления чакры/стамины, пока Врата открыты, сохранена.
+- Пока Врата открыты, `gateStrain += dt / (1 + m)`; при входе `gateStrainBaseline` фиксирует доставшийся остаток, и кривая стартует с `effectiveElapsed = gateStrainBaseline + elapsed`. После закрытия остаток гаснет по `exp(-rest / gateTau)`, где `gateTau = 60 / 120 / 180 с` для тиров 1–3 / 4–5 / 6–8 (тир определяет самая глубокая достигнутая врата). Естественное утреннее пробуждение обнуляет `gateStrain`. Опции: `gateStrainEnabled = true`, `gateStrainTauScale = 1.0` (множитель всех tau; `0.5` вдвое ускоряет остывание). Выключение напряжений не останавливает саму кривую.
+- Часы (`gateStartedAt`, `gateElapsedSeconds`), `gateCount`, `gateDPS` и напряжение session-only: синхронизируются клиенту через `serializeSyncNBT()`, но **не пишутся в сохранение мира**; после релога Врата стартуют свежо.
+- Backlash идёт через `setHealth`, минуя damage pipeline, поэтому щит/броня/сопротивление его не поглощают; тип урона `GATE_BACKLASH` удалён.
 
 ### 1.6 Техники Врат
 
@@ -91,7 +115,7 @@ Speed: `MOVEMENT_SPEED` амп. `gates-1`; Jump: `min(gates-1,3)`; Resistance: `
 ### 1.7 Удары в ближнем бою под вратами
 
 `EightGatesAbility.onHit(striker, caster, target)` при каждом ударе (gates>0):
-- Стамина `1.0 + 0.5·gates`. Если не хватает — врата закрываются, сообщение `jutsu.eight_gates.out_of_stamina`. Для клонов — `useCloneStamina`, при отказе удар отменяется.
+- Стамина `1.0 + 0.5·gates`. Если не хватает — burst этого удара отменяется, врата остаются открытыми (сообщения `out_of_stamina` нет). Для клонов — `useCloneStamina`, при отказе удар отменяется.
 - Частицы CRIT/FLAME, звук (EXPLODE при gates≥4), отбрасывание `knockbackFor(gates)` + подъём `liftFor(gates)`.
 - При gates≥8 — доп. звук RAVAGER_ROAR.
 - `extraDamageOnWall`: если цель после толчка упрётся в стену within `wallCheckFor(gates)` блоков → урон `min(wallBonusFor(gates), wallCapFor(gates)·maxHP)` (min 1), тип magic, через KillCredit.
@@ -279,11 +303,12 @@ Speed: `MOVEMENT_SPEED` амп. `gates-1`; Jump: `min(gates-1,3)`; Resistance: `
 | 7 | ru/en pill tooltips | «+100%/+300%/+1000% урона» | Strength амп. 1/3/9 (vanilla множители другие) | расхождение формулировки |
 | 8 | ru `perfect_cloak.desc` | «Скорость II, Сопротивление III, Прыжок II, Спешка II, Регенерация II, +10 урона» | код: Speed II (амп. 1), Resistance III (амп. 2), Jump II (амп. 1), Haste II (амп. 1), Regen II (амп. 1), +10 damage | совпадает (амплитуды 1/2/1/1/1) |
 | 9 | ru `chakra_cloak.desc` | «четыре брони и два урона» | +8 armor, +4 damage | совпадает |
-| 10 | ru `eight_gates.desc` | «первые врата почти не жгут здоровье, шестые-седьмые жгут сильно, восьмые убивают за ~22 с» | дрен: 1–2 =0; 6=0.55·(1-0.7m); 7=0.80·(1-0.5m); 8=0.90 за 20 тиков | расхождение: код начисляет 0.9 HP каждые 20 тиков (~0.9 HP/с, 200 HP за ~222 с). Lang «~22 с» завышает дрен в 10 раз. |
-| 11 | en `eight_gates.desc` | «kills in about 22 seconds» | то же | расхождение (см. #10) |
+| 10 | ru `eight_gates.desc` | «при полном освоении восьмые врата достигают 1 HP примерно за 180 секунд» | `currentDamagePerSecond`: экспонента `growth·expm1(x)/(1+3m)` | совпадает с `gate_forecast.py --check` (180 с при m=1). |
+| 11 | en `eight_gates.desc` | «at full mastery the eighth reaches 1 HP in about 180 seconds» | то же | совпадает с `gate_forecast.py --check`. |
 | 12 | ru/en `six_paths_mode.desc` | «до 2–8 сфер Истины … по одной за 10 секунд» | `BASE_ORBS=2`, `MAX_ORBS=8`, восстановление вне класса | совпадает по максимуму; скорость восстановления — в `SixPathsEvents` (не проверена) |
 
-Примечание по #10: `drainPerSecond` возвращает значения, но начисление в `maintain()` происходит раз в `DRAIN_INTERVAL=20` тиков: `owed = carry + rate; points=(int)owed`. То есть `rate` — это HP за 20-тиковый интервал, а не за секунду. Источник истины — код: 0.9 HP за 20 тиков (~0.9 HP/с).
+Примечание по #10: дробный DPS начисляется каждый тик и копится в `gateBacklashCarry` до целого HP.
+Источник истины — `currentDamagePerSecond`/`totalDamage` и `tools/gate_forecast.py --check`.
 
 ---
 

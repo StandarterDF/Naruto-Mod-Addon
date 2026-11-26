@@ -40,7 +40,7 @@ public class KagutsuchiAbility extends Ability implements Ability.Cooldown {
     /** C V V B B - one key past Amaterasu. */
     public static final long COMBO = 3113L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "kagutsuchi");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "kagutsuchi");
 
     /** Radius the flames are scattered to and snuffed out in. */
     private static final double RADIUS = 12.0d;

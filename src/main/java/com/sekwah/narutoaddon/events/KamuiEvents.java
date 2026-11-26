@@ -1,11 +1,15 @@
 package com.sekwah.narutoaddon.events;
 
+import com.sekwah.narutoaddon.abilities.Ability;
 import com.sekwah.narutoaddon.abilities.NarutoAbilities;
 import com.sekwah.narutoaddon.abilities.ToggleState;
 import com.sekwah.narutoaddon.abilities.jutsus.KamuiJutsuAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.KamuiPhaseAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.SharinganAbility;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
+import com.sekwah.narutoaddon.config.NarutoConfig;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
@@ -44,6 +48,9 @@ public class KamuiEvents {
             // vanilla resets noPhysics at the top of Player#tick. LivingTickEvent is inside that
             // tick and before the movement step, which PlayerTickEvent is not.
             KamuiPhaseAbility.apply(player);
+            if (!entity.level().isClientSide) {
+                enforcePhaseLimit(player);
+            }
         }
         if (entity.level().isClientSide) {
             return;
@@ -63,7 +70,42 @@ public class KamuiEvents {
         KamuiJutsuAbility.spitBack(entity);
     }
 
-
+    /**
+     * Ends a phase that has run for its whole window and starts the short materialisation wait.
+     *
+     * <p>The clock is the game time written on the first tick of the stance, so it survives a lag
+     * spike and a relog: the body comes back after 2400 ticks of continuous phasing, not after a
+     * headcount of ticks that happened to be observed. A config value of zero leaves builders alone.
+     * Immunity to ordinary damage is deliberately untouched here - only the duration is bounded.</p>
+     */
+    private static void enforcePhaseLimit(Player player) {
+        player.getCapability(NinjaCapabilityHandler.NINJA_DATA).ifPresent(ninjaData -> {
+            if (!KamuiPhaseAbility.isActive(ninjaData)) {
+                player.getPersistentData().remove(KamuiPhaseAbility.START_TAG);
+                return;
+            }
+            long now = player.level().getGameTime();
+            if (!player.getPersistentData().contains(KamuiPhaseAbility.START_TAG)) {
+                player.getPersistentData().putLong(KamuiPhaseAbility.START_TAG, now);
+                return;
+            }
+            int maxSeconds = NarutoConfig.kamuiPhaseMaxSeconds;
+            if (maxSeconds <= 0) {
+                return;
+            }
+            if (now - player.getPersistentData().getLong(KamuiPhaseAbility.START_TAG) < maxSeconds * 20L) {
+                return;
+            }
+            Ability phase = NarutoAbilities.KAMUI_PHASING.get();
+            if (phase != null) {
+                // The end handler restores collisions, gravity, flight and the lockout together.
+                ToggleState.deactivate(player, ninjaData, phase);
+                player.displayClientMessage(Component.translatable("jutsu.toggle.disabled",
+                        Component.translatable(phase.getTranslationKey(ninjaData))
+                                .withStyle(ChatFormatting.YELLOW)).withStyle(ChatFormatting.RED), true);
+            }
+        });
+    }
 
     /**
      * The pocket has no wildlife, no monsters and no ore: it is a flat bedrock plane in the void,

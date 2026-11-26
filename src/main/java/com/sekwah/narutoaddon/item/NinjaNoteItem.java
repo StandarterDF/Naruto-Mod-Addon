@@ -1,7 +1,14 @@
 package com.sekwah.narutoaddon.item;
 
+import com.sekwah.narutoaddon.capabilities.INinjaData;
+import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
+import com.sekwah.narutoaddon.capabilities.guidebook.GuidebookChapters;
+import com.sekwah.narutoaddon.capabilities.guidebook.GuidebookData;
+import com.sekwah.narutoaddon.config.NarutoConfig;
+import com.sekwah.narutoaddon.network.AddonDataSync;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
@@ -13,16 +20,18 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
  * A page torn out of somebody else's field notes: a hint about the mod found in a chest instead of
  * read in a book.
  *
- * <p>Every scrap carries a page the reader has not seen yet. The list of pages read is kept on the
- * player, so a box of scraps reads like a hundred different hands writing about the same school
- * rather than the same page six times - and once a page is read it never comes back out of another
- * chest. A reader in creative keeps the paper, since they are browsing rather than surviving.</p>
+ * <p>Every scrap carries a page the reader has not seen yet. The journal of pages read is kept in
+ * the player's ninja data rather than in the paper: a box of scraps reads like a hundred different
+ * hands writing about the same school rather than the same page six times, and the first page of a
+ * chapter also opens that chapter in the handbook. Once all 388 pages are known a scrap shows a
+ * familiar one again and pays more experience, unless the server turns repeat rewards off.</p>
  *
  * <p>Both the title and the pages are translation keys held in the language files, so a scrap found
  * on a Russian server reads in Russian. See {@code narutomod.note.title} and
@@ -31,14 +40,18 @@ import java.util.List;
 public class NinjaNoteItem extends Item {
 
     /** How many different notes the language files carry. Keep in step with the {@code .note.N} keys. */
-    public static final int NOTES = 388;
+    public static final int NOTES = GuidebookChapters.TOTAL_NOTES;
 
-    /** Persistent key holding the page numbers this player has already read. */
-    private static final String READ_TAG = "narutomod:notes_read";
+    /** Where pre-guidebook builds kept the same list; read once, then removed. */
+    private static final String LEGACY_READ_TAG = "narutomod:notes_read";
 
-    /** Experience a scrap pays for the reading, randomly between these two bounds. */
+    /** Experience a first reading pays, randomly between these two bounds. */
     private static final int MIN_EXPERIENCE = 5;
     private static final int MAX_EXPERIENCE = 25;
+
+    /** Experience a familiar page pays once every page has been seen (100 +/- 25). */
+    private static final int REPEAT_MIN_EXPERIENCE = 75;
+    private static final int REPEAT_MAX_EXPERIENCE = 125;
 
     public NinjaNoteItem(Properties properties) {
         super(properties);
@@ -50,46 +63,89 @@ public class NinjaNoteItem extends Item {
         if (level.isClientSide) {
             return InteractionResultHolder.sidedSuccess(stack, true);
         }
+        GuidebookData book = player.getCapability(NinjaCapabilityHandler.NINJA_DATA)
+                .resolve().map(INinjaData::getGuidebookData).orElse(null);
+        if (book == null) {
+            return InteractionResultHolder.fail(stack);
+        }
+        migrateLegacyReads(player, book);
 
-        int note = pickUnread(player);
-        if (note <= 0) {
-            // Every page has been read already: keep the paper rather than eating it for nothing.
+        boolean firstReading = book.readCount() < NOTES;
+        // Turning repeat rewards off restores the old ending: every page read, paper stays in hand.
+        if (!firstReading && !NarutoConfig.noteRepeatXpEnabled) {
             player.displayClientMessage(Component.translatable("narutomod.note.all_read")
                     .withStyle(ChatFormatting.GRAY), false);
             return InteractionResultHolder.fail(stack);
         }
-        markRead(player, note);
-        // A scrap is worth carrying home: reading it pays a handful of experience, never a level.
-        int experience = MIN_EXPERIENCE + player.getRandom().nextInt(MAX_EXPERIENCE - MIN_EXPERIENCE + 1);
-        player.giveExperiencePoints(experience);
-        player.displayClientMessage(Component.translatable("narutomod.note.experience", experience)
-                .withStyle(ChatFormatting.GREEN), true);
+        int note = firstReading ? pickUnread(book, player) : pickRead(book, player);
+        if (note <= 0) {
+            player.displayClientMessage(Component.translatable("narutomod.note.all_read")
+                    .withStyle(ChatFormatting.GRAY), false);
+            return InteractionResultHolder.fail(stack);
+        }
+
+        String chapter = GuidebookChapters.chapterForNote(note);
+        boolean chapterWasOpen = book.hasChapter(chapter);
+        if (firstReading) {
+            book.markRead(note);
+            // A scrap is worth carrying home: the first reading pays a handful of experience,
+            // never a level, and browsing in creative keeps the paper while still learning it.
+            int experience = randomBetween(player, MIN_EXPERIENCE, MAX_EXPERIENCE);
+            player.giveExperiencePoints(experience);
+            player.displayClientMessage(Component.translatable("narutomod.note.experience", experience)
+                    .withStyle(ChatFormatting.GREEN), true);
+        } else {
+            player.displayClientMessage(Component.translatable("narutomod.note.repeat")
+                    .withStyle(ChatFormatting.GOLD), false);
+            // No paper farm from a creative inventory: repeats pay only to a surviving ninja.
+            if (!player.isCreative()) {
+                int experience = randomBetween(player, REPEAT_MIN_EXPERIENCE, REPEAT_MAX_EXPERIENCE);
+                player.giveExperiencePoints(experience);
+                player.displayClientMessage(Component.translatable("narutomod.note.experience", experience)
+                        .withStyle(ChatFormatting.GREEN), true);
+            }
+        }
+
         player.displayClientMessage(Component.translatable("narutomod.note.title")
                 .withStyle(ChatFormatting.GOLD), false);
         player.displayClientMessage(Component.translatable("narutomod.note." + note)
                 .withStyle(ChatFormatting.GRAY), false);
+        if (firstReading && !chapterWasOpen && !chapter.isEmpty()) {
+            player.displayClientMessage(Component.translatable("narutomod.note.journal_unlocked",
+                    Component.translatable("naruto.guide.chapter." + chapter + ".title"))
+                    .withStyle(ChatFormatting.AQUA), false);
+        }
         level.playSound(null, player.getX(), player.getY(), player.getZ(),
                 SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 0.8f, 1.0f);
         if (!player.isCreative()) {
             stack.shrink(1);
         }
+
+        // The HUD counter reads the synced copy, and the book in the pack is a view of the same data.
+        if (player instanceof ServerPlayer serverPlayer) {
+            AddonDataSync.send(serverPlayer);
+        }
+        NinjaHandbook.refreshOwnedInInventory(player, book);
         return InteractionResultHolder.sidedSuccess(stack, false);
     }
 
     @Override
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip,
-                                TooltipFlag flag) {
+                                 TooltipFlag flag) {
         super.appendHoverText(stack, level, tooltip, flag);
         tooltip.add(Component.translatable("item.narutoaddon.ninja_note.hint")
                 .withStyle(ChatFormatting.DARK_GRAY));
     }
 
+    private static int randomBetween(Player player, int min, int max) {
+        return min + player.getRandom().nextInt(max - min + 1);
+    }
+
     /** @return a page this player has not read yet, or 0 when all of them are read. */
-    private static int pickUnread(Player player) {
-        boolean[] read = readPages(player);
+    private static int pickUnread(GuidebookData book, Player player) {
         int left = 0;
-        for (boolean seen : read) {
-            if (!seen) {
+        for (int page = 1; page <= NOTES; page++) {
+            if (!book.isRead(page)) {
                 left++;
             }
         }
@@ -98,37 +154,33 @@ public class NinjaNoteItem extends Item {
         }
         int pick = 1 + player.getRandom().nextInt(left);
         for (int page = 1; page <= NOTES; page++) {
-            if (!read[page - 1] && --pick == 0) {
+            if (!book.isRead(page) && --pick == 0) {
                 return page;
             }
         }
         return 0;
     }
 
-    /** The pages this player has read, as a flag per page; a missing entry is simply unread. */
-    private static boolean[] readPages(Player player) {
-        boolean[] read = new boolean[NOTES];
-        for (int page : player.getPersistentData().getIntArray(READ_TAG)) {
-            if (page >= 1 && page <= NOTES) {
-                read[page - 1] = true;
-            }
+    /** @return a page already in the journal, or 0 when the journal is empty. */
+    private static int pickRead(GuidebookData book, Player player) {
+        List<Integer> read = new ArrayList<>(book.getReadNotes());
+        if (read.isEmpty()) {
+            return 0;
         }
-        return read;
+        return read.get(player.getRandom().nextInt(read.size()));
     }
 
-    /** Records one page as read, keeping the stored list sorted and free of duplicates. */
-    private static void markRead(Player player, int page) {
-        boolean[] read = readPages(player);
-        read[page - 1] = true;
-        int[] pages = new int[NOTES];
-        int size = 0;
-        for (int i = 0; i < NOTES; i++) {
-            if (read[i]) {
-                pages[size++] = i + 1;
-            }
+    /**
+     * Pre-guidebook saves kept the page numbers in the player's persistent data. Copy them once,
+     * derive their chapters and delete the old tag so later reads cannot resurrect a second list.
+     */
+    private static void migrateLegacyReads(Player player, GuidebookData book) {
+        if (!player.getPersistentData().contains(LEGACY_READ_TAG)) {
+            return;
         }
-        int[] stored = new int[size];
-        System.arraycopy(pages, 0, stored, 0, size);
-        player.getPersistentData().putIntArray(READ_TAG, stored);
+        for (int page : player.getPersistentData().getIntArray(LEGACY_READ_TAG)) {
+            book.markRead(page);
+        }
+        player.getPersistentData().remove(LEGACY_READ_TAG);
     }
 }

@@ -42,7 +42,7 @@ public class SizeExpansionAbility extends Ability implements Ability.Toggled, Ab
     /** B C B B A B - the taijutsu branch's body seal with the shape key. */
     public static final long COMBO = 3131L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "size_expansion");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "size_expansion");
 
     /** Read by anything that needs to know the body is stretched. */
     public static final String UNTIL_TAG = "narutomod:size_expansion_until";

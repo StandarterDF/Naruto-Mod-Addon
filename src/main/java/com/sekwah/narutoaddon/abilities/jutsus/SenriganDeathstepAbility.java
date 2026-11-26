@@ -29,7 +29,7 @@ public class SenriganDeathstepAbility extends Ability implements Ability.Cooldow
     /** B V V B ... the step back to the mark. */
     public static final long COMBO = 3112L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "senrigan_deathstep");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "senrigan_deathstep");
 
     /** Cooldown in ticks: thirty seconds. */
     private static final int COOLDOWN = 20 * 30;

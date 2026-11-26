@@ -42,7 +42,7 @@ public class ShurikenShadowAbility extends Ability implements Ability.Cooldown {
     /** B A A V - the throwing branch's blend of the clone and weapon seals. */
     public static final long COMBO = 3123L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "shuriken_shadow");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "shuriken_shadow");
 
     /**
      * What a thrown shuriken deals, see {@code ShurikenItem}. Kept here rather than taken from the

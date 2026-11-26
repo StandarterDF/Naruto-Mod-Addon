@@ -46,7 +46,7 @@ public class HengeJutsuAbility extends Ability implements Ability.Cooldown {
     /** V C V */
     public static final long COMBO = 2121L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "henge");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "henge");
 
     /** Chakra for one cast. */
     public static final float CHAKRA_COST = 30.0f;

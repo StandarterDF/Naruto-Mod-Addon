@@ -43,7 +43,7 @@ public class BladeRainAbility extends Ability implements Ability.Channeled {
     /** V C V C B B - the summoning keys of the guardian, with the last two turned. */
     public static final long COMBO = 1122L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "blade_rain");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "blade_rain");
 
     /**
      * Chakra for a tap, and chakra burnt for every tick the rain is kept up.

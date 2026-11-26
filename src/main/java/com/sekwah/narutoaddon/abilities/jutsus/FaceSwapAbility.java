@@ -42,7 +42,7 @@ public class FaceSwapAbility extends Ability implements Ability.Cooldown {
     /** C B C C A B - the genjutsu combination (C B C), then the branch's fourth step. */
     public static final long COMBO = 12311L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "face_swap");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "face_swap");
 
     /**
      * Game time at which the victim's sight settles back into their own head. The illusion itself is

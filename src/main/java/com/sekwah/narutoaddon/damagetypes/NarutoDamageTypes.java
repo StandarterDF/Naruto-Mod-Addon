@@ -23,15 +23,6 @@ public class NarutoDamageTypes {
     public static final ResourceKey<DamageType> WIND_RELEASE = create("wind_release");
 
     /**
-     * What the eight inner gates do to the body holding them open. Its own damage type so that it can
-     * be excluded from every kind of mitigation: armour, resistance, absorption and the chakra shield
-     * all ignore it, see the {@code bypasses_*} tag files. Otherwise the gates' own resistance buff,
-     * or a shield shaped out of chakra, would quietly absorb the very thing that is meant to kill the
-     * caster.
-     */
-    public static final ResourceKey<DamageType> GATE_BACKLASH = create("gate_backlash");
-
-    /**
      * What the fire breath burns with. Deliberately not tagged as fire: the technique is a jet of hot
      * chakra, so it hurts but never sets a target alight and never spreads, see
      * {@code FireBreathJutsuAbility}.
@@ -127,7 +118,6 @@ public class NarutoDamageTypes {
         register(context, FIREBALL);
         register(context, WATER_BULLET);
         register(context, WIND_RELEASE);
-        register(context, GATE_BACKLASH);
         register(context, FIRE_BREATH);
         register(context, CHIBAKU_TENSEI);
         register(context, AMATERASU);

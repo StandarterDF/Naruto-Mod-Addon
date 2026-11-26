@@ -47,7 +47,7 @@ public class VacuumBladeAbility extends Ability implements Ability.Cooldown {
      */
     public static final long COMBO = 232L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "vacuum_blade");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "vacuum_blade");
 
     /** How far the crescent carries at base, and the full width of the cone it opens. */
     private static final double BASE_RANGE = 6.0d;

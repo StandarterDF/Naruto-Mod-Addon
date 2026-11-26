@@ -29,7 +29,7 @@ public class AirPalmAbility extends Ability implements Ability.Cooldown {
     /** Combo for the empty palm. */
     public static final long COMBO = 3121L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "air_palm");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "air_palm");
 
     /** How far the palm reaches, in blocks. */
     private static final double RANGE = 20.0d;

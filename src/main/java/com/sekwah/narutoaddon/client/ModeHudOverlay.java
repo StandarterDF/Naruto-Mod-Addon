@@ -5,11 +5,17 @@ import com.sekwah.narutoaddon.abilities.jutsus.ByakuganAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.ChakraCloakAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.CurseSealOneAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.CurseSealTwoAbility;
+import com.sekwah.narutoaddon.abilities.jutsus.DividedCloakAbility;
+import com.sekwah.narutoaddon.abilities.jutsus.GudodamaFormAbility;
+import com.sekwah.narutoaddon.abilities.jutsus.KamuiPhaseAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.LightningModeAbility;
+import com.sekwah.narutoaddon.abilities.jutsus.PerfectCloakAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.RinneganAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.SenriganAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.SharinganAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.SixPathsModeAbility;
+import com.sekwah.narutoaddon.abilities.jutsus.SusanooAbility;
+import com.sekwah.narutoaddon.abilities.jutsus.SusanooKagutsuchiAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.TailedCloakAbility;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
@@ -55,8 +61,14 @@ public final class ModeHudOverlay {
 
     private static final int LINE_HEIGHT = 10;
 
-    /** Never more than this many lines, so a caster with everything up still sees the world. */
-    private static final int MAX_LINES = 3;
+    /**
+     * Never more than this many lines, so a caster with everything up still sees the world.
+     *
+     * <p>One body pair (the divided and settled cloaks travel together), one eye, one auxiliary,
+     * Sage, and a vessel can all be up at once - five or six short labels in Russian, which do not
+     * fit in three 150-pixel lines. Four lines keep every slot visible before the "+N" fold kicks in.</p>
+     */
+    private static final int MAX_LINES = 4;
 
     /** How wide a line may grow before the next label wraps, in GUI pixels. */
     private static final int MAX_WIDTH = 150;
@@ -130,6 +142,12 @@ public final class ModeHudOverlay {
         if (ToggleState.isActive(ninjaData, TailedCloakAbility.ID)) {
             labels.add(label("tailed_cloak"));
         }
+        if (ToggleState.isActive(ninjaData, DividedCloakAbility.ID)) {
+            labels.add(label("divided_cloak"));
+        }
+        if (ToggleState.isActive(ninjaData, PerfectCloakAbility.ID)) {
+            labels.add(label("perfect_cloak"));
+        }
         if (ninjaData.getSealVesselIntegrity() > 0) {
             labels.add(Component.translatable("naruto.gui.mode.vessel",
                     ninjaData.getSealVesselIntegrity()));
@@ -137,10 +155,36 @@ public final class ModeHudOverlay {
         if (ToggleState.isActive(ninjaData, LightningModeAbility.ID)) {
             labels.add(label("lightning_mode"));
         }
+        if (ToggleState.isActive(ninjaData, KamuiPhaseAbility.ID)) {
+            labels.add(label("kamui_phasing"));
+        }
+        // One auxiliary line at a time. The flame stage is the same construct as the bare ribs, so
+        // it shares their label instead of taking a second slot on the line.
+        if (GudodamaFormAbility.isActive(ninjaData)) {
+            labels.add(label("gudodama_form"));
+        } else if (SusanooAbility.isActive(ninjaData) || SusanooKagutsuchiAbility.isActive(ninjaData)) {
+            labels.add(label("susanoo"));
+        }
         // Sage mode is entered with a cast rather than kept as a toggle, so it is read from its own
-        // synced flag - the same one the nature energy bar is drawn from.
+        // synced flag - the same one the nature energy bar is drawn from. It is a state, not a body
+        // slot: it reads beside a cloak rather than taking the cloak's place.
         if (ninjaData.isSageMode()) {
             labels.add(label("sage_mode"));
+        }
+        // The two numbers a caster checks before re-entering a stance: what the last hold left
+        // behind, and how much of the rested regeneration window is still running. Both arrive in
+        // the same synced snapshot the mode timer reads, so the line cannot disagree with it.
+        float strain = 0.0f;
+        for (ResourceLocation id : ToggleState.activeToggles(ninjaData)) {
+            strain = Math.max(strain, ninjaData.getModeStrainSeconds(id));
+        }
+        if (strain > 0.0f) {
+            labels.add(Component.translatable("naruto.gui.mode.strain",
+                    String.format(java.util.Locale.ROOT, "%.1f", strain)));
+        }
+        int rested = ninjaData.getRestedTimer();
+        if (rested > 0) {
+            labels.add(Component.translatable("naruto.gui.mode.rest", rested / 20));
         }
         return labels;
     }

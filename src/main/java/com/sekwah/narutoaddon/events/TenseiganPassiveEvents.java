@@ -5,6 +5,7 @@ import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutoaddon.mixin.common.LivingEntityJumpingAccessor;
 import com.sekwah.narutoaddon.skills.SkillTree;
+import com.sekwah.narutoaddon.util.AutoBurstSources;
 
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.MinecraftServer;
@@ -260,7 +261,7 @@ public final class TenseiganPassiveEvents {
             if (target == player) {
                 continue;
             }
-            target.hurt(player.level().damageSources().playerAttack(player),
+            AutoBurstSources.hurt(target, player.level().damageSources().playerAttack(player),
                     (float) (height * 2.0d));
             target.knockback(1.0f, target.getX() - player.getX(),
                     target.getZ() - player.getZ());

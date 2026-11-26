@@ -7,6 +7,7 @@ import com.sekwah.narutoaddon.abilities.CastGate;
 import com.sekwah.narutoaddon.abilities.ComboRequirement;
 import com.sekwah.narutoaddon.abilities.EyeRequirement;
 import com.sekwah.narutoaddon.abilities.ModeBus;
+import com.sekwah.narutoaddon.abilities.ModeSynergyRules;
 import com.sekwah.narutoaddon.abilities.ToggleState;
 import com.sekwah.narutoaddon.abilities.jutsus.AbstractDojutsuAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.ChakraCloakAbility;
@@ -228,6 +229,11 @@ public class ServerAbilityActivatePacket {
                                 }
                                 // One major mode at a time: the body cannot wear two full transformations.
                                 ModeBus.closeOthers(player, ninjaData, abilityId);
+                                // One auxiliary line at a time: the Truth-Seeking form gives way to
+                                // Susanoo (and back), while the flame stage keeps the ribs under it.
+                                // A re-press of a running aux was already consumed by Retoggle above,
+                                // so this only runs when a new stance is actually being opened.
+                                ModeSynergyRules.closeConflictingAux(player, ninjaData, abilityId);
                                 abilityTracker.addAbilityStarted(player, ninjaData, ability);
                                 ability.recordMastery(player, ninjaData);
                             }

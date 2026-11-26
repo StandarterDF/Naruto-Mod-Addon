@@ -51,7 +51,7 @@ public class ShibukiAbility extends Ability {
     /** No combo: the blast lives on the sword's right-click. */
     public static final long COMBO = -1L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "shibuki");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "shibuki");
 
     /** Game time before which the scroll cannot be set off again. */
     public static final String READY_TAG = "narutomod:shibuki_ready";

@@ -2,6 +2,8 @@ package com.sekwah.narutoaddon.abilities;
 
 import com.sekwah.narutomod.NarutoMod;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
+import com.sekwah.narutoaddon.config.NarutoConfig;
+import com.sekwah.narutoaddon.progression.ProgressionRules;
 import com.sekwah.narutoaddon.skills.Skill;
 import com.sekwah.narutoaddon.skills.SkillBranch;
 import com.sekwah.narutoaddon.skills.SkillTree;
@@ -156,7 +158,10 @@ public final class AbilityUnlocks {
      * node <em>and</em> read the scroll still saw "Six Paths Sage Mode" greyed out in the jutsu menu.
      * Both spellings are accepted here, the same way {@code NarutoAbilities#byId} accepts them.</p>
      */
-    private static boolean hasScroll(INinjaData ninjaData, ResourceLocation abilityId) {
+    public static boolean hasScroll(INinjaData ninjaData, ResourceLocation abilityId) {
+        if (ninjaData == null || ninjaData.getSkillData() == null) {
+            return false;
+        }
         if (ninjaData.getSkillData().hasScroll(abilityId)) {
             return true;
         }
@@ -183,6 +188,115 @@ public final class AbilityUnlocks {
             ResourceLocation baseId = abilityId(base);
             if (!isUnlocked(ninjaData, baseId)) {
                 return baseId;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Machine-readable reason why a skill node may not be bought yet. {@code null} means "allowed as
+     * far as the static rules go"; points are checked separately by the caller. The order of the
+     * constants is the order in which the rules are evaluated, so the first non-null result is the
+     * first unmet rule.
+     */
+    public enum PurchaseBlockReason {
+        PREREQUISITES_NOT_MET,
+        BRANCH_TIER_TOO_LOW,
+        BASE_REQUIREMENT_MISSING,
+        SCROLL_MISSING,
+        KAMUI_REQUIRES_SHARINGAN,
+        SIX_PATHS_REQUIRES_RINNEGAN,
+        RINNEGAN_REQUIRES_SHARINGAN,
+        RINNEGAN_REQUIRES_MANGEKYO,
+        BOSS_MILESTONE_REQUIRED
+    }
+
+    /** @return the first unmet static purchase rule for this node, or {@code null} when it may be bought. */
+    public static PurchaseBlockReason purchaseBlockReason(Skill skill, INinjaData ninjaData) {
+        if (skill == null) {
+            return null;
+        }
+        Set<ResourceLocation> unlocked = (ninjaData == null || ninjaData.getSkillData() == null)
+                ? Set.of() : ninjaData.getSkillData().getUnlocked();
+        if (!SkillTree.prerequisitesMet(skill, unlocked)) {
+            return PurchaseBlockReason.PREREQUISITES_NOT_MET;
+        }
+        if (skill.isUnlock() && skill.requiredBranchTier() > 0
+                && NarutoConfig.hardProgressionEnabled && NarutoConfig.branchNodeGatingEnabled) {
+            int branchCount = ProgressionRules.branchNodeCount(skill.branch(), unlocked);
+            int branchTier = ProgressionRules.branchNodeTier(skill.branch(), branchCount);
+            if (branchTier < skill.requiredBranchTier()) {
+                return PurchaseBlockReason.BRANCH_TIER_TOO_LOW;
+            }
+        }
+        if (skill.isUnlock()) {
+            for (String base : baseRequirements(skill.unlock())) {
+                ResourceLocation baseId = new ResourceLocation("narutoaddon",
+                        base.startsWith("ability:") ? base.substring("ability:".length()) : base);
+                if (!isUnlocked(ninjaData, baseId)) {
+                    return PurchaseBlockReason.BASE_REQUIREMENT_MISSING;
+                }
+            }
+        }
+        if (skill.requiresScroll()) {
+            ResourceLocation knowledge = skill.scrollKnowledge();
+            boolean has = ninjaData != null && ninjaData.getSkillData() != null
+                    && hasScroll(ninjaData, knowledge);
+            if (!has) {
+                return PurchaseBlockReason.SCROLL_MISSING;
+            }
+        }
+        if (skill.isUnlock()) {
+            String unlock = skill.unlock();
+            if ("ability:kamui".equals(unlock) || "ability:kamui_phasing".equals(unlock)) {
+                if (!SkillTree.hasUnlock(unlocked, "ability:sharingan")) {
+                    return PurchaseBlockReason.KAMUI_REQUIRES_SHARINGAN;
+                }
+            }
+            if ("ability:six_paths_mode".equals(unlock)) {
+                if (!SkillTree.hasUnlock(unlocked, "ability:rinnegan")) {
+                    return PurchaseBlockReason.SIX_PATHS_REQUIRES_RINNEGAN;
+                }
+            }
+            if ("ability:rinnegan".equals(unlock)) {
+                if (!SkillTree.hasUnlock(unlocked, "ability:sharingan")) {
+                    return PurchaseBlockReason.RINNEGAN_REQUIRES_SHARINGAN;
+                }
+                boolean hasMangekyo = SkillTree.hasUnlock(unlocked, "ability:tsukuyomi")
+                        || SkillTree.hasUnlock(unlocked, "ability:susanoo")
+                        || SkillTree.hasUnlock(unlocked, "ability:izanagi")
+                        || SkillTree.hasUnlock(unlocked, "ability:izanami");
+                if (!hasMangekyo) {
+                    return PurchaseBlockReason.RINNEGAN_REQUIRES_MANGEKYO;
+                }
+            }
+        }
+        if (skill.isUnlock() && NarutoConfig.hardProgressionEnabled) {
+            for (String milestone : ProgressionRules.requiredBossMilestones(skill.unlock())) {
+                if (ninjaData == null || !ninjaData.hasClaimedBossMilestone(milestone)) {
+                    return PurchaseBlockReason.BOSS_MILESTONE_REQUIRED;
+                }
+            }
+        }
+        return null;
+    }
+
+    /** Convenience wrapper: {@code true} when {@link #purchaseBlockReason} returns {@code null}. */
+    public static boolean canPurchaseUnlock(Skill skill, INinjaData ninjaData) {
+        return purchaseBlockReason(skill, ninjaData) == null;
+    }
+
+    /** @return the first boss milestone this node still needs, or {@code null} when none is missing. */
+    public static String firstMissingBossMilestone(Skill skill, INinjaData ninjaData) {
+        if (skill == null || !skill.isUnlock()) {
+            return null;
+        }
+        if (!NarutoConfig.hardProgressionEnabled) {
+            return null;
+        }
+        for (String milestone : ProgressionRules.requiredBossMilestones(skill.unlock())) {
+            if (ninjaData == null || !ninjaData.hasClaimedBossMilestone(milestone)) {
+                return milestone;
             }
         }
         return null;

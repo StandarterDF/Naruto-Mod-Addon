@@ -44,7 +44,7 @@ public class SealVesselAbility extends Ability implements Ability.Cooldown {
     /** C C B B A A - the seal that holds the beast. */
     public static final long COMBO = 31112L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "seal_vessel");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "seal_vessel");
 
     @Override
     protected float sageModeCostMultiplier() {

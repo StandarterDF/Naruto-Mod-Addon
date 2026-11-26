@@ -45,7 +45,7 @@ public class CloneSwapAbility extends Ability implements Ability.Cooldown {
     /** B A B A A A - the clone seal, then the two keys that turn it on its head. */
     public static final long COMBO = 1231L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "clone_swap");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "clone_swap");
 
     /** A cheap trick compared with summoning a fresh copy: the body is already paid for. */
     private static final float COST = 20.0f;

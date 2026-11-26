@@ -224,7 +224,7 @@ threshold[5] = N   (ветка полностью куплена)
 | Узел | Tier |
 |---|---:|
 | `elem_lightning_mode` | 1 |
-| `elem_wind_breath` | 2 |
+| `elem_wind_breath` | 0 |
 | `elem_rasengan` | 3 |
 | `elem_rasenshuriken` | 4 |
 
@@ -238,23 +238,23 @@ threshold[5] = N   (ветка полностью куплена)
 | Узел | Tier |
 |---|---:|
 | `agility_shuriken_shadow` | 1 |
-| `clone_shadow` | 1 |
+| `clone_shadow` | 0 |
 | `clone_decoy` | 1 |
 | `clone_medic` | 2 |
 | `clone_swap` | 2 |
 | `clone_water` | 2 |
 | `clone_mud` | 2 |
 | `clone_sparring` | 2 |
-| `labour_worker` | 2 |
+| `labour_worker` | 0 |
 | `clone_clay` | 3 |
 | `clone_sacrifice` | 3 |
-| `clone_meditation` | 3 |
+| `clone_meditation` | 0 |
 | `clone_chibi` | 3 |
 | `clone_multi` | 3 |
-| `clone_recall` | 3 |
+| `clone_recall` | 0 |
 | `labour_chop` | 3 |
 | `labour_mine` | 3 |
-| `labour_hunt` | 3 |
+| `labour_hunt` | 0 |
 | `labour_fish` | 3 |
 | `clone_storage` | 4 |
 
@@ -264,7 +264,7 @@ threshold[5] = N   (ветка полностью куплена)
 | `space_silencer` | 1 |
 | `space_marker` | 1 |
 | `space_thread` | 2 |
-| `space_adaptation` | 2 |
+| `space_adaptation` | 0 |
 | `space_kamui` | 3 |
 | `space_phasing` | 4 |
 
@@ -273,7 +273,7 @@ threshold[5] = N   (ветка полностью куплена)
 |---|---:|
 | `mind_sensing` | 1 |
 | `mind_nightvision` | 1 |
-| `mind_genjutsu` | 2 |
+| `mind_genjutsu` | 0 |
 | `mind_kai` | 2 |
 | `mind_henge` | 2 |
 | `mind_smoke` | 2 |
@@ -287,14 +287,14 @@ threshold[5] = N   (ветка полностью куплена)
 | Узел | Tier | Обоснование |
 |---|---:|---|
 | `sage_guardian` | 1 | ранняя связь со стражем |
-| `body_senjutsu` | 1 | сбор природной энергии |
+| `body_senjutsu` | 0 | сбор природной энергии |
 | `sage_curse_seal_one` | 1 | Проклятая печать I |
 | `medical_katsuyu` | 2 | Катсую |
 | `sage_curse_seal_two` | 2 | Проклятая печать II |
 | `sage_orochimaru_body` | 2 | Тело Орочимару |
 | `sage_chakra_cloak` | 3 | Плащ чакры |
 | `sage_seal_vessel` | 3 | Печать-сосуд |
-| `body_sage_mode` | 4 | Режим Мудреца |
+| `body_sage_mode` | 0 | Режим Мудреца |
 | `sage_tailed_cloak` | 4 | Хвостатый плащ |
 | `sage_divided_cloak` | 4 | Разделённый плащ |
 | `sage_seal_break` | 4 | Разрыв печати |
@@ -330,7 +330,7 @@ threshold[5] = N   (ветка полностью куплена)
 ### 5.17 RINNEGAN (14 unlock)
 | Узел | Tier |
 |---|---:|
-| `eye_rinnegan` | 1 |
+| `eye_rinnegan` | 0 |
 | `eye_attract` | 1 |
 | `eye_rod` | 2 |
 | `eye_push` | 2 |
@@ -348,7 +348,7 @@ threshold[5] = N   (ветка полностью куплена)
 ### 5.18 BYAKUGAN (15 unlock)
 | Узел | Tier |
 |---|---:|
-| `byakugan_eye` | 1 |
+| `byakugan_eye` | 0 |
 | `byakugan_rotation` | 1 |
 | `byakugan_scale` | 2 |
 | `byakugan_pool` | 2 |
@@ -367,7 +367,7 @@ threshold[5] = N   (ветка полностью куплена)
 ### 5.19 DHARMA (13 unlock)
 | Узел | Tier |
 |---|---:|
-| `dharma_eye` | 1 |
+| `dharma_eye` | 0 |
 | `dharma_gate` | 2 |
 | `dharma_pocket` | 2 |
 | `dharma_lock` | 3 |
@@ -384,7 +384,7 @@ threshold[5] = N   (ветка полностью куплена)
 ### 5.20 TENSEIGAN (16 unlock)
 | Узел | Tier |
 |---|---:|
-| `tenseigan_eye` | 1 |
+| `tenseigan_eye` | 0 |
 | `tenseigan_trajectory` | 2 |
 | `tenseigan_jump` | 2 |
 | `tenseigan_meteor` | 3 |
@@ -425,6 +425,27 @@ threshold[5] = N   (ветка полностью куплена)
 | `six_paths_form` | 4 |
 
 ---
+
+
+### 5.23 Входные исключения (tier 0 для unlock-узлов)
+
+Следующие unlock-узлы имеют `requiredBranchTier = 0`, чтобы ветка могла быть начата или чтобы
+открыть подцепочку пассивов/техник без дедлока (см. симуляцию requires-графа):
+
+- `body_sage_mode`
+- `body_senjutsu`
+- `byakugan_eye`
+- `clone_meditation`
+- `clone_recall`
+- `clone_shadow`
+- `dharma_eye`
+- `elem_wind_breath`
+- `eye_rinnegan`
+- `labour_hunt`
+- `labour_worker`
+- `mind_genjutsu`
+- `space_adaptation`
+- `tenseigan_eye`
 
 ## 6. Проверка отсутствия дедлоков
 

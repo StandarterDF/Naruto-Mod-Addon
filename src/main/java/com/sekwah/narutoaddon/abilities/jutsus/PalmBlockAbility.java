@@ -31,7 +31,7 @@ public class PalmBlockAbility extends Ability implements Ability.Toggled, Abilit
     /** 1 3 2 3 2 1 - the taijutsu branch's palm seal. */
     public static final long COMBO = 122L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "palm_block");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "palm_block");
 
     /** The mark the hit hook reads: kept a few ticks ahead while the guard is up. */
     public static final String UNTIL_TAG = "narutomod:palm_block_until";

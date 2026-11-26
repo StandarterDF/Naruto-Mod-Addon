@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.ModeResourceCurve;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import net.minecraft.ChatFormatting;
@@ -44,7 +45,7 @@ public class LightningModeAbility extends Ability implements Ability.Toggled, Ab
     /** C C B C A B - the lightning mode seal. */
     public static final long COMBO = 2231L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "lightning_mode");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "lightning_mode");
 
     /**
      * The mark that says the mode is up. The parent's retaliation and wet check both read it, and a
@@ -65,18 +66,11 @@ public class LightningModeAbility extends Ability implements Ability.Toggled, Ab
     /** How finely the speed is stepped, so a creeping mastery does not resend the attribute every tick. */
     private static final double SPEED_STEP = 0.05d;
 
-    /** Chakra paid for every tick the charge is held, once the mode has settled. */
-    private static final float UPKEEP = 0.07f;
-
     /**
-     * Early upkeep is this multiple of the settled cost at no mastery, sliding down to the plain
-     * upkeep by {@link #UPKEEP_SETTLES_AT}. After that the cost never falls again: mastery then
-     * buys only speed, which is what keeps the early mode a real commitment.
+     * A storm does the work of the charge, so holding it in a thunderstorm is cheaper. This is a
+     * local multiplier on the shared rising curve, not a separate flat upkeep price.
      */
-    private static final float EARLY_UPKEEP_MULTIPLIER = 2.0f;
-    private static final float UPKEEP_SETTLES_AT = 0.25f;
-
-    private static final int CHAKRA_REGEN_DELAY = 10;
+    private static final float CLEAR_SKY_MULTIPLIER = 3.0f;
 
     /** How far ahead the mark is kept while the mode is up. */
     private static final int MARK_GRACE = 10;
@@ -93,23 +87,17 @@ public class LightningModeAbility extends Ability implements Ability.Toggled, Ab
 
     @Override
     public boolean handleCost(Player player, INinjaData ninjaData, int chargeAmount) {
-        float base = UPKEEP;
-        // The mode is cheap while the sky is already doing the work; otherwise it drains fast.
+        float cost = ModeResourceCurve.currentUpkeepPerTick(ID, ninjaData);
+        // The sky is already feeding the charge in a storm; elsewhere the curve is paid in full.
         if (!(player.level() instanceof ServerLevel level) || !level.isThundering()) {
-            base *= 3.0f;
+            cost *= CLEAR_SKY_MULTIPLIER;
         }
-        // The early charge bites harder and settles to the plain upkeep at a quarter mastery. It
-        // deliberately does not go through masteryCost: after that point mastery buys only speed,
-        // never a cheaper charge.
-        float mastery = Mastery.level(ninjaData, this);
-        float settled = Math.min(1.0f, mastery / UPKEEP_SETTLES_AT);
-        float cost = base * (1.0f + (EARLY_UPKEEP_MULTIPLIER - 1.0f) * (1.0f - settled));
         if (ninjaData.getChakra() < cost) {
             player.displayClientMessage(Component.translatable("jutsu.fail.notenoughchakra",
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW)), true);
             return false;
         }
-        ninjaData.useChakra(cost, CHAKRA_REGEN_DELAY);
+        ninjaData.useChakra(cost, 0);
         return true;
     }
 
@@ -192,6 +180,8 @@ public class LightningModeAbility extends Ability implements Ability.Toggled, Ab
     /** Letting the charge go takes its mark and its speed with it. */
     @Override
     public void handleAbilityEnded(Player player, INinjaData ninjaData, int ticksActive) {
+        ninjaData.resetModeElapsed(ID);
+        // Closing the stance ends this hold; the next opening starts at the cheap base of the curve.
         player.getPersistentData().remove(UNTIL_TAG);
         removeModifiers(player);
     }

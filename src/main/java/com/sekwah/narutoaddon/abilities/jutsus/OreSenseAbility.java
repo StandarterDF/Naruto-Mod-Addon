@@ -62,7 +62,7 @@ public class OreSenseAbility extends Ability implements Ability.Cooldown {
     /** C C B. */
     public static final long COMBO = 2312L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "ore_sense");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "ore_sense");
 
     /** Chakra paid for the pulse. */
     private static final float COST = 30.0f;

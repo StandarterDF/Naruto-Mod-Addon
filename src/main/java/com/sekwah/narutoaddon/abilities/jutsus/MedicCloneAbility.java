@@ -32,7 +32,7 @@ public class MedicCloneAbility extends Ability implements Ability.Cooldown {
     /** B A A C - the shadow clone seal with the medical hand on the end. */
     public static final long COMBO = 13121L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "clone_medic");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "clone_medic");
 
     /** Marks a clone as a medic, read by the tick hook that does the healing. */
     public static final String MEDIC_KEY = "narutomod:medic_clone";

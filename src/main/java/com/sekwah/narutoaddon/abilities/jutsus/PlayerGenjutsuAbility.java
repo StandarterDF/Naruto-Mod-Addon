@@ -31,7 +31,7 @@ public class PlayerGenjutsuAbility extends Ability implements Ability.Cooldown {
     /** C B C C B - one key off the other illusions. */
     public static final long COMBO = 12312L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "player_genjutsu");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "player_genjutsu");
 
     private static final double RANGE = 12.0d;
     private static final float COST = 40.0f;

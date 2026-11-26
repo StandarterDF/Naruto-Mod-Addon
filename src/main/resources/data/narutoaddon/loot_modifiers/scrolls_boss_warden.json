@@ -8,12 +8,7 @@
       ]
     }
   ],
-  "entries": [
-    { "item": "narutoaddon:scroll_sage_mode", "weight": 2 },
-    { "item": "narutoaddon:scroll_rinnegan", "weight": 1 },
-    { "item": "narutoaddon:scroll_six_paths_mode", "weight": 1 },
-    { "item": "narutoaddon:toneri_scarf", "weight": 1 }
-  ],
+  "entries": [],
   "chance": 1.0,
   "luck_bonus": 0.05,
   "min": 1,

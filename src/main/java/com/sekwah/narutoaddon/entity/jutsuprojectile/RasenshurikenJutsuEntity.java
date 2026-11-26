@@ -1,5 +1,6 @@
 package com.sekwah.narutoaddon.entity.jutsuprojectile;
 
+import com.sekwah.narutoaddon.abilities.ModeSynergyRules;
 import com.sekwah.narutoaddon.friends.Friends;
 import com.sekwah.narutoaddon.damagetypes.NarutoDamageTypes;
 import com.sekwah.narutoaddon.entity.NarutoEntities;
@@ -16,6 +17,8 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -56,8 +59,8 @@ public class RasenshurikenJutsuEntity extends AbstractNonGlowingHurtingProjectil
     /** Damage the burst does at its centre, falling off to nothing at the edge. */
     private static final float BURST_DAMAGE = 9.0f;
 
-    /** How far the final burst reaches. */
-    private static final double BURST_RADIUS = 4.5d;
+    /** How far the final burst reaches. Both base radii are floats, like {@link #finalRadius()}. */
+    private static final float BURST_RADIUS = 4.5f;
 
     /** How hard the final burst shoves what it catches. */
     private static final double BURST_PUSH = 1.3d;
@@ -90,6 +93,14 @@ public class RasenshurikenJutsuEntity extends AbstractNonGlowingHurtingProjectil
      * The entity the disc has hold of, as a network id so that both sides can follow it (0 = nobody).
      */
     private static final EntityDataAccessor<Integer> DATA_CARRIED_ID =
+            SynchedEntityData.defineId(RasenshurikenJutsuEntity.class, EntityDataSerializers.INT);
+
+    /**
+     * Which empowered forms the throw carries. Synched because the client paints the discs: Sage adds
+     * green nature particles, the Six Paths adds black orbs. The mechanical part - bigger radius,
+     * inward pull and Slowness - is worked out by the server and never trusted to a client.
+     */
+    private static final EntityDataAccessor<Integer> DATA_EMPOWER_FLAGS =
             SynchedEntityData.defineId(RasenshurikenJutsuEntity.class, EntityDataSerializers.INT);
 
     private int lifeSpan = MAX_LIFE;
@@ -164,6 +175,37 @@ public class RasenshurikenJutsuEntity extends AbstractNonGlowingHurtingProjectil
     protected void defineSynchedData() {
         super.defineSynchedData();
         this.entityData.define(DATA_CARRIED_ID, 0);
+        this.entityData.define(DATA_EMPOWER_FLAGS, 0);
+    }
+
+    /** Stamped by the ability before the disc is spawned, so the flags travel with the spawn packet. */
+    public void setEmpowerFlags(int flags) {
+        this.entityData.set(DATA_EMPOWER_FLAGS, flags);
+    }
+
+    /** @return the Sage and Six Paths bits this throw was made with. */
+    public int empowerFlags() {
+        return this.entityData.get(DATA_EMPOWER_FLAGS);
+    }
+
+    private boolean isSageThrow() {
+        return (this.empowerFlags() & ModeSynergyRules.EMPOWER_SAGE) != 0;
+    }
+
+    private boolean isTruthThrow() {
+        return (this.empowerFlags() & ModeSynergyRules.EMPOWER_SIX_PATHS) != 0;
+    }
+
+    /** Radius of the wind burst: half a block more in Sage, a full block more with black orbs. */
+    private double burstRadius() {
+        return BURST_RADIUS + (this.isSageThrow() ? 0.5d : 0.0d)
+                + (this.isTruthThrow() ? 1.0d : 0.0d);
+    }
+
+    /** Radius of the last blast that ends the storm, grown by the same two forms. */
+    private double finalRadius() {
+        return FINAL_RADIUS + (this.isSageThrow() ? 0.5d : 0.0d)
+                + (this.isTruthThrow() ? 1.0d : 0.0d);
     }
 
     public void setPower(float power) {
@@ -205,6 +247,9 @@ public class RasenshurikenJutsuEntity extends AbstractNonGlowingHurtingProjectil
     @Override
     public void tick() {
         this.prevSpinTicks = this.spinTicks++;
+        if (this.level().isClientSide && this.spinTicks % 2 == 0) {
+            this.empowerParticles();
+        }
         Entity carried = this.getCarried();
 
         // Holding someone: the disc is not flying any more, it is hanging over their head.
@@ -235,6 +280,35 @@ public class RasenshurikenJutsuEntity extends AbstractNonGlowingHurtingProjectil
 
         if (--this.lifeSpan <= 0) {
             this.burst();
+        }
+    }
+
+    /**
+     * The visual half of the empowerment, driven only by the synched flags. Green nature motes mark
+     * a Sage throw, black ink motes the Truth-Seeking orbs around it. Both are client particles: the
+     * server keeps its own wind trail and never has to send a packet per mote.
+     */
+    private void empowerParticles() {
+        int flags = this.empowerFlags();
+        if (flags == 0) {
+            return;
+        }
+        RandomSource random = this.level().random;
+        if ((flags & ModeSynergyRules.EMPOWER_SAGE) != 0) {
+            for (int i = 0; i < 2; i++) {
+                this.level().addParticle(ParticleTypes.HAPPY_VILLAGER,
+                        this.getX() + (random.nextDouble() - 0.5d) * 0.7d,
+                        this.getY() + (random.nextDouble() - 0.5d) * 0.5d,
+                        this.getZ() + (random.nextDouble() - 0.5d) * 0.7d, 0.0d, 0.01d, 0.0d);
+            }
+        }
+        if ((flags & ModeSynergyRules.EMPOWER_SIX_PATHS) != 0) {
+            for (int i = 0; i < 2; i++) {
+                this.level().addParticle(ParticleTypes.SQUID_INK,
+                        this.getX() + (random.nextDouble() - 0.5d) * 0.8d,
+                        this.getY() + (random.nextDouble() - 0.5d) * 0.6d,
+                        this.getZ() + (random.nextDouble() - 0.5d) * 0.8d, 0.0d, 0.0d, 0.0d);
+            }
         }
     }
 
@@ -322,7 +396,7 @@ public class RasenshurikenJutsuEntity extends AbstractNonGlowingHurtingProjectil
             z = carried.getZ();
             this.setPos(x, y, z);
         }
-        level.explode(this, x, y, z, FINAL_RADIUS, Level.ExplosionInteraction.NONE);
+        level.explode(this, x, y, z, (float) this.finalRadius(), Level.ExplosionInteraction.NONE);
         this.burst();
     }
 
@@ -409,16 +483,17 @@ public class RasenshurikenJutsuEntity extends AbstractNonGlowingHurtingProjectil
         if (!(this.level() instanceof ServerLevel level)) {
             return;
         }
+        double radius = this.burstRadius();
         level.sendParticles(ParticleTypes.CLOUD, this.getX(), this.getY(), this.getZ(),
-                60, BURST_RADIUS * 0.45d, BURST_RADIUS * 0.3d, BURST_RADIUS * 0.45d, 0.12d);
+                60, radius * 0.45d, radius * 0.3d, radius * 0.45d, 0.12d);
         level.sendParticles(ParticleTypes.CRIT, this.getX(), this.getY(), this.getZ(),
-                30, BURST_RADIUS * 0.4d, BURST_RADIUS * 0.25d, BURST_RADIUS * 0.4d, 0.4d);
+                30, radius * 0.4d, radius * 0.25d, radius * 0.4d, 0.4d);
 
         Entity owner = this.getOwner();
         for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class,
-                this.getBoundingBox().inflate(BURST_RADIUS), this::canBurstHit)) {
+                this.getBoundingBox().inflate(radius), this::canBurstHit)) {
             float damage = (float) (BURST_DAMAGE * this.power * this.masteryDamageMultiplier
-                    * Math.max(0.0d, 1.0d - Math.sqrt(target.distanceToSqr(this)) / BURST_RADIUS));
+                    * Math.max(0.0d, 1.0d - Math.sqrt(target.distanceToSqr(this)) / radius));
             if (damage <= 0.0f) {
                 continue;
             }
@@ -426,6 +501,11 @@ public class RasenshurikenJutsuEntity extends AbstractNonGlowingHurtingProjectil
                 target.setLastHurtByMob(livingOwner);
             }
             target.hurt(NarutoDamageTypes.getDamageSource(level, NarutoDamageTypes.WIND_RELEASE, this, owner), damage);
+            if (this.isSageThrow()) {
+                // Nature's field slows what it catches for two seconds. No extra damage is dealt:
+                // the empowerment is control, not a hidden damage multiplier.
+                target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 0, false, false));
+            }
             if (this.blackFlame && owner instanceof Player caster
                     && !AmaterasuEvents.isBurning(target)) {
                 AmaterasuEvents.ignite(level, target, caster);
@@ -434,8 +514,16 @@ public class RasenshurikenJutsuEntity extends AbstractNonGlowingHurtingProjectil
             if (push.lengthSqr() < 0.0001d) {
                 push = new Vec3(0.0d, 0.0d, 1.0d);
             }
-            push = push.normalize().scale(BURST_PUSH);
-            target.push(push.x, 0.4d, push.z);
+            push = push.normalize();
+            if (this.isTruthThrow()) {
+                // The black orbs draw what they catch back toward the centre instead of throwing it
+                // clear. This replaces the outward shove, so the control reads as a separate effect
+                // rather than as two pushes cancelling each other out.
+                target.push(-push.x * 0.5d, 0.1d, -push.z * 0.5d);
+            } else {
+                push = push.scale(BURST_PUSH);
+                target.push(push.x, 0.4d, push.z);
+            }
             target.hurtMarked = true;
         }
 

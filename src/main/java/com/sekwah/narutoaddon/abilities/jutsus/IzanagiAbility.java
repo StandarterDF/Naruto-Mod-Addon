@@ -41,7 +41,7 @@ public class IzanagiAbility extends Ability implements Ability.Cooldown {
     /** C V V B B C - the Sharingan combo (C V V B), then the two keys that survive a death. */
     public static final long COMBO = 3121L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "izanagi");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "izanagi");
 
     /** Persistent-data flag: the eye holds one rewritten moment, with no timer on it. */
     public static final String ARMED_TAG = "narutomod:izanagi_armed";

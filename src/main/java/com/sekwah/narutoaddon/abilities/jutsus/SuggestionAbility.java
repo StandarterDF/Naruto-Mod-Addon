@@ -41,7 +41,7 @@ public class SuggestionAbility extends Ability implements Ability.Cooldown {
     /** C V V B B C - the Sharingan combo (C V V B) and two more keys. */
     public static final long COMBO = 3112L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "suggestion");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "suggestion");
 
     /** Game time at which the creature starts seeing the caster again. Read by the upkeep hook. */
     public static final String UNTIL_TAG = "narutomod:suggestion_until";

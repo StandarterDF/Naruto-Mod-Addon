@@ -4,12 +4,11 @@ import com.sekwah.narutoaddon.abilities.ToggleState;
 import com.sekwah.narutoaddon.abilities.NarutoAbilities;
 
 import com.sekwah.narutoaddon.abilities.Ability;
-import com.sekwah.narutoaddon.abilities.NarutoAbilities;
+import com.sekwah.narutoaddon.progression.ProgressionRules;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.bridge.ChannelEnd;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.registries.NarutoRegistries;
-import com.sekwah.narutoaddon.damagetypes.NarutoDamageTypes;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
@@ -40,16 +39,21 @@ import java.util.UUID;
  * caster still can, which is why the two halves share one technique rather than two combos to remember:
  * the bind only ever does the thing the caster means by how long they press it.</p>
  *
- * <p>The catch is that the body is not built for it: the gates drain health while open, from nothing
- * on gates 1-2 up to 0.90 HP/s on the eighth. The drain is reduced by mastery on gates 3-7 and is
- * fixed and lethal on gate 8 (~22 s from a full health bar). Healing is allowed on gates 1-5, forbidden
- * on gates 6-8. The eighth gate is slightly weaker overall than Six Paths Mode (no flight, no regen,
- * no spheres) but carries a very high physical damage bonus and a deadly timer.</p>
+ * <p>The catch is that the body is not built for it: the gates drain health from the very first
+ * tick, but so slowly at first that the bar does not move. The rate rises exponentially with the
+ * time spent inside, until even a strong regeneration loses: on full mastery the eighth gate
+ * reaches the 1 HP safety floor in about three minutes (see the ramp/growth table in
+ * gates-rework.md §3.2). Mastery stretches that whole curve fourfold. Healing is never forbidden
+ * by the gates - the rising curve, not a heal ban, is what eventually wins. The eighth gate is
+ * slightly weaker overall than Six Paths Mode (no flight, no regen, no spheres) but carries a very
+ * high physical damage bonus and a self-drain that clamps the caster at 1 HP and closes the gates
+ * automatically (P0 safety).</p>
  *
- * <p><b>The eighth gate cannot be sealed.</b> Up to the seventh the caster can still close them with
- * a hold, but once the last gate is open no hold shuts it and death is the only way out, which is the
- * point: the eighth gate is meant to be spent, not used. The gates fall away with death and are gone
- * when the caster comes back.</p>
+ * <p><b>The eighth gate cannot be sealed by hand.</b> Up to the seventh the caster can still close them with
+ * a hold, but once the last gate is open no hold shuts it; instead the gates' own drain clamps
+ * the caster at 1 HP and closes them automatically, and death also clears them. The gates are meant
+ * to be spent, not used indefinitely. A blow the caster can no longer pay for in stamina drops only
+ * that burst - the gates stay open and the upkeep keeps running.</p>
  *
  * <p>The effects are kept alive from {@code PlayerEvents}, not here, since they have to be refreshed
  * every tick while the gates are open.</p>
@@ -64,10 +68,13 @@ public class EightGatesAbility extends Ability implements Ability.Channeled {
     }
 
 
-    /** V B B B - tap to open the next gate, hold the last key to seal them again. */
+    /** 1233 - tap to open the next gate, hold the last key to seal them again. */
     public static final long COMBO = 1233L;
 
     public static final int MAX_GATES = 8;
+
+    /** Health floor the gates never drain below: self-damage clamps here and closes the gates. */
+    public static final float GATE_SAFETY_HP = 1.0f;
 
     /** Chakra and stamina each gate costs to force open. Sealing is free. */
     private static final float CHAKRA_PER_GATE = 25.0f;
@@ -77,8 +84,8 @@ public class EightGatesAbility extends Ability implements Ability.Channeled {
     private static final float STAMINA_PER_HIT_BASE = 1.0f;
     private static final float STAMINA_PER_HIT_PER_GATE = 0.5f;
 
-    /** How often, in ticks, the open gates take their toll on the caster. */
-    private static final int DRAIN_INTERVAL = 20;
+    /** How often, in ticks, the open gates give a visible flinch even before a whole HP is owed. */
+    private static final int GATE_FEEDBACK_INTERVAL = 20;
 
     /** How long one application of the gate buffs lasts, and how stale it may get before renewal. */
     private static final int GATE_EFFECT_DURATION = 200;
@@ -197,7 +204,7 @@ public class EightGatesAbility extends Ability implements Ability.Channeled {
                     com.sekwah.narutoaddon.abilities.NarutoAbilities.SENRIGAN.getId()}) {
                 Ability eye = NarutoAbilities.byId(eyeId);
                 if (eye != null && ToggleState.isActive(ninjaData, eyeId)) {
-                    ninjaData.getToggleAbilityData().removeAbilityEnded(player, ninjaData, eye);
+                    ToggleState.deactivate(player, ninjaData, eye);
                 }
             }
         }
@@ -277,17 +284,12 @@ public class EightGatesAbility extends Ability implements Ability.Channeled {
     }
 
     /**
-     * How many gates the caster may have open at once. Grows with mastery of the technique: an
-     * untrained caster can only force the first gate, and each seventh of the bar opens one more.
-     *
-     * <p>The bar is rounded rather than truncated, because the mastery curve only ever approaches
-     * one: a floor left the eighth gate needing a mastery nobody can reach, so the deepest gate of
-     * all was locked for every caster no matter how long they trained.</p>
+     * How many gates the caster may have open at once. The mastery ladder is rounded rather than
+     * truncated because the curve only approaches one; the result is then capped by the purchased
+     * taijutsu nodes, boss milestones and legacy/configuration rules in {@link ProgressionRules}.
      */
     public static int maxGates(INinjaData ninjaData) {
-        float level = Mastery.level(ninjaData, NarutoAbilities.EIGHT_GATES.getId());
-        int gates = 1 + Math.round(level * (MAX_GATES - 1));
-        return Math.min(MAX_GATES, Math.max(1, gates));
+        return ProgressionRules.maxGates(ninjaData);
     }
 
     /**
@@ -330,25 +332,63 @@ public class EightGatesAbility extends Ability implements Ability.Channeled {
         return (0.65f + 0.35f * mastery) * (1.0f + 0.10f * (gates - 1));
     }
 
-    /** Health drained per second for the given number of open gates and mastery. */
-    private static float drainPerSecond(int gates, float mastery) {
-        switch (gates) {
-            case 1:
-            case 2:
-                return 0.0f;
-            case 3:
-                return 0.05f * (1.0f - mastery);
-            case 4:
-                return 0.15f * (1.0f - 0.9f * mastery);
-            case 5:
-                return 0.30f * (1.0f - 0.9f * mastery);
-            case 6:
-                return 0.55f * (1.0f - 0.7f * mastery);
-            case 7:
-                return 0.80f * (1.0f - 0.5f * mastery);
-            default:
-                return 0.90f;
-        }
+    /**
+     * Steepness and strength of the rising curve, indexed by gate number minus one. These are the
+     * published parameters from gates-rework.md §3.2: growth is picked so every tier reaches the
+     * 19 HP it takes to fall from 20 to the 1 HP floor at x = 18 on full mastery. The eighth gate's
+     * pair (2.5 s, 1.1575e-7) is the calibration that puts its ceiling at 180 seconds.
+     */
+    private static final double[] GATE_RAMP_SECONDS = {
+            1500.0d, 500.0d, 125.0d, 33.33d, 10.0d, 5.83d, 4.17d, 2.5d
+    };
+    private static final double[] GATE_GROWTH = {
+            1.9291e-10d, 5.7874e-10d, 2.3150e-9d, 8.6811e-9d,
+            2.8937e-8d, 4.9606e-8d, 6.9449e-8d, 1.1575e-7d
+    };
+
+    /**
+     * Overflow guard for the exponent. exp(100) is about 2.7e43, far beyond any real fight (normal
+     * play tops out near x = 18), yet the resulting damage per second still fits in a float. This
+     * only keeps the code from producing infinities after an absurdly long, unattended session: it
+     * never touches the numbers a player can actually reach.
+     */
+    private static final double MAX_CURVE_EXPONENT = 100.0d;
+
+    /** Mastery stretches the whole curve: full mastery divides its growth rate by four. */
+    private static double masteryDivisor(float mastery) {
+        return 1.0d + 3.0d * Math.max(0.0d, Math.min(1.0d, mastery));
+    }
+
+    /** The exponent x = effectiveElapsed / ((1 + 3m) * rampSeconds). */
+    private static double curveExponent(int gates, float mastery, float effectiveElapsed) {
+        int tier = Math.min(MAX_GATES, Math.max(1, gates)) - 1;
+        double x = Math.max(0.0d, effectiveElapsed)
+                / (masteryDivisor(mastery) * GATE_RAMP_SECONDS[tier]);
+        return Math.min(MAX_CURVE_EXPONENT, x);
+    }
+
+    /**
+     * Health damage per second at the current effective elapsed time:
+     * {@code DPS = growth * expm1(x) / (1 + 3m)}. expm1 is used instead of exp(x) - 1 so the tiny
+     * early values (10^-8 HP/s on the eighth gate's first second) keep their precision.
+     */
+    public static float currentDamagePerSecond(int gates, float mastery, float effectiveElapsed) {
+        int tier = Math.min(MAX_GATES, Math.max(1, gates)) - 1;
+        double dps = GATE_GROWTH[tier]
+                * Math.expm1(curveExponent(gates, mastery, effectiveElapsed))
+                / masteryDivisor(mastery);
+        return (float) Math.min(dps, Float.MAX_VALUE);
+    }
+
+    /**
+     * Integral of {@link #currentDamagePerSecond}, used by the forecast and by debug tooling:
+     * {@code total = growth * ramp * (expm1(x) - x)}. Exposed so the numeric gate check and the game
+     * cannot drift apart.
+     */
+    public static double totalDamage(int gates, float mastery, float effectiveElapsed) {
+        int tier = Math.min(MAX_GATES, Math.max(1, gates)) - 1;
+        double x = curveExponent(gates, mastery, effectiveElapsed);
+        return GATE_GROWTH[tier] * GATE_RAMP_SECONDS[tier] * (Math.expm1(x) - x);
     }
 
     /**
@@ -447,14 +487,12 @@ public class EightGatesAbility extends Ability implements Ability.Channeled {
         }
         int gates = Math.max(1, ninjaData.getGateCount());
 
-        // Every blow is paid for in stamina. Running dry slams the gates shut instead of letting the
-        // caster keep hitting for free, and the blow itself is then dropped.
+        // Every blow is paid for in stamina. Running dry drops only this burst; the gates stay open
+        // and the upkeep keeps running, so the caster is not punished beyond losing the blow.
         float cost = STAMINA_PER_HIT_BASE + STAMINA_PER_HIT_PER_GATE * gates;
         if (striker == caster) {
             if (ninjaData.getStamina() < cost) {
-                close(caster, ninjaData);
-                caster.displayClientMessage(Component.translatable("jutsu.eight_gates.out_of_stamina")
-                        .withStyle(ChatFormatting.RED), true);
+                // Not enough stamina: drop only this burst, keep the gates open and the upkeep running.
                 return;
             }
             ninjaData.useStamina(cost, 20);
@@ -528,6 +566,12 @@ public class EightGatesAbility extends Ability implements Ability.Channeled {
     public static void maintain(Player player, INinjaData ninjaData) {
         int gates = ninjaData.getGateCount();
         if (gates <= 0) {
+            return;
+        }
+        // Safety floor: the gates' own upkeep must never kill the caster. External damage is
+        // untouched (PlayerEvents/onGatesHurt handle that); only the self-drain clamps here.
+        if (player.getHealth() <= GATE_SAFETY_HP) {
+            close(player, ninjaData);
             return;
         }
 
@@ -608,23 +652,46 @@ public class EightGatesAbility extends Ability implements Ability.Channeled {
         if (player.tickCount % 20 == 0) {
             ninjaData.addStamina(2.0f);
         }
-        if (player.tickCount % DRAIN_INTERVAL == 0) {
-            float mastery = Mastery.level(ninjaData, NarutoAbilities.EIGHT_GATES.getId());
-            float rate = drainPerSecond(gates, mastery);
-            if (rate <= 0.0f) {
-                ninjaData.setGateBacklashCarry(0.0f);
-                return;
-            }
-            // Charged in whole points of health, because the health bar is drawn in half hearts and a
-            // drain that always arrived as a fraction of one would never visibly move it. The unpaid
-            // remainder is carried into the next tick, so the long run cost is unchanged.
-            float owed = ninjaData.getGateBacklashCarry() + rate;
-            int points = (int) owed;
-            ninjaData.setGateBacklashCarry(owed - points);
-            if (points > 0) {
-                backlash(player, points);
-            }
+        // The hold's own clock starts with the first gate and keeps running through gates 2-8;
+        // residual strain from earlier holds is frozen at entry, so one continuous hold is charged
+        // once instead of counting the same seconds twice.
+        float mastery = Mastery.level(ninjaData, NarutoAbilities.EIGHT_GATES.getId());
+        float effectiveElapsed = ninjaData.getGateEntryStrainSeconds()
+                + ninjaData.getGateElapsedSeconds();
+        float dps = currentDamagePerSecond(gates, mastery, effectiveElapsed);
+        ninjaData.setGateDPS(dps);
+
+        // The curve charges every tick, but the health bar is drawn in half hearts: fractions are
+        // carried until a whole point is owed. The long-run cost is the integral of the DPS, so
+        // deferring whole points changes only when the bar moves, not how much it loses.
+        float owed = ninjaData.getGateBacklashCarry() + dps / 20.0f;
+        int points = (int) owed;
+        ninjaData.setGateBacklashCarry(owed - points);
+        if (points > 0) {
+            backlash(player, ninjaData, points);
+        } else if (dps > 0.0f && player.tickCount % GATE_FEEDBACK_INTERVAL == 0) {
+            // Feedback is not gated on a whole point: a caster who has lost 0.000001 HP still sees
+            // and hears the body straining, long before the bar itself starts to move.
+            gateFeedback(player, dps);
         }
+    }
+
+    /**
+     * Plays the flinch of a gate's backlash while the damage is still too small to move the bar.
+     * Volume and particle count grow with the current DPS, so the "this is getting dangerous" signal
+     * arrives before the health bar does.
+     */
+    private static void gateFeedback(Player player, float dps) {
+        if (!(player.level() instanceof ServerLevel level)) {
+            return;
+        }
+        float strength = Math.min(1.0f, dps / 4.0f);
+        level.broadcastEntityEvent(player, (byte) 2);
+        level.playSound(null, player, SoundEvents.PLAYER_HURT, SoundSource.PLAYERS,
+                0.15f + 0.45f * strength, 1.0f);
+        level.sendParticles(ParticleTypes.DAMAGE_INDICATOR, player.getX(),
+                player.getY() + player.getBbHeight() * 0.6d, player.getZ(),
+                2 + (int) (strength * 6.0f), 0.3d, 0.3d, 0.3d, 0.0d);
     }
 
     /**
@@ -634,26 +701,30 @@ public class EightGatesAbility extends Ability implements Ability.Channeled {
      * instead of through the damage pipeline, because the backlash is the caster's own body giving
      * out and nothing may soak it up. Armour, resistance, absorption, a chakra shield, the gates'
      * own damage reduction and even creative mode all leave it alone, which is the whole point of an
-     * irreversible technique. The feedback vanilla would have given is replayed by hand, and dying
-     * is done by hand too so that no last-second save can cancel it.</p>
+     * irreversible technique. The feedback vanilla would have given is replayed by hand. The drain
+     * never kills: it clamps the caster at 1 HP and closes the gates instead.</p>
      */
-    private static void backlash(Player player, int points) {
+    private static void backlash(Player player, INinjaData ninjaData, float points) {
+        // A float comparison before the cast keeps an astronomical exponent (the overflow guard)
+        // from turning into a negative int: anything that would cross the floor takes the clamp.
         float remaining = player.getHealth() - points;
-        if (remaining > 0.0f) {
-            player.setHealth(remaining);
-            if (player.level() instanceof ServerLevel level) {
-                // The red flash and the grunt a normal hit would have caused, since this is not one.
-                level.broadcastEntityEvent(player, (byte) 2);
-                level.playSound(null, player, SoundEvents.PLAYER_HURT, SoundSource.PLAYERS, 0.5f, 1.0f);
-                level.sendParticles(ParticleTypes.DAMAGE_INDICATOR, player.getX(),
-                        player.getY() + player.getBbHeight() * 0.6d, player.getZ(),
-                        4, 0.3d, 0.3d, 0.3d, 0.0d);
-            }
+        if (remaining <= GATE_SAFETY_HP) {
+            // Self-damage from the gates must never kill the owner: clamp to the safety floor,
+            // close the gates and stop. External damage is handled elsewhere and is not clamped.
+            player.setHealth(GATE_SAFETY_HP);
+            close(player, ninjaData);
             return;
         }
 
-        player.setHealth(0.0f);
-        player.die(NarutoDamageTypes.getDamageSource(player.level(), NarutoDamageTypes.GATE_BACKLASH));
+        player.setHealth(remaining);
+        if (player.level() instanceof ServerLevel level) {
+            // The red flash and the grunt a normal hit would have caused, since this is not one.
+            level.broadcastEntityEvent(player, (byte) 2);
+            level.playSound(null, player, SoundEvents.PLAYER_HURT, SoundSource.PLAYERS, 0.5f, 1.0f);
+            level.sendParticles(ParticleTypes.DAMAGE_INDICATOR, player.getX(),
+                    player.getY() + player.getBbHeight() * 0.6d, player.getZ(),
+                    4, 0.3d, 0.3d, 0.3d, 0.0d);
+        }
     }
 
     /**
@@ -676,6 +747,9 @@ public class EightGatesAbility extends Ability implements Ability.Channeled {
     public static void close(Player player, INinjaData ninjaData) {
         ninjaData.setGateCount(0);
         ninjaData.setGateBacklashCarry(0.0f);
+        // The clock ends here, but the strain earned by the hold stays and cools in NinjaData:
+        // sealing the gates is not a free reset against the next entry (gates-rework.md §3.5).
+        ninjaData.resetGateSession();
         player.removeEffect(MobEffects.MOVEMENT_SPEED);
         player.removeEffect(MobEffects.DAMAGE_BOOST);
         player.removeEffect(MobEffects.JUMP);

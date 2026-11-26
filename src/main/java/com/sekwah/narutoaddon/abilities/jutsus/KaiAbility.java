@@ -42,7 +42,7 @@ public class KaiAbility extends Ability implements Ability.Cooldown {
     /** C B C C C - the genjutsu combination (C B C) and two more keys. */
     public static final long COMBO = 2213L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "kai");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "kai");
 
     /** What breaking an illusion costs, and how long before it can be done again. */
     private static final float COST = 25.0f;

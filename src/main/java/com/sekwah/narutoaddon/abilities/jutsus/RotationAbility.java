@@ -45,7 +45,7 @@ public class RotationAbility extends Ability implements Ability.Channeled {
 
     /** V B V V B - the Byakugan, then one more key. */
     public static final long COMBO = 3113L;
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "rotation");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "rotation");
 
     /** How far the spin reaches for bodies and projectiles. */
     private static final double RADIUS = 3.0d;

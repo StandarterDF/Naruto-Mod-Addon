@@ -45,7 +45,7 @@ public class GudodamaLaunchAbility extends Ability implements Ability.Channeled,
     /** B C C B - the orb seal. */
     public static final long COMBO = 3113L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "gudodama_launch");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "gudodama_launch");
 
     /** What one orb costs to pull out of the halo and throw. */
     private static final float COST = 40.0f;

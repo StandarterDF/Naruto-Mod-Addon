@@ -265,7 +265,10 @@ public class ChakraMeditationJutsuAbility extends ShadowCloneJutsuAbility {
             // The battery grows with Chakra Charge and with the meditation itself.
             float pairMastery = pairMastery(ninjaData, NarutoAbilities.CHAKRA_CHARGE.get());
             float capacity = Mth.lerp(pairMastery, CAPACITY_MIN_PER_CLONE, CAPACITY_MAX_PER_CLONE);
-            ninjaData.setChakraCapacityBonus(capacity * alive);
+            // The pair is a battery, not an infinite bar: even a long-lived, fully mastered pair
+            // stops at the configured cap and leaves the rest of the pool to the tree and gear.
+            ninjaData.setChakraCapacityBonus(
+                    Math.min(NarutoConfig.cloneChakraCapacityCap, capacity * alive));
             ambience(player, glowing);
             if (linked <= 0) {
                 return;
@@ -274,7 +277,10 @@ public class ChakraMeditationJutsuAbility extends ShadowCloneJutsuAbility {
             // mode has to run down (see SageModeAbility), so a meditation held under it tops up the
             // ordinary chakra bar instead of feeding a pool that would otherwise never empty.
             float rate = Mth.lerp(pairMastery, CHAKRA_MIN_PER_CLONE, CHAKRA_MAX_PER_CLONE);
-            float refill = rate * linked;
+            // One clone gives its full rate; each extra clone adds only a share of it. Two clones
+            // used to give twice the recovery, which made the pair a faster battery than the tree.
+            float refill = rate * (1.0f
+                    + NarutoConfig.cloneRecoveryFalloff * (linked - 1));
             // Mastery is earned by the chakra the clones actually put back into the bar, so a
             // meditation that keeps feeding counts for more than a single cast.
             float before = ninjaData.getChakra();

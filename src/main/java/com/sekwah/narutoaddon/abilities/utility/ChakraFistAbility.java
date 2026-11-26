@@ -40,7 +40,7 @@ public class ChakraFistAbility extends Ability implements Ability.Toggled, Abili
     /** C C - one key past chakra charge, the stance it builds on. */
     public static final long COMBO = 11L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "chakra_fist");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "chakra_fist");
 
     /** Mining speed multiplier while the stance is fully mastered. */
     public static final float BREAK_SPEED_MULTIPLIER = 2.5f;
@@ -71,8 +71,11 @@ public class ChakraFistAbility extends Ability implements Ability.Toggled, Abili
     public static final float CHAKRA_PER_HIT = 3.0f;
     public static final float BONUS_MELEE_DAMAGE = 3.0f;
 
-    /** Chakra per tick just for holding the stance. */
-    private static final float DRAIN_PER_TICK = 0.02f;
+    /**
+     * Chakra per tick just for holding the stance. Public so the mode-timer forecast can price the
+     * stance with the exact same rate; the payment here is unchanged.
+     */
+    public static final float DRAIN_PER_TICK = 0.02f;
 
     /**
      * The stance keeps natural regeneration pinned down, that is part of what it costs. Turning it

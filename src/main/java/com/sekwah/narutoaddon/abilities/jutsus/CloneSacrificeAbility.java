@@ -28,7 +28,7 @@ public class CloneSacrificeAbility extends Ability implements Ability.Toggled, A
     /** V C V B - the clone seal with the last key turned. */
     public static final long COMBO = 1223L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "clone_sacrifice");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "clone_sacrifice");
 
     /**
      * The mark that says a copy is standing between the caster and death. Kept public because the

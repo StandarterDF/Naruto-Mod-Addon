@@ -37,7 +37,7 @@ public class BodyAdaptationAbility extends Ability implements Ability.Toggled, A
     /** B V V. */
     public static final long COMBO = 21133L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "body_adaptation");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "body_adaptation");
 
     /** Chakra paid per tick while the stance is up, and while it is holding the caster in lava. */
     private static final float BASE_COST = 0.2f;

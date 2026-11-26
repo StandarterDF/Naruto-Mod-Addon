@@ -1,5 +1,6 @@
 package com.sekwah.narutoaddon.events;
 
+import com.sekwah.narutoaddon.abilities.ModeHasteRules;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutoaddon.skills.Skill;
@@ -26,7 +27,9 @@ import java.util.UUID;
  * <p>The rest of the tree is read straight off the player data where it is used (chakra capacity,
  * regeneration, technique costs), but these four are vanilla attributes, so the learned total is
  * written onto them here every tick. The modifier is only rebuilt when the total actually changes,
- * and the fixed uuids mean a caster never ends up with two copies of the same bonus.</p>
+ * and the fixed uuids mean a caster never ends up with two copies of the same bonus. The kenjutsu
+ * attack-speed nodes are the exception: {@link #attackSpeedBonus(INinjaData)} reports them to
+ * {@link ModeHasteRules}, which writes one capped modifier for every mode instead.</p>
  */
 @Mod.EventBusSubscriber(modid = "narutoaddon", bus = Mod.EventBusSubscriber.Bus.FORGE)
 public class SkillTreeEvents {
@@ -35,13 +38,14 @@ public class SkillTreeEvents {
     private static final UUID ARMOR_ID = UUID.fromString("0f2e8d3a-6c47-4b9d-8a1e-2d5f7c9b4e31");
     private static final UUID SPEED_ID = UUID.fromString("a1c4f2b7-3d58-4e9a-8b6f-1e0d7c2a5b93");
     private static final UUID DAMAGE_ID = UUID.fromString("7e3b9a15-2c64-4f80-9d1b-4a6e8f0c3d27");
-    private static final UUID ATTACK_SPEED_ID = UUID.fromString("9c1d2e3f-4a5b-6c7d-8e9f-0a1b2c3d4e5f");
 
     private static final String HEALTH_NAME = "narutomod.skill.health";
     private static final String ARMOR_NAME = "narutomod.skill.armor";
     private static final String SPEED_NAME = "narutomod.skill.speed";
     private static final String DAMAGE_NAME = "narutomod.skill.damage";
-    private static final String ATTACK_SPEED_NAME = "narutomod.skill.attack_speed";
+
+    /** Attack speed one kenjutsu node adds to the shared {@link ModeHasteRules} sum. */
+    private static final float ATTACK_SPEED_PER_NODE = 0.05f;
 
     /** Applies all skill attribute bonuses immediately, used on respawn/clone. */
     public static void applyAll(Player player, INinjaData ninjaData) {
@@ -58,8 +62,7 @@ public class SkillTreeEvents {
                 SkillTree.bonus(unlocked, SkillEffect.MOVEMENT_SPEED));
         apply(player, Attributes.ATTACK_DAMAGE, DAMAGE_ID, DAMAGE_NAME,
                 SkillTree.bonus(unlocked, SkillEffect.ATTACK_DAMAGE));
-        apply(player, Attributes.ATTACK_SPEED, ATTACK_SPEED_ID, ATTACK_SPEED_NAME,
-                countKenjutsu(unlocked) * 0.05f);
+        // Attack speed is no longer written here: ModeHasteRules owns the single modifier.
     }
 
     @SubscribeEvent
@@ -78,9 +81,17 @@ public class SkillTreeEvents {
                     SkillTree.bonus(unlocked, SkillEffect.MOVEMENT_SPEED));
             apply(player, Attributes.ATTACK_DAMAGE, DAMAGE_ID, DAMAGE_NAME,
                     SkillTree.bonus(unlocked, SkillEffect.ATTACK_DAMAGE));
-        apply(player, Attributes.ATTACK_SPEED, ATTACK_SPEED_ID, ATTACK_SPEED_NAME,
-                countKenjutsu(unlocked) * 0.05f);
         });
+    }
+
+    /**
+     * The kenjutsu nodes' contribution to the shared attack-speed sum. Kept here so the tree stays
+     * the source of truth for what a node buys, while {@link ModeHasteRules} is the only writer of the
+     * attribute modifier.
+     */
+    public static float attackSpeedBonus(INinjaData ninjaData) {
+        return ninjaData == null ? 0.0f
+                : countKenjutsu(ninjaData.getSkillData().getUnlocked()) * ATTACK_SPEED_PER_NODE;
     }
 
     private static int countKenjutsu(Set<ResourceLocation> unlocked) {

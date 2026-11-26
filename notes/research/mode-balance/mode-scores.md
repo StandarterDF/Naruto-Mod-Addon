@@ -103,7 +103,7 @@
 | `narutoaddon:tailed_cloak` | Хвостатый плащ | major body (плащ) | 8 | 5 | 5 | 3 | 2 | 5 | 5.30 | A | Требует чакра-плащ |
 | `narutoaddon:perfect_cloak` | Совершенный плащ | major body (финальный плащ) | 8 | 7 | 5 | 2 | 3 | 3 | 5.45 | A | Требует сосуд >=40 |
 | `narutoaddon:six_paths_mode` | Режим Шести Путей | major body (финал) | 7 | 6 | 8 | 5 | 5 | 1 | 5.85 | A | Resistance II, technique ×0.7, form ×0.85, floor ≥0.35, regen 5/8 HP/s, upkeep 1.25, ModePower +0.20, base +5..+10; требует Риннеган+100 сенина |
-| `narutoaddon:eight_gates` | Восемь Врат | флаг-счётчик | 9 | 8 | 7 | 3 | 1 | 4 | 6.30 | S | Дрен HP; убивает кастера |
+| `narutoaddon:eight_gates` | Восемь Врат | флаг-счётчик | 9 | 8 | 7 | 3 | 1 | 4 | 6.30 | S | Дрен HP; клампит до 1 HP (P0 safety) |
 | `narutoaddon:tenseigan` | Тенсейган | глаз (пакет) | 7 | 6 | 9 | 7 | 6 | 3 | 6.60 | S | Стеклянная пушка; DR 0.75, upkeep 0.65, Strength II, 8 орбов, regen 75 т, Flesh Rupture 25% с капами 25/8 |
 | `narutoaddon:dharma_eye` | Глаз Дхармы (Кокуган) | глаз (пакет) | 6 | 7 | 7 | 9 | 8 | 4 | 6.80 | S | Оригинальная ветка аддона, тематически связана с каноническим Кокуганом; двухстоечная кривая |
 
@@ -115,7 +115,7 @@
 |---:|---|---|---:|---|---|
 | 1 | `narutoaddon:dharma_eye` | Глаз Дхармы (Кокуган) | 6.80 | S | Лучший контроль пространства (banish/pin/sewing lock) + DR 0.90/0.85, floor ≥0.50 |
 | 2 | `narutoaddon:tenseigan` | Тенсейган | 6.60 | S | Burst/гравитация/полёт; Strength II, 8 орбов, regen 75 т; стеклянная пушка DR 0.75 |
-| 3 | `narutoaddon:eight_gates` | Восемь Врат | 6.30 | S | Максимальный melee DPS (132), но дрен HP убивает кастера |
+| 3 | `narutoaddon:eight_gates` | Восемь Врат | 6.30 | S | Максимальный melee DPS (132), но дрен HP доводит до 1 HP (P0 safety) |
 | 4 | `narutoaddon:six_paths_mode` | Режим Шести Путей | 5.85 | A | Resistance II, technique ×0.7, form ×0.85, floor ≥0.35, regen 5/8 HP/s, upkeep 1.25, ModePower +0.20 |
 | 5 | `narutoaddon:perfect_cloak` | Совершенный плащ | 5.45 | A | Лучший sustained DPS среди плащей (79) + AoE 96 на 4 цели |
 | 6 | `narutoaddon:tailed_cloak` | Хвостатый плащ | 5.30 | A | 71 DPS + авто-удары; требует чакра-плащ |

@@ -29,7 +29,7 @@ public class ByakuganFarsightAbility extends Ability implements Ability.Channele
     /** V B V V B B B - the far sight, channeled. */
     public static final long COMBO = -1L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "byakugan_farsight");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "byakugan_farsight");
 
     /** Chakra burnt for every tick the view is pulled in. */
     private static final float CHAKRA_PER_TICK = 0.1f;

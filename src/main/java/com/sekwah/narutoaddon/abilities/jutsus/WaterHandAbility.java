@@ -41,7 +41,7 @@ public class WaterHandAbility extends Ability implements Ability.Toggled, Abilit
     /** 1 3 2 2 3 3 - the kenjutsu seals and the two keys of the water hand. */
     public static final long COMBO = 233L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "water_hand");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "water_hand");
 
     /** The mark the melee hook reads: kept a few ticks ahead while the hand is worn. */
     public static final String UNTIL_TAG = "narutomod:water_hand_until";

@@ -43,7 +43,7 @@ public class KuraiAbility extends Ability implements Ability.Cooldown {
     /** C V V B B C C C - the Sharingan combo (C V V B), then the quietest of its illusions. */
     public static final long COMBO = 3112L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "kurai");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "kurai");
 
     /** Game time at which the darkness lifts. Read by whoever blanks the victim's panel. */
     public static final String UNTIL_TAG = "narutomod:kurai_until";

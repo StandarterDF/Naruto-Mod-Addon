@@ -2,8 +2,8 @@ package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.ToggleState;
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.ModeResourceCurve;
 import com.sekwah.narutoaddon.abilities.jutsus.SharinganAbility;
-import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import net.minecraft.ChatFormatting;
@@ -50,15 +50,20 @@ public class KamuiPhaseAbility extends Ability implements Ability.Toggled, Abili
     /** V V V V - a distinct bind, kept off the shadow clone combo (which used to share 1221). */
     public static final long COMBO = 2222L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "kamui_phasing");
-
-    /** Chakra burnt for every tick the body is not solid. 15 chakra/s at first, ~3 chakra/s when mastered. */
-    private static final float CHAKRA_PER_TICK = 0.75f;
-
-    private static final int CHAKRA_REGEN_DELAY = 20;
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "kamui_phasing");
 
     /** NBT on the player holding the flight state to put back when the stance ends. */
     private static final String FLIGHT_TAG = "narutomod:kamuiPhaseFlight";
+
+    /** Game time the current continuous phase began, written by {@code KamuiEvents}. */
+    public static final String START_TAG = "narutomod:kamuiPhaseStart";
+
+    /** Game time until which the body must stay solid after phasing ends. */
+    public static final String LOCKOUT_TAG = "narutomod:kamuiPhaseLockout";
+
+    /** One second of materialisation before the caster may phase again. */
+    public static final int LOCKOUT_TICKS = 20;
+
     private static final String MAYFLY_TAG = "mayfly";
     private static final String FLYING_TAG = "flying";
     private static final String FLYING_SPEED_TAG = "flyingSpeed";
@@ -76,7 +81,23 @@ public class KamuiPhaseAbility extends Ability implements Ability.Toggled, Abili
                     .withStyle(ChatFormatting.RED), true);
             return false;
         }
+        // A body that has just come back into the world has to be solid for a moment before it can
+        // slip out again; checked before the price so an early recast never spends chakra.
+        int wait = lockoutTicksLeft(player);
+        if (wait > 0) {
+            player.displayClientMessage(Component.translatable("jutsu.fail.cooldown",
+                    Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW),
+                    Component.literal(String.valueOf((wait + 19) / 20)).withStyle(ChatFormatting.YELLOW)), true);
+            return false;
+        }
         return super.canStartToggle(player, ninjaData);
+    }
+
+    /** @return the materialisation wait still running on this caster, in ticks, or zero. */
+    public static int lockoutTicksLeft(Player player) {
+        long until = player.getPersistentData().getLong(LOCKOUT_TAG);
+        long now = player.level().getGameTime();
+        return until <= now ? 0 : (int) Math.min(Integer.MAX_VALUE, until - now);
     }
 
     @Override
@@ -92,21 +113,19 @@ public class KamuiPhaseAbility extends Ability implements Ability.Toggled, Abili
                     .withStyle(ChatFormatting.RED), true);
             return false;
         }
-        // The stance is punishing while new and settles to a usable upkeep once mastered: 15 chakra/s
-        // at the start down to about 3 chakra/s at full mastery.
-        float mastery = Mastery.level(ninjaData, this);
-        float reduction = Math.min(0.8f, mastery * 0.8f);
-        float cost = CHAKRA_PER_TICK * (1.0f - reduction);
+        // The rising curve replaces the old mastery-scaled flat price. The stance is still capped
+        // by KamuiEvents at kamuiPhaseMaxSeconds (120 by default); mastery now slows the ramp
+        // instead of making it cheap.
+        float cost = ModeResourceCurve.currentUpkeepPerTick(ID, ninjaData);
         if (ninjaData.isSageMode()) {
             cost *= 0.8f;
         }
-        cost = Math.max(0.15f, cost);
         if (ninjaData.getChakra() < cost) {
             player.displayClientMessage(Component.translatable("jutsu.fail.notenoughchakra",
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW)), true);
             return false;
         }
-        ninjaData.useChakra(cost, CHAKRA_REGEN_DELAY);
+        ninjaData.useChakra(cost, 0);
         return true;
     }
 
@@ -138,7 +157,13 @@ public class KamuiPhaseAbility extends Ability implements Ability.Toggled, Abili
 
     @Override
     public void handleAbilityEnded(Player player, INinjaData ninjaData, int ticksActive) {
+        ninjaData.resetModeElapsed(ID);
+        // Closing the stance ends this hold; the next opening starts at the cheap base of the curve.
         release(player, ninjaData);
+        // Whether the caster let go or the time limit ran out, the body is solid again and has to
+        // spend a moment in the world before it can phase out a second time.
+        player.getPersistentData().remove(START_TAG);
+        player.getPersistentData().putLong(LOCKOUT_TAG, player.level().getGameTime() + LOCKOUT_TICKS);
     }
 
     /** @return whether the caster's body is currently smoke. */

@@ -6,6 +6,7 @@ import com.sekwah.narutoaddon.abilities.NarutoAbilities;
 import com.sekwah.narutoaddon.abilities.jutsus.ChakraCloakAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.CurseSealOneAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.CurseSealTwoAbility;
+import com.sekwah.narutoaddon.abilities.jutsus.KirinAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.LightningModeAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.OrochimaruBodyAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.TailedCloakAbility;
@@ -179,6 +180,11 @@ public final class ModeSealEvents {
         if (!LightningModeAbility.isActive(player)) {
             return;
         }
+        // A Kirin cast buys two seconds in which the storm feeds the charge instead of grounding it.
+        // Rain is exactly the weather Kirin needs, so without this window the pair could never meet.
+        if (player.level().getGameTime() <= player.getPersistentData().getLong(KirinAbility.STORM_GRACE_TAG)) {
+            return;
+        }
         if (!player.isInWaterOrRain() && !player.isInWater() && !ElementalStates.isWet(player)) {
             return;
         }
@@ -197,7 +203,7 @@ public final class ModeSealEvents {
                     player.getY() + player.getBbHeight() * 0.5d, player.getZ(),
                     25, 0.5d, 0.7d, 0.5d, 0.05d);
         }
-        ninjaData.getToggleAbilityData().removeAbilityEnded(player, ninjaData, ability);
+        ToggleState.deactivate(player, ninjaData, ability);
     }
 
     /**

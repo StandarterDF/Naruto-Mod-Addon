@@ -45,7 +45,7 @@ public class TsukuyomiAbility extends Ability implements Ability.Cooldown {
     /** C V V B B C B - the Sharingan combo (C V V B), then the heaviest illusion on the branch. */
     public static final long COMBO = 3321L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "tsukuyomi");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "tsukuyomi");
 
     /** Game time at which a held creature gets its mind back. Read by the parent's upkeep hook. */
     public static final String STUN_TAG = "narutomod:tsukuyomi_until";

@@ -22,7 +22,7 @@ public class SenriganDeathmarkAbility extends Ability implements Ability.Toggled
     /** T B V B ... the mark left behind at the place of death. */
     public static final long COMBO = 3112L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "senrigan_deathmark");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "senrigan_deathmark");
 
     @Override
     public int noiseRadius() {

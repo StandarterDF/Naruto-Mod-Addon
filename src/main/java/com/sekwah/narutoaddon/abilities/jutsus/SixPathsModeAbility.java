@@ -2,6 +2,8 @@ package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.ToggleState;
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.ModeResourceCurve;
+import com.sekwah.narutoaddon.abilities.ModeSynergyRules;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.config.NarutoConfig;
@@ -22,8 +24,9 @@ import net.minecraft.world.entity.player.Player;
  * <p>This is not another eye and not another element. It is what a Rinnegan is for: the nature
  * energy a sage spends a whole fight gathering is poured out at once, and while the upkeep is paid
  * the caster stops being bound by the ground, by wounds, by poison or by an illusion. The price is
- * the whole ritual pool - a hundred nature energy, spent in the moment the mode opens - and a chakra
- * upkeep on top of it, so the mode never becomes something a ninja simply leaves on.</p>
+ * the whole ritual pool - a hundred nature energy, or seventy-five when Sage is already open - spent
+ * in the moment the mode opens - and a rising chakra upkeep on top of it, so the mode never becomes
+ * something a ninja simply leaves on.</p>
  *
  * <p>The mode carries up to eight Truth-Seeking Orbs. They are not items: each is a charge written
  * on the caster and spent by the three techniques built on them - {@link GudodamaLaunchAbility},
@@ -56,15 +59,15 @@ public class SixPathsModeAbility extends Ability
     /** B B B B C C - the Six Paths seal, the branch's last key. */
     public static final long COMBO = 21333L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "six_paths_mode");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "six_paths_mode");
 
-    /** Nature energy the ritual takes at once. A sage has to stand still for this. */
-    private static final float RITUAL_SENIN = 100.0f;
-
-    /** Chakra burnt for every tick the mode stays open, on top of the ritual. */
-    private static final float CHAKRA_PER_TICK = 1.0f;
-
-    private static final int CHAKRA_REGEN_DELAY = 10;
+    /**
+     * The extra upkeep the Six Paths Sage combination pays on top of its own body curve. The extra
+     * row lives in {@link ModeResourceCurve} as {@code six_paths_sage_extra} (0.02% of the pool per
+     * second); together with the body's 0.28% that is the planned 0.30% total.
+     */
+    private static final ResourceLocation SAGE_EXTRA_ID =
+            new ResourceLocation("narutoaddon", "six_paths_sage_extra");
 
     /**
      * The ritual's own minute, stamped on opening. The mode is lived in until its chakra runs out;
@@ -144,10 +147,11 @@ public class SixPathsModeAbility extends Ability
         if (this.checkCooldown(player, ninjaData, this.getTranslationKey(ninjaData))) {
             return false;
         }
-        if (ninjaData.getSeninMana() < RITUAL_SENIN) {
+        float ritual = ModeSynergyRules.sixPathsRitualCost(ninjaData);
+        if (ninjaData.getSeninMana() < ritual) {
             player.displayClientMessage(Component.translatable("jutsu.fail.senin.notenough",
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW),
-                    (int) RITUAL_SENIN).withStyle(ChatFormatting.RED), true);
+                    (int) ritual).withStyle(ChatFormatting.RED), true);
             return false;
         }
         return true;
@@ -158,13 +162,20 @@ public class SixPathsModeAbility extends Ability
         if (!hasStarted(player) && !checkRitual(player, ninjaData)) {
             return false;
         }
-        float cost = this.masteryCost(ninjaData, CHAKRA_PER_TICK);
+        // The one-off ritual is nature energy and was paid when the mode opened; every tick after it
+        // is upkeep on the rising chakra curve, with no regeneration pause refreshed each tick. A
+        // sage's body is more expensive to hold together: the combination pays a second curve's
+        // base (0.02% max/s) on top of the mode's own 0.28%, for 0.30% in total.
+        float cost = ModeResourceCurve.currentUpkeepPerTick(ID, ninjaData);
+        if (ninjaData.isSageMode()) {
+            cost += ModeResourceCurve.currentUpkeepPerTick(SAGE_EXTRA_ID, ninjaData);
+        }
         if (ninjaData.getChakra() < cost) {
             player.displayClientMessage(Component.translatable("jutsu.fail.notenoughchakra",
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW)), true);
             return false;
         }
-        ninjaData.useChakra(cost, CHAKRA_REGEN_DELAY);
+        ninjaData.useChakra(cost, 0);
         return true;
     }
 
@@ -188,7 +199,8 @@ public class SixPathsModeAbility extends Ability
         data.putLong(UNTIL_TAG, now + DURATION);
         data.putLong(STARTED_TAG, now);
         data.putInt(ORBS_TAG, 0);
-        ninjaData.setSixPathsOrbs(0);        ninjaData.setSeninMana(ninjaData.getSeninMana() - RITUAL_SENIN);
+        ninjaData.setSixPathsOrbs(0);
+        ninjaData.setSeninMana(ninjaData.getSeninMana() - ModeSynergyRules.sixPathsRitualCost(ninjaData));
         ninjaData.setEyeChakraBonus(BONUS_CHAKRA);
         if (player.level() instanceof ServerLevel level) {
             level.sendParticles(ParticleTypes.END_ROD, player.getX(),
@@ -226,6 +238,8 @@ public class SixPathsModeAbility extends Ability
      */
     @Override
     public void handleAbilityEnded(Player player, INinjaData ninjaData, int ticksActive) {
+        ninjaData.resetModeElapsed(ID);
+        // Closing the stance ends this hold; the next opening starts at the cheap base of the curve.
         boolean wasOpened = hasStarted(player);
         clear(player, ninjaData);
         if (wasOpened) {

@@ -35,7 +35,7 @@ public class SenriganAbility extends AbstractDojutsuAbility {
     /** B V B B - the eye, and one key away from the sight technique. */
     public static final long COMBO = 323L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "senrigan");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "senrigan");
 
     /** The cheapest eye: it hands out a viewpoint, not power. */
     private static final float CHAKRA_PER_TICK = 0.3f;

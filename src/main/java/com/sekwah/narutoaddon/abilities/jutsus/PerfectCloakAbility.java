@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.ModeResourceCurve;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
@@ -46,7 +47,7 @@ public class PerfectCloakAbility extends Ability implements Ability.Toggled, Abi
     /** C C B B B B - the seal, then the whole tail. */
     public static final long COMBO = 32111L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "perfect_cloak");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "perfect_cloak");
 
     @Override
     protected float sageModeCostMultiplier() {
@@ -75,9 +76,8 @@ public class PerfectCloakAbility extends Ability implements Ability.Toggled, Abi
     /** At or below this much health a body counts as an ordinary monster the arms simply end. */
     public static final float ORDINARY_MOB_HEALTH = 40.0f;
 
-    /** Chakra paid to settle the cloak, before mastery, and every tick it is worn. */
+    /** Chakra paid once to settle the cloak; holding it is priced by {@link ModeResourceCurve}. */
     private static final float OPEN_COST = 80.0f;
-    private static final float UPKEEP = 1.0f;
 
     private static final int CHAKRA_REGEN_DELAY = 10;
 
@@ -131,13 +131,14 @@ public class PerfectCloakAbility extends Ability implements Ability.Toggled, Abi
             return false;
         }
         boolean opening = player.getPersistentData().getLong(UNTIL_TAG) <= player.level().getGameTime();
-        float cost = this.masteryCost(ninjaData, opening ? OPEN_COST : UPKEEP);
+        float cost = opening ? this.masteryCost(ninjaData, OPEN_COST)
+                : ModeResourceCurve.currentUpkeepPerTick(ID, ninjaData);
         if (ninjaData.getChakra() < cost) {
             player.displayClientMessage(Component.translatable("jutsu.fail.notenoughchakra",
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW)), true);
             return false;
         }
-        ninjaData.useChakra(cost, CHAKRA_REGEN_DELAY);
+        ninjaData.useChakra(cost, opening ? CHAKRA_REGEN_DELAY : 0);
         return true;
     }
 
@@ -161,7 +162,8 @@ public class PerfectCloakAbility extends Ability implements Ability.Toggled, Abi
             player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, EFFECT_DURATION, 1, false, false, true));
             player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, EFFECT_DURATION, 2, false, false, true));
             player.addEffect(new MobEffectInstance(MobEffects.JUMP, EFFECT_DURATION, 1, false, false, true));
-            player.addEffect(new MobEffectInstance(MobEffects.DIG_SPEED, EFFECT_DURATION, 1, false, false, true));
+            // The digging bonus is the late body's +2 haste points in ModeHasteRules. A vanilla
+            // Haste effect here would stack with the same break-speed multiplication.
             player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, EFFECT_DURATION,
                     REGENERATION_AMPLIFIER, false, false, true));
         }
@@ -291,7 +293,6 @@ public class PerfectCloakAbility extends Ability implements Ability.Toggled, Abi
         player.removeEffect(MobEffects.MOVEMENT_SPEED);
         player.removeEffect(MobEffects.DAMAGE_RESISTANCE);
         player.removeEffect(MobEffects.JUMP);
-        player.removeEffect(MobEffects.DIG_SPEED);
         player.removeEffect(MobEffects.REGENERATION);
     }
 
@@ -313,6 +314,8 @@ public class PerfectCloakAbility extends Ability implements Ability.Toggled, Abi
     /** Dropping the cloak takes its mark and its force with it. */
     @Override
     public void handleAbilityEnded(Player player, INinjaData ninjaData, int ticksActive) {
+        ninjaData.resetModeElapsed(ID);
+        // Closing the stance ends this hold; the next opening starts at the cheap base of the curve.
         clear(player);
     }
 }

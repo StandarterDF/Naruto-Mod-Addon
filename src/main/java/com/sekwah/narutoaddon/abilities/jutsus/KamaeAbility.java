@@ -42,7 +42,7 @@ public class KamaeAbility extends Ability implements Ability.Toggled, Ability.Ha
     /** 1 3 2 2 2 2 - the kenjutsu seals and the two keys of the guard. */
     public static final long COMBO = 221L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "kamae");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "kamae");
 
     /** The stance the caster is in: 0 high, 1 middle, 2 low. It outlives a relog on purpose. */
     public static final String STANCE_TAG = "narutomod:kamae";

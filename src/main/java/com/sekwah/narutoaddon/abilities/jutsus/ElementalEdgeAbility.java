@@ -48,7 +48,7 @@ public class ElementalEdgeAbility extends Ability implements Ability.Toggled, Ab
     /** 1 3 2 2 5 2 in the brief; 1 3 2 3 1 2 1 here, because a combo has only three keys. */
     public static final long COMBO = 231L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "elemental_edge");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "elemental_edge");
 
     /** The mark the melee hook reads: kept a few ticks ahead while the stance is held. */
     public static final String UNTIL_TAG = "narutomod:elemental_edge_until";

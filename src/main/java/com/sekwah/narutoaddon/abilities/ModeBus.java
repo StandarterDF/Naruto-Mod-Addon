@@ -18,7 +18,8 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * The one-at-a-time rule for the body modes: a cloak, a seal, the six paths and the lightning charge.
+ * The one-at-a-time rule for the body modes: a cloak, a seal, the six paths, the lightning charge
+ * and the Kamui phase body.
  *
  * <p>These are not techniques that happen to be stances, they are different shapes a body can be
  * forced into, and a body has room for one of them. The eyes are deliberately not part of this: an
@@ -53,7 +54,10 @@ public final class ModeBus {
             mode("curse_seal_one"),
             mode("curse_seal_two"),
             mode("six_paths_mode"),
-            mode("lightning_mode"));
+            mode("lightning_mode"),
+            // The phase body is a stance on the whole body as well: it may not be worn over a
+            // cloak or the six paths, and opening one of those closes it again.
+            mode("kamui_phasing"));
 
     /**
      * The modes that may stay up under another one because the second is built on the first, or is
@@ -94,9 +98,11 @@ public final class ModeBus {
         return MAJOR_MODES.contains(abilityId);
     }
 
-    /** @return whether any body mode is currently up on this caster. */
+    /** @return whether any body mode is currently up on this caster, in either toggle set. */
     public static boolean hasMajor(INinjaData ninjaData) {
-        Set<ResourceLocation> active = ninjaData.getToggleAbilityData().getAbilitiesHashSet();
+        // A cloak opened from the jutsu menu lives in the addon set, one opened with its combo in the
+        // base set. Reading only the first one reported "no major mode" for half of the casters.
+        Set<ResourceLocation> active = ToggleState.activeToggles(ninjaData);
         for (ResourceLocation modeId : MAJOR_MODES) {
             if (active.contains(modeId)) {
                 return true;
@@ -121,15 +127,35 @@ public final class ModeBus {
             return;
         }
         Set<ResourceLocation> prerequisites = PREREQUISITES.getOrDefault(keep, Set.of());
-        Set<ResourceLocation> active = ninjaData.getToggleAbilityData().getAbilitiesHashSet();
+        Set<ResourceLocation> active = ToggleState.activeToggles(ninjaData);
         for (ResourceLocation modeId : MAJOR_MODES) {
             if (modeId.equals(keep) || prerequisites.contains(modeId) || !active.contains(modeId)) {
                 continue;
             }
             Ability mode = NarutoAbilities.byId(modeId);
             if (mode != null) {
-                // The ordinary end path: the stance takes its own mark and its own modifiers with it.
-                ninjaData.getToggleAbilityData().removeAbilityEnded(player, ninjaData, mode);
+                // End once, through the shared path: it takes the stance out of whichever set holds it
+                // and runs handleAbilityEnded there and only there. Calling the addon set's removal
+                // directly missed a combo-opened stance and could end the same one twice.
+                ToggleState.deactivate(player, ninjaData, mode);
+            }
+        }
+    }
+
+    /**
+     * Ends every body mode the caster is wearing, whatever stance is being opened. Used by stances
+     * that are not themselves major but cannot share a body with one - the Senrigan freecam, whose
+     * body stays behind as a sitting target, is the first of them.
+     */
+    public static void closeAll(Player player, INinjaData ninjaData) {
+        Set<ResourceLocation> active = ToggleState.activeToggles(ninjaData);
+        for (ResourceLocation modeId : MAJOR_MODES) {
+            if (!active.contains(modeId)) {
+                continue;
+            }
+            Ability mode = NarutoAbilities.byId(modeId);
+            if (mode != null) {
+                ToggleState.deactivate(player, ninjaData, mode);
             }
         }
     }

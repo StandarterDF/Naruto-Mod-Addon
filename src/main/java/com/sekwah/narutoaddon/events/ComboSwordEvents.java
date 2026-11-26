@@ -1,8 +1,11 @@
 package com.sekwah.narutoaddon.events;
 
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
+import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutoaddon.entity.ShadowCloneEntity;
 import com.sekwah.narutoaddon.item.ComboSwordItem;
+import com.sekwah.narutoaddon.item.weapons.SamehadaItem;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -49,11 +52,13 @@ public class ComboSwordEvents {
             event.setAmount(event.getAmount() + bonus);
         }
 
-        if (sword instanceof com.sekwah.narutoaddon.item.weapons.SamehadaItem samehada) {
-            event.setAmount(event.getAmount()
-                    + com.sekwah.narutoaddon.item.weapons.SamehadaItem.getChakraDamageBonus(held));
-            biteChakra(samehada, held, event.getEntity(), player);
-            maybeFeed(samehada, held, event.getEntity(), player);
+        if (sword instanceof SamehadaItem samehada) {
+            player.getCapability(NinjaCapabilityHandler.NINJA_DATA).ifPresent(ownerData -> {
+                event.setAmount(event.getAmount()
+                        + SamehadaItem.getChakraDamageBonus(held, ownerData));
+                biteChakra(samehada, held, event.getEntity(), ownerData);
+                maybeFeed(samehada, held, event.getEntity(), player, ownerData);
+            });
             // The living blade drinks for its wielder: a small heal on every bite, a bigger one
             // once the chain is running, which is what makes Samehada the long-fight pick.
             player.heal(combo >= 10 ? 1.0f : 0.5f);
@@ -80,50 +85,63 @@ public class ComboSwordEvents {
             return;
         }
         ItemStack held = killer.getMainHandItem();
-        if (!(held.getItem() instanceof ComboSwordItem sword) || !sword.gainsKills()) {
+        if (!(held.getItem() instanceof ComboSwordItem sword)) {
+            return;
+        }
+        if (sword instanceof SamehadaItem samehada) {
+            // A kill with the living blade teaches it to feed, which stretches both of its
+            // ceilings; Samehada does not earn the great swords' flat damage-per-kill bonus.
+            killer.getCapability(NinjaCapabilityHandler.NINJA_DATA).ifPresent(data ->
+                    Mastery.recordCredit(killer, data, samehada.FEEDING_MASTERY, 1.0f));
+        }
+        if (!sword.gainsKills()) {
             return;
         }
         ComboSwordItem.addKill(held);
     }
 
-    private static void biteChakra(com.sekwah.narutoaddon.item.weapons.SamehadaItem sword,
-                                   ItemStack stack, LivingEntity victim, Player owner) {
+    private static void biteChakra(SamehadaItem sword, ItemStack stack, LivingEntity victim,
+                                   INinjaData ownerData) {
         float bite = sword.chakraBite(victim);
         if (bite <= 0.0f) {
             return;
         }
-        owner.getCapability(NinjaCapabilityHandler.NINJA_DATA).ifPresent(ownerData -> {
-            if (victim instanceof Player victimPlayer) {
-                victimPlayer.getCapability(NinjaCapabilityHandler.NINJA_DATA).ifPresent(victimData -> {
-                    float stolen = Math.min(bite, victimData.getChakra());
-                    if (stolen > 0.0f) {
-                        victimData.setChakra(victimData.getChakra() - stolen);
-                        // The blade keeps the whole bite; its wielder only gets a share of it.
-                        ownerData.addChakra(
-                                com.sekwah.narutoaddon.item.weapons.SamehadaItem.ownerShare(stolen));
-                    }
-                    com.sekwah.narutoaddon.item.weapons.SamehadaItem.addChakraEaten(stack, stolen);
-                });
-                return;
-            }
-            ownerData.addChakra(com.sekwah.narutoaddon.item.weapons.SamehadaItem.ownerShare(bite));
-            com.sekwah.narutoaddon.item.weapons.SamehadaItem.addChakraEaten(stack, bite);
-        });
+        if (victim instanceof Player victimPlayer) {
+            victimPlayer.getCapability(NinjaCapabilityHandler.NINJA_DATA).ifPresent(victimData -> {
+                float stolen = Math.min(bite, victimData.getChakra());
+                if (stolen > 0.0f) {
+                    victimData.setChakra(victimData.getChakra() - stolen);
+                }
+                giveBite(stack, stolen, ownerData);
+            });
+        } else {
+            giveBite(stack, bite, ownerData);
+        }
     }
 
-    private static void maybeFeed(com.sekwah.narutoaddon.item.weapons.SamehadaItem sword,
-                                 ItemStack stack, LivingEntity victim, Player owner) {
-        if (!com.sekwah.narutoaddon.item.weapons.SamehadaItem.isPeaceful(victim)) {
+    /**
+     * The blade keeps what fits under its current feeding ceiling; anything past it - including a
+     * bite taken while a death decay has left the blade overfilled - goes to the owner instead of
+     * vanishing. The wielder always keeps their ordinary share of the bite on top of that.
+     */
+    private static void giveBite(ItemStack stack, float stolen, INinjaData ownerData) {
+        double overflow = SamehadaItem.addChakraEaten(stack, stolen, ownerData);
+        ownerData.addChakra(SamehadaItem.ownerShare(stolen) + (float) overflow);
+    }
+
+    private static void maybeFeed(SamehadaItem sword, ItemStack stack, LivingEntity victim,
+                                  Player owner, INinjaData ownerData) {
+        if (!SamehadaItem.isPeaceful(victim)) {
             return;
         }
         if (victim instanceof net.minecraft.world.entity.OwnableEntity ownable
                 && owner.getUUID().equals(ownable.getOwnerUUID())) {
             return;
         }
-        owner.getCapability(NinjaCapabilityHandler.NINJA_DATA).ifPresent(ownerData -> {
-            if (sword.feedCaster(owner, ownerData)) {
-                com.sekwah.narutoaddon.item.weapons.SamehadaItem.addChakraEaten(stack, 5.0d);
-            }
-        });
+        // feedCaster already awards the +0.5 feeding mastery on a successful meal.
+        if (sword.feedCaster(owner, ownerData)) {
+            double overflow = SamehadaItem.addChakraEaten(stack, 5.0d, ownerData);
+            ownerData.addChakra((float) overflow);
+        }
     }
 }

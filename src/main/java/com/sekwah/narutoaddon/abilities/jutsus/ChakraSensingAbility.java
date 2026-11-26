@@ -66,7 +66,7 @@ public class ChakraSensingAbility extends Ability implements Ability.Channeled {
     public static final long COMBO = 32L;
 
     /** The registry id of this technique, which is also the key its mastery is stored under. */
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "chakra_sensing");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "chakra_sensing");
 
     /** Chakra burnt for every tick the sense is held open. */
     private static final float SENSE_PER_TICK = 0.3f;

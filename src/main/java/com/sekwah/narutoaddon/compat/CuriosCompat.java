@@ -10,6 +10,7 @@ import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.IItemHandlerModifiable;
 
 import java.lang.reflect.Method;
+import java.util.function.Consumer;
 
 /**
  * Curios, if it is installed, without depending on it.
@@ -62,6 +63,25 @@ public final class CuriosCompat {
     /** @return whether one of this item is worn in a curio slot. */
     public static boolean has(Player player, Item item) {
         return count(player, item) > 0;
+    }
+
+    /**
+     * Hands each non-empty stack worn in a curio slot to {@code action}. The stacks are the live ones
+     * held by the capability, so writing to a stack here changes the item the player is wearing. With
+     * Curios absent - or a version whose API moved - this is a no-op, which lets callers walk the same
+     * list on every installation without ever importing Curios themselves.
+     */
+    public static void forEachEquipped(Player player, Consumer<ItemStack> action) {
+        IItemHandler equipped = equipped(player);
+        if (equipped == null) {
+            return;
+        }
+        for (int slot = 0; slot < equipped.getSlots(); slot++) {
+            ItemStack stack = equipped.getStackInSlot(slot);
+            if (!stack.isEmpty()) {
+                action.accept(stack);
+            }
+        }
     }
 
     /** Takes exactly one of this item out of the curio slots, if there is one. */

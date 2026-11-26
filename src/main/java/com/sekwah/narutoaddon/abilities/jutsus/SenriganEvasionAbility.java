@@ -21,7 +21,7 @@ public class SenriganEvasionAbility extends Ability implements Ability.Toggled, 
 
     public static final long COMBO = 3121L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "senrigan_evasion");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "senrigan_evasion");
 
     /** Chakra burnt passively for every tick the stance is held. */
     private static final float PASSIVE_DRAIN = 0.5f;

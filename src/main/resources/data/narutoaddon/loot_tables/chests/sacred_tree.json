@@ -88,47 +88,6 @@
           "weight": 2
         }
       ]
-    },
-    {
-      "rolls": 1,
-      "entries": [
-        {
-          "type": "minecraft:item",
-          "name": "narutoaddon:scroll_sage_mode",
-          "weight": 3
-        },
-        {
-          "type": "minecraft:item",
-          "name": "narutoaddon:scroll_rasenshuriken",
-          "weight": 2
-        },
-        {
-          "type": "minecraft:item",
-          "name": "narutoaddon:scroll_eight_gates",
-          "weight": 2
-        },
-        {
-          "type": "minecraft:item",
-          "name": "narutoaddon:scroll_kamui",
-          "weight": 1
-        },
-        {
-          "type": "minecraft:item",
-          "name": "narutoaddon:scroll_rinnegan",
-          "weight": 1
-        },
-        {
-          "type": "minecraft:item",
-          "name": "narutoaddon:scroll_chibaku_tensei",
-          "weight": 1
-        }
-      ],
-      "conditions": [
-        {
-          "condition": "minecraft:random_chance",
-          "chance": 0.6
-        }
-      ]
     }
   ]
 }

@@ -28,7 +28,7 @@ public class ExplosionSilencerAbility extends Ability implements Ability.Cooldow
     /** V C V B C C - the sealing line, one step past the sacrifice. */
     public static final long COMBO = 11233L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "explosion_silencer");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "explosion_silencer");
 
     /**
      * Marks the caster as the one who drew a working seal. Kept public because the technique is read

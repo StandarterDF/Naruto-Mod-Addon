@@ -17,6 +17,10 @@
 | `ninja` | переключает `setIsNinja` |
 | `scrolls` | `Skill#requiresScroll` + `kirin` (тот самый `AbilityUnlocks#SCROLL_ONLY`) |
 | `cooldowns` | чистит `INinjaData#getCooldownEvents()` |
+| `state` | read-only сводка: чакра/стамина, оба набора стоек (аддон и база), состояние глаз и режимов, текущий канал, временные окна, руки (`NarutoDebugCommand.java:114,337–363`). Быстро понять, почему стойка не выключается |
+| `untoggle` | принудительно завершает все активные стойки через их `handleAbilityEnded` (`:119,289`), прогресс не трогает |
+| `curios` | что реально видит слой Curios (`CuriosCompat.describe`) плюс `batteryStored/batteryTotal` (`:123–134`) |
+| `boss <milestone> <player>` | выдать игроку персональный майлстоун (`claimBossMilestone`, `:472–482`); варианты подсказывает `ProgressionRules.KNOWN_BOSS_MILESTONES` (`:136–141`) |
 
 Добавляешь команду — держи её под тем же `.requires(hasPermission(2))` на корне `debug`: проверка
 одна на всё поддерево, а не на каждой ветке.

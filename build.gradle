@@ -385,8 +385,10 @@ publishing {
 
 def getReleaseChangelog() {
     def changelogFile = file('CHANGELOG.md')
-    def changelog = "## [${changelogFile.text.split('\n## \\[')[1]}\n\n"// ${project.github}/blob/${branch}/CHANGELOG.md
-    return changelog;
+    if (!changelogFile.isFile()) return ''
+    def sections = changelogFile.text.split('\n## \\[')
+    if (sections.length < 2) return ''
+    return "## [${sections[1]}\n\n"
 }
 
 /**

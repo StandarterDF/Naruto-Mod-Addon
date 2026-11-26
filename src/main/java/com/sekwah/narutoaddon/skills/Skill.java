@@ -67,16 +67,13 @@ public final class Skill {
     /**
      * The techniques that are not only learned but found: their node also asks for the matching
      * scroll, so the tree's deepest secrets have to be dug out of the world before they can be
-     * bought. Everything else is learned with points alone.
+     * bought. Boss-rewarded techniques (Rinnegan, Rasenshuriken, Kamui and Sage Mode) use their
+     * milestone flags instead and are deliberately absent. Everything else is learned with points alone.
      */
     private static final Set<String> SCROLL_GATED = Set.of(
             "ability:rasengan",
-            "ability:rasenshuriken",
             "ability:eight_gates",
-            "ability:kamui",
             "ability:kamui_phasing",
-            "ability:sage_mode",
-            "ability:rinnegan",
             "ability:chibaku_tensei",
             "ability:sharingan",
             "ability:byakugan",
@@ -1049,6 +1046,16 @@ public final class Skill {
         return this.unlock != null;
     }
 
+    /**
+     * Branch-development tier this unlock node requires before it can be bought.
+     * Passive/root nodes return 0 (no branch gate). The actual table lives in
+     * {@link SkillBranchTiers}; keeping it out of the constructor keeps all 361
+     * existing node declarations unchanged.
+     */
+    public int requiredBranchTier() {
+        return SkillBranchTiers.requiredBranchTier(this);
+    }
+
     /** Paths of the nodes that must be learned before this one. */
     public String[] requires() {
         return this.requires;
@@ -1067,17 +1074,17 @@ public final class Skill {
     /**
      * The technique a scroll for this node teaches, as a registry id, or null when no scroll is
      * needed. The scroll is keyed by the technique itself, so {@code ability:rasengan} asks for a
-     * scroll that knows {@code narutomod:rasengan}.
+     * scroll that knows {@code narutoaddon:rasengan}.
      */
     public ResourceLocation scrollKnowledge() {
         if (!this.requiresScroll()) {
             return null;
         }
         // The knowledge is keyed by the technique's own id: Kamui's phasing body has a scroll of
-        // its own (scroll_kamui_phasing, narutomod:kamui_phasing) and is not taught by the Kamui
+        // its own (scroll_kamui_phasing, narutoaddon:kamui_phasing) and is not taught by the Kamui
         // scroll, so no technique is remapped onto another one here.
         String knowledge = this.unlock.substring("ability:".length());
-        return new ResourceLocation("narutomod", knowledge);
+        return new ResourceLocation("narutoaddon", knowledge);
     }
 
     public String nameKey() {

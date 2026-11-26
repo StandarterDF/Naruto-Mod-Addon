@@ -58,7 +58,7 @@ public class BeastCarryAbility extends Ability implements Ability.Toggled, Abili
     /** C C A B - the wind branch's beast seal. */
     public static final long COMBO = 3323L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "beast_carry");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "beast_carry");
 
     @Override
     protected float sageModeCostMultiplier() {

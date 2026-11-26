@@ -10,12 +10,12 @@ import com.sekwah.narutoaddon.util.GuiUtils;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 
 import java.awt.Color;
+import java.util.Locale;
 
 /**
  * The nature energy (senin mana) bar.
@@ -43,8 +43,11 @@ public class SeninGUI implements PlayerGUI {
     private boolean sageMode;
     private boolean enabled;
 
-    /** Nature burned per tick at the caster's current mastery, for the seconds-left readout. */
-    private float sageDrain;
+    /**
+     * Sage's seconds left in its own nature-energy pool, forecast on the server and synced to the
+     * client. The general chakra timer belongs to the held toggles and must not be shown on this bar.
+     */
+    private int seninRemainingSeconds;
 
     /** Nature needed to open the mode, drawn as a tick on the bar while it is closed. */
     private float entryThreshold;
@@ -97,19 +100,24 @@ public class SeninGUI implements PlayerGUI {
                 (int) (SENIN_COLOR.getRed() * 0.25f),
                 (int) (SENIN_COLOR.getGreen() * 0.25f),
                 (int) (SENIN_COLOR.getBlue() * 0.25f))).getValue();
-        String text;
-        if (this.sageMode && this.sageDrain > 0.0f) {
-            int seconds = (int) (this.seninMana / (this.sageDrain * 20.0f));
-            String time = Component.translatable("gui.narutomod.senin.seconds", seconds).getString();
-            text = (int) this.seninMana + "/" + (int) this.maxSeninMana + " (" + time + ")";
-        } else {
-            text = (int) this.seninMana + "/" + (int) this.maxSeninMana;
+        String text = (int) this.seninMana + "/" + (int) this.maxSeninMana;
+        if (this.sageMode && this.seninRemainingSeconds > 0) {
+            text += " (" + mmss(this.seninRemainingSeconds) + ")";
         }
         GuiUtils.centeredTextOutlined(guiGraphics, this.minecraft.font, text,
                 screenMid - OFFSET - (barWidth / 2), y - 4, color, darker);
 
         // The entry price tick is no longer drawn over the bar, so the nature energy pool reads
         // cleanly even while the mode is closed.
+    }
+
+    /** Minutes and seconds of the server's forecast; a pool that cannot empty shows infinity. */
+    private static String mmss(int seconds) {
+        if (seconds == Integer.MAX_VALUE) {
+            return "\u221E";
+        }
+        int total = Math.max(0, seconds);
+        return String.format(Locale.ROOT, "%02d:%02d", total / 60, total % 60);
     }
 
     private void setColor(Color color) {
@@ -126,9 +134,9 @@ public class SeninGUI implements PlayerGUI {
             this.seninMana = ninjaData.getSeninMana();
             this.maxSeninMana = ninjaData.getMaxSeninMana();
             this.sageMode = ninjaData.isSageMode();
-            // Mastery and skill data arrive synced, so the drain and the threshold the server runs
-            // on can be recomputed here without a packet of their own.
-            this.sageDrain = SageModeAbility.currentDrain(ninjaData);
+            // Sage has its own countdown: the chakra timer covers only toggles, while this one is
+            // the server's answer for the nature pool the bar actually shows.
+            this.seninRemainingSeconds = ninjaData.getSeninRemainingSeconds();
             this.entryThreshold = SageModeAbility.entryThreshold(ninjaData);
         });
     }

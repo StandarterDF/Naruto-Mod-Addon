@@ -25,8 +25,8 @@ import java.util.UUID;
  * <p>A tap throws a single orb. Holding the same keys gathers: every second one more orb is pulled
  * out of the ring into the sphere forming in front of the caster, up to all six, and letting go
  * throws everything at once. The ring is therefore a real resource - the halo behind the back
- * visibly empties as the sphere is fed, and regrows one orb every five seconds while the eye is
- * open.</p>
+ * visibly empties as the sphere is fed, and regrows one orb every 75 ticks (3.75 s) while the eye
+ * is open.</p>
  *
  * <p>The shot's damage scales with the number of orbs inside it, so a full six-orb sphere hits six
  * times as hard as a single orb, while its blast grows more gently so it stays a strike rather than
@@ -178,8 +178,8 @@ public class OrbShotAbility extends Ability implements Ability.Channeled, Abilit
         CHARGED.remove(player.getUUID());
 
         float mastery = Mastery.level(ninjaData, this);
-        float damage = (10.0f + 15.0f * mastery) * power;
-        float blastRadius = (3.0f + 2.0f * mastery) * (1.0f + 0.10f * (power - 1));
+        float damage = (15.0f + 20.0f * mastery) * power;
+        float blastRadius = (3.5f + 2.5f * mastery) * (1.0f + 0.15f * (power - 1));
         int blasts = 1 + (int) Math.floor(mastery * 3.0f) + (power - 1);
         float renderRadius = Mth.lerp(mastery, 0.30f, 0.55f) * (1.0f + 0.15f * (power - 1));
 

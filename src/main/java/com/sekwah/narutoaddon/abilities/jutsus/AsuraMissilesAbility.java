@@ -46,7 +46,7 @@ public class AsuraMissilesAbility extends Ability implements Ability.Cooldown {
     /** 2 3 3 2 3 3 - one key past the previous run. */
     public static final long COMBO = 3113L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "asura_missiles");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "asura_missiles");
 
     /** What the volley costs, and how long the arm needs before it can fire another. */
     private static final float COST = 55.0f;

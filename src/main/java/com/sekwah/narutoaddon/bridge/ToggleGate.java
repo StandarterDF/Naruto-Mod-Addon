@@ -5,6 +5,7 @@ import com.sekwah.narutoaddon.abilities.Ability;
 import com.sekwah.narutoaddon.abilities.AbilityUnlocks;
 import com.sekwah.narutoaddon.abilities.CastGate;
 import com.sekwah.narutoaddon.abilities.ModeBus;
+import com.sekwah.narutoaddon.abilities.ModeSynergyRules;
 import com.sekwah.narutoaddon.abilities.jutsus.AbstractDojutsuAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.ChakraCloakAbility;
 import com.sekwah.narutoaddon.capabilities.AddonNinjaData;
@@ -109,6 +110,10 @@ public final class ToggleGate {
             eye.switchFrom(player, ninjaData);
         }
         ModeBus.closeOthers(player, ninjaData, abilityId);
+        // Same auxiliary arbitration as the jutsu menu: one line at a time, with the flame stage
+        // keeping the ribs under it. Retoggle is handled before tryStart is called, so a stage
+        // change is never mistaken for a fresh stance here.
+        ModeSynergyRules.closeConflictingAux(player, ninjaData, abilityId);
         // The jutsu menu path credits the cast too (ServerAbilityActivatePacket:175); without this
         // a stance switched on with the combo keys would earn no mastery for it.
         ability.recordMastery(player, ninjaData);

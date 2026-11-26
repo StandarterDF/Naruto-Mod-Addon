@@ -2,6 +2,7 @@ package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.ToggleState;
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.ModeResourceCurve;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 
@@ -24,9 +25,6 @@ public class OtsutsukiWillAbility extends Ability implements Ability.Toggled, Ab
     public static final long COMBO = 3321L;
 
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "otsutsuki_will");
-
-    private static final float COST_PER_TICK = 1.0f;
-    private static final int CHAKRA_REGEN_DELAY = 20;
 
     /** Gravity radius at zero mastery, in blocks. */
     public static final double RADIUS_MIN = 10.0d;
@@ -56,13 +54,14 @@ public class OtsutsukiWillAbility extends Ability implements Ability.Toggled, Ab
         if (!TenseiganAbility.requireOpen(player, ninjaData, this)) {
             return false;
         }
-        float cost = this.masteryCost(ninjaData, COST_PER_TICK);
+        // This form is worn on top of Tenseigan, so its curve is added to the eye's own drain.
+        float cost = ModeResourceCurve.currentUpkeepPerTick(ID, ninjaData);
         if (ninjaData.getChakra() < cost) {
             player.displayClientMessage(Component.translatable("jutsu.fail.notenoughchakra",
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(net.minecraft.ChatFormatting.YELLOW)), true);
             return false;
         }
-        ninjaData.useChakra(cost, CHAKRA_REGEN_DELAY);
+        ninjaData.useChakra(cost, 0);
         return true;
     }
 
@@ -130,6 +129,8 @@ public class OtsutsukiWillAbility extends Ability implements Ability.Toggled, Ab
 
     @Override
     public void handleAbilityEnded(Player player, INinjaData ninjaData, int ticksActive) {
+        ninjaData.resetModeElapsed(ID);
+        // Closing the stance ends this hold; the next opening starts at the cheap base of the curve.
         removeModifiers(player);
         player.setHealth(Math.min(player.getHealth(), player.getMaxHealth()));
     }

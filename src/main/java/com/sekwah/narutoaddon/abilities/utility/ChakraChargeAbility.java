@@ -68,7 +68,7 @@ public class ChakraChargeAbility extends Ability implements Ability.Channeled, A
      * the ability registry (and without a class initialisation loop through {@code NarutoAbilities}).
      */
     public static final ResourceLocation ABILITY_ID =
-            new ResourceLocation("narutomod", "chakra_charge");
+            new ResourceLocation("narutoaddon", "chakra_charge");
 
     /**
      * Capacity this technique hands over at full mastery. It is not a buff that has to be kept up:

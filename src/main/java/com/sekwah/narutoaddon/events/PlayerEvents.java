@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.events;
 
 import com.sekwah.narutoaddon.abilities.AbilityUnlocks;
+import com.sekwah.narutoaddon.abilities.ModeHasteRules;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.abilities.jutsus.BodyAdaptationAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.ChakraMeditationJutsuAbility;
@@ -96,6 +97,10 @@ public class PlayerEvents {
         SenjutsuChargingAbility.tickMeditationAura(player);
         // The open gates have to be fed and refreshed every tick they are held, see EightGatesAbility.
         player.getCapability(NinjaCapabilityHandler.NINJA_DATA).ifPresent(ninjaData -> {
+            // One shared attack-speed modifier for the fist, eyes, body, form, gates and tree; the
+            // old per-stance modifiers and the cloak's unarmed cap are gone, so this is the only
+            // place that can put a speed bonus on the attribute.
+            ModeHasteRules.apply(player, ninjaData);
             EightGatesAbility.maintain(player, ninjaData);
             // Sage mode is fed from the nature energy pool and closes itself when it runs dry, see
             // SageModeAbility.
@@ -143,21 +148,36 @@ public class PlayerEvents {
      * <p>Only a natural morning wake-up counts: being shaken awake by damage or waking in the middle
      * of the night gives nothing, so a bed cannot be pumped for chakra in the middle of a fight. On
      * the morning the body is rested, so both chakra and nature energy come back full - it is the
-     * answer to "I have no clones to sit with and no pills left".</p>
+     * answer to "I have no clones to sit with and no pills left". The same morning also clears every
+     * mode's residual strain and opens the short window of faster chakra regeneration; unlike the
+     * pool refill, that part has its own config flag. The same morning clears the gates' residual
+     * strain as well, so a rested caster does not open into a hot curve.</p>
      */
     @SubscribeEvent
     public static void onWakeUp(PlayerWakeUpEvent event) {
         Player player = event.getEntity();
-        if (player.level().isClientSide || event.wakeImmediately() || !player.level().isDay()
-                || !NarutoConfig.sleepRestoresChakra) {
+        if (player.level().isClientSide || event.wakeImmediately() || !player.level().isDay()) {
             return;
         }
         player.getCapability(NinjaCapabilityHandler.NINJA_DATA).ifPresent(ninjaData -> {
             if (!ninjaData.isNinjaModeEnabled()) {
                 return;
             }
-            ninjaData.setChakra(ninjaData.getMaxChakra());
-            ninjaData.setSeninMana(ninjaData.getMaxSeninMana());
+            if (NarutoConfig.sleepRestoresChakra) {
+                ninjaData.setChakra(ninjaData.getMaxChakra());
+                ninjaData.setSeninMana(ninjaData.getMaxSeninMana());
+            }
+            if (NarutoConfig.sleepResetsStrain && player instanceof ServerPlayer serverPlayer) {
+                ninjaData.clearModeStrain();
+                // The gates cool on their own tau while awake; a real night's sleep wipes the
+                // afterglow completely, so the next run starts from a fresh curve.
+                ninjaData.clearGateStrain();
+                ninjaData.setRestedTimer(Math.max(0, NarutoConfig.restedBuffSeconds) * 20);
+                // Both fields are session only, so they reach the client through the sync snapshot
+                // rather than the saved player data.
+                PacketHandler.sendToPlayer(
+                        new ClientboundAddonDataPacket(ninjaData.serializeSyncNBT()), serverPlayer);
+            }
         });
     }
 
@@ -270,6 +290,9 @@ public class PlayerEvents {
             if (ninjaData.getShieldPoints() > 0.0f) {
                 ChakraShieldAbility.applyShield(player, ninjaData.getShieldPoints());
             }
+            // One-time migration of old saves to the new progression scheme.
+            com.sekwah.narutoaddon.progression.ProgressionRules.migrateIfNeeded(player, ninjaData);
+            com.sekwah.narutoaddon.progression.ProgressionRules.tryGrantSixPaths(player);
             // The sync snapshot, not the plain one: it also carries the fields the client needs but
             // that are not part of the saved data (the ninja flag, states and toggles).
             PacketHandler.sendToPlayer(new ClientboundAddonDataPacket(ninjaData.serializeSyncNBT()), player);
@@ -277,35 +300,19 @@ public class PlayerEvents {
     }
 
     /**
-     * The open gates do not let the body knit itself back together.
-     *
-     * <p>A well fed caster regenerates up to two points of health a second from their own saturation,
-     * which is several times what the gates take from them, so without this the drain would be
-     * quietly undone and the last gates would be a free buff. While any gate is open nothing heals
-     * the caster at all: not food, not a regeneration potion, not the chakra healing technique.</p>
+     * Only critical exhaustion forbids healing now. The gates used to cancel every heal on tiers
+     * 6-8, but their rising drain eventually overtakes any finite regeneration, so the ban is no
+     * longer needed: food, potions and the chakra healing technique work on all eight gates.
      */
     @SubscribeEvent
     public static void livingHeal(LivingHealEvent event) {
         if (!(event.getEntity() instanceof Player player) || player.level().isClientSide) {
             return;
         }
-        // Critical exhaustion (red Akimichi pill aftermath) forbids all regeneration.
+        // Critical exhaustion (red Akimichi pill aftermath) still forbids all regeneration.
         if (player.hasEffect(NarutoEffects.CRITICAL_EXHAUSTION.get())) {
             event.setAmount(0.0f);
-            return;
         }
-        player.getCapability(NinjaCapabilityHandler.NINJA_DATA).ifPresent(ninjaData -> {
-            int gates = ninjaData.getGateCount();
-            if (gates <= 0) {
-                return;
-            }
-            if (gates <= 5) {
-                // Gates 1-5 leave the body's own recovery intact.
-                return;
-            }
-            // Gates 6-8: the body cannot mend itself at all.
-            event.setAmount(0.0f);
-        });
     }
 
     // Handle if they have some agility perk or leaps.

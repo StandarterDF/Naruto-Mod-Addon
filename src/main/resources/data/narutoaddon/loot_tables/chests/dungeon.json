@@ -139,11 +139,6 @@
           "type": "minecraft:item",
           "name": "narutoaddon:scroll_rasengan",
           "weight": 2
-        },
-        {
-          "type": "minecraft:item",
-          "name": "narutoaddon:scroll_kirin",
-          "weight": 1
         }
       ],
       "conditions": [

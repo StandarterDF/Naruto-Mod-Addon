@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.ModeResourceCurve;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.core.particles.ParticleTypes;
@@ -40,7 +41,7 @@ public class CurseSealTwoAbility extends Ability implements Ability.Toggled, Abi
      */
     public static final long COMBO = -1L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "curse_seal_two");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "curse_seal_two");
 
     /** The mark that says the second stage is open, refreshed every active tick. */
     public static final String UNTIL_TAG = "narutomod:curse_seal_two_until";
@@ -59,9 +60,6 @@ public class CurseSealTwoAbility extends Ability implements Ability.Toggled, Abi
 
     /** How much of any healing reaches a body holding both stages: a quarter of what it should. */
     public static final float HEALING_FACTOR = 0.25f;
-
-    /** Chakra paid for every tick the second stage stays open, before mastery. */
-    private static final float UPKEEP = 0.5f;
 
     private static final int CHAKRA_REGEN_DELAY = 10;
 
@@ -102,14 +100,14 @@ public class CurseSealTwoAbility extends Ability implements Ability.Toggled, Abi
             return false;
         }
 
-        float cost = this.masteryCost(ninjaData, UPKEEP);
+        float cost = ModeResourceCurve.currentUpkeepPerTick(ID, ninjaData);
         if (ninjaData.getChakra() < cost) {
             player.displayClientMessage(Component.translatable("jutsu.fail.notenoughchakra",
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW)), true);
             return false;
         }
 
-        ninjaData.useChakra(cost, CHAKRA_REGEN_DELAY);
+        ninjaData.useChakra(cost, 0);
         player.causeFoodExhaustion(HUNGER_PER_TICK);
         return true;
     }
@@ -168,6 +166,8 @@ public class CurseSealTwoAbility extends Ability implements Ability.Toggled, Abi
     /** Closing the seal takes its marks and its boons back off at once. */
     @Override
     public void handleAbilityEnded(Player player, INinjaData ninjaData, int ticksActive) {
+        ninjaData.resetModeElapsed(ID);
+        // Closing the stance ends this hold; the next opening starts at the cheap base of the curve.
         player.getPersistentData().remove(UNTIL_TAG);
         player.getPersistentData().remove(SLOW_FALL_TAG);
         releaseFlight(player);

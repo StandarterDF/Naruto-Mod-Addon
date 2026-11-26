@@ -57,7 +57,7 @@ public class HaloHurricaneAbility extends Ability implements Ability.Cooldown {
      * Kept in the old namespace/path so mastery, scrolls, the skill node and every existing save
      * keep pointing at the technique that replaced Izanami.
      */
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "izanami");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "izanami");
 
     /** Chakra paid to forge the weapon, before mastery. */
     private static final float COST = 80.0f;

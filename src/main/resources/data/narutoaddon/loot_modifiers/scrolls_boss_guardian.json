@@ -9,12 +9,9 @@
     }
   ],
   "entries": [
-    { "item": "narutoaddon:scroll_kamui", "weight": 2 },
-    { "item": "narutoaddon:scroll_seal_vessel", "weight": 2 },
+    { "item": "narutoaddon:scroll_kamui_phasing", "weight": 2 },
     { "item": "narutoaddon:scroll_gate_peacock", "weight": 1 },
-    { "item": "narutoaddon:scroll_perfect_cloak", "weight": 1 },
-    { "item": "narutoaddon:scroll_tailed_cloak", "weight": 1 },
-    { "item": "narutoaddon:scroll_kamui_phasing", "weight": 2 }
+    { "item": "narutoaddon:technique_scroll", "weight": 3 }
   ],
   "chance": 1.0,
   "luck_bonus": 0.05,

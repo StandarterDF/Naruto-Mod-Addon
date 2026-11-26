@@ -31,7 +31,7 @@ public class WoodBreathAbility extends AbstractBreathAbility {
     /** C V C C */
     public static final long COMBO = 3313L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "wood_breath");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "wood_breath");
 
     /** How many plants one pulse may grow, so a breath cannot grow a whole forest in a second. */
     private static final int MAX_GROWTHS = 4;

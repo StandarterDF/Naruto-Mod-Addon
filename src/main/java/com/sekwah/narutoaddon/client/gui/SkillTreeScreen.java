@@ -12,6 +12,8 @@ import com.sekwah.narutoaddon.skills.SkillBranch;
 import com.sekwah.narutoaddon.skills.SkillPoints;
 import com.sekwah.narutoaddon.skills.SkillSection;
 import com.sekwah.narutoaddon.abilities.AbilityUnlocks;
+import com.sekwah.narutoaddon.progression.ProgressionRules;
+import com.sekwah.narutoaddon.skills.SkillBranchTiers;
 import com.sekwah.narutoaddon.skills.SkillTree;
 import com.sekwah.narutoaddon.util.ExperienceUtils;
 import com.sekwah.narutoaddon.util.GuiUtils;
@@ -551,36 +553,9 @@ public class SkillTreeScreen extends Screen {
         if (this.unlocked.contains(skill.id())) {
             return;
         }
-        if (!SkillTree.prerequisitesMet(skill, this.unlocked)) {
-            if (this.minecraft != null && this.minecraft.player != null) {
-                this.minecraft.player.displayClientMessage(
-                        Component.translatable("naruto.skill.fail.prereq",
-                                Component.translatable(skill.nameKey())).withStyle(ChatFormatting.RED), true);
-            }
-            return;
-        }
-        if (!this.hasScroll(skill)) {
-            if (this.minecraft != null && this.minecraft.player != null) {
-                this.minecraft.player.displayClientMessage(
-                        Component.translatable("naruto.skill.fail.scroll",
-                                Component.translatable(skill.nameKey())).withStyle(ChatFormatting.RED), true);
-            }
-            return;
-        }
-        Component gate = this.eyeGate(skill);
-        if (gate != null) {
-            if (this.minecraft != null && this.minecraft.player != null) {
-                this.minecraft.player.displayClientMessage(gate.copy().withStyle(ChatFormatting.RED), true);
-            }
-            return;
-        }
-        Component baseGate = this.baseGate(skill);
-        if (baseGate != null) {
-            if (this.minecraft != null && this.minecraft.player != null) {
-                this.minecraft.player.displayClientMessage(baseGate.copy().withStyle(ChatFormatting.RED), true);
-            }
-            return;
-        }
+        // The server owns progression config and rechecks every requirement before spending points.
+        // A client-side precheck could refuse a purchase merely because its local COMMON config differs
+        // from the dedicated server, so only the synced point balance is checked here.
         if (this.skillPoints < this.costOf(skill)) {
             return;
         }
@@ -781,10 +756,7 @@ public class SkillTreeScreen extends Screen {
         }
 
         boolean learned = this.unlocked.contains(skill.id());
-        boolean ready = SkillTree.prerequisitesMet(skill, this.unlocked)
-                && this.hasScroll(skill)
-                && this.eyeGate(skill) == null
-                && this.baseGate(skill) == null;
+        boolean ready = AbilityUnlocks.purchaseBlockReason(skill, this.ninjaData) == null;
         boolean affordable = this.skillPoints >= this.costOf(skill);
 
         int border;
@@ -814,10 +786,6 @@ public class SkillTreeScreen extends Screen {
         }
     }
 
-    private boolean hasScroll(Skill skill) {
-        return !skill.requiresScroll() || this.scrolls.contains(skill.scrollKnowledge());
-    }
-
     /**
      * The node's price after any scroll discount. The client mirrors the server's rule (see
      * {@code SkillData#cost(Skill)}) so the price shown is the price actually charged.
@@ -829,23 +797,6 @@ public class SkillTreeScreen extends Screen {
     }
 
     /**
-     * The Mangekyo techniques that let the Sharingan mature into the Rinnegan. Mirrors the check in
-     * {@code AbilityUnlocks#isUnlocked} and {@code ServerUnlockSkillPacket}, so the client never
-     * offers a node the server would refuse.
-     */
-    private static final String[] MANGEKYO = {
-            "ability:tsukuyomi", "ability:susanoo", "ability:izanagi", "ability:izanami" };
-
-    private static boolean hasMangekyo(Set<ResourceLocation> unlocked) {
-        for (String key : MANGEKYO) {
-            if (SkillTree.hasUnlock(unlocked, key)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    /**
      * The reason this node is held back by a technique the caster has not learned, or {@code null}
      * when every such gate is met. The keys are the ones the server checks, so both sides agree; the
      * first missing one is the one named, which is always the outermost reason.
@@ -854,51 +805,52 @@ public class SkillTreeScreen extends Screen {
         if (!skill.isUnlock()) {
             return null;
         }
-        for (String base : AbilityUnlocks.baseRequirements(skill.unlock())) {
-            Skill baseSkill = SkillTree.byUnlock(base);
-            ResourceLocation baseId = new ResourceLocation("narutoaddon",
-                    base.startsWith("ability:") ? base.substring("ability:".length()) : base);
-            // Ask the same question the server asks when the node is bought: AbilityUnlocks knows
-            // about basics, scrolls and transitive dependencies, while the raw unlock set does not.
-            // Checking the unlock set alone left gudodama_* and yin_yang_heal greyed out after Six
-            // Paths had been learned by scroll and node, even though the server allowed the cast.
-            if (AbilityUnlocks.isUnlocked(this.ninjaData, baseId)) {
-                continue;
-            }
-            Component baseName = baseSkill != null
-                    ? Component.translatable(baseSkill.nameKey())
-                    : JutsuScrollItem.abilityName(baseId);
-            return Component.translatable("naruto.skill.fail.base_required", baseName);
+        if (AbilityUnlocks.purchaseBlockReason(skill, this.ninjaData)
+                != AbilityUnlocks.PurchaseBlockReason.BASE_REQUIREMENT_MISSING) {
+            return null;
         }
-        return null;
+        ResourceLocation baseId = AbilityUnlocks.firstMissingBase(this.ninjaData,
+                new ResourceLocation("narutoaddon", skill.unlock().substring("ability:".length())));
+        if (baseId == null) {
+            return null;
+        }
+        Skill baseSkill = SkillTree.byUnlock("ability:" + baseId.getPath());
+        Component baseName = baseSkill != null
+                ? Component.translatable(baseSkill.nameKey())
+                : JutsuScrollItem.abilityName(baseId);
+        return Component.translatable("naruto.skill.fail.base_required", baseName);
     }
 
     private Component eyeGate(Skill skill) {
         if (!skill.isUnlock()) {
             return null;
         }
-        String unlock = skill.unlock();
-        if ("ability:rinnegan".equals(unlock)) {
-            if (!SkillTree.hasUnlock(this.unlocked, "ability:sharingan")) {
-                return Component.translatable("skill.unlock.reason.sharingan_required");
-            }
-            if (!hasMangekyo(this.unlocked)) {
-                return Component.translatable("skill.unlock.reason.mangekyo_required");
-            }
+        AbilityUnlocks.PurchaseBlockReason reason =
+                AbilityUnlocks.purchaseBlockReason(skill, this.ninjaData);
+        if (reason == null) {
+            return null;
         }
-        // Kamui is a Sharingan technique: buying its node also needs the Sharingan itself.
-        if ("ability:kamui".equals(unlock) || "ability:kamui_phasing".equals(unlock)) {
-            if (!SkillTree.hasUnlock(this.unlocked, "ability:sharingan")) {
-                return Component.translatable("naruto.skill.fail.sharingan");
+        return switch (reason) {
+            case BRANCH_TIER_TOO_LOW -> {
+                int currentNodes = (this.ninjaData == null || this.ninjaData.getSkillData() == null)
+                        ? 0 : ProgressionRules.branchNodeCount(skill.branch(), this.unlocked);
+                int requiredNodes = SkillBranchTiers.threshold(skill.branch(), skill.requiredBranchTier());
+                yield Component.translatable("naruto.gui.skill.branch_tier",
+                        Component.translatable(skill.branch().translationKey()),
+                        currentNodes, requiredNodes);
             }
-        }
-        // Six Paths mode is the sage's own power: buying its node also needs the Rinnegan.
-        if ("ability:six_paths_mode".equals(unlock)) {
-            if (!SkillTree.hasUnlock(this.unlocked, "ability:rinnegan")) {
-                return Component.translatable("skill.unlock.reason.rinnegan_required");
+            case KAMUI_REQUIRES_SHARINGAN -> Component.translatable("naruto.skill.fail.sharingan");
+            case SIX_PATHS_REQUIRES_RINNEGAN -> Component.translatable("skill.unlock.reason.rinnegan_required");
+            case RINNEGAN_REQUIRES_SHARINGAN -> Component.translatable("skill.unlock.reason.sharingan_required");
+            case RINNEGAN_REQUIRES_MANGEKYO -> Component.translatable("skill.unlock.reason.mangekyo_required");
+            case BOSS_MILESTONE_REQUIRED -> {
+                String milestone = AbilityUnlocks.firstMissingBossMilestone(skill, this.ninjaData);
+                yield Component.translatable("naruto.gui.skill.boss_milestone",
+                        milestone == null ? Component.empty()
+                                : Component.translatable("naruto.boss.milestone." + milestone));
             }
-        }
-        return null;
+            default -> null;
+        };
     }
 
     private List<Component> tooltipFor(Skill skill) {
@@ -911,29 +863,29 @@ public class SkillTreeScreen extends Screen {
             // A node can be learned and still be unusable: cross-technique bases are checked when
             // the technique is cast, and the tree may have gained one after the node was bought.
             // Without this the tooltip said "learned" while the cast said "unlock it".
-            Component learnedEyeGate = this.eyeGate(skill);
-            if (learnedEyeGate != null) {
-                lines.add(learnedEyeGate.copy().withStyle(ChatFormatting.RED));
-            }
             Component learnedBaseGate = this.baseGate(skill);
             if (learnedBaseGate != null) {
                 lines.add(learnedBaseGate.copy().withStyle(ChatFormatting.RED));
+            }
+            Component learnedEyeGate = this.eyeGate(skill);
+            if (learnedEyeGate != null) {
+                lines.add(learnedEyeGate.copy().withStyle(ChatFormatting.RED));
             }
         } else {
             if (!SkillTree.prerequisitesMet(skill, this.unlocked)) {
                 lines.add(Component.translatable("naruto.gui.skill.locked", prerequisiteNames(skill))
                         .withStyle(ChatFormatting.RED));
             }
-            Component gate = this.eyeGate(skill);
-            if (gate != null) {
-                lines.add(gate.copy().withStyle(ChatFormatting.RED));
-            }
             Component baseGate = this.baseGate(skill);
             if (baseGate != null) {
                 lines.add(baseGate.copy().withStyle(ChatFormatting.RED));
             }
-            if (!this.hasScroll(skill)) {
+            if (skill.requiresScroll() && !AbilityUnlocks.hasScroll(this.ninjaData, skill.scrollKnowledge())) {
                 lines.add(Component.translatable("naruto.gui.skill.scroll").withStyle(ChatFormatting.RED));
+            }
+            Component gate = this.eyeGate(skill);
+            if (gate != null) {
+                lines.add(gate.copy().withStyle(ChatFormatting.RED));
             }
             if (this.skillPoints < this.costOf(skill)) {
                 lines.add(Component.translatable("naruto.gui.skill.poor", grouped(this.costOf(skill) - this.skillPoints))

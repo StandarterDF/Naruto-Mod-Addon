@@ -42,7 +42,7 @@ public class KatsuyuNetworkAbility extends Ability implements Ability.Channeled 
     /** V C V B C V - the silencing seal with the last key turned, so the two seals sit side by side. */
     public static final long COMBO = 11321L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "katsuyu_network");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "katsuyu_network");
 
     /** How far the network reaches from the caster. */
     private static final double RANGE = 8.0d;

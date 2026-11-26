@@ -38,7 +38,7 @@ public class ClayCloneAbility extends Ability implements Ability.Cooldown {
     /** B A B A B A - the clone seal with the clay sign on the end. */
     public static final long COMBO = 1313L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "clay_clone");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "clay_clone");
 
     /** Marks a clone as a clay clone, which the hook turns into a charge when it dies. */
     public static final String CLAY_KEY = "narutomod:clay_clone";

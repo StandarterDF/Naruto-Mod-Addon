@@ -6,7 +6,6 @@ import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -18,7 +17,8 @@ import java.util.UUID;
 
 /**
  * Server-side support for the Senrigan freecam stance: pins the caster's body to its starting
- * position, cancels incoming damage (except void and /kill) and cleans up stale anchors.
+ * position and cleans up stale anchors. The body left behind is ordinary flesh now - the eye may
+ * wander through walls, but it no longer shields the caster from a blow.
  */
 @Mod.EventBusSubscriber(modid = "narutoaddon", bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class SenriganFreecamEvents {
@@ -58,24 +58,6 @@ public final class SenriganFreecamEvents {
             } else {
                 ANCHORS.remove(serverPlayer.getUUID());
             }
-        });
-    }
-
-    @SubscribeEvent
-    public static void onLivingAttack(LivingAttackEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)) {
-            return;
-        }
-        player.getCapability(NinjaCapabilityHandler.NINJA_DATA).ifPresent(ninjaData -> {
-            if (!ToggleState.isActive(ninjaData, SenriganFreecamAbility.ID)) {
-                return;
-            }
-            // Void damage and /kill keep working.
-            String msgId = event.getSource().getMsgId();
-            if ("outOfWorld".equals(msgId) || "genericKill".equals(msgId)) {
-                return;
-            }
-            event.setCanceled(true);
         });
     }
 

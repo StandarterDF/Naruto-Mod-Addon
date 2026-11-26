@@ -18,22 +18,6 @@
         },
         {
           "condition": "forge:loot_table_id",
-          "loot_table_id": "minecraft:chests/nether_bridge"
-        },
-        {
-          "condition": "forge:loot_table_id",
-          "loot_table_id": "minecraft:chests/bastion_other"
-        },
-        {
-          "condition": "forge:loot_table_id",
-          "loot_table_id": "minecraft:chests/bastion_bridge"
-        },
-        {
-          "condition": "forge:loot_table_id",
-          "loot_table_id": "minecraft:chests/bastion_hoglin_stable"
-        },
-        {
-          "condition": "forge:loot_table_id",
           "loot_table_id": "minecraft:chests/shipwreck_treasure"
         },
         {
@@ -49,12 +33,8 @@
       "weight": 3
     },
     {
-      "item": "narutoaddon:scroll_sage_mode",
-      "weight": 2
-    },
-    {
       "item": "narutoaddon:scroll_senrigan",
-      "weight": 3
+      "weight": 2
     },
     {
       "item": "narutoaddon:scroll_senrigan_sight",
@@ -93,7 +73,7 @@
       "weight": 2
     },
     {
-      "item": "narutoaddon:scroll_kotoamatsukami",
+      "item": "narutoaddon:scroll_curse_seal_two",
       "weight": 2
     },
     {

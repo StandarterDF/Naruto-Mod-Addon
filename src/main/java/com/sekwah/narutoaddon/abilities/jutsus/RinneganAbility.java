@@ -34,7 +34,7 @@ public class RinneganAbility extends AbstractDojutsuAbility {
     /** V B B V - free, and not a prefix of any technique that builds on the eye. */
     public static final long COMBO = 321L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "rinnegan");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "rinnegan");
 
     /** Chakra burnt for every tick the eye stays open. */
     private static final float CHAKRA_PER_TICK = 0.5f;

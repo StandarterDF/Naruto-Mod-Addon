@@ -41,7 +41,7 @@ public class SewingPocketAbility extends Ability implements Ability.Cooldown {
     /** B V V V V V - the last of the dharma sewing branch. */
     public static final long COMBO = 3121L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "sewing_pocket");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "sewing_pocket");
 
     private static final float COST = 30.0f;
     private static final int COOLDOWN = 600;

@@ -150,8 +150,11 @@ public class ChakraBatteryItem extends Item {
      * pool that the technique would not have taken anyway: the battery ends up drained at roughly
      * the rate the technique costs.</p>
      *
-     * <p>Only batteries in the ninja's own inventory count, and only ones that are theirs. A battery
-     * nobody has claimed is claimed on the spot, the same way the first use of it would.</p>
+     * <p>Only the ninja's own batteries count, and Curios slots are spent before the inventory: a
+     * battery the player took the trouble to wear is the one that keeps the stance up. A battery
+     * nobody has claimed is claimed on the spot, the same way the first use of it would; one owned by
+     * somebody else is left alone. Nothing else about the limits changes - {@link #UPKEEP_TOP_UP} and
+     * {@link #UPKEEP_RESERVE} still decide when and how fast a battery feeds the technique.</p>
      *
      * @return the amount of chakra actually moved out of the batteries, zero if none was
      */
@@ -164,17 +167,12 @@ public class ChakraBatteryItem extends Item {
         if (wanted <= 0.0f) {
             return 0.0f;
         }
-        Inventory inventory = player.getInventory();
         float moved = 0.0f;
-        for (int slot = 0; slot < inventory.getContainerSize() && moved < wanted; slot++) {
-            ItemStack stack = inventory.getItem(slot);
-            if (!(stack.getItem() instanceof ChakraBatteryItem)) {
-                continue;
-            }
+        // The walk yields live stacks, Curios first. Capacity and transfer limits are untouched:
+        // the same wanted/room arithmetic as before, just fed from both places in a fixed order.
+        for (ItemStack stack : accessibleBatteries(player)) {
             if (!hasOwner(stack)) {
                 bindOwner(stack, player);
-            } else if (!isOwner(stack, player)) {
-                continue;
             }
             float stored = getStoredChakra(stack);
             float take = Math.min(Math.min(stored, wanted - moved), room - moved);
@@ -183,11 +181,51 @@ public class ChakraBatteryItem extends Item {
             }
             setStoredChakra(stack, stored - take);
             moved += take;
+            if (moved >= wanted) {
+                break;
+            }
         }
         if (moved > 0.0f) {
             ninjaData.addChakra(moved);
         }
         return moved;
+    }
+
+    /**
+     * The player's own batteries in a fixed order: Curios slots first, then the inventory. An
+     * unclaimed battery counts as theirs (the first use would bind it), a battery owned by somebody
+     * else never does. The stacks are live - writing to one changes the item the player is wearing or
+     * carrying - and the same walk feeds both the upkeep and the numbers sent to the client, so the
+     * bar and the actual drain can never disagree about which batteries are available.
+     */
+    private static java.util.List<ItemStack> accessibleBatteries(Player player) {
+        java.util.List<ItemStack> batteries = new java.util.ArrayList<>();
+        java.util.function.Consumer<ItemStack> collect = stack -> {
+            if (stack.getItem() instanceof ChakraBatteryItem
+                    && (!hasOwner(stack) || isOwner(stack, player))) {
+                batteries.add(stack);
+            }
+        };
+        com.sekwah.narutoaddon.compat.CuriosCompat.forEachEquipped(player, collect);
+        Inventory inventory = player.getInventory();
+        for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+            collect.accept(inventory.getItem(slot));
+        }
+        return batteries;
+    }
+
+    /** @return charge held in the player's own batteries, Curios slots before the inventory. */
+    public static float accessibleCharge(Player player) {
+        float total = 0.0f;
+        for (ItemStack stack : accessibleBatteries(player)) {
+            total += getStoredChakra(stack);
+        }
+        return total;
+    }
+
+    /** @return total capacity of the player's own batteries, Curios slots before the inventory. */
+    public static float accessibleCapacity(Player player) {
+        return accessibleBatteries(player).size() * CAPACITY;
     }
 
     @Override

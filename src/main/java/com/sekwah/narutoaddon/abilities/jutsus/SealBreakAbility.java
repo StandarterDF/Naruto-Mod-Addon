@@ -38,7 +38,7 @@ public class SealBreakAbility extends Ability implements Ability.Cooldown {
     /** C C B B B A - the seal, then the three keys that break it. */
     public static final long COMBO = 31111L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "seal_break");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "seal_break");
 
     /** Tick the frenzy lets go. */
     public static final String UNTIL_TAG = "narutomod:seal_break_until";

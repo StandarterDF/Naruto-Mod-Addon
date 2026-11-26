@@ -44,7 +44,7 @@ public class FlameFistAbility extends Ability implements Ability.Cooldown {
     /** 1 3 2 2 3 2 - the kenjutsu seals and the two keys of the flame fist. */
     public static final long COMBO = 311L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "flame_fist");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "flame_fist");
 
     /** How close the target has to be: the length of an arm and a step. */
     private static final double RANGE = 2.5d;

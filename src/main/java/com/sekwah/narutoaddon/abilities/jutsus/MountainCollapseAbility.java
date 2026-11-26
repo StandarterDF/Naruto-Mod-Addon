@@ -31,7 +31,7 @@ public class MountainCollapseAbility extends Ability implements Ability.Cooldown
     /** Combo for the collapse. */
     public static final long COMBO = 3121L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "eight_trigrams_collapse");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "eight_trigrams_collapse");
 
     /** How deep the strip runs, in blocks. */
     private static final int STEPS = 10;

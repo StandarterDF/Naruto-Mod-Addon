@@ -335,6 +335,9 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
                 .add(Attributes.MAX_HEALTH, 1.0d)
                 .add(Attributes.MOVEMENT_SPEED, 0.3d)
                 .add(Attributes.ATTACK_DAMAGE, 2.0d)
+                // Same base as a player's hand: CloneModes adds the caster's shared mode bonus on
+                // top, so a copy swings at the same rate as the body it was made from.
+                .add(Attributes.ATTACK_SPEED, 4.0d)
                 .add(Attributes.FOLLOW_RANGE, 40.0d);
     }
 

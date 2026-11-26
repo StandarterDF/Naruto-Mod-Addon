@@ -11,18 +11,21 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.sekwah.narutoaddon.abilities.Ability;
 import com.sekwah.narutoaddon.abilities.NarutoAbilities;
 import com.sekwah.narutoaddon.abilities.ToggleState;
+import com.sekwah.narutoaddon.abilities.jutsus.EightGatesAbility;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.AddonNinjaData;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutoaddon.network.AddonDataSync;
 import com.sekwah.narutoaddon.config.NarutoConfig;
+import com.sekwah.narutoaddon.progression.ProgressionRules;
 import com.sekwah.narutoaddon.registries.NarutoRegistries;
 import com.sekwah.narutoaddon.skills.Skill;
 import com.sekwah.narutoaddon.skills.SkillTree;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.arguments.ResourceLocationArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -122,8 +125,20 @@ public final class NarutoDebugCommand {
             for (String line : com.sekwah.narutoaddon.compat.CuriosCompat.describe(player)) {
                 player.sendSystemMessage(Component.literal(line));
             }
+            // Refreshed from the live stacks every server tick before the sync snapshot, so these
+            // are the very numbers the combined chakra bar is drawing from.
+            INinjaData data = data(ctx);
+            player.sendSystemMessage(Component.translatable("commands.narutomod.debug.battery",
+                    data.getBatteryStored(), data.getBatteryTotal()));
             return Command.SINGLE_SUCCESS;
         }));
+
+        debug.then(Commands.literal("boss")
+                .then(Commands.argument("milestone", StringArgumentType.word())
+                        .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(
+                                ProgressionRules.KNOWN_BOSS_MILESTONES, builder))
+                        .then(Commands.argument("player", EntityArgument.player())
+                                .executes(NarutoDebugCommand::claimBossMilestone))));
 
         dispatcher.register(Commands.literal("naruto").then(debug).then(MenuClickCommand.node()));
     }
@@ -244,9 +259,11 @@ public final class NarutoDebugCommand {
         data.setSeninMana(data.getMaxSeninMana());
         // The shield is a pool of armour points spent before health, and the gates drain health for
         // as long as they stay open; neither is "full" after a refill, so both are cleared instead.
+        // Closing through the ability also drops its effects, damage modifier and session clock;
+        // a bare setGateCount(0) left all three behind until the next gate tick.
         data.setShieldPoints(0f);
-        data.setGateCount(0);
-        data.setGateBacklashCarry(0f);
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
+        EightGatesAbility.close(player, data);
         ctx.getSource().sendSuccess(() -> Component.translatable(
                 "commands.narutomod.debug.refill"), true);
         return Command.SINGLE_SUCCESS;
@@ -347,30 +364,30 @@ public final class NarutoDebugCommand {
 
     /** Eyes whose open state decides whether their branch techniques may run. */
     private static final String[][] EYES = {
-            {"sharingan", "narutomod:sharingan"},
-            {"byakugan", "narutomod:byakugan"},
-            {"senrigan", "narutomod:senrigan"},
+            {"sharingan", "narutoaddon:sharingan"},
+            {"byakugan", "narutoaddon:byakugan"},
+            {"senrigan", "narutoaddon:senrigan"},
             {"tenseigan", "narutoaddon:tenseigan"},
-            {"rinnegan", "narutomod:rinnegan"},
+            {"rinnegan", "narutoaddon:rinnegan"},
             {"dharma_eye", "narutoaddon:dharma_eye"},
-            {"six_paths", "narutomod:six_paths_mode"},
+            {"six_paths", "narutoaddon:six_paths_mode"},
     };
 
     /** Stances whose effects live in event handlers, so their toggle outliving the eye is a bug. */
     private static final String[][] STANCES = {
             {"projectile_reflect", "narutoaddon:projectile_reflect"},
             {"otsutsuki_will", "narutoaddon:otsutsuki_will"},
-            {"senrigan_evasion", "narutomod:senrigan_evasion"},
-            {"kamui_phasing", "narutomod:kamui_phasing"},
+            {"senrigan_evasion", "narutoaddon:senrigan_evasion"},
+            {"kamui_phasing", "narutoaddon:kamui_phasing"},
             {"orb_cocoon", "narutoaddon:orb_cocoon"},
-            {"blade_parry", "narutomod:blade_parry"},
-            {"palm_block", "narutomod:palm_block"},
+            {"blade_parry", "narutoaddon:blade_parry"},
+            {"palm_block", "narutoaddon:palm_block"},
             {"juken_stance", "narutoaddon:juken_stance"},
             // The two Susanoo stages are toggles like any other, and the second one is what puts
             // fire on blows: seeing which of them is in the sets tells a silent deepening apart
             // from a fire technique the caster forgot was running.
-            {"susanoo", "narutomod:susanoo"},
-            {"susanoo_kagutsuchi", "narutomod:susanoo_kagutsuchi"},
+            {"susanoo", "narutoaddon:susanoo"},
+            {"susanoo_kagutsuchi", "narutoaddon:susanoo_kagutsuchi"},
     };
 
     private static String keys(Set<ResourceLocation> ids) {
@@ -437,7 +454,7 @@ public final class NarutoDebugCommand {
         }
         // Scroll-only techniques have no node to ask for them, so they are named here. This is the
         // same set the ability gate checks, see AbilityUnlocks#SCROLL_ONLY.
-        if (data.getSkillData().learnScroll(new ResourceLocation("narutomod", "kirin"))) {
+        if (data.getSkillData().learnScroll(new ResourceLocation("narutoaddon", "kirin"))) {
             learned++;
         }
         return learned;
@@ -450,6 +467,25 @@ public final class NarutoDebugCommand {
             total += skill.cost();
         }
         return total;
+    }
+
+    private static int claimBossMilestone(CommandContext<CommandSourceStack> ctx)
+            throws CommandSyntaxException {
+        String milestone = StringArgumentType.getString(ctx, "milestone");
+        if (!ProgressionRules.KNOWN_BOSS_MILESTONES.contains(milestone)) {
+            ctx.getSource().sendFailure(Component.translatable("commands.narutomod.debug.boss.unknown",
+                    milestone));
+            return 0;
+        }
+        ServerPlayer player = EntityArgument.getPlayer(ctx, "player");
+        player.getCapability(NinjaCapabilityHandler.NINJA_DATA).ifPresent(data -> {
+            data.claimBossMilestone(milestone);
+        });
+        ProgressionRules.tryGrantSixPaths(player);
+        AddonDataSync.send(player);
+        ctx.getSource().sendSuccess(() -> Component.translatable("commands.narutomod.debug.boss.claimed",
+                milestone, player.getName().getString()), true);
+        return Command.SINGLE_SUCCESS;
     }
 
     private static INinjaData data(CommandContext<CommandSourceStack> ctx)

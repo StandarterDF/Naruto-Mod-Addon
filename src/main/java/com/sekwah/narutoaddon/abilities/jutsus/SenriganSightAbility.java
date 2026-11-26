@@ -57,7 +57,7 @@ public class SenriganSightAbility extends Ability {
     /** B V B B C - the eye, then one more key. */
     public static final long COMBO = 3113L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "senrigan_sight");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "senrigan_sight");
 
     /** How far away a clone can be and still be entered. Loaded chunks only, as always. */
     private static final double RANGE = 128.0d;

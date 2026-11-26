@@ -42,7 +42,7 @@ public class IronGuardianAbility extends Ability implements Ability.Cooldown {
     /** V C V C B C - the clone seal walked up into the summoning keys. */
     public static final long COMBO = 2123L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "iron_guardian");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "iron_guardian");
 
     /** Marks the golem as a summon rather than a village golem. Shared with the summon hooks. */
     public static final String SUMMON_KEY = "narutomod:summon_golem";

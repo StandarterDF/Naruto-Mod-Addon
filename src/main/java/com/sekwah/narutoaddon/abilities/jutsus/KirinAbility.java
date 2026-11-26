@@ -5,6 +5,7 @@ import com.sekwah.narutoaddon.NarutoAddonMod;
 import com.sekwah.narutoaddon.friends.Friends;
 import com.sekwah.narutoaddon.abilities.Ability;
 import com.sekwah.narutoaddon.abilities.NarutoAbilities;
+import com.sekwah.narutoaddon.abilities.ToggleState;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.damagetypes.NarutoDamageTypes;
@@ -49,8 +50,8 @@ public class KirinAbility extends Ability implements Ability.Cooldown {
 
     public static final ResourceLocation ID = new ResourceLocation(NarutoAddonMod.MOD_ID, "kirin");
 
-    /** Chakra paid for one strike. */
-    private static final float COST = 80.0f;
+    /** Chakra paid for one strike: the old 80 plus the twenty that buys the storm's own charge. */
+    private static final float COST = 100.0f;
 
     /** Cooldown in ticks: half a minute. Mastery shortens it like any other technique. */
     private static final int COOLDOWN = 20 * 30;
@@ -62,8 +63,15 @@ public class KirinAbility extends Ability implements Ability.Cooldown {
     private static final float BASE_DAMAGE = 30.0f;
     private static final float MASTERY_DAMAGE = 70.0f;
 
-    /** Extra damage a soaked target takes on top of the vanilla bolt. */
-    private static final float WET_BONUS_DAMAGE = 8.0f;
+    /** Extra damage a soaked target takes on top of the vanilla bolt: eight plus four from the storm. */
+    private static final float WET_BONUS_DAMAGE = 12.0f;
+
+    /**
+     * Two seconds in which rain may not ground the lightning mode. Without it a storm - which Kirin
+     * needs - switched the charge off before the bolt could be called, so the pair never worked.
+     */
+    private static final int STORM_GRACE_TICKS = 40;
+    public static final String STORM_GRACE_TAG = "narutoaddon:kirin_storm_grace_until";
 
     private static final int CHAKRA_REGEN_DELAY = 20;
 
@@ -117,6 +125,10 @@ public class KirinAbility extends Ability implements Ability.Cooldown {
             return false;
         }
         ninjaData.useChakra(cost, CHAKRA_REGEN_DELAY);
+        // Opened on the cast, not on the hit: the charge has to survive from the seals all the way
+        // to the bolt. The remaining grace simply runs out if the strike never lands.
+        player.getPersistentData().putLong(STORM_GRACE_TAG,
+                player.level().getGameTime() + STORM_GRACE_TICKS);
         return true;
     }
 
@@ -155,9 +167,18 @@ public class KirinAbility extends Ability implements Ability.Cooldown {
                 bolt.setVisualOnly(ownSideNear(level, caster, target));
                 level.addFreshEntity(bolt);
             }
-            target.hurt(source, damage);
-            if (ElementalStates.isWet(target)) {
-                target.hurt(source, WET_BONUS_DAMAGE);
+            float total = damage + (ElementalStates.isWet(target) ? WET_BONUS_DAMAGE : 0.0f);
+            target.hurt(source, total);
+        }
+        // The charge is spent on the storm, not kept as a free speed boost after the burst. Going
+        // through the shared end path takes the mark, the speed modifier and both toggle sets with
+        // it, so the mode cannot come back on the next tick from the other set.
+        if (LightningModeAbility.isActive(caster)) {
+            Ability mode = NarutoAbilities.byId(LightningModeAbility.ID);
+            if (mode != null) {
+                ToggleState.deactivate(caster, ninjaData, mode);
+                caster.displayClientMessage(Component.translatable("jutsu.lightning_mode.kirin")
+                        .withStyle(ChatFormatting.AQUA), true);
             }
         }
     }

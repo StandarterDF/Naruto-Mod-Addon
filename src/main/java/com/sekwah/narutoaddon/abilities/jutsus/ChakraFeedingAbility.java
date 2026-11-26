@@ -41,7 +41,7 @@ public class ChakraFeedingAbility extends Ability implements Ability.Channeled, 
     /** V C. */
     public static final long COMBO = 31L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "chakra_feeding");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "chakra_feeding");
 
     /**
      * Ticks one item takes to digest without any mastery.

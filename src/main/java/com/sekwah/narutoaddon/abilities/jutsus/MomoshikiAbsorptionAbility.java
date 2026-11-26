@@ -32,7 +32,7 @@ public class MomoshikiAbsorptionAbility extends Ability implements Ability.Chann
     public static final long COMBO = 3121L;
 
     public static final ResourceLocation ID =
-            new ResourceLocation("narutomod", "momoshiki_absorption");
+            new ResourceLocation("narutoaddon", "momoshiki_absorption");
 
     /** Cheap to hold: the palm only pays for being open, not for what it catches. */
     private static final float CHAKRA_PER_TICK = 0.2f;

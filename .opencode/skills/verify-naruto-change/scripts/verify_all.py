@@ -31,6 +31,10 @@ CHECKS = [
         ".opencode/skills/verify-naruto-change/scripts/asset_registry_check.py",
         [],
     ),
+    ("damage_floor", "tools/check_damage_floor.py", []),
+    ("mode_haste", "tools/check_mode_haste.py", []),
+    ("gate_curve", "tools/gate_forecast.py", ["--check"]),
+    ("branch_gating", "tools/verify_branch_gating.py", []),
 ]
 
 
