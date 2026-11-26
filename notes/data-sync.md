@@ -19,8 +19,7 @@
   `sensingRadius`, `nightVisionTicks`, `hengeTarget`, `hengeEntityType`, `hengeName`, `absorption`,
   `toggleAbilities`; часы режимов `modeClocks` (`startedAt`, `elapsed`); `modeStrain` и
   `modeStrainBaseline` (карты по id техники); `restedTimer`; запас батарей `batteryStored` /
-  `batteryTotal`; снимок прогноза HUD `modeResourceCurrent`, `modeResourceRegen`,
-  `modeResourceDrain`, `modeResourceNet`, `modeRemainingSeconds`, `seninRemainingSeconds`;
+  `batteryTotal`; счётчики HUD `modeRemainingSeconds`, `seninRemainingSeconds`;
   бонусы ёмкости сенина `eyeSeninBonus`, `enchantSeninBonus`, `seninCapacityBonus` (записаны в
   `serializeSyncNBT()` и прочитаны в `deserializeSyncNBT()`, в `serializeNBT()` их нет).
   Все они пересчитываются заново на сервере — после релога Врата и стойки стартуют «свежо».

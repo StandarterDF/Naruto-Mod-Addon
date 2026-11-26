@@ -23,7 +23,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RenderGuiOverlayEvent;
@@ -33,7 +32,6 @@ import net.minecraftforge.fml.common.Mod;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
 
 /**
  * The mode line: what a ninja is currently wearing, said in one glance.
@@ -97,7 +95,7 @@ public final class ModeHudOverlay {
         if (ninjaData == null || !ninjaData.isNinjaModeEnabled()) {
             return;
         }
-        List<Component> labels = activeLabels(ninjaData);
+        List<Component> labels = activeLabels(player, ninjaData);
         if (labels.isEmpty()) {
             return;
         }
@@ -109,11 +107,16 @@ public final class ModeHudOverlay {
     }
 
     /**
-     * @return one short label per mode that is up, in the order the modes are listed in the menu: eyes
-     *         first, then the body modes, then the modes that are not toggles at all
+     * @return one short label per mode that is up, in the order the modes are listed in the menu: the
+     *         gate rank first (it is the one stance with no other source), then eyes, body modes,
+     *         the modes that are not toggles at all, and the two recovery numbers last
      */
-    private static List<Component> activeLabels(INinjaData ninjaData) {
+    private static List<Component> activeLabels(Player player, INinjaData ninjaData) {
         List<Component> labels = new ArrayList<>();
+        Component gates = GateCounterOverlay.line(player, ninjaData);
+        if (gates != null) {
+            labels.add(gates);
+        }
         if (ByakuganAbility.isActive(ninjaData)) {
             labels.add(label("byakugan"));
         }
@@ -171,13 +174,11 @@ public final class ModeHudOverlay {
         if (ninjaData.isSageMode()) {
             labels.add(label("sage_mode"));
         }
-        // The two numbers a caster checks before re-entering a stance: what the last hold left
-        // behind, and how much of the rested regeneration window is still running. Both arrive in
-        // the same synced snapshot the mode timer reads, so the line cannot disagree with it.
-        float strain = 0.0f;
-        for (ResourceLocation id : ToggleState.activeToggles(ninjaData)) {
-            strain = Math.max(strain, ninjaData.getModeStrainSeconds(id));
-        }
+        // The two recovery numbers a caster checks before re-entering a stance: the worst residual
+        // strain any mode is still carrying, and how much of the rested regeneration window is left.
+        // Both arrive in the same synced snapshot the chakra timer reads. The gate afterglow is a
+        // separate clock and is not mixed in here - it cools on its own time constant.
+        float strain = ninjaData.getPeakModeStrainSeconds();
         if (strain > 0.0f) {
             labels.add(Component.translatable("naruto.gui.mode.strain",
                     String.format(java.util.Locale.ROOT, "%.1f", strain)));

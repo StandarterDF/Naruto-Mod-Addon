@@ -1351,8 +1351,6 @@
   "naruto.intent.attack": "Атака",
   "naruto.intent.watch": "Следит",
   "naruto.gui.gates": "Врата %s",
-  "naruto.gui.gates.strain": "Отходняк врат %s с",
-  "naruto.gui.gates.rest": "Отдых врат %s с",
   "painting.narutoaddon.training_scroll.title": "Свиток тренировки",
   "painting.narutoaddon.training_scroll.author": "Неизвестный синоби",
   "painting.narutoaddon.ramen_stand.title": "Раменная",

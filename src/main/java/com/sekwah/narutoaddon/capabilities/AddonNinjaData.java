@@ -60,14 +60,6 @@ public class AddonNinjaData implements INinjaData, net.minecraftforge.common.cap
     @Override
     public float getBatteryTotal() { return addon.getBatteryTotal(); }
     @Override
-    public float getModeResourceCurrent() { return addon.getModeResourceCurrent(); }
-    @Override
-    public float getModeResourceRegen() { return addon.getModeResourceRegen(); }
-    @Override
-    public float getModeResourceDrain() { return addon.getModeResourceDrain(); }
-    @Override
-    public float getModeResourceNet() { return addon.getModeResourceNet(); }
-    @Override
     public int getModeRemainingSeconds() { return addon.getModeRemainingSeconds(); }
     @Override
     public int getSeninRemainingSeconds() { return addon.getSeninRemainingSeconds(); }
@@ -378,6 +370,8 @@ public class AddonNinjaData implements INinjaData, net.minecraftforge.common.cap
     @Override
     public void setModeStrainSeconds(ResourceLocation modeId, float seconds) { addon.setModeStrainSeconds(modeId, seconds); }
     @Override
+    public float getPeakModeStrainSeconds() { return addon.getPeakModeStrainSeconds(); }
+    @Override
     public void clearModeStrain() { addon.clearModeStrain(); }
     @Override
     public int getRestedTimer() { return addon.getRestedTimer(); }
@@ -407,7 +401,8 @@ public class AddonNinjaData implements INinjaData, net.minecraftforge.common.cap
     @Override
     public boolean isLegacyProgression() { return addon.isLegacyProgression(); }
     @Override
-    public void setLegacyProgression(boolean legacy) { addon.setLegacyProgression(legacy); }    @Override
+    public void setLegacyProgression(boolean legacy) { addon.setLegacyProgression(legacy); }
+    @Override
     public String getNinjaRank() { return addon.getNinjaRank(); }
     @Override
     public void setNinjaRank(String rank) { addon.setNinjaRank(rank); }
