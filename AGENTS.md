@@ -356,6 +356,7 @@ $mc="$env:USERPROFILE\.gradle\caches\forge_gradle\minecraft_user_repo\net\neofor
 | `.opencode/skills/verify-naruto-change/scripts/verify_all.py` | **Гейт**: все проверки одной командой, exit 1 при любом FAIL. |
 | `.opencode/skills/verify-naruto-change/scripts/client_import_scan.py` | Клиентские импорты вне `client/` (краш выделенного сервера). |
 | `.opencode/skills/verify-naruto-change/scripts/asset_registry_check.py` | Реестр → модель → текстура → вкладка → lang, JSON-валидность. |
+| `tools/check_scroll_sources.py` | Каждый `SCROLL_GATED`-узел имеет свиток, который реально падает; база свитка достижима (цепочка прогрессии не заблокирована). |
 | `.opencode/skills/error-cookbook/scripts/cookbook_tool.py` | `search`/`index`/`validate` для `notes/cookbook/`. |
 
 Уже существующие утилиты в `tools/` (`jutsu_index.py --layout`, `combo_audit.py`,

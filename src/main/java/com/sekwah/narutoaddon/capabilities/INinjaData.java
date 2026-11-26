@@ -33,17 +33,6 @@ public interface INinjaData extends INBTSerializable<Tag> {
     float getBatteryTotal();
 
     /**
-     * Session-only mode forecast, rebuilt on the server once a second and carried in the sync
-     * snapshot for the HUD. The current reserve is chakra plus battery charge, regeneration and
-     * drain are in points per second, and net is drain minus regeneration. All are zero until the
-     * first refresh after a relog; none of them is saved to disk.
-     */
-    float getModeResourceCurrent();
-    float getModeResourceRegen();
-    float getModeResourceDrain();
-    float getModeResourceNet();
-
-    /**
      * Seconds until the combined chakra-and-battery reserve runs out at the current drain and
      * regeneration, rounded up. This is the timer for held toggles; sage mode has its own pool and
      * is not part of this sum. {@link Integer#MAX_VALUE} means the pool cannot empty (regeneration
@@ -390,6 +379,12 @@ public interface INinjaData extends INBTSerializable<Tag> {
 
     /** Writes a mode's residual strain, in equivalent active seconds. Zero removes the entry. */
     void setModeStrainSeconds(ResourceLocation modeId, float seconds);
+
+    /**
+     * The largest residual strain any mode is still carrying, in equivalent active seconds. Used by
+     * the mode line to show what the last holds left behind, whether or not those modes are on now.
+     */
+    float getPeakModeStrainSeconds();
 
     /** Clears every mode's residual strain, e.g. on a natural morning wake-up. */
     void clearModeStrain();

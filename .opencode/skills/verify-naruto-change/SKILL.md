@@ -15,8 +15,10 @@ description: Финальная проверка правки контента �
 ```
 
 `verify_all.py` запускает `check_lang.py`, `combo_report.py --check`,
-`skilltree_preview.py --check`, `client_import_scan.py`, `asset_registry_check.py` и
-печатает таблицу PASS/FAIL. **Пока он не вернёт 0, задачу сдавать нельзя.**
+`skilltree_preview.py --check`, `client_import_scan.py`, `asset_registry_check.py`,
+`check_damage_floor.py`, `check_mode_haste.py`, `gate_forecast.py --check`,
+`verify_branch_gating.py`, `check_scroll_sources.py` и печатает таблицу PASS/FAIL.
+**Пока он не вернёт 0, задачу сдавать нельзя.**
 Если checks падают — чини причину, а не меняй проверки под результат.
 
 Статические отчёты для баланса и дизайна (не являются гейтом, но должны быть прочитаны,

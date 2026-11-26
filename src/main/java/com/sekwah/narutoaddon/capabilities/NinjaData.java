@@ -487,11 +487,6 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
             }
             return true;
         }
-
-        /** The same answer as {@link #canRegen()} without consuming a tick of the cooldown. */
-        public boolean isRegenReady() {
-            return this.cooldown <= 0;
-        }
     }
 
     private final RegenInfo chakraRegenInfo = new RegenInfo();
@@ -552,16 +547,11 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
     private float batteryTotal;
 
     /**
-     * Session-only snapshot of the combined mode resource and its forecast, refreshed twenty server
-     * ticks at a time from the live toggle set and sent to the client for the timer HUD. Chakra and
-     * battery charge are read from the server pool, regeneration is the rate actually being credited
-     * this tick, and the drain and its quadratic coefficient are summed over the held stances. None
-     * of it is written to disk: a relog recomputes everything from the current state.
+     * Session-only countdowns refreshed twenty server ticks at a time from the live toggle set and
+     * sent to the client for the timer readouts. The drain, regeneration and reserve behind them are
+     * worked out locally each refresh and finished with the positive root of the quadratic; only the
+     * two answers the HUD shows are kept, so a relog recomputes everything from the current state.
      */
-    private float modeResourceCurrent;
-    private float modeResourceRegen;
-    private float modeResourceDrain;
-    private float modeResourceNet;
     private int modeRemainingSeconds;
 
     /**
@@ -609,7 +599,8 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
     private static final String PROGRESSION_VERSION_TAG = "progressionVersion";
     private static final String LEGACY_GATE_CAP_TAG = "legacyGateCap";
     private static final String LEGACY_MODE_EXCEPTIONS_TAG = "legacyModeExceptions";
-    private static final String LEGACY_PROGRESSION_TAG = "legacyProgression";    private static final String NINJA_RANK_TAG = "ninjaRank";
+    private static final String LEGACY_PROGRESSION_TAG = "legacyProgression";
+    private static final String NINJA_RANK_TAG = "ninjaRank";
     private static final String CHAKRA_BONUS_TAG = "chakraBonus";
     private static final String STAMINA_BONUS_TAG = "staminaBonus";
     private static final String CHAKRA_REGEN_BONUS_TAG = "chakraRegenBonus";
@@ -653,10 +644,6 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
     private static final String BATTERY_STORED_TAG = "batteryStored";
     private static final String BATTERY_TOTAL_TAG = "batteryTotal";
     /** Mode forecast snapshot in the sync snapshot only; never part of the saved player data. */
-    private static final String MODE_RESOURCE_CURRENT_TAG = "modeResourceCurrent";
-    private static final String MODE_RESOURCE_REGEN_TAG = "modeResourceRegen";
-    private static final String MODE_RESOURCE_DRAIN_TAG = "modeResourceDrain";
-    private static final String MODE_RESOURCE_NET_TAG = "modeResourceNet";
     private static final String MODE_REMAINING_SECONDS_TAG = "modeRemainingSeconds";
     private static final String SENIN_REMAINING_SECONDS_TAG = "seninRemainingSeconds";
     private static final String EYE_SENIN_BONUS_TAG = "eyeSeninBonus";
@@ -710,26 +697,6 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
     @Override
     public float getBatteryTotal() {
         return this.batteryTotal;
-    }
-
-    @Override
-    public float getModeResourceCurrent() {
-        return this.modeResourceCurrent;
-    }
-
-    @Override
-    public float getModeResourceRegen() {
-        return this.modeResourceRegen;
-    }
-
-    @Override
-    public float getModeResourceDrain() {
-        return this.modeResourceDrain;
-    }
-
-    @Override
-    public float getModeResourceNet() {
-        return this.modeResourceNet;
     }
 
     @Override
@@ -1185,6 +1152,26 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
         this.modeStrain.clear();
         this.modeStrainBaseline.clear();
         this.modesActiveLastTick.clear();
+    }
+
+    /**
+     * @return the worst residual strain of any mode, in equivalent active seconds, or zero when the
+     *         rule is off. A mode that is still on has its live counter; a cooling one keeps its
+     *         own, so the HUD shows the number that actually makes the next entry expensive instead
+     *         of only looking at stances that happen to be up right now.
+     */
+    @Override
+    public float getPeakModeStrainSeconds() {
+        if (!NarutoConfig.modeStrainEnabled || this.modeStrain.isEmpty()) {
+            return 0.0f;
+        }
+        float peak = 0.0f;
+        for (float value : this.modeStrain.values()) {
+            if (value > peak) {
+                peak = value;
+            }
+        }
+        return peak;
     }
 
     @Override
@@ -2117,7 +2104,7 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
             regenPinned = true;
         }
         boolean regenReady = !regenPinned;
-        this.modeResourceRegen = Math.max(0.0f,
+        float regen = Math.max(0.0f,
                 this.currentChakraRegenPerTick(player, base, regenReady)) * 20.0f;
         float drain = 0.0f;
         float quadratic = 0.0f;
@@ -2144,12 +2131,10 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
                     this.getModeElapsedSeconds(channeled), this.getModeStrainSeconds(channeled), this);
             quadratic += ModeResourceCurve.forecastQuadratic(channeled, this);
         }
-        this.modeResourceDrain = Math.max(0.0f, drain);
-        this.modeResourceNet = this.modeResourceDrain - this.modeResourceRegen;
-        this.modeResourceCurrent = Math.max(0.0f, base == null ? 0.0f : base.getChakra())
+        float net = Math.max(0.0f, drain) - regen;
+        float current = Math.max(0.0f, base == null ? 0.0f : base.getChakra())
                 + Math.max(0.0f, this.batteryStored);
-        float seconds = ModeResourceCurve.forecastRemainingSeconds(
-                quadratic, this.modeResourceNet, this.modeResourceCurrent);
+        float seconds = ModeResourceCurve.forecastRemainingSeconds(quadratic, net, current);
         this.modeRemainingSeconds = Float.isFinite(seconds)
                 ? (int) Math.ceil(seconds)
                 : Integer.MAX_VALUE;
@@ -2367,10 +2352,6 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
         tag.putFloat(SENIN_CAPACITY_BONUS_TAG, this.seninCapacityBonus);
         tag.putFloat(BATTERY_STORED_TAG, this.batteryStored);
         tag.putFloat(BATTERY_TOTAL_TAG, this.batteryTotal);
-        tag.putFloat(MODE_RESOURCE_CURRENT_TAG, this.modeResourceCurrent);
-        tag.putFloat(MODE_RESOURCE_REGEN_TAG, this.modeResourceRegen);
-        tag.putFloat(MODE_RESOURCE_DRAIN_TAG, this.modeResourceDrain);
-        tag.putFloat(MODE_RESOURCE_NET_TAG, this.modeResourceNet);
         tag.putInt(MODE_REMAINING_SECONDS_TAG, this.modeRemainingSeconds);
         tag.putInt(SENIN_REMAINING_SECONDS_TAG, this.seninRemainingSeconds);
         return tag;
@@ -2606,10 +2587,6 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
             this.restedTimer = compoundTag.getInt(RESTED_TIMER_TAG);
             this.batteryStored = compoundTag.getFloat(BATTERY_STORED_TAG);
             this.batteryTotal = compoundTag.getFloat(BATTERY_TOTAL_TAG);
-            this.modeResourceCurrent = compoundTag.getFloat(MODE_RESOURCE_CURRENT_TAG);
-            this.modeResourceRegen = compoundTag.getFloat(MODE_RESOURCE_REGEN_TAG);
-            this.modeResourceDrain = compoundTag.getFloat(MODE_RESOURCE_DRAIN_TAG);
-            this.modeResourceNet = compoundTag.getFloat(MODE_RESOURCE_NET_TAG);
             this.modeRemainingSeconds = compoundTag.getInt(MODE_REMAINING_SECONDS_TAG);
             this.seninRemainingSeconds = compoundTag.getInt(SENIN_REMAINING_SECONDS_TAG);
             this.eyeSeninBonus = compoundTag.getFloat(EYE_SENIN_BONUS_TAG);

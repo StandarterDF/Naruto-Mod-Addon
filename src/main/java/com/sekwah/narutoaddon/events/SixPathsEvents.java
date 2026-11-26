@@ -384,11 +384,6 @@ public final class SixPathsEvents {
     }
 
     /**
-     * The mode turns a technique aside. A weapon in a hand still lands honestly - the sage is hard to
-     * kill with chakra, not invulnerable - so only damage that comes from something other than the
-     * striking body is softened, to seven tenths before Resistance and the orb form are applied.
-     */
-    /**
      * The slow, the poison, the withering and the fire are all just damage that has not finished
      * arriving, so the mode refuses to let them finish; a chill is the same idea in the mod's own
      * elemental state, and is warmed away rather than left to slow the caster. Darkness and

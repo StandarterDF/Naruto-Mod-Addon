@@ -22,9 +22,9 @@ import java.util.Map;
  * {@code tools/mode_forecast.py}; chakra modes scale with {@link INinjaData#getMaxChakra()}, sage
  * mode with {@link INinjaData#getMaxSeninMana()}. Mastery does not make the mode free, it only slows
  * how fast the drain climbs. The residual {@code strain} passed in by the caller is what a previous
- * hold left behind, in equivalent active seconds; the server keeps it per mode outside the save
- * file and cools it with {@link #decayStrain(float, float, ResourceLocation)} while the mode is off.
- * The {@code tau} row drives that cooling.</p>
+ * hold left behind, in equivalent active seconds; {@code NinjaData} keeps it per mode outside the save
+ * file and cools it with {@code exp(-rest / tau)} while the mode is off, using
+ * {@link #restTauSeconds(ResourceLocation)}. The {@code tau} row drives that cooling.</p>
  *
  * <p>Constant-drain techniques are the exception: the chakra fist, water walk and the listed
  * flat-rate toggles/channels pay a fixed number of chakra points, so their rows carry an absolute
@@ -92,9 +92,7 @@ public final class ModeResourceCurve {
      */
     // Toggles, reported by ToggleState in either namespace.
     private static final float SENRIGAN_FREECAM_FLAT = 2.0f * 20.0f;
-    // Current behaviour: handleCost and performServer both debit PASSIVE_DRAIN for guidance, so
-    // the honest rate is twice the single 0.4/tick source constant. The double charge is not fixed.
-    private static final float SENRIGAN_GUIDANCE_FLAT = 0.4f * 20.0f * 2.0f;
+    private static final float SENRIGAN_GUIDANCE_FLAT = 0.4f * 20.0f;
     private static final float SENRIGAN_EVASION_FLAT = 0.5f * 20.0f;
     private static final float SENRIGAN_FLIGHT_FLAT = 0.3f * 20.0f;
     private static final float SILENCE_FLAT = 0.2f * 20.0f;
@@ -396,14 +394,5 @@ public final class ModeResourceCurve {
     /** @return the cooling time constant of this mode, in seconds, before the config scale. */
     public static float restTauSeconds(ResourceLocation modeId) {
         return curve(modeId).tauSeconds;
-    }
-
-    /** @return residual strain after resting, {@code s * exp(-rest / tau)}. */
-    public static float decayStrain(float strain, float restSeconds, ResourceLocation modeId) {
-        float tau = restTauSeconds(modeId);
-        if (tau <= 0.0f || strain <= 0.0f) {
-            return 0.0f;
-        }
-        return strain * (float) Math.exp(-Math.max(0.0f, restSeconds) / tau);
     }
 }

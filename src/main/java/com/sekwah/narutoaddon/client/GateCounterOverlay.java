@@ -2,114 +2,54 @@ package com.sekwah.narutoaddon.client;
 
 import com.sekwah.narutoaddon.abilities.jutsus.EightGatesAbility;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
-import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
-import net.minecraft.client.Minecraft;
+import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.RenderGuiOverlayEvent;
-import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-
-import java.util.Locale;
 
 /**
- * The gate stance written where the mode line already is: one short rank line under it while a
- * gate is open, and a separate recovery line while the body is still paying for an earlier hold.
+ * The gate stance as one label for the mode line: {@code Gates VIII} while any gate is open.
  *
- * <p>The gates are the one mode a caster cannot read off their own body, so the rank is drawn as a
- * label alone - {@code Gates VIII}. The lore name of the individual gate, the count out of eight
- * and the current health drain are deliberately left out (gates-rework.md §4.3): the sound and
+ * <p>The gates are the one mode a caster cannot read off their own body, so the rank is written
+ * where the other stance labels are. The lore name of the individual gate, the count out of eight and
+ * the current health drain are deliberately left out (gates-rework.md §4.3): the sound and the
  * particles already grow with the drain, and a number would invite the caster to count seconds
- * instead of watching their health. The eighth line is red, because at eight it is an irreversible
+ * instead of watching their health. The eighth rank is red, because at eight it is an irreversible
  * stance whose self-drain will close the gates at the 1 HP safety floor.</p>
  *
- * <p>The count is read from the synced capability first. Only a client that never receives that
- * field falls back to the effects on the body - the three hidden effects the technique refreshes
- * in lock step, which agree on one rank only when they are the gates' own. The recovery line is
- * kept apart from the mode HUD's strain and rest: gate strain cools on its own time constant after
- * the gates close, and folding it into the mode numbers would make a gate caster read the wrong
- * clock.</p>
+ * <p>This used to be an overlay of its own with three lines at fixed rows, which both duplicated the
+ * mode line's strain/rest numbers and collided with it as soon as the mode list grew past one line.
+ * {@link ModeHudOverlay} now owns the whole top-left block and asks here for the one label.</p>
  */
-@Mod.EventBusSubscriber(modid = "narutoaddon", value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class GateCounterOverlay {
 
-    /** The same left edge as the mode line, see {@code ModeHudOverlay}. */
-    private static final int X = 8;
-
-    /** One line below the mode line, which starts at the top row of the HUD. */
-    private static final int Y = 8 + 12;
-
-    private static final int LINE_HEIGHT = 12;
-
-    private static final int LABEL_COLOUR = 0xFFF2F2F2;
-
-    /** The eighth gate can never be sealed again, so the line turns the colour of a warning. */
-    private static final int FINAL_GATE_COLOUR = 0xFFFF5555;
-
-    /** The rank alone, in the same shape the language files use for every other HUD line. */
-    private static final String LABEL_KEY = "naruto.gui.gates";
-
-    /** Gate strain and the rested window get their own keys, not the mode HUD's ones. */
-    private static final String STRAIN_KEY = "naruto.gui.gates.strain";
-    private static final String REST_KEY = "naruto.gui.gates.rest";
-
-    /** How the open gates are counted out, so the line reads as a rank rather than a number. */
+    /** How the open gates are counted out, so the label reads as a rank rather than a number. */
     private static final String[] ROMAN = {
             "", "I", "II", "III", "IV", "V", "VI", "VII", "VIII"
     };
 
+    /** The rank alone, in the same shape the language files use for every other HUD line. */
+    private static final String LABEL_KEY = "naruto.gui.gates";
+
     private GateCounterOverlay() {
     }
 
-    @SubscribeEvent
-    public static void onRenderOverlay(RenderGuiOverlayEvent.Post event) {
-        if (event.getOverlay() != VanillaGuiOverlay.HOTBAR.type()) {
-            return;
+    /** @return the rank label for the top-left block, or null when no gate is open. */
+    public static Component line(Player player, INinjaData ninjaData) {
+        if (player == null || ninjaData == null) {
+            return null;
         }
-        Minecraft minecraft = Minecraft.getInstance();
-        Player player = minecraft.player;
-        if (player == null || minecraft.options.hideGui) {
-            return;
-        }
-        INinjaData ninjaData = player.getCapability(NinjaCapabilityHandler.NINJA_DATA).resolve().orElse(null);
-        if (ninjaData == null) {
-            return;
-        }
-
-        int y = Y;
         int gates = gatesOpen(player, ninjaData);
-        if (gates > 0) {
-            Component line = Component.translatable(LABEL_KEY, ROMAN[gates]);
-            int colour = gates >= EightGatesAbility.MAX_GATES ? FINAL_GATE_COLOUR : LABEL_COLOUR;
-            event.getGuiGraphics().drawString(minecraft.font, line, X, y, colour, true);
-            y += LINE_HEIGHT;
+        if (gates <= 0) {
+            return null;
         }
-
-        // The recovery clock outlives the stance: after the gates close the strain keeps cooling
-        // and the rested window keeps running. Both come from their own synced fields, never from
-        // the mode strain the mode HUD reads.
-        float strain = Math.max(0.0f, ninjaData.getGateStrainSeconds());
-        if (strain > 0.0f) {
-            event.getGuiGraphics().drawString(minecraft.font,
-                    Component.translatable(STRAIN_KEY, oneDecimal(strain)),
-                    X, y, LABEL_COLOUR, true);
-            y += LINE_HEIGHT;
+        MutableComponent line = Component.translatable(LABEL_KEY, ROMAN[gates]);
+        if (gates >= EightGatesAbility.MAX_GATES) {
+            line.withStyle(ChatFormatting.RED);
         }
-        int rested = Math.max(0, ninjaData.getRestedTimer());
-        if (rested > 0) {
-            event.getGuiGraphics().drawString(minecraft.font,
-                    Component.translatable(REST_KEY, rested / 20),
-                    X, y, LABEL_COLOUR, true);
-        }
-    }
-
-    /** One decimal keeps the residual seconds readable without a tail of float artifacts. */
-    private static String oneDecimal(float value) {
-        return String.format(Locale.ROOT, "%.1f", value);
+        return line;
     }
 
     /**

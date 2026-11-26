@@ -1359,8 +1359,6 @@
   "naruto.intent.attack": "Attack",
   "naruto.intent.watch": "Watch",
   "naruto.gui.gates": "Gates %s",
-  "naruto.gui.gates.strain": "Gate strain %s s",
-  "naruto.gui.gates.rest": "Gate rest %s s",
   "painting.narutoaddon.training_scroll.title": "Training Scroll",
   "painting.narutoaddon.training_scroll.author": "Unknown Ninja",
   "painting.narutoaddon.ramen_stand.title": "The Ramen Stand",

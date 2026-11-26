@@ -70,13 +70,10 @@ public class SenriganGuidanceAbility extends Ability implements Ability.Toggled,
             ninjaData.getToggleAbilityData().removeAbilityEnded(player, ninjaData, this);
             return;
         }
+        // The upkeep is charged once, in handleCost, exactly like every other toggle. This method used
+        // to charge PASSIVE_DRAIN a second time, so holding the guidance cost twice what the ability
+        // says; a refused handleCost already closes the stance, so there is nothing to pay here.
         this.recordMasteryCredit(player, ninjaData, MASTERY_CREDIT_PER_TICK);
-        float drain = this.masteryCost(ninjaData, PASSIVE_DRAIN);
-        if (ninjaData.getChakra() < drain) {
-            ninjaData.getToggleAbilityData().removeAbilityEndedSilently(player, ninjaData, this);
-            return;
-        }
-        ninjaData.useChakra(drain, CHAKRA_REGEN_DELAY);
     }
 
     /**

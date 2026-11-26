@@ -35,6 +35,7 @@ CHECKS = [
     ("mode_haste", "tools/check_mode_haste.py", []),
     ("gate_curve", "tools/gate_forecast.py", ["--check"]),
     ("branch_gating", "tools/verify_branch_gating.py", []),
+    ("scroll_sources", "tools/check_scroll_sources.py", []),
 ]
 
 

@@ -67,8 +67,14 @@ public final class Skill {
     /**
      * The techniques that are not only learned but found: their node also asks for the matching
      * scroll, so the tree's deepest secrets have to be dug out of the world before they can be
-     * bought. Boss-rewarded techniques (Rinnegan, Rasenshuriken, Kamui and Sage Mode) use their
-     * milestone flags instead and are deliberately absent. Everything else is learned with points alone.
+     * bought. Everything else is learned with points alone.
+     *
+     * <p>A technique may only be listed here when its scroll actually drops somewhere. The ones
+     * whose scroll was removed from the loot in favour of a boss milestone - Rinnegan and
+     * Rasenshuriken (Ender Dragon), Kamui (Elder Guardian), Sage Mode (Warden), the tailed and
+     * settled cloaks (Wither and Warden) and Six Paths (both Six Paths milestones) - are
+     * deliberately absent: listing them without a scroll source made the node impossible to buy,
+     * and through {@code baseRequirements} it also blocked every technique built on it.</p>
      */
     private static final Set<String> SCROLL_GATED = Set.of(
             "ability:rasengan",
@@ -80,10 +86,7 @@ public final class Skill {
             "ability:multi_shadow_clone",
             "ability:curse_seal_two",
             "ability:seal_vessel",
-            "ability:perfect_cloak",
-            "ability:six_paths_mode",
             "ability:tailed_ball",
-            "ability:tailed_cloak",
             "ability:divided_cloak",
             "ability:seal_break",
             "ability:gate_peacock",
