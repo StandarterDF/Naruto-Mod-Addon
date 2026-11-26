@@ -34,7 +34,7 @@
 - [x] Остаточное напряжение и отдых: `strain`, `tau` 30/60/90–180 с; сон обнуляет `strain`/`gateStrain` + бафф чакры ×3.0 на 30 с — `chakra-economy.md §2.5`, `balance-change-plan.md §2.2`.
 - [x] Размер пула: дерево даёт 830+6 = 836 очков; медитация добавляет к ёмкости 25–100 за живого клона с капом 200 и falloff скорости 0.5 — `chakra-economy.md §6`, `balance-change-plan.md §2.3`.
 - [x] Таймер режима `мм:сс` по суммарному запасу; отходняк и отдых в HUD — `chakra-economy.md §7`, `balance-change-plan.md §2.4`.
-- [x] Чакра-батареи: слот Curios `chakra_battery`, суммарный бар `пул + батареи`, подпитка upkeep сначала из Curios — `balance-change-plan.md §4.5`, `chakra-economy.md §7`, `technical-plan.md §5`.
+- [x] Чакра-батареи: слот Curios `chakra_battery`, подпитка upkeep из Curios раньше инвентаря; отдельного суммарного бара `пул + батареи` нет (решение владельца), прогноз таймера батареи всё равно учитывает — `balance-change-plan.md §4.5`, `chakra-economy.md §7`, `technical-plan.md §5`.
 - [x] Самехада: списание только за зачисленное; полный меч без плаща отдаёт чакру сам; рост `effectiveMax = 2500·(1+0.5·feedingLevel)` — `balance-change-plan.md §2.5`, `chakra-economy.md §7.2`.
 - [x] Книга-путеводитель: журнал подсказок, главы из записок, привязка к игроку, перекрафт с восстановлением — `balance-change-plan.md §5.1`, `technical-plan.md §5`.
 - [x] Убрать записку из крафта (рецепт `recipes/ninja_note.json` удалён 26.11.2026): записки только из лута — `balance-change-plan.md §5.1`.

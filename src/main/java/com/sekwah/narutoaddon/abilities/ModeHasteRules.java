@@ -11,7 +11,6 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -30,19 +29,21 @@ import java.util.UUID;
  * totalDig     = min(8,   fistMultiplier * (1 + 0.20 * haste))
  * </pre>
  *
- * <p>The fist is always additive. One body and one eye stand at a time, an auxiliary form stands on
- * top, and the gates stand with the fist and the eye but not with a body (opening a cloak closes them
- * in {@code CloakEntry}). Skill-tree attack-speed nodes join the same sum instead of keeping a
- * second attribute modifier of their own. Only {@link #apply(Player, INinjaData)} writes an attribute,
- * and it owns exactly one transient modifier with a fixed id, so no path can stack a second copy.
- * Clones read the same result through {@link #attackSpeedBonus(INinjaData)}.</p>
+ * <p>The fist is always additive. One body and one eye contribute at a time; Sage is worn over the
+ * body and is counted in the body row even though it is a state rather than a toggle. An auxiliary
+ * form stands on top, and the gates stand with the fist and the eye but not with a body (opening a
+ * cloak closes them in {@code CloakEntry}). Skill-tree attack-speed nodes join the same sum instead
+ * of keeping a second attribute modifier of their own. Only {@link #apply(Player, INinjaData)} writes
+ * an attribute, and it owns exactly one transient modifier with a fixed id, so no path can stack a
+ * second copy. Clones read the same result through {@link #attackSpeedBonus(INinjaData)}.</p>
  *
  * <p>Numbers are from {@code balance-change-plan.md §3.3} and {@code gates-rework.md §7}: fist
- * +0.10 and the code multiplier 1.2→2.5, a simple eye +0.20/+1, an intermediate body +0.40…0.60/+1
- * (the tailed cloak +2), a late body +0.80…1.00/+2, the Truth-Seeking form +3.00/+1, and
- * {@code 0.125 * gates} with +1 haste point on gates 1–4 and +2 on 5–8. At full mastery Six Paths
- * plus the form, fist and an eye reach 4.1 raw attack speed and are capped at 4.0; their four haste
- * points give {@code 2.5 * 1.8 = 4.5x} digging.</p>
+ * +0.10 and the code multiplier 1.2→2.5, a simple eye +0.20/+1, a late eye (Tenseigan, Dharma)
+ * +0.80/+2, an intermediate body +0.40…0.60/+1 (the tailed cloak +2), a late body +0.80…1.00/+2,
+ * Sage as a body +0.80/+2, the Truth-Seeking form +3.00/+1, and {@code 0.125 * gates} with
+ * +1 haste point on gates 1–4 and +2 on 5–8. At full mastery Six Paths plus the form, fist and an
+ * eye reach 4.1 raw attack speed and are capped at 4.0; their four haste points give
+ * {@code 2.5 * 1.8 = 4.5x} digging.</p>
  */
 public final class ModeHasteRules {
 
@@ -74,6 +75,9 @@ public final class ModeHasteRules {
     private static final float TAILED_ATTACK = 0.60f;
     private static final float TAILED_HASTE = 2.0f;
     private static final float LATE_BODY_HASTE = 2.0f;
+    /** A late eye (Tenseigan, Dharma) pays like a late source, not like a starting eye. */
+    private static final float LATE_EYE_ATTACK = 0.80f;
+    private static final float LATE_EYE_HASTE = 2.0f;
     private static final float HASTE_DIG_STEP = 0.20f;
 
     private static final String FIST = "chakra_fist";
@@ -82,8 +86,13 @@ public final class ModeHasteRules {
     private static final String AUX = "gudodama_form";
     private static final String SAGE = "sage_mode";
 
-    /** A simple eye goes over any body. Tenseigan and the Dharma eye are late sources instead. */
-    private static final Set<String> SIMPLE_EYES = Set.of("sharingan", "byakugan", "senrigan");
+    /** A simple eye goes over any body; the late eyes pay more. */
+    private static final Map<String, float[]> EYES = Map.ofEntries(
+            Map.entry("sharingan", new float[] {EYE_ATTACK, EYE_HASTE}),
+            Map.entry("byakugan", new float[] {EYE_ATTACK, EYE_HASTE}),
+            Map.entry("senrigan", new float[] {EYE_ATTACK, EYE_HASTE}),
+            Map.entry("tenseigan", new float[] {LATE_EYE_ATTACK, LATE_EYE_HASTE}),
+            Map.entry("dharma_eye", new float[] {LATE_EYE_ATTACK, LATE_EYE_HASTE}));
 
     /** Intermediate bodies: seals, lightning, cloaks and Susanoo, from +0.40 to +0.60. */
     private static final Map<String, Float> INTERMEDIATE = Map.ofEntries(
@@ -97,15 +106,13 @@ public final class ModeHasteRules {
             Map.entry("susanoo", 0.60f),
             Map.entry("susanoo_kagutsuchi", 0.60f));
 
-    /** Late bodies and eyes: +0.80, with +1.00 on the settled cloak. */
+    /** Late bodies: +0.80, with +1.00 on the settled cloak. Sage is a body, not a stance slot. */
     private static final Map<String, Float> LATE = Map.ofEntries(
             Map.entry("perfect_cloak", 1.00f),
             Map.entry("six_paths_mode", 0.80f),
-            Map.entry("tenseigan", 0.80f),
-            Map.entry("dharma_eye", 0.80f),
-            Map.entry("sage_mode", 0.80f));
+            Map.entry(SAGE, 0.80f));
 
-    /** One body's two channels; only the strongest active body is ever added to the sum. */
+    /** One part's two channels; only the strongest active part of a slot is ever added. */
     private static final class Body {
         final float attack;
         final float haste;
@@ -146,14 +153,13 @@ public final class ModeHasteRules {
             attack += contribution(FIST_ATTACK, FIST, ninjaData);
             fistMultiplier = ChakraFistAbility.breakSpeedMultiplier(ninjaData);
         }
-        for (String eye : SIMPLE_EYES) {
-            if (isOn(ninjaData, eye)) {
-                attack += contribution(EYE_ATTACK, eye, ninjaData);
-                haste += contribution(EYE_HASTE, eye, ninjaData);
-            }
-        }
+        // One eye slot: the eyes close each other, but two can be marked for a tick during a swap,
+        // so only the strongest active eye contributes instead of both at once.
+        Body eye = bestEye(ninjaData);
+        attack += eye.attack;
+        haste += eye.haste;
         // One body slot, not the sum of every mark still up. The cloaks grow out of each other
-        // (chakra -> tailed -> perfect) and Sage is a state under a mode, so several can be marked
+        // (chakra -> tailed -> perfect) and Sage is a body under a mode, so several can be marked
         // at once even though ModeBus keeps only one major stance. Counting all of them made one
         // pair of hands swing at two bodies' speed; keep only the strongest active contribution.
         Body body = bestBody(ninjaData);
@@ -214,6 +220,26 @@ public final class ModeHasteRules {
             speed.addTransientModifier(new AttributeModifier(ATTACK_SPEED_MODIFIER_ID,
                     ATTACK_SPEED_MODIFIER_NAME, amount, AttributeModifier.Operation.ADDITION));
         }
+    }
+
+    /**
+     * @return the single eye contribution in play: the highest attack speed wins, and haste breaks a
+     *         tie. Every candidate is scaled by its own mastery first, so a poorly practised
+     *         Tenseigan can lose to a well practised Sharingan instead of winning on its row alone.
+     */
+    private static Body bestEye(INinjaData ninjaData) {
+        Body best = new Body(0.0f, 0.0f);
+        for (Map.Entry<String, float[]> entry : EYES.entrySet()) {
+            String path = entry.getKey();
+            if (!isOn(ninjaData, path)) {
+                continue;
+            }
+            float[] row = entry.getValue();
+            Body candidate = new Body(contribution(row[0], path, ninjaData),
+                    contribution(row[1], path, ninjaData));
+            best = stronger(best, candidate);
+        }
+        return best;
     }
 
     /**

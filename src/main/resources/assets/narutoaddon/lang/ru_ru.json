@@ -253,7 +253,6 @@
   "skill.unlock.reason.sharingan_required": "Требуется Шаринган",
   "skill.unlock.reason.mangekyo_required": "Требуется одна техника Мангекё: Цукиёми, Сусанно, Изанаги или Изанами",
   "skill.unlock.reason.rinnegan_required": "Требуется Риннеган",
-  "skill.unlock.reason.boss_milestone_required": "Требуется достижение босса: %s",
   "naruto.boss.milestone.elder_guardian": "Древний страж",
   "naruto.boss.milestone.wither": "Визер",
   "naruto.boss.milestone.ender_dragon": "Дракон Края",
@@ -425,7 +424,7 @@
   "item.narutoaddon.samehada.leech": "Лечит 0.5 HP за удар, 1.0 HP при цепочке 10",
   "item.narutoaddon.samehada.devoured": "Поглощено чакры: %s / %s (до %s при кормёжке) (+%s урона)",
   "item.narutoaddon.samehada.surge": "Полный меч без покрова постепенно возвращает чакру владельцу",
-  "item.narutoaddon.samehada.cloak": "Присед+ПКМ: покров, сжигает %s чакры меча в секунду (%s под водой); переливает до %s чакры в секунду, остальное сжигает при полном пуле, плюс природная энергия",
+  "item.narutoaddon.samehada.cloak": "Присед+ПКМ: покров, сжигает %s чакры меча в секунду (%s под водой) и переливает столько же в тебя, остальное сжигает при полном пуле, плюс природная энергия",
   "item.narutoaddon.samehada.cloak_rules": "В покрове поглощённая чакра не даёт урона; после выхода покров заблокирован на %s мин",
   "item.narutoaddon.samehada.cloak_effects": "Покров: сила I, скорость I, регенерация I, дыхание под водой, дельфинья грация",
   "item.narutoaddon.samehada.cloak_active": "Покров: активен",
@@ -1322,7 +1321,6 @@
   "narutomod.note.repeat": "Знакомый почерк: ты уже читал эту страницу.",
   "narutomod.note.progress": "Прочитано записок: %s / %s",
   "narutomod.note.journal_unlocked": "Открыта глава журнала: %s",
-  "naruto.gui.guidebook.progress": "Записки: %s / %s",
   "narutomod.note.1": "Тотем бессмертия спасает клона — но удар самого хозяина всё равно его рассеивает.",
   "narutomod.note.2": "Режимы защищают и клонов: под Сусано копия держит удар, от которого обычно лопается.",
   "narutomod.note.3": "Если выучен «Блок клинком», клон с мечом тоже парирует.",
@@ -2615,6 +2613,7 @@
   "item.narutoaddon.smoke_bomb.desc": "ПКМ — бросить. На месте падения встаёт дым: мобы внутри теряют цель, а чужие игроки слепнут. Тебя собственный дым не слепит.",
   "curios.identifier.kunai": "Кунай",
   "curios.modifiers.kunai": "В слоте куная:",
+  "curios.identifier.chakra_battery": "Чакра-батарея",
   "curios.identifier.chakra_seal": "Чакра-печать",
   "curios.modifiers.chakra_seal": "В слоте чакра-печати:"
 }

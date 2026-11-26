@@ -62,12 +62,16 @@ public class SenriganFreecamAbility extends Ability implements Ability.Toggled, 
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW)), true);
             return false;
         }
+        if (!super.canStartToggle(player, ninjaData)) {
+            return false;
+        }
         if (!isActive(ninjaData)) {
             // The eye leaves the body behind as a sitting target: no full transformation may stay up
-            // underneath it. All refusal checks have passed, so a rejected cast cannot strip a mode.
+            // underneath it. Every refusal check has passed by now, so a rejected cast cannot strip
+            // a mode.
             ModeBus.closeAll(player, ninjaData);
         }
-        return super.canStartToggle(player, ninjaData);
+        return true;
     }
 
     @Override

@@ -8,6 +8,7 @@ import com.sekwah.narutoaddon.abilities.ModeResourceCurve;
 import com.sekwah.narutoaddon.abilities.ModeSynergyRules;
 import com.sekwah.narutoaddon.abilities.ToggleState;
 import com.sekwah.narutoaddon.abilities.jutsus.SageModeAbility;
+import com.sekwah.narutoaddon.abilities.jutsus.SixPathsModeAbility;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.abilities.utility.ChakraChargeAbility;
 import com.sekwah.narutoaddon.bridge.ChannelEnd;
@@ -2124,6 +2125,15 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
                 drain += ModeResourceCurve.currentDrainPerSecond(key,
                         this.getModeElapsedSeconds(key), this.getModeStrainSeconds(key), this);
                 quadratic += ModeResourceCurve.forecastQuadratic(key, this);
+                // A sage's body is more expensive to hold together: the server charges a second
+                // curve on top of Six Paths (SixPathsModeAbility#handleCost), so the forecast has to
+                // add the same row or the HUD promises time the caster does not have.
+                if ("six_paths_mode".equals(key.getPath()) && this.isSageMode()) {
+                    ResourceLocation extra = SixPathsModeAbility.SAGE_EXTRA_ID;
+                    drain += ModeResourceCurve.currentDrainPerSecond(extra,
+                            this.getModeElapsedSeconds(extra), 0.0f, this);
+                    quadratic += ModeResourceCurve.forecastQuadratic(extra, this);
+                }
             }
         }
         if (channeled != null && seen.add(channeled) && ModeResourceCurve.hasRow(channeled)) {
