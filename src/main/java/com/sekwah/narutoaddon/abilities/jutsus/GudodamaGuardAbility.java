@@ -38,7 +38,7 @@ public class GudodamaGuardAbility extends Ability implements Ability.Toggled, Ab
     /** V B C B - the guard's own seal. */
     public static final long COMBO = 2313L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "gudodama_guard");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "gudodama_guard");
 
     /** Chakra paid per tick to keep the ring turning. */
     private static final float COST_PER_TICK = 0.2f;

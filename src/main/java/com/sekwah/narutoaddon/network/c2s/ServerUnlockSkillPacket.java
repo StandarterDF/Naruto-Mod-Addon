@@ -2,6 +2,8 @@ package com.sekwah.narutoaddon.network.c2s;
 
 import com.sekwah.narutoaddon.abilities.AbilityUnlocks;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
+import com.sekwah.narutoaddon.progression.ProgressionRules;
+import com.sekwah.narutoaddon.skills.SkillBranchTiers;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutoaddon.item.JutsuScrollItem;
 import com.sekwah.narutoaddon.network.AddonDataSync;
@@ -59,62 +61,58 @@ public class ServerUnlockSkillPacket {
                     if (SkillTree.isUnlocked(ninjaData.getSkillData().getUnlocked(), skill)) {
                         return;
                     }
-                    if (!SkillTree.prerequisitesMet(skill, ninjaData.getSkillData().getUnlocked())) {
-                        player.displayClientMessage(Component.translatable("naruto.skill.fail.prereq",
-                                Component.translatable(skill.nameKey())).withStyle(ChatFormatting.RED), true);
-                        return;
-                    }
-                    if (skill.isUnlock()) {
-                        for (String base : AbilityUnlocks.baseRequirements(skill.unlock())) {
-                            ResourceLocation baseId = new ResourceLocation("narutoaddon",
-                                    base.startsWith("ability:") ? base.substring("ability:".length()) : base);
-                            if (AbilityUnlocks.isUnlocked(ninjaData, baseId)) {
-                                continue;
+                    if (!AbilityUnlocks.canPurchaseUnlock(skill, ninjaData)) {
+                        AbilityUnlocks.PurchaseBlockReason blockReason =
+                                AbilityUnlocks.purchaseBlockReason(skill, ninjaData);
+                        if (blockReason == null) {
+                            return;
+                        }
+                        switch (blockReason) {
+                            case BRANCH_TIER_TOO_LOW -> {
+                                int currentNodes = (ninjaData.getSkillData() == null) ? 0
+                                        : ProgressionRules.branchNodeCount(skill.branch(),
+                                                ninjaData.getSkillData().getUnlocked());
+                                int requiredNodes = SkillBranchTiers.threshold(skill.branch(),
+                                        skill.requiredBranchTier());
+                                player.displayClientMessage(Component.translatable("naruto.skill.fail.branch_tier",
+                                        Component.translatable(skill.branch().translationKey()),
+                                        currentNodes, requiredNodes).withStyle(ChatFormatting.RED), true);
                             }
-                            Skill baseSkill = SkillTree.byUnlock(base);
-                            Component baseName = baseSkill != null
-                                    ? Component.translatable(baseSkill.nameKey())
-                                    : JutsuScrollItem.abilityName(baseId);
-                            player.displayClientMessage(Component.translatable("naruto.skill.fail.base_required",
-                                    baseName).withStyle(ChatFormatting.RED), true);
-                            return;
+                            case PREREQUISITES_NOT_MET -> player.displayClientMessage(
+                                    Component.translatable("naruto.skill.fail.prereq",
+                                            Component.translatable(skill.nameKey())).withStyle(ChatFormatting.RED), true);
+                            case BASE_REQUIREMENT_MISSING -> {
+                                ResourceLocation baseId = AbilityUnlocks.firstMissingBase(ninjaData,
+                                        new ResourceLocation("narutoaddon",
+                                                skill.unlock().substring("ability:".length())));
+                                Skill baseSkill = baseId == null ? null : SkillTree.byUnlock("ability:" + baseId.getPath());
+                                Component baseName = baseSkill != null
+                                        ? Component.translatable(baseSkill.nameKey())
+                                        : (baseId == null ? Component.empty() : JutsuScrollItem.abilityName(baseId));
+                                player.displayClientMessage(Component.translatable("naruto.skill.fail.base_required",
+                                        baseName).withStyle(ChatFormatting.RED), true);
+                            }
+                            case SCROLL_MISSING -> player.displayClientMessage(
+                                    Component.translatable("naruto.skill.fail.scroll",
+                                            Component.translatable(skill.nameKey())).withStyle(ChatFormatting.RED), true);
+                            case KAMUI_REQUIRES_SHARINGAN, RINNEGAN_REQUIRES_SHARINGAN ->
+                                    player.displayClientMessage(Component.translatable("naruto.skill.fail.sharingan")
+                                            .withStyle(ChatFormatting.RED), true);
+                            case SIX_PATHS_REQUIRES_RINNEGAN -> player.displayClientMessage(
+                                    Component.translatable("naruto.skill.fail.rinnegan")
+                                            .withStyle(ChatFormatting.RED), true);
+                            case RINNEGAN_REQUIRES_MANGEKYO -> player.displayClientMessage(
+                                    Component.translatable("skill.unlock.reason.mangekyo_required")
+                                            .withStyle(ChatFormatting.RED), true);
+                            case BOSS_MILESTONE_REQUIRED -> {
+                                String milestone = AbilityUnlocks.firstMissingBossMilestone(skill, ninjaData);
+                                player.displayClientMessage(Component.translatable("naruto.skill.fail.boss_milestone",
+                                        milestone == null ? Component.empty()
+                                                : Component.translatable("naruto.boss.milestone." + milestone))
+                                        .withStyle(ChatFormatting.RED), true);
+                            }
                         }
-                    }
-                    if (skill.requiresScroll() && !ninjaData.getSkillData().hasScroll(skill.scrollKnowledge())) {
-                        player.displayClientMessage(Component.translatable("naruto.skill.fail.scroll",
-                                Component.translatable(skill.nameKey())).withStyle(ChatFormatting.RED), true);
                         return;
-                    }
-                    if (skill.isUnlock() && ("ability:kamui".equals(skill.unlock())
-                            || "ability:kamui_phasing".equals(skill.unlock()))) {
-                        if (!SkillTree.hasUnlock(ninjaData.getSkillData().getUnlocked(), "ability:sharingan")) {
-                            player.displayClientMessage(Component.translatable("naruto.skill.fail.sharingan")
-                                    .withStyle(ChatFormatting.RED), true);
-                            return;
-                        }
-                    }
-                    if (skill.isUnlock() && "ability:six_paths_mode".equals(skill.unlock())) {
-                        if (!SkillTree.hasUnlock(ninjaData.getSkillData().getUnlocked(), "ability:rinnegan")) {
-                            player.displayClientMessage(Component.translatable("naruto.skill.fail.rinnegan")
-                                    .withStyle(ChatFormatting.RED), true);
-                            return;
-                        }
-                    }
-                    if (skill.isUnlock() && "ability:rinnegan".equals(skill.unlock())) {
-                        if (!SkillTree.hasUnlock(ninjaData.getSkillData().getUnlocked(), "ability:sharingan")) {
-                            player.displayClientMessage(Component.translatable("naruto.skill.fail.sharingan")
-                                    .withStyle(ChatFormatting.RED), true);
-                            return;
-                        }
-                        boolean hasMangekyo = SkillTree.hasUnlock(ninjaData.getSkillData().getUnlocked(), "ability:tsukuyomi")
-                                || SkillTree.hasUnlock(ninjaData.getSkillData().getUnlocked(), "ability:susanoo")
-                                || SkillTree.hasUnlock(ninjaData.getSkillData().getUnlocked(), "ability:izanagi")
-                                || SkillTree.hasUnlock(ninjaData.getSkillData().getUnlocked(), "ability:izanami");
-                        if (!hasMangekyo) {
-                            player.displayClientMessage(Component.translatable("skill.unlock.reason.mangekyo_required")
-                                    .withStyle(ChatFormatting.RED), true);
-                            return;
-                        }
                     }
                     int held = ninjaData.getSkillData().getPoints();
                     int price = ninjaData.getSkillData().cost(skill);

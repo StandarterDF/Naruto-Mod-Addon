@@ -31,7 +31,7 @@ public class DecoyCloneAbility extends Ability implements Ability.Cooldown {
     /** B A A A - the cheap clone seal, three keys shorter than the shadow clone. */
     public static final long COMBO = 13123L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "clone_decoy");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "clone_decoy");
 
     /**
      * Marks a clone as bait. The hooks that steer mob aggro and expire the decoys read this, so the

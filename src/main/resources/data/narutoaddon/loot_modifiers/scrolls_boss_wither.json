@@ -9,10 +9,8 @@
     }
   ],
   "entries": [
-    { "item": "narutoaddon:scroll_sage_mode", "weight": 1 },
     { "item": "narutoaddon:scroll_gate_tiger", "weight": 1 },
     { "item": "narutoaddon:scroll_gate_elephant", "weight": 1 },
-    { "item": "narutoaddon:scroll_tailed_ball", "weight": 1 },
     { "item": "narutoaddon:scroll_susanoo", "weight": 2 },
     { "item": "narutoaddon:scroll_tsukuyomi", "weight": 2 },
     { "item": "narutoaddon:scroll_amaterasu", "weight": 2 },

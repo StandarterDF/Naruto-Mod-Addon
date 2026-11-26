@@ -32,7 +32,7 @@ public class WateringAbility extends Ability implements Ability.Cooldown {
     /** B A V A A - water release, the second of the basic elements. */
     public static final long COMBO = 12231L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "suiton_watering");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "suiton_watering");
 
     /** How far the water reaches, and how deep above and below the caster it soaks. */
     private static final int RADIUS = 4;

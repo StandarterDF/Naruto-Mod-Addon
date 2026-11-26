@@ -133,7 +133,8 @@ public final class CloakEntry {
 
     /**
      * Switches off every mode the shell leaves no room for. The cloak that was just opened, the tail
-     * it grew out of and sage mode stay; the eight gates are not a toggle and are sealed by hand.
+     * it grew out of and sage mode stay; the eight gates are not a toggle and are not closed
+     * indirectly by a cloak - a cloak never shuts the eighth gate, it only closes gates 1-7.
      */
     private static void closeModes(Player player, INinjaData data, int stage) {
         for (ResourceLocation id : MODES) {
@@ -150,7 +151,7 @@ public final class CloakEntry {
                 ToggleState.clear(data, id);
             }
         }
-        if (data.getGateCount() > 0) {
+        if (data.getGateCount() > 0 && data.getGateCount() < EightGatesAbility.MAX_GATES) {
             EightGatesAbility.close(player, data);
         }
     }

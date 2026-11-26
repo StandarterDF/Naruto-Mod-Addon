@@ -14,5 +14,53 @@
   "permissions": [
     { "action": "webfetch", "resource": "http://127.0.0.1:34535/*", "effect": "deny" },
     { "action": "webfetch", "resource": "http://localhost:34535/*", "effect": "deny" }
-  ]
+  ],
+  "agent": {
+    "orchestrator": {
+      "mode": "primary",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "description": "Главный координатор. Планирует задачи и делегирует их субагентам. Если основная модель субагента недоступна, explore/coder перезапускаются на opencode-go/hy4-flash-free, reviewer — на hy4-flash-free или beam-free.",
+      "prompt": "{file:./.opencode/prompts/orchestrator.md}",
+      "tools": {
+        "write": false,
+        "edit": false,
+        "bash": false
+      },
+      "permission": {
+        "task": {
+          "*": "deny",
+          "explore": "allow",
+          "coder": "allow",
+          "reviewer": "allow"
+        }
+      }
+    },
+    "explore": {
+      "mode": "subagent",
+      "model": "opencode-go/beam-free",
+      "description": "Поиск по кодовой базе, чтение файлов, анализ архитектуры и сбор контекста без внесения изменений. Основная модель opencode-go/beam-free; если она недоступна — резерв opencode-go/hy4-flash-free.",
+      "prompt": "{file:./.opencode/prompts/explore.md}",
+      "tools": {
+        "write": false,
+        "edit": false,
+        "bash": false
+      }
+    },
+    "coder": {
+      "mode": "subagent",
+      "model": "opencode-go/beam-free",
+      "description": "Написание и рефакторинг кода, правка файлов, запуск сборки и локальных тестов по четкому ТЗ. Основная модель opencode-go/beam-free; если она недоступна — резерв opencode-go/hy4-flash-free.",
+      "prompt": "{file:./.opencode/prompts/coder.md}"
+    },
+    "reviewer": {
+      "mode": "subagent",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "description": "Проверка внесенных изменений (diff), поиск багов, запуск тестов и линтеров, контроль соответствия ТЗ. Основная модель opencode-go/deepseek-v4.1-flash; резерв — opencode-go/hy4-flash-free или opencode-go/beam-free (или модель, явно названная в задаче).",
+      "prompt": "{file:./.opencode/prompts/reviewer.md}",
+      "tools": {
+        "write": false,
+        "edit": false
+      }
+    }
+  }
 }

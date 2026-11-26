@@ -3,6 +3,7 @@ package com.sekwah.narutoaddon.capabilities;
 import com.sekwah.narutoaddon.abilities.Ability;
 import com.sekwah.narutoaddon.capabilities.absorption.AbsorptionData;
 import com.sekwah.narutoaddon.capabilities.disabledabilitydata.DisabledAbilityData;
+import com.sekwah.narutoaddon.capabilities.guidebook.GuidebookData;
 import com.sekwah.narutoaddon.capabilities.mastery.MasteryData;
 import com.sekwah.narutoaddon.capabilities.skills.SkillData;
 import com.sekwah.narutoaddon.capabilities.mastery.MeditationData;
@@ -15,12 +16,47 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.util.INBTSerializable;
 
 import java.util.HashMap;
+import java.util.Set;
 import java.util.function.Consumer;
 
 public interface INinjaData extends INBTSerializable<Tag> {
     float getChakra();
     float getMaxChakra();
     float getStamina();
+
+    /**
+     * Charge held in, and total capacity of, the ninja's own chakra batteries across Curios slots and
+     * the inventory. Session-only numbers carried in the sync snapshot for the combined chakra bar;
+     * the pool techniques spend from is still {@link #getChakra()}/{@link #getMaxChakra()}.
+     */
+    float getBatteryStored();
+    float getBatteryTotal();
+
+    /**
+     * Session-only mode forecast, rebuilt on the server once a second and carried in the sync
+     * snapshot for the HUD. The current reserve is chakra plus battery charge, regeneration and
+     * drain are in points per second, and net is drain minus regeneration. All are zero until the
+     * first refresh after a relog; none of them is saved to disk.
+     */
+    float getModeResourceCurrent();
+    float getModeResourceRegen();
+    float getModeResourceDrain();
+    float getModeResourceNet();
+
+    /**
+     * Seconds until the combined chakra-and-battery reserve runs out at the current drain and
+     * regeneration, rounded up. This is the timer for held toggles; sage mode has its own pool and
+     * is not part of this sum. {@link Integer#MAX_VALUE} means the pool cannot empty (regeneration
+     * keeps pace), and zero means no forecast is running or the pool is already dry.
+     */
+    int getModeRemainingSeconds();
+
+    /**
+     * Sage's own seconds-left against the nature-energy pool, computed from the SAGE curve with no
+     * regeneration and the same Six Paths multiplier the server drains with. Zero when sage mode is
+     * off; {@link Integer#MAX_VALUE} when the pool cannot empty.
+     */
+    int getSeninRemainingSeconds();
 
     /**
      * Extra chakra capacity on top of the configured maximum. Handed out by the live chakra
@@ -92,6 +128,28 @@ public interface INinjaData extends INBTSerializable<Tag> {
      */
     float getGateBacklashCarry();
     void setGateBacklashCarry(float carry);
+
+    /** World tick the current gates hold started at, or -1 when no hold is running. Session only. */
+    long getGateStartedAt();
+
+    /** Seconds since the first gate of the current hold was opened. Session only. */
+    float getGateElapsedSeconds();
+
+    /** Live residual strain in equivalent active seconds; cools while the gates are shut. */
+    float getGateStrainSeconds();
+
+    /** Strain frozen when the current hold began - the offset the rising curve charges. */
+    float getGateEntryStrainSeconds();
+
+    /** Current gate health drain in HP per second, synced for overlays and debug. */
+    float getGateDPS();
+    void setGateDPS(float dps);
+
+    /** Ends the current hold's clock; earned strain remains for the next entry. */
+    void resetGateSession();
+
+    /** Clears all residual gate strain, used by a natural morning wake-up. */
+    void clearGateStrain();
 
     float getSubstitutionCount();
 
@@ -310,6 +368,39 @@ public interface INinjaData extends INBTSerializable<Tag> {
     boolean isAbilityDisabled(ResourceLocation abilityId);
 
     /**
+     * Advances the session clock of a held mode and returns how long it has run, in seconds. Called
+     * from the mode's server-side upkeep only: a missing tick means the stance was closed in between,
+     * so the next hold starts with a fresh, cheap drain. Session-only, never saved to disk.
+     */
+    float tickModeElapsed(ResourceLocation modeId);
+
+    /** @return the held time the server last sent for this mode, without advancing the clock. */
+    float getModeElapsedSeconds(ResourceLocation modeId);
+
+    /** Ends a mode's hold now, so re-entering starts with a fresh clock. */
+    void resetModeElapsed(ResourceLocation modeId);
+
+    /**
+     * Strain left by earlier holds at the moment this hold began, in equivalent active seconds.
+     * Session only: a relog starts clean. Passed to {@code ModeResourceCurve} alongside the hold's
+     * own elapsed time - the live counter, which also includes this hold, is deliberately not
+     * returned here, or the ramp would be charged twice.
+     */
+    float getModeStrainSeconds(ResourceLocation modeId);
+
+    /** Writes a mode's residual strain, in equivalent active seconds. Zero removes the entry. */
+    void setModeStrainSeconds(ResourceLocation modeId, float seconds);
+
+    /** Clears every mode's residual strain, e.g. on a natural morning wake-up. */
+    void clearModeStrain();
+
+    /** Ticks of the rested chakra-regeneration window left after a natural wake-up. */
+    int getRestedTimer();
+
+    /** Starts (or shortens) the rested chakra-regeneration window. */
+    void setRestedTimer(int ticks);
+
+    /**
      * Whether a click in the jutsu menu may cast any technique, not only the ones that stay on, see
      * {@code MenuClickCommand}. Off by default.
      */
@@ -328,6 +419,21 @@ public interface INinjaData extends INBTSerializable<Tag> {
     /** Marks a boss milestone as collected, so its reward is paid exactly once. */
     void claimBossMilestone(String bossId);
 
+    /** Progression version of this save: 0 means an un-migrated old save. */
+    int getProgressionVersion();
+    void setProgressionVersion(int version);
+
+    /** Gate cap granted to a legacy character, bypassing boss/training gates. */
+    int getLegacyGateCap();
+    void setLegacyGateCap(int cap);
+
+    /** Modes already purchased by a legacy character, exempt from new gating. */
+    Set<ResourceLocation> getLegacyModeExceptions();
+    void setLegacyModeExceptions(Set<ResourceLocation> modes);
+
+    /** Whether this character uses the legacy progression formula. */
+    boolean isLegacyProgression();
+    void setLegacyProgression(boolean legacy);
     /**
      * The ninja's current rank id (see {@code ranks/NinjaRank}), or an empty string before their
      * first promotion. Server side only: the client only needs the advancement screen.
@@ -351,6 +457,12 @@ public interface INinjaData extends INBTSerializable<Tag> {
     boolean isHandbookGiven();
 
     void setHandbookGiven(boolean given);
+
+    /**
+     * Notes already read and handbook chapters already opened by this ninja. Saved and synced: the
+     * book is only a view of it, so losing the item cannot lose the journal.
+     */
+    GuidebookData getGuidebookData();
 
     /**
      * The standing meditating clones of this caster, used to feed them chakra at a distance without

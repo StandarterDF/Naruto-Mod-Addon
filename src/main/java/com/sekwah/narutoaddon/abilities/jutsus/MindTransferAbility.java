@@ -29,7 +29,7 @@ public class MindTransferAbility extends Ability implements Ability.Channeled, A
     /** C C B V B - the Yamanaka seal, then the keys that carry the mind out. */
     public static final long COMBO = 11323L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "mind_transfer");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "mind_transfer");
 
     private static final float COST = 35.0f;
 

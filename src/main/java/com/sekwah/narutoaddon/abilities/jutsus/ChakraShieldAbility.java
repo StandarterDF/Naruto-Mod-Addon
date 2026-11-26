@@ -45,7 +45,7 @@ public class ChakraShieldAbility extends Ability {
     /** V B V - the short seal sage mode used to hold, now spent on the shield. */
     public static final long COMBO = 232L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "chakra_shield");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "chakra_shield");
 
     /** Below this there is not enough chakra to be worth shaping at all. */
     public static final float MIN_CHAKRA = 20.0f;

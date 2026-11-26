@@ -59,6 +59,22 @@
     {
       "item": "narutoaddon:scroll_multi_shadow_clone",
       "weight": 2
+    },
+    {
+      "item": "narutoaddon:scroll_curse_seal_two",
+      "weight": 2
+    },
+    {
+      "item": "narutoaddon:scroll_sharingan",
+      "weight": 1
+    },
+    {
+      "item": "narutoaddon:scroll_byakugan",
+      "weight": 1
+    },
+    {
+      "item": "narutoaddon:scroll_workbench",
+      "weight": 1
     }
   ],
   "chance": 0.1,

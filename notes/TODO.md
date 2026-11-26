@@ -20,38 +20,39 @@
 `notes/research/mode-balance/balance-explained.md`.
 
 ### P0 — безопасность и обходы (✅)
-- [ ] Safety-закрытие Врат на 1 HP; 8 Врата не закрываются вручную; стамина гасит только burst — `balance-change-plan.md §0.1`, `gates-rework.md §6`.
-- [ ] Персональный гейт мечей Тумана: `wither_sword_unlock` за ≥33% урона по Визеру (не мировой флаг); проверка в `GreatSwordDrops` до броска 10% — `balance-change-plan.md §0.2`, `loot-plan.md §2.1`, `technical-plan.md §3.4`.
-- [ ] Строгая покупка узлов: `canPurchaseUnlock` на сервере до `spendPoints`; disabled-узел с причиной — `balance-change-plan.md §0.3`, `technical-plan.md §4.5`.
+- [x] Safety-закрытие Врат на 1 HP; 8 Врата не закрываются вручную; стамина гасит только burst — `balance-change-plan.md §0.1`, `gates-rework.md §6`.
+- [x] Персональный гейт мечей Тумана: `wither_sword_unlock` за ≥33% урона по Визеру (не мировой флаг); проверка в `GreatSwordDrops` до броска 10% — `balance-change-plan.md §0.2`, `loot-plan.md §2.1`, `technical-plan.md §3.4`.
+- [x] Строгая покупка узлов: `canPurchaseUnlock` на сервере до `spendPoints`; disabled-узел с причиной — `balance-change-plan.md §0.3`, `technical-plan.md §4.5`.
 
 ### P1 — прогрессия и лут (✅/🟡)
-- [ ] `ProgressionRules` + legacy (`legacyGateCap`, `legacyModeExceptions`, `progressionVersion`) — `technical-plan.md §1, §3`.
-- [ ] Участие в убийстве босса ≥15% (клоны/снаряды — владельцу); Визер для мечей ≥33% — `technical-plan.md §2`, `balance-change-plan.md §1.2`.
-- [ ] Награды боссов — флагами, а не свитками: победил → можешь прокачать в меню; очки тратятся как обычно — `loot-plan.md §1–2`, `technical-plan.md §6`, `balance-change-plan.md §1.3`.
-- [ ] Лут и свитки по мирам; 8 Врат больше не награда Визера — `loot-plan.md §3–7`.
-- [ ] Branch gating: tier 1–4 для 193 unlock-узлов, 22 ветки — `branch-gating.md`, `technical-plan.md §10`.
-- [ ] Растущий расход режимов `drain(t) = B + K·(s0 + t/(1+m))` вместо flat-upkeep; окна 10+ / 5–7.5 мин; проверка `tools/mode_forecast.py` — `chakra-economy.md §2`, `balance-change-plan.md §2.1`.
-- [ ] Остаточное напряжение и отдых: `strain`, `tau` 30/60/90–180 с; сон обнуляет `strain`/`gateStrain` + бафф чакры ×3.0 на 30 с — `chakra-economy.md §2.5`, `balance-change-plan.md §2.2`.
-- [ ] Размер пула: diminishing дерева, cap медитации клонов +200, hard cap 500 — `chakra-economy.md §6`, `balance-change-plan.md §2.3`.
-- [ ] Таймер режима `мм:сс` по суммарному запасу; отходняк и отдых в HUD — `chakra-economy.md §7`, `balance-change-plan.md §2.4`.
-- [ ] Чакра-батареи: слот Curios `chakra_battery`, суммарный бар `пул + батареи`, подпитка upkeep сначала из Curios — `balance-change-plan.md §4.5`, `chakra-economy.md §7`, `technical-plan.md §5`.
-- [ ] Самехада: списание только за зачисленное; полный меч без плаща отдаёт чакру сам; рост `effectiveMax = 2500·(1+0.5·feedingLevel)` — `balance-change-plan.md §2.5`, `chakra-economy.md §7.2`.
-- [ ] Книга-путеводитель: журнал подсказок, главы из записок, привязка к игроку, перекрафт с восстановлением — `balance-change-plan.md §5.1`, `technical-plan.md §5`.
+- [x] `ProgressionRules` + legacy (`legacyGateCap`, `legacyModeExceptions`, `progressionVersion`) — `technical-plan.md §1, §3`.
+- [x] Участие в убийстве босса ≥15% (клоны/снаряды — владельцу); Визер для мечей ≥33% — `technical-plan.md §2`, `balance-change-plan.md §1.2`.
+- [x] Награды боссов — флагами, а не свитками: победил → можешь прокачать в меню; очки тратятся как обычно — `loot-plan.md §1–2`, `technical-plan.md §6`, `balance-change-plan.md §1.3`. — код наград готов (#452)
+- [x] Лут и свитки по мирам; 8 Врат больше не награда Визера — `loot-plan.md §3–7`.
+- [x] Branch gating: tier 1–4 для 193 unlock-узлов, 22 ветки — `branch-gating.md`, `technical-plan.md §10`.
+- [x] Растущий расход режимов `drain(t) = B + K·(s0 + t/(1+m))` вместо flat-upkeep; окна 10+ / 5–7.5 мин; проверка `tools/mode_forecast.py` — `chakra-economy.md §2`, `balance-change-plan.md §2.1`.
+- [x] Остаточное напряжение и отдых: `strain`, `tau` 30/60/90–180 с; сон обнуляет `strain`/`gateStrain` + бафф чакры ×3.0 на 30 с — `chakra-economy.md §2.5`, `balance-change-plan.md §2.2`.
+- [x] Размер пула: дерево даёт 830+6 = 836 очков; медитация добавляет к ёмкости 25–100 за живого клона с капом 200 и falloff скорости 0.5 — `chakra-economy.md §6`, `balance-change-plan.md §2.3`.
+- [x] Таймер режима `мм:сс` по суммарному запасу; отходняк и отдых в HUD — `chakra-economy.md §7`, `balance-change-plan.md §2.4`.
+- [x] Чакра-батареи: слот Curios `chakra_battery`, суммарный бар `пул + батареи`, подпитка upkeep сначала из Curios — `balance-change-plan.md §4.5`, `chakra-economy.md §7`, `technical-plan.md §5`.
+- [x] Самехада: списание только за зачисленное; полный меч без плаща отдаёт чакру сам; рост `effectiveMax = 2500·(1+0.5·feedingLevel)` — `balance-change-plan.md §2.5`, `chakra-economy.md §7.2`.
+- [x] Книга-путеводитель: журнал подсказок, главы из записок, привязка к игроку, перекрафт с восстановлением — `balance-change-plan.md §5.1`, `technical-plan.md §5`.
+- [x] Убрать записку из крафта (рецепт `recipes/ninja_note.json` удалён 26.11.2026): записки только из лута — `balance-change-plan.md §5.1`.
 
 ### P1 — Врата (🟡, модель утверждена, числа — proposal)
-- [ ] Растущий урон с нуля без «окна без урона»; монотонные цели 30ч/10ч/2.5ч/40мин/12мин/7мин/5мин/3мин; формула `scaledElapsed = elapsed/((1+3m)·ramp)` (ноль = 1/4 финала) — `gates-rework.md §3`, `balance-change-plan.md §3.1–3.2`.
-- [ ] Отходняк Врат `gateStrain` + `gateTau` 60/120/180 с; повторный вход с `effectiveElapsed` — `gates-rework.md §3.5`, `balance-change-plan.md §3.5`.
-- [ ] Лечение разрешено на всех Вратах (экспонента догоняет сама) — `gates-rework.md §3.4`, `balance-change-plan.md §3.4`.
-- [ ] HUD Врат: только `Врата VIII`, без чисел — `gates-rework.md §4.3`, `balance-change-plan.md §3.6`.
-- [ ] Единая складывающаяся система ускорений `ModeHasteRules`: кулак ×1.2→2.5 + haste-очки + attackSpeed, сумма по слотам, капы +4.0/4; Хвостатый бафф до Haste II; тело Шести Путей +0.8/+2; Гудодама-форма +3/+1 — `balance-change-plan.md §3.3`, `gates-rework.md §7`.
+- [x] Растущий урон с нуля без «окна без урона»; монотонные цели 30ч/10ч/2.5ч/40мин/12мин/7мин/5мин/3мин; формула `scaledElapsed = elapsed/((1+3m)·ramp)` (ноль = 1/4 финала) — `gates-rework.md §3`, `balance-change-plan.md §3.1–3.2`.
+- [x] Отходняк Врат `gateStrain` + `gateTau` 60/120/180 с; повторный вход с `effectiveElapsed` — `gates-rework.md §3.5`, `balance-change-plan.md §3.5`.
+- [x] Лечение разрешено на всех Вратах (экспонента догоняет сама) — `gates-rework.md §3.4`, `balance-change-plan.md §3.4`.
+- [x] HUD Врат: только `Врата VIII`, без чисел — `gates-rework.md §4.3`, `balance-change-plan.md §3.6`.
+- [x] Единая складывающаяся система ускорений `ModeHasteRules`: кулак ×1.2→2.5 + haste-очки + attackSpeed, сумма по слотам, капы +4.0/4; Хвостатый бафф до Haste II; тело Шести Путей +0.8/+2; Гудодама-форма +3/+1 — `balance-change-plan.md §3.3`, `gates-rework.md §7`.
 - [ ] ⚠️ Старая статическая модель Врат (дрен `0.00833×g²`, смерть за 37.5 с, запрет регена — удалена как устаревшая) — ЗАМЕНЕНА `gates-rework.md`. Не реализовывать старое.
 
 ### P2 — сила и совместимость (🟡)
-- [ ] Финальный ребаланс урона/DR: убрать ModePower с авто-ударов; DR floor ≥×0.35; Шесть Путей (Resistance II, ×0.7/×0.85, реген 5/8 HP/s); Гудодама +3/+3, орб/70т, −2 орба; Камуи — major 120 с; Сенриган без неуязвимости — `balance-explained.md §2–4`, `balance-change-plan.md §4.1`.
-- [ ] Тенсейган: 6 орбов (без изменения) + бафф OrbShot `(10+15m)→(15+20m)`, радиус `(3+2m)(1+0.10p)→(3.5+2.5m)(1+0.15p)`, реген 75 т, Strength II — `balance-explained.md §6`, `balance-change-plan.md §4.1`.
-- [ ] Flesh Rupture: 25% с капами 25/8, КД 12 с — `balance-explained.md §5`.
-- [ ] Слоты: 1 body + 1 глаз + 1 aux; Sage — состояние; Камуи — 9-й major — `mode-synergies.md §1`, `balance-change-plan.md §4.2`.
-- [ ] Синергии: Six Paths Sage (ритуал 75, drain 0.30%, сенин ×0.2), Truth-Seeking/Sage Расенсюрикен, allow-list плаща, Storm-Charged Kirin — `mode-synergies.md §6`, `balance-change-plan.md §4.3`.
+- [x] Финальный ребаланс урона/DR: убрать ModePower с авто-ударов; DR floor ≥×0.35; Шесть Путей (Resistance II, ×0.7/×0.85, реген 5/8 HP/s); Гудодама +3/+3, орб/70т, −2 орба; Камуи — major 120 с; Сенриган без неуязвимости — `balance-explained.md §2–4`, `balance-change-plan.md §4.1`.
+- [x] Тенсейган: 6 орбов (без изменения) + бафф OrbShot `(10+15m)→(15+20m)`, радиус `(3+2m)(1+0.10p)→(3.5+2.5m)(1+0.15p)`, реген 75 т, Strength II — `balance-explained.md §6`, `balance-change-plan.md §4.1`.
+- [x] Flesh Rupture: 25% с капами 25/8, КД 12 с — `balance-explained.md §5`.
+- [x] Слоты: 1 body + 1 глаз + 1 aux; Sage — состояние; Камуи — 9-й major — `mode-synergies.md §1`, `balance-change-plan.md §4.2`.
+- [x] Синергии: Six Paths Sage (ритуал 75, drain 0.30%, сенин ×0.2), Truth-Seeking/Sage Расенсюрикен, allow-list плаща, Storm-Charged Kirin — `mode-synergies.md §6`, `balance-change-plan.md §4.3`.
 
 ### P3 — интерфейс, книга, выпуск
 - [ ] HUD/lang/debug, `en_us` + `ru_ru`, `notes/WEBChanges.md` (не `docs/`) — `balance-change-plan.md §8`.
@@ -84,19 +85,16 @@
 - [x] 🔵 Кросс-прогрессия техник: `TechniqueDependencies`, `Mastery.level/rawLevel`, формула `E = Π mᵢ^wᵢ`, смерть −потери, Аматэрасу-зависимости, `NinjaNoteItem` — `notes/research/tasks/cross-tech-progression.md`, `notes/research/CROSS_TECH_PROGRESSION.md`.
 
 ### Активно в следующем большом обновлении
-- [ ] ✅ Нормализация namespace `narutomod:` → `narutoaddon:` + миграция свитков/сохранений — `notes/research/tasks/normalize-ability-namespace.md` (117 классов, скриптом; проверка чтением старых свитков).
+- [x] ✅ Нормализация namespace `narutomod:` → `narutoaddon:` + миграция свитков/сохранений — `notes/research/tasks/normalize-ability-namespace.md` (117 классов, скриптом; проверка чтением старых свитков). — wave 1 готова (#457)
 
-### Бэклог техник (MOD_BACKLOG и NARUTO_TECHNIQUES удалены как устаревшие, 26.11.2026)
-- Детальный бэклог стихий/додзюцу/сущностей/кланов убран вместе с файлами — не реализовывать по памяти.
-- Канонная база для будущих техник: `notes/research/parts/01–09` (манга-справочник; комбо сверены с кодом 26.11.2026).
-- Правила переноса канона (типы `INSTANT/CHANNELED/TOGGLE`, цены, комбо без конфликтов, урон через `NarutoDamageTypes` + JSON, цели через `Targeting`, фильтр союзников) — держать в голове; при новом заходе оформить отдельным планом.
+### Канонная база для будущих техник
+- `notes/research/parts/01–09` — манга-справочник (комбо сверены с кодом 26.11.2026).
 
 ---
 
 ## 4. Режимы — что осталось
 
 - [x] 🔵 Удаление Джоугана (кроме порталов/кармана/замка → `SewingEvents`); ветки BYAKUGAN/DHARMA/TENSEIGAN; 12 групп комбо ×3 модификатора (таблица — в коде `abilities/ComboLayout.java`); пассивки (`anatomical_scale`, `enemy_chakra_pool` и др.). Осталось: визуальный масштаб других игроков, баланс чисел, lang 36 техник, вики, игровые проверки.
-- Детальные редизайны удалены как устаревшие (26.11.2026): `byakugan_redesign`, `SAGE_MODE_*`, `sage_and_six_paths_design`, `tailed_beast_cloak_design`, `curse_seal_kaguya_design`, `MODES_REDESIGN`, `EIGHT_GATES_DESIGN`, `GATES_CURSESEAL_DEEPDIVE`. Актуальные числа режимов — только в `notes/research/mode-balance/balance-explained.md`; канон — в `notes/research/parts/`.
 - [ ] Канон/чужие моды как референс: `notes/research/mode-balance/canon-reference.md`, `web-research.md`, `original-mod-reference.md`, `gemini-review.md`.
 
 ---
@@ -123,3 +121,28 @@
 7. Батареи (слот size 1–2), Самехада (`1+0.5·level`), книга-путеводитель — `balance-change-plan.md §12`.
 8. Персональный `wither_sword_unlock` ≥33% — `balance-change-plan.md §12`.
 9. Мудрец/печать/плащи: детальные редизайны удалены как устаревшие — при новом заходе писать план заново от `balance-explained.md` и `parts/`.
+
+## 7. Обновить notes/ после внедрения research (дрейф)
+
+Что устареет в справочнике, когда планы из `notes/research/` реализуют. Править только после кода, сверяясь с ним.
+
+- [ ] `notes/modes/01-gates-and-body.md` — статика Врат (дрен 0.9/20т, «~22 с», лимит `1+round(m·7)`) → экспонента, монотонные цели, `gateStrain`; `UNTIL_TAG`/grace-марки остаются, смысл тот же.
+- [ ] `notes/modes/02-cloaks-and-tailed-beasts.md` — Хвостатый Haste I→II; Совершенный/Разделённый числа и upkeep → финал из `balance-explained.md`; allow-list плаща.
+- [ ] `notes/modes/03-sage-and-six-paths.md` — Шесть Путей: upkeep, реген, ModePower +0.35→+0.20, тело +0.8/+2; Гудодама +6/+4 → +3/+3, орб/70т, −2 орба; Гудодама-форма стакается поверх (не исключение).
+- [ ] `notes/modes/04–07` (глаза) — upkeep-числа → растущий расход; Тенсейган: 6 орбов + бафф OrbShot `(15+20m)`/радиус 10.5, реген 75т; upkeep 0.65; DR ×0.75.
+- [ ] `notes/modes/08-mode-metrics.md` — все таблицы upkeep/DPS: flat → прогнозы `mode_forecast.py`; Врата 8: 132 DPS/кламп до 1 HP за ~21.1 с → safety 180 с; Гудодама 205.2 → ~110–140; Самехада `upkeep 50/реген 50` → «списание только за зачисленное» + `effectiveMax`.
+- [ ] `notes/mode-comparison.md` — пересчитать тиры/DPS/EHP/`damagePerChakra` (формула привязана к flat-upkeep); метрики Врат, Самехады, ModePower.
+- [ ] `notes/progression.md` — капы пула (diminishing, hard cap 500, медитация +200, falloff), восстановление после сна, бафф 30 с; книга-путеводитель вместо 6 страниц.
+- [ ] `notes/skills.md` — числа дерева уже помечены устаревшими (+240): заменить на +830/+6.35 + diminishing; добавить флаги (`wither_sword_unlock`, майлстоуны) как условия покупки.
+- [ ] `notes/techniques.md` — сбор сенина/расход Мудреца, OrbShot-урон, плащ Самехады (upkeep/добыча), батареи (Curios-слот, суммарный бар, `fuelUpkeep`), книга-путеводитель, новый тип урона `senjutsu`, требования Шести Путей.
+- [ ] `notes/dojutsu.md` — числа глаз из финала; убрать «почти бесплатный upkeep» Бьякугана как проблему (решено: растущий расход покрывает).
+- [ ] `notes/clones.md` — капы медитации, предложение «клоны собирают сенin» (только если примут; сейчас proposal).
+- [ ] `notes/friends.md` — участие ≥15% (награда пати, не ласт-хит), Визер ≥33% для мечей, атрибуция клонов/снарядов владельцу.
+- [ ] `notes/data-sync.md` — новые поля синка: `modeDrain*`, `modeStrainSeconds`, `gateStrainSeconds`, `batteryStored/Total`, `restedTimer`, `GuidebookData`, `wither_sword_unlock`.
+- [ ] `notes/debug.md` — новые debug-команды: майлстоун игроку, strain/сон, батареи, книга.
+- [ ] `notes/combos.md` — проверить наличие таблицы 12 групп глаз (Дхарма/Тенсейган); сейчас её нет — добавить из кода.
+- [ ] `notes/secrets.md` — ModePower (+0.10…+0.35, кап 60%) → финал (+0.20 Шесть Путей, авто-удары плащей исключены); числа Самехады; дубли про книгу.
+- [ ] `notes/reuse.md` — добавить в индекс систем: `ModeHasteRules`, `ModeResourceCurve`, `GuidebookData`, `ProgressionRules`, `NarutoWorldFlags`→персональные майлстоуны.
+- [ ] `notes/pitfalls.md` — новые грабли: `strain`/`gateStrain` session-only, сон только естественный, капы стака `ModeHasteRules`, флаг≠покупка.
+- [ ] `notes/README.md` — добавить строки индекса: `mastery-plan.md`, `TODO.md`, `WEBChanges.md`, `temporary/`, `research/`.
+- [ ] `notes/journal/` — после каждого внедрения: датированная запись (процесс из `notes/README.md`, не контент сюда).

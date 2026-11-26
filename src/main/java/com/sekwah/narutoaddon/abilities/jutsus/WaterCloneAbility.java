@@ -41,7 +41,7 @@ public class WaterCloneAbility extends Ability implements Ability.Cooldown {
     /** B A B A A B - the clone seal followed by the water sign. */
     public static final long COMBO = 1311L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "water_clone");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "water_clone");
 
     /** Marks a clone as a water clone. Read by the hook that runs the body, so the name is a contract. */
     public static final String WATER_KEY = "narutomod:water_clone";

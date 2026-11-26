@@ -44,7 +44,7 @@ public class MudCloneAbility extends Ability implements Ability.Cooldown {
     /** B A B A A C - the clone seal followed by the earth sign. */
     public static final long COMBO = 1312L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "mud_clone");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "mud_clone");
 
     /** Marks a clone as a mud clone. Read by the hook that expires it and slows the ground it dies on. */
     public static final String MUD_KEY = "narutomod:mud_clone";

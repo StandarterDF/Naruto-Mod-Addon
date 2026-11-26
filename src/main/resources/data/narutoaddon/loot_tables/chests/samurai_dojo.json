@@ -209,16 +209,6 @@
           "type": "minecraft:item",
           "name": "narutoaddon:scroll_gate_peacock",
           "weight": 3
-        },
-        {
-          "type": "minecraft:item",
-          "name": "narutoaddon:scroll_gate_tiger",
-          "weight": 2
-        },
-        {
-          "type": "minecraft:item",
-          "name": "narutoaddon:scroll_gate_elephant",
-          "weight": 2
         }
       ],
       "conditions": [

@@ -43,7 +43,7 @@ public class ChakraTrailAbility extends Ability implements Ability.Cooldown {
     /** C V V B B B - the Sharingan combo (C V V B) and two more keys, next to Amaterasu. */
     public static final long COMBO = 3112L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "chakra_trail");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "chakra_trail");
 
     /** Game time at which the mark stops being followed. Read by the trail renderer. */
     public static final String UNTIL_TAG = "narutomod:chakra_trail_until";

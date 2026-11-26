@@ -38,7 +38,7 @@ public class SilenceAbility extends Ability implements Ability.Toggled, Ability.
     /** V V V. */
     public static final long COMBO = 12133L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "silence");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "silence");
 
     /** Chakra burnt for every tick the shell is held. */
     private static final float DRAIN_PER_TICK = 0.2f;

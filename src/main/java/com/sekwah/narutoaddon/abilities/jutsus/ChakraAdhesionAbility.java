@@ -41,7 +41,7 @@ public class ChakraAdhesionAbility extends Ability implements Ability.Toggled, A
     /** C C V. */
     public static final long COMBO = 23L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "chakra_adhesion");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "chakra_adhesion");
 
     /** Chakra burnt for every tick the hold is kept. */
     private static final float CHAKRA_PER_TICK = 0.15f;

@@ -3,7 +3,9 @@
 > Числа взяты из исходников (`SageModeAbility`, `SenjutsuChargingAbility`, `SixPathsModeAbility`,
 > `SixPathsEvents`, `YinYangHealingAbility`, `Gudodama*Ability`, `LimboAbility`, `Ability`,
 > `NinjaData`, `AbilityUnlocks`, `Skill`, `TechniqueDependencies`, `ModePower`, `ModeBus`,
-> `ModeStepAssist`, `CloneModes`, `PlayerEvents`, `NarutoConfig`). `notes/*.md` — только подсказка.
+> `ModeStepAssist`, `ModeResourceCurve`, `ModeHasteRules`, `CloneModes`, `PlayerEvents`,
+> `NarutoConfig`). `notes/*.md` — только подсказка. Upkeep долгих стоек считается по
+> `abilities/ModeResourceCurve.java`, скорость атаки/копания — по `abilities/ModeHasteRules.java`.
 
 Оба режима строятся на **природной энергии (сенин-мане)**: её сначала собирают, потом тратят.
 Без выученного узла `ability:senjutsu_charging` (`AbilityUnlocks.hasSenjutsu`) максимальная природная
@@ -133,9 +135,13 @@ maxSenin = NarutoConfig.maxSeninMana (100.0)
 
 ### 2.5. Upkeep (сгорание природной энергии)
 
-`currentDrain = 0.02 * lerp(mastery, 12.0, 1.0)`:
+`ModeResourceCurve` (строка `sage`: `B = 0.40`, `K = 0.01` процента пула в секунду, `tau = 120 с`).
+База умножается на `12 − 11·mastery`, так что старт остался прежним, а к полному освоению даёт
+0.4/с = 0.02/тик. Поверх базы идёт растущий наклон `K·(strain + t/(1+mastery))`: длинная практика
+всё равно опустошит пул. Списание идёт прямо в сенин-пул (`addSeninMana(-drain)`), без задержки
+регенерации чакры; под Шестью Путями расход сенина дополнительно уменьшается множителем синергии.
 
-| Мастерство | Расход/тик | Время жизни 50 ед. |
+| Мастерство | Расход/тик в начале | Время жизни 50 ед. |
 |---|---|---|
 | 0.0 | 0.24 | ~208 тиков (~10.4 с) |
 | 0.5 | 0.13 | ~385 тиков (~19.2 с) |
@@ -222,7 +228,7 @@ maxSenin = NarutoConfig.maxSeninMana (100.0)
 | Внутренний ID (Ability.ID) | `narutomod:six_paths_mode` |
 | Реестровый ID | `narutoaddon:six_paths_mode` |
 | Требуемая природная энергия | `RITUAL_SENIN = 100.0` (разовый расход) |
-| Чакра upkeep | `CHAKRA_PER_TICK = 1.0` за тик |
+| Чакра upkeep | растущая кривая `ModeResourceCurve` (`six_paths_mode`: 0.28 %/с + наклон 0.0555 %/с², `tau = 180 с`); плоских 1.0/тик больше нет |
 | Задержка регена чакры после траты | `CHAKRA_REGEN_DELAY = 10` тиков |
 | Ритуальная метка | `DURATION = 1200` тиков (1 мин) — `UNTIL_TAG` (окно для esoteric arts; сам режим не истекает по таймеру) |
 | КД | `COOLDOWN = 6000` тиков (5 мин) |
@@ -256,9 +262,13 @@ maxSenin = NarutoConfig.maxSeninMana (100.0)
 `handleCost` (каждый тик, пока режим открыт):
 
 - Если не открыт — `checkRitual`.
-- `cost = masteryCost(ninjaData, 1.0)` (скидка мастерства + природная аффинность).
+- `cost = ModeResourceCurve.currentUpkeepPerTick(ID, ninjaData)` для строки `six_paths_mode`
+  (`B = 0.28`, `K = 0.0555`, `tau = 180 с`; `ModeResourceCurve.java:68–69`) плюс отдельная строка
+  `six_paths_sage_extra` (`B = 0.02`, `K = 0.008`) для сочетания с Саге. Итого старт ~0.30 % пула/с вместо
+  плоских 1.0 чакры/тик, и расход растёт с временем; mastery замедляет рост, но не делает режим
+  бесплатным.
 - Если чакры меньше стоимости — отказ `jutsu.fail.notenoughchakra`.
-- `useChakra(cost, 10)`.
+- `useChakra(cost, 10)` — задержка регена ставится и при ношении (в отличие от плащей).
 
 `SixPathsEvents.onPlayerTick`: если `!stillRunning || chakra <= 0` — `end()` + `release()`.
 То есть режим живёт, пока платится upkeep; при нехватке чакры закрывается.
@@ -273,28 +283,30 @@ maxSenin = NarutoConfig.maxSeninMana (100.0)
 | Атрибут/эффект | Формула | Диапазон |
 |---|---|---|
 | Броня (ARMOR) | `6 + 6*mastery` | 6 .. 12 |
-| Урон (ATTACK_DAMAGE) | `6 + 6*mastery` | 6 .. 12 |
+| Урон (ATTACK_DAMAGE) | `5 + 5*mastery` | 5 .. 10 |
 | Скорость (MOVEMENT_SPEED) | `0.3 + 0.2*mastery` (MULTIPLY_TOTAL) | +30 % .. +50 % |
 | Сопротивление отбрасыванию (KNOCKBACK_RESISTANCE) | `0.3 + 0.3*mastery` | 0.3 .. 0.6 |
-| Resistance | I (ампл. 1) всегда, II (ампл. 2) при mastery ≥ 0.5, на 40 тиков, обновление каждые 20 тиков | — |
+| Resistance | **II (ампл. 1) всё время**, без ступеней по mastery; 40 тиков, обновление каждые 20 тиков | — |
 | Saturation III | каждые 100 тиков, на 120 тиков | — |
 | Стамина | +4.0 каждые 20 тиков | — |
 | Воздух (AirSupply) | max каждые 20 тиков (не тонет) | — |
-| Регенерация HP | 3.0 каждые 4 тика (REGEN_INTERVAL) | — |
+| Регенерация HP | **5.0 каждые 160 тиков** (`REGEN_INTERVAL = 160`, `REGEN_PER_BEAT = 5`) — 0.625 HP/с вместо прежних 15 HP/с | — |
 | Очищение | каждые 20 тиков: poison, wither, slow, blindness, darkness, fire, chill (ElementalStates) | — |
 | Шаг | 2.0 блока (STEP_GREAT_MODE) | — |
-| ModePower | +0.35 к урону (cap 0.60) | — |
+| ModePower | **+0.20** к урону (`util/ModePower.java:36`, cap 0.60) | — |
+| Тело в `ModeHasteRules` | +0.80 к скорости атаки и **+2 haste** (`LATE`, `LATE_BODY_HASTE`) | — |
 
 Дополнительно:
 - Все негативные эффекты снимаются каждый тик (`getActiveEffects().filter(!isBeneficial)`).
 - Immunity: отмена урона от `LAVA`, `IN_WALL`, `DROWN`, `FALL`.
 - Технический урон (projectile/magic/explosion/indirect и т.д., кроме прямых ударов телом) ×
-  `TECHNIQUE_DAMAGE_FACTOR = 0.5`.
-- Если активен `GudodamaForm`: входящий урон × `FORM_DAMAGE_FACTOR = 0.8`, снятие 2.0 чакры при
-  попадании.
+  `TECHNIQUE_DAMAGE_FACTOR = 0.7` (было 0.5).
+- Если активен `GudodamaForm`: входящий урон × `FORM_DAMAGE_FACTOR = 0.85` (было 0.8), снятие
+  2.0 чакры при попадании. Вместе с Resistance II и броней это держит множитель входящего урона
+  около 0.36, но не ниже жёсткого порога.
 - Blindness/Darkness не накладываются (`MobEffectEvent.Applicable` → DENY).
-- Слом блоков: если `GudodamaForm` активен — скорость копания ×10 (если < 1, то 8), `canHarvest = true`,
-  расход 1 чакры за блок.
+- Слом блоков: если `GudodamaForm` активен — `canHarvest = true`, расход 1 чакры за блок;
+  скорость копания идёт через `ModeHasteRules` (общий кап ×8), отдельного множителя ×10 нет.
 
 ### 3.5. Полёт
 
@@ -333,16 +345,23 @@ maxSenin = NarutoConfig.maxSeninMana (100.0)
 - Пустой пул не выключает стойку — она держится на чакре.
 - Upkeep 0.2 чакры/тик (masteryCost).
 
-**c) `gudodama_form` (форма)** — комбо `3113` (shift-рука группы), `TOGGLE`, upkeep 0.2 чакры/тик.
+**c) `gudodama_form` (форма)** — комбо `3113` (shift-рука группы), `TOGGLE`. Ношение идёт по
+строке `gudodama_form` в `ModeResourceCurve` (`B = 0.02`, `K = 0.01`, `tau = 180 с`,
+`ModeResourceCurve.java:72–73`), а не по плоским 0.2/тик.
 
 - Требует открытый Режим Шести Путей и ≥ 1 орба.
-- Бонусы: `ATTACK_DAMAGE +6`, `ATTACK_SPEED +4`, `ATTACK_KNOCKBACK +2` (transient).
-- Входящий урон ×0.8, снятие 2.0 чакры при попадании.
-- Один орб расходуется каждые 100 тиков (5 с) удержания.
-- Удар по врагу: дополнительный взрыв (`EXPLOSION_EMITTER`) и урон 4.0 всем в радиусе 2 блоков
+- Бонусы: `ATTACK_DAMAGE +3`, `ATTACK_KNOCKBACK +3` (transient, `GudodamaFormAbility.java:51–61`).
+  Скорость атаки больше не отдельный модификатор: форма — это **слой поверх тела**
+  (`ModeHasteRules.java:162–166`), дающий +3.00 к скорости атаки и +1 haste поверх лучшего тела.
+- Входящий урон ×0.85, снятие 2.0 чакры при попадании.
+- Один орб расходуется каждые **70 тиков** (3.5 с, `ORB_INTERVAL = 70`) удержания — срок хранится
+  на кастере (`NEXT_ORB_TAG`), поэтому выключение/повторный вход не дают орб «ранее срока».
+- Удар по врагу: дополнительный взрыв (`EXPLOSION_EMITTER`) и урон **2.0** в радиусе 2 блоков
   (кроме кастера, жертвы, союзников).
-- Эффективный максимум орбов уменьшается на 2, пока форма надета.
-- Копание блоков: скорость ×10, `canHarvest = true`, расход 1 чакры за блок.
+- Эффективный максимум орбов уменьшается на **2**, пока форма надета (штраф оставлен).
+- Копание блоков: отдельного «×10, но не ниже 8» больше нет — форма даёт одно haste-очко в
+  `ModeHasteRules`, чей общий множитель копания ограничен ×8 (§3.4); `canHarvest = true`
+  (`SixPathsEvents#onHarvestCheck`), расход 1 чакры за блок.
 
 ### 3.8. Смерть и возрождение (защита орбами)
 
@@ -475,13 +494,13 @@ prerequisites, поэтому при его открытии закрывают�
 
 ### Режим Шести Путей (помимо техник ветки):
 
-- Броня +6..+12, урон +6..+12, скорость +30..+50 %, knockback resistance 0.3..0.6.
-- Resistance I/II, Saturation III, +4 стамины/20 тиков, полная регенерация воздуха.
-- Регенерация 3.0 HP/4 тика (~15 HP/сек), очищение каждые 20 тиков.
+- Броня +6..+12, урон **+5..+10**, скорость +30..+50 %, knockback resistance 0.3..0.6.
+- Resistance **II всегда**, Saturation III, +4 стамины/20 тиков, полная регенерация воздуха.
+- Регенерация **5 HP каждые 160 тиков (0.625 HP/сек)**, очищение каждые 20 тиков.
 - Иммунитет к лаве, удушью в стенах, утоплению, падению.
-- Технический урон ×0.5, blindness/darkness не накладываются.
-- Полёт (mayfly), шаг 2 блока.
-- Урон +35 % (`ModePower`).
+- Технический урон **×0.7**, в форме Гудодама **×0.85**, blindness/darkness не накладываются.
+- Полёт (mayfly), шаг 2 блока; скорость атаки +0.80 и +2 haste через `ModeHasteRules`.
+- Урон **+20 %** (`ModePower.java:36`).
 - Защита от смерти за 1 орб (totem).
 - Аматерасу не прилипает при наличии орба.
 - Клоны получают guard 26..52 HP.
@@ -507,11 +526,11 @@ prerequisites, поэтому при его открытии закрывают�
 | sage_mode | reentry lock | 0 (природная энергия) | senjutsu_charging + scroll + узел |
 | katsuyu_network | — (channel) | masteryCost(ENTRY/COST_PER_TICK) | sage_mode |
 | iron_guardian | 4800 | 80 | sage_mode |
-| rinnegan | — (toggle, 0.5/тик) | 0.5/тик | sharingan + Мангекё + scroll + узел |
-| six_paths_mode | 6000 | 1.0/тик + 100 природной | rinnegan + scroll + узел |
+| rinnegan | — (toggle) | растущая кривая `ModeResourceCurve` (`0.12`/`0.004`) | sharingan + Мангекё + scroll + узел |
+| six_paths_mode | 6000 | растущая кривая (`0.28`/`0.0555`) + 100 природной | rinnegan + scroll + узел |
 | gudodama_launch | 20 | 40/орб | six_paths_mode |
-| gudodama_guard | — (toggle) | 0.2/тик | six_paths_mode |
-| gudodama_form | — (toggle) | 0.2/тик + 1 орб/5с | six_paths_mode + ≥1 орб |
+| gudodama_guard | — (toggle) | 0.2/тик (плоская) | six_paths_mode |
+| gudodama_form | — (toggle) | растущая кривая (`0.02`/`0.01`) + 1 орб/70 тиков | six_paths_mode + ≥1 орб |
 | yin_yang_heal | — (channel) | 40 + 0.5/тик | six_paths_mode |
 | limbo | 160 | 60 | rinnegan |
 

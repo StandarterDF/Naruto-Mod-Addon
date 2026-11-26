@@ -21,20 +21,40 @@
 
 ## 1. Крупные взаимоисключающие режимы тела (`ModeBus`)
 
-Один за раз. Исключения по `PREREQUISITES`: хвостатый плащ держит чакра-плащ; проклятая печать II
-держит I; разделённый и совершенный плащ держат друг друга. Глаза в `ModeBus` не входят.
+Девять major-режимов (девятый — Камуи-фаза, #472). Один за раз. Исключения по `PREREQUISITES`:
+хвостатый плащ держит чакра-плащ; проклятая печать II держит I; разделённый и совершенный плащ
+держат друг друга. Глаза в `ModeBus` не входят. `hasMajor`/`closeOthers` читают оба toggle-набора
+через `ToggleState` и закрывают режим один раз через `ToggleState.deactivate`.
 Подробности: [01](01-gates-and-body.md), [02](02-cloaks-and-tailed-beasts.md).
 
 | id | вход | upkeep | ключевой эффект | источник |
 | --- | --- | --- | --- | --- |
-| `narutoaddon:chakra_cloak` | `2121` | 0.5 чакры/тик (открытие 25) | броня +8, урон +4, эффекты; блокирует другие техники | `ChakraCloakAbility.java` |
-| `narutoaddon:tailed_cloak` | `3231` | 0.6/тик (открытие 40) | утолщённый плащ, сметает близких; держит чакра-плащ | `TailedCloakAbility.java` |
-| `narutoaddon:divided_cloak` | `2131` | 0.2/тик (открытие 20) | покров стороны сосуда, носится с совершенным | `DividedCloakAbility.java` |
-| `narutoaddon:perfect_cloak` | `2133` | 1.0/тик (открытие 80) | согласие зверя, две руки чакры; не рассеивает клоны | `PerfectCloakAbility.java` |
-| `narutoaddon:curse_seal_one` | `3223` | 0.25/тик (открытие 30) | первый этап проклятой печати | `CurseSealOneAbility.java` |
-| `narutoaddon:curse_seal_two` | retoggle `curse_seal_one` | 0.5/тик | второй этап, перерождение тела, полёт | `CurseSealTwoAbility.java` |
-| `narutoaddon:six_paths_mode` | `3312` | 1.0 чакры/тик + 100 сенина при открытии | режим Шести Путей, орбы 2→8 | `SixPathsModeAbility.java` |
-| `narutoaddon:lightning_mode` | `2231` | 0.07/тик (×3 не в грозу) | молниеносный режим, ответный разряд | `LightningModeAbility.java` |
+| `narutoaddon:chakra_cloak` | `2121` | rising chakra curve (открытие 25) | броня +8, урон +4, эффекты; блокирует другие техники | `ChakraCloakAbility.java` |
+| `narutoaddon:tailed_cloak` | `3231` | rising chakra curve (открытие 40) | утолщённый плащ, сметает близких; держит чакра-плащ | `TailedCloakAbility.java` |
+| `narutoaddon:divided_cloak` | `2131` | rising chakra curve (открытие 20) | покров стороны сосуда, носится с совершенным | `DividedCloakAbility.java` |
+| `narutoaddon:perfect_cloak` | `2133` | rising chakra curve (открытие 80) | согласие зверя, две руки чакры; не рассеивает клоны | `PerfectCloakAbility.java` |
+| `narutoaddon:curse_seal_one` | `3223` | rising chakra curve (открытие 30) | первый этап проклятой печати | `CurseSealOneAbility.java` |
+| `narutoaddon:curse_seal_two` | retoggle `curse_seal_one` | rising chakra curve | второй этап, перерождение тела, полёт | `CurseSealTwoAbility.java` |
+| `narutoaddon:six_paths_mode` | `3312` | rising chakra curve + 100 сенина при открытии | режим Шести Путей, орбы 2→8 | `SixPathsModeAbility.java` |
+| `narutoaddon:lightning_mode` | `2231` | rising chakra curve | молниеносный режим, ответный разряд | `LightningModeAbility.java` |
+| `narutoaddon:kamui_phasing` | `1131` | rising chakra curve; лимит 120 с | фазирование через блоки; девятый major | `KamuiPhaseAbility.java` |
+
+`rising chakra curve` — `ModeResourceCurve.currentDrainPerSecond`: `B + K·(strain + t/(1+m))`,
+где `B` и `K` — проценты пула, а не плоская цена за тик. Точные строки кривых — в Java и
+`tools/mode_forecast.py`.
+
+### 1.1. Слоты и auxiliary-линия
+
+Независимых слота четыре: **body** (9 major из §1), **eye** (6 глаз из §2), **auxiliary** и
+**state**. Auxiliary занимают `gudodama_form`, `susanoo` и `susanoo_kagutsuchi`: одновременно
+стоит только одна линия — Гудодама **или** Сусаноо с Кагуцути. Гудодама стакается с любым body
+(платится орбами Шести Путей), но не с Сусаноо/Кагуцути; Кагуцути — вторая ступень Сусаноо и
+сохраняет его как предпосылку. Arbitrage вызывается в обеих точках включения (меню —
+`ServerAbilityActivatePacket`, клавиши — `ToggleGate`) через
+`ModeSynergyRules.closeConflictingAux`; повторное нажатие сначала обрабатывает `Ability.Retoggle`.
+Мудрец и Врата — **state** (флаг/счётчик), не body: Мудрец не занимает слот и не закрывается
+плащом. Классификация — `abilities/ModeSynergyRules.java`, детали —
+[mode-synergies.md](../research/progression/mode-synergies.md).
 
 ## 2. Глаза (додзюцу)
 
@@ -42,14 +62,14 @@
 Подробности: [04](04-sharingan-and-rinnegan.md), [05](05-byakugan-dharma-tenseigan.md),
 [06](06-senrigan-and-space.md).
 
-| id | вход | upkeep (чакры/тик) | ключевой эффект | источник |
+| id | вход | upkeep | ключевой эффект | источник |
 | --- | --- | --- | --- | --- |
-| `narutoaddon:sharingan` | `122` | 0.35 | Шаринган, предвидение, напряжение | `SharinganAbility.java` |
-| `narutoaddon:byakugan` | `313` | 0.4 → 0.1 | Бьякуган, рентген, Мягкий кулак | `ByakuganAbility.java` |
-| `narutoaddon:rinnegan` | `321` | 0.5 | Риннеган, притяжение/отталкивание | `RinneganAbility.java` |
-| `narutoaddon:senrigan` | `323` | 0.3 | Сенриган, пространственное зрение | `SenriganAbility.java` |
-| `narutoaddon:dharma_eye` | `322` | 0.4 | Глаз Дхармы, пространство/размер | `DharmaEyeAbility.java` |
-| `narutoaddon:tenseigan` | `331` | 0.8 | Тенсейган, полёт, гравитация | `TenseiganAbility.java` |
+| `narutoaddon:sharingan` | `122` | rising chakra curve | Шаринган, предвидение, напряжение | `SharinganAbility.java` |
+| `narutoaddon:byakugan` | `313` | rising chakra curve | Бьякуган, рентген, Мягкий кулак | `ByakuganAbility.java` |
+| `narutoaddon:rinnegan` | `321` | rising chakra curve (0 при Шести Путях) | Риннеган, притяжение/отталкивание | `RinneganAbility.java` |
+| `narutoaddon:senrigan` | `323` | rising chakra curve | Сенриган, пространственное зрение | `SenriganAbility.java` |
+| `narutoaddon:dharma_eye` | `322` | rising chakra curve | Глаз Дхармы, пространство/размер | `DharmaEyeAbility.java` |
+| `narutoaddon:tenseigan` | `331` | rising chakra curve | Тенсейган, полёт, гравитация | `TenseiganAbility.java` |
 
 ## 3. Плащи и звериный покров
 
@@ -66,13 +86,12 @@
 
 | id | тип | вход | upkeep | ключевой эффект | источник |
 | --- | --- | --- | --- | --- | --- |
-| `narutoaddon:eight_gates` | флаг-счётчик (не toggle) | `2323` (tap/hold) | HP/с (backlash) | Врата, ступенчатый бафф, урон по HP | `EightGatesAbility.java` |
+| `narutoaddon:eight_gates` | флаг-счётчик (не toggle) | `2323` (tap/hold) | экспоненциальный HP-дренаж | Врата, ступенчатый бафф, урон по HP | `EightGatesAbility.java` |
 | `narutoaddon:henge` | instant, длительность | `212` | разовый | облик существа, `isHenged` на время | `HengeJutsuAbility.java` |
 | `narutoaddon:size_expansion` | toggle | `3131` | 0.35/тик | увеличение размера тела | `SizeExpansionAbility.java` |
-| `narutoaddon:kamui_phasing` | toggle | `1131` | 0.75/тик (min 0.15) | фазирование через блоки | `KamuiPhaseAbility.java` |
-| `narutoaddon:gudodama_form` | toggle | `3113` (shift) | 0.2/тик + 1 орб/5 с | форма сферы Истины | `GudodamaFormAbility.java` |
-| `narutoaddon:susanoo` | toggle | `3321` (click) | 0.6/тик | Сусаноо, рёбра бога | `SusanooAbility.java` |
-| `narutoaddon:susanoo_kagutsuchi` | toggle (retoggle) | retoggle `susanoo` | 0.4/тик (открытие 25) | Сусаноо с чёрным пламенем | `SusanooKagutsuchiAbility.java` |
+| `narutoaddon:gudodama_form` | toggle (aux) | `3113` (shift) | rising chakra curve + 1 орб/3.5 с | форма сферы Истины; стакается с body, не с Сусаноо | `GudodamaFormAbility.java` |
+| `narutoaddon:susanoo` | toggle (aux) | `3321` (click) | rising chakra curve (открытие 60) | Сусаноо, рёбра бога; не с Гудодамой | `SusanooAbility.java` |
+| `narutoaddon:susanoo_kagutsuchi` | toggle (aux, retoggle) | retoggle `susanoo` | rising chakra curve (открытие 25) | вторая ступень Сусаноо, держит его как предпосылку | `SusanooKagutsuchiAbility.java` |
 | `narutoaddon:body_adaptation` | toggle | `312` | по действию | адаптация тела к среде | `BodyAdaptationAbility.java` |
 | `narutoaddon:sage_mode` | флаг `isSageMode` | `2332` | сенин/тик | режим Мудреца | `SageModeAbility.java` |
 
@@ -148,6 +167,7 @@
 ## 9. Источники
 
 - Взаимоисключающие правила — `abilities/ModeBus.java`.
+- Слоты body/eye/aux/state и auxiliary-арбитраж — `abilities/ModeSynergyRules.java`.
 - Проверка «включено ли» — `abilities/ToggleState.java`.
 - Глаза — `abilities/jutsus/AbstractDojutsuAbility.java`.
 - HUD-строка режимов — `client/ModeHudOverlay.java`.

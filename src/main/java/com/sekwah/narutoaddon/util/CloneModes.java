@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.util;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.ModeHasteRules;
 import com.sekwah.narutoaddon.abilities.NarutoAbilities;
 import com.sekwah.narutoaddon.abilities.ToggleState;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
@@ -407,6 +408,7 @@ public final class CloneModes {
     // ---------------------------------------------------------------------------------------------
 
     private static final UUID GATE_ATTACK_ID = UUID.fromString("6f1b2d94-3a7c-4e51-9b0d-c2e84a7f5631");
+    private static final UUID MODE_HASTE_ID = UUID.fromString("0e7c5a1d-4b3f-4c62-8d91-6f2a5e3b7c04");
     private static final UUID WILL_ATTACK_ID = UUID.fromString("1c9e4b73-58d2-4a6f-b09e-7d3a5c21f8e4");
     private static final UUID WILL_SPEED_ID = UUID.fromString("8a2d5f61-9c34-4b7e-a1d8-0e6f3c94b275");
     private static final UUID LIGHTNING_SPEED_ID = UUID.fromString("4d7a1e93-6b28-4c05-8f7a-2e9d1b6c3a58");
@@ -423,13 +425,19 @@ public final class CloneModes {
     private static void applyAttributes(ShadowCloneEntity clone, INinjaData data) {
         AttributeInstance attack = clone.getAttribute(Attributes.ATTACK_DAMAGE);
         AttributeInstance speed = clone.getAttribute(Attributes.MOVEMENT_SPEED);
+        AttributeInstance attackSpeed = clone.getAttribute(Attributes.ATTACK_SPEED);
         if (data == null) {
             clearModifier(attack, GATE_ATTACK_ID);
             clearModifier(attack, WILL_ATTACK_ID);
             clearModifier(speed, WILL_SPEED_ID);
             clearModifier(speed, LIGHTNING_SPEED_ID);
+            clearModifier(attackSpeed, MODE_HASTE_ID);
             return;
         }
+        // The copy inherits the caster's whole summed bonus, not a per-stance copy of it: the
+        // same caps and the same skill-tree nodes a player gets, on the clone's four-swing base.
+        setModifier(attackSpeed, MODE_HASTE_ID, "narutoaddon:clone_mode_haste",
+                ModeHasteRules.attackSpeedBonus(data), AttributeModifier.Operation.ADDITION);
         // Eight gates: a hand like a hammer, the same bonus the caster's own attribute carries.
         setModifier(attack, GATE_ATTACK_ID, "narutoaddon:clone_gates",
                 EightGatesAbility.meleeBonus(data), AttributeModifier.Operation.ADDITION);

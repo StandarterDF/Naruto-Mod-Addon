@@ -40,7 +40,7 @@ public class SmokeScreenAbility extends Ability implements Ability.Cooldown {
     /** B B B. */
     public static final long COMBO = 222L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "smoke_screen");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "smoke_screen");
 
     /** Chakra for one cloud. */
     private static final float COST = 25.0f;

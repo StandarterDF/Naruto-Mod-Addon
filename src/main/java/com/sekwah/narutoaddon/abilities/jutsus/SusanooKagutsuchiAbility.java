@@ -36,7 +36,7 @@ public class SusanooKagutsuchiAbility extends Ability implements Ability.Toggled
     /** The stage has no key of its own; the Susanoo combo deepens into it. */
     public static final long COMBO = 0L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "susanoo_kagutsuchi");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "susanoo_kagutsuchi");
 
     /** Game time at which the black cage stops burning; refreshed every active tick. */
     public static final String UNTIL_TAG = "narutomod:susanoo_kagutsuchi_until";

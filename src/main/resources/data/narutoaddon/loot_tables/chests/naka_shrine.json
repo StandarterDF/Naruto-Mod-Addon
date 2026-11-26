@@ -169,46 +169,6 @@
         },
         {
           "type": "minecraft:item",
-          "name": "narutoaddon:scroll_kamui",
-          "weight": 3
-        },
-        {
-          "type": "minecraft:item",
-          "name": "narutoaddon:scroll_amaterasu",
-          "weight": 2
-        },
-        {
-          "type": "minecraft:item",
-          "name": "narutoaddon:scroll_kagutsuchi",
-          "weight": 2
-        },
-        {
-          "type": "minecraft:item",
-          "name": "narutoaddon:scroll_susanoo",
-          "weight": 2
-        },
-        {
-          "type": "minecraft:item",
-          "name": "narutoaddon:scroll_tsukuyomi",
-          "weight": 2
-        },
-        {
-          "type": "minecraft:item",
-          "name": "narutoaddon:scroll_izanagi",
-          "weight": 1
-        },
-        {
-          "type": "minecraft:item",
-          "name": "narutoaddon:scroll_izanami",
-          "weight": 1
-        },
-        {
-          "type": "minecraft:item",
-          "name": "narutoaddon:scroll_kotoamatsukami",
-          "weight": 1
-        },
-        {
-          "type": "minecraft:item",
           "name": "narutoaddon:scroll_byakugan",
           "weight": 1
         }

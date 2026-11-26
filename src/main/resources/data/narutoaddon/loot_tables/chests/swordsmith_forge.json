@@ -159,22 +159,6 @@
           "weight": 3
         }
       ]
-    },
-    {
-      "rolls": 1,
-      "entries": [
-        {
-          "type": "minecraft:item",
-          "name": "narutoaddon:scroll_kirin",
-          "weight": 6
-        }
-      ],
-      "conditions": [
-        {
-          "condition": "minecraft:random_chance",
-          "chance": 0.45
-        }
-      ]
     }
   ]
 }

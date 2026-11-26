@@ -44,7 +44,7 @@ public class WindBreathAbility extends AbstractBreathAbility {
     /** C V B B */
     public static final long COMBO = 32122L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "wind_breath");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "wind_breath");
 
     /**
      * How hard one pulse of the gust shoves, from untrained to mastered.

@@ -26,6 +26,17 @@
 | Тик по стаку в инвентаре | `Item#inventoryTick` | Огонь только на сервере (`level.isClientSide`), `selected` — признак «в руке» |
 | Частицы у игрока | `JutsuEffects` + `ServerLevel#sendParticles` | Только как короткий акцент; постоянный визуал режима — аура, не частицы |
 | Синк поля на клиент | `@Sync` в `capabilities/NinjaData` + трекер в `trackers/` | Если поле нужно только владельцу; чужим — код ауры через `AuraBroadcast` |
+| Растущий upkeep режимов | `abilities/ModeResourceCurve.java` | Новая стойка — это строка `B`/`K`/`tau`; цена и таймер считаются из неё, а не константой `UPKEEP` |
+| Скорость атаки и копание | `abilities/ModeHasteRules.java` | Одна сумма и три капа (4.0 / 4 / ×8); не добавлять второй модификатор или ванильный `DIG_SPEED` |
+| Персональные босс-гейты | `progression/ProgressionRules.java` (`requiredBossMilestones`, `KNOWN_BOSS_MILESTONES`) + `AbilityUnlocks#purchaseBlockReason` | Флаги лежат в данных игрока (`claimBossMilestone`/`hasClaimedBossMilestone`), а не в мировых данных |
+| Прочитанные страницы и главы книги | `capabilities/guidebook/GuidebookData.java` | Тег `guidebook` в NBT и синк-снапшоте; глава открывается первой страницей из неё |
+| Чакра-батарея | `item/ChakraBatteryItem.java` | Заряд в NBT стека, общий бар через Curios, приоритет списания — батареи до пула |
+
+**Про босс-флаги.** Класса `NarutoWorldFlags` в проекте нет и добавлять его не нужно:
+майлстоуны персональные. `ProgressionRules.requiredBossMilestones(unlockKey)` возвращает список
+ id, `AbilityUnlocks.purchaseBlockReason` сверяет его с `hasClaimedBossMilestone`, а
+`BossMilestoneEvents` проставляет их по доле урона ≥15 % (для меча Вардена ≥33 %). В команде
+`boss <milestone> <player>` варианты подсказки берутся из `KNOWN_BOSS_MILESTONES`.
 
 ## Аура режима
 

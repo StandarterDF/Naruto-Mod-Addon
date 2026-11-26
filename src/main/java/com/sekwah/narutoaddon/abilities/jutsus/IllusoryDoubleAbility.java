@@ -36,7 +36,7 @@ public class IllusoryDoubleAbility extends Ability implements Ability.Cooldown {
     /** C V V B C C C - the Sharingan (C V V B) and the cheap end of the eye's tricks. */
     public static final long COMBO = 3121L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "illusory_double");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "illusory_double");
 
     /**
      * Marks a clone as an illusion rather than a body. Read by {@code SharinganAdvancedEvents} for

@@ -30,7 +30,7 @@ public class TenseiganAbility extends AbstractDojutsuAbility {
     public static final int MAX_ORBS = 6;
 
     /** Ticks it takes the halo to regrow one spent orb. */
-    public static final int ORB_REGEN_TICKS = 100;
+    public static final int ORB_REGEN_TICKS = 75;
 
     /** @return orbs left in the halo, clamped to the ring's size. */
     public static int orbs(INinjaData ninjaData) {
@@ -72,7 +72,7 @@ public class TenseiganAbility extends AbstractDojutsuAbility {
     }
 
     /** Chakra burnt for every tick the eye stays open. */
-    private static final float CHAKRA_PER_TICK = 0.8f;
+    private static final float CHAKRA_PER_TICK = 0.65f;
 
     /**
      * The stances of the branch, closed together with the eye.

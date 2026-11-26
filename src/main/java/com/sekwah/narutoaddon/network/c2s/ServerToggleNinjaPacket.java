@@ -61,7 +61,7 @@ public class ServerToggleNinjaPacket {
                 if (!wasNinja && msg.enableNinja && !ninjaData.isHandbookGiven()) {
                     ninjaData.setHandbookGiven(true);
                     NinjaRanks.onAwakened(player, ninjaData);
-                    ItemStack handbook = NinjaHandbook.create();
+                    ItemStack handbook = NinjaHandbook.create(ninjaData.getGuidebookData(), player);
                     if (!player.getInventory().add(handbook)) {
                         player.drop(handbook, false);
                     }

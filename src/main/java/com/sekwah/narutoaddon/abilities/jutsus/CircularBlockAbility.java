@@ -30,7 +30,7 @@ public class CircularBlockAbility extends Ability implements Ability.Cooldown {
     /** V B V V B V B V - the eye's seal, then the four keys of the circle. */
     public static final long COMBO = 3113L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "circular_block");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "circular_block");
 
     /** Persistent-data key for the parry window; read by {@code ParryEvents}. */
     public static final String PARRY_UNTIL_TAG = "narutoaddon:parry_until";

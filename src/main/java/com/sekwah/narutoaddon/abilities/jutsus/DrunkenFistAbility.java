@@ -44,7 +44,7 @@ public class DrunkenFistAbility extends Ability implements Ability.Toggled, Abil
     /** B C B C A A - the taijutsu branch's sway seal. */
     public static final long COMBO = 112L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "drunken_fist");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "drunken_fist");
 
     /** Stamina paid for each tick of the stance. */
     private static final float COST_PER_TICK = 0.15f;

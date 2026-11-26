@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.ModeResourceCurve;
 import com.sekwah.narutoaddon.abilities.JutsuEffects;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
@@ -58,7 +59,7 @@ public class DividedCloakAbility extends Ability implements Ability.Toggled, Abi
     /** C C B B A B - the seal, then one more key for the sharing. */
     public static final long COMBO = 21131L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "divided_cloak");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "divided_cloak");
 
     @Override
     protected float sageModeCostMultiplier() {
@@ -122,9 +123,8 @@ public class DividedCloakAbility extends Ability implements Ability.Toggled, Abi
     /** How often the worn effects are refreshed: every half second, not every tick. */
     private static final int EFFECT_REFRESH = 10;
 
-    /** Chakra paid to pull the cloak open, before mastery, and every tick it is worn. */
+    /** Chakra paid once to pull the cloak open; holding it is priced by {@link ModeResourceCurve}. */
     private static final float OPEN_COST = 20.0f;
-    private static final float UPKEEP = 0.2f;
 
     private static final int CHAKRA_REGEN_DELAY = 10;
 
@@ -169,13 +169,14 @@ public class DividedCloakAbility extends Ability implements Ability.Toggled, Abi
             return false;
         }
         boolean opening = player.getPersistentData().getLong(UNTIL_TAG) <= player.level().getGameTime();
-        float cost = this.masteryCost(ninjaData, opening ? OPEN_COST : UPKEEP);
+        float cost = opening ? this.masteryCost(ninjaData, OPEN_COST)
+                : ModeResourceCurve.currentUpkeepPerTick(ID, ninjaData);
         if (ninjaData.getChakra() < cost) {
             player.displayClientMessage(Component.translatable("jutsu.fail.notenoughchakra",
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW)), true);
             return false;
         }
-        ninjaData.useChakra(cost, CHAKRA_REGEN_DELAY);
+        ninjaData.useChakra(cost, opening ? CHAKRA_REGEN_DELAY : 0);
         return true;
     }
 
@@ -390,6 +391,8 @@ public class DividedCloakAbility extends Ability implements Ability.Toggled, Abi
     /** Dropping the cloak takes its mark and its gifts with it; the allies' shares expire on their own. */
     @Override
     public void handleAbilityEnded(Player player, INinjaData ninjaData, int ticksActive) {
+        ninjaData.resetModeElapsed(ID);
+        // Closing the stance ends this hold; the next opening starts at the cheap base of the curve.
         clear(player);
     }
 }

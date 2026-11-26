@@ -4,7 +4,6 @@ import com.sekwah.narutoaddon.NarutoAddonMod;
 import com.sekwah.narutoaddon.abilities.jutsus.ChakraShieldAbility;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
-import com.sekwah.narutoaddon.damagetypes.NarutoDamageTypes;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -45,12 +44,6 @@ public class ChakraShieldEvents {
         if (event.isCanceled() || event.getAmount() <= 0.0f) {
             return;
         }
-        if (event.getSource().is(NarutoDamageTypes.GATE_BACKLASH)) {
-            // The gate backlash is the caster's own body tearing itself apart. There is no shielding
-            // it, or eight gates would be no more dangerous than any other buff.
-            return;
-        }
-
         player.getCapability(NinjaCapabilityHandler.NINJA_DATA).ifPresent(ninjaData -> {
             float pool = ninjaData.getShieldPoints();
             if (pool <= 0.0f) {

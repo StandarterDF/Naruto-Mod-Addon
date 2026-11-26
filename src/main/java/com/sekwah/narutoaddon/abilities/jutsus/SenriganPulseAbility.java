@@ -70,7 +70,7 @@ public class SenriganPulseAbility extends Ability implements Ability.Cooldown {
     /** B V B B V ... pulse of the far eye. */
     public static final long COMBO = 3112L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "senrigan_pulse");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "senrigan_pulse");
 
     /** Chakra paid for the pulse. */
     private static final float PULSE_COST = 80.0f;

@@ -19,7 +19,7 @@ public class SenriganGuidanceAbility extends Ability implements Ability.Toggled,
     /** B V B B ... guidance stance. */
     public static final long COMBO = 3321L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "senrigan_guidance");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "senrigan_guidance");
 
     /** Chakra burnt for every tick the guidance is held up. */
     private static final float PASSIVE_DRAIN = 0.4f;

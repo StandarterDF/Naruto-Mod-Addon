@@ -2,6 +2,7 @@ package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
 import com.sekwah.narutoaddon.abilities.JutsuEffects;
+import com.sekwah.narutoaddon.abilities.ModeSynergyRules;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.bridge.ChannelEnd;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
@@ -43,7 +44,7 @@ public class RasenshurikenJutsuAbility extends Ability implements Ability.Channe
     /** C B B C B V - the rasengan's seals, then one more to shape it. */
     public static final long COMBO = 31233L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "rasenshuriken");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "rasenshuriken");
 
     /** Ticks of channelling before the disc is worth throwing. */
     private static final int MIN_CHARGE = 20;
@@ -67,6 +68,18 @@ public class RasenshurikenJutsuAbility extends Ability implements Ability.Channe
 
     /** What the charge is worth to the disc, from a barely held one up to a full one. */
     private static final float MIN_POWER = 0.7f;
+
+    /** Sage's nature field costs extra to hold and extra to let go. */
+    private static final float SAGE_EXTRA_PER_TICK = 0.2f;
+    private static final float SAGE_EXTRA_RELEASE = 10.0f;
+
+    /**
+     * The Truth-Seeking form spends one orb and then needs ten seconds before it can spend another.
+     * The stamp lives on the caster, not on the global technique cooldown: an ordinary Rasenshuriken
+     * is still available while the empowered one is recharging.
+     */
+    private static final String TRUTH_READY_TAG = "narutoaddon:truth_rasenshuriken_ready_at";
+    private static final int TRUTH_COOLDOWN = 200;
 
     @Override
     public ActivationType activationType() {
@@ -94,9 +107,18 @@ public class RasenshurikenJutsuAbility extends Ability implements Ability.Channe
                     1).withStyle(ChatFormatting.RED), true);
             return false;
         }
+        int flags = ModeSynergyRules.rasenshurikenFlags(ninjaData);
+        boolean truth = (flags & ModeSynergyRules.EMPOWER_SIX_PATHS) != 0;
+        // A black-orb throw is checked before the hold starts and again on release, but nothing is
+        // spent here: an interrupted or refused channel must not eat an orb or start the ten seconds.
+        if (truth && !truthReady(player, ninjaData)) {
+            reportTruthFailure(player, ninjaData, chargeAmount <= 0);
+            return false;
+        }
         float factor = Math.max(0.3f, 1.0f - (ninjaData.getSeninMana() / Math.max(1.0f, ninjaData.getMaxSeninMana())) * 0.7f);
         float sageFactor = ninjaData.isSageMode() ? 1.0f : 5.0f;
-        float cost = this.masteryCost(ninjaData, CHAKRA_PER_TICK * factor * sageFactor);
+        float extra = (flags & ModeSynergyRules.EMPOWER_SAGE) != 0 ? SAGE_EXTRA_PER_TICK : 0.0f;
+        float cost = this.masteryCost(ninjaData, CHAKRA_PER_TICK * factor * sageFactor + extra);
         if (ninjaData.getChakra() < cost) {
             player.displayClientMessage(Component.translatable("jutsu.fail.notenoughchakra",
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW)), true);
@@ -104,6 +126,42 @@ public class RasenshurikenJutsuAbility extends Ability implements Ability.Channe
         }
         ninjaData.useChakra(cost, 20);
         return true;
+    }
+
+    /** @return whether this caster may spend an orb on another Truth-Seeking throw right now. */
+    private static boolean truthReady(Player player, INinjaData ninjaData) {
+        if (player.getPersistentData().getLong(TRUTH_READY_TAG) > player.level().getGameTime()) {
+            return false;
+        }
+        // The settled form reserves two orbs; a raw count taken before SixPathsEvents clamps it
+        // would let a caster spend one that is not in their allowance.
+        int orbs = SixPathsModeAbility.orbs(player);
+        if (GudodamaFormAbility.isActive(ninjaData)) {
+            orbs = Math.min(orbs, Math.max(0, SixPathsModeAbility.maxOrbs(ninjaData) - 2));
+        }
+        return orbs > 0;
+    }
+
+    /** Says once whether the orb or its ten-second price is what stopped the throw. */
+    private static void reportTruthFailure(Player player, INinjaData ninjaData, boolean announce) {
+        if (!announce) {
+            return;
+        }
+        Component name = Component.translatable(thisKey(ninjaData))
+                .withStyle(ChatFormatting.YELLOW);
+        if (player.getPersistentData().getLong(TRUTH_READY_TAG) > player.level().getGameTime()) {
+            long wait = player.getPersistentData().getLong(TRUTH_READY_TAG) - player.level().getGameTime();
+            player.displayClientMessage(Component.translatable("jutsu.fail.rasenshuriken.cooldown",
+                    name, (wait + 19) / 20).withStyle(ChatFormatting.RED), true);
+        } else {
+            player.displayClientMessage(Component.translatable("jutsu.fail.rasenshuriken.no_orbs", name)
+                    .withStyle(ChatFormatting.RED), true);
+        }
+    }
+
+    private static String thisKey(INinjaData ninjaData) {
+        return com.sekwah.narutoaddon.abilities.NarutoAbilities.RASENSHURIKEN.get()
+                .getTranslationKey(ninjaData);
     }
 
     /**
@@ -151,8 +209,18 @@ public class RasenshurikenJutsuAbility extends Ability implements Ability.Channe
             com.sekwah.narutoaddon.bridge.CastResult.failed(player, this);
             return;
         }
+        int flags = ModeSynergyRules.rasenshurikenFlags(ninjaData);
+        boolean truth = (flags & ModeSynergyRules.EMPOWER_SIX_PATHS) != 0;
+        // The orb and its cooldown may have been spent by an orb art during the hold. Check again
+        // here, before any chakra is paid, so a failed release costs nothing at all.
+        if (truth && !truthReady(player, ninjaData)) {
+            reportTruthFailure(player, ninjaData, true);
+            ChannelEnd.markSilent(player);
+            return;
+        }
         float releaseFactor = Math.max(0.3f, 1.0f - (ninjaData.getSeninMana() / Math.max(1.0f, ninjaData.getMaxSeninMana())) * 0.7f);
-        float releaseCost = this.masteryCost(ninjaData, RELEASE_COST * releaseFactor);
+        float sageExtra = (flags & ModeSynergyRules.EMPOWER_SAGE) != 0 ? SAGE_EXTRA_RELEASE : 0.0f;
+        float releaseCost = this.masteryCost(ninjaData, RELEASE_COST * releaseFactor + sageExtra);
         if (!ninjaData.isSageMode()) {
             releaseCost = Math.max(releaseCost, ninjaData.getMaxChakra() * 0.5f);
         }
@@ -164,6 +232,11 @@ public class RasenshurikenJutsuAbility extends Ability implements Ability.Channe
             return;
         }
         ninjaData.useChakra(releaseCost, 20 * 2);
+        // Only a throw that actually left the hand spends the orb and starts the ten seconds.
+        if (truth) {
+            SixPathsModeAbility.spendOrb(player);
+            player.getPersistentData().putLong(TRUTH_READY_TAG, player.level().getGameTime() + TRUTH_COOLDOWN);
+        }
 
         float power = Mth.clamp((ticksActive - MIN_CHARGE) / (float) (FULL_CHARGE - MIN_CHARGE), 0.0f, 1.0f);
         float mastery = Mastery.level(ninjaData, this);
@@ -172,6 +245,7 @@ public class RasenshurikenJutsuAbility extends Ability implements Ability.Channe
         RasenshurikenJutsuEntity disc = new RasenshurikenJutsuEntity(player, speed);
         disc.setPower(MIN_POWER + (1.0f - MIN_POWER) * power);
         disc.setMasteryDamageMultiplier(1.0f + 0.5f * mastery);
+        disc.setEmpowerFlags(flags);
         level.addFreshEntity(disc);
 
         level.playSound(null, player, SoundEvents.TRIDENT_THROW, SoundSource.PLAYERS, 1.0f, 0.8f);

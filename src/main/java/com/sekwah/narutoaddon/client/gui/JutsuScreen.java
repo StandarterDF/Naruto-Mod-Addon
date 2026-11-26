@@ -749,14 +749,14 @@ public class JutsuScreen extends Screen {
             if (comboPaths.contains(path)) {
                 continue;
             }
-            Ability passive = NarutoAbilities.byId(new ResourceLocation("narutomod", path));
+            Ability passive = NarutoAbilities.byId(new ResourceLocation("narutoaddon", path));
             if (passive == null) {
                 continue;
             }
             // A passive that still runs on an eye or a mode obeys the same rule as a combo row: a
             // closed eye hides its arts instead of offering them.
             ResourceLocation passiveId = NarutoAbilities.idOf(passive);
-            if (!requirementActive(passiveId == null ? new ResourceLocation("narutomod", path) : passiveId)) {
+            if (!requirementActive(passiveId == null ? new ResourceLocation("narutoaddon", path) : passiveId)) {
                 continue;
             }
             // The row is titled by the id the ability is actually registered under. Building it as
@@ -764,7 +764,7 @@ public class JutsuScreen extends Screen {
             // Jump row read "narutomod:double_jump" instead of its translated name).
             ResourceLocation id = NarutoAbilities.idOf(passive);
             if (id == null) {
-                id = new ResourceLocation("narutomod", path);
+                id = new ResourceLocation("narutoaddon", path);
             }
             // Every technique without a combo of its own is a passive row: it always files on the
             // passive page at the very end of the menu, whatever branch or category it belongs to.

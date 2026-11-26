@@ -2,6 +2,7 @@ package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.ToggleState;
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.ModeResourceCurve;
 import com.sekwah.narutoaddon.abilities.AbilityUnlocks;
 import com.sekwah.narutoaddon.abilities.NarutoAbilities;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
@@ -59,7 +60,7 @@ public class SusanooAbility extends Ability implements Ability.Toggled, Ability.
     /** C V V B V C C - the Sharingan (C V V B), then the heavy end of the Mangekyo branch. */
     public static final long COMBO = 3321L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "susanoo");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "susanoo");
 
     /**
      * Game time at which the ribs stop catching blows. Refreshed every active tick and read by
@@ -71,9 +72,8 @@ public class SusanooAbility extends Ability implements Ability.Toggled, Ability.
     /** Game time the ribcage was opened, which is what the burnout is counted from. */
     public static final String SINCE_TAG = "narutomod:susanoo_since";
 
-    /** What it costs to raise the ribs, and what they cost for every tick they stand. */
+    /** Chakra paid once to raise the ribs; standing them is priced by {@link ModeResourceCurve}. */
     private static final float OPENING_COST = 60.0f;
-    private static final float CHAKRA_PER_TICK = 0.6f;
 
     private static final int CHAKRA_REGEN_DELAY = 20;
 
@@ -158,13 +158,14 @@ public class SusanooAbility extends Ability implements Ability.Toggled, Ability.
         CompoundTag data = player.getPersistentData();
         boolean opening = !data.contains(SINCE_TAG)
                 || data.getLong(UNTIL_TAG) < player.level().getGameTime();
-        float cost = this.masteryCost(ninjaData, opening ? OPENING_COST : CHAKRA_PER_TICK);
+        float cost = opening ? this.masteryCost(ninjaData, OPENING_COST)
+                : ModeResourceCurve.currentUpkeepPerTick(ID, ninjaData);
         if (ninjaData.getChakra() < cost) {
             player.displayClientMessage(Component.translatable("jutsu.fail.notenoughchakra",
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW)), true);
             return false;
         }
-        ninjaData.useChakra(cost, CHAKRA_REGEN_DELAY);
+        ninjaData.useChakra(cost, opening ? CHAKRA_REGEN_DELAY : 0);
         return true;
     }
 
@@ -354,7 +355,7 @@ public class SusanooAbility extends Ability implements Ability.Toggled, Ability.
         player.displayClientMessage(Component.translatable("jutsu.susanoo.burnout")
                 .withStyle(ChatFormatting.RED), true);
         closeEye(player, ninjaData, SharinganAbility.ID);
-        ninjaData.getToggleAbilityData().removeAbilityEnded(player, ninjaData, this);
+        ToggleState.clear(ninjaData, ID);
     }
 
     /** Shuts one stance on the caster's own data, whichever system asked for it. */
@@ -364,7 +365,7 @@ public class SusanooAbility extends Ability implements Ability.Toggled, Ability.
         }
         Ability ability = NarutoAbilities.byId(abilityId);
         if (ability != null) {
-            ninjaData.getToggleAbilityData().removeAbilityEnded(player, ninjaData, ability);
+            ToggleState.deactivate(player, ninjaData, ability);
         }
     }
 
@@ -393,6 +394,8 @@ public class SusanooAbility extends Ability implements Ability.Toggled, Ability.
      */
     @Override
     public void handleAbilityEnded(Player player, INinjaData ninjaData, int ticksActive) {
+        ninjaData.resetModeElapsed(ID);
+        // Closing the stance ends this hold; the next opening starts at the cheap base of the curve.
         CompoundTag data = player.getPersistentData();
         data.remove(SINCE_TAG);
         data.remove(UNTIL_TAG);

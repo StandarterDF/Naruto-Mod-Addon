@@ -34,7 +34,7 @@ public class BleedingBladeAbility extends Ability implements Ability.Toggled, Ab
     /** 1 3 2 2 5 1 in the brief; 1 3 2 3 3 3 here, because a combo has only three keys. */
     public static final long COMBO = 223L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "bleeding_blade");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "bleeding_blade");
 
     /** The mark the melee hook reads: kept a few ticks ahead while the stance is held. */
     public static final String UNTIL_TAG = "narutomod:bleeding_blade_until";

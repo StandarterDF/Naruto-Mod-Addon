@@ -38,7 +38,7 @@ public class OuterPathArmorAbility extends Ability implements Ability.Toggled, A
     /** 2 3 3 3 1 3 - the last key of the outer run. */
     public static final long COMBO = 3121L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "outer_armor");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "outer_armor");
 
     /** What the shell costs for every tick it is worn. */
     private static final float COST_PER_TICK = 0.4f;

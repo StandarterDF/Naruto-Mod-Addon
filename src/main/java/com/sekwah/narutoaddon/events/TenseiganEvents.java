@@ -39,8 +39,8 @@ public class TenseiganEvents {
         if (!TenseiganAbility.isActive(ninjaData)) {
             return;
         }
-        // The halo regrows one orb every five seconds: fast enough to keep shooting, slow enough
-        // that a six-orb charged shot is a decision rather than a free action.
+        // The halo regrows one orb every 75 ticks (3.75 s): fast enough to keep shooting, slow
+        // enough that a six-orb charged shot is a decision rather than a free action.
         if (player.tickCount % TenseiganAbility.ORB_REGEN_TICKS == 0
                 && TenseiganAbility.orbs(ninjaData) < TenseiganAbility.MAX_ORBS) {
             TenseiganAbility.setOrbs(ninjaData, TenseiganAbility.orbs(ninjaData) + 1);
@@ -59,7 +59,7 @@ public class TenseiganEvents {
         }
         // Strength and the rest of the mode, refreshed on a slower beat.
         if (player.tickCount % 10 == 0) {
-            player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 200, 0, false, false, false));
+            player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 200, 1, false, false, false));
         }
     }
 
@@ -78,7 +78,7 @@ public class TenseiganEvents {
         if (!TenseiganAbility.isActive(ninjaData)) {
             return;
         }
-        event.setAmount(event.getAmount() * 0.7f);
+        event.setAmount(event.getAmount() * 0.75f);
     }
 
     @SubscribeEvent

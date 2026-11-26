@@ -42,7 +42,7 @@ public class ItemAttractionAbility extends Ability implements Ability.Toggled, A
     /** C V V C V V - the Rinnegan (C V V C) and two more keys. */
     public static final long COMBO = 3121L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "item_attraction");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "item_attraction");
 
     /** How far around the caster loose items are gathered. */
     private static final double RANGE = 12.0d;

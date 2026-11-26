@@ -44,7 +44,7 @@ public class ShadowGrabAbility extends Ability implements Ability.Channeled {
     /** B A B A C C - the Nara seal. */
     public static final long COMBO = 22L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "shadow_grab");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "shadow_grab");
 
     /** Game time until which the victim is held. Refreshed every active tick. */
     public static final String UNTIL_TAG = "narutomod:shadow_grab_until";

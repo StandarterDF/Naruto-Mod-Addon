@@ -36,7 +36,7 @@ public class ProjectileCutAbility extends Ability implements Ability.Cooldown {
     /** B C B - short enough to throw between two arrows already in the air. */
     public static final long COMBO = 13L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "projectile_cut");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "projectile_cut");
 
     /** How far the scythe reaches. */
     private static final double RANGE = 6.0d;

@@ -64,7 +64,7 @@ public class SenjutsuChargingAbility extends Ability implements Ability.Channele
     public static final long COMBO = 3122L;
 
     public static final ResourceLocation ID =
-            new ResourceLocation("narutomod", "senjutsu_charging");
+            new ResourceLocation("narutoaddon", "senjutsu_charging");
 
     /** Nature energy gathered per tick of perfect stillness at no mastery, and at full mastery. */
     private static final float CHARGE_MIN_PER_TICK = 0.10f;

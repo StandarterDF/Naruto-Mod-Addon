@@ -54,6 +54,23 @@ public class AddonNinjaData implements INinjaData, net.minecraftforge.common.cap
      */
     @Override
     public float getMaxChakra() { return base.getMaxChakra(); }
+    /** Battery reserve is an addon-layer snapshot, refreshed on the server before each sync. */
+    @Override
+    public float getBatteryStored() { return addon.getBatteryStored(); }
+    @Override
+    public float getBatteryTotal() { return addon.getBatteryTotal(); }
+    @Override
+    public float getModeResourceCurrent() { return addon.getModeResourceCurrent(); }
+    @Override
+    public float getModeResourceRegen() { return addon.getModeResourceRegen(); }
+    @Override
+    public float getModeResourceDrain() { return addon.getModeResourceDrain(); }
+    @Override
+    public float getModeResourceNet() { return addon.getModeResourceNet(); }
+    @Override
+    public int getModeRemainingSeconds() { return addon.getModeRemainingSeconds(); }
+    @Override
+    public int getSeninRemainingSeconds() { return addon.getSeninRemainingSeconds(); }
     @Override
     public float getStamina() { return base.getStamina(); }
     @Override
@@ -223,6 +240,22 @@ public class AddonNinjaData implements INinjaData, net.minecraftforge.common.cap
     @Override
     public void setGateBacklashCarry(float carry) { addon.setGateBacklashCarry(carry); }
     @Override
+    public long getGateStartedAt() { return addon.getGateStartedAt(); }
+    @Override
+    public float getGateElapsedSeconds() { return addon.getGateElapsedSeconds(); }
+    @Override
+    public float getGateStrainSeconds() { return addon.getGateStrainSeconds(); }
+    @Override
+    public float getGateEntryStrainSeconds() { return addon.getGateEntryStrainSeconds(); }
+    @Override
+    public float getGateDPS() { return addon.getGateDPS(); }
+    @Override
+    public void setGateDPS(float dps) { addon.setGateDPS(dps); }
+    @Override
+    public void resetGateSession() { addon.resetGateSession(); }
+    @Override
+    public void clearGateStrain() { addon.clearGateStrain(); }
+    @Override
     public float getChakraBonus() { return addon.getChakraBonus(); }
     @Override
     public void addChakraBonus(float amount) { addon.addChakraBonus(amount); }
@@ -335,6 +368,22 @@ public class AddonNinjaData implements INinjaData, net.minecraftforge.common.cap
     @Override
     public boolean isAbilityDisabled(ResourceLocation abilityId) { return addon.isAbilityDisabled(abilityId); }
     @Override
+    public float tickModeElapsed(ResourceLocation modeId) { return addon.tickModeElapsed(modeId); }
+    @Override
+    public float getModeElapsedSeconds(ResourceLocation modeId) { return addon.getModeElapsedSeconds(modeId); }
+    @Override
+    public void resetModeElapsed(ResourceLocation modeId) { addon.resetModeElapsed(modeId); }
+    @Override
+    public float getModeStrainSeconds(ResourceLocation modeId) { return addon.getModeStrainSeconds(modeId); }
+    @Override
+    public void setModeStrainSeconds(ResourceLocation modeId, float seconds) { addon.setModeStrainSeconds(modeId, seconds); }
+    @Override
+    public void clearModeStrain() { addon.clearModeStrain(); }
+    @Override
+    public int getRestedTimer() { return addon.getRestedTimer(); }
+    @Override
+    public void setRestedTimer(int ticks) { addon.setRestedTimer(ticks); }
+    @Override
     public boolean isMenuClickAll() { return addon.isMenuClickAll(); }
     @Override
     public void setMenuClickAll(boolean enabled) { addon.setMenuClickAll(enabled); }
@@ -342,7 +391,23 @@ public class AddonNinjaData implements INinjaData, net.minecraftforge.common.cap
     public boolean hasClaimedBossMilestone(String bossId) { return addon.hasClaimedBossMilestone(bossId); }
     @Override
     public void claimBossMilestone(String bossId) { addon.claimBossMilestone(bossId); }
+
     @Override
+    public int getProgressionVersion() { return addon.getProgressionVersion(); }
+    @Override
+    public void setProgressionVersion(int version) { addon.setProgressionVersion(version); }
+    @Override
+    public int getLegacyGateCap() { return addon.getLegacyGateCap(); }
+    @Override
+    public void setLegacyGateCap(int cap) { addon.setLegacyGateCap(cap); }
+    @Override
+    public java.util.Set<net.minecraft.resources.ResourceLocation> getLegacyModeExceptions() { return addon.getLegacyModeExceptions(); }
+    @Override
+    public void setLegacyModeExceptions(java.util.Set<net.minecraft.resources.ResourceLocation> modes) { addon.setLegacyModeExceptions(modes); }
+    @Override
+    public boolean isLegacyProgression() { return addon.isLegacyProgression(); }
+    @Override
+    public void setLegacyProgression(boolean legacy) { addon.setLegacyProgression(legacy); }    @Override
     public String getNinjaRank() { return addon.getNinjaRank(); }
     @Override
     public void setNinjaRank(String rank) { addon.setNinjaRank(rank); }
@@ -354,6 +419,8 @@ public class AddonNinjaData implements INinjaData, net.minecraftforge.common.cap
     public boolean isHandbookGiven() { return addon.isHandbookGiven(); }
     @Override
     public void setHandbookGiven(boolean given) { addon.setHandbookGiven(given); }
+    @Override
+    public com.sekwah.narutoaddon.capabilities.guidebook.GuidebookData getGuidebookData() { return addon.getGuidebookData(); }
     @Override
     public com.sekwah.narutoaddon.capabilities.mastery.MeditationData getMeditationData() { return addon.getMeditationData(); }
     @Override

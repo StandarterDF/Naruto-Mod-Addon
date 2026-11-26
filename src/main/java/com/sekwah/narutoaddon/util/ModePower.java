@@ -33,7 +33,7 @@ public final class ModePower {
     private static final float TAILED_CLOAK = 0.15f;
     private static final float DIVIDED_CLOAK = 0.10f;
     private static final float PERFECT_CLOAK = 0.25f;
-    private static final float SIX_PATHS = 0.35f;
+    private static final float SIX_PATHS = 0.20f;
     private static final float LIGHTNING_MODE = 0.10f;
     private static final float BLACK_FLAME_RIBS = 0.15f;
 
@@ -53,7 +53,7 @@ public final class ModePower {
             return 0.0f;
         }
         float bonus = 0.0f;
-        if (ToggleState.isActive(data, SageModeAbility.ID)) {
+        if (data.isSageMode()) {
             bonus += SAGE;
         }
         if (SixPathsModeAbility.isActive(caster)) {

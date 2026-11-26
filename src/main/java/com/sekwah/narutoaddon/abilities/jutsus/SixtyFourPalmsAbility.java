@@ -42,7 +42,7 @@ public class SixtyFourPalmsAbility extends Ability implements Ability.Channeled,
 
     public static final long COMBO = 3112L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "sixty_four_palms");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "sixty_four_palms");
 
     private static final double RANGE = 3.0d;
 

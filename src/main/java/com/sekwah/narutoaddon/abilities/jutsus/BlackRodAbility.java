@@ -45,7 +45,7 @@ public class BlackRodAbility extends Ability implements Ability.Cooldown {
     /** C V V C V B - the Rinnegan (C V V C) and two more keys. */
     public static final long COMBO = 3112L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "black_rod");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "black_rod");
 
     /** The rod itself, and the caster who owns it. Both live on the display's persistent data. */
     public static final String ROD_TAG = "narutomod:black_rod";

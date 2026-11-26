@@ -44,16 +44,16 @@
   **Ловушка на будущее:** не писать фрагмент `"chest"` без слэша — под него попадёт
   `minecraft:blocks/chest`, и вещи начнут дублироваться при сломе любого сундука.
 * **Типы урона мода задаются вручную.** Датаген в проект не запускается при сборке
-  (`src/generated/resources` пуст), поэтому JSON-ы типов урона (`fireball`, `water_bullet`,
-  `gate_backlash`) лежат руками в `src/main/resources/data/narutomod/damage_type/`. Если файла нет,
+  (`src/generated/resources` пуст), поэтому JSON-ы типов урона (`fireball`, `water_bullet`) лежат руками в `src/main/resources/data/narutoaddon/damage_type/`.
+  `gate_backlash` удалён: backlash идёт через `setHealth`, а не через damage pipeline, поэтому JSON,
+  регистрация были мёртвым кодом. Если файла нет,
   `NarutoDamageTypes#getDamageSource` падает с `Missing key in ResourceKey[... narutomod:<name>]`
   в первый же момент, когда снаряд попадает по цели, и **роняет сервер**. Поэтому в
-  `NarutoDamageTypes` есть только те ключи, на которые есть JSON (плюс теги `bypasses_*` для
-  `gate_backlash`). Добавляешь новый тип урона — сразу пиши и JSON.
-* **Ванильная регенерация от еды.** При сытости ≥ 18 и насыщении игрок лечит до 2 HP/с, что больше
-  любого слива здоровья в моде. Если технике нужно «сжигать» жизнь (восемь врат), одного урона
-  мало — надо гасить и лечение: см. `PlayerEvents#livingHeal` (`LivingHealEvent#setAmount(0)` при
-  `getGateCount() > 0`).
+  `NarutoDamageTypes` есть только те ключи, на которые есть JSON. Добавляешь новый тип урона — сразу пиши и JSON.
+* **Ванильная регенерация от еды.** При сытости ≥ 18 и насыщении игрок лечит до 2 HP/с. Врата P1
+  теперь разрешают лечение на всех восьми ступенях: их экспоненциальный само-дренаж рано или поздно
+  перекрывает любой постоянный реген. Полный запрет лечения остаётся только у красной пилюли
+  Акимичи (`CRITICAL_EXHAUSTION`, `PlayerEvents#livingHeal`).
 * **Измерения — тоже датапак, и тоже руками.** Как и типы урона, кастомное измерение задаётся файлами
   в `src/main/resources/data/narutomod/dimension(_type)/`, датаген для них не запускается. Формат
   сверяй по ванильным данным из `client.jar` (там же, в кэше Gradle, лежат
@@ -375,3 +375,39 @@ remap = false)`), а не на инъекцию, если цель — форд�
 — ложный гейт плюс сырой ключ. Лечение: пропускать `AbilityUnlocks.isBasic` и для баз без узла
 использовать `JutsuScrollItem.abilityName(id)`, а не `Component.literal(base)`. Правило на будущее:
 в UI для ability-предпосылок спрашивать `AbilityUnlocks` (или `isBasic`), а не один `SkillTree`.
+
+## `strain`/`gateStrain` — только синк, не сохранение
+
+`modeStrainSeconds`, `gateStrainSeconds`, `restedTimer` и `modeElapsed` живут **только в сессии**.
+Они уходят клиенту в `serializeSyncNBT` (`ClientboundAddonDataPacket`), но в `serializeNBT` не
+попадают. Если добавить их в сейв, игрок после перезахода начнёт с «горячей» кривой, хотя режим
+уже неделю как выключен. Проверка: релог должен начинать свежий вход (`strain = 0`), а сон —
+обнулять оба счётчика и ставить rested.
+
+## Сон работает только естественный
+
+`PlayerEvents#onWakeUp` (`events/PlayerEvents.java:156–181`) требует трёх условий одновременно:
+не клиент, не `wakeImmediately()` (то есть не сбили с постели), **`level().isDay()`** и включённый
+ниндзя-режим. Попытка «посушить» кровать днём ударом или проснуться ночью ничего не даёт — это
+намеренный анти-фарм. Бафф `restedTimer` ставится только вместе со сбросом strain
+(`sleepResetsStrain`), по умолчанию на 30 с (`restedBuffSeconds × 20`).
+
+## Капы `ModeHasteRules`: нельзя складывать скорости вручную
+
+`abilities/ModeHasteRules.java:50–77,176–179` держит **три капа**: скорость атаки 4.0, haste 4 и
+общий множитель копания ×8. Вклад каждого режима умножается на `0.55 + 0.45·mastery`, и только
+**одно лучшее тело** попадает в сумму (`bestBody`, `:224–243`); форма Гудодама — слой поверх тела,
+а не второй претендент (`:162–166`). Поэтому новая техника, которая пишет свой `ATTACK_SPEED`-
+модификатор или эффект `DIG_SPEED`, посчитает тот же множитель дважды. Единственный
+модификатор, который мод должен писать на игрока, — `narutoaddon:mode_haste` с фиксированным UUID.
+
+## Флаг ≠ покупка (`claimBossMilestone` против `canPurchaseUnlock`)
+
+`claimBossMilestone(id)` просто ставит персональную галочку за босса. Купить узел можно только
+если `AbilityUnlocks.canPurchaseUnlock(skill, ninjaData)` вернёт true: помимо флага он проверяет
+предков, очки, scroll-gate, `BASE_REQUIREMENTS` и (при `hardProgressionEnabled`) список
+`ProgressionRules.requiredBossMilestones`. Прямой вызов `claimBossMilestone` из команды `/naruto
+debug boss` не открывает сам узел — он лишь снимает один из гейтов. И наоборот: майлстоуны
+проверяются только при покупке (`ServerUnlockSkillPacket`) и в UI дерева, а не при каждом касте,
+поэтому флаг, выданный после покупки, уже ничего не меняет. `"NarutoWorldFlags"` как мировой
+источник правды не существует — не ищи и не добавляй его.

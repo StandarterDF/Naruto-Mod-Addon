@@ -40,7 +40,7 @@ public class CamelliaDanceAbility extends Ability implements Ability.Cooldown {
     /** B C B B A C - the Kaguya seal, then the two keys of the dance. */
     public static final long COMBO = 211L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "camellia_dance");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "camellia_dance");
 
     /** The mark the hit hook reads: the tick the bone is drawn back in. */
     public static final String UNTIL_TAG = "narutomod:camellia_until";

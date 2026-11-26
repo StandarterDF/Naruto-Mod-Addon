@@ -1,7 +1,12 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.ModeResourceCurve;
+import com.sekwah.narutoaddon.abilities.ModeSynergyRules;
+import com.sekwah.narutoaddon.abilities.ToggleState;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
+import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
+import com.sekwah.narutoaddon.progression.ProgressionRules;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -32,9 +37,9 @@ import java.util.UUID;
  * to survive a milk bucket and cannot be stacked: the same three ids are re-applied every tick, so a
  * lost modifier (a reload, a respawn) comes back with the stance.</p>
  *
- * <p>The shell is heavy. Bare-handed swings are held at {@link #UNARMED_ATTACK_SPEED} while it is
- * worn: the hand lands harder, but not four times a second, which is what kept every flat bonus in
- * the mod multiplied by the fastest attack in the game. A held weapon is untouched by the cap.</p>
+ * <p>The shell's speed no longer comes from a private unarmed cap. It contributes one intermediate
+ * body slot to {@link com.sekwah.narutoaddon.abilities.ModeHasteRules}, which sums every stance and
+ * writes a single capped attack-speed modifier once per tick.</p>
  */
 public class ChakraCloakAbility extends Ability implements Ability.Toggled, Ability.HandleEnded {
 
@@ -47,7 +52,7 @@ public class ChakraCloakAbility extends Ability implements Ability.Toggled, Abil
     /** C C B B A A - the cloak seal. */
     public static final long COMBO = 1212L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "chakra_cloak");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "chakra_cloak");
 
     @Override
     protected float sageModeCostMultiplier() {
@@ -63,28 +68,13 @@ public class ChakraCloakAbility extends Ability implements Ability.Toggled, Abil
     /** Stable ids, so the same modifiers are added and taken off rather than stacking. */
     private static final UUID ARMOUR_MODIFIER_ID = UUID.fromString("3f6c2a71-5d84-4b19-8e07-2a9c4f6b1d58");
     private static final UUID DAMAGE_MODIFIER_ID = UUID.fromString("b7e4d190-8c26-4f53-a1b9-6e3d7c0a9254");
-    private static final UUID SPEED_MODIFIER_ID = UUID.fromString("2c9f5b64-8e31-4a0d-9c72-5d1b8f3a6e47");
 
     /** Four points of armour - two pieces' worth - and two points of bare-handed force. */
     private static final double ARMOUR_BONUS = 8.0d;
     private static final double DAMAGE_BONUS = 4.0d;
 
-    /**
-     * Swings per second the shell allows with an empty hand, whatever the caster's own speed is.
-     *
-     * <p>The cloak wraps the body in a heavy shell: the hand lands harder, but a full swing takes
-     * two thirds of a second instead of a quarter. The point is arithmetic, not flavour - the flat
-     * bonuses of the tree, the scrolls and the chakra fist all ride on the fastest attack in the
-     * game, and at four swings a second every one of them was worth four times what it is on a
-     * sword. Capping the pace here is what stops the cloak from turning into a damage multiplier
-     * on top of the damage it already adds. Weapons keep their own speed: a held blade is not the
-     * shell's doing.</p>
-     */
-    private static final float UNARMED_ATTACK_SPEED = 1.5f;
-
-    /** Chakra paid to pull the cloak on, before mastery, and every tick it is worn. */
+    /** Chakra paid once to pull the cloak on; holding it is priced by {@link ModeResourceCurve}. */
     private static final float OPEN_COST = 25.0f;
-    private static final float UPKEEP = 0.5f;
 
     private static final int CHAKRA_REGEN_DELAY = 10;
 
@@ -112,15 +102,38 @@ public class ChakraCloakAbility extends Ability implements Ability.Toggled, Abil
     }
 
     @Override
+    public boolean canStartToggle(Player player, INinjaData ninjaData) {
+        if (!ToggleState.isActive(ninjaData, ID) && !checkProgression(player, ninjaData)) {
+            return false;
+        }
+        return super.canStartToggle(player, ninjaData);
+    }
+
+    private static boolean checkProgression(Player player, INinjaData ninjaData) {
+        if (ProgressionRules.canActivateChakraCloak(ninjaData)) {
+            return true;
+        }
+        player.displayClientMessage(Component.translatable("jutsu.fail.chakra_cloak.progression")
+                .withStyle(ChatFormatting.RED), true);
+        return false;
+    }
+
+    @Override
     public boolean handleCost(Player player, INinjaData ninjaData, int chargeAmount) {
         boolean opening = player.getPersistentData().getLong(UNTIL_TAG) <= player.level().getGameTime();
-        float cost = this.masteryCost(ninjaData, opening ? OPEN_COST : UPKEEP);
+        if (opening && !checkProgression(player, ninjaData)) {
+            return false;
+        }
+        // The opening seal keeps its old price and pause; every tick after it pays the rising curve
+        // with no pause, so the body's regeneration stays on until the curve outgrows it.
+        float cost = opening ? this.masteryCost(ninjaData, OPEN_COST)
+                : ModeResourceCurve.currentUpkeepPerTick(ID, ninjaData);
         if (ninjaData.getChakra() < cost) {
             player.displayClientMessage(Component.translatable("jutsu.fail.notenoughchakra",
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW)), true);
             return false;
         }
-        ninjaData.useChakra(cost, CHAKRA_REGEN_DELAY);
+        ninjaData.useChakra(cost, opening ? CHAKRA_REGEN_DELAY : 0);
         return true;
     }
 
@@ -137,7 +150,7 @@ public class ChakraCloakAbility extends Ability implements Ability.Toggled, Abil
             com.sekwah.narutoaddon.util.CloakEntry.opened(player,
                     com.sekwah.narutoaddon.util.CloakEntry.STAGE_CHAKRA);
         }
-        applyModifiers(player);
+        applyModifiers(player); // armour and damage only; speed comes from ModeHasteRules
         // The chakra burning over the body hides it from anything that would mark it out.
         player.removeEffect(MobEffects.GLOWING);
         if (opening || player.tickCount % EFFECT_REFRESH == 0) {
@@ -176,47 +189,6 @@ public class ChakraCloakAbility extends Ability implements Ability.Toggled, Abil
             damage.addTransientModifier(new AttributeModifier(DAMAGE_MODIFIER_ID, "narutomod:chakra_cloak_damage",
                     DAMAGE_BONUS, AttributeModifier.Operation.ADDITION));
         }
-        applyUnarmedSpeed(player);
-    }
-
-    /**
-     * Holds the empty-hand swing rate at {@link #UNARMED_ATTACK_SPEED} while the shell is worn.
-     *
-     * <p>Written as a delta against the caster's own value rather than a fixed penalty: the tree,
-     * the attributes of other mods and the weapon slot all move the number, and the cloak has to
-     * land on one pace regardless. A hand already slower than that pace is left alone - the cloak
-     * never speeds anybody up. With a weapon in the main hand the modifier is taken straight back
-     * off, so only the bare hand is affected.</p>
-     */
-    private static void applyUnarmedSpeed(Player player) {
-        AttributeInstance speed = player.getAttribute(Attributes.ATTACK_SPEED);
-        if (speed == null) {
-            return;
-        }
-        AttributeModifier existing = speed.getModifier(SPEED_MODIFIER_ID);
-        if (!player.getMainHandItem().isEmpty()) {
-            if (existing != null) {
-                speed.removeModifier(SPEED_MODIFIER_ID);
-            }
-            return;
-        }
-        // Our own modifier is part of the value, so take it out before working out the delta.
-        float current = (float) speed.getValue();
-        if (existing != null) {
-            current -= (float) existing.getAmount();
-        }
-        float delta = UNARMED_ATTACK_SPEED - current;
-        if (existing != null && Math.abs(existing.getAmount() - delta) < 1.0e-4d) {
-            return;
-        }
-        if (existing != null) {
-            speed.removeModifier(SPEED_MODIFIER_ID);
-        }
-        if (delta < 0.0f) {
-            return;
-        }
-        speed.addTransientModifier(new AttributeModifier(SPEED_MODIFIER_ID, "narutomod:chakra_cloak_speed",
-                delta, AttributeModifier.Operation.ADDITION));
     }
 
     /**
@@ -232,10 +204,7 @@ public class ChakraCloakAbility extends Ability implements Ability.Toggled, Abil
         if (damage != null) {
             damage.removeModifier(DAMAGE_MODIFIER_ID);
         }
-        AttributeInstance speed = player.getAttribute(Attributes.ATTACK_SPEED);
-        if (speed != null) {
-            speed.removeModifier(SPEED_MODIFIER_ID);
-        }
+        // Speed is owned by ModeHasteRules and falls off on the next tick when this stance closes.
     }
 
     /** Whether the cloak is currently worn, asked by anything that leans on the stance. */
@@ -249,23 +218,36 @@ public class ChakraCloakAbility extends Ability implements Ability.Toggled, Abil
      * that tail, the sage pair that burns nature energy rather than shaping chakra - the charging
      * and the mode, which the canon wears together with the beast - and the light utility arts
      * that shape nothing - the charge, the fist, the dash, the leap, the double jump and the water
-     * walk, everything in the utility package. Everything else is refused while
-     * {@link #isActive(Player)} is true, and the parent's cast handlers say which one was turned
-     * away.
+     * walk, everything in the utility package. The Senrigan freecam is let through as well: it has
+     * to reach its own entry gate, which closes the cloak instead of stacking a hidden body mode
+     * underneath the camera.
+     *
+     * <p>On top of those old exceptions the shell now has a narrow allow-list: the thin cloak can
+     * hold a Rasengan, the tailed and settled cloaks a Rasengan or a Rasenshuriken. Everything else
+     * stays refused, and the parent's cast handlers say which one was turned away. The stage comes
+     * from the active body modes, not just this ability's mark: the settled cloak closes the chakra
+     * cloak it grew out of, so a mark-only check would have let every technique through it.</p>
      */
     public static boolean leavesRoomFor(Player player, Ability ability) {
-        if (!isActive(player)) {
+        INinjaData ninjaData = player.getCapability(NinjaCapabilityHandler.NINJA_DATA)
+                .resolve().orElse(null);
+        if (!isActive(player) && ModeSynergyRules.cloakStage(ninjaData) == 0) {
             return true;
         }
         // Kai is allowed through: a body caught in an illusion has to be able to break it, and a
         // cloak that refused the one cast that frees the caster would trap them in it.
-        return ability instanceof ChakraCloakAbility || ability instanceof TailedCloakAbility
+        if (ability instanceof ChakraCloakAbility || ability instanceof TailedCloakAbility
+                || ability instanceof DividedCloakAbility || ability instanceof PerfectCloakAbility
                 || ability instanceof TailedBallAbility
                 || ability instanceof SageModeAbility
                 || ability instanceof SenjutsuChargingAbility
+                || ability instanceof SenriganFreecamAbility
                 || ability instanceof KaiAbility
                 || ability.getClass().getPackageName()
-                        .equals("com.sekwah.narutoaddon.abilities.utility");
+                        .equals("com.sekwah.narutoaddon.abilities.utility")) {
+            return true;
+        }
+        return ModeSynergyRules.cloakAllowsTechnique(ninjaData, ability);
     }
 
     /** A stance is mastered by the time it is up, so the credit is paid per tick above. */
@@ -281,6 +263,8 @@ public class ChakraCloakAbility extends Ability implements Ability.Toggled, Abil
     /** Dropping the cloak takes its mark and its armour with it. */
     @Override
     public void handleAbilityEnded(Player player, INinjaData ninjaData, int ticksActive) {
+        ninjaData.resetModeElapsed(ID);
+        // Closing the stance ends this hold; the next opening starts at the cheap base of the curve.
         player.getPersistentData().remove(UNTIL_TAG);
         removeModifiers(player);
         player.removeEffect(MobEffects.DAMAGE_BOOST);

@@ -33,7 +33,7 @@ public class SharinganAbility extends AbstractDojutsuAbility {
     /** C V V B - free, and one key away from Amaterasu. */
     public static final long COMBO = 31L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "sharingan");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "sharingan");
 
     /** Chakra burnt for every tick the eye stays open. Cheaper than the Rinnegan: it gives less. */
     private static final float CHAKRA_PER_TICK = 0.35f;

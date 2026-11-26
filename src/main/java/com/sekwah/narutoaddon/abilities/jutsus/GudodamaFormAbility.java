@@ -3,6 +3,7 @@ package com.sekwah.narutoaddon.abilities.jutsus;
 import com.sekwah.narutoaddon.abilities.ToggleState;
 import com.sekwah.narutoaddon.NarutoAddonMod;
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.ModeResourceCurve;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.config.NarutoConfig;
 import net.minecraft.ChatFormatting;
@@ -24,12 +25,14 @@ import java.util.UUID;
  * <p>The black matter of an orb is shaped around the caster's arms: every blow lands with the weight
  * of it, and a share of whatever comes back is swallowed before it reaches the body. It is the
  * aggressive half of the three orb techniques - the throw is range, the guard is defence, this is
- * the brawl - and it is paid for in orbs every five seconds it is held, so a caster who keeps it on
+ * the brawl - and it is paid for in orbs every 70 ticks it is held, so a caster who keeps it on
  * through a long fight will run the mode dry.</p>
  *
  * <p>The damage bonus is a transient attribute modifier with a stable id, so re-applying it every
  * tick while the stance is up can never stack it; the twenty-percent damage reduction is applied by
- * {@code events/SixPathsEvents}, which sees the hits.</p>
+ * {@code events/SixPathsEvents}, which sees the hits. The old flat +4 attack speed is now the
+ * auxiliary row (+3 at full mastery) of {@link com.sekwah.narutoaddon.abilities.ModeHasteRules},
+ * summed with the body and eye rather than replacing them.</p>
  */
 public class GudodamaFormAbility extends Ability implements Ability.Toggled, Ability.HandleEnded {
 
@@ -44,26 +47,18 @@ public class GudodamaFormAbility extends Ability implements Ability.Toggled, Abi
 
     public static final ResourceLocation ID = new ResourceLocation(NarutoAddonMod.MOD_ID, "gudodama_form");
 
-    /** Chakra paid per tick to keep the shape. */
-    private static final float COST_PER_TICK = 0.2f;
-    private static final int CHAKRA_REGEN_DELAY = 10;
-
     /** Extra melee damage the shape adds while it is held. */
-    private static final double DAMAGE_BONUS = 6.0d;
-
-    /** Extra attack speed the shape adds while it is held. */
-    private static final double SPEED_BONUS = 4.0d;
+    private static final double DAMAGE_BONUS = 3.0d;
 
     /** Extra knockback the shape adds while it is held. */
-    private static final double KNOCKBACK_BONUS = 2.0d;
+    private static final double KNOCKBACK_BONUS = 3.0d;
 
     /** A stable id, so the same modifier is added and taken off rather than stacking. */
     private static final UUID DAMAGE_MODIFIER_ID = UUID.fromString("4a7c2e91-6b3d-4f58-8e21-9c5d0a7f3b64");
-    private static final UUID SPEED_MODIFIER_ID = UUID.fromString("4a7c2e91-6b3d-4f58-8e21-9c5d0a7f3b65");
     private static final UUID KNOCKBACK_MODIFIER_ID = UUID.fromString("4a7c2e91-6b3d-4f58-8e21-9c5d0a7f3b66");
 
-    /** One orb is consumed for every five seconds the shape is worn. */
-    private static final int ORB_INTERVAL = 100;
+    /** One orb is consumed for every three and a half seconds the shape is worn. */
+    private static final int ORB_INTERVAL = 70;
 
     /** Tick the next orb is due. Written on the caster so the cost follows the stance, not the tick count. */
     public static final String NEXT_ORB_TAG = "narutomod:gudodama_form_next";
@@ -97,13 +92,14 @@ public class GudodamaFormAbility extends Ability implements Ability.Toggled, Abi
                     .withStyle(ChatFormatting.RED), true);
             return false;
         }
-        float cost = this.masteryCost(ninjaData, COST_PER_TICK);
+        // The shape adds its own rising drain on top of the Six Paths body holding it up.
+        float cost = ModeResourceCurve.currentUpkeepPerTick(ID, ninjaData);
         if (ninjaData.getChakra() < cost) {
             player.displayClientMessage(Component.translatable("jutsu.fail.notenoughchakra",
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW)), true);
             return false;
         }
-        ninjaData.useChakra(cost, CHAKRA_REGEN_DELAY);
+        ninjaData.useChakra(cost, 0);
         return true;
     }
 
@@ -127,11 +123,7 @@ public class GudodamaFormAbility extends Ability implements Ability.Toggled, Abi
             attack.addTransientModifier(new AttributeModifier(DAMAGE_MODIFIER_ID,
                     "narutomod:gudodama_form", DAMAGE_BONUS, AttributeModifier.Operation.ADDITION));
         }
-        AttributeInstance speed = player.getAttribute(Attributes.ATTACK_SPEED);
-        if (speed != null && speed.getModifier(SPEED_MODIFIER_ID) == null) {
-            speed.addTransientModifier(new AttributeModifier(SPEED_MODIFIER_ID,
-                    "narutomod:gudodama_form", SPEED_BONUS, AttributeModifier.Operation.ADDITION));
-        }
+        // Attack speed is the auxiliary slot of ModeHasteRules, not a private modifier here.
         AttributeInstance knockback = player.getAttribute(Attributes.ATTACK_KNOCKBACK);
         if (knockback != null && knockback.getModifier(KNOCKBACK_MODIFIER_ID) == null) {
             knockback.addTransientModifier(new AttributeModifier(KNOCKBACK_MODIFIER_ID,
@@ -140,8 +132,8 @@ public class GudodamaFormAbility extends Ability implements Ability.Toggled, Abi
     }
 
     /**
-     * Takes an orb every hundred ticks. The due tick lives on the caster, so the first orb is paid
-     * after five seconds of holding the shape and the next is never paid early.
+     * Takes an orb every seventy ticks. The due tick lives on the caster, so the first orb is paid
+     * after three and a half seconds of holding the shape and the next is never paid early.
      */
     private static void payOrb(Player player) {
         CompoundTag data = player.getPersistentData();
@@ -169,14 +161,13 @@ public class GudodamaFormAbility extends Ability implements Ability.Toggled, Abi
 
     @Override
     public void handleAbilityEnded(Player player, INinjaData ninjaData, int ticksActive) {
+        ninjaData.resetModeElapsed(ID);
+        // Closing the stance ends this hold; the next opening starts at the cheap base of the curve.
         AttributeInstance attack = player.getAttribute(Attributes.ATTACK_DAMAGE);
         if (attack != null) {
             attack.removeModifier(DAMAGE_MODIFIER_ID);
         }
-        AttributeInstance speed = player.getAttribute(Attributes.ATTACK_SPEED);
-        if (speed != null) {
-            speed.removeModifier(SPEED_MODIFIER_ID);
-        }
+        // ModeHasteRules drops the auxiliary contribution on the next tick when the form closes.
         AttributeInstance knockback = player.getAttribute(Attributes.ATTACK_KNOCKBACK);
         if (knockback != null) {
             knockback.removeModifier(KNOCKBACK_MODIFIER_ID);

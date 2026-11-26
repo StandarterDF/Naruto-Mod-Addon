@@ -2,6 +2,7 @@ package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.ToggleState;
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.ModeResourceCurve;
 import com.sekwah.narutoaddon.abilities.AbilityUnlocks;
 import com.sekwah.narutoaddon.abilities.NarutoAbilities;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
@@ -42,7 +43,7 @@ public class CurseSealOneAbility extends Ability implements Ability.Toggled, Abi
     /** C C B - one seal, one key: the same press opens the first stage and deepens it to the second. */
     public static final long COMBO = 11123L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "curse_seal_one");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "curse_seal_one");
 
     /**
      * The mark that says the first stage is open. It is refreshed every active tick and read by the
@@ -56,12 +57,9 @@ public class CurseSealOneAbility extends Ability implements Ability.Toggled, Abi
      */
     public static final float HEALING_FACTOR = 0.5f;
 
-    /** Chakra paid to force the seal open, before mastery, and the health burned with it. */
+    /** Chakra paid once to force the seal open, and the health burned with it. Holding it uses the curve. */
     private static final float OPEN_COST = 30.0f;
     private static final float HEALTH_COST = 4.0f;
-
-    /** Chakra paid for every tick the seal stays open, before mastery. */
-    private static final float UPKEEP = 0.25f;
 
     private static final int CHAKRA_REGEN_DELAY = 10;
 
@@ -99,14 +97,15 @@ public class CurseSealOneAbility extends Ability implements Ability.Toggled, Abi
             return false;
         }
 
-        float cost = this.masteryCost(ninjaData, opening ? OPEN_COST : UPKEEP);
+        float cost = opening ? this.masteryCost(ninjaData, OPEN_COST)
+                : ModeResourceCurve.currentUpkeepPerTick(ID, ninjaData);
         if (ninjaData.getChakra() < cost) {
             player.displayClientMessage(Component.translatable("jutsu.fail.notenoughchakra",
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW)), true);
             return false;
         }
 
-        ninjaData.useChakra(cost, CHAKRA_REGEN_DELAY);
+        ninjaData.useChakra(cost, opening ? CHAKRA_REGEN_DELAY : 0);
         if (opening) {
             // The seal is carved in the caster's own flesh, so the health is spent as real damage
             // rather than written off the bar: resistance and absorption are allowed to blunt it.
@@ -161,6 +160,8 @@ public class CurseSealOneAbility extends Ability implements Ability.Toggled, Abi
     /** Closing the seal takes its mark and its boons back off at once. */
     @Override
     public void handleAbilityEnded(Player player, INinjaData ninjaData, int ticksActive) {
+        ninjaData.resetModeElapsed(ID);
+        // Closing the stance ends this hold; the next opening starts at the cheap base of the curve.
         player.getPersistentData().remove(UNTIL_TAG);
         player.removeEffect(MobEffects.DAMAGE_BOOST);
         player.removeEffect(MobEffects.MOVEMENT_SPEED);

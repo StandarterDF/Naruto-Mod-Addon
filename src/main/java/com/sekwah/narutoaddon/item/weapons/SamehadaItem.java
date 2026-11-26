@@ -41,21 +41,25 @@ import java.util.List;
  * A victim that has no pool of its own (anything but a caster) simply has the chakra pulled out of
  * its flesh, which is why the amount follows its maximum health rather than anything it carries.</p>
  *
- * <p>Everything the blade takes is kept in the blade itself, up to {@link #MAX_CHAKRA_EATEN}, and
- * that store is weight: the fuller it is, the harder the sword hits. The store can instead be spent
- * on the blade's cloak - a shroud of its own chakra that refills the wielder's chakra and nature
- * energy while it lasts, bought at {@link #CLOAK_CHAKRA_PER_SECOND} of the blade's store a second.
- * The cloak is toggled with sneak + right-click, because plain right-click still raises the guard,
- * and while it is up the store gives no damage at all: the same chakra cannot be both worn and
- * swung. Leaving the cloak - by hand or by running dry - locks the blade's cloak out for five
- * minutes.</p>
+ * <p>Everything the blade takes is kept in the blade itself, up to {@code effectiveMax} - a ceiling
+ * that grows as the blade learns to feed - and that store is weight: the fuller it is, the harder
+ * the sword hits, up to {@code damageCap}. A bite that would overfill the blade is poured straight
+ * back to the wielder instead of being lost. The store can instead be spent on the blade's cloak -
+ * a shroud of its own chakra that refills the wielder's chakra and nature energy while it lasts,
+ * bought at {@link #CLOAK_CHAKRA_PER_SECOND} of the blade's store a second. The cloak is toggled
+ * with sneak + right-click, because plain right-click still raises the guard, and while it is up the
+ * store gives no damage at all: the same chakra cannot be both worn and swung. Leaving the cloak -
+ * by hand or by running dry - locks the blade's cloak out for five minutes.</p>
  *
  * <p>Against a peaceful creature the blade is generous instead: it feeds its caster. The roll gets
  * easier the more the caster has let the blade eat, but that progress is deliberately slow - the
  * taste for it is mastered at half the pace of any technique. Once mastered the meal no longer
  * just fills the stomach, it settles it too.</p>
  *
- * <p>The feed amount never grows: mastery only makes the blade offer it more often.</p>
+ * <p>The feed amount never grows: mastery makes the blade offer it more often and stretches both
+ * of its ceilings. Death can take that mastery back, and a ceiling lower than the store does not
+ * erase the chakra already in the blade - an overfilled blade simply trickles the excess back to
+ * its wielder until the two agree again.</p>
  */
 public class SamehadaItem extends ComboSwordItem {
 
@@ -81,6 +85,12 @@ public class SamehadaItem extends ComboSwordItem {
 
     /** Damage the blade earns from devouring chakra, at the ceiling. */
     public static final float MAX_CHAKRA_DAMAGE_BONUS = 15.0f;
+
+    /**
+     * How much a feeding level stretches both ceilings: a blade that has never fed a caster holds
+     * {@link #MAX_CHAKRA_EATEN}, one that has fully learned the taste holds half again as much.
+     */
+    private static final float FEEDING_CAP_BONUS = 0.5f;
 
     /** Chakra the blade draws out of a victim at the very least and at the very most per hit. */
     private static final float MIN_CHAKRA_BITE = 25.0f;
@@ -164,27 +174,56 @@ public class SamehadaItem extends ComboSwordItem {
         return Math.max(0.0f, stolen) * OWNER_BITE_SHARE;
     }
 
-    /** @return how much chakra this blade has devoured. */
+    /**
+     * The single source of truth for the feeding stretch of both ceilings. A null data means there
+     * is no caster at hand (a tooltip, or a raw NBT read): the ceiling is then the largest one any
+     * caster could reach, so a death-decayed feeding level can never silently erase chakra that is
+     * already in the blade.
+     */
+    private static float capacityFactor(INinjaData data) {
+        float level = data == null ? 1.0f : Mastery.level(data, FEEDING_MASTERY);
+        return 1.0f + FEEDING_CAP_BONUS * Math.max(0.0f, level);
+    }
+
+    /** How much chakra this blade can hold at this caster's feeding level. */
+    public static float effectiveMax(INinjaData data) {
+        return MAX_CHAKRA_EATEN * capacityFactor(data);
+    }
+
+    /** Damage the blade's full store earns at this caster's feeding level. */
+    public static float damageCap(INinjaData data) {
+        return MAX_CHAKRA_DAMAGE_BONUS * capacityFactor(data);
+    }
+
+    /** @return how much chakra this blade has devoured, overfill from a death decay included. */
     public static double getChakraEaten(ItemStack stack) {
         CompoundTag tag = stack.getTag();
         double stored = tag == null ? 0.0d : tag.getDouble(CHAKRA_EATEN_TAG);
-        return Math.min(MAX_CHAKRA_EATEN, Math.max(0.0d, stored));
+        return Math.min(effectiveMax(null), Math.max(0.0d, stored));
     }
 
-    /** Records chakra eaten, never past the ceiling. */
-    public static void addChakraEaten(ItemStack stack, double amount) {
+    /**
+     * Fills the blade up to this caster's ceiling. A death can lower that ceiling below what the
+     * blade already holds; in that case nothing fits and the whole bite is returned for the caller
+     * to hand to the owner, while the full blade bleeds the overfill away on its own.
+     *
+     * @return chakra that did not fit and must be given back to the owner
+     */
+    public static double addChakraEaten(ItemStack stack, double amount, INinjaData data) {
         if (amount <= 0.0d) {
-            return;
+            return 0.0d;
         }
         double current = getChakraEaten(stack);
-        stack.getOrCreateTag().putDouble(CHAKRA_EATEN_TAG,
-                Math.min(MAX_CHAKRA_EATEN, current + amount));
+        double room = Math.max(0.0d, (double) effectiveMax(data) - current);
+        double accepted = Math.min(amount, room);
+        setChakraEaten(stack, current + accepted);
+        return amount - accepted;
     }
 
-    /** Spends chakra out of the blade, never below nothing. */
+    /** Spends chakra out of the blade, never below nothing nor past the largest possible ceiling. */
     public static void setChakraEaten(ItemStack stack, double amount) {
         stack.getOrCreateTag().putDouble(CHAKRA_EATEN_TAG,
-                Math.min(MAX_CHAKRA_EATEN, Math.max(0.0d, amount)));
+                Math.min(effectiveMax(null), Math.max(0.0d, amount)));
     }
 
     /**
@@ -192,12 +231,12 @@ public class SamehadaItem extends ComboSwordItem {
      * while the blade is not wearing it: a cloak spends the same chakra on its shroud, not on its
      * edge.
      */
-    public static float getChakraDamageBonus(ItemStack stack) {
+    public static float getChakraDamageBonus(ItemStack stack, INinjaData data) {
         if (isCloakActive(stack)) {
             return 0.0f;
         }
-        double ratio = Math.min(1.0d, getChakraEaten(stack) / MAX_CHAKRA_EATEN);
-        return (float) (MAX_CHAKRA_DAMAGE_BONUS * ratio);
+        double ratio = Math.min(1.0d, getChakraEaten(stack) / effectiveMax(data));
+        return (float) (damageCap(data) * ratio);
     }
 
     /** @return whether the blade's cloak is up. */
@@ -268,26 +307,35 @@ public class SamehadaItem extends ComboSwordItem {
     }
 
     /**
-     * The cloak's upkeep, run from the inventory tick of the blade itself: it burns the store,
-     * refills the wielder's chakra and nature energy, and drops the cloak when the sword is dry or
-     * no longer in the wielder's hand.
+     * The blade's own tick. With the cloak up it burns a fixed amount of store every tick and pours
+     * into the wielder only what their chakra bar can take - the rest is simply burned, so a full
+     * bar never cuts the cloak short. Without the cloak a full blade hands its excess back the same
+     * way, spending only what actually reached the wielder.
      */
     @Override
     public void inventoryTick(ItemStack stack, Level level, Entity entity, int slot, boolean selected) {
         super.inventoryTick(stack, level, entity, slot, selected);
-        if (level.isClientSide || !isCloakActive(stack) || !(entity instanceof Player player)) {
+        if (level.isClientSide || !(entity instanceof Player player) || !player.isAlive()) {
             return;
         }
-        if (!selected || player.getMainHandItem() != stack || !player.isAlive()) {
-            endCloak(player, stack);
+        if (!selected || player.getMainHandItem() != stack) {
+            // Sheathing the blade always takes the cloak down, but leaves a full blade's store be.
+            if (isCloakActive(stack)) {
+                endCloak(player, stack);
+            }
             return;
         }
+        if (isCloakActive(stack)) {
+            tickCloak(stack, player);
+        } else {
+            tickFullBlade(stack, player);
+        }
+    }
 
+    /** Burns the cloak's fixed upkeep from the sword; only the part that fits is poured into the wearer. */
+    private static void tickCloak(ItemStack stack, Player player) {
         double stored = getChakraEaten(stack);
-        float perSecond = player.isUnderWater()
-                ? CLOAK_CHAKRA_PER_SECOND_UNDERWATER
-                : CLOAK_CHAKRA_PER_SECOND;
-        float perTick = perSecond / 20.0f;
+        float perTick = cloakPerTick(player);
         if (stored <= perTick) {
             setChakraEaten(stack, 0.0d);
             endCloak(player, stack);
@@ -300,13 +348,45 @@ public class SamehadaItem extends ComboSwordItem {
         player.getCapability(NinjaCapabilityHandler.NINJA_DATA).ifPresent(data -> {
             // The shroud gathers chakra for its wearer whether or not the ninja stance is up, and
             // nature energy goes straight into the tank: the sword pays, the caster only wears it.
-            data.addChakra(CLOAK_CHAKRA_REGEN_PER_SECOND / 20.0f);
+            transfer(data, perTick);
             data.addSeninMana(CLOAK_SENIN_REGEN_PER_TICK);
         });
 
         if (player.tickCount % EFFECT_INTERVAL == 0) {
             applyEffects(player);
         }
+    }
+
+    /** A full blade without the cloak trickles its excess back to its wielder. */
+    private static void tickFullBlade(ItemStack stack, Player player) {
+        player.getCapability(NinjaCapabilityHandler.NINJA_DATA).ifPresent(data -> {
+            double stored = getChakraEaten(stack);
+            if (stored < effectiveMax(data)) {
+                return;
+            }
+            double given = transfer(data, cloakPerTick(player));
+            if (given > 0.0d) {
+                // Only chakra that actually entered the bar is spent, so a full bar costs nothing.
+                setChakraEaten(stack, stored - given);
+            }
+        });
+    }
+
+    /** Pours at most {@code wanted} into the caster's chakra bar and returns what actually got in. */
+    private static double transfer(INinjaData data, double wanted) {
+        float room = Math.max(0.0f, data.getMaxChakra() - data.getChakra());
+        double given = Math.min(wanted, room);
+        if (given > 0.0d) {
+            data.addChakra((float) given);
+        }
+        return given;
+    }
+
+    /** Fixed cloak upkeep: the blade burns this much of its store every tick, land or water. */
+    private static float cloakPerTick(Player player) {
+        return (player.isUnderWater()
+                ? CLOAK_CHAKRA_PER_SECOND_UNDERWATER
+                : CLOAK_CHAKRA_PER_SECOND) / 20.0f;
     }
 
     /** Keeps the fusion's effects on the wielder while the cloak is up. Particles stay off. */
@@ -403,8 +483,11 @@ public class SamehadaItem extends ComboSwordItem {
         tooltip.add(Component.translatable("item.narutoaddon.samehada.devoured",
                 Component.literal(String.valueOf(Math.round(getChakraEaten(stack)))).withStyle(ChatFormatting.GOLD),
                 Component.literal(String.valueOf((long) MAX_CHAKRA_EATEN)).withStyle(ChatFormatting.GOLD),
-                Component.literal(String.valueOf(Math.round(getChakraDamageBonus(stack) * 10.0f) / 10.0f))
+                Component.literal(String.valueOf(Math.round(effectiveMax(null)))).withStyle(ChatFormatting.GOLD),
+                Component.literal(String.valueOf(Math.round(getChakraDamageBonus(stack, null) * 10.0f) / 10.0f))
                         .withStyle(ChatFormatting.RED))
+                .withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatable("item.narutoaddon.samehada.surge")
                 .withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("item.narutoaddon.samehada.cloak",
                 Math.round(CLOAK_CHAKRA_PER_SECOND),

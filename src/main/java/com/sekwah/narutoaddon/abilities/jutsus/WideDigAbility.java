@@ -38,7 +38,7 @@ public class WideDigAbility extends Ability implements Ability.Toggled, Ability.
     /** C V V. */
     public static final long COMBO = 3233L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "wide_dig");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "wide_dig");
 
     /** Chakra charged for every extra block the swing takes, after mastery. */
     public static final float CHAKRA_PER_EXTRA_BLOCK = 2.0f;

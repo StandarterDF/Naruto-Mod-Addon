@@ -41,7 +41,7 @@ public class TailedBallAbility extends Ability implements Ability.Channeled {
     /** C C B B C A - the seal, then the three keys that gather it. */
     public static final long COMBO = 3213L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "tailed_ball");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "tailed_ball");
 
     @Override
     protected float sageModeCostMultiplier() {

@@ -34,6 +34,7 @@ public class NarutoInGameGUI {
     private final SensingGUI sensingOverlay;
     private final SharinganGUI sharinganOverlay;
     private final AbsorptionGUI absorptionOverlay;
+    private final GuidebookGUI guidebookOverlay;
     private final Minecraft minecraft;
 
     private final PlayerGUI[] overlays;
@@ -52,9 +53,10 @@ public class NarutoInGameGUI {
         this.sensingOverlay = new SensingGUI(this.minecraft);
         this.sharinganOverlay = new SharinganGUI(this.minecraft);
         this.absorptionOverlay = new AbsorptionGUI(this.minecraft);
+        this.guidebookOverlay = new GuidebookGUI(this.minecraft);
 
         this.overlays = new PlayerGUI[]{this.seninOverlay, this.sensingOverlay, this.sharinganOverlay,
-                this.absorptionOverlay};
+                this.absorptionOverlay, this.guidebookOverlay};
 
         MinecraftForge.EVENT_BUS.addListener(this::renderGameOverlay);
         MinecraftForge.EVENT_BUS.addListener(this::clientTickEvent);

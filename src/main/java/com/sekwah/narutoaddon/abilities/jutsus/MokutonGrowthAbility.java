@@ -35,7 +35,7 @@ public class MokutonGrowthAbility extends Ability implements Ability.Cooldown {
     /** B A V B A - the wood release seal, simplest of the elemental forms. */
     public static final long COMBO = 12331L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "mokuton_growth");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "mokuton_growth");
 
     /** How far the hand can be laid on the ground. */
     private static final double RANGE = 6.0d;

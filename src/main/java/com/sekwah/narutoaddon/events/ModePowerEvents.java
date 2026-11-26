@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.events;
 
 import com.sekwah.narutoaddon.capabilities.INinjaData;
+import com.sekwah.narutoaddon.util.AutoBurstSources;
 import com.sekwah.narutoaddon.util.CloneModes;
 import com.sekwah.narutoaddon.util.ModePower;
 import net.minecraft.world.entity.Entity;
@@ -20,6 +21,11 @@ import net.minecraftforge.fml.common.Mod;
  * <p>Plain weapon swings are included on purpose. A mode is chakra running through the body, and the
  * arm holding the sword is the same body; splitting "technique damage" from "sword damage" would
  * need a marker on every technique's damage source and would still miss the ones other mods write.</p>
+ *
+ * <p>Automatic area bursts are the one exception: a Gudodama shock, a Tenseigan meteor or a Dharma
+ * splash is marked while it is dealt (see {@link AutoBurstSources}) and stays at its own numbers.
+ * Aimed player attacks, indirect-magic techniques and cloak blows without an attributer keep the
+ * behaviour above.</p>
  */
 @Mod.EventBusSubscriber(modid = "narutoaddon")
 public final class ModePowerEvents {
@@ -30,6 +36,9 @@ public final class ModePowerEvents {
     @SubscribeEvent
     public static void onLivingHurt(LivingHurtEvent event) {
         if (event.isCanceled() || event.getAmount() <= 0.0f) {
+            return;
+        }
+        if (AutoBurstSources.isMarked(event.getSource())) {
             return;
         }
         if (event.getEntity().level().isClientSide) {

@@ -136,11 +136,12 @@ public class NinjaCapabilityHandler {
                         com.sekwah.narutoaddon.network.PhasingBroadcast.tick(serverPlayer);
                     }
                     if(!player.isSpectator()) {
-                        // Toggles are paid for tick by tick, so a battery in the ninja's inventory
-                        // gets the chance to keep the stance up once their own chakra runs low. The
-                        // channeled cast, if there is one, has already had the same chance inside
-                        // updateDataServer, and a pool that is already full enough is left alone.
-                        if(!data.getToggleAbilityData().getAbilitiesHashSet().isEmpty()) {
+                        // Both upkeep paths pay tick by tick: the toggles walked below, and the
+                        // channel the base capability runs in its own tick. Both now get the same
+                        // battery help once the pool runs low, and fuelUpkeep leaves a pool that is
+                        // still above its reserve alone. Curios slots are spent before the inventory.
+                        boolean channeled = data.getCurrentlyChanneledAbility() != null;
+                        if(channeled || !data.getToggleAbilityData().getAbilitiesHashSet().isEmpty()) {
                             ChakraBatteryItem.fuelUpkeep(player, data);
                         }
                         // Walk a snapshot: an ability that can no longer pay is removed right here, and

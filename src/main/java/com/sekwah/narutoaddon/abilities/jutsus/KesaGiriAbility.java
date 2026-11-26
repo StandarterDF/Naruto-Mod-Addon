@@ -43,7 +43,7 @@ public class KesaGiriAbility extends Ability implements Ability.Cooldown {
     /** 1 3 2 2 3 1 - the kenjutsu seals and the two keys of the kesa cut. */
     public static final long COMBO = 213L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "kesa_giri");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "kesa_giri");
 
     /** How far the stroke reaches, and how wide the arc in front of the caster is. */
     private static final double RANGE = 3.0d;

@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.ModeResourceCurve;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutoaddon.friends.Friends;
@@ -50,7 +51,7 @@ public class TailedCloakAbility extends Ability implements Ability.Toggled, Abil
     /** C C B B C A - the tailed cloak seal. */
     public static final long COMBO = 31213L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "tailed_cloak");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "tailed_cloak");
 
     @Override
     protected float sageModeCostMultiplier() {
@@ -66,9 +67,8 @@ public class TailedCloakAbility extends Ability implements Ability.Toggled, Abil
     /** Twelve points of armour - six pieces' worth of chakra over the whole body. */
     private static final double ARMOUR_BONUS = 16.0d;
 
-    /** Chakra paid to draw the tail out, before mastery, and every tick it is held. */
+    /** Chakra paid once to draw the tail out; holding it is priced by {@link ModeResourceCurve}. */
     private static final float OPEN_COST = 40.0f;
-    private static final float UPKEEP = 0.6f;
 
     private static final int CHAKRA_REGEN_DELAY = 10;
 
@@ -129,13 +129,14 @@ public class TailedCloakAbility extends Ability implements Ability.Toggled, Abil
         }
 
         boolean opening = player.getPersistentData().getLong(UNTIL_TAG) <= player.level().getGameTime();
-        float cost = this.masteryCost(ninjaData, opening ? OPEN_COST : UPKEEP);
+        float cost = opening ? this.masteryCost(ninjaData, OPEN_COST)
+                : ModeResourceCurve.currentUpkeepPerTick(ID, ninjaData);
         if (ninjaData.getChakra() < cost) {
             player.displayClientMessage(Component.translatable("jutsu.fail.notenoughchakra",
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW)), true);
             return false;
         }
-        ninjaData.useChakra(cost, CHAKRA_REGEN_DELAY);
+        ninjaData.useChakra(cost, opening ? CHAKRA_REGEN_DELAY : 0);
         return true;
     }
 
@@ -241,7 +242,8 @@ public class TailedCloakAbility extends Ability implements Ability.Toggled, Abil
         player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, EFFECT_DURATION, 1, false, false, true));
         player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, EFFECT_DURATION, 1, false, false, true));
         player.addEffect(new MobEffectInstance(MobEffects.JUMP, EFFECT_DURATION, 0, false, false, true));
-        player.addEffect(new MobEffectInstance(MobEffects.DIG_SPEED, EFFECT_DURATION, 0, false, false, true));
+        // Digging is the tailed body's +2 haste points in ModeHasteRules, not a vanilla effect any
+        // more: an effect would multiply the same break speed a second time.
     }
 
     /** Every blow the tail lands comes with a burst of chakra, so the hit reads as one, and the body
@@ -332,6 +334,8 @@ public class TailedCloakAbility extends Ability implements Ability.Toggled, Abil
     /** Dropping the tail takes its mark, its armour and its boons back off at once. */
     @Override
     public void handleAbilityEnded(Player player, INinjaData ninjaData, int ticksActive) {
+        ninjaData.resetModeElapsed(ID);
+        // Closing the stance ends this hold; the next opening starts at the cheap base of the curve.
         clear(player);
     }
 
@@ -343,7 +347,6 @@ public class TailedCloakAbility extends Ability implements Ability.Toggled, Abil
         player.removeEffect(MobEffects.MOVEMENT_SPEED);
         player.removeEffect(MobEffects.DAMAGE_RESISTANCE);
         player.removeEffect(MobEffects.JUMP);
-        player.removeEffect(MobEffects.DIG_SPEED);
     }
 
     /** @return whether the cloak is currently worn, asked by anything that leans on the stance. */

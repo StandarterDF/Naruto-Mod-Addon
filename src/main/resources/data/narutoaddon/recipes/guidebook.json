@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    { "item": "minecraft:written_book" },
+    { "item": "minecraft:feather" }
+  ],
+  "result": {
+    "item": "minecraft:written_book",
+    "nbt": "{title:\"Shinobi Handbook\",author:\"The Village\",generation:0,pages:[],Guidebook:1b}"
+  }
+}

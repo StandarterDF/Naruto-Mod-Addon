@@ -4,10 +4,16 @@ import com.mojang.logging.LogUtils;
 import com.sekwah.narutoaddon.abilities.Ability;
 import com.sekwah.narutoaddon.abilities.NarutoAbilities;
 import com.sekwah.narutoaddon.abilities.AbilityUnlocks;
+import com.sekwah.narutoaddon.abilities.ModeResourceCurve;
+import com.sekwah.narutoaddon.abilities.ModeSynergyRules;
+import com.sekwah.narutoaddon.abilities.ToggleState;
+import com.sekwah.narutoaddon.abilities.jutsus.SageModeAbility;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.abilities.utility.ChakraChargeAbility;
 import com.sekwah.narutoaddon.bridge.ChannelEnd;
 import com.sekwah.narutoaddon.capabilities.absorption.AbsorptionData;
 import com.sekwah.narutoaddon.capabilities.disabledabilitydata.DisabledAbilityData;
+import com.sekwah.narutoaddon.capabilities.guidebook.GuidebookData;
 import com.sekwah.narutoaddon.capabilities.mastery.MasteryData;
 import com.sekwah.narutoaddon.capabilities.mastery.MeditationData;
 import com.sekwah.narutoaddon.capabilities.skills.SkillData;
@@ -44,6 +50,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
 
@@ -136,6 +143,29 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
      * drain ticks. Server side only and not written to disk, exactly like {@link #gateCount}.
      */
     private float gateBacklashCarry;
+
+    /**
+     * Session clock for the current gates hold. Set to the world game time when the first gate
+     * opens and kept through gates 2-8; a fresh 0-to-1 entry starts a new clock and a fresh elapsed
+     * count. None of this is written to the save file - a relog always comes back rested - but the
+     * numbers are pushed through the sync snapshot for the client HUD and debug tooling.
+     */
+    private long gateStartedAt = -1L;
+    private float gateElapsedSeconds;
+
+    /**
+     * Residual strain left by earlier holds, in equivalent active seconds. While the gates are
+     * open it grows by one mastery-scaled tick per tick; while they are closed it cools with
+     * exp(-rest / tau). {@link #gateStrainBaseline} freezes that residue at the start of a hold so
+     * the rising curve charges the current hold once (the same pattern the modes use).
+     */
+    private float gateStrainSeconds;
+    private float gateStrainBaseline;
+    private int gateTier;
+    private boolean gateActiveLastTick;
+
+    /** Damage per second the gates are currently charging, for the sync snapshot and debug. */
+    private float gateDPS;
 
     /**
      * If the player should have access to all the ninja shit
@@ -370,6 +400,18 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
      */
     private final Set<String> claimedBossMilestones = new HashSet<>();
 
+    /** Progression version of this save: 0 means an un-migrated old save. */
+    private int progressionVersion = 1;
+
+    /** Gate cap granted to a legacy character, bypassing boss/training gates. */
+    private int legacyGateCap = 8;
+
+    /** Modes already purchased by a legacy character, exempt from new gating. */
+    private final Set<ResourceLocation> legacyModeExceptions = new HashSet<>();
+
+    /** Whether this character uses the legacy progression formula. */
+    private boolean legacyProgression = false;
+
     /** The ninja's rank id, see {@code ranks/NinjaRank}. Server side only, saved with the rest. */
     private String ninjaRank = "";
 
@@ -384,6 +426,13 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
      * printer. See {@code ServerToggleNinjaPacket}.
      */
     private boolean handbookGiven;
+
+    /**
+     * Notes the ninja has read and the handbook chapters those notes opened. Saved with the player
+     * and carried in the sync snapshot, so a rebuilt book and the HUD counter both come from one
+     * source of truth instead of from the pages left in an item stack.
+     */
+    private final GuidebookData guidebookData = new GuidebookData();
 
     /**
      * The standing meditating clones of this caster, see {@code MeditationData}. Server side only,
@@ -438,10 +487,93 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
             }
             return true;
         }
+
+        /** The same answer as {@link #canRegen()} without consuming a tick of the cooldown. */
+        public boolean isRegenReady() {
+            return this.cooldown <= 0;
+        }
     }
 
     private final RegenInfo chakraRegenInfo = new RegenInfo();
     private final RegenInfo staminaRegenInfo = new RegenInfo();
+
+    /**
+     * How long each mode has been held in this session. The rising drain needs a per-mode clock,
+     * and it must start fresh after every relog: an old save must not come back already overheated.
+     * Kept out of {@link #serializeNBT()} and sent through the sync snapshot instead, so the client's
+     * timer reads the same number the server charges for.
+     */
+    private static final class ModeClock {
+        long startedAtTick;
+        long lastActiveTick = -1L;
+        float elapsedSeconds;
+    }
+
+    private final Map<ResourceLocation, ModeClock> modeClocks = new HashMap<>();
+
+    /**
+     * Residual strain left by each mode, in equivalent active seconds. A mode that is on adds one
+     * master-scaled tick per server tick; a mode that is off cools with its own tau. Like the clocks
+     * this is session only - it is carried in the sync snapshot and never written to the save file,
+     * so an old save comes back with every mode rested.
+     */
+    private final Map<ResourceLocation, Float> modeStrain = new HashMap<>();
+
+    /**
+     * Strain a hold started with, frozen when the stance switched on. The rising curve adds the
+     * current hold's elapsed time to THIS value, so the ramp is not counted twice; the live
+     * {@link #modeStrain} keeps growing for the next entry instead. Cleared by sleep along with it.
+     */
+    private final Map<ResourceLocation, Float> modeStrainBaseline = new HashMap<>();
+
+    /** Canonical modes held on the previous server tick, used to spot a fresh entry. */
+    private final Set<ResourceLocation> modesActiveLastTick = new HashSet<>();
+
+    /** One tick below {@link #STRAIN_EPSILON} is not worth keeping in the map. */
+    private static final float STRAIN_EPSILON = 0.001f;
+
+    /**
+     * Ticks of faster chakra regeneration left after a natural morning wake-up. Session only and
+     * sent through the sync snapshot, like {@link #modeStrain}.
+     */
+    private int restedTimer;
+
+    /** Server tick counter for the clocks above; a gap of more than one tick means the mode was off. */
+    private int sessionTick;
+
+    /**
+     * Charge and total capacity of the player's own chakra batteries, counted across Curios slots and
+     * the inventory. Session only: refreshed from the live stacks every server tick before the sync
+     * snapshot is taken, and never written to disk - a relog re-reads it from the items themselves.
+     * These describe the reserve for the HUD; {@link #getChakra()} and {@link #getMaxChakra()} keep
+     * describing the pool techniques actually spend from.
+     */
+    private float batteryStored;
+    private float batteryTotal;
+
+    /**
+     * Session-only snapshot of the combined mode resource and its forecast, refreshed twenty server
+     * ticks at a time from the live toggle set and sent to the client for the timer HUD. Chakra and
+     * battery charge are read from the server pool, regeneration is the rate actually being credited
+     * this tick, and the drain and its quadratic coefficient are summed over the held stances. None
+     * of it is written to disk: a relog recomputes everything from the current state.
+     */
+    private float modeResourceCurrent;
+    private float modeResourceRegen;
+    private float modeResourceDrain;
+    private float modeResourceNet;
+    private int modeRemainingSeconds;
+
+    /**
+     * Sage's own countdown, in seconds, kept apart from the chakra timer above. The senin bar and
+     * the chakra reserve are two different pools: a stance burns chakra plus batteries while sage
+     * mode burns nature energy, with no regeneration and its own Six Paths multiplier. Session only,
+     * synced the same way, and zero whenever the mode is shut.
+     */
+    private int seninRemainingSeconds;
+
+    /** How often the forecast snapshot is rebuilt. Twenty ticks is one second at 20 TPS. */
+    private static final int MODE_FORECAST_INTERVAL_TICKS = 20;
 
     private static final String CHAKRA_TAG = "chakra";
     private static final String STAMINA_TAG = "stamina";
@@ -474,7 +606,10 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
     private static final String SCROLLS_TAG = "scrolls";
     private static final String SCROLL_DISCOUNTS_TAG = "scrollDiscounts";
     private static final String BOSS_MILESTONES_TAG = "bossMilestones";
-    private static final String NINJA_RANK_TAG = "ninjaRank";
+    private static final String PROGRESSION_VERSION_TAG = "progressionVersion";
+    private static final String LEGACY_GATE_CAP_TAG = "legacyGateCap";
+    private static final String LEGACY_MODE_EXCEPTIONS_TAG = "legacyModeExceptions";
+    private static final String LEGACY_PROGRESSION_TAG = "legacyProgression";    private static final String NINJA_RANK_TAG = "ninjaRank";
     private static final String CHAKRA_BONUS_TAG = "chakraBonus";
     private static final String STAMINA_BONUS_TAG = "staminaBonus";
     private static final String CHAKRA_REGEN_BONUS_TAG = "chakraRegenBonus";
@@ -483,6 +618,7 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
     private static final String STRENGTH_BONUS_TAG = "strengthBonus";
     private static final String NATURE_AFFINITY_TAG = "natureAffinity";
     private static final String HANDBOOK_GIVEN_TAG = "handbookGiven";
+    private static final String GUIDEBOOK_TAG = GuidebookData.DATA_TAG;
     private static final String DISABLED_ABILITIES_TAG = "disabledAbilities";
     private static final String MENU_CLICK_ALL_TAG = "menuClickAll";
     private static final String GUDODAMA_FORM_TAG = "gudodamaForm";
@@ -499,6 +635,30 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
     private static final String HENGE_NAME_TAG = "hengeName";
     private static final String ABSORPTION_TAG = "absorption";
     private static final String TOGGLE_ABILITIES_TAG = "toggleAbilities";
+    /** Session-only mode clocks in the client snapshot; never written to the save file. */
+    private static final String MODE_CLOCKS_TAG = "modeClocks";
+    private static final String MODE_CLOCK_STARTED_TAG = "startedAt";
+    private static final String MODE_CLOCK_ELAPSED_TAG = "elapsed";
+    /** Gate session state: snapshot only, never part of the saved player data. */
+    private static final String GATE_STARTED_AT_TAG = "gateStartedAt";
+    private static final String GATE_ELAPSED_TAG = "gateElapsed";
+    private static final String GATE_STRAIN_TAG = "gateStrain";
+    private static final String GATE_STRAIN_BASELINE_TAG = "gateStrainBaseline";
+    private static final String GATE_DPS_TAG = "gateDPS";
+    /** Residual strain and the rested window: snapshot only, never part of the saved player data. */
+    private static final String MODE_STRAIN_TAG = "modeStrain";
+    private static final String MODE_STRAIN_BASELINE_TAG = "modeStrainBaseline";
+    private static final String RESTED_TIMER_TAG = "restedTimer";
+    /** Battery reserve in the sync snapshot only; never part of the saved player data. */
+    private static final String BATTERY_STORED_TAG = "batteryStored";
+    private static final String BATTERY_TOTAL_TAG = "batteryTotal";
+    /** Mode forecast snapshot in the sync snapshot only; never part of the saved player data. */
+    private static final String MODE_RESOURCE_CURRENT_TAG = "modeResourceCurrent";
+    private static final String MODE_RESOURCE_REGEN_TAG = "modeResourceRegen";
+    private static final String MODE_RESOURCE_DRAIN_TAG = "modeResourceDrain";
+    private static final String MODE_RESOURCE_NET_TAG = "modeResourceNet";
+    private static final String MODE_REMAINING_SECONDS_TAG = "modeRemainingSeconds";
+    private static final String SENIN_REMAINING_SECONDS_TAG = "seninRemainingSeconds";
     private static final String EYE_SENIN_BONUS_TAG = "eyeSeninBonus";
     private static final String ENCHANT_SENIN_BONUS_TAG = "enchantSeninBonus";
 
@@ -531,6 +691,8 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
 
     @Override
     public float getMaxChakra() {
+        // The tree gives every capacity node in full: 830 from the dedicated nodes and 6 from the
+        // all-rounded one. Long modes are bounded by their rising drain, not by shrinking the pool.
         return this.maxChakra + this.chakraCapacityBonus + this.armorChakraBonus + this.eyeChakraBonus
                 + this.enchantChakraBonus
                 + this.lentChakraCapacity()
@@ -538,6 +700,46 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
                 + SkillTree.bonus(this.skillData.getUnlocked(), SkillEffect.MAX_CHAKRA)
                 + SkillTree.bonus(this.skillData.getUnlocked(), SkillEffect.ALL_ROUNDED)
                 + this.chakraBonus;
+    }
+
+    @Override
+    public float getBatteryStored() {
+        return this.batteryStored;
+    }
+
+    @Override
+    public float getBatteryTotal() {
+        return this.batteryTotal;
+    }
+
+    @Override
+    public float getModeResourceCurrent() {
+        return this.modeResourceCurrent;
+    }
+
+    @Override
+    public float getModeResourceRegen() {
+        return this.modeResourceRegen;
+    }
+
+    @Override
+    public float getModeResourceDrain() {
+        return this.modeResourceDrain;
+    }
+
+    @Override
+    public float getModeResourceNet() {
+        return this.modeResourceNet;
+    }
+
+    @Override
+    public int getModeRemainingSeconds() {
+        return this.modeRemainingSeconds;
+    }
+
+    @Override
+    public int getSeninRemainingSeconds() {
+        return this.seninRemainingSeconds;
     }
 
     @Override
@@ -660,6 +862,120 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
     }
 
     @Override
+    public long getGateStartedAt() {
+        return this.gateStartedAt;
+    }
+
+    @Override
+    public float getGateElapsedSeconds() {
+        return this.gateElapsedSeconds;
+    }
+
+    @Override
+    public float getGateStrainSeconds() {
+        return this.gateStrainSeconds;
+    }
+
+    /**
+     * @return the residue this hold started with. This is the "gateStrain" the rising curve adds
+     * to the hold's own elapsed time; the live counter is deliberately not returned because it
+     * also contains this hold's ramp and would charge the same seconds a second time.
+     */
+    @Override
+    public float getGateEntryStrainSeconds() {
+        return this.gateStrainBaseline;
+    }
+
+    @Override
+    public float getGateDPS() {
+        return this.gateDPS;
+    }
+
+    @Override
+    public void setGateDPS(float dps) {
+        this.gateDPS = Math.max(0.0f, dps);
+    }
+
+    /** Ends the current hold's clock. The earned strain stays and cools for the next entry. */
+    @Override
+    public void resetGateSession() {
+        this.gateStartedAt = -1L;
+        this.gateElapsedSeconds = 0.0f;
+        this.gateDPS = 0.0f;
+        this.gateActiveLastTick = false;
+    }
+
+    /** Natural sleep wipes every hold's strain, so the morning's first run starts fresh. */
+    @Override
+    public void clearGateStrain() {
+        this.gateStrainSeconds = 0.0f;
+        this.gateStrainBaseline = 0.0f;
+        this.gateTier = 0;
+        this.gateActiveLastTick = false;
+    }
+
+    /**
+     * Advances the gates' session clock and strain once per server tick, open or closed. The clock
+     * is the primary state and always runs: it is what the rising damage curve charges, so turning
+     * the strain rule off must not stop it (or leave the DPS frozen at zero). Only the residual
+     * strain and its baseline depend on {@link NarutoConfig#gateStrainEnabled}. A fresh 0-to-1
+     * entry starts the clock and freezes the residue; sealing ends the clock but leaves the residue
+     * to cool with tau 60/120/180 s by tier (1-3, 4-5, 6-8).
+     */
+    public void tickGateStrain(Player player) {
+        boolean strainEnabled = NarutoConfig.gateStrainEnabled;
+        if (!strainEnabled) {
+            // Only the afterglow is switched off. The hold's clock and the DPS it feeds carry on.
+            this.gateStrainSeconds = 0.0f;
+            this.gateStrainBaseline = 0.0f;
+            this.gateTier = 0;
+        }
+        int gates = this.getGateCount();
+        float dt = 1.0f / 20.0f;
+        if (gates > 0) {
+            if (!this.gateActiveLastTick) {
+                // First gate of a new hold: everything earned before is this hold's starting cost.
+                this.gateStrainBaseline = strainEnabled ? this.gateStrainSeconds : 0.0f;
+                this.gateStartedAt = player.level().getGameTime();
+                this.gateElapsedSeconds = 0.0f;
+                this.gateTier = gates;
+            } else if (strainEnabled && gates > this.gateTier) {
+                // The deepest gate reached decides how long the afterglow lasts after sealing.
+                this.gateTier = gates;
+            }
+            if (strainEnabled) {
+                float mastery = Math.max(0.0f,
+                        Mastery.level(this, NarutoAbilities.EIGHT_GATES.getId()));
+                this.gateStrainSeconds += dt / (1.0f + mastery);
+            }
+            this.gateElapsedSeconds += dt;
+        } else {
+            if (this.gateActiveLastTick) {
+                this.gateStartedAt = -1L;
+                this.gateElapsedSeconds = 0.0f;
+                this.gateDPS = 0.0f;
+            }
+            if (strainEnabled) {
+                float tau = gateRestTauSeconds(this.gateTier)
+                        * Math.max(0.01f, NarutoConfig.gateStrainTauScale);
+                this.gateStrainSeconds *= (float) Math.exp(-dt / tau);
+                if (this.gateStrainSeconds < STRAIN_EPSILON) {
+                    this.gateStrainSeconds = 0.0f;
+                }
+            }
+        }
+        this.gateActiveLastTick = gates > 0;
+    }
+
+    /** Rest tau in seconds after holding the given gate (gates-rework.md §3.5). */
+    private static float gateRestTauSeconds(int gates) {
+        if (gates <= 3) {
+            return 60.0f;
+        }
+        return gates <= 5 ? 120.0f : 180.0f;
+    }
+
+    @Override
     public float getStamina() {
         return this.stamina;
     }
@@ -709,6 +1025,176 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
      */
     public void noteChakraSpent(int cooldownTicks) {
         this.chakraRegenInfo.cooldown = Math.max(cooldownTicks, this.chakraRegenInfo.cooldown);
+    }
+
+    /**
+     * Called on every server tick a mode pays its upkeep. The first call of a hold starts a fresh
+     * clock; a missed tick means the stance was closed in between, so the next hold starts fresh
+     * without every ability having to remember to call {@link #resetModeElapsed(ResourceLocation)}.
+     *
+     * @return seconds this mode has been held continuously, for {@code ModeResourceCurve}.
+     */
+    public float tickModeElapsed(ResourceLocation modeId) {
+        if (modeId == null) {
+            return 0.0f;
+        }
+        ModeClock clock = this.modeClocks.computeIfAbsent(modeId, id -> new ModeClock());
+        if (clock.lastActiveTick < 0L || this.sessionTick - clock.lastActiveTick > 1) {
+            clock.startedAtTick = this.sessionTick;
+            clock.elapsedSeconds = 0.0f;
+        } else {
+            clock.elapsedSeconds += 1.0f / 20.0f;
+        }
+        clock.lastActiveTick = this.sessionTick;
+        return clock.elapsedSeconds;
+    }
+
+    /** @return seconds the mode has been held, without moving the clock (used by the client HUD). */
+    public float getModeElapsedSeconds(ResourceLocation modeId) {
+        ModeClock clock = modeId == null ? null : this.modeClocks.get(modeId);
+        return clock == null ? 0.0f : clock.elapsedSeconds;
+    }
+
+    /** Ends a hold now, so re-entering starts cheap even if no tick was missed. */
+    public void resetModeElapsed(ResourceLocation modeId) {
+        if (modeId == null) {
+            return;
+        }
+        ModeClock clock = this.modeClocks.get(modeId);
+        if (clock != null) {
+            clock.startedAtTick = this.sessionTick;
+            clock.lastActiveTick = -1L;
+            clock.elapsedSeconds = 0.0f;
+        }
+    }
+
+    /**
+     * Normalises a mode id to one key: stances may be registered in either namespace, and
+     * {@code ToggleState.activeToggles} deliberately reports both spellings of the same stance.
+     * Without this a stance held through one toggle set would be counted twice.
+     */
+    private static ResourceLocation canonicalModeId(ResourceLocation id) {
+        if (id == null) {
+            return null;
+        }
+        if ("narutomod".equals(id.getNamespace()) && NarutoRegistries.ABILITIES != null
+                && NarutoRegistries.ABILITIES.containsKey(new ResourceLocation("narutoaddon", id.getPath()))) {
+            return new ResourceLocation("narutoaddon", id.getPath());
+        }
+        return id;
+    }
+
+    /**
+     * Advances the residual strain of every mode once per server tick. A mode that is currently held
+     * adds a master-scaled tick; one that is off cools exponentially towards zero with its own tau
+     * (utility 30 s, eyes 60 s, mid 90-120 s, late 180 s). Both toggle sets are read through
+     * {@link ToggleState#activeToggles(INinjaData)}, because a stance switched on from the menu and
+     * one switched on by its key live in different sets.
+     *
+     * <p>A fresh entry freezes the cooling residue as {@link #modeStrainBaseline} BEFORE this tick is
+     * added. The curve reads that baseline plus the hold's own elapsed time, so a single continuous
+     * hold ramps once, while the live counter still carries the whole hold into the next entry.</p>
+     */
+    public void tickModeStrain(Set<ResourceLocation> activeToggles) {
+        if (!NarutoConfig.modeStrainEnabled) {
+            // With the rule switched off there is no strain to carry: dropping it here also keeps a
+            // later re-enable from suddenly charging a stale value from before the switch.
+            if (!this.modeStrain.isEmpty() || !this.modeStrainBaseline.isEmpty()
+                    || !this.modesActiveLastTick.isEmpty()) {
+                this.modeStrain.clear();
+                this.modeStrainBaseline.clear();
+                this.modesActiveLastTick.clear();
+            }
+            return;
+        }
+        float dt = 1.0f / 20.0f;
+        Set<ResourceLocation> active = new HashSet<>();
+        if (activeToggles != null) {
+            for (ResourceLocation id : activeToggles) {
+                ResourceLocation key = canonicalModeId(id);
+                if (key != null) {
+                    active.add(key);
+                }
+            }
+        }
+        // Sage is a state flag rather than a toggle, but it owns a curve row and must cool down after
+        // the mode ends just like every eye and body stance.
+        if (this.isSageMode()) {
+            active.add(SageModeAbility.ID);
+        }
+        for (ResourceLocation key : active) {
+            if (!this.modesActiveLastTick.contains(key)) {
+                // Stance just came on: what earlier holds left behind is this hold's starting cost.
+                this.modeStrainBaseline.put(key, this.modeStrain.getOrDefault(key, 0.0f));
+            }
+            float mastery = Math.max(0.0f, Mastery.level(this, key));
+            this.modeStrain.merge(key, dt / (1.0f + mastery), Float::sum);
+        }
+        this.modesActiveLastTick.clear();
+        this.modesActiveLastTick.addAll(active);
+        float tauScale = Math.max(0.01f, NarutoConfig.modeStrainTauScale);
+        Iterator<Map.Entry<ResourceLocation, Float>> iterator = this.modeStrain.entrySet().iterator();
+        while (iterator.hasNext()) {
+            Map.Entry<ResourceLocation, Float> entry = iterator.next();
+            if (active.contains(entry.getKey())) {
+                continue;
+            }
+            float tau = ModeResourceCurve.restTauSeconds(entry.getKey()) * tauScale;
+            float left = tau > 0.0f
+                    ? entry.getValue() * (float) Math.exp(-dt / tau)
+                    : 0.0f;
+            if (left < STRAIN_EPSILON) {
+                iterator.remove();
+            } else {
+                entry.setValue(left);
+            }
+        }
+    }
+
+    /**
+     * @return the strain this hold started with, in equivalent active seconds - the value
+     * {@code ModeResourceCurve} adds to the hold's own elapsed time. Zero when the rule is off.
+     * The live counter is deliberately NOT returned here: it also includes this hold's ramp and
+     * would charge the same seconds a second time.
+     */
+    public float getModeStrainSeconds(ResourceLocation modeId) {
+        if (!NarutoConfig.modeStrainEnabled || modeId == null) {
+            return 0.0f;
+        }
+        ResourceLocation key = canonicalModeId(modeId);
+        // A mode held before the first strain tick has no baseline yet; the live value is still the
+        // best answer then, and is zero on a fresh session.
+        return this.modeStrainBaseline.getOrDefault(key, this.modeStrain.getOrDefault(key, 0.0f));
+    }
+
+    /** Writes a mode's residual strain; a non-positive value removes the entry. */
+    public void setModeStrainSeconds(ResourceLocation modeId, float seconds) {
+        ResourceLocation key = canonicalModeId(modeId);
+        if (key == null) {
+            return;
+        }
+        if (seconds <= 0.0f) {
+            this.modeStrain.remove(key);
+        } else {
+            this.modeStrain.put(key, seconds);
+        }
+    }
+
+    /** Clears every mode's strain and hold baseline at once, so a rested ninja starts cheap. */
+    public void clearModeStrain() {
+        this.modeStrain.clear();
+        this.modeStrainBaseline.clear();
+        this.modesActiveLastTick.clear();
+    }
+
+    @Override
+    public int getRestedTimer() {
+        return this.restedTimer;
+    }
+
+    @Override
+    public void setRestedTimer(int ticks) {
+        this.restedTimer = Math.max(0, ticks);
     }
 
     /** Stamina's half of {@link #noteChakraSpent(int)}. */
@@ -1221,6 +1707,48 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
     }
 
     @Override
+    public int getProgressionVersion() {
+        return this.progressionVersion;
+    }
+
+    @Override
+    public void setProgressionVersion(int version) {
+        this.progressionVersion = version;
+    }
+
+    @Override
+    public int getLegacyGateCap() {
+        return this.legacyGateCap;
+    }
+
+    @Override
+    public void setLegacyGateCap(int cap) {
+        this.legacyGateCap = cap;
+    }
+
+    @Override
+    public Set<ResourceLocation> getLegacyModeExceptions() {
+        return java.util.Set.copyOf(this.legacyModeExceptions);
+    }
+
+    @Override
+    public void setLegacyModeExceptions(Set<ResourceLocation> modes) {
+        this.legacyModeExceptions.clear();
+        if (modes != null) {
+            this.legacyModeExceptions.addAll(modes);
+        }
+    }
+
+    @Override
+    public boolean isLegacyProgression() {
+        return this.legacyProgression;
+    }
+
+    @Override
+    public void setLegacyProgression(boolean legacy) {
+        this.legacyProgression = legacy;
+    }
+    @Override
     public String getNinjaRank() {
         return this.ninjaRank;
     }
@@ -1248,6 +1776,11 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
     @Override
     public void setHandbookGiven(boolean given) {
         this.handbookGiven = given;
+    }
+
+    @Override
+    public GuidebookData getGuidebookData() {
+        return this.guidebookData;
     }
 
     @Override
@@ -1312,6 +1845,19 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
      */
     public void updateAddonLayer(Player player, com.sekwah.narutomod.capabilities.INinjaData base) {
         this.getConfigData();
+        // Mode clocks read this counter once per server tick. An upkeep call lands between two ticks,
+        // so consecutive holds have exactly one tick of gap and a closed mode shows a larger one.
+        this.sessionTick++;
+        // The strain of held modes is charged on the server tick, not inside any technique's cost
+        // path, so it also covers stances that are paid for by another system. The adapter is the
+        // capability's public face: ToggleState needs it to see the base mod's toggle set as well as
+        // the addon's own, and falls back to this layer when the adapter is not yet attached.
+        INinjaData adapter = player.getCapability(NinjaCapabilityHandler.NINJA_DATA).orElse(this);
+        Set<ResourceLocation> activeToggles = ToggleState.activeToggles(adapter);
+        this.tickModeStrain(activeToggles);
+        // The gates' afterglow is ticked here rather than inside the technique's maintain(), which
+        // returns early when no gate is open: a closed caster still has to cool down.
+        this.tickGateStrain(player);
         // Loans from a divided cloak run their own clocks: an ally who steps out of reach stops being
         // carried even if the caster logs out, and nothing has to be taken back by hand.
         if (this.sharedChakraCapacityTicks > 0 && --this.sharedChakraCapacityTicks == 0) {
@@ -1376,8 +1922,22 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
         // this, and the base pool has already regenerated itself by now, so what is paid in here is
         // always an addition on top of it.
         this.creditBonusRegen(player, base);
+        // Spend the tick before taking one off the rested window, so a 600-tick buff pays out 600
+        // ticks of faster chakra regeneration rather than 599.
+        if (this.restedTimer > 0) {
+            this.restedTimer--;
+        }
         // Exhaustion is about the real bar, so it is judged on the base pool's numbers.
         this.updateExhaustion(player, base.getChakra(), base.getMaxChakra());
+        // Refresh the combined reserve before the caller serializes the sync snapshot. Curios slots
+        // are counted ahead of the inventory by ChakraBatteryItem, and only the player's own batteries
+        // contribute, so the HUD cannot show somebody else's charge as theirs.
+        this.batteryStored = ChakraBatteryItem.accessibleCharge(player);
+        this.batteryTotal = ChakraBatteryItem.accessibleCapacity(player);
+        // Rebuild the HUD snapshot on the same second the pool and the reserve were just refreshed.
+        if (this.sessionTick % MODE_FORECAST_INTERVAL_TICKS == 0) {
+            this.updateModeForecast(player, base, adapter, activeToggles);
+        }
     }
 
     /**
@@ -1429,24 +1989,10 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
             return;
         }
 
-        // The config is per tick (it is the number the base applied per tick); the tree, armour and
-        // scroll bonuses are per second, hence the division. The divided cloak's loan is per second
-        // too; its own timer runs in updateAddonLayer.
-        float shared = this.sharedChakraRegenTicks > 0 ? this.sharedChakraRegen : 0.0f;
-        float chakraRegen = (NarutoConfig.overrideBasePool ? NarutoConfig.chakraRegen : 0.0f)
-                + (SkillTree.bonus(this.skillData.getUnlocked(), SkillEffect.CHAKRA_REGEN)
-                        + this.chakraRegenBonus + shared) / 20.0f;
-        // Ruptured tenketsu and a genjutsu both stop the caster from gathering chakra at all.
-        if (chakraRegen > 0.0f && chakraReady
-                && player.getPersistentData().getLong("narutomod:node_rupture_until")
-                        <= player.level().getGameTime()
-                && !GenjutsuEvents.isUnderGenjutsu(player)) {
-            if (player.hasEffect(NarutoEffects.CHAKRA_FLOW.get()) && NarutoConfig.chakraFlowEnabled) {
-                chakraRegen *= CHAKRA_FLOW_MULTIPLIER;
-            }
-            if (player.isCreative()) {
-                chakraRegen *= CREATIVE_REGEN_MULTIPLIER;
-            }
+        // Chakra is paid through the one helper the mode forecast reads too, so the timer can never
+        // promise a refill the pool is not actually receiving.
+        float chakraRegen = this.currentChakraRegenPerTick(player, base, chakraReady);
+        if (chakraRegen > 0.0f) {
             base.addChakra(chakraRegen);
         }
 
@@ -1474,6 +2020,159 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
                 staminaRegen *= CREATIVE_REGEN_MULTIPLIER;
             }
             base.addStamina(staminaRegen);
+        }
+    }
+
+    /**
+     * Chakra regeneration the base pool is credited with this tick, in points per tick. This is the
+     * single source of the rate: the payment above and the mode forecast both call it, so a chakra
+     * flow or rested bonus that speeds up recovery also lengthens the mode's remaining time. The
+     * method is pure apart from reading state - the post-spend cooldown is consumed by the caller
+     * through {@link RegenInfo#canRegen()} exactly once per server tick. The forecast passes
+     * {@code true} for ordinary stances so a short spend cannot twitch its number, and passes
+     * {@code false} while a row with {@link ModeResourceCurve#pinsRegen(ResourceLocation)} is held,
+     * because that payment keeps the pause raised for the whole hold.
+     *
+     * @param chakraReady whether the post-spend pause is over; the forecast clears it only for rows
+     *                    that pin regeneration
+     */
+    private float currentChakraRegenPerTick(Player player,
+            com.sekwah.narutomod.capabilities.INinjaData base, boolean chakraReady) {
+        if (base == null || !base.isNinjaModeEnabled() || this.getGateCount() > 0) {
+            return 0.0f;
+        }
+        // Config is per tick; the tree, scroll and cloak bonuses are per second, hence the /20.
+        float shared = this.sharedChakraRegenTicks > 0 ? this.sharedChakraRegen : 0.0f;
+        float regen = (NarutoConfig.overrideBasePool ? NarutoConfig.chakraRegen : 0.0f)
+                + (SkillTree.bonus(this.skillData.getUnlocked(), SkillEffect.CHAKRA_REGEN)
+                        + this.chakraRegenBonus + shared) / 20.0f;
+        // Ruptured tenketsu and genjutsu stop the caster from gathering chakra at all.
+        if (regen <= 0.0f || !chakraReady
+                || player.getPersistentData().getLong("narutomod:node_rupture_until")
+                        > player.level().getGameTime()
+                || GenjutsuEvents.isUnderGenjutsu(player)) {
+            return 0.0f;
+        }
+        if (player.hasEffect(NarutoEffects.CHAKRA_FLOW.get()) && NarutoConfig.chakraFlowEnabled) {
+            regen *= CHAKRA_FLOW_MULTIPLIER;
+        }
+        // A natural wake-up multiplies independently: with chakra flow up as well the two reach
+        // twelve times the ordinary trickle.
+        if (this.restedTimer > 0 && NarutoConfig.restedChakraRegenMultiplier > 0.0f) {
+            regen *= NarutoConfig.restedChakraRegenMultiplier;
+        }
+        if (player.isCreative()) {
+            regen *= CREATIVE_REGEN_MULTIPLIER;
+        }
+        return regen;
+    }
+
+    /**
+     * Rebuilds the snapshot the mode timer HUD reads, once a second. Drain and its quadratic ramp
+     * come from every stance that is actually up; the reserve is the live chakra pool plus whatever
+     * charge the batteries hold; regeneration is the stance's steady rate. The forecast is the
+     * positive root of {@code E - net*t - a*t*t = 0}, and is rounded up to whole seconds so the
+     * client never shows a time the server has already passed. Sage is a state, not a toggle, so it
+     * is deliberately absent from that sum and gets its own countdown against the nature pool: no
+     * regeneration, the SAGE curve and the Six Paths multiplier the server actually drains with.
+     *
+     * <p>The regeneration fed to the forecast ignores the short post-spend pause: a jump, a dash or
+     * a step charges chakra and stops the real refill for a few ticks, but pricing the whole stance
+     * with that momentary zero flips {@code net} positive and makes the quadratic root collapse for
+     * one refresh. Rows carrying {@link ModeResourceCurve#pinsRegen(ResourceLocation)} are the
+     * exception: their fixed upkeep re-arms the pause for the whole hold, so the forecast charges
+     * them with regeneration switched off. {@code creditBonusRegen} still reads
+     * {@link RegenInfo#canRegen()}, so the actual pool keeps losing those ticks.</p>
+     */
+    public void updateModeForecast(Player player,
+            com.sekwah.narutomod.capabilities.INinjaData base,
+            INinjaData adapter,
+            Set<ResourceLocation> activeToggles) {
+        // A one-off spend (double jump, dash, a step) pauses the real refill for a few ticks. The
+        // timer prices the stance by its steady rate instead: feeding it that momentary zero makes
+        // net flip sign and the quadratic root drop from minutes to seconds for a single refresh.
+        // A row with pinsRegen is the exception - its fixed upkeep re-arms the pause for the whole
+        // hold, so the pause is the price and must stay in the forecast. The payment path still reads
+        // canRegen(), so nothing is actually given back during the pause.
+        boolean regenPinned = false;
+        boolean sixPathsModeActive = false;
+        if (activeToggles != null) {
+            for (ResourceLocation id : activeToggles) {
+                ResourceLocation key = canonicalModeId(id);
+                if (key == null) {
+                    continue;
+                }
+                if (ModeResourceCurve.pinsRegen(key)) {
+                    regenPinned = true;
+                }
+                if ("six_paths_mode".equals(key.getPath())) {
+                    sixPathsModeActive = true;
+                }
+            }
+        }
+        // Channeled techniques never land in activeToggles; their row can pin regen too.
+        ResourceLocation channeled = adapter == null
+                ? null : canonicalModeId(adapter.getCurrentlyChanneledAbility());
+        if (!regenPinned && channeled != null && ModeResourceCurve.pinsRegen(channeled)) {
+            regenPinned = true;
+        }
+        boolean regenReady = !regenPinned;
+        this.modeResourceRegen = Math.max(0.0f,
+                this.currentChakraRegenPerTick(player, base, regenReady)) * 20.0f;
+        float drain = 0.0f;
+        float quadratic = 0.0f;
+        // ToggleState reports both namespaces of the same stance; canonicalising and keeping a
+        // seen set stops a single mode being charged twice in the sum.
+        Set<ResourceLocation> seen = new HashSet<>();
+        if (activeToggles != null) {
+            for (ResourceLocation id : activeToggles) {
+                ResourceLocation key = canonicalModeId(id);
+                if (key == null || !seen.add(key) || !ModeResourceCurve.hasRow(key)) {
+                    continue;
+                }
+                // The Six Paths body already pays nothing for the eye; do not charge it twice.
+                if ("rinnegan".equals(key.getPath()) && sixPathsModeActive) {
+                    continue;
+                }
+                drain += ModeResourceCurve.currentDrainPerSecond(key,
+                        this.getModeElapsedSeconds(key), this.getModeStrainSeconds(key), this);
+                quadratic += ModeResourceCurve.forecastQuadratic(key, this);
+            }
+        }
+        if (channeled != null && seen.add(channeled) && ModeResourceCurve.hasRow(channeled)) {
+            drain += ModeResourceCurve.currentDrainPerSecond(channeled,
+                    this.getModeElapsedSeconds(channeled), this.getModeStrainSeconds(channeled), this);
+            quadratic += ModeResourceCurve.forecastQuadratic(channeled, this);
+        }
+        this.modeResourceDrain = Math.max(0.0f, drain);
+        this.modeResourceNet = this.modeResourceDrain - this.modeResourceRegen;
+        this.modeResourceCurrent = Math.max(0.0f, base == null ? 0.0f : base.getChakra())
+                + Math.max(0.0f, this.batteryStored);
+        float seconds = ModeResourceCurve.forecastRemainingSeconds(
+                quadratic, this.modeResourceNet, this.modeResourceCurrent);
+        this.modeRemainingSeconds = Float.isFinite(seconds)
+                ? (int) Math.ceil(seconds)
+                : Integer.MAX_VALUE;
+
+        // Sage's reserve is nature energy alone, with no trickle to offset the burn. Both the drain
+        // and the ramp are scaled by the same Six Paths multiplier SageModeAbility#currentDrain uses
+        // when it actually spends the pool, so the bar and the held seconds cannot drift apart.
+        if (this.isSageMode()) {
+            // The adapter sees both toggle sets; the bare layer would miss a Six Paths stance that
+            // was opened with its combo and charge the sage the full nature burn instead.
+            float multiplier = ModeSynergyRules.seninDrainMultiplier(adapter);
+            float seninDrain = ModeResourceCurve.currentDrainPerSecond(SageModeAbility.ID,
+                    this.getModeElapsedSeconds(SageModeAbility.ID),
+                    this.getModeStrainSeconds(SageModeAbility.ID), this) * multiplier;
+            float seninQuadratic = ModeResourceCurve.forecastQuadratic(SageModeAbility.ID, this)
+                    * multiplier;
+            float seninSeconds = ModeResourceCurve.forecastRemainingSeconds(
+                    seninQuadratic, Math.max(0.0f, seninDrain), Math.max(0.0f, this.getSeninMana()));
+            this.seninRemainingSeconds = Float.isFinite(seninSeconds)
+                    ? (int) Math.ceil(seninSeconds)
+                    : Integer.MAX_VALUE;
+        } else {
+            this.seninRemainingSeconds = 0;
         }
     }
 
@@ -1577,9 +2276,18 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
             bossTag.putBoolean(boss, true);
         }
         nbt.put(BOSS_MILESTONES_TAG, bossTag);
+        nbt.putInt(PROGRESSION_VERSION_TAG, this.progressionVersion);
+        nbt.putInt(LEGACY_GATE_CAP_TAG, this.legacyGateCap);
+        CompoundTag legacyModesTag = new CompoundTag();
+        for (ResourceLocation mode : this.legacyModeExceptions) {
+            legacyModesTag.putBoolean(mode.toString(), true);
+        }
+        nbt.put(LEGACY_MODE_EXCEPTIONS_TAG, legacyModesTag);
+        nbt.putBoolean(LEGACY_PROGRESSION_TAG, this.legacyProgression);
         nbt.putString(NINJA_RANK_TAG, this.ninjaRank);
         nbt.putString(NATURE_AFFINITY_TAG, this.natureAffinity);
         nbt.putBoolean(HANDBOOK_GIVEN_TAG, this.handbookGiven);
+        nbt.put(GUIDEBOOK_TAG, this.guidebookData.serializeNBT());
         CompoundTag disabledTag = new CompoundTag();
         for (ResourceLocation id : this.disabledAbilityData.getAbilities()) {
             disabledTag.putBoolean(id.toString(), true);
@@ -1609,6 +2317,13 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
         // AddonNinjaData rather than NinjaData: push them through the NBT snapshot too.
         tag.putBoolean(GUDODAMA_FORM_TAG, this.gudodamaForm);
         tag.putInt(GATE_COUNT_TAG, this.gateCount);
+        // Session-only gate numbers: the DPS and the strain the client needs for overlays must
+        // reach it, but a relog must start every hold from zero. They are not in serializeNBT().
+        tag.putLong(GATE_STARTED_AT_TAG, this.gateStartedAt);
+        tag.putFloat(GATE_ELAPSED_TAG, this.gateElapsedSeconds);
+        tag.putFloat(GATE_STRAIN_TAG, this.gateStrainSeconds);
+        tag.putFloat(GATE_STRAIN_BASELINE_TAG, this.gateStrainBaseline);
+        tag.putFloat(GATE_DPS_TAG, this.gateDPS);
         tag.putBoolean(SAGE_MODE_TAG, this.sageMode);
         tag.putInt(SIX_PATHS_ORBS_TAG, this.sixPathsOrbs);
         tag.putInt(TENSEIGAN_ORBS_TAG, this.tenseiganOrbs);
@@ -1628,9 +2343,36 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
             toggleTag.putBoolean(id.toString(), true);
         }
         tag.put(TOGGLE_ABILITIES_TAG, toggleTag);
+        CompoundTag modeClocksTag = new CompoundTag();
+        for (Map.Entry<ResourceLocation, ModeClock> entry : this.modeClocks.entrySet()) {
+            CompoundTag clockTag = new CompoundTag();
+            clockTag.putLong(MODE_CLOCK_STARTED_TAG, entry.getValue().startedAtTick);
+            clockTag.putFloat(MODE_CLOCK_ELAPSED_TAG, entry.getValue().elapsedSeconds);
+            modeClocksTag.put(entry.getKey().toString(), clockTag);
+        }
+        tag.put(MODE_CLOCKS_TAG, modeClocksTag);
+        CompoundTag modeStrainTag = new CompoundTag();
+        for (Map.Entry<ResourceLocation, Float> entry : this.modeStrain.entrySet()) {
+            modeStrainTag.putFloat(entry.getKey().toString(), entry.getValue());
+        }
+        tag.put(MODE_STRAIN_TAG, modeStrainTag);
+        CompoundTag modeStrainBaselineTag = new CompoundTag();
+        for (Map.Entry<ResourceLocation, Float> entry : this.modeStrainBaseline.entrySet()) {
+            modeStrainBaselineTag.putFloat(entry.getKey().toString(), entry.getValue());
+        }
+        tag.put(MODE_STRAIN_BASELINE_TAG, modeStrainBaselineTag);
+        tag.putInt(RESTED_TIMER_TAG, this.restedTimer);
         tag.putFloat(EYE_SENIN_BONUS_TAG, this.eyeSeninBonus);
         tag.putFloat(ENCHANT_SENIN_BONUS_TAG, this.enchantSeninBonus);
         tag.putFloat(SENIN_CAPACITY_BONUS_TAG, this.seninCapacityBonus);
+        tag.putFloat(BATTERY_STORED_TAG, this.batteryStored);
+        tag.putFloat(BATTERY_TOTAL_TAG, this.batteryTotal);
+        tag.putFloat(MODE_RESOURCE_CURRENT_TAG, this.modeResourceCurrent);
+        tag.putFloat(MODE_RESOURCE_REGEN_TAG, this.modeResourceRegen);
+        tag.putFloat(MODE_RESOURCE_DRAIN_TAG, this.modeResourceDrain);
+        tag.putFloat(MODE_RESOURCE_NET_TAG, this.modeResourceNet);
+        tag.putInt(MODE_REMAINING_SECONDS_TAG, this.modeRemainingSeconds);
+        tag.putInt(SENIN_REMAINING_SECONDS_TAG, this.seninRemainingSeconds);
         return tag;
     }
 
@@ -1650,7 +2392,12 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
             }
             CompoundTag cooldownData = compoundTag.getCompound(COOLDOWN_TAG);
             for (String key : cooldownData.getAllKeys()) {
-                this.cooldownTickEvents.put(key, new CooldownTickEvent(cooldownData.getInt(key) - ticksPassed));
+                String migratedKey = key;
+                ResourceLocation parsed = ResourceLocation.tryParse(key);
+                if (parsed != null) {
+                    migratedKey = toAddonAbilityId(parsed).toString();
+                }
+                this.cooldownTickEvents.put(migratedKey, new CooldownTickEvent(cooldownData.getInt(key) - ticksPassed));
             }
             this.substitutions = compoundTag.getFloat(SUBSTITUTION_TAG);
             if (compoundTag.contains(MARKER_TAG)) {
@@ -1694,7 +2441,7 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
             for (String key : masteryTag.getAllKeys()) {
                 ResourceLocation ability = ResourceLocation.tryParse(key);
                 if (ability != null) {
-                    this.masteryData.setCasts(ability, masteryTag.getInt(key));
+                    this.masteryData.setCasts(toAddonAbilityId(ability), masteryTag.getInt(key));
                 }
             }
             CompoundTag skillTag = compoundTag.getCompound(SKILLS_TAG);
@@ -1711,7 +2458,7 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
             for (String key : scrollTag.getAllKeys()) {
                 ResourceLocation knowledge = ResourceLocation.tryParse(key);
                 if (knowledge != null) {
-                    this.skillData.learnScroll(knowledge);
+                    this.skillData.learnScroll(toAddonAbilityId(knowledge));
                 }
             }
             CompoundTag discountTag = compoundTag.getCompound(SCROLL_DISCOUNTS_TAG);
@@ -1726,9 +2473,37 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
             for (String boss : bossTag.getAllKeys()) {
                 this.claimedBossMilestones.add(boss);
             }
+            // Progression version: missing tag on a non-empty save means an old save.
+            if (compoundTag.contains(PROGRESSION_VERSION_TAG)) {
+                this.progressionVersion = compoundTag.getInt(PROGRESSION_VERSION_TAG);
+            } else if (!compoundTag.isEmpty()) {
+                this.progressionVersion = 0;
+                this.legacyProgression = true;
+            } else {
+                this.progressionVersion = 1;
+            }
+            if (compoundTag.contains(LEGACY_GATE_CAP_TAG)) {
+                this.legacyGateCap = compoundTag.getInt(LEGACY_GATE_CAP_TAG);
+            }
+            this.legacyModeExceptions.clear();
+            if (compoundTag.contains(LEGACY_MODE_EXCEPTIONS_TAG)) {
+                CompoundTag legacyModesTag = compoundTag.getCompound(LEGACY_MODE_EXCEPTIONS_TAG);
+                for (String key : legacyModesTag.getAllKeys()) {
+                    ResourceLocation id = ResourceLocation.tryParse(key);
+                    if (id != null) {
+                        this.legacyModeExceptions.add(toAddonAbilityId(id));
+                    }
+                }
+            }
+            if (compoundTag.contains(LEGACY_PROGRESSION_TAG)) {
+                this.legacyProgression = compoundTag.getBoolean(LEGACY_PROGRESSION_TAG);
+            }
             this.ninjaRank = compoundTag.getString(NINJA_RANK_TAG);
             this.natureAffinity = compoundTag.getString(NATURE_AFFINITY_TAG);
             this.handbookGiven = compoundTag.getBoolean(HANDBOOK_GIVEN_TAG);
+            // The sync snapshot is built from serializeNBT(), so the journal reaches the HUD for
+            // free; a save from before the handbook had chapters simply yields an empty journal.
+            this.guidebookData.deserializeNBT(compoundTag.get(GUIDEBOOK_TAG));
             this.menuClickAll = compoundTag.getBoolean(MENU_CLICK_ALL_TAG);
             this.chakraBonus = compoundTag.getFloat(CHAKRA_BONUS_TAG);
             this.staminaBonus = compoundTag.getFloat(STAMINA_BONUS_TAG);
@@ -1742,7 +2517,7 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
             for (String key : disabledTag.getAllKeys()) {
                 ResourceLocation id = ResourceLocation.tryParse(key);
                 if (id != null) {
-                    this.disabledAbilityData.getAbilities().add(id);
+                    this.disabledAbilityData.getAbilities().add(toAddonAbilityId(id));
                 }
             }
             // Any technique can be put aside from the menu - a one-shot cast like the fireball is
@@ -1761,6 +2536,13 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
         if (tag instanceof CompoundTag compoundTag) {
             this.gudodamaForm = compoundTag.getBoolean(GUDODAMA_FORM_TAG);
             this.gateCount = compoundTag.getInt(GATE_COUNT_TAG);
+            this.gateStartedAt = compoundTag.getLong(GATE_STARTED_AT_TAG);
+            this.gateElapsedSeconds = compoundTag.getFloat(GATE_ELAPSED_TAG);
+            this.gateStrainSeconds = compoundTag.getFloat(GATE_STRAIN_TAG);
+            this.gateStrainBaseline = compoundTag.contains(GATE_STRAIN_BASELINE_TAG)
+                    ? compoundTag.getFloat(GATE_STRAIN_BASELINE_TAG)
+                    : this.gateStrainSeconds;
+            this.gateDPS = compoundTag.getFloat(GATE_DPS_TAG);
             this.sageMode = compoundTag.getBoolean(SAGE_MODE_TAG);
             this.sixPathsOrbs = compoundTag.getInt(SIX_PATHS_ORBS_TAG);
             this.tenseiganOrbs = compoundTag.getInt(TENSEIGAN_ORBS_TAG);
@@ -1786,9 +2568,50 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
             for (String key : toggleTag.getAllKeys()) {
                 ResourceLocation id = ResourceLocation.tryParse(key);
                 if (id != null) {
-                    this.toggleAbilityData.getAbilitiesHashSet().add(id);
+                    this.toggleAbilityData.getAbilitiesHashSet().add(toAddonAbilityId(id));
                 }
             }
+            this.modeClocks.clear();
+            CompoundTag modeClocksTag = compoundTag.getCompound(MODE_CLOCKS_TAG);
+            for (String key : modeClocksTag.getAllKeys()) {
+                ResourceLocation id = ResourceLocation.tryParse(key);
+                if (id == null) {
+                    continue;
+                }
+                CompoundTag clockTag = modeClocksTag.getCompound(key);
+                ModeClock clock = new ModeClock();
+                clock.startedAtTick = clockTag.getLong(MODE_CLOCK_STARTED_TAG);
+                clock.elapsedSeconds = clockTag.getFloat(MODE_CLOCK_ELAPSED_TAG);
+                this.modeClocks.put(id, clock);
+            }
+            // Session-only state: read from the snapshot only, never from the save file. The client
+            // needs the same numbers the server charges with, but a relog starts both from zero.
+            this.modeStrain.clear();
+            CompoundTag modeStrainTag = compoundTag.getCompound(MODE_STRAIN_TAG);
+            for (String key : modeStrainTag.getAllKeys()) {
+                ResourceLocation id = ResourceLocation.tryParse(key);
+                if (id != null) {
+                    this.modeStrain.put(canonicalModeId(id), modeStrainTag.getFloat(key));
+                }
+            }
+            this.modeStrainBaseline.clear();
+            CompoundTag modeStrainBaselineTag = compoundTag.getCompound(MODE_STRAIN_BASELINE_TAG);
+            for (String key : modeStrainBaselineTag.getAllKeys()) {
+                ResourceLocation id = ResourceLocation.tryParse(key);
+                if (id != null) {
+                    this.modeStrainBaseline.put(canonicalModeId(id), modeStrainBaselineTag.getFloat(key));
+                }
+            }
+            this.modesActiveLastTick.clear();
+            this.restedTimer = compoundTag.getInt(RESTED_TIMER_TAG);
+            this.batteryStored = compoundTag.getFloat(BATTERY_STORED_TAG);
+            this.batteryTotal = compoundTag.getFloat(BATTERY_TOTAL_TAG);
+            this.modeResourceCurrent = compoundTag.getFloat(MODE_RESOURCE_CURRENT_TAG);
+            this.modeResourceRegen = compoundTag.getFloat(MODE_RESOURCE_REGEN_TAG);
+            this.modeResourceDrain = compoundTag.getFloat(MODE_RESOURCE_DRAIN_TAG);
+            this.modeResourceNet = compoundTag.getFloat(MODE_RESOURCE_NET_TAG);
+            this.modeRemainingSeconds = compoundTag.getInt(MODE_REMAINING_SECONDS_TAG);
+            this.seninRemainingSeconds = compoundTag.getInt(SENIN_REMAINING_SECONDS_TAG);
             this.eyeSeninBonus = compoundTag.getFloat(EYE_SENIN_BONUS_TAG);
             this.enchantSeninBonus = compoundTag.getFloat(ENCHANT_SENIN_BONUS_TAG);
             // The clone battery has to be known before the pool is trusted: deserializeNBT above
@@ -1798,6 +2621,26 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
             this.seninCapacityBonus = Math.max(0.0f, compoundTag.getFloat(SENIN_CAPACITY_BONUS_TAG));
             this.setSeninMana(compoundTag.getFloat(SENIN_MANA_TAG));
         }
+    }
+
+    /**
+     * Migrates a legacy base-mod ability id to its addon sibling when one exists. Saves written before
+     * wave 2a stored techniques under the {@code narutomod} namespace; the same technique is now
+     * registered under {@code narutoaddon}. When no sibling exists (base-only abilities) the original
+     * id is returned unchanged.
+     */
+    public static ResourceLocation toAddonAbilityId(ResourceLocation id) {
+        if (id == null || !"narutomod".equals(id.getNamespace())) {
+            return id;
+        }
+        if (NarutoRegistries.ABILITIES == null) {
+            return id;
+        }
+        ResourceLocation addonId = new ResourceLocation("narutoaddon", id.getPath());
+        if (NarutoRegistries.ABILITIES.getValue(addonId) != null) {
+            return addonId;
+        }
+        return id;
     }
 
     @Nonnull

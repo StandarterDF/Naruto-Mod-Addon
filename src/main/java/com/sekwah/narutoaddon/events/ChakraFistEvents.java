@@ -1,5 +1,6 @@
 package com.sekwah.narutoaddon.events;
 
+import com.sekwah.narutoaddon.abilities.ModeHasteRules;
 import com.sekwah.narutoaddon.abilities.NarutoAbilities;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.abilities.utility.ChakraFistAbility;
@@ -20,8 +21,11 @@ import net.minecraftforge.fml.common.Mod;
  *
  * <p>Speed is adjusted on both sides on purpose. The client works out its own break speed to run the
  * digging animation, so changing it only on the server would make every block look like it is being
- * pulled apart in slow motion. The toggle state is synced, so the client knows whether the stance is
- * up, and nothing is charged here.</p>
+ * pulled apart in slow motion. The toggle state is synced, so the client knows which stances are up,
+ * and nothing is charged here. The multiplier itself is now owned by
+ * {@link ModeHasteRules#totalDig(com.sekwah.narutoaddon.capabilities.INinjaData)}: the fist's code
+ * multiplier, all haste points and the ×8 cap are summed in one place, with no separate break-speed
+ * handler on the Truth-Seeking form.</p>
  */
 @Mod.EventBusSubscriber(modid = "narutoaddon", bus = Mod.EventBusSubscriber.Bus.FORGE)
 public class ChakraFistEvents {
@@ -33,14 +37,12 @@ public class ChakraFistEvents {
             return;
         }
         player.getCapability(NinjaCapabilityHandler.NINJA_DATA).ifPresent(ninjaData -> {
-            if (ChakraFistAbility.isActive(ninjaData)) {
-                // getNewSpeed() is the speed vanilla has already worked out, which includes the
-                // tool's own multiplier (a netherite pickaxe is far past a bare hand before the
-                // stance touches it). Multiplying it scales the tool-boosted number, it does not
-                // just add a flat "twice as fast". The multiplier itself grows with mastery, so a
-                // fresh stance speeds digging up only a little and a practiced one a lot.
-                event.setNewSpeed(event.getNewSpeed() * ChakraFistAbility.breakSpeedMultiplier(ninjaData));
-            }
+            // getNewSpeed() is the speed vanilla has already worked out, including the tool's own
+            // multiplier and any vanilla Haste still in play. ModeHasteRules.totalDig folds the
+            // fist's code multiplier together with every mode's haste points and caps the product,
+            // so this is the one and only place that scales break speed. It runs even with the fist
+            // off: an eye, a cloak, the form or the gates still make the hand dig faster.
+            event.setNewSpeed(event.getNewSpeed() * ModeHasteRules.totalDig(ninjaData));
         });
     }
 

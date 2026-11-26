@@ -11,6 +11,7 @@ import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutoaddon.friends.Friends;
 import com.sekwah.narutoaddon.registries.NarutoRegistries;
+import com.sekwah.narutoaddon.util.AutoBurstSources;
 import com.sekwah.narutoaddon.util.ElementalStates;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -47,8 +48,8 @@ import java.util.UUID;
  * What it means for a body to be in the Six Paths mode.
  *
  * <p>None of this belongs to a cast. The mode is a minute of the caster not being an ordinary body,
- * and the consequences - floating a step off the ground, closing wounds as they open, shrugging off
- * half of what a technique does, refusing to be blinded - have to be reasserted every tick for as
+ * and the consequences - floating a step off the ground, closing wounds as they open, softening what
+ * a technique does, refusing to be blinded - have to be reasserted every tick for as
  * long as the mark on the caster says the mode is up. {@link SixPathsModeAbility} only opens and
  * closes it; everything that happens in between is here, in the same way {@code TechniqueMarkEvents}
  * enforces the marks the other techniques leave behind.</p>
@@ -82,24 +83,24 @@ public final class SixPathsEvents {
      */
     private static final double ARMOUR_MIN = 6.0d;
     private static final double ARMOUR_MAX = 12.0d;
-    private static final double DAMAGE_MIN = 6.0d;
-    private static final double DAMAGE_MAX = 12.0d;
+    private static final double DAMAGE_MIN = 5.0d;
+    private static final double DAMAGE_MAX = 10.0d;
     private static final double SPEED_MIN = 0.3d;
     private static final double SPEED_MAX = 0.5d;
     private static final double KNOCKBACK_MIN = 0.3d;
     private static final double KNOCKBACK_MAX = 0.6d;
 
     /** How much of a technique's damage the mode swallows. */
-    private static final float TECHNIQUE_DAMAGE_FACTOR = 0.5f;
+    private static final float TECHNIQUE_DAMAGE_FACTOR = 0.7f;
 
     /** How much of any damage a shaped Truth-Seeking Orb swallows. */
-    private static final float FORM_DAMAGE_FACTOR = 0.8f;
+    private static final float FORM_DAMAGE_FACTOR = 0.85f;
 
     /** The mode closes its wounds on a slow, steady beat rather than every tick. */
-    private static final int REGEN_INTERVAL = 4;
+    private static final int REGEN_INTERVAL = 160;
 
-    /** Health the mode gives back on every regeneration beat. */
-    private static final float REGEN_PER_BEAT = 3.0f;
+    /** Health the mode gives back on every regeneration beat: 5 HP over eight seconds. */
+    private static final float REGEN_PER_BEAT = 5.0f;
 
     /** How often the body is also washed clean of everything that is eating it, in ticks. */
     private static final int CLEANSE_INTERVAL = 20;
@@ -166,12 +167,9 @@ public final class SixPathsEvents {
                 ninjaData.addStamina(4.0f);
                 // The body refuses the blow as well as the spell: armour alone is wasted on a caster
                 // already wearing plate (the reduction caps), while Resistance multiplies with it.
-                // Resistance II from the first tick, III once the mode is half mastered, which puts
-                // the divine minute at least level with a settled cloak and above it through the
-                // technique halving in onLivingHurt.
-                float sixMastery = Mastery.level(ninjaData, SixPathsModeAbility.ID);
-                player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 40,
-                        sixMastery >= 0.5f ? 2 : 1, true, false));
+                // Resistance II (amplifier 1) for the whole mode, regardless of mastery: the
+                // technique and form factors in onLivingHurt do the scaling instead.
+                player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 40, 1, true, false));
             }
             // The body no longer needs to breathe, but the air bar is what the game watches: refill it
             // every second so drowning damage never starts, not just gets cancelled.
@@ -225,19 +223,9 @@ public final class SixPathsEvents {
         }
     }
 
-    @SubscribeEvent
-    public static void onBreakSpeed(PlayerEvent.BreakSpeed event) {
-        Player player = event.getEntity();
-        INinjaData ninjaData = player.getCapability(NinjaCapabilityHandler.NINJA_DATA).resolve().orElse(null);
-        if (ninjaData == null || !ninjaData.isGudodamaForm()) {
-            return;
-        }
-        float speed = event.getNewSpeed();
-        if (speed < 1.0f) {
-            speed = 8.0f;
-        }
-        event.setNewSpeed(speed * 10.0f);
-    }
+    // The shaped hand's old "at least 8, then times ten" break speed is gone. The form now
+    // contributes +3 attack speed and one haste point to ModeHasteRules, whose totalDig is applied
+    // once by ChakraFistEvents; multiplying it here as well would count the same stance twice.
 
     @SubscribeEvent
     public static void onHarvestCheck(PlayerEvent.HarvestCheck event) {
@@ -297,7 +285,7 @@ public final class SixPathsEvents {
     private static void end(Player player, INinjaData ninjaData) {
         Ability mode = NarutoAbilities.byId(SixPathsModeAbility.ID);
         if (mode != null && ToggleState.isActive(ninjaData, SixPathsModeAbility.ID)) {
-            ninjaData.getToggleAbilityData().removeAbilityEnded(player, ninjaData, mode);
+            ToggleState.deactivate(player, ninjaData, mode);
         } else {
             SixPathsModeAbility.clear(player, ninjaData);
         }
@@ -382,7 +370,8 @@ public final class SixPathsEvents {
     }
 
     /**
-     * A sage's body closes on its own. The slow, the poison, the withering and the fire are all just
+     * A sage's body closes on its own, but only on a slow beat: five health every eight seconds.
+     * The slow, the poison, the withering and the fire are all just
      * damage that has not finished arriving, so the mode refuses to let them finish; a chill is the
      * same idea in the mod's own elemental state, and is warmed away rather than left to slow the
      * caster. Darkness and blindness are cleared here as well, which covers anything that was already
@@ -397,7 +386,7 @@ public final class SixPathsEvents {
     /**
      * The mode turns a technique aside. A weapon in a hand still lands honestly - the sage is hard to
      * kill with chakra, not invulnerable - so only damage that comes from something other than the
-     * striking body is halved.
+     * striking body is softened, to seven tenths before Resistance and the orb form are applied.
      */
     /**
      * The slow, the poison, the withering and the fire are all just damage that has not finished
@@ -507,7 +496,7 @@ public final class SixPathsEvents {
                 if (Friends.isOwnSide(player, nearby)) {
                     continue;
                 }
-                nearby.hurt(player.damageSources().playerAttack(player), 4.0f);
+                AutoBurstSources.hurt(nearby, player.damageSources().playerAttack(player), 2.0f);
             }
         } finally {
             victim.getPersistentData().remove("narutomod:gudodama_burst");

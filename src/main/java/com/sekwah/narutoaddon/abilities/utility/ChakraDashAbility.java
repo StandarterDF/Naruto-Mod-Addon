@@ -26,7 +26,7 @@ public class ChakraDashAbility extends Ability implements Ability.Cooldown {
     /** V C - short, because the flicker is used mid-combo. */
     public static final long COMBO = 21L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "chakra_dash");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "chakra_dash");
 
     /** How far one flicker carries. */
     private static final double DISTANCE = 6.0d;

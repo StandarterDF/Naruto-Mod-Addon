@@ -3,6 +3,7 @@ package com.sekwah.narutoaddon.events;
 import com.sekwah.narutoaddon.item.NarutoItems;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.monster.warden.Warden;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -45,6 +46,10 @@ public class GreatSwordDrops {
     public static void onLivingDrops(LivingDropsEvent event) {
         LivingEntity dead = event.getEntity();
         if (dead.level().isClientSide || !(dead instanceof Warden)) {
+            return;
+        }
+        Player killer = BossMilestoneEvents.resolveKillingPlayer(dead, event.getSource());
+        if (killer == null || !BossMilestoneEvents.hasWitherSwordUnlock(killer)) {
             return;
         }
         if (dead.getRandom().nextFloat() >= DROP_CHANCE) {

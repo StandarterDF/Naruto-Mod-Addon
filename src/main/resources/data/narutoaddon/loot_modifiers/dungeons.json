@@ -83,22 +83,6 @@
     {
       "item": "narutoaddon:treasure_map",
       "weight": 4
-    },
-    {
-      "item": "narutoaddon:scroll_rasengan",
-      "weight": 6
-    },
-    {
-      "item": "narutoaddon:scroll_multi_shadow_clone",
-      "weight": 5
-    },
-    {
-      "item": "narutoaddon:scroll_sharingan",
-      "weight": 3
-    },
-    {
-      "item": "narutoaddon:scroll_byakugan",
-      "weight": 3
     }
   ],
   "chance": 0.4,

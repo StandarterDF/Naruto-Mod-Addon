@@ -36,7 +36,7 @@ public class ByakuganAbility extends AbstractDojutsuAbility {
     /** B C B - the base eye, and the root of the Byakugan branch. */
     public static final long COMBO = 313L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "byakugan");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "byakugan");
 
     /**
      * The combo the player actually presses: the central {@code ComboLayout} entry when there is
@@ -106,10 +106,10 @@ public class ByakuganAbility extends AbstractDojutsuAbility {
     }
 
     /**
-     * How much of the upkeep is still paid at full mastery. A fresh eye costs its full trickle; a
-     * mastered one is a whisper - the eye is worn all the time by a Hyuga who has lived with it, so
-     * a drain that empties a bar over a fight was the wrong shape for it. The generic mastery
-     * discount still applies on top; this is the eye's own curve.
+     * How much of the shared rising curve a master still pays. A fresh eye pays all of it; a
+     * mastered one is a whisper - the eye is worn all the time by a Hyuga who has lived with it.
+     * The body's regeneration is no longer switched off by upkeep, so this smaller share is the
+     * whole discount rather than a way to buy back the regeneration pause.
      */
     private static final float UPKEEP_AT_FULL_MASTERY = 0.1f;
 
@@ -121,15 +121,8 @@ public class ByakuganAbility extends AbstractDojutsuAbility {
     }
 
     /**
-     * A mastered eye does not hold the caster's own regeneration back any more: once the upkeep is no
-     * larger than the trickle the body makes by itself, switching that trickle off would cost far
-     * more than the upkeep does. That is the difference between "cheap" and "nearly free".
+     * Draws the eye's pale chakra around the head.
      */
-    @Override
-    protected boolean upkeepInterruptsRegen(float cost) {
-        return cost > NarutoConfig.chakraRegen;
-    }
-
     @Override
     protected void aura(ServerLevel level, Player player, INinjaData ninjaData) {
         // A pale ring of chakra around the head, thin enough that the vision itself stays the

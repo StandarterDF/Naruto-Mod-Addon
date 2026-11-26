@@ -43,6 +43,14 @@ public class NarutoConfig {
     private static final ForgeConfigSpec.DoubleValue CONFIG_MAX_CHAKRA;
     public static float maxChakra;
 
+    /** Maximum capacity the live chakra meditation pair can add to the pool. */
+    private static final ForgeConfigSpec.DoubleValue CONFIG_CLONE_CHAKRA_CAPACITY_CAP;
+    public static float cloneChakraCapacityCap = 200.0f;
+
+    /** How much of a second clone's recovery rate reaches the caster: rate * (1 + falloff * (linked - 1)). */
+    private static final ForgeConfigSpec.DoubleValue CONFIG_CLONE_RECOVERY_FALLOFF;
+    public static float cloneRecoveryFalloff = 0.5f;
+
     private static final ForgeConfigSpec.DoubleValue CONFIG_MAX_STAMINA;
     public static float maxStamina;
 
@@ -82,6 +90,9 @@ public class NarutoConfig {
     private static final ForgeConfigSpec.IntValue CONFIG_CHAKRA_BAR_DESIGN;
     public static int chakraBarDesign;
 
+    private static final ForgeConfigSpec.BooleanValue CONFIG_MODE_TIMER_HUD_ENABLED;
+    public static boolean modeTimerHudEnabled;
+
     private static final ForgeConfigSpec.BooleanValue CONFIG_KAMUI_ENABLED;
     public static boolean kamuiEnabled;
 
@@ -90,6 +101,9 @@ public class NarutoConfig {
 
     private static final ForgeConfigSpec.BooleanValue CONFIG_KAMUI_FRIEND_TRAVEL;
     public static boolean kamuiFriendTravel;
+
+    private static final ForgeConfigSpec.IntValue CONFIG_KAMUI_PHASE_MAX_SECONDS;
+    public static int kamuiPhaseMaxSeconds;
 
     private static final ForgeConfigSpec.BooleanValue CONFIG_RINNEGAN_ENABLED;
     public static boolean rinneganEnabled;
@@ -210,6 +224,27 @@ public class NarutoConfig {
     private static final ForgeConfigSpec.BooleanValue CONFIG_SLEEP_RESTORES_CHAKRA;
     public static boolean sleepRestoresChakra;
 
+    private static final ForgeConfigSpec.BooleanValue CONFIG_MODE_STRAIN_ENABLED;
+    public static boolean modeStrainEnabled;
+
+    private static final ForgeConfigSpec.DoubleValue CONFIG_MODE_STRAIN_TAU_SCALE;
+    public static float modeStrainTauScale;
+
+    private static final ForgeConfigSpec.BooleanValue CONFIG_GATE_STRAIN_ENABLED;
+    public static boolean gateStrainEnabled;
+
+    private static final ForgeConfigSpec.DoubleValue CONFIG_GATE_STRAIN_TAU_SCALE;
+    public static float gateStrainTauScale;
+
+    private static final ForgeConfigSpec.BooleanValue CONFIG_SLEEP_RESETS_STRAIN;
+    public static boolean sleepResetsStrain;
+
+    private static final ForgeConfigSpec.DoubleValue CONFIG_RESTED_CHAKRA_REGEN_MULTIPLIER;
+    public static float restedChakraRegenMultiplier;
+
+    private static final ForgeConfigSpec.IntValue CONFIG_RESTED_BUFF_SECONDS;
+    public static int restedBuffSeconds;
+
     private static final ForgeConfigSpec.BooleanValue CONFIG_CHAKRA_FLOW_ENABLED;
     public static boolean chakraFlowEnabled;
 
@@ -243,11 +278,21 @@ public class NarutoConfig {
     private static final ForgeConfigSpec.BooleanValue CONFIG_GENJUTSU_ON_PLAYERS;
     public static boolean genjutsuOnPlayers;
 
+    private static final ForgeConfigSpec.BooleanValue CONFIG_HARD_PROGRESSION_ENABLED;
+    public static boolean hardProgressionEnabled;
+
+    private static final ForgeConfigSpec.BooleanValue CONFIG_BRANCH_NODE_GATING_ENABLED;
+    public static boolean branchNodeGatingEnabled;
+
     private static final ForgeConfigSpec.BooleanValue CONFIG_MOBS_TARGET_CLONES;
     public static boolean mobsTargetClones;
 
     private static final ForgeConfigSpec.BooleanValue CONFIG_CLONES_PICK_UP_LOOT;
     public static boolean clonesPickUpLoot;
+
+    /** Repeat XP from torn notes after all 388 pages are known; off restores the old "all read" ending. */
+    private static final ForgeConfigSpec.BooleanValue CONFIG_NOTE_REPEAT_XP_ENABLED;
+    public static boolean noteRepeatXpEnabled = true;
 
     //private static final ForgeConfigSpec.BooleanValue CONFIG_STARTS_AS_NINJA;
     //public static boolean startsAsNinja;
@@ -281,6 +326,16 @@ public class NarutoConfig {
 
         CONFIG_MAX_CHAKRA = configBuilder.comment("Max Chakra")
                 .defineInRange("maxChakra",  25F ,  0d, Double.MAX_VALUE);
+
+        CONFIG_CLONE_CHAKRA_CAPACITY_CAP = configBuilder.comment(
+                        "Maximum extra pool the living chakra meditation clones can open up, even",
+                        "when more than two are linked. Nature-energy meditation is unaffected.")
+                .defineInRange("cloneChakraCapacityCap", 200d, 0d, Double.MAX_VALUE);
+
+        CONFIG_CLONE_RECOVERY_FALLOFF = configBuilder.comment(
+                        "Recovery from several in-range chakra meditation clones: the second and later",
+                        "clones add this share of one clone's rate instead of their full rate.")
+                .defineInRange("cloneRecoveryFalloff", 0.5d, 0d, Double.MAX_VALUE);
 
         CONFIG_CHAKRA_REGEN = configBuilder.comment("Chakra Regen per tick (20 ticks = one second, so 0.05 is 1 point per second)")
                 .defineInRange("chakraRegen",  0.05d ,  0d, Double.MAX_VALUE);
@@ -435,6 +490,12 @@ public class NarutoConfig {
                         + " shifts still hand their own harvest over.")
                 .define("clonesPickUpLoot", true);
 
+        CONFIG_NOTE_REPEAT_XP_ENABLED = configBuilder.comment(
+                        "Do torn notes pay experience once every page has already been read?",
+                        "A familiar page pays 75-125 XP (5-25 for a first reading). Notes only come from",
+                        "loot, but turn this off on a server where repeat reading should stay a curiosity.")
+                .define("noteRepeatXpEnabled", true);
+
         configBuilder.pop();
 
         configBuilder.comment("How the world around the caster changes techniques: weather, biome and"
@@ -499,6 +560,60 @@ public class NarutoConfig {
                         + " not want them, so the technique refuses a player target unless this is on.")
                 .define("genjutsuOnPlayers", true);
 
+        CONFIG_HARD_PROGRESSION_ENABLED = configBuilder.comment("Strict progression gating")
+                .define("hardProgressionEnabled", true);
+
+        CONFIG_BRANCH_NODE_GATING_ENABLED = configBuilder.comment("Branch node gating: deep unlock nodes require a developed branch")
+                .define("branchNodeGatingEnabled", true);
+
+        configBuilder.pop();
+
+        configBuilder.comment("Lingering mode strain, its cooling time, and the rested window after sleep")
+                .push("modes");
+
+        CONFIG_MODE_STRAIN_ENABLED = configBuilder.comment(
+                        "Does a mode keep residual strain after it is switched off? Held modes add",
+                        "strain every tick, resting modes cool it down with exp(-rest/tau), so a quick",
+                        "re-entry starts expensive while a long rest returns to a cheap start.")
+                .define("modeStrainEnabled", true);
+
+        CONFIG_MODE_STRAIN_TAU_SCALE = configBuilder.comment(
+                        "Multiplier on every mode's cooling time (utility 30 s, eyes 60 s, mid",
+                        "90-120 s, late 180 s). Lower values make modes cool down faster.")
+                .defineInRange("modeStrainTauScale", 1.0d, 0.01d, Double.MAX_VALUE);
+
+        CONFIG_SLEEP_RESETS_STRAIN = configBuilder.comment(
+                        "Does a natural morning wake-up clear every mode's strain and grant the",
+                        "rested chakra-regeneration window? Being woken by damage or at night never does.")
+                .define("sleepResetsStrain", true);
+
+        CONFIG_RESTED_CHAKRA_REGEN_MULTIPLIER = configBuilder.comment(
+                        "Chakra regeneration multiplier during the rested window after a natural",
+                        "night's sleep. It multiplies with the chakra flow bonus (x4), so having both",
+                        "gives twelve times the ordinary trickle.")
+                .defineInRange("restedChakraRegenMultiplier", 3.0d, 0.0d, Double.MAX_VALUE);
+
+        CONFIG_RESTED_BUFF_SECONDS = configBuilder.comment(
+                        "How long the rested chakra regeneration window lasts after a natural",
+                        "wake-up, in seconds (30 seconds = 600 ticks).")
+                .defineInRange("restedBuffSeconds", 30, 0, Integer.MAX_VALUE);
+
+        configBuilder.pop();
+
+        configBuilder.comment("Residual strain of the eight gates after sealing them")
+                .push("gates");
+
+        CONFIG_GATE_STRAIN_ENABLED = configBuilder.comment(
+                        "Do the gates keep residual strain after they are sealed? Held gates add",
+                        "strain every tick, sealed gates cool it down with exp(-rest/tau), and a quick",
+                        "re-entry starts further up the rising damage curve. Off means every hold begins fresh.")
+                .define("gateStrainEnabled", true);
+
+        CONFIG_GATE_STRAIN_TAU_SCALE = configBuilder.comment(
+                        "Multiplier on every gate's cooling time (tiers 1-3: 60 s, 4-5: 120 s,",
+                        "6-8: 180 s). Lower values make the afterglow fade faster.")
+                .defineInRange("gateStrainTauScale", 1.0d, 0.01d, Double.MAX_VALUE);
+
         configBuilder.pop();
 
         configBuilder.comment("Variables for weapons").push(CATEGORY_WEAPONS);
@@ -536,6 +651,9 @@ public class NarutoConfig {
 
         CONFIG_KAMUI_FRIEND_TRAVEL = configBuilder.comment("When a held Kamui cast finds no creature to drag in at 95% Kamui mastery, open the friends list and let the caster step to an online friend instead. The step costs the same chakra as pulling a target through and still requires an open Sharingan.")
                 .define("kamuiFriendTravel", true);
+
+        CONFIG_KAMUI_PHASE_MAX_SECONDS = configBuilder.comment("Longest continuous Kamui phasing, in seconds (default 120 = 2400 ticks). After it ends the body needs one second to materialise before it may phase again. Set 0 for no limit, e.g. for builders.")
+                .defineInRange("kamuiPhaseMaxSeconds", 120, 0, 3600);
 
         configBuilder.pop();
 
@@ -590,6 +708,12 @@ public class NarutoConfig {
         CONFIG_CHAKRA_BAR_DESIGN = configBuilder.comment("Design for the chara bar")
                 .defineInRange("chakraBarDesign", 0, 0,  BarDesigns.BarInfo.values().length - 1);
 
+        // Deprecated: the mode timer overlay was removed. The key stays only so existing config
+        // files that still contain modeTimerHudEnabled keep parsing; it no longer controls anything.
+        CONFIG_MODE_TIMER_HUD_ENABLED = configBuilder.comment(
+                        "Deprecated, no longer used - kept for config compatibility.")
+                .define("modeTimerHudEnabled", true);
+
         configBuilder.pop();
 
         configBuilder.pop();
@@ -600,6 +724,8 @@ public class NarutoConfig {
     public static void loadVariables() {
         overrideBasePool = CONFIG_OVERRIDE_BASE_POOL.get();
         maxChakra = CONFIG_MAX_CHAKRA.get().floatValue();
+        cloneChakraCapacityCap = CONFIG_CLONE_CHAKRA_CAPACITY_CAP.get().floatValue();
+        cloneRecoveryFalloff = CONFIG_CLONE_RECOVERY_FALLOFF.get().floatValue();
         maxStamina = CONFIG_MAX_STAMINA.get().floatValue();
         staminaRegen = CONFIG_STAMINA_REGEN.get().floatValue();
         chakraRegen = CONFIG_CHAKRA_REGEN.get().floatValue();
@@ -613,11 +739,13 @@ public class NarutoConfig {
         tailedBallBlockDamage = CONFIG_TAILED_BALL_BLOCK_DAMAGE.get();
         jutsuKeybindHoldThreshold = CONFIG_JUTSU_KEYBIND_HOLD_THRESHOLD.get();
         chakraBarDesign = CONFIG_CHAKRA_BAR_DESIGN.get();
+        modeTimerHudEnabled = CONFIG_MODE_TIMER_HUD_ENABLED.get();
         jutsuCastDelay = CONFIG_JUTSU_CAST_DELAY
                 .get();
         kamuiEnabled = CONFIG_KAMUI_ENABLED.get();
         kamuiTransferBaseSeconds = CONFIG_KAMUI_TRANSFER_BASE_SECONDS.get();
         kamuiFriendTravel = CONFIG_KAMUI_FRIEND_TRAVEL.get();
+        kamuiPhaseMaxSeconds = CONFIG_KAMUI_PHASE_MAX_SECONDS.get();
         rinneganEnabled = CONFIG_RINNEGAN_ENABLED.get();
         chibakuTenseiEnabled = CONFIG_CHIBAKU_TENSEI_ENABLED.get();
         chibakuTenseiRadius = CONFIG_CHIBAKU_TENSEI_RADIUS.get();
@@ -657,6 +785,13 @@ public class NarutoConfig {
         environmentEnabled = CONFIG_ENVIRONMENT_ENABLED.get();
         scrollLootEnabled = CONFIG_SCROLL_LOOT_ENABLED.get();
         sleepRestoresChakra = CONFIG_SLEEP_RESTORES_CHAKRA.get();
+        modeStrainEnabled = CONFIG_MODE_STRAIN_ENABLED.get();
+        modeStrainTauScale = CONFIG_MODE_STRAIN_TAU_SCALE.get().floatValue();
+        gateStrainEnabled = CONFIG_GATE_STRAIN_ENABLED.get();
+        gateStrainTauScale = CONFIG_GATE_STRAIN_TAU_SCALE.get().floatValue();
+        sleepResetsStrain = CONFIG_SLEEP_RESETS_STRAIN.get();
+        restedChakraRegenMultiplier = CONFIG_RESTED_CHAKRA_REGEN_MULTIPLIER.get().floatValue();
+        restedBuffSeconds = CONFIG_RESTED_BUFF_SECONDS.get();
         chakraFlowEnabled = CONFIG_CHAKRA_FLOW_ENABLED.get();
         chakraExhaustionEnabled = CONFIG_CHAKRA_EXHAUSTION_ENABLED.get();
         jutsuLoudnessEnabled = CONFIG_JUTSU_LOUDNESS_ENABLED.get();
@@ -668,8 +803,11 @@ public class NarutoConfig {
         elementalStatesEnabled = CONFIG_ELEMENTAL_STATES_ENABLED.get();
         ninjaRanksEnabled = CONFIG_NINJA_RANKS_ENABLED.get();
         genjutsuOnPlayers = CONFIG_GENJUTSU_ON_PLAYERS.get();
+        hardProgressionEnabled = CONFIG_HARD_PROGRESSION_ENABLED.get();
+        branchNodeGatingEnabled = CONFIG_BRANCH_NODE_GATING_ENABLED.get();
         mobsTargetClones = CONFIG_MOBS_TARGET_CLONES.get();
         clonesPickUpLoot = CONFIG_CLONES_PICK_UP_LOOT.get();
+        noteRepeatXpEnabled = CONFIG_NOTE_REPEAT_XP_ENABLED.get();
         //startsAsNinja = CONFIG_STARTS_AS_NINJA.get();
         loaded = true;
         applyBasePool();

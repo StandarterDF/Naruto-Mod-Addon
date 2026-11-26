@@ -32,7 +32,7 @@ public class PalmLanceAbility extends Ability implements Ability.Cooldown {
     /** V B V V B B - the stance's seal, narrowed to a single thrust. */
     public static final long COMBO = 3321L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "palm_lance");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "palm_lance");
 
     /** What the thrust costs and how long the eye needs before it can be made again. */
     private static final float COST = 35.0f;

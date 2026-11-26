@@ -57,7 +57,7 @@ public class ChakraTransferAbility extends Ability implements Ability.Channeled,
         return true;
     }
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "chakra_transfer");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "chakra_transfer");
 
     /** The list of allies the seal currently feeds, stored on the caster. */
     public static final String ALLIES_TAG = "narutomod:chakra_seal_allies";

@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.events;
 
 import com.sekwah.narutoaddon.capabilities.size.EntitySize;
+import com.sekwah.narutoaddon.util.AutoBurstSources;
 
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -60,7 +61,7 @@ public final class SizeCombatEvents {
                 if (com.sekwah.narutoaddon.friends.Friends.isOwnSide(player, other)) {
                     continue;
                 }
-                other.hurt(player.damageSources().playerAttack(player), splash);
+                AutoBurstSources.hurt(other, player.damageSources().playerAttack(player), splash);
             }
         } finally {
             splashProcessing = false;

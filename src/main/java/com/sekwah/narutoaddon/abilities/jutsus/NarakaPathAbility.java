@@ -44,7 +44,7 @@ public class NarakaPathAbility extends Ability implements Ability.Cooldown {
     /** 2 3 3 2 3 1 - the Rinnegan stance (2 3 3 2) with two more keys on the end. */
     public static final long COMBO = 3112L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "naraka_path");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "naraka_path");
 
     /** What the court costs to raise, and how long it takes before it can be raised again. */
     private static final float COST = 60.0f;

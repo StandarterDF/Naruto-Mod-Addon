@@ -1,7 +1,6 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
-import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.util.Targeting;
 
@@ -23,14 +22,17 @@ public class FleshRuptureAbility extends Ability implements Ability.Cooldown {
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "flesh_rupture");
 
     private static final float COST = 40.0f;
-    private static final int COOLDOWN = 200;
+    private static final int COOLDOWN = 240;
     private static final double RANGE = 15.0d;
 
-    /** Share of the target's current health at zero mastery. */
-    public static final float SHARE_MIN = 0.10f;
+    /** Flat share of the target's current health torn out by the normal hit. */
+    public static final float SHARE = 0.25f;
 
-    /** Share of the target's current health at full mastery. */
-    public static final float SHARE_MAX = 0.75f;
+    /** Cap on normal damage against non-player entities. */
+    public static final float CAP_PVE = 25.0f;
+
+    /** Cap on normal damage against players. */
+    public static final float CAP_PVP = 8.0f;
 
     /** Below this fraction of its maximum health a body is torn apart outright. */
     public static final double EXECUTE_THRESHOLD = 0.10d;
@@ -92,10 +94,6 @@ public class FleshRuptureAbility extends Ability implements Ability.Cooldown {
         if (!(looked instanceof LivingEntity target)) {
             return;
         }
-        // Mastery widens the tear: a beginner rips a tenth of the body's current health out,
-        // a master three quarters. Magic damage ignores armour, so the share is honest.
-        float mastery = Mastery.level(ninjaData, this);
-        float share = SHARE_MIN + (SHARE_MAX - SHARE_MIN) * mastery;
         if (target.getHealth() < target.getMaxHealth() * EXECUTE_THRESHOLD) {
             target.setLastHurtByPlayer(player);
             Vec3 at = target.position().add(0.0d, target.getBbHeight() * 0.5d, 0.0d);
@@ -104,7 +102,9 @@ public class FleshRuptureAbility extends Ability implements Ability.Cooldown {
             level.explode(player, at.x, at.y, at.z, EXPLOSION_RADIUS, Level.ExplosionInteraction.NONE);
             target.kill();
         } else {
-            float damage = (float) (target.getHealth() * share);
+            // Flat 25% of current health, never above the PvE/PvP cap. Mastery does not scale the share.
+            float cap = target instanceof Player ? CAP_PVP : CAP_PVE;
+            float damage = Math.min((float) (target.getHealth() * SHARE), cap);
             target.invulnerableTime = 0;
             target.hurt(level.damageSources().indirectMagic(player, player), damage);
         }

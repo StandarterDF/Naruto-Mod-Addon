@@ -1,0 +1,8 @@
+{
+  "order": 160,
+  "size": 1,
+  "icon": "narutoaddon:items/empty_chakra_seal_slot",
+  "validators": [
+    "curios:tag"
+  ]
+}

@@ -39,7 +39,7 @@ public class OrochimaruBodyAbility extends Ability implements Ability.Cooldown {
     /** C C B C A B - the body replacement. */
     public static final long COMBO = 2321L;
 
-    public static final ResourceLocation ID = new ResourceLocation("narutomod", "orochimaru_body");
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "orochimaru_body");
 
     /**
      * The mark that says the fresh shell is still on. It is the seam the parent reads if anything

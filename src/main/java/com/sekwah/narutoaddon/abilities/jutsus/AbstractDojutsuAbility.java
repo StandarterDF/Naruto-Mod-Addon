@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.ModeResourceCurve;
 import com.sekwah.narutoaddon.abilities.NarutoAbilities;
 import com.sekwah.narutoaddon.abilities.ToggleState;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
@@ -28,9 +29,6 @@ import java.util.List;
  * fight by paying the opening tick of the next eye.</p>
  */
 public abstract class AbstractDojutsuAbility extends Ability implements Ability.Toggled, Ability.HandleEnded {
-
-    /** Ticks before natural chakra regeneration resumes after a tick of upkeep. */
-    protected static final int CHAKRA_REGEN_DELAY = 20;
 
     /**
      * Every eye in the mod, so opening one can close the others. Declaration order is the order they
@@ -102,28 +100,28 @@ public abstract class AbstractDojutsuAbility extends Ability implements Ability.
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW)), true);
             return false;
         }
-        ninjaData.useChakra(cost, this.upkeepInterruptsRegen(cost) ? CHAKRA_REGEN_DELAY : 0);
+        // Every tick of an eye is upkeep, never a one-off cast: a flat regeneration pause refreshed
+        // every tick used to switch the body's recovery off for the whole time an eye was open. The
+        // rising curve is meant to outrun regeneration on its own, so payment carries no pause.
+        ninjaData.useChakra(cost, 0);
         return true;
     }
 
     /**
-     * Whether paying the upkeep this tick should hold the body's own chakra regeneration back. It
-     * normally should - a stance that costs anything at all is a stance that eats into the bar - but
-     * an eye whose upkeep has faded to a whisper may say otherwise, and then the trickle the body
-     * makes by itself keeps running under it.
-     */
-    protected boolean upkeepInterruptsRegen(float cost) {
-        return true;
-    }
-
-    /**
-     * What holding the eye open costs this tick. The ordinary answer is {@link #chakraPerTick()} after
-     * mastery and the skill tree, but an eye may decide that its own upkeep fades with practice - a
-     * mastered Byakugan is nearly free to keep open - so the price it is checked and paid against
-     * comes from here and never from two different formulas.
+     * What holding the eye open costs this tick. {@link #chakraPerTick()} is kept as each eye's
+     * identity and for menus, but the paid price now comes from the shared rising curve: mastery only
+     * slows the ramp, so regeneration can work under the eye until the ramp passes it. An eye can
+     * still shape the result further - a mastered Byakugan fades its own share of it.
      */
     protected float upkeepCost(INinjaData ninjaData) {
-        return this.masteryCost(ninjaData, this.chakraPerTick());
+        // The Six Paths body is held by the Rinnegan, so charging the eye again on top of the mode
+        // made the same key cost twice. The eye still has to stay open - SixPathsEvents ends the
+        // mode as soon as it closes - it simply stops paying a second upkeep while it is the key.
+        if (RinneganAbility.ID.getPath().equals(this.eyeId().getPath())
+                && ToggleState.isActive(ninjaData, SixPathsModeAbility.ID)) {
+            return 0.0f;
+        }
+        return ModeResourceCurve.currentUpkeepPerTick(this.eyeId(), ninjaData);
     }
 
     @Override
@@ -153,6 +151,8 @@ public abstract class AbstractDojutsuAbility extends Ability implements Ability.
     @Override
     public void handleAbilityEnded(Player player, INinjaData ninjaData, int ticksActive) {
         clearEyeBonus(ninjaData);
+        // Closing the eye ends this hold: the next opening starts at the cheap base of the curve.
+        ninjaData.resetModeElapsed(this.eyeId());
         // The pipeline that ended the eye only removed its own copy. An eye opened from the jutsu
         // menu and closed with its key (or the other way round) would otherwise stay in the other
         // set, and that set's tick loop would keep paying for it and keep the picture on screen.
@@ -203,7 +203,7 @@ public abstract class AbstractDojutsuAbility extends Ability implements Ability.
             }
             Ability other = NarutoAbilities.byId(otherId);
             if (other != null) {
-                ninjaData.getToggleAbilityData().removeAbilityEnded(player, ninjaData, other);
+                ToggleState.deactivate(player, ninjaData, other);
             }
         }
     }
