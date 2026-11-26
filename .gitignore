@@ -35,7 +35,12 @@ __pycache__/
 /*.txt
 !/version.txt
 
+# Temporary markdown drafts (see notes/temporary/README.md)
+notes/temporary/*
+!notes/temporary/README.md
+
 # Mixin configs unpacked into the repository root by accident (the real ones live in src/main/resources)
 /mixins.narutoaddon.json
 /blockofsky-common.mixins.json
 
+/logs/

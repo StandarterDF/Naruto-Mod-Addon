@@ -1,4 +1,4 @@
-# AGENTS.md — Naruto Mod Addon (Minecraft 1.20.1 / Forge)
+﻿# AGENTS.md — Naruto Mod Addon (Minecraft 1.20.1 / Forge)
 
 Это **аддон `narutoaddon`**, который переносит контент форка `StandarterDF/Naruto-Mod` 1.11.0 поверх официального
 `NarutoMod-1.20-1.8.1`. Аддон **не содержит кода Sekwah**: базовый мод подключается как jar
@@ -26,6 +26,7 @@ $env:JAVA_HOME='C:\Program Files\Java\jdk-17'
 .\gradlew.bat build                    # то же, если понадобилось что-то скачать (с прокси, см. ниже)
 .\gradlew.bat compileJava --offline    # быстрая проверка компиляции аддона
 .\run-dev-client.bat       # дев-клиент, сам находит JDK 17
+.\run-dev-client-online.bat # первый онлайн-запуск: скачать новые dev-зависимости
 .\run-dev-server.bat       # дев-сервер
 .\build_and_install.bat    # собрать и положить universal-jar в модпак Beyond Depth
 ```
@@ -95,6 +96,14 @@ $env:JAVA_HOME='C:\Program Files\Java\jdk-17'
   сборку. Проверять перед копированием: время файла или `javap -p -cp <jar> <класс>` (что новый код на месте).
 * Дев-клиент идёт с JEI 15.71.0.224 (`runtimeOnly`, CDN Modrinth): это только dev-удобство, код мода на
   его API не опирается.
+* **Сторонние dev-моды** добавляются одной командой:
+  `.\.venv\Scripts\python.exe tools/add_dev_mod.py <modrinth-slug>`. Скрипт берёт Forge 1.20.1-версию,
+  рекурсивно добавляет required-зависимости и пишет `runtimeOnly fg.deobf(...)` в маркированный блок
+  `build.gradle`; после этого один раз нужен онлайн-запуск `.\run-dev-client-online.bat` (сам берёт
+  прокси из `HTTP_PROXY`/`HTTPS_PROXY`) для скачивания jar в кэш, дальше всё снова офлайн.
+  Если мод падает на старте с `No refMap loaded` (в jar нет refmap для миксинов), его deobf-jar
+  патчится `tools/patch_dev_jar.py` в `libs/` и подключается условным `runtimeOnly fg.deobf(files(...))`.
+  Подробности — skill `add-dev-mod`. В релизный jar такие моды не попадают.
 * **Curios в дев-клиенте — только патченый jar.** Релизный Curios реобфусцирован (SRG-имена
   `f_35978_`, `m_36063_`), а дев-игра работает на official-именах; `fg.deobf` для локального файла
   его не переименовывает, и refmap закрывает только методы, но не `@Shadow`-поля. Отсюда
@@ -126,7 +135,7 @@ $env:JAVA_HOME='C:\Program Files\Java\jdk-17'
 | `abilities/` | `Ability` (база: цена, КД, каст, освоение), `NarutoAbilities` (реестр + `COMBO_MAP`), `AbilityUnlocks` (гейт дерева — единая точка правды), `JutsuEffects` |
 | `abilities/jutsus/` | По классу на технику: клоны, стихии, дыхания, додзюцу, Камуи, Расенган, земляные техники… Плюс общие предки `AbstractBreathAbility`, `AbstractDojutsuAbility`, `BreathCone` |
 | `abilities/utility/` | Простые стойки/утилиты: заряд чакры, рывок, кулак, двойной прыжок, прыжок, ходьба по воде |
-| `abilities/mastery/` | `Mastery` — кривая освоения, скидки, КД (прогресс смертью не отнимается) |
+| `abilities/mastery/` | `Mastery` — кривая освоения, скидки, КД; смерти отнимают немного освоения со всех техник, кроме `keepInventory` |
 | `capabilities/` | `INinjaData`/`NinjaData` (чакра, стамина, сенин, NBT, `@Sync`), `NinjaCapabilityHandler`, `AddonNinjaData` (адаптер к базовой капабилити); вложенные данные — `skills/`, `mastery/`, `absorption/`, `disabledabilitydata/`, `toggleabilitydata/`, `lingerabilitydata/` |
 | `entity/` | `ShadowCloneEntity`, `ChakraMarkerEntity`, `SmokeCloudEntity`, `SubstitutionLogEntity`, `WorkerJob`, `NarutoEntities` (регистрация и атрибуты) |
 | `entity/ai/` | Голы клонов (`Clone*Goal`) и рабочих (`Worker*Goal`) |
@@ -162,8 +171,8 @@ $env:JAVA_HOME='C:\Program Files\Java\jdk-17'
 | `data/narutoaddon/recipes/`, `loot_modifiers/`, `loot_tables/`, `tags/`, `worldgen/`, `advancements/` | Рецепты, лут, теги, генерация — руками |
 
 Корень: `tools/` — python-скрипты (редактор/линтер дерева скилов, сборка вики), `docs/` — вики,
-`research/` — дизайн-доки и постановки задач, `run/` — дев-мир, `tmp/` — временные артефакты (в git не
-входит, чистится), `notes/` — справочник по механике, `WEBChanges.md` — очередь правок вики.
+`notes/research/` — дизайн-доки и постановки задач, `run/` — дев-мир, `tmp/` — временные артефакты (в git не
+входит, чистится), `notes/` — справочник по механике, `notes/WEBChanges.md` — очередь правок вики.
 
 ## Исходники Minecraft и Forge (вне репозитория)
 
@@ -256,7 +265,7 @@ $mc="$env:USERPROFILE\.gradle\caches\forge_gradle\minecraft_user_repo\net\neofor
 | Чакра, стамина, HUD | `capabilities/NinjaData`, `client/gui/ChakraAndStaminaGUI`, `NinjaCapabilityHandler` |
 | Друзья | `friends/Friends`, `friends/FriendsSavedData`, `client/gui/FriendsScreen`, `network/*Friend*` |
 | Походный сундук | `abilities/jutsus/StorageChestAbility`, `menu/SupplyChest*`, `network/s2c/ClientboundSupplyChestPacket` |
-| Камуи | `abilities/jutsus/KamuiJutsuAbility`, `KamuiPhaseAbility`, `events/KamuiEvents`, `world/KamuiChunkGenerator` + JSON измерения |
+| Камуи | `abilities/jutsus/KamuiJutsuAbility`, `KamuiPhaseAbility`, `events/KamuiEvents`, `client/gui/KamuiFriendsScreen` (шаг к другу), `world/KamuiChunkGenerator` + JSON измерения |
 | Земляная стена | `EarthWallJutsuAbility`, `events/EarthWallEvents`, `world/EarthWallSavedData`, `entity/jutsuprojectile/EarthWallEntity`, `client/renderer/entity/EarthWallBlockRenderer` |
 | Чибаку Тенсэй | `abilities/jutsus/ChibakuTenseiAbility`, `entity/jutsuprojectile/ChibakuTenseiEntity`, `client/renderer/entity/ChibakuTenseiRenderer` |
 | Режим Мудреца | `SenjutsuChargingAbility`, `SageModeAbility`, `client/gui/SeninGUI`, `events/PlayerEvents#onEntityUpdate` |
@@ -294,10 +303,67 @@ $mc="$env:USERPROFILE\.gradle\caches\forge_gradle\minecraft_user_repo\net\neofor
   `--apply` → `build`. Линтер ловит дубли, межветковые связи, технику на технике и пустые ключи.
 * **Кейбинды**: при смене набора кейбиндов удалять `run/options.txt` (Forge пересоздаст дефолты; задвоенные
   `key_naruto.keys.*` ломают раннее окно).
-* **Доки**: `docs/` не трогать и не собирать. Если правка меняет описанное на сайте — пункт в
-  `WEBChanges.md` (страницы, секции, что поправить).
+* **Доки**: `docs/` не трогать и не собирать. Все `.md` пишутся только в `notes/`
+  (планы — `notes/research/`, очередь вики — `notes/WEBChanges.md`, список работ — `notes/TODO.md`).
+  Временные `.md` — только в `notes/temporary/` (в git не входит, кроме README).
+  Если правка меняет описанное на сайте — пункт в
+  `notes/WEBChanges.md` (страницы, секции, что поправить).
 * **Локальные правила**: Python — только venv проекта; тестовые артефакты — в `tmp/`/`run/`, не в
   системном temp; глобальные npm/pip/winget не ставить.
+* **Объяснения изменений — подробные, без сокращённой жаргонной подачи.** Для каждой правки указывать:
+  что система делает сейчас, что предлагается изменить, зачем, числовой пример и ожидаемый эффект/риск.
+  Термины вроде `ModePower`, `DR floor`, `EHP`, `upkeep`, `DPS` расшифровывать простыми словами.
+  В отчётах предпочитать таблицы «текущее → предлагаемое» и примеры расчёта, а не формулировки
+  «убрать двойной множитель», «зажать защиту» без объяснения механики.
+* **Баланс и геймдизайн техники**: неочевидные параметры (цена, КД, тип активации, гейт, урон,
+  отключаемость) **уточнять у владельца до реализации**, а не подбирать «по соседним техникам».
+  Техника не должна ощущаться медленной: огромный КД — исключение с обоснованием. Цена должна
+  расти вместе с эффектом — антипаттерн: у Чибаку Тенсэй не было КД и почти не было стоимости,
+  из-за чего её кастовали непрерывно. Прогрессия **не плоская**: итоговая сила зависит от
+  освоения самой техники и связанных систем (Sharingan-искусства — от глаза, Аматерасу — от глаза
+  и огненного дыхания, техника режима — от режима). Считай касты до 90/99%, время освоения и
+  частоту использования по кривой `Mastery`.
+
+## Скилы агента для контента
+
+В `.opencode/skills/` лежат скилы-инструкции (загружаются инструментом `skill` по id).
+Правила выше — краткая карта; подробные чек-листы и связи — внутри скилов.
+
+| Скил | Когда вызывать |
+| --- | --- |
+| `add-jutsu` | Новая техника: класс `Ability`, `NarutoAbilities`, комбо в `ComboLayout`, гейт, узел дерева, mastery/КД, урон, пакеты, рендер. Включает раздел про баланс и плоскую прогрессию. |
+| `add-item` | Новый предмет/оружие/броня/свиток: алиас или свой класс, `NarutoItems`, вкладка, текстуры, рецепты, Curios, описание. |
+| `edit-skill-tree` | Меню прокачки: узлы в `skills/Skill.java`, `ability:<path>`, свитки, правка только через `tools/skilltree_preview.py`. |
+| `naruto-lang` | Названия и описания техник/предметов/узлов, сообщения игроку, ключи `narutoaddon:<path>`, `naruto.skill.<path>.*`, `item.narutoaddon.*` в `en_us` + `ru_ru`. |
+| `verify-naruto-change` | Финальный гейт: один `verify_all.py` (статические проверки) плюс то, что не видно без игры — жизненный цикл, бой, меню прокачки, описания, лог. |
+| `add-dev-mod` | Сторонний мод только в dev-сборку (существующий скил). |
+| `error-cookbook` | Поиск рецепта по сигнатуре ошибки/краша и обобщение новых системных граблей в `notes/cookbook/`. При любой системной ошибке Forge/Mixin/синка/ассетов — сначала сюда. |
+
+У скилов есть статические утилиты (только чтение, отчёты в `tmp/`, запуск через
+`.\.venv\Scripts\python.exe`):
+
+| Скрипт | Что считает |
+| --- | --- |
+| `.opencode/skills/add-jutsu/scripts/combo_report.py` | Все комбо из `ComboLayout`/`ComboGroup`, коллизии, пропущенные префиксы. |
+| `.opencode/skills/add-jutsu/scripts/cooldown_report.py` | Таблица цен и КД, флаги `SPAM?`/`SLOW?`. |
+| `.opencode/skills/add-jutsu/scripts/mastery_report.py` | Касты и время до 90/99%, частота, цена после mastery; зависимости и «плоская» прогрессия. |
+| `.opencode/skills/edit-skill-tree/scripts/tree_report.py` | Узлы по веткам, стоимость цепочек, висячие prerequisites, линтер-проверки. |
+| `.opencode/skills/add-item/scripts/describe_items.py` | Все описания предметов (фильтр `--kind sword|armor|scroll`). |
+| `.opencode/skills/naruto-lang/scripts/check_lang.py` | Равенство ключей `en_us`/`ru_ru`, пропущенные описания, кандидаты в хардкод. |
+| `.opencode/skills/add-jutsu/scripts/efficiency_report.py` | Урон/чакра и DPS/burst, поиск power creep по стихиям. |
+| `.opencode/skills/add-jutsu/scripts/scroll_economy.py` | Доступность свитков из `SCROLL_GATED`, лут и примерный шанс дропа. |
+| `.opencode/skills/add-jutsu/scripts/combo_ergonomics.py` | Первые клавиши, длина комбо, быстрые техники на длинных комбо. |
+| `.opencode/skills/verify-naruto-change/scripts/verify_all.py` | **Гейт**: все проверки одной командой, exit 1 при любом FAIL. |
+| `.opencode/skills/verify-naruto-change/scripts/client_import_scan.py` | Клиентские импорты вне `client/` (краш выделенного сервера). |
+| `.opencode/skills/verify-naruto-change/scripts/asset_registry_check.py` | Реестр → модель → текстура → вкладка → lang, JSON-валидность. |
+| `.opencode/skills/error-cookbook/scripts/cookbook_tool.py` | `search`/`index`/`validate` для `notes/cookbook/`. |
+
+Уже существующие утилиты в `tools/` (`jutsu_index.py --layout`, `combo_audit.py`,
+`skilltree_preview.py`) используются вместе с этими отчётами, а не вместо них.
+
+Правило: при системной ошибке Forge/Mixin/синка/ассетов сначала ищи рецепт через `error-cookbook`;
+если найден новый паттерн — обобщи и допиши соответствующую главу, а не создавай файл под частный
+баг. `verify_all.py` должен вернуть 0 до сдачи задачи.
 
 ## Хрупкие места (подробности — в `notes/pitfalls.md`)
 
@@ -383,8 +449,11 @@ $mc="$env:USERPROFILE\.gradle\caches\forge_gradle\minecraft_user_repo\net\neofor
 | `notes/skills.md` | дерево скилов |
 | `notes/data-sync.md` | NBT-снимок и синхронизация клиента |
 | `notes/debug.md` | `/naruto debug`, `/jutsu`, `menuclick` |
-| `notes/wiki.md` | устройство `docs/` и правила `WEBChanges.md` |
+| `notes/wiki.md` | устройство `docs/` и правила `notes/WEBChanges.md` |
 | `notes/pitfalls.md` | грабли, на которые уже наступали |
+| `notes/reuse.md` | что уже есть и как переиспользовать: аура режима, требования к режимам, эффекты, индекс систем |
+| `notes/modes/` | каталог режимов, стоек и трансформаций (01–08, метрики) |
+| `notes/mode-comparison.md` | сравнение режимов: баланс, DPS, TTK, урон на чакру |
 | `notes/journal/` | датированные пакеты правок и история решений |
 
 `AGENT_NOTES.md` оставлен как короткая заглушка со ссылкой на `notes/README.md`; новый текст туда не

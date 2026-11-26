@@ -93,6 +93,12 @@ public class LocalPlayerMixin extends AbstractClientPlayer {
                 if (!AbilityUnlocks.isUnlocked(ninjaData, NarutoAbilities.DOUBLE_JUMP.getId())) {
                     return;
                 }
+                // The menu switch has to stop the hop on the client too: the server refuses the
+                // packet, but the lift below is applied before it is sent, so a disabled double
+                // jump still threw the body into the air with nothing behind it.
+                if (ninjaData.isAbilityDisabled(NarutoAbilities.DOUBLE_JUMP.getId())) {
+                    return;
+                }
                 // A frog has no second leap, and the server refuses the cast anyway. Applying the
                 // lift here while the server kept its flag armed was the infinite frog bounce: the
                 // client spent its own flag, the server never spent its copy, and stuckCheck handed

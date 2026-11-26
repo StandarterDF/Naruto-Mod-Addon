@@ -31,10 +31,14 @@ import java.util.List;
 public class NinjaNoteItem extends Item {
 
     /** How many different notes the language files carry. Keep in step with the {@code .note.N} keys. */
-    public static final int NOTES = 104;
+    public static final int NOTES = 388;
 
     /** Persistent key holding the page numbers this player has already read. */
     private static final String READ_TAG = "narutomod:notes_read";
+
+    /** Experience a scrap pays for the reading, randomly between these two bounds. */
+    private static final int MIN_EXPERIENCE = 5;
+    private static final int MAX_EXPERIENCE = 25;
 
     public NinjaNoteItem(Properties properties) {
         super(properties);
@@ -55,6 +59,11 @@ public class NinjaNoteItem extends Item {
             return InteractionResultHolder.fail(stack);
         }
         markRead(player, note);
+        // A scrap is worth carrying home: reading it pays a handful of experience, never a level.
+        int experience = MIN_EXPERIENCE + player.getRandom().nextInt(MAX_EXPERIENCE - MIN_EXPERIENCE + 1);
+        player.giveExperiencePoints(experience);
+        player.displayClientMessage(Component.translatable("narutomod.note.experience", experience)
+                .withStyle(ChatFormatting.GREEN), true);
         player.displayClientMessage(Component.translatable("narutomod.note.title")
                 .withStyle(ChatFormatting.GOLD), false);
         player.displayClientMessage(Component.translatable("narutomod.note." + note)

@@ -43,7 +43,7 @@ public class AsuraMissilesAbility extends Ability implements Ability.Cooldown {
         return 16;
     }
 
-    /** 2 3 3 2 3 3 - one key past the animal path. */
+    /** 2 3 3 2 3 3 - one key past the previous run. */
     public static final long COMBO = 3113L;
 
     public static final ResourceLocation ID = new ResourceLocation("narutomod", "asura_missiles");

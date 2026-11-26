@@ -1,13 +1,26 @@
 package com.sekwah.narutoaddon.item.weapons;
 
+import com.sekwah.narutoaddon.abilities.AbilityUnlocks;
+import com.sekwah.narutoaddon.abilities.jutsus.KirinAbility;
+import com.sekwah.narutoaddon.capabilities.INinjaData;
+import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
+import com.sekwah.narutoaddon.damagetypes.NarutoDamageTypes;
 import com.sekwah.narutoaddon.friends.Friends;
+import com.sekwah.narutoaddon.item.ComboSwordItem;
 import com.sekwah.narutoaddon.item.NinjaTier;
+import com.sekwah.narutoaddon.util.ElementalStates;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -19,6 +32,7 @@ import net.minecraft.world.item.SwordItem;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Comparator;
@@ -38,6 +52,9 @@ public class KibaItem extends SwordItem {
     /** NBT key holding the kill count of this blade. */
     public static final String KILLS_TAG = "Kills";
 
+    /** Skill-tree key that gates the blade's Kirin; the storm passive and its speed stay free. */
+    public static final String ART_UNLOCK = "mechanic:kiba_art";
+
     /** Stable id for the passive speed bonus, so it is never stacked. */
     private static final UUID SPEED_UUID =
             UUID.fromString("4b1b2a3c-5d6e-7f80-9a1b-2c3d4e5f6a7b");
@@ -45,14 +62,109 @@ public class KibaItem extends SwordItem {
     /** How much faster the blades keep their wearer, as a total multiplier. */
     private static final double SPEED_BONUS = 0.15d;
 
-    /** Extra lightning damage dealt to a struck target during a storm. */
-    private static final float LIGHTNING_DAMAGE = 6.0f;
+    /** Extra melee damage earned from kills, at the ceiling. */
+    public static final float MAX_MELEE_BONUS = 12.0f;
+
+    /** Kills that take the blades from their base to their ceiling. */
+    public static final int KILLS_CAP = 5000;
 
     /** How far away a target may be and still be struck by the storm. */
-    private static final double STORM_RANGE = 16.0d;
+    public static final double STORM_RANGE = 16.0d;
+
+    /**
+     * The blade's own Kirin. It answers the same sky as the technique, over the same reach, but it
+     * is a third as hard: the sword can call the storm without the hand signs, the chakra cost and
+     * the wait, so it pays for that in power.
+     */
+    public static final float KIRIN_SHARE = 1.0f / 3.0f;
+    public static final float KIRIN_STAMINA = 25.0f;
+    public static final int KIRIN_COOLDOWN = 20 * 20;
 
     public KibaItem(Item.Properties properties) {
-        super(NinjaTier.LEGENDARY, 4, -2.0f, properties);
+        super(NinjaTier.GREAT_SWORD, 6, -2.0f, properties);
+    }
+
+    /**
+     * Sneak + right-click calls the storm from the blades: Kirin over every enemy in the technique's
+     * reach, for a third of its damage. Plain right-click stays a normal sword click.
+     */
+    @Override
+    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+        ItemStack stack = player.getItemInHand(hand);
+        if (hand != InteractionHand.MAIN_HAND || !player.isShiftKeyDown()) {
+            return super.use(level, player, hand);
+        }
+        if (!ComboSwordItem.hasArtUnlock(player, stack, ART_UNLOCK)) {
+            return InteractionResultHolder.fail(stack);
+        }
+        if (!level.isClientSide) {
+            callKirin(player, stack);
+        }
+        return InteractionResultHolder.success(stack);
+    }
+
+    /**
+     * The blade's Kirin: the same bolts the technique drops, at {@link #KIRIN_SHARE} of its damage.
+     * The caster's own Kirin mastery is what the damage is a third of, so a master's sword still
+     * grows with the technique instead of being stuck at one number.
+     */
+    public static boolean callKirin(Player player, ItemStack stack) {
+        if (!(player.level() instanceof ServerLevel level)) {
+            return false;
+        }
+        INinjaData ninjaData = player.getCapability(NinjaCapabilityHandler.NINJA_DATA)
+                .resolve().orElse(null);
+        if (ninjaData == null) {
+            return false;
+        }
+        if (!AbilityUnlocks.isUnlocked(ninjaData, KirinAbility.ID)) {
+            player.displayClientMessage(Component.translatable("narutoaddon.kiba.kirin.learn")
+                    .withStyle(ChatFormatting.RED), true);
+            return false;
+        }
+        if (!level.isRaining() && !level.isThundering()) {
+            player.displayClientMessage(Component.translatable("narutoaddon.kiba.kirin.weather")
+                    .withStyle(ChatFormatting.RED), true);
+            return false;
+        }
+        if (player.getCooldowns().isOnCooldown(stack.getItem())) {
+            return false;
+        }
+        if (ninjaData.getStamina() < KIRIN_STAMINA) {
+            player.displayClientMessage(Component.translatable("jutsu.fail.notenoughstamina",
+                    stack.getHoverName()).withStyle(ChatFormatting.RED), true);
+            return false;
+        }
+        ninjaData.useStamina(KIRIN_STAMINA, 10);
+        player.getCooldowns().addCooldown(stack.getItem(), KIRIN_COOLDOWN);
+
+        float damage = KirinAbility.strikeDamage(ninjaData) * KIRIN_SHARE;
+        float wet = KirinAbility.wetBonusDamage() * KIRIN_SHARE;
+        DamageSource source = NarutoDamageTypes.getDamageSource(level,
+                NarutoDamageTypes.KIRIN, player, player);
+        List<LivingEntity> enemies = level.getEntitiesOfClass(LivingEntity.class,
+                new AABB(player.position(), player.position()).inflate(KirinAbility.aoeRadius()),
+                target -> target.isAlive() && target != player
+                        && !target.isSpectator()
+                        && !Friends.isOwnSide(player, target)
+                        && !(target instanceof Player other && other.isCreative()));
+        for (LivingEntity target : enemies) {
+            LightningBolt bolt = EntityType.LIGHTNING_BOLT.create(level);
+            if (bolt != null) {
+                bolt.moveTo(target.getX(), target.getY(), target.getZ());
+                bolt.setCause(player instanceof ServerPlayer serverPlayer ? serverPlayer : null);
+                bolt.setVisualOnly(KirinAbility.ownSideNear(level, player, target));
+                level.addFreshEntity(bolt);
+            }
+            com.sekwah.narutoaddon.util.KillCredit.credit(player, target);
+            // One hit, wet bonus included: a second hurt in the same tick would only be paid if it
+            // outweighed the first, which a third of the bonus never does.
+            target.hurt(source, damage + (ElementalStates.isWet(target) ? wet : 0.0f));
+        }
+        level.playSound(null, player.getX(), player.getY(), player.getZ(),
+                SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.WEATHER, 1.0f, 1.15f);
+        player.swing(InteractionHand.MAIN_HAND);
+        return true;
     }
 
     @Override
@@ -61,47 +173,6 @@ public class KibaItem extends SwordItem {
         Level level = attacker.level();
         if (!level.isClientSide && target.isDeadOrDying()) {
             stack.getOrCreateTag().putInt(KILLS_TAG, getKills(stack) + 1);
-        }
-        if (attacker.level().isClientSide || !(attacker instanceof Player)) {
-            return result;
-        }
-        if (!level.isThundering()) {
-            return result;
-        }
-        if (attacker.distanceTo(target) > STORM_RANGE) {
-            return result;
-        }
-        int kills = getKills(stack);
-        if (level instanceof ServerLevel serverLevel) {
-            float damage = lightningDamage(kills);
-            com.sekwah.narutoaddon.util.KillCredit.credit(attacker, target);
-            target.hurt(level.damageSources().lightningBolt(), damage);
-            serverLevel.sendParticles(ParticleTypes.ELECTRIC_SPARK,
-                    target.getX(), target.getY() + target.getBbHeight() * 0.5d, target.getZ(),
-                    16, 0.4d, 0.4d, 0.4d, 0.05d);
-            List<LivingEntity> candidates = level.getEntitiesOfClass(LivingEntity.class,
-                    target.getBoundingBox().inflate(8.0d),
-                    e -> e.isAlive() && e != target && e != attacker
-                            && !(e instanceof Player p && (p.isCreative() || p.isSpectator()))
-                            // Own side, the same way every other blast asks it: the other direction
-                            // of isAlliedTo left the wielder's own clones in the storm's reach.
-                            && !Friends.isOwnSide(attacker, e));
-            candidates.sort(Comparator.comparingDouble(e -> target.distanceTo(e)));
-            int need = maxTargets(kills) - 1;
-            int taken = 0;
-            for (LivingEntity extra : candidates) {
-                if (taken >= need) {
-                    break;
-                }
-                com.sekwah.narutoaddon.util.KillCredit.credit(attacker, extra);
-                extra.hurt(level.damageSources().lightningBolt(), damage);
-                serverLevel.sendParticles(ParticleTypes.ELECTRIC_SPARK,
-                        extra.getX(), extra.getY() + extra.getBbHeight() * 0.5d, extra.getZ(),
-                        16, 0.4d, 0.4d, 0.4d, 0.05d);
-                taken++;
-            }
-            serverLevel.playSound(null, target.getX(), target.getY(), target.getZ(),
-                    SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.WEATHER, 0.6f, 1.5f);
         }
         return result;
     }
@@ -112,12 +183,26 @@ public class KibaItem extends SwordItem {
         return tag == null ? 0 : tag.getInt(KILLS_TAG);
     }
 
-    private static int maxTargets(int kills) {
-        return 3 + Math.min(4, kills / 1000);
+    /** Extra melee damage the blades earn from their kill count. */
+    public static float meleeBonus(int kills) {
+        return MAX_MELEE_BONUS * Math.min(1.0f, Math.max(0, kills) / (float) KILLS_CAP);
     }
 
-    private static float lightningDamage(int kills) {
-        return 6.0f + 4.0f * Math.min(1.0f, kills / 3000.0f);
+    /** Total bodies a thunder strike reaches (the primary target included). */
+    public static int maxTargets(int kills) {
+        return 4 + Math.min(4, Math.max(0, kills) / 1250);
+    }
+
+    /** Shock damage of one strike in the current weather. */
+    public static float shockDamage(int kills, boolean thundering, boolean raining) {
+        float ratio = Math.min(1.0f, Math.max(0, kills) / (float) KILLS_CAP);
+        if (thundering) {
+            return 12.0f + 8.0f * ratio;
+        }
+        if (raining) {
+            return 10.0f + 6.0f * ratio;
+        }
+        return 8.0f + 6.0f * ratio;
     }
 
     /** @return whether this player is carrying at least one Kiba blade. */
@@ -178,7 +263,29 @@ public class KibaItem extends SwordItem {
                 .withStyle(ChatFormatting.GOLD));
         tooltip.add(Component.translatable("item.narutoaddon.kiba.targets", maxTargets(kills))
                 .withStyle(ChatFormatting.AQUA));
-        tooltip.add(Component.translatable("item.narutoaddon.kiba.damage", Math.round(lightningDamage(kills)))
+        boolean thundering = level != null && level.isThundering();
+        boolean raining = level != null && level.isRaining();
+        tooltip.add(Component.translatable("item.narutoaddon.kiba.damage",
+                Math.round(shockDamage(kills, thundering, raining)))
                 .withStyle(ChatFormatting.YELLOW));
+        tooltip.add(Component.translatable("item.narutoaddon.kiba.clear",
+                Math.round(shockDamage(kills, false, false)))
+                .withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatable("item.narutoaddon.kiba.rain",
+                Math.round(shockDamage(kills, false, true)))
+                .withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatable("item.narutoaddon.kiba.storm_info",
+                Math.round(shockDamage(kills, true, true)),
+                maxTargets(kills) - 1)
+                .withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatable("item.narutoaddon.kiba.kirin",
+                (int) KirinAbility.aoeRadius(),
+                Math.round(KIRIN_STAMINA),
+                KIRIN_COOLDOWN / 20)
+                .withStyle(ChatFormatting.AQUA));
+        tooltip.add(Component.translatable("item.narutoaddon.kiba.melee",
+                Component.literal(String.valueOf(Math.round(meleeBonus(kills) * 10.0f) / 10.0f))
+                        .withStyle(ChatFormatting.RED))
+                .withStyle(ChatFormatting.GRAY));
     }
 }

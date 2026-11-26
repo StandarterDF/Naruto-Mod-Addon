@@ -3,6 +3,7 @@ package com.sekwah.narutoaddon.abilities.jutsus;
 import com.sekwah.narutoaddon.abilities.Ability;
 import com.sekwah.narutoaddon.abilities.EyeRequirement;
 import com.sekwah.narutoaddon.abilities.NarutoAbilities;
+import com.sekwah.narutoaddon.bridge.ChannelEnd;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.size.EntitySize;
 import com.sekwah.narutoaddon.config.NarutoConfig;
@@ -101,8 +102,9 @@ public class DharmaEyeAbility extends AbstractDojutsuAbility {
             return;
         }
         int ticks = ninjaData.getCurrentlyChanneledTicks();
-        // Clearing the channel first: the ending itself may look at what is currently held.
-        ninjaData.setCurrentlyChanneledAbility(player, null);
+        // Clearing the channel first: the ending itself may look at what is currently held. The eye
+        // closing is the reason here, so the base's "you stopped holding" line must not replace it.
+        ChannelEnd.end(player, ninjaData);
         Ability ability = NarutoAbilities.byId(current);
         if (ability instanceof Ability.HandleEnded ended) {
             ended.handleAbilityEnded(player, ninjaData, ticks);

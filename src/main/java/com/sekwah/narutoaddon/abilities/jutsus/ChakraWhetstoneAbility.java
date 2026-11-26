@@ -2,6 +2,7 @@ package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
 import com.sekwah.narutoaddon.abilities.JutsuEffects;
+import com.sekwah.narutoaddon.abilities.NarutoAbilities;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
@@ -27,6 +28,11 @@ import net.minecraft.world.phys.Vec3;
  * <p>It is deliberately slow to come back - ten seconds of work on a weapon worth carrying - and it
  * refuses quietly: a caster with nothing damageable in hand is turned away before any stamina is
  * spent, so a wasted press never costs the bar a fight's worth of regen delay.</p>
+ *
+ * <p>The pass is shared: {@link #pay(Player, INinjaData)} and {@link #mend(Player, INinjaData)} are
+ * the whole check/pay and check/repair halves, so another technique can borrow exactly this
+ * behaviour without a second copy of the rules. The Kamui keys do that when no eye is open - see
+ * {@link KamuiJutsuAbility}.</p>
  */
 public class ChakraWhetstoneAbility extends Ability implements Ability.Cooldown {
 
@@ -71,10 +77,24 @@ public class ChakraWhetstoneAbility extends Ability implements Ability.Cooldown 
 
     @Override
     public boolean handleCost(Player player, INinjaData ninjaData, int chargeAmount) {
+        return pay(player, ninjaData);
+    }
+
+    /**
+     * The whole check-and-pay half of one pass, shared with any technique that borrows it.
+     *
+     * <p>Refuses - and says why - when the main hand holds no blade, when there is nothing worn on
+     * it, or when the stamina bar cannot pay. Only a pass that will actually mend something is
+     * charged.</p>
+     *
+     * @return true when the stamina was spent and a {@link #mend(Player, INinjaData)} should follow.
+     */
+    public static boolean pay(Player player, INinjaData ninjaData) {
+        ChakraWhetstoneAbility whetstone = NarutoAbilities.CHAKRA_WHETSTONE.get();
         ItemStack held = player.getMainHandItem();
         if (!(held.getItem() instanceof SwordItem)) {
             player.displayClientMessage(Component.translatable("jutsu.fail.chakra_whetstone.sword",
-                    Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
+                    Component.translatable(whetstone.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
                     .withStyle(ChatFormatting.RED), true);
             return false;
         }
@@ -82,14 +102,14 @@ public class ChakraWhetstoneAbility extends Ability implements Ability.Cooldown 
         // is refused here rather than after the stamina is gone.
         if (!held.isDamageableItem() || held.getDamageValue() <= 0) {
             player.displayClientMessage(Component.translatable("jutsu.fail.chakra_whetstone.whole",
-                    Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
+                    Component.translatable(whetstone.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
                     .withStyle(ChatFormatting.RED), true);
             return false;
         }
-        float cost = this.masteryCost(ninjaData, COST);
+        float cost = whetstone.masteryCost(ninjaData, COST);
         if (ninjaData.getStamina() < cost) {
             player.displayClientMessage(Component.translatable("jutsu.fail.notenoughstamina",
-                    Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW)), true);
+                    Component.translatable(whetstone.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW)), true);
             return false;
         }
         ninjaData.useStamina(cost, STAMINA_REGEN_DELAY);
@@ -98,6 +118,15 @@ public class ChakraWhetstoneAbility extends Ability implements Ability.Cooldown 
 
     @Override
     public void performServer(Player player, INinjaData ninjaData, int ticksActive) {
+        mend(player, ninjaData);
+    }
+
+    /**
+     * The repair half of one pass: puts a share of the blade's life back and shows the chakra
+     * running along the edge. Shared the same way {@link #pay(Player, INinjaData)} is; a caller that
+     * has not paid should not call it.
+     */
+    public static void mend(Player player, INinjaData ninjaData) {
         if (!(player.level() instanceof ServerLevel level)) {
             return;
         }
@@ -105,7 +134,8 @@ public class ChakraWhetstoneAbility extends Ability implements Ability.Cooldown 
         if (!held.isDamageableItem() || held.getDamageValue() <= 0) {
             return;
         }
-        int mended = Math.round(held.getMaxDamage() * repairShare(ninjaData));
+        ChakraWhetstoneAbility whetstone = NarutoAbilities.CHAKRA_WHETSTONE.get();
+        int mended = Math.round(held.getMaxDamage() * repairShare(whetstone.masteryLevel(ninjaData)));
         // The damage value is the wear on the blade, so a repair subtracts from it and never goes
         // below an untouched edge.
         held.setDamageValue(Math.max(0, held.getDamageValue() - mended));
@@ -122,8 +152,7 @@ public class ChakraWhetstoneAbility extends Ability implements Ability.Cooldown 
      * quarter, so the technique grows with the caster instead of handing the best result from the
      * first press.
      */
-    private float repairShare(INinjaData ninjaData) {
-        float mastery = this.masteryLevel(ninjaData);
+    private static float repairShare(float mastery) {
         return REPAIR_SHARE_MIN + (REPAIR_SHARE_MAX - REPAIR_SHARE_MIN) * mastery;
     }
 }

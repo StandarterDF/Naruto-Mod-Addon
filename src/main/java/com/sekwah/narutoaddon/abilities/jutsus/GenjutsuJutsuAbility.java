@@ -26,9 +26,14 @@ import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.player.Player;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Genjutsu: the illusion that turns a hostile mob into a friend, or at least into somebody else's
@@ -68,9 +73,11 @@ public class GenjutsuJutsuAbility extends Ability implements Ability.Channeled {
     /**
      * How much of the caster's own health a victim may still have and be taken. A mind is easier to
      * bend than a body is to break, but not without a limit: a fresh genjutsu reaches a victim with
-     * three quarters of the caster's health at most.
+     * five quarters of the caster's health at most. The old three quarters left a novice unable to
+     * take even a zombie or a pillager (20-24 health against a 20-health caster), which read as the
+     * technique simply not working on the first raiders they met.
      */
-    public static final float HP_CAP_START = 0.75f;
+    public static final float HP_CAP_START = 1.25f;
 
     /** The same ceiling at full mastery: an illusionist can take something three times their size. */
     public static final float HP_CAP_MAX = 3.0f;
@@ -180,11 +187,9 @@ public class GenjutsuJutsuAbility extends Ability implements Ability.Channeled {
         }
         float cost = this.masteryCost(ninjaData, opening ? CHAKRA_COST : UPKEEP);
         if (ninjaData.getChakra() < cost) {
-            if (opening) {
-                player.displayClientMessage(Component.translatable("jutsu.fail.notenoughchakra",
-                        Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
-                        .withStyle(ChatFormatting.RED), true);
-            }
+            player.displayClientMessage(Component.translatable("jutsu.fail.notenoughchakra",
+                    Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
+                    .withStyle(ChatFormatting.RED), true);
             return false;
         }
         ninjaData.useChakra(cost, 20);
@@ -254,6 +259,114 @@ public class GenjutsuJutsuAbility extends Ability implements Ability.Channeled {
         }
     }
 
+    /** How many minds a mass cast may take at this mastery: three at first, ten when mastered. */
+    public static int massTargetLimit(float mastery) {
+        return 3 + Math.round(Mth.clamp(mastery, 0.0f, 1.0f) * 7.0f);
+    }
+
+    /** Mass-genjutsu reach grows from five blocks at the start to fifteen when mastered. */
+    public static double massRange(float mastery) {
+        return 5.0d + 10.0d * Mth.clamp(mastery, 0.0f, 1.0f);
+    }
+
+    /**
+     * Eligible bodies in proximity-weighted random order, without replacement.
+     *
+     * <p>This is the sweep used by the Rinnegan's mass-genjutsu technique: no ray and no cone, just
+     * living monsters that are not on the caster's side. A close mob carries more weight than a far
+     * one, so a nearby crowd collectively dominates a distant singleton. The caller takes the first
+     * mastery-dependent number of entries; every selected body is removed before the next draw.</p>
+     */
+    public static List<Mob> massTargets(Player caster, float mastery) {
+        double range = massRange(mastery);
+        double rangeSqr = range * range;
+        List<Mob> remaining = new ArrayList<>();
+        for (LivingEntity candidate : caster.level().getEntitiesOfClass(LivingEntity.class,
+                caster.getBoundingBox().inflate(range))) {
+            if (candidate instanceof Mob mob && isMassTarget(caster, candidate, rangeSqr)) {
+                remaining.add(mob);
+            }
+        }
+        List<Mob> ordered = new ArrayList<>(remaining.size());
+        while (!remaining.isEmpty()) {
+            double totalWeight = 0.0d;
+            for (Mob candidate : remaining) {
+                totalWeight += massWeight(candidate.distanceTo(caster));
+            }
+            double roll = caster.getRandom().nextDouble() * totalWeight;
+            int chosen = remaining.size() - 1;
+            for (int i = 0; i < remaining.size(); i++) {
+                roll -= massWeight(remaining.get(i).distanceTo(caster));
+                if (roll <= 0.0d) {
+                    chosen = i;
+                    break;
+                }
+            }
+            ordered.add(remaining.remove(chosen));
+        }
+        return ordered;
+    }
+
+    /** Inverse-distance weight: nearby bodies are much more likely than the edge of the sweep. */
+    private static double massWeight(double distance) {
+        return 1.0d / (0.5d + Math.max(0.0d, distance));
+    }
+
+    /**
+     * Lays the illusion on several minds at once without the seal. Reach and count come from this
+     * technique's mastery; duration remains the ordinary genjutsu duration under the open eye.
+     *
+     * @param mastery the mass-genjutsu mastery that sizes the sweep
+     * @return how many minds were taken
+     */
+    public int massIllusion(Player caster, INinjaData ninjaData, float mastery) {
+        if (!(caster.level() instanceof ServerLevel level)) {
+            return 0;
+        }
+        int limit = massTargetLimit(mastery);
+        int duration = Math.round(DURATION * Mastery.durationFactor(ninjaData, this)
+                * this.eyeDurationMultiplier(ninjaData));
+        boolean rinnegan = RinneganAbility.isActive(ninjaData);
+        int taken = 0;
+        for (Mob target : massTargets(caster, mastery)) {
+            if (taken >= limit) {
+                break;
+            }
+            GenjutsuEvents.apply(caster, target, duration, rinnegan);
+            tryTame(caster, target);
+            level.sendParticles(ParticleTypes.ENCHANT, target.getX(),
+                    target.getY() + target.getBbHeight(), target.getZ(),
+                    30, 0.5d, 0.4d, 0.5d, 0.4d);
+            level.playSound(null, target.getX(), target.getY(), target.getZ(),
+                    SoundEvents.ILLUSIONER_CAST_SPELL, SoundSource.PLAYERS, 0.8f, 0.7f);
+            taken++;
+        }
+        if (taken > 0) {
+            caster.displayClientMessage(Component.translatable("jutsu.genjutsu.mass_cast",
+                    Component.literal(Integer.toString(taken)).withStyle(ChatFormatting.LIGHT_PURPLE))
+                    .withStyle(ChatFormatting.DARK_PURPLE), true);
+        }
+        return taken;
+    }
+
+    /** Whether one body is a sensible victim of a mass sweep: hostile, close, and not an ally. */
+    private static boolean isMassTarget(Player caster, LivingEntity candidate, double rangeSqr) {
+        if (candidate == caster || !candidate.isAlive() || candidate.isSpectator()) {
+            return false;
+        }
+        if (candidate instanceof Player other && (other.isCreative() || other.isSpectator())) {
+            return false;
+        }
+        if (!(candidate instanceof Mob mob) || mob.getType().getCategory() != MobCategory.MONSTER) {
+            return false;
+        }
+        if (candidate.distanceToSqr(caster) > rangeSqr || Friends.isOwnSide(caster, candidate)
+                || isOwnClone(caster, mob)) {
+            return false;
+        }
+        return true;
+    }
+
     /** Only the mob the caster is actually looking at: a raycast, not the whole view. */
     private static java.util.List<Mob> findTargets(Player player, float hpCap, int limit) {
         java.util.List<Mob> found = new java.util.ArrayList<>();
@@ -267,7 +380,7 @@ public class GenjutsuJutsuAbility extends Ability implements Ability.Channeled {
 
     /**
      * How much of the caster's own maximum health a victim may have at this mastery, as a fraction
-     * of the caster's health: three quarters at the first cast, three times their own at full
+     * of the caster's health: five quarters at the first cast, three times their own at full
      * mastery, and further still with an open eye.
      */
     public float hpCap(INinjaData ninjaData) {

@@ -33,10 +33,10 @@ import com.sekwah.narutoaddon.abilities.jutsus.WideDigAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.KirinAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.RasenganJutsuAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.RasenshurikenJutsuAbility;
-import com.sekwah.narutoaddon.abilities.jutsus.SecondBreathAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.SageModeAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.SenjutsuChargingAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.GenjutsuJutsuAbility;
+import com.sekwah.narutoaddon.abilities.jutsus.MassGenjutsuAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.HengeJutsuAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.RinneganAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.RinneganPrisonAbility;
@@ -71,6 +71,7 @@ import com.sekwah.narutoaddon.abilities.jutsus.BladeRainAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.ExplosionSilencerAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.KatsuyuNetworkAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.ChakraWhetstoneAbility;
+import com.sekwah.narutoaddon.abilities.jutsus.FieldRepairAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.KamaeAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.KusaGiriAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.KesaGiriAbility;
@@ -131,7 +132,6 @@ import com.sekwah.narutoaddon.abilities.jutsus.ShurikenShadowAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.ShadowGrabAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.MokutonGrowthAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.WateringAbility;
-import com.sekwah.narutoaddon.abilities.jutsus.WindStepAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.BeastCarryAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.CloneSwapAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.WaterCloneAbility;
@@ -142,7 +142,6 @@ import net.minecraft.world.entity.player.Player;
 import com.sekwah.narutoaddon.abilities.jutsus.ProjectileCutAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.DrunkenFistAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.LimboAbility;
-import com.sekwah.narutoaddon.abilities.jutsus.AmenominakaAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.YinYangHealingAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.CurseSealOneAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.CurseSealTwoAbility;
@@ -159,7 +158,6 @@ import com.sekwah.narutoaddon.abilities.jutsus.SixPathsModeAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.GudodamaLaunchAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.GudodamaGuardAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.GudodamaFormAbility;
-import com.sekwah.narutoaddon.abilities.jutsus.RinneSharinganAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.SewingPocketAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.SewingLockAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.BlackRodAbility;
@@ -168,9 +166,7 @@ import com.sekwah.narutoaddon.abilities.jutsus.SixtyFourPalmsAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.AirPalmAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.CircularBlockAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.NarakaPathAbility;
-import com.sekwah.narutoaddon.abilities.jutsus.AnimalPathAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.AsuraMissilesAbility;
-import com.sekwah.narutoaddon.abilities.jutsus.RinboHengokuAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.OuterPathChainsAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.OuterPathArmorAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.SusanooAbility;
@@ -358,6 +354,10 @@ public class NarutoAbilities {
      */
     public static final RegistryObject<GenjutsuJutsuAbility> GENJUTSU =
             ABILITY.register("genjutsu", GenjutsuJutsuAbility::new);
+
+    /** Rinnegan-only VBVV tap: mass genjutsu on several nearby hostile minds. */
+    public static final RegistryObject<MassGenjutsuAbility> MASS_GENJUTSU =
+            ABILITY.register("mass_genjutsu", MassGenjutsuAbility::new);
 
     /**
      * The shadow that roots a body where it stands while the seal is held. See
@@ -651,6 +651,11 @@ public class NarutoAbilities {
     /** Registered technique. See {@link ChakraWhetstoneAbility}. */
     public static final RegistryObject<ChakraWhetstoneAbility> CHAKRA_WHETSTONE =
             ABILITY.register("chakra_whetstone", ChakraWhetstoneAbility::new);
+
+    /** No-eye VBVV tap: repairs the held blade with the Chakra Whetstone's rules. */
+    public static final RegistryObject<FieldRepairAbility> FIELD_REPAIR =
+            ABILITY.register("field_repair", FieldRepairAbility::new);
+
     /** Registered technique. See {@link KamaeAbility}. */
     public static final RegistryObject<KamaeAbility> KAMAE =
             ABILITY.register("kamae", KamaeAbility::new);

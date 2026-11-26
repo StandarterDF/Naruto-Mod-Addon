@@ -48,6 +48,15 @@ public class ChakraTransferAbility extends Ability implements Ability.Channeled,
         return 40;
     }
 
+    /**
+     * Only the tap stamps the chakra seal and takes the cooldown; a held transfer is a different
+     * cast and must stay available. The first upkeep tick still checks the recipient and the price.
+     */
+    @Override
+    public boolean canStartChannel(Player player, INinjaData ninjaData) {
+        return true;
+    }
+
     public static final ResourceLocation ID = new ResourceLocation("narutomod", "chakra_transfer");
 
     /** The list of allies the seal currently feeds, stored on the caster. */
@@ -123,10 +132,8 @@ public class ChakraTransferAbility extends Ability implements Ability.Channeled,
         }
         float cost = this.masteryCost(ninjaData, PER_TICK);
         if (ninjaData.getChakra() < cost) {
-            if (chargeAmount == 0) {
-                player.displayClientMessage(Component.translatable("jutsu.fail.notenoughchakra",
-                        Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW)), true);
-            }
+            player.displayClientMessage(Component.translatable("jutsu.fail.notenoughchakra",
+                    Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW)), true);
             return false;
         }
         ninjaData.useChakra(cost, REGEN_DELAY);

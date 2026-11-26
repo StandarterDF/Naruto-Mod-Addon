@@ -121,6 +121,7 @@ public class IllusoryDoubleAbility extends Ability implements Ability.Cooldown {
         long until = level.getGameTime() + Math.round(DURATION * Mastery.durationFactor(ninjaData, this));
         phantom.getPersistentData().putBoolean(MARK_TAG, true);
         phantom.getPersistentData().putLong(UNTIL_TAG, until);
+        phantom.setIllusion(true);
         level.addFreshEntity(phantom);
 
         level.sendParticles(ParticleTypes.CLOUD, phantom.getX(),

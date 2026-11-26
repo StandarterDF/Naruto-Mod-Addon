@@ -83,6 +83,11 @@ public final class ToggleGate {
         if (!closesRunningToggle && !CastGate.comboAllows(player, ninjaData, abilityId)) {
             return false;
         }
+        // 3b. The Six Paths mode supersedes the eye (matches the addon packet's check): the eye's
+        // own arts may not start while the mode is up, but switching one of them off is still let through.
+        if (!closesRunningToggle && !CastGate.sixPathsAllows(player, ninjaData, ability)) {
+            return false;
+        }
         if (ByakuganEvents.isSealed(player) && !closesRunningToggle) {
             player.displayClientMessage(Component.translatable("jutsu.fail.tenketsu")
                     .withStyle(ChatFormatting.RED), true);

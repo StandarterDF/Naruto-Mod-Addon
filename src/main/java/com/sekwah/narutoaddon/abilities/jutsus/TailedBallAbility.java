@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.bridge.ChannelEnd;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.entity.jutsuprojectile.TailedBallEntity;
 import com.sekwah.narutoaddon.friends.Friends;
@@ -125,7 +126,7 @@ public class TailedBallAbility extends Ability implements Ability.Channeled {
 
         if (ticksChanneled >= CHARGE_TICKS) {
             this.fire(player, level, ticksChanneled);
-            ninjaData.setCurrentlyChanneledAbility(player, null);
+            ChannelEnd.end(player, ninjaData);
         }
     }
 

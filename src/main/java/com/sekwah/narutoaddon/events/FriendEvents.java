@@ -33,6 +33,24 @@ public class FriendEvents {
         }
     }
 
+    /**
+     * The client drops its picture when its body is replaced, which is exactly what a respawn or a
+     * dimension change does, so the server sends it again.
+     */
+    @SubscribeEvent
+    public static void onPlayerRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            Friends.sendState(player);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onPlayerChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            Friends.sendState(player);
+        }
+    }
+
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onLivingHurt(LivingHurtEvent event) {
         LivingEntity victim = event.getEntity();

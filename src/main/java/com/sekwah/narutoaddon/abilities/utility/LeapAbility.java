@@ -42,11 +42,14 @@ public class LeapAbility extends Ability {
 
     @Override
     public boolean handleCost(Player player, INinjaData ninjaData, int chargeAmount) {
+        // A frog's legs still work, but nothing else about the body does: the leap is allowed past
+        // the frog refusal in CastGate, and that is all. It still has to start from the ground and
+        // it still spends the normal stamina - a toad does not get a free launch on an empty bar.
         // Six open gates and Six Paths Mode lift the restriction that the leap may only be taken
         // from the ground: in either state the caster may launch themselves even while airborne.
         boolean exemptFromGround = ninjaData.getGateCount() >= 6
                 || SixPathsModeAbility.isActive(player);
-        if(!exemptFromGround && !player.onGround()) {
+        if(!exemptFromGround && !standsOnGround(player)) {
             player.displayClientMessage(Component.translatable("jutsu.fail.notonground", Component.translatable("jutsu.leap").withStyle(ChatFormatting.YELLOW)), true);
             return false;
         }
@@ -93,5 +96,30 @@ public class LeapAbility extends Ability {
         player.level().playSound(null,
                 player, NarutoSounds.LEAP.get(), SoundSource.PLAYERS, 0.5f, 1.0f);
         player.level().gameEvent(player, NarutoGameEvents.LEAP.get(), player.position());
+    }
+
+    /**
+     * How far under the feet a body may sit and still count as standing on something.
+     */
+    private static final double GROUND_PROBE = 0.08d;
+
+    /**
+     * Whether the caster has the ground under their feet.
+     *
+     * <p>{@link Player#onGround()} alone is not trustworthy here. On the server it is only refreshed
+     * by movement packets, and a body held up by flight touches down without ever reporting it:
+     * vanilla sets the flag from downward motion, and a hovering body has none. Both cases look like
+     * "in the air" while the caster is plainly standing on stone, which is the leap refusing a cast
+     * with "only on the ground" for no visible reason.</p>
+     *
+     * <p>So the check also looks at what is actually under the feet: the hitbox shifted a hair down
+     * has to touch a block. A body really in the air, or a whole block above the floor, still gets
+     * the refusal - the probe is far shorter than any real step.</p>
+     */
+    private static boolean standsOnGround(Player player) {
+        if (player.onGround()) {
+            return true;
+        }
+        return !player.level().noCollision(player, player.getBoundingBox().move(0d, -GROUND_PROBE, 0d));
     }
 }

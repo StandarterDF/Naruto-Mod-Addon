@@ -74,11 +74,9 @@ public class SpaceDrillAbility extends Ability implements Ability.Channeled {
         float cost = this.masteryCost(ninjaData,
                 (dropMode(player) ? COST_DROP : COST_VANISH) * costFactor(player));
         if (ninjaData.getChakra() < cost) {
-            if (chargeAmount == 0) {
-                player.displayClientMessage(Component.translatable("jutsu.fail.notenoughchakra",
-                        Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
-                        .withStyle(ChatFormatting.RED), true);
-            }
+            player.displayClientMessage(Component.translatable("jutsu.fail.notenoughchakra",
+                    Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
+                    .withStyle(ChatFormatting.RED), true);
             return false;
         }
         ninjaData.useChakra(cost, CHAKRA_REGEN_DELAY);

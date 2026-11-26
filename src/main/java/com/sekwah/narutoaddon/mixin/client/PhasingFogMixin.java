@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.mixin.client;
 
 import com.sekwah.narutoaddon.client.ClientPhasing;
+import com.sekwah.narutoaddon.client.ClientSenriganFreecam;
 import net.minecraft.client.Camera;
 import net.minecraft.client.renderer.FogRenderer;
 import net.minecraft.world.level.material.FogType;
@@ -20,6 +21,10 @@ import org.spongepowered.asm.mixin.injection.Redirect;
  * <p>Only the blinding fluids are dropped: water fog stays, since it also tells the caster how deep
  * they are, and the underwater overlay itself is handled by
  * {@code PhasingScreenEffectMixin}.</p>
+ *
+ * <p>The wanderer gaze ({@code ClientSenriganFreecam}) gets the same treatment: its camera can be
+ * flown into lava or powder snow while the body is nowhere near, and a one-block pocket of lava fog
+ * would black out the dungeon the eye was sent to look at.</p>
  */
 @Mixin(FogRenderer.class)
 public class PhasingFogMixin {
@@ -33,7 +38,7 @@ public class PhasingFogMixin {
                     target = "Lnet/minecraft/client/Camera;getFluidInCamera()Lnet/minecraft/world/level/material/FogType;"))
     private static FogType narutoaddon$phaseIgnoresBlindingFluids(Camera camera) {
         FogType fluid = camera.getFluidInCamera();
-        if (ClientPhasing.isLocalPlayerPhasing()
+        if ((ClientPhasing.isLocalPlayerPhasing() || ClientSenriganFreecam.isActive())
                 && (fluid == FogType.LAVA || fluid == FogType.POWDER_SNOW)) {
             return FogType.NONE;
         }

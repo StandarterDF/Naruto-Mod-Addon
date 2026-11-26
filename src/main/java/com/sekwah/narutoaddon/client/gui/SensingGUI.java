@@ -1,13 +1,14 @@
 package com.sekwah.narutoaddon.client.gui;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.sekwah.narutoaddon.client.ClientStructureNames;
 import com.sekwah.narutoaddon.client.ClientSensingData;
 import com.sekwah.narutoaddon.network.s2c.ClientboundSensingPacket;
 import com.sekwah.narutoaddon.util.GuiUtils;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
@@ -71,27 +72,14 @@ public class SensingGUI implements PlayerGUI {
             guiGraphics.fill(x - 3, y - 3, x + 4, y + 4, boxColour);
             guiGraphics.fill(x - 4, y - 4, x + 5, y - 3, edgeColour);
             guiGraphics.fill(x - 4, y + 4, x + 5, y + 5, edgeColour);
-            GuiUtils.centeredTextOutlined(guiGraphics, font, prettyName(marker.structure()), x, y - 22,
+            GuiUtils.centeredTextOutlined(guiGraphics, font,
+                    ClientStructureNames.of(marker.structure()).getString(), x, y - 22,
                     nameColour, shadowColour);
-            GuiUtils.centeredTextOutlined(guiGraphics, font, Math.round(distance) + "m", x, y - 12,
-                    edgeColour, shadowColour);
+            GuiUtils.centeredTextOutlined(guiGraphics, font,
+                    Component.translatable("jutsu.senrigan.pulse.distance", Math.round(distance)).getString(),
+                    x, y - 12, edgeColour, shadowColour);
             poseStack.popPose();
         }
-    }
-
-    /** Turns {@code minecraft:village_plains} into {@code Village Plains} for the tag. */
-    private static String prettyName(ResourceLocation structure) {
-        StringBuilder name = new StringBuilder();
-        for (String word : structure.getPath().split("_")) {
-            if (word.isEmpty()) {
-                continue;
-            }
-            if (name.length() > 0) {
-                name.append(' ');
-            }
-            name.append(Character.toUpperCase(word.charAt(0))).append(word.substring(1));
-        }
-        return name.toString();
     }
 
     @Override

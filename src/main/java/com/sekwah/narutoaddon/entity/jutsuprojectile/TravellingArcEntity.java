@@ -56,6 +56,23 @@ public class TravellingArcEntity extends Entity {
     private static final double SLICE_BEHIND = 1.0d;
     private static final double SLICE_AHEAD = 0.5d;
 
+    /** How far below the eye the gentle-fist front is drawn, matching {@link #drawFront}. */
+    private static final double JUKEN_FRONT_DROP = 0.4d;
+
+    /**
+     * How far above or below a body's own box the palm front may pass and still count as a hit.
+     * Generous enough that a small body is not skipped by the front sailing just over its head,
+     * tight enough that a body a couple of blocks below a level gaze is not struck through the air.
+     */
+    private static final double JUKEN_FRONT_SLACK = 0.6d;
+
+    /**
+     * Below this horizontal share of a unit aim the gaze counts as straight up or down: there is no
+     * compass heading to fan across, so drawing and cutting both switch to the ray itself instead
+     * of one of them settling on an arbitrary direction.
+     */
+    private static final double MIN_FLAT_SHARE = 0.01d;
+
     private static final EntityDataAccessor<Float> DATA_RANGE =
             SynchedEntityData.defineId(TravellingArcEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Float> DATA_ARC_COS =
@@ -85,6 +102,14 @@ public class TravellingArcEntity extends Entity {
 
     /** Ticks since the draw, advanced on both sides so the flight needs no packets. */
     private int age;
+
+    /**
+     * How deep the current call stack is inside a wave's own blow. A wave deals its damage through
+     * {@code LivingEntity#hurt}, which is indistinguishable from a punch by the time the hurt hooks
+     * run, so the hooks that belong to the hand have to know they are looking at a wave instead.
+     * Server side only, and synchronous: the counter is back to zero before the next blow.
+     */
+    private static int waveBlowDepth;
 
     public TravellingArcEntity(EntityType<?> type, Level level) {
         super(type, level);
@@ -168,38 +193,8 @@ public class TravellingArcEntity extends Entity {
                     || this.hitIds.contains(entity.getId())) {
                 continue;
             }
-            Vec3 to = centreOf(entity).subtract(origin);
-            double distance;
-            if (this.entityData.get(DATA_KIND) == KIND_JUKEN) {
-                Vec3 horizDir = new Vec3(direction.x, 0.0d, direction.z);
-                if (horizDir.lengthSqr() < 1.0E-6d) {
-                    horizDir = new Vec3(0.0d, 0.0d, 1.0d);
-                } else {
-                    horizDir = horizDir.normalize();
-                }
-                Vec3 horizTo = new Vec3(to.x, 0.0d, to.z);
-                distance = horizTo.dot(horizDir);
-                if (Math.abs(to.y) > 1.6d + entity.getBbHeight() * 0.5d) {
-                    continue;
-                }
-                double lateral = horizTo.subtract(horizDir.scale(distance)).length();
-                if (lateral > distance * tanHalf + Math.max(0.4d, entity.getBbWidth() * 0.5d)) {
-                    continue;
-                }
-                if (distance < 0.5d || distance > range
-                        || distance < traveled - SLICE_BEHIND || distance > traveled + SLICE_AHEAD) {
-                    continue;
-                }
-            } else {
-                distance = to.dot(direction);
-                if (distance < 0.5d || distance > range
-                        || distance < traveled - SLICE_BEHIND || distance > traveled + SLICE_AHEAD) {
-                    continue;
-                }
-                double lateral = to.subtract(direction.scale(distance)).length();
-                if (lateral > distance * tanHalf + 0.4d) {
-                    continue;
-                }
+            if (!this.frontCuts(entity, origin, direction, traveled, range, tanHalf)) {
+                continue;
             }
             if (this.entityData.get(DATA_CUT) && isCuttable(entity)) {
                 level.sendParticles(ParticleTypes.CRIT, entity.getX(), entity.getY(), entity.getZ(),
@@ -215,6 +210,112 @@ public class TravellingArcEntity extends Entity {
         }
     }
 
+    /**
+     * Whether the travelling front is over this body right now. The gentle fist is measured against
+     * the very same three-dimensional reach {@link #drawFront} draws, so the visible edge and the
+     * cutting edge are one edge; the other kinds keep their plain cone.
+     */
+    private boolean frontCuts(Entity entity, Vec3 origin, Vec3 direction, double traveled,
+                              double range, double tanHalf) {
+        Vec3 to = centreOf(entity).subtract(origin);
+        if (this.entityData.get(DATA_KIND) != KIND_JUKEN) {
+            double distance = to.dot(direction);
+            if (distance < 0.5d || distance > range
+                    || distance < traveled - SLICE_BEHIND || distance > traveled + SLICE_AHEAD) {
+                return false;
+            }
+            double lateral = to.subtract(direction.scale(distance)).length();
+            return lateral <= distance * tanHalf + 0.4d;
+        }
+        // The palm front is a horizontal slice at the height the pitched aim puts it, and that
+        // height is the same for every body under the slice: measuring the pitch per candidate
+        // bent the front into a slanted plane that no longer matched the motes on screen.
+        double frontY = origin.y + direction.y * traveled - JUKEN_FRONT_DROP;
+        if (frontY < entity.getY() - JUKEN_FRONT_SLACK
+                || frontY > entity.getY() + entity.getBbHeight() + JUKEN_FRONT_SLACK) {
+            return false;
+        }
+        Vec3 flat = flatHeading(direction);
+        if (flat == null) {
+            // Straight up or down: the crescent has no heading and closes into a ring around the
+            // ray (see drawRing), so the palm wave is measured along the ray itself instead of a
+            // substituted +Z that made the cut wander off to the side of the gaze.
+            if (to.lengthSqr() < 0.25d) {
+                return false;
+            }
+            double distance = to.dot(direction);
+            // The ring is drawn the same little way below the aim, which lengthens the projection
+            // along a steep ray by up to JUKEN_FRONT_DROP; the range cap has to allow for it or
+            // the last tick of a straight-down strike would cut nothing it had just drawn.
+            if (distance > range + JUKEN_FRONT_DROP
+                    || distance < traveled - SLICE_BEHIND || distance > traveled + SLICE_AHEAD) {
+                return false;
+            }
+            double lateral = to.subtract(direction.scale(distance)).length();
+            return lateral <= distance * tanHalf + Math.max(0.4d, entity.getBbWidth() * 0.5d);
+        }
+        Vec3 horizTo = new Vec3(to.x, 0.0d, to.z);
+        double forward = horizTo.dot(flat);
+        // The slice stands at the horizontal share of the same 3D reach, exactly where the motes
+        // are drawn, rather than at the full reach on one side and the horizontal share on the
+        // other.
+        double reach = flatReach(traveled, direction);
+        // Fronting is judged by the distance from the eye, not by the horizontal projection alone:
+        // the horizontal share shrinks to nothing as the gaze steepens, and a minimum on it used to
+        // throw away bodies the crescent was visibly passing over from just above.
+        if (to.lengthSqr() < 0.25d || forward > range
+                || forward < reach - SLICE_BEHIND || forward > reach + SLICE_AHEAD) {
+            return false;
+        }
+        double lateral = horizTo.subtract(flat.scale(forward)).length();
+        return lateral <= reach * tanHalf + Math.max(0.4d, entity.getBbWidth() * 0.5d);
+    }
+
+    /**
+     * The horizontal heading of the aim, or {@code null} when the gaze is (near) straight up or
+     * down and has no heading to fan across. Both the drawn front and the cut go through this, so
+     * the two can never disagree about whether the aim is vertical.
+     */
+    private static Vec3 flatHeading(Vec3 direction) {
+        Vec3 flat = new Vec3(direction.x, 0.0d, direction.z);
+        return flat.lengthSqr() < MIN_FLAT_SHARE * MIN_FLAT_SHARE ? null : flat.normalize();
+    }
+
+    /**
+     * The horizontal part of a reach along a unit aim: the 3D reach tilted by the pitch. Drawing
+     * the front at the full reach sideways while measuring the cut by this share was the drift
+     * that put the motes past the body they were supposed to be cutting.
+     */
+    private static double flatReach(double reach, Vec3 direction) {
+        return reach * Math.sqrt(Math.max(0.0d, 1.0d - direction.y * direction.y));
+    }
+
+    /** Turns a horizontal unit heading by the sweep angle, keeping it a unit vector. */
+    private static Vec3 rotateAroundY(Vec3 flat, double angle) {
+        double cos = Math.cos(angle);
+        double sin = Math.sin(angle);
+        return new Vec3(flat.x * cos - flat.z * sin, 0.0d, flat.x * sin + flat.z * cos);
+    }
+
+    /**
+     * @return whether the hurt hooks are currently running for a wave's own blow rather than for the
+     *     caster's hand. The gentle fist uses this to keep the wave from being mistaken for a punch.
+     */
+    public static boolean isWaveBlow() {
+        return waveBlowDepth > 0;
+    }
+
+    /** Deals a wave's blow with the marker up, so hooks can tell it apart from a hand strike. */
+    private static void waveBlow(LivingEntity target, net.minecraft.world.damagesource.DamageSource source,
+                                 float amount) {
+        waveBlowDepth++;
+        try {
+            target.hurt(source, amount);
+        } finally {
+            waveBlowDepth--;
+        }
+    }
+
     /** One body under the front: the edge for this kind, and the wound it leaves. */
     private void cutBody(ServerLevel level, LivingEntity caster, LivingEntity target) {
         if (caster instanceof Player player) {
@@ -227,7 +328,7 @@ public class TravellingArcEntity extends Entity {
             // folded into the cut, with part of the armour made up for so the weight is unchanged.
             float share = this.entityData.get(DATA_MAGIC);
             float total = damage + target.getArmorValue() * share;
-            target.hurt(strikeSource(caster), total);
+            waveBlow(target, strikeSource(caster), total);
             int bleed = this.entityData.get(DATA_BLEED);
             if (bleed > 0) {
                 target.getPersistentData().putLong(CamelliaDanceAbility.BLEED_TAG,
@@ -246,7 +347,7 @@ public class TravellingArcEntity extends Entity {
             // A cut, not a blow: the game's own damage path applies knockback as part of the hit,
             // so the momentum is taken before the blow and put back afterwards.
             Vec3 momentum = target.getDeltaMovement();
-            target.hurt(strikeSource(caster), damage);
+            waveBlow(target, strikeSource(caster), damage);
             target.setDeltaMovement(momentum);
         }
     }
@@ -261,6 +362,11 @@ public class TravellingArcEntity extends Entity {
     /**
      * The front itself: a fan of sweep motes across the arc at this tick's reach. The fan widens
      * with the distance, a little, so the wave reads as spreading while it travels.
+     *
+     * <p>Every mote rides the same 3D reach from the eye: the aim turned across the sweep angle,
+     * left at the height the pitch puts it, and set the same little way below as the cutting plane.
+     * The front used to take the full reach sideways while the cut measured only its horizontal
+     * share, so the drawn edge drifted past the cutting one as soon as the gaze was not level.</p>
      */
     private void drawFront(double traveled) {
         if (!(this.level() instanceof ServerLevel level)) {
@@ -268,30 +374,59 @@ public class TravellingArcEntity extends Entity {
         }
         float arcCos = this.entityData.get(DATA_ARC_COS);
         double halfAngle = Math.acos(Mth.clamp(arcCos, -1.0f, 1.0f));
-        Vec3 direction = this.getViewVector(1.0f);
-        double height = direction.normalize().y * traveled;
-        Vec3 flat = new Vec3(direction.x, 0.0d, direction.z);
-        if (flat.lengthSqr() < 1.0E-4d) {
+        Vec3 direction = this.getViewVector(1.0f).normalize();
+        Vec3 origin = this.position();
+        double frontY = origin.y + direction.y * traveled - JUKEN_FRONT_DROP;
+        Vec3 flat = flatHeading(direction);
+        if (flat == null) {
+            // Straight up or down: there is no heading to fan across, so the front closes into a
+            // ring around the aim instead of the motes stopping while the cut keeps running.
+            drawRing(level, origin, direction, traveled, halfAngle);
             return;
         }
-        flat = flat.normalize();
         int points = this.entityData.get(DATA_KIND) == KIND_VACUUM ? 7 : 9;
         if (this.entityData.get(DATA_KIND) == KIND_JUKEN) {
             // A narrow palm crescent needs fewer motes to read as one continuous edge.
             points = 5;
         }
+        double reach = flatReach(traveled, direction);
         for (int i = 0; i < points; i++) {
             double share = points == 1 ? 0.5d : i / (double) (points - 1);
             double angle = (share - 0.5d) * 2.0d * halfAngle;
-            double cos = Math.cos(angle);
-            double sin = Math.sin(angle);
-            Vec3 across = new Vec3(flat.x * cos - flat.z * sin, 0.0d, flat.x * sin + flat.z * cos);
-            Vec3 at = this.position().add(across.scale(traveled)).add(0.0d, height - 0.4d, 0.0d);
-            level.sendParticles(ParticleTypes.SWEEP_ATTACK, at.x, at.y, at.z, 1, 0.0d, 0.0d, 0.0d, 0.0d);
+            Vec3 across = rotateAroundY(flat, angle);
+            level.sendParticles(ParticleTypes.SWEEP_ATTACK,
+                    origin.x + across.x * reach, frontY, origin.z + across.z * reach,
+                    1, 0.0d, 0.0d, 0.0d, 0.0d);
         }
         if (this.entityData.get(DATA_KIND) == KIND_VACUUM && this.age % 2 == 0) {
-            Vec3 at = this.position().add(flat.scale(traveled)).add(0.0d, height - 0.4d, 0.0d);
-            level.sendParticles(ParticleTypes.CRIT, at.x, at.y, at.z, 2, 0.2d, 0.2d, 0.2d, 0.02d);
+            level.sendParticles(ParticleTypes.CRIT,
+                    origin.x + flat.x * reach, frontY, origin.z + flat.z * reach,
+                    2, 0.2d, 0.2d, 0.2d, 0.02d);
+        }
+    }
+
+    /**
+     * The front for a gaze with no heading: the cross-section of the palm wave, a ring standing
+     * square to the aim where the 3D reach puts it. Drawn and cut at the same radius, so a strike
+     * poured straight down (or up) is as visible as it is dangerous.
+     */
+    private void drawRing(ServerLevel level, Vec3 origin, Vec3 direction, double traveled,
+                          double halfAngle) {
+        Vec3 side = direction.cross(new Vec3(1.0d, 0.0d, 0.0d));
+        if (side.lengthSqr() < 1.0E-6d) {
+            side = direction.cross(new Vec3(0.0d, 0.0d, 1.0d));
+        }
+        side = side.normalize();
+        Vec3 up = direction.cross(side).normalize();
+        double radius = traveled * Math.tan(Mth.clamp(halfAngle, 0.02d, 1.4d));
+        int points = this.entityData.get(DATA_KIND) == KIND_JUKEN ? 5 : 9;
+        Vec3 centre = origin.add(direction.scale(traveled)).add(0.0d, -JUKEN_FRONT_DROP, 0.0d);
+        for (int i = 0; i < points; i++) {
+            double angle = i * (Math.PI * 2.0d / points);
+            Vec3 at = centre.add(side.scale(Math.cos(angle) * radius))
+                    .add(up.scale(Math.sin(angle) * radius));
+            level.sendParticles(ParticleTypes.SWEEP_ATTACK, at.x, at.y, at.z,
+                    1, 0.0d, 0.0d, 0.0d, 0.0d);
         }
     }
 

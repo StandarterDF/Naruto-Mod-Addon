@@ -10,6 +10,7 @@ import com.sekwah.narutoaddon.util.ColorUtil;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
@@ -69,6 +70,9 @@ public class WorldMarkerGUI implements PlayerGUI {
 
         // Was vec.transform
         vec.mul(worldMatrix);
+        if (vec.w() <= 0.0f) {
+            return;
+        }
 
         // Perspective divide
         vec.div(vec.w);
@@ -91,8 +95,12 @@ public class WorldMarkerGUI implements PlayerGUI {
                     32, 32);
             long roundedDistance = Math.round(distance);
             RenderSystem.setShaderColor(1, 1, 1, Math.min(fadeOut * 1.5f, 1));
-            GuiUtils.centeredTextOutlined(guiGraphics, this.getFont(), roundedDistance + " M", 0, 11, roundedDistance <= SubstitutionJutsuAbility.MAX_MARKER_DISTANCE ? intTextColor : outOfRangeColor, intTextOutline);
+            GuiUtils.centeredTextOutlined(guiGraphics, this.getFont(),
+                    Component.translatable("jutsu.senrigan.pulse.distance", roundedDistance).getString(),
+                    0, 11, roundedDistance <= SubstitutionJutsuAbility.MAX_MARKER_DISTANCE
+                            ? intTextColor : outOfRangeColor, intTextOutline);
             poseStack.popPose();
+            RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
         }
 
     }

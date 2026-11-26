@@ -56,6 +56,11 @@ public record ModeAura(float red, float green, float blue, float alpha, float sc
      * draws the same shell from it. {@link #resolve} is this method and {@link #fromCode} together,
      * so the table stays in one place.</p>
      *
+     * <p>A stance that rides on a held item - the Samehada's cloak, which lives in the blade's own
+     * NBT - cannot be seen from here, because the capability knows nothing about the hand. It is
+     * stamped outside this method, in {@code AuraBroadcast#codeOf} and
+     * {@code ModeAuraLayer#resolveFor}, with {@link #SAMEHADA_CLOAK}.</p>
+     *
      * @return {@link #NONE} for a plain body, otherwise a code {@link #fromCode} understands
      */
     public static int codeOf(INinjaData ninjaData) {
@@ -126,6 +131,9 @@ public record ModeAura(float red, float green, float blue, float alpha, float sc
             // Not emissive: black light is not light. A near-black shell with a cold violet edge is
             // what makes the second stage read as the same body wrapped in something darker.
             case SUSANOO_KAGUTSUCHI -> new ModeAura(0.02f, 0.02f, 0.03f, 0.55f, 1.048f, false, 0.04f, 0.09f);
+            // Samehada's shroud: the deep slate blue-grey of the living blade, matte rather than
+            // glowing, because it is skin and chakra rather than a light.
+            case SAMEHADA_CLOAK -> new ModeAura(0.30f, 0.29f, 0.42f, 0.32f, 1.040f, false, 0.06f, 0.12f);
             default -> null;
         };
     }
@@ -147,6 +155,7 @@ public record ModeAura(float red, float green, float blue, float alpha, float sc
     public static final int TENSEIGAN = 18;
     public static final int SUSANOO = 19;
     public static final int SUSANOO_KAGUTSUCHI = 20;
+    public static final int SAMEHADA_CLOAK = 21;
 
     /**
      * The eight gates: the shell starts as a thin amber shimmer and ends as a blood-red shroud that

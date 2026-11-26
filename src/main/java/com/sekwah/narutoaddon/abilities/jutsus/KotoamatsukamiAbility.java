@@ -2,6 +2,7 @@ package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.NarutoAddonMod;
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.config.NarutoConfig;
 import com.sekwah.narutoaddon.events.GenjutsuEvents;
@@ -78,8 +79,9 @@ public class KotoamatsukamiAbility extends Ability implements Ability.Cooldown {
     }
 
     /**
-     * Ten minutes (12000 ticks). Mastery discount is not applied, so the cooldown stays at
-     * exactly ten minutes regardless of mastery level.
+     * Ten minutes (12000 ticks). Mastery does not shorten it, so the wait is the same at every
+     * mastery level; only the skill tree's cooldown nodes take anything off, applied after this
+     * flat curve.
      */
     @Override
     public int getCooldown() {
@@ -88,7 +90,7 @@ public class KotoamatsukamiAbility extends Ability implements Ability.Cooldown {
 
     @Override
     public void registerCooldown(Player player, INinjaData ninjaData, String translationKey) {
-        int cooldown = getCooldown();
+        int cooldown = Mastery.applySkillCooldown(ninjaData, COOLDOWN);
         if (cooldown <= 0) {
             return;
         }

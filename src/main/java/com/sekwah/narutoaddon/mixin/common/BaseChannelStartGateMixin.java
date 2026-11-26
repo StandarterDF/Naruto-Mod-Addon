@@ -1,8 +1,11 @@
 package com.sekwah.narutoaddon.mixin.common;
 
 import com.sekwah.narutoaddon.bridge.AbilityProxy;
+import com.sekwah.narutoaddon.bridge.ChannelEnd;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -26,6 +29,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(com.sekwah.narutomod.capabilities.NinjaData.class)
 public abstract class BaseChannelStartGateMixin {
 
+    @Shadow(remap = false)
+    private ResourceLocation currentlyChanneled;
+
+    @Shadow(remap = false)
+    private int ticksChanneled;
+
     // remap = false: the target is the base mod's own class, whose names are not reobfuscated.
     @Inject(method = "setCurrentlyChanneledAbility", at = @At("HEAD"), cancellable = true, remap = false)
     private void narutoaddon$refuseLockedChannel(Player player,
@@ -39,8 +48,43 @@ public abstract class BaseChannelStartGateMixin {
         if (!(ability instanceof AbilityProxy proxy)) {
             return;
         }
+        // A second mind-transfer combo while wearing another body is the way back, not a new
+        // cast. It is handled before the ordinary gates so nothing (an eye, a seal, a disabled
+        // row) can keep the caster trapped inside the body.
+        if (proxy.getDelegate() instanceof com.sekwah.narutoaddon.abilities.jutsus.MindTransferAbility
+                && com.sekwah.narutoaddon.abilities.mindtransfer.MindTransferManager.isControlling(player)) {
+            com.sekwah.narutoaddon.abilities.mindtransfer.MindTransferManager.end(player.getUUID());
+            ci.cancel();
+            return;
+        }
         if (!proxy.allowsStart(player, (com.sekwah.narutomod.capabilities.INinjaData) (Object) this)) {
             ci.cancel();
         }
+    }
+
+    /**
+     * Closes a channel that ended for a server-side reason without the base's generic "you stopped
+     * holding" line.
+     *
+     * <p>The base has a single close path for every reason: the player let go, the upkeep could not
+     * be paid, a target vanished, the technique finished itself. Its message names the first reason
+     * unconditionally and lands on the action bar in the same tick as the real refusal, replacing it.
+     * When the addon marked the close as its own (see {@link ChannelEnd}) the state is cleared here
+     * exactly as the base would have done, only without the message.</p>
+     */
+    @Inject(method = "setCurrentlyChanneledAbility", at = @At("HEAD"), cancellable = true, remap = false)
+    private void narutoaddon$silenceServerEnd(Player player,
+                                             com.sekwah.narutomod.abilities.Ability ability,
+                                             CallbackInfo ci) {
+        if (ability != null || player == null || player.level().isClientSide) {
+            return;
+        }
+        if (!ChannelEnd.consume(player)) {
+            return;
+        }
+        // Same clearing the base does for a null ability, minus the "you stopped holding" message.
+        this.currentlyChanneled = null;
+        this.ticksChanneled = 0;
+        ci.cancel();
     }
 }

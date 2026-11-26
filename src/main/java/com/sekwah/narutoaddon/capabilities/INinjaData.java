@@ -82,12 +82,6 @@ public interface INinjaData extends INBTSerializable<Tag> {
     void setShieldPoints(float points);
 
     /**
-     * Whether the second breath trick has been paid for and is waiting for a killing blow.
-     */
-    boolean isSecondBreathArmed();
-    void setSecondBreathArmed(boolean armed);
-
-    /**
      * How many of the eight inner gates are currently open, from none to all eight.
      */
     int getGateCount();

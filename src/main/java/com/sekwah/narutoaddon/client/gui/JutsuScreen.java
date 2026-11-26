@@ -7,14 +7,16 @@ import com.sekwah.narutoaddon.client.keybinds.NarutoKeyHandler;
 import com.sekwah.narutoaddon.abilities.NarutoAbilities;
 import com.sekwah.narutoaddon.abilities.ToggleState;
 import com.sekwah.narutoaddon.abilities.AbilityUnlocks;
+import com.sekwah.narutoaddon.abilities.TechniqueDependencies;
 import com.sekwah.narutoaddon.abilities.jutsus.ChakraSensingAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.ChakraShieldAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.HengeJutsuAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.SageModeAbility;
-import com.sekwah.narutoaddon.abilities.jutsus.SecondBreathAbility;
+import com.sekwah.narutoaddon.abilities.jutsus.SixPathsModeAbility;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
+import com.sekwah.narutoaddon.item.JutsuScrollItem;
 import com.sekwah.narutoaddon.network.PacketHandler;
 import com.sekwah.narutoaddon.network.c2s.ServerAbilityActivatePacket;
 import com.sekwah.narutoaddon.network.c2s.ServerAbilityChannelPacket;
@@ -100,8 +102,8 @@ public class JutsuScreen extends Screen {
 
     /**
      * A technique that is up without draining chakra every tick - a shield that is holding, a
-     * second breath that is waiting, a disguise that is worn. Same marker, amber instead of green,
-     * so "paying for this right now" and "this is still in effect" do not look alike.
+     * disguise that is worn. Same marker, amber instead of green, so "paying for this right now"
+     * and "this is still in effect" do not look alike.
      */
     private static final String ARMED_MARKER = "[*]";
     private static final int ARMED_COLOUR = 0xFFFFC94A;
@@ -166,8 +168,12 @@ public class JutsuScreen extends Screen {
             Map.entry("chakra_charge", Category.BASICS),
             Map.entry("water_walk", Category.BASICS),
             Map.entry("chakra_fist", Category.BASICS),
+            Map.entry("field_repair", Category.BASICS),
             Map.entry("leap", Category.PASSIVE),
             Map.entry("double_jump", Category.PASSIVE),
+            Map.entry("blade_parry", Category.PASSIVE),
+            Map.entry("hiramekarei", Category.PASSIVE),
+            Map.entry("shibuki", Category.PASSIVE),
             Map.entry("blade_rain", Category.TAIJUTSU),
 
             Map.entry("shadow_clone", Category.CLONES),
@@ -238,6 +244,7 @@ public class JutsuScreen extends Screen {
             Map.entry("silence", Category.ILLUSION),
 
             Map.entry("rinnegan", Category.RINNEGAN),
+            Map.entry("mass_genjutsu", Category.RINNEGAN),
             Map.entry("universal_force", Category.RINNEGAN),
             Map.entry("chibaku_tensei", Category.RINNEGAN),
             Map.entry("momoshiki_absorption", Category.RINNEGAN),
@@ -300,6 +307,13 @@ public class JutsuScreen extends Screen {
             Map.entry(SkillBranch.SIX_PATHS, Category.SIX_PATHS)
     );
 
+    /**
+     * The Byakugan branch's quieter mechanic: reading the tenketsu closely enough to lift a block
+     * out whole. It is not a technique and has no row of its own - the eye is what reads the body,
+     * so the line belongs in the eye's own card, shown once the node is bought.
+     */
+    private static final String SURGICAL_EXTRACTION_NODE = "mechanic:surgical_extraction";
+
     /** Files a technique by its explicit entry first, then by the branch that teaches it. */
     private static Category categoryOf(ResourceLocation id) {
         Category explicit = CATEGORIES.get(id.getPath());
@@ -337,9 +351,15 @@ public class JutsuScreen extends Screen {
             Map.entry("dharma_eye", 0),
             Map.entry("tenseigan", 0),
 
+            // The Rinnegan section is ordered by the tap arm of each group, its fixed anchor (see
+            // orderOf). The arms that used to carry the only numbers were universal_force and
+            // momoshiki_absorption - exactly the titles a row takes when its tap arm is still
+            // locked, which pushed the two groups to the bottom instead of the head of the section.
             Map.entry("rinnegan", 0),
+            Map.entry("asura_missiles", 1),
             Map.entry("universal_force", 1),
             Map.entry("chibaku_tensei", 2),
+            Map.entry("outer_armor", 3),
             Map.entry("momoshiki_absorption", 3),
             Map.entry("limbo", 4),
 
@@ -356,12 +376,21 @@ public class JutsuScreen extends Screen {
             Map.entry("curse_seal_two", 1)
     );
 
-    /** A technique's place in its group: the chain order above, or the combo order after it. */
+    /**
+     * A technique's place in its group: the chain order above, or the combo order after it.
+     *
+     * <p>A combo-group row is titled by whichever arm the caster has learned (see
+     * {@link #groupDisplay(ComboGroup.Group)}), so its order is read from the group's fixed anchor -
+     * the tap arm - rather than from the title. Without that, the same Rinnegan row moved to the
+     * bottom of its section the moment it was titled by {@code universal_force} or
+     * {@code momoshiki_absorption} instead of {@code asura_missiles} or {@code outer_armor}.</p>
+     */
     private static int orderOf(Entry entry) {
-        String key = entry.nameKey();
-        int colon = key.indexOf(':');
-        String path = colon < 0 ? key : key.substring(colon + 1);
-        return ORDER_OVERRIDES.getOrDefault(path, Integer.MAX_VALUE);
+        ResourceLocation id = ResourceLocation.tryParse(entry.nameKey());
+        ComboGroup.Group group = id == null ? null : ComboGroup.groupOf(id);
+        ResourceLocation anchor = group == null ? id : group.click();
+        return anchor == null ? Integer.MAX_VALUE
+                : ORDER_OVERRIDES.getOrDefault(anchor.getPath(), Integer.MAX_VALUE);
     }
 
     private Button becomeANinja;
@@ -442,6 +471,13 @@ public class JutsuScreen extends Screen {
      */
     private Set<ResourceLocation> activeRequirements = Set.of();
 
+    /**
+     * The skill-tree unlocks the list was last built for. Learning a technique changes the locked
+     * suffix on its row and may retitle a combo group with a newly learned arm, so the list follows
+     * the synced set - the tree can be bought into while the menu stays open behind it.
+     */
+    private Set<ResourceLocation> unlockedSnapshot = Set.of();
+
     /** One technique: its translation key, the combo that casts it and where it is filed. */
     private record Entry(String nameKey, long combo, Category category,
                          com.sekwah.narutoaddon.abilities.ComboGroup.Modifier modifier) {
@@ -471,6 +507,7 @@ public class JutsuScreen extends Screen {
                     .getCapability(NinjaCapabilityHandler.NINJA_DATA).orElse(null);
         }
         this.activeRequirements = activeRequirementsOf(this.ninjaData);
+        this.unlockedSnapshot = unlockedOf(this.ninjaData);
         this.markerColumnWidth = Math.max(this.font.width(ACTIVE_MARKER),
                 this.font.width(ARMED_MARKER)) + 4;
         this.entries = buildEntries();
@@ -742,7 +779,36 @@ public class JutsuScreen extends Screen {
 
     /** @return whether a technique's eye or mode requirement is satisfied right now. */
     private boolean requirementActive(ResourceLocation abilityId) {
+        // The Six Paths are opened on top of the Rinnegan and leave the eye's own section standing
+        // behind them, so both blocks used to fill the list at once. The mode is the body past the
+        // eye, and its rows are the ones the caster is actually reaching for, so the eye's arts are
+        // held back until the mode closes. The mode's own row stays, and so does the eye's: one is
+        // how the caster leaves the mode, the other is how the eye itself is closed.
+        if (sixPathsOpen() && hiddenUnderSixPaths(abilityId)) {
+            return false;
+        }
         return ComboGroup.isRunning(ComboGroup.requiredFor(abilityId), this.ninjaData);
+    }
+
+    /**
+     * @return whether a technique belongs to the Rinnegan section the Six Paths mode supersedes.
+     *     Neither the mode's own row nor the eye's row is included: they are the two ways out.
+     */
+    private static boolean hiddenUnderSixPaths(ResourceLocation abilityId) {
+        String path = abilityId.getPath();
+        if ("six_paths_mode".equals(path) || "rinnegan".equals(path)) {
+            return false;
+        }
+        if (Category.RINNEGAN == categoryOf(abilityId)) {
+            return true;
+        }
+        ResourceLocation required = ComboGroup.requiredFor(abilityId);
+        return required != null && "rinnegan".equals(required.getPath());
+    }
+
+    /** @return whether the Six Paths mode is running, read from the same toggle set the mode uses. */
+    private boolean sixPathsOpen() {
+        return ToggleState.isActive(this.ninjaData, SixPathsModeAbility.ID);
     }
 
     /**
@@ -828,9 +894,15 @@ public class JutsuScreen extends Screen {
         Set<ResourceLocation> requirements = activeRequirementsOf(ninjaData);
         boolean requirementsChanged = !requirements.equals(this.activeRequirements);
         this.activeRequirements = requirements;
+        // A technique bought in the skill tree changes its row and can retitle a combo group, so the
+        // list follows the synced unlocks the same way it follows an eye opening.
+        Set<ResourceLocation> unlocked = unlockedOf(ninjaData);
+        boolean unlockedChanged = !unlocked.equals(this.unlockedSnapshot);
+        this.unlockedSnapshot = unlocked;
         // The first tick is when the synced data first arrives, and the unlocked-only filter needs it
-        // to know what to show. After that the list changes when an eye opens or the filter flips.
-        if (dataChanged || requirementsChanged) {
+        // to know what to show. After that the list changes when an eye or mode opens, the filter
+        // flips, or the caster learns something.
+        if (dataChanged || requirementsChanged || unlockedChanged) {
             this.entries = buildEntries();
             this.measureKeyColumn();
             this.rebuildPages();
@@ -838,16 +910,45 @@ public class JutsuScreen extends Screen {
         this.applyState();
     }
 
-    /** @return the eye and mode toggles that techniques in this project depend on, as they run now. */
+    /** @return a stable copy of the synced skill-tree unlocks, safe to compare between ticks. */
+    private static Set<ResourceLocation> unlockedOf(INinjaData ninjaData) {
+        return ninjaData == null ? Set.of() : Set.copyOf(ninjaData.getSkillData().getUnlocked());
+    }
+
+    /**
+     * @return the eye, mode and body-state requirements that techniques in this project depend on,
+     *     as they are satisfied right now.
+     *
+     * <p>Every technique with a combo, every arm of a combo group and every passive listed in
+     * {@link #CATEGORIES} is asked, because a requirement is not always a toggle in either set: Sage
+     * Mode is a flag on the caster, the Eight Gates are a count, and the beast's chakra is any of
+     * three cloaks. Scanning only the tap arms through {@link ToggleState} never saw those, so their
+     * sections appeared only after the menu was reopened.</p>
+     */
     private static Set<ResourceLocation> activeRequirementsOf(INinjaData ninjaData) {
         Set<ResourceLocation> active = new HashSet<>();
+        for (ResourceLocation id : NarutoAbilities.COMBO_MAP.values()) {
+            addActiveRequirement(active, id, ninjaData);
+        }
         for (ComboGroup.Group group : ComboGroup.groups()) {
-            ResourceLocation required = ComboGroup.requiredFor(group.click());
-            if (required != null && ToggleState.isActive(ninjaData, required)) {
-                active.add(required);
-            }
+            addActiveRequirement(active, group.click(), ninjaData);
+            addActiveRequirement(active, group.shift(), ninjaData);
+            addActiveRequirement(active, group.hold(), ninjaData);
+        }
+        // Passives have no combo of their own, so they are reachable only through the category table.
+        for (String path : CATEGORIES.keySet()) {
+            addActiveRequirement(active, new ResourceLocation("narutoaddon", path), ninjaData);
         }
         return active;
+    }
+
+    /** Adds the requirement of one technique when that requirement is satisfied right now. */
+    private static void addActiveRequirement(Set<ResourceLocation> active, ResourceLocation abilityId,
+                                             INinjaData ninjaData) {
+        ResourceLocation required = ComboGroup.requiredFor(abilityId);
+        if (required != null && ComboGroup.isRunning(required, ninjaData)) {
+            active.add(required);
+        }
     }
 
     /**
@@ -862,6 +963,11 @@ public class JutsuScreen extends Screen {
         Set<ResourceLocation> active = new HashSet<>(ToggleState.activeToggles(ninjaData));
         if (ninjaData.isSageMode()) {
             addKnown(active, NarutoAbilities.SAGE_MODE.get());
+        }
+        // The gates are a count on the caster rather than a toggle, so the opening row would never
+        // get the running marker from the toggle sets alone.
+        if (ninjaData.getGateCount() > 0) {
+            addKnown(active, NarutoAbilities.EIGHT_GATES.get());
         }
         if (ninjaData.getSensingRadius() > 0f || ninjaData.getNightVisionTicks() > 0) {
             addKnown(active, NarutoAbilities.CHAKRA_SENSING.get());
@@ -886,9 +992,9 @@ public class JutsuScreen extends Screen {
 
     /**
      * Techniques that are in effect but are not being paid for every tick: the chakra shield while
-     * it holds points, the second breath while it waits for a killing blow, and a henge while the
-     * disguise is worn. These get the amber marker rather than the green one - the green means "the
-     * chakra is running right now", which is a different thing from "this is still doing something".
+     * it holds points and a henge while the disguise is worn. These get the amber marker rather than
+     * the green one - the green means "the chakra is running right now", which is a different thing
+     * from "this is still doing something".
      */
     private static Set<ResourceLocation> armedAbilitiesOf(INinjaData ninjaData) {
         if (ninjaData == null) {
@@ -897,10 +1003,6 @@ public class JutsuScreen extends Screen {
         Set<ResourceLocation> armed = new HashSet<>();
         if (ninjaData.getShieldPoints() > 0f) {
             addKnown(armed, NarutoAbilities.CHAKRA_SHIELD.get());
-        }
-        if (ninjaData.isSecondBreathArmed()) {
-            addKnown(armed, com.sekwah.narutoaddon.abilities.NarutoAbilities.byId(
-                    new ResourceLocation("narutoaddon", "second_breath")));
         }
         if (!ninjaData.getHengeTarget().isEmpty() || !ninjaData.getHengeEntityType().isEmpty()) {
             addKnown(armed, NarutoAbilities.HENGE.get());
@@ -972,10 +1074,34 @@ public class JutsuScreen extends Screen {
         return id != null && this.armedAbilities.contains(id);
     }
 
-    /** Whether the caster has switched this technique off in the menu. */
+    /** Whether the caster has switched the technique on a row off in the menu. */
     private boolean isDisabled(Entry entry) {
-        ResourceLocation id = this.menuTarget(entry);
-        return id != null && this.disabledAbilities.contains(id);
+        ResourceLocation id = ResourceLocation.tryParse(entry.nameKey());
+        if (id == null) {
+            return false;
+        }
+        if (this.isDisabledId(id)) {
+            return true;
+        }
+        // One row stands for a whole combo group: if any of its arms was put aside (the server
+        // switches them together), the row is off, whatever arm the row happens to be titled by.
+        ComboGroup.Group group = ComboGroup.groupOf(id);
+        if (group != null) {
+            for (ResourceLocation arm : new ResourceLocation[]{group.click(), group.shift(), group.hold()}) {
+                if (arm != null && this.isDisabledId(arm)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private boolean isDisabledId(ResourceLocation id) {
+        if (this.disabledAbilities.contains(id)) {
+            return true;
+        }
+        String twin = "narutomod".equals(id.getNamespace()) ? "narutoaddon" : "narutomod";
+        return this.disabledAbilities.contains(new ResourceLocation(twin, id.getPath()));
     }
 
     /**
@@ -987,6 +1113,16 @@ public class JutsuScreen extends Screen {
         ResourceLocation id = this.menuTarget(entry);
         Ability ability = id == null ? null : NarutoAbilities.byId(id);
         return ability != null && ability.isMenuControllable();
+    }
+
+    /**
+     * Whether the row can be put aside with a right click. Every learned technique can, including a
+     * one-shot cast: the fireball's row has no left-click action, but its keys still need a switch.
+     */
+    private boolean canBeDisabled(Entry entry) {
+        ResourceLocation id = ResourceLocation.tryParse(entry.nameKey());
+        Ability ability = id == null ? null : NarutoAbilities.byId(id);
+        return ability != null && ability.canBeDisabledFromMenu() && this.isUnlocked(entry);
     }
 
     /**
@@ -1014,6 +1150,12 @@ public class JutsuScreen extends Screen {
         }
         ComboGroup.Group group = ComboGroup.groupOf(id);
         return group != null && (this.armLearned(group.shift()) || this.armLearned(group.hold()));
+    }
+
+    /** @return whether the caster bought the Byakugan's surgical extraction node. */
+    private boolean knowsSurgicalExtraction() {
+        return this.ninjaData != null && SkillTree.hasUnlock(
+                this.ninjaData.getSkillData().getUnlocked(), SURGICAL_EXTRACTION_NODE);
     }
 
     /** @return whether a shift or hold arm exists and is learned. */
@@ -1126,9 +1268,10 @@ public class JutsuScreen extends Screen {
             }
 
             // A light band under the row the pointer is on, so it is obvious which technique a click
-            // would use before it is clicked. A row that would not react gets no band: promising a
-            // click that does nothing is worse than not offering it.
-            if (i == hovered && this.isClickable(row.entry())) {
+            // would use before it is clicked. A row that would not react at all gets no band:
+            // promising a click that does nothing is worse than not offering it. A one-shot cast
+            // still reacts to the right click, so it keeps its band.
+            if (i == hovered && (this.isClickable(row.entry()) || this.canBeDisabled(row.entry()))) {
                 guiGraphics.fill(listLeft - 2, y - 2, listRight + 2, y + ROW_HEIGHT - 2, 0x30FFFFFF);
             }
 
@@ -1137,7 +1280,7 @@ public class JutsuScreen extends Screen {
             // the far right. Reading a column of bars down the list is the point, so nothing here
             // may drift with the width of a name or a combo.
             boolean locked = !this.isUnlocked(row.entry());
-            boolean off = !locked && this.isControllable(row.entry()) && this.isDisabled(row.entry());
+            boolean off = !locked && this.isDisabled(row.entry());
             int colour = locked ? LOCKED_COLOUR : off ? DISABLED_COLOUR : 0xFFFFFF;
             Component percent = locked
                     ? Component.literal("-")
@@ -1191,6 +1334,48 @@ public class JutsuScreen extends Screen {
      * available, and a group row dumped the description of every arm - including the ones the caster
      * had not bought - on top of the one they could cast.</p>
      */
+    /**
+     * The techniques this one grows from, named under its description. Only the names are shown: the
+     * percentage already on the row is the already-multiplied result, and the weights would read as
+     * arithmetic homework rather than a hint.
+     */
+    private void appendDependencies(List<FormattedText> lines, ResourceLocation id) {
+        if (id == null) {
+            return;
+        }
+        List<TechniqueDependencies.Part> parts = TechniqueDependencies.parts(id);
+        if (parts.isEmpty()) {
+            return;
+        }
+        MutableComponent names = Component.empty();
+        for (int i = 0; i < parts.size(); i++) {
+            if (i > 0) {
+                names.append(Component.literal(", ").withStyle(ChatFormatting.DARK_PURPLE));
+            }
+            names.append(JutsuScrollItem.abilityName(parts.get(i).id()));
+        }
+        lines.add(Component.translatable("naruto.gui.jutsu.hover.depends", names)
+                .withStyle(ChatFormatting.DARK_PURPLE));
+    }
+
+    /**
+     * How developed the whole skill-tree branch is, when branch mastery is switched on. The row's
+     * percentage already includes it; this line is what stops a fully practised technique from
+     * looking like a bug when its neighbours are untouched.
+     */
+    private void appendBranch(List<FormattedText> lines, ResourceLocation id) {
+        if (this.ninjaData == null) {
+            return;
+        }
+        int percent = TechniqueDependencies.branchPercent(this.ninjaData, id);
+        if (percent < 0) {
+            return;
+        }
+        lines.add(Component.translatable("naruto.gui.jutsu.hover.branch",
+                        Component.literal(percent + "%").withStyle(ChatFormatting.AQUA))
+                .withStyle(ChatFormatting.DARK_AQUA));
+    }
+
     private void renderHoverTooltip(GuiGraphics guiGraphics, int mouseX, int mouseY) {
         if (!this.ninjaModeEnabled || this.pages == null || this.entries == null) {
             return;
@@ -1206,8 +1391,8 @@ public class JutsuScreen extends Screen {
         ResourceLocation id = ResourceLocation.tryParse(row.entry().nameKey());
         Ability ability = id == null ? null : NarutoAbilities.byId(id);
         boolean locked = !this.isUnlocked(row.entry());
-        boolean controllable = this.isControllable(row.entry());
-        boolean off = controllable && this.isDisabled(row.entry());
+        boolean off = !locked && this.isDisabled(row.entry());
+        boolean disableable = ability != null && ability.canBeDisabledFromMenu();
 
         List<FormattedText> lines = new ArrayList<>();
         lines.add(Component.translatable(row.entry().nameKey())
@@ -1219,12 +1404,26 @@ public class JutsuScreen extends Screen {
                         case CHANNELED -> "naruto.gui.jutsu.hover.channeled";
                     }).withStyle(ChatFormatting.AQUA));
         }
-        Component description = AbilityUnlocks.isUnlocked(this.ninjaData, id)
-                ? this.descriptionOf(id) : null;
+        // Whether the row is learned is already answered for every kind of row - ability, combo
+        // group arm or mechanic - so the tooltip asks the same question instead of the ability gate,
+        // which knows nothing about mechanics.
+        Component description = locked ? null : this.descriptionOf(id);
         if (description != null) {
             lines.add(Component.empty());
             lines.addAll(this.font.getSplitter().splitLines(description.getString(), TOOLTIP_WIDTH,
                     Style.EMPTY.withColor(ChatFormatting.GRAY)));
+        }
+        if (!locked) {
+            appendDependencies(lines, id);
+            appendBranch(lines, id);
+        }
+        // The surgical extraction has no row of its own: the eye is what reads the tenketsu, so
+        // its line belongs under the eye's description, and only once the node is bought.
+        if (!locked && id != null && "byakugan".equals(id.getPath()) && knowsSurgicalExtraction()) {
+            lines.add(Component.empty());
+            lines.addAll(this.font.getSplitter().splitLines(
+                    Component.translatable("narutoaddon:byakugan.surgical_hint").getString(),
+                    TOOLTIP_WIDTH, Style.EMPTY.withColor(ChatFormatting.GREEN)));
         }
         appendGroupVariants(lines, id);
         appendForms(lines, id);
@@ -1232,14 +1431,19 @@ public class JutsuScreen extends Screen {
             lines.add(Component.empty());
             lines.add(Component.translatable("naruto.gui.jutsu.hover.locked")
                     .withStyle(ChatFormatting.RED));
-        } else if (this.isClickable(row.entry())) {
-            lines.add(Component.empty());
-            lines.add(Component.translatable(off ? "naruto.gui.jutsu.hint.enable"
-                    : "naruto.gui.jutsu.hint.cast").withStyle(ChatFormatting.GRAY));
-            // Only techniques that stay on can be put aside; with click-any-technique on, a
-            // fireball is clickable to cast but has nothing to switch off, so it gets no second
-            // hint.
-            if (controllable) {
+        } else {
+            if (this.isClickable(row.entry())) {
+                lines.add(Component.empty());
+                lines.add(Component.translatable(off ? "naruto.gui.jutsu.hint.enable"
+                        : "naruto.gui.jutsu.hint.cast").withStyle(ChatFormatting.GRAY));
+            }
+            // Every learned technique can be put aside with a right click - a one-shot cast included,
+            // even though its left click only casts when the menu is set to click any technique.
+            // Menu buttons such as the supply chest are the exception: they open rather than cast.
+            if (disableable) {
+                if (!this.isClickable(row.entry())) {
+                    lines.add(Component.empty());
+                }
                 lines.add(Component.translatable(off ? "naruto.gui.jutsu.hint.enabled"
                         : "naruto.gui.jutsu.hint.disable").withStyle(ChatFormatting.DARK_GRAY));
             }
@@ -1430,16 +1634,16 @@ public class JutsuScreen extends Screen {
         }
         boolean controllable = this.isControllable(row.entry());
         if (button == 1) {
-            // Right click puts a technique aside, or brings it back. Only techniques that stay on
-            // have anything to put aside, so the other rows ignore the right button - and so does a
-            // menu button such as the supply chest, which is opened rather than switched on.
-            ResourceLocation menuId = this.menuTarget(row.entry());
-            Ability menuAbility = menuId == null ? null : NarutoAbilities.byId(menuId);
-            if (!controllable || menuAbility == null || !menuAbility.canBeDisabledFromMenu()) {
+            // Right click puts any learned technique aside, or brings it back: the server
+            // refuses casts of a disabled technique from both the menu and the combo.
+            // Menu buttons such as the supply chest stay exempt - they open rather than cast.
+            ResourceLocation rowId = ResourceLocation.tryParse(row.entry().nameKey());
+            Ability menuAbility = rowId == null ? null : NarutoAbilities.byId(rowId);
+            if (menuAbility == null || !menuAbility.canBeDisabledFromMenu()) {
                 return false;
             }
             // The client only asks; the server owns the set and syncs it straight back.
-            ResourceLocation id = this.menuTarget(row.entry());
+            ResourceLocation id = rowId;
             if (id != null) {
                 PacketHandler.sendToServer(new ServerToggleAbilityDisabledPacket(id,
                         !this.isDisabled(row.entry())));
@@ -1495,11 +1699,14 @@ public class JutsuScreen extends Screen {
         }
     }
 
-    /** How far the technique on a row has been mastered, from the synced cast counts. */
+    /** How far the technique on a row is mastered, including the techniques it grows from. */
     private float masteryOf(Entry entry) {
         ResourceLocation id = ResourceLocation.tryParse(entry.nameKey());
         if (id == null) {
             return 0f;
+        }
+        if (this.ninjaData != null) {
+            return Mastery.level(this.ninjaData, id);
         }
         Integer casts = this.masteryCasts.get(id);
         return casts == null ? 0f : Mastery.level(casts);

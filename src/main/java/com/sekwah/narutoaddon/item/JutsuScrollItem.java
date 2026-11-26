@@ -6,6 +6,7 @@ import com.sekwah.narutoaddon.abilities.AbilityUnlocks;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
+import com.sekwah.narutoaddon.network.AddonDataSync;
 import com.sekwah.narutoaddon.registries.NarutoRegistries;
 import com.sekwah.narutoaddon.triggers.NarutoAdvancements;
 import net.minecraft.ChatFormatting;
@@ -108,7 +109,17 @@ public class JutsuScrollItem extends Item {
                     .withStyle(ChatFormatting.RED), false);
             return InteractionResultHolder.fail(stack);
         }
+        // The cross-technique graph: a scroll cannot teach a technique whose neighbours are unknown,
+        // even when the item itself only named one base (or none). The scroll is kept.
+        ResourceLocation missing = AbilityUnlocks.firstMissingBase(ninjaData, this.knowledge);
+        if (missing != null) {
+            player.displayClientMessage(Component.translatable("naruto.scroll.base_required",
+                    abilityName(missing))
+                    .withStyle(ChatFormatting.RED), false);
+            return InteractionResultHolder.fail(stack);
+        }
         boolean firstRead = ninjaData.getSkillData().learnScroll(this.knowledge);
+        boolean learnedNew = firstRead;
         if (player instanceof ServerPlayer serverPlayer) {
             NarutoAdvancements.onScrollRead(serverPlayer, this.knowledge);
         }
@@ -119,6 +130,7 @@ public class JutsuScrollItem extends Item {
         } else {
             ResourceLocation revealed = this.revealFromPool(ninjaData, player.getRandom());
             if (revealed != null) {
+                learnedNew = true;
                 if (player instanceof ServerPlayer serverPlayer) {
                     NarutoAdvancements.onScrollRead(serverPlayer, revealed);
                 }
@@ -127,13 +139,27 @@ public class JutsuScrollItem extends Item {
                         .withStyle(ChatFormatting.LIGHT_PURPLE), false);
             } else {
                 Ability ability = NarutoAbilities.byId(this.knowledge);
+                float before = Mastery.rawLevel(ninjaData, this.knowledge);
                 if (ability != null) {
                     Mastery.recordCredit(player, ninjaData, ability, DUPLICATE_CREDIT);
                 }
-                player.displayClientMessage(Component.translatable("naruto.scroll.duplicate",
-                        abilityName(this.knowledge))
-                        .withStyle(ChatFormatting.AQUA), false);
+                float after = Mastery.rawLevel(ninjaData, this.knowledge);
+                if (after > before) {
+                    // The scroll pays in casts, so the bar moves by a curve-dependent slice: report
+                    // what it actually added rather than the credit's nominal value.
+                    player.displayClientMessage(Component.translatable("naruto.scroll.training.mastery",
+                                    abilityName(this.knowledge),
+                                    Math.round((after - before) * 100.0f), Math.round(after * 100.0f))
+                            .withStyle(ChatFormatting.GREEN), false);
+                } else {
+                    player.displayClientMessage(Component.translatable("naruto.scroll.duplicate",
+                                    abilityName(this.knowledge))
+                            .withStyle(ChatFormatting.AQUA), false);
+                }
             }
+        }
+        if (learnedNew && player instanceof ServerPlayer serverPlayer) {
+            AddonDataSync.send(serverPlayer);
         }
         stack.shrink(1);
         return InteractionResultHolder.consume(stack);
@@ -153,7 +179,8 @@ public class JutsuScrollItem extends Item {
         }
         List<ResourceLocation> unknown = new ArrayList<>(this.pool.size());
         for (ResourceLocation candidate : this.pool) {
-            if (!ninjaData.getSkillData().hasScroll(candidate)) {
+            if (!ninjaData.getSkillData().hasScroll(candidate)
+                    && AbilityUnlocks.firstMissingBase(ninjaData, candidate) == null) {
                 unknown.add(candidate);
             }
         }

@@ -116,7 +116,6 @@ public final class ComboLayout {
             "2312 ore_sense",
             "2313 gudodama_guard",
             "2321 orochimaru_body",
-            "2322 kamui",
             "2323 eight_gates",
             "2331 bleeding_blade",
             "2332 sage_mode",

@@ -134,10 +134,15 @@ public class HengeJutsuAbility extends Ability implements Ability.Cooldown {
     /** Takes the disguise off, whether it ran out or the ninja asked for it back. */
     public static void clear(Player player, INinjaData ninjaData) {
         boolean announced = ninjaData.isHenged();
+        // The frog form lends its legs: the high jump goes back with the shape, the same tick.
+        boolean wasFrog = com.sekwah.narutoaddon.util.FrogState.wearsFrogForm(ninjaData);
         ninjaData.setHengeTarget("");
         ninjaData.setHengeEntityType("");
         ninjaData.setHengeName("");
         ninjaData.setHengeTicks(0);
+        if (wasFrog) {
+            player.removeEffect(net.minecraft.world.effect.MobEffects.JUMP);
+        }
         if (announced) {
             player.displayClientMessage(Component.translatable("jutsu.henge.end")
                     .withStyle(ChatFormatting.YELLOW), true);
@@ -151,6 +156,12 @@ public class HengeJutsuAbility extends Ability implements Ability.Cooldown {
     public static void maintain(Player player, INinjaData ninjaData) {
         if (!ninjaData.isHenged()) {
             return;
+        }
+        // A failed sage wears a frog's legs: high jumps while the form lasts. Handed out with
+        // the standard twenty-second hold and taken back off in clear, so the bar never flickers.
+        if (com.sekwah.narutoaddon.util.FrogState.isFrog(ninjaData)) {
+            player.addEffect(new net.minecraft.world.effect.MobEffectInstance(
+                    net.minecraft.world.effect.MobEffects.JUMP, 200, 1, false, false, true));
         }
         ninjaData.setHengeTicks(ninjaData.getHengeTicks() - 1);
         if (ninjaData.getHengeTicks() <= 0) {

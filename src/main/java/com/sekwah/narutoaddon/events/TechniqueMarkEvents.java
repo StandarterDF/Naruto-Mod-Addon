@@ -1,8 +1,5 @@
 package com.sekwah.narutoaddon.events;
 
-import com.sekwah.narutoaddon.abilities.jutsus.WindStepAbility;
-import com.sekwah.narutoaddon.capabilities.INinjaData;
-import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutoaddon.entity.ShadowCloneEntity;
 import com.sekwah.narutoaddon.events.GenjutsuEvents;
 import net.minecraft.nbt.CompoundTag;
@@ -179,13 +176,8 @@ public final class TechniqueMarkEvents {
             victim.knockback(0.5d, caster.getX() - victim.getX(), caster.getZ() - victim.getZ());
             caster.getPersistentData().remove(RESIDUAL_FORCE);
         }
-        // Footwork of the wind: the stance is fast and light, and it pays for that with force.
+        // A suggestion lasts only until the one who planted it strikes.
         if (event.getSource().getEntity() instanceof Player attacker) {
-            INinjaData data = attacker.getCapability(NinjaCapabilityHandler.NINJA_DATA).resolve().orElse(null);
-            if (data != null && WindStepAbility.isActive(data)) {
-                event.setAmount(event.getAmount() * 0.8f);
-            }
-            // A suggestion lasts only until the one who planted it strikes.
             CompoundTag victimData = victim.getPersistentData();
             if (victimData.getString(SUGGESTION_SOURCE).equals(attacker.getStringUUID())) {
                 victimData.remove(SUGGESTION);

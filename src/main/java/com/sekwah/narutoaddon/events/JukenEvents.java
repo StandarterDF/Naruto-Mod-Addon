@@ -80,19 +80,26 @@ public final class JukenEvents {
             if (!JukenStanceAbility.isActive(data)) {
                 return;
             }
-            if (striker instanceof com.sekwah.narutoaddon.entity.ShadowCloneEntity clone) {
-                // A clone's palm is paid for out of the copy's own stamina, half of the caster's
-                // pool; the blow still lands when that runs dry, as the caster's own does.
-                float stamina = Mastery.cost(data, NarutoAbilities.JUKEN_STANCE.get(), STAMINA_PER_STRIKE);
-                clone.useCloneStamina(stamina);
+            // A wave's own blow runs through this same hook (so it inherits the gentle-fist
+            // multipliers exactly once), but it is not the hand: it must not pay the hand's stamina
+            // or leave the hand's marks. Those marks are what let the next wave skip the body the
+            // hand just hit; written by a wave, they made every following wave skip the body the
+            // previous wave had struck, and the stream passed through a mob without hurting it.
+            if (!TravellingArcEntity.isWaveBlow()) {
+                if (striker instanceof com.sekwah.narutoaddon.entity.ShadowCloneEntity clone) {
+                    // A clone's palm is paid for out of the copy's own stamina, half of the caster's
+                    // pool; the blow still lands when that runs dry, as the caster's own does.
+                    float stamina = Mastery.cost(data, NarutoAbilities.JUKEN_STANCE.get(), STAMINA_PER_STRIKE);
+                    clone.useCloneStamina(stamina);
+                }
+                // Remember the body for a few ticks: the wave thrown by the same swing carries this
+                // blow outward, and the body already at arm's length must not be struck twice. The
+                // charge is taken now because Player#attack resets the ticker before the wave spawns.
+                striker.getPersistentData().putInt(HIT_TARGET, target.getId());
+                striker.getPersistentData().putLong(HIT_AT, striker.level().getGameTime());
+                striker.getPersistentData().putFloat(HIT_CHARGE,
+                        striker instanceof Player player ? player.getAttackStrengthScale(0.5f) : 1.0f);
             }
-            // Remember the body for a few ticks: the wave thrown by the same swing carries this
-            // blow outward, and the body already at arm's length must not be struck twice. The
-            // charge is taken now because Player#attack resets the ticker before the wave spawns.
-            striker.getPersistentData().putInt(HIT_TARGET, target.getId());
-            striker.getPersistentData().putLong(HIT_AT, striker.level().getGameTime());
-            striker.getPersistentData().putFloat(HIT_CHARGE,
-                    striker instanceof Player player ? player.getAttackStrengthScale(0.5f) : 1.0f);
             event.setAmount(event.getAmount() * AnatomicalScaleEvents.damageMultiplier(caster, target));
             // Mastery of the stance adds on top of the anatomical knowledge: a palm that has been
             // practised lands harder than the first one ever thrown, and the wave sent by the same
@@ -100,7 +107,12 @@ public final class JukenEvents {
             event.setAmount(event.getAmount() * (1.0f + ByakuganAbility.MASTERY_DAMAGE_BONUS
                     * Mastery.level(data, NarutoAbilities.JUKEN_STANCE.get())));
             event.setAmount(event.getAmount() + target.getArmorValue() * 0.15f);
-            EnemyChakra.drain(target, 6.0f);
+            // The inner pool is a Byakugan reading: only a caster who has bought the node can
+            // reach it. The debuffs the pool hands out are not gated - they are what a drained
+            // body suffers, whoever follows the drain up.
+            if (EnemyChakra.canReach(data)) {
+                EnemyChakra.drain(target, 6.0f);
+            }
             if (striker.level() instanceof ServerLevel level) {
                 level.sendParticles(ParticleTypes.END_ROD, target.getX(),
                         target.getY() + target.getBbHeight() * 0.5d, target.getZ(),

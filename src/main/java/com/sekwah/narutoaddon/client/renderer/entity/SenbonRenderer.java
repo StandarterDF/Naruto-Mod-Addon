@@ -31,12 +31,11 @@ public class SenbonRenderer extends ArrowRenderer<SenbonEntity> {
       matrixStackIn.scale(0.05625F, 0.05625F, 0.05625F);
       matrixStackIn.translate(-4.0D, 0.0D, 0.0D);
       VertexConsumer ivertexbuilder = bufferIn.getBuffer(RenderType.entityCutout(this.getTextureLocation(entityIn)));
-      PoseStack.Pose matrixstack$entry = matrixStackIn.last();
-      Matrix4f matrix4f = matrixstack$entry.pose();
-      Matrix3f matrix3f = matrixstack$entry.normal();
-
       for(int j = 0; j < 4; ++j) {
          matrixStackIn.mulPose(Axis.XP.rotationDegrees(90.0F));
+         PoseStack.Pose matrixstack$entry = matrixStackIn.last();
+         Matrix4f matrix4f = matrixstack$entry.pose();
+         Matrix3f matrix3f = matrixstack$entry.normal();
          this.vertex(matrix4f, matrix3f, ivertexbuilder, -8, -2, 0, 0.0F, 0.0F, 0, 1, 0, packedLightIn);
          this.vertex(matrix4f, matrix3f, ivertexbuilder, 8, -2, 0, 0.5F, 0.0F, 0, 1, 0, packedLightIn);
          this.vertex(matrix4f, matrix3f, ivertexbuilder, 8, 2, 0, 0.5F, 0.15625F, 0, 1, 0, packedLightIn);

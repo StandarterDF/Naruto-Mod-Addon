@@ -126,6 +126,7 @@ public class ClonePickupLootGoal extends Goal {
     private boolean applies() {
         return !this.clone.level().isClientSide
                 && !this.clone.isMeditating()
+                && com.sekwah.narutoaddon.config.NarutoConfig.clonesPickUpLoot
                 && this.clone.canGatherLoot();
     }
 

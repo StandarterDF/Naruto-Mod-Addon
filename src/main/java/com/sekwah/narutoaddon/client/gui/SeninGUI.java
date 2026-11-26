@@ -4,6 +4,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.sekwah.narutoaddon.abilities.jutsus.SageModeAbility;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutoaddon.config.NarutoConfig;
+import com.sekwah.narutoaddon.util.BarDesigns;
 import com.sekwah.narutoaddon.util.ColorUtil;
 import com.sekwah.narutoaddon.util.GuiUtils;
 import net.minecraft.client.Minecraft;

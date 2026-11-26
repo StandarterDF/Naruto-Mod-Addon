@@ -3,6 +3,7 @@ package com.sekwah.narutoaddon.events;
 import com.sekwah.narutoaddon.entity.ShadowCloneEntity;
 import com.sekwah.narutoaddon.util.CloneModes;
 import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.event.entity.living.LivingDamageEvent;
@@ -126,7 +127,16 @@ public class ShadowCloneEvents {
         if (event.getEntity().level().isClientSide) {
             return;
         }
-        if (!(event.getEntity().getKillCredit() instanceof ShadowCloneEntity clone)) {
+        // The blow's own owner first: a mob the caster hit earlier carries the caster as its kill
+        // credit for a hundred ticks, and reading only that would leave a clone's kill on the ground.
+        Entity killer = event.getSource() == null ? null : event.getSource().getEntity();
+        ShadowCloneEntity clone = killer instanceof ShadowCloneEntity fromBlow ? fromBlow
+                : event.getEntity().getKillCredit() instanceof ShadowCloneEntity fromCredit ? fromCredit
+                : null;
+        if (clone == null) {
+            return;
+        }
+        if (!com.sekwah.narutoaddon.config.NarutoConfig.clonesPickUpLoot) {
             return;
         }
         // Before the caster can open the supply chest there is nowhere to put a kill's drops, so

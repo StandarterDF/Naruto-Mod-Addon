@@ -1,0 +1,550 @@
+# Режим Мудреца и Режим Шести Путей
+
+> Числа взяты из исходников (`SageModeAbility`, `SenjutsuChargingAbility`, `SixPathsModeAbility`,
+> `SixPathsEvents`, `YinYangHealingAbility`, `Gudodama*Ability`, `LimboAbility`, `Ability`,
+> `NinjaData`, `AbilityUnlocks`, `Skill`, `TechniqueDependencies`, `ModePower`, `ModeBus`,
+> `ModeStepAssist`, `CloneModes`, `PlayerEvents`, `NarutoConfig`). `notes/*.md` — только подсказка.
+
+Оба режима строятся на **природной энергии (сенин-мане)**: её сначала собирают, потом тратят.
+Без выученного узла `ability:senjutsu_charging` (`AbilityUnlocks.hasSenjutsu`) максимальная природная
+энергия равна нулю — нет бара и нет режимов, которые на нём держатся.
+
+---
+
+## 1. Общая основа: природная энергия (сенин-мана)
+
+### 1.1. Максимум пула
+
+`NinjaData.getMaxSeninMana()`:
+
+```
+maxSenin = NarutoConfig.maxSeninMana (100.0)
+          + eyeSeninBonus            // Rinnegan: +30
+          + SkillTree.bonus(SENIN_MANA)  // узлы
+          + enchantSeninBonus
+          + seninCapacityBonus       // живые сенин-клоны: 25..100 за клон
+```
+
+Узлы `SkillEffect.SENIN_MANA`: `sage_core` +25, `sage_mana` +50, `six_paths_gate` +50,
+`eye_senin` (Rinnegan) +25. То есть один только Rinnegan добавляет 30 + 25 = 55 поверх базовых 100.
+
+Пул сохраняется в NBT (`seninMana`, `seninCapacityBonus`), переживает перезаход. Пока открыт Режим
+Мудреца, `addSeninMana` игнорирует положительные прибавки — дозаправка во время боя запрещена.
+
+### 1.2. Пассивная регенерация
+
+`PlayerEvents.onEntityUpdate`, если включён ниндзя-режим, есть `hasSenjutsu` и **не** открыт Режим
+Мудреца:
+
+- `PASSIVE_SENIN_MIN = 0.002` .. `PASSIVE_SENIN_MAX = 0.01` за тик, линейно по мастерству
+  `SenjutsuCharging`.
+- Шарф Тонери утраивает: `×3`.
+
+### 1.3. Активный сбор — `SenjutsuChargingAbility`
+
+- Комбо `131`, активация `CHANNELED`.
+- Канал: `0.10` .. `0.35` за тик (по мастерству), умножается на
+  `(1 + SkillTree.bonus(SENIN_MANA_REGEN))`, на `WorldEnvironment.senjutsuMultiplier` (в Энде — 0)
+  и на `2.0` рядом со священным деревом (радиус 75 блоков).
+- Сбор идёт только если игрок стоит на земле и горизонтальная скорость `< 0.0016` кв. блоков/тик.
+  При движении — сообщение `jutsu.senin.moving`, природная энергия не прибавляется, уже собранная
+  сохраняется.
+- В Режиме Мудреца сбор запрещён (`jutsu.fail.senin.inmode`).
+- При полном пуле — `jutsu.senin.full`.
+
+### 1.4. Сенин-клоны (пара)
+
+Тап комбо (канал ≤ 4 тиков) вызывает `ChakraMeditationJutsuAbility.summon(..., SENIN)`. Пара клонов:
+
+- Каждый живой клон добавляет `25..100` к максимуму пула (по `pairMastery`).
+- Каждый связанный клон (в пределах радиуса медитации) собирает `0.02..0.12` за тик (по
+  `pairMastery`), умножается на бонус `SENIN_MANA_REGEN`, среду и священное дерево, на число связанных
+  клонов.
+- Клоны собирают только пока кастер стоит на месте и не в Режиме Мудреца.
+- Амбиент-частицы каждые 80 тиков (если `meditationAmbienceEnabled`).
+
+### 1.5. Зависимости
+
+- `senjutsu_charging` зависит от `chakra_charge` (TechniqueDependencies `require`).
+- `sage_mode` зависит от `senjutsu_charging`.
+- `six_paths_mode` зависит от `rinnegan` (+ узел `six_paths_mode` + свиток, см. § 5).
+
+---
+
+## 2. Режим Мудреца (Sage Mode)
+
+### 2.1. Константы
+
+| Параметр | Значение |
+|---|---|
+| Комбо | `2332` |
+| Внутренний ID (Ability.ID) | `narutomod:sage_mode` |
+| Реестровый ID | `narutoaddon:sage_mode` |
+| Минимум природной энергии для входа | `MIN_SENIN = 50.0` (с узлом `sage_entry` снижается на 30 % → 35.0) |
+| Базовый расход | `DRAIN_PER_TICK = 0.02` за тик |
+| Множитель расхода новичка | `BEGINNER_DRAIN_MULTIPLIER = 12.0` (итого 0.24/тик на 0 мастерства) |
+| Чакра за тик | `0.15` .. `0.5` (по мастерству) |
+| Стамина | `+2.0` каждые 20 тиков (1/сек) |
+| Длительность эффектов | `EFFECT_DURATION = 200` тиков, обновление каждые `EFFECT_REFRESH = 10` тиков |
+| Регенерация HP | `0.4` каждые `REGENERATION_INTERVAL = 4` тика (при мастерстве ≥ 0.5) |
+| Очищение | 1 эффект каждые `CLEANSE_INTERVAL = 40` тиков |
+| Восприятие | радиус `15.0` (не растёт с мастерством), каждые 20 тиков, свечение 40 тиков |
+| Досягаемость | `+1.0` блок (если `sageKataEnabled`) |
+| Лягушачьих превращений до возможности выхода | `FROG_TRANSFORMATIONS = 3` |
+| Длительность лягушачьего состояния | `20 * 60 = 1200` тиков (60 сек) |
+| Блокировка повторного входа после осушения пула | `180 с → 30 с` (по мастерству) |
+| Блокировка после добровольного выхода | `15 с` (плоско) |
+
+### 2.2. Вход
+
+`handleCost`:
+
+1. Если `sageModeEnabled == false` — отказ.
+2. Если уже в Режиме Мудреца — проверка на возможность выхода (см. ниже).
+3. Если `reentryWaitTicks(player) > 0` — отказ с сообщением `jutsu.fail.sage.reentry` и числом секунд.
+4. Если `seninMana < entryThreshold(ninjaData)` — отказ `jutsu.fail.senin.notenough`.
+
+`performServer`: если не в режиме — `setSageMode(true)`, звук `CONDUIT_ACTIVATE`. Если в режиме —
+попытка выхода (см. ниже).
+
+Вход требует минимум 50 (или 35) природной энергии; сама техника не расходует природную энергию при
+открытии — она начинает гореть по тику.
+
+### 2.3. Выход
+
+- **Добровольный** (повторный каст, если `frogCount >= 3`): `lockReentryAfterRelease` (15 с),
+  `end()` — снимает флаг и все бафы. До трёх лягушачьих превращений выход по руке запрещён
+  (`jutsu.fail.sage.cannot_exit`).
+- **По осушению пула** (в `maintain`): при `seninMana <= 0`:
+  - Если `frogCount < 3`: `frogCount++`, `stripAllModes` (закрывает все тогглы через
+    `HandleEnded`), `chakra = 0`, `seninMana = 0`, `henge` в `minecraft:frog` на 60 сек
+    (`HengeTicks = 1200`).
+  - `lockReentryAfterDryPool` (180 с → 30 с по мастерству).
+  - `end()` — снимает Режим Мудреца.
+
+### 2.4. Лягушачье состояние
+
+- Состояние фиксируется `FrogState.isFrog` (HengeTicks > 0 и entityType == `minecraft:frog`).
+- В этом состоянии `CastGate.allows` отказывает во всех техниках, кроме `LeapAbility`.
+- Двойной прыжок блокируется (`DoubleJumpAbility`).
+- Стамина-множитель и прочее не применяются (проверка `isFrog` в `NinjaData`).
+- Освоение не отнимается отдельно; смерть отнимает немного освоения со всех техник (кроме
+  `keepInventory`), включая Режим Мудреца.
+
+### 2.5. Upkeep (сгорание природной энергии)
+
+`currentDrain = 0.02 * lerp(mastery, 12.0, 1.0)`:
+
+| Мастерство | Расход/тик | Время жизни 50 ед. |
+|---|---|---|
+| 0.0 | 0.24 | ~208 тиков (~10.4 с) |
+| 0.5 | 0.13 | ~385 тиков (~19.2 с) |
+| 0.95 (FULL) | 0.026 | ~1923 тика (~96 с) |
+| 1.0 | 0.02 | 2500 тиков (125 с) |
+
+Полный пул 100 ед. на мастерстве 1.0 = 5000 тиков (~250 с, ~4.2 мин).
+
+Каждый тик: `addSeninMana(-drain)` (запрещено пополнять при открытом режиме). При
+`seninMana <= 0` — осушение (см. 2.3).
+
+### 2.6. Чакра и стамина
+
+- Чакра: `+lerp(mastery, 0.15, 0.5)` за тик.
+- Стамина: `+2.0` каждые 20 тиков (если `sageBuffsEnabled`).
+- `staminaCostMultiplier *= 0.5` (если `sageBuffsEnabled`).
+- Броня не штрафует регенерацию стамины (если `sageBuffsEnabled`).
+- `Ability.masteryCost`: если `isSageMode()` — `cost *= sageModeCostMultiplier()` = `0.8` (скидка 20 %)
+  для всех техник, у которых не переопределён множитель.
+- `ModePower`: `+0.15` к урону (cap общего бонуса режимов 0.60).
+
+### 2.7. Бафы (эффекты)
+
+`applyPerks` (каждые 10 тиков, длительность 200 тиков):
+
+| Эффект | Порог мастерства | Амплитуда |
+|---|---|---|
+| Speed | всегда | I (ампл. 0), II (ампл. 1) при ≥ 0.6 |
+| Strength | ≥ 0.15 | I, II при ≥ 0.6 |
+| Resistance | ≥ 0.35 | I |
+| Jump Boost | ≥ 0.5 | I |
+| Регенерация HP | ≥ 0.5 | 0.4 HP каждые 4 тика |
+
+### 2.8. Тело (если `sageBuffsEnabled`)
+
+- `saturation = 0`, `exhaustion = 0` каждую секунду (голод не тратится).
+- Очищение: каждые 40 тиков снимается один из эффектов:
+  `POISON, WITHER, BLINDNESS, CONFUSION, MOVEMENT_SLOWDOWN, WEAKNESS`.
+- Восприятие: каждые 20 тиков hostile-монстры (`MobCategory.MONSTER`) в радиусе 15 блоков получают
+  `GLOWING` на 40 тиков.
+- `trackStillness`: считает тики неподвижности (порог движения 0.0225 кв. блоков/тик), кап 72000.
+
+### 2.9. Досягаемость и шаг
+
+- Если `sageKataEnabled`: `ENTITY_REACH +1.0` (transient modifier, UUID `7a3f...`), обновляется каждый тик.
+- `ModeStepAssist`: Режим Мудреца даёт шаг 1.0 блок (как обычный режим).
+
+### 2.10. Техники ветки Саге
+
+- `katsuyu_network` (`ability:katsuyu_network`): требует Режим Мудреца (проверка
+  `ninjaData.isSageMode()`). Чакра-стоимость, поле лечения союзников в радиусе 8 блоков, урон врагам
+  `2.0 + 4.0*mastery` каждые 20 тиков, лечение кастера = 25 % + 25 %*mastery от нанесённого урона
+  (или `shareHeal` при отсутствии врагов). Тап — направленный выброс в одного союзника.
+- `iron_guardian` (`ability:iron_guardian`): требует Режим Мудреца. Стоимость 80 чакры, КД 4800 тиков
+  (4 мин), железный голем 60 HP, время жизни 1200 тиков (1 мин) × `Mastery.durationFactor`.
+
+Обе техники зависят от `sage_mode` (вес 0.50 в `TechniqueDependencies`).
+
+### 2.11. Освоение
+
+- `recordMastery` пустой: режим не осваивается одним кастом.
+- `recordMasteryCredit(MASTERY_CREDIT_PER_TICK = 1/(15*20) = 1/300 ≈ 0.00333)` за каждый тик
+  удержания режима — то есть 1 каст ≈ 300 тиков удержания (15 секунд) при скорости 1.0.
+- Смерть отнимает немного освоения со всех техник (кроме `keepInventory`).
+
+### 2.12. Зависимости и узлы дерева
+
+- `ability:senjutsu_charging` → `ability:chakra_charge`.
+- `ability:sage_mode` → `ability:senjutsu_charging` (scroll-gated + узел `body_sage_mode`).
+- Узлы: `sage_core` (SENIN_MANA +25, стоимость 10), `body_senjutsu` (unlock senjutsu_charging, 24),
+  `sage_mana` (SENIN_MANA +50, 9), `sage_gather` (SENIN_MANA_REGEN +0.4, 8),
+  `sage_entry` (SAGE_ENTRY +0.3, 10), `body_enlighten` (MAX_CHAKRA +20, 11),
+  `body_sage_mode` (unlock sage_mode, 30).
+
+---
+
+## 3. Режим Шести Путей (Six Paths Mode)
+
+### 3.1. Константы
+
+| Параметр | Значение |
+|---|---|
+| Комбо | `3312` |
+| Внутренний ID (Ability.ID) | `narutomod:six_paths_mode` |
+| Реестровый ID | `narutoaddon:six_paths_mode` |
+| Требуемая природная энергия | `RITUAL_SENIN = 100.0` (разовый расход) |
+| Чакра upkeep | `CHAKRA_PER_TICK = 1.0` за тик |
+| Задержка регена чакры после траты | `CHAKRA_REGEN_DELAY = 10` тиков |
+| Ритуальная метка | `DURATION = 1200` тиков (1 мин) — `UNTIL_TAG` (окно для esoteric arts; сам режим не истекает по таймеру) |
+| КД | `COOLDOWN = 6000` тиков (5 мин) |
+| Бонус чакры | `BONUS_CHAKRA = 100.0` |
+| Базовые орбы | `BASE_ORBS = 2` |
+| Макс. орбы | `MAX_ORBS = 8` |
+| Шум | `noiseRadius = 24` |
+| Реген орбов | +1 каждые 200 тиков (10 с), если не `orb_totem_until` |
+| Блок регена после смерти-защиты | 30 с (`orb_totem_until`) |
+
+### 3.2. Вход (ритуал)
+
+`canStartToggle` → `hasStarted` или `checkRitual`:
+
+1. Если `rinneganEnabled == false` — отказ.
+2. Если `RinneganAbility.isActive(ninjaData) == false` — отказ `jutsu.fail.rinnegan.required`.
+3. КД: `checkCooldown`.
+4. Если `seninMana < 100` — отказ `jutsu.fail.senin.notenough` (с числом 100).
+
+`performServer` (первый тик): `open()`:
+
+- `UNTIL_TAG = now + 1200`, `STARTED_TAG = now`, `ORBS_TAG = 0`.
+- `seninMana -= 100`.
+- `eyeChakraBonus = max(eyeChakraBonus, 100)`.
+- Частицы `END_ROD` (80) + `SQUID_INK` (24), звук `BEACON_ACTIVATE`.
+
+Режим требует открытого Риннегана; при закрытии глаза режим закрывается на следующем тике.
+
+### 3.3. Upkeep
+
+`handleCost` (каждый тик, пока режим открыт):
+
+- Если не открыт — `checkRitual`.
+- `cost = masteryCost(ninjaData, 1.0)` (скидка мастерства + природная аффинность).
+- Если чакры меньше стоимости — отказ `jutsu.fail.notenoughchakra`.
+- `useChakra(cost, 10)`.
+
+`SixPathsEvents.onPlayerTick`: если `!stillRunning || chakra <= 0` — `end()` + `release()`.
+То есть режим живёт, пока платится upkeep; при нехватке чакры закрывается.
+
+`performServer` (каждый тик): `recordMasteryCredit(MASTERY_CREDIT_PER_TICK)` и
+`eyeChakraBonus = max(eyeChakraBonus, 100)`.
+
+### 3.4. Буфы и атрибуты (SixPathsEvents)
+
+Применяются каждый тик, растут с мастерством (`mastery = Mastery.level(ninjaData, SIX_PATHS_MODE)`):
+
+| Атрибут/эффект | Формула | Диапазон |
+|---|---|---|
+| Броня (ARMOR) | `6 + 6*mastery` | 6 .. 12 |
+| Урон (ATTACK_DAMAGE) | `6 + 6*mastery` | 6 .. 12 |
+| Скорость (MOVEMENT_SPEED) | `0.3 + 0.2*mastery` (MULTIPLY_TOTAL) | +30 % .. +50 % |
+| Сопротивление отбрасыванию (KNOCKBACK_RESISTANCE) | `0.3 + 0.3*mastery` | 0.3 .. 0.6 |
+| Resistance | I (ампл. 1) всегда, II (ампл. 2) при mastery ≥ 0.5, на 40 тиков, обновление каждые 20 тиков | — |
+| Saturation III | каждые 100 тиков, на 120 тиков | — |
+| Стамина | +4.0 каждые 20 тиков | — |
+| Воздух (AirSupply) | max каждые 20 тиков (не тонет) | — |
+| Регенерация HP | 3.0 каждые 4 тика (REGEN_INTERVAL) | — |
+| Очищение | каждые 20 тиков: poison, wither, slow, blindness, darkness, fire, chill (ElementalStates) | — |
+| Шаг | 2.0 блока (STEP_GREAT_MODE) | — |
+| ModePower | +0.35 к урону (cap 0.60) | — |
+
+Дополнительно:
+- Все негативные эффекты снимаются каждый тик (`getActiveEffects().filter(!isBeneficial)`).
+- Immunity: отмена урона от `LAVA`, `IN_WALL`, `DROWN`, `FALL`.
+- Технический урон (projectile/magic/explosion/indirect и т.д., кроме прямых ударов телом) ×
+  `TECHNIQUE_DAMAGE_FACTOR = 0.5`.
+- Если активен `GudodamaForm`: входящий урон × `FORM_DAMAGE_FACTOR = 0.8`, снятие 2.0 чакры при
+  попадании.
+- Blindness/Darkness не накладываются (`MobEffectEvent.Applicable` → DENY).
+- Слом блоков: если `GudodamaForm` активен — скорость копания ×10 (если < 1, то 8), `canHarvest = true`,
+  расход 1 чакры за блок.
+
+### 3.5. Полёт
+
+- `grantFlight`: сохраняет `mayfly`/`flying` в `FLIGHT_TAG`, ставит `mayfly = true`.
+- При зажатом Shift — `releaseFlight` (возврат исходного состояния).
+- Иначе крылья включены; клиент включает полёт двойным прыжком.
+
+### 3.6. Орбы Истины (Truth-Seeking Orbs)
+
+- Счётчик `ORBS_TAG` (0..maxOrbs), синхронизируется в `NinjaData.sixPathsOrbs`.
+- `maxOrbs = max(2, 2 + round(mastery * 6))` → от 2 до 8.
+- При активном `GudodamaForm` эффективный максимум уменьшается на 2.
+- Ритуал открывает режим с 0 орбов.
+- Регенерация: +1 орб каждые 200 тиков (10 с), если `orbs < maxOrbs` и не активен
+  `orb_totem_until`.
+- Орбы тратятся тремя техниками (см. 3.7) и защитой от смерти (см. 3.8).
+
+### 3.7. Сферы Истины — три формы
+
+**a) `gudodama_launch` (бросок)** — комбо `3113` (click/hold-рука группы), `CHANNELED`, КД 20 тиков.
+
+- Требует открытый Режим Шести Путей и ≥ 1 орба.
+- Стоимость: `masteryCost(ninjaData, 40.0)` чакры за каждый вытянутый орб (включая первый).
+- Тап (канал ≤ 0): бросает 1 орб.
+- Удержание: каждые 10 тиков (ORB_INTERVAL) вытягивается ещё один орб (до max 8 или пока есть в пуле).
+  Каждый вытянутый орб снимается из общего пула сразу.
+- Отпускание: бросает все вытянутые орбы веером (угол 2° между орбами). Урон одного орба:
+  `50 + 200 * mastery²`. Радиус взрыва 4 блока, урон всем в радиусе (союзники исключены).
+- При убийстве: опыт × (2 + floor(mastery*3)) = 2..5.
+
+**b) `gudodama_guard` (щит)** — комбо `2313`, `TOGGLE`, upkeep 0.2 чакры/тик.
+
+- Требует открытый Режим Шести Путей.
+- Сфера радиусом 3 блока: каждые 5 тиков (SWEEP_INTERVAL) съедает все снаряды (`Projectile`)
+  владельцев-не-кастера внутри радиуса, по 1 орбу за снаряд, пока есть орбы.
+- Пустой пул не выключает стойку — она держится на чакре.
+- Upkeep 0.2 чакры/тик (masteryCost).
+
+**c) `gudodama_form` (форма)** — комбо `3113` (shift-рука группы), `TOGGLE`, upkeep 0.2 чакры/тик.
+
+- Требует открытый Режим Шести Путей и ≥ 1 орба.
+- Бонусы: `ATTACK_DAMAGE +6`, `ATTACK_SPEED +4`, `ATTACK_KNOCKBACK +2` (transient).
+- Входящий урон ×0.8, снятие 2.0 чакры при попадании.
+- Один орб расходуется каждые 100 тиков (5 с) удержания.
+- Удар по врагу: дополнительный взрыв (`EXPLOSION_EMITTER`) и урон 4.0 всем в радиусе 2 блоков
+  (кроме кастера, жертвы, союзников).
+- Эффективный максимум орбов уменьшается на 2, пока форма надета.
+- Копание блоков: скорость ×10, `canHarvest = true`, расход 1 чакры за блок.
+
+### 3.8. Смерть и возрождение (защита орбами)
+
+`SixPathsEvents.onLivingDeath`: если игрок в Режиме Шести Путей и `orbs > 0`:
+
+- Смерть отменяется (`event.setCanceled(true)`).
+- HP = max, снимаются все эффекты.
+- Чакра +20.
+- Орбы −1.
+- `orb_totem_until = now + 600` (30 с) — блокирует регенерацию орбов.
+- Частицы `TOTEM_OF_UNDYING`.
+
+### 3.9. Yin-Yang исцеление (`yin_yang_heal`)
+
+- Комбо `3221`, `CHANNELED`.
+- Требует открытый Режим Шести Путей (`SixPathsEsotericEvents.isSixPathsActive`).
+- Стоимость: 40 чакры на открытие, 0.5/тик удержания.
+- Радиус прицеливания 4 блока.
+- **Тап по союзнику**: лечение `max(15, maxHP*0.35)`, снятие эффектов (poison, wither, blindness,
+  confusion, slow, dig slow), Regeneration II на 10 с; кастер получает `max(15, maxHP*0.35)*0.5`.
+- **Тап по себе (Shift или нет цели)**: Regeneration IV на 30 с + Saturation 255 на 30 с.
+- **Удержание**: каждые 10 тиков — пациенту `max(5, maxHP*0.08)`, кастеру `×0.5` (если пациент ≠ кастер).
+  Снятие эффектов каждый тик.
+- **Поле** (каждые 20 тиков, радиус 8): враги получают `2 + 4*mastery` магического урона
+  (с 6 эффектами на 3 с), союзники лечатся на `max(2, maxHP*(0.04 + 0.03*mastery))` и очищаются.
+  Кастер лечится на `drained * (0.25 + 0.25*mastery)` (или `shareHeal` при отсутствии врагов).
+
+### 3.10. Limbo (`limbo`)
+
+- Комбо `3321` (click-рука группы), `INSTANT`, КД 160 тиков, стоимость 60 чакры.
+- Требует открытый Риннеган.
+- Создаёт `ShadowCloneEntity` без снаряжения, невидимый, немой, 1 HP, бессмертный
+  (`SixPathsEsotericEvents` отменяет урон и смерть), живёт 3 мин × `Mastery.durationFactor`.
+- Бьёт ближайшего врага (радиус 2) каждые 20 тиков на 6.0 магического урона.
+- Виден только через додзюцу (Byakugan/Sharingan/Rinnegan) в радиусе 48 блоков; свечение 30 тиков,
+  обновление каждые 10 тиков.
+- Исчезает при смерти/выходе владельца или по истечении времени.
+
+### 3.11. Освоение
+
+- `recordMastery` пустой.
+- `recordMasteryCredit(MASTERY_CREDIT_PER_TICK)` за каждый тик удержания режима.
+- Зависимости: `six_paths_mode` зависит от `rinnegan` (вес 0.30); `gudodama_*` и `yin_yang_heal`
+  зависят от `six_paths_mode` (require); `yin_yang_heal` вес 0.40 от `six_paths_mode`.
+
+### 3.12. Зависимости и узлы дерева
+
+- `rinnegan` (scroll-gated + узел `eye_rinnegan`, 64 очка): требует `sharingan` + минимум одна
+  Мангекё-техника (tsukuyomi/susanoo/izanagi/izanami) + узел `eye_focus`.
+- `six_paths_mode` (scroll-gated + узел `six_paths_mode`, 120 очков): требует `rinnegan` + узел
+  `six_paths_gate`.
+- Узлы ветки SIX_PATHS:
+  - `six_paths_base` (MAX_CHAKRA +25, 40)
+  - `six_paths_flight` (MOVEMENT_SPEED +0.01, 46)
+  - `six_paths_regen` (MAX_HEALTH +4, 52)
+  - `six_paths_immunity` (ARMOR +2, 64)
+  - `six_paths_yin_yang` (unlock yin_yang_heal, 68)
+  - `six_paths_gate` (SENIN_MANA +50, 60)
+  - `six_paths_mode` (unlock six_paths_mode, 120)
+  - `six_paths_void` (COST_REDUCTION +0.04, 52)
+  - `six_paths_orbs` (MAX_CHAKRA +20, 48)
+  - `six_paths_launch` (unlock gudodama_launch, 64)
+  - `six_paths_guard` (unlock gudodama_guard, 60)
+  - `six_paths_form` (unlock gudodama_form, 70)
+
+---
+
+## 4. Взаимные блокировки и совместимость
+
+### 4.1. ModeBus (телесные режимы)
+
+`MAJOR_MODES` включает: `chakra_cloak`, `tailed_cloak`, `divided_cloak`, `perfect_cloak`,
+`curse_seal_one`, `curse_seal_two`, `six_paths_mode`, `lightning_mode`.
+
+При открытии любого из них закрываются все остальные (кроме prerequisites). `six_paths_mode` не имеет
+prerequisites, поэтому при его открытии закрываются все остальные телесные режимы.
+
+**Режим Мудреца не входит в MAJOR_MODES** — это флаг, а не тоггл, поэтому он не закрывается
+автоматически другими режимами и не закрывает их. Но лягушачье превращение (`stripAllModes`) закрывает
+все тогглы.
+
+### 4.2. Глаза
+
+- Один глаз одновременно (`AbstractDojutsuAbility`).
+- Риннеган требуется для Режима Шести Путей.
+- Пока Режим Шести Путей активен, техники Риннегана не могут запускаться
+  (`CastGate.sixPathsAllows`): `jutsu.fail.rinnegan.six_paths`. Сам режим исключён (выход).
+- Закрытие глаза завершает Режим Шести Путей на следующем тике.
+
+### 4.3. ComboGroup (видимость в меню)
+
+- `gudodama_launch`, `gudodama_guard`, `gudodama_form`, `yin_yang_heal` требуют
+  `six_paths_mode`.
+- `katsuyu_network`, `iron_guardian` требуют `sage_mode`.
+- `six_paths_mode` требует `rinnegan`.
+
+### 4.4. Лягушачье состояние
+
+- `FrogState.isFrog` блокирует все техники кроме `LeapAbility` (`CastGate.allows`).
+
+### 4.5. Сбор природной энергии
+
+- Невозможен в Режиме Мудреца (`jutsu.fail.senin.inmode`).
+- Невозможен в Энде (`WorldEnvironment.senjutsuMultiplier <= 0`).
+- Невозможен без выученного `senjutsu_charging`.
+
+### 4.6. Специальные взаимодействия
+
+- Аматерасу на игроке в Режиме Шести Путей с ≥1 орбом: орб тратится, пламя не накладывается.
+- При смерти в Режиме Шести Путей с орбами: смерть отменяется (totem-эффект).
+- При осушении пула в Режиме Мудреца первые 3 раза: лягушачье превращение на 60 с, сброс всех
+  стойок и пулов.
+
+---
+
+## 5. Что дают режимы сверх базовых техник
+
+### Режим Мудреца (помимо техник ветки):
+
+- Скидка 20 % на чакру всех техник (`masteryCost × 0.8`).
+- Чакра +0.15..0.5/тик.
+- Стамина +2.0/сек, стоимость стамины ×0.5, без штрафа брони.
+- Урон +15 % (`ModePower`).
+- Шаг 1 блок, досягаемость +1 блок (если включено).
+- Бафы: Speed I/II, Strength I/II, Resistance I, Jump I, реген 0.4 HP/4 тика.
+- Очищение от 6 негативных эффектов (по одному каждые 40 тиков).
+- Восприятие монстров в 15 блоках (свечение).
+- Голод не тратится (saturation 0, exhaustion 0).
+- Клоны получают guard 10..18 HP.
+
+### Режим Шести Путей (помимо техник ветки):
+
+- Броня +6..+12, урон +6..+12, скорость +30..+50 %, knockback resistance 0.3..0.6.
+- Resistance I/II, Saturation III, +4 стамины/20 тиков, полная регенерация воздуха.
+- Регенерация 3.0 HP/4 тика (~15 HP/сек), очищение каждые 20 тиков.
+- Иммунитет к лаве, удушью в стенах, утоплению, падению.
+- Технический урон ×0.5, blindness/darkness не накладываются.
+- Полёт (mayfly), шаг 2 блока.
+- Урон +35 % (`ModePower`).
+- Защита от смерти за 1 орб (totem).
+- Аматерасу не прилипает при наличии орба.
+- Клоны получают guard 26..52 HP.
+- Бонус чакры +100 (через Риннеган).
+
+### Общее:
+
+- Оба режима дают доступ к техникам ветки (Katsuyu/Iron Guardian для Саге; Gudodama и
+  Yin-Yang для Шести Путей).
+- Оба осваиваются по времени удержания (1/300 mastery за тик).
+- Оба требуют предварительного сбора природной энергии (50/100).
+- Оба блокируют сбор природной энергии во время работы (Саге — напрямую, Шести Путей — через
+  пул, который не пополняется в Саге; Шести Путей не блокирует сбор явно, но пул тратится
+  ритуалом).
+
+---
+
+## 6. Сводная таблица КД и стоимостей
+
+| Техника | КД (тики) | Стоимость чакры | Требование |
+|---|---|---|---|
+| senjutsu_charging | — (channel) | 0 (время) | chakra_charge |
+| sage_mode | reentry lock | 0 (природная энергия) | senjutsu_charging + scroll + узел |
+| katsuyu_network | — (channel) | masteryCost(ENTRY/COST_PER_TICK) | sage_mode |
+| iron_guardian | 4800 | 80 | sage_mode |
+| rinnegan | — (toggle, 0.5/тик) | 0.5/тик | sharingan + Мангекё + scroll + узел |
+| six_paths_mode | 6000 | 1.0/тик + 100 природной | rinnegan + scroll + узел |
+| gudodama_launch | 20 | 40/орб | six_paths_mode |
+| gudodama_guard | — (toggle) | 0.2/тик | six_paths_mode |
+| gudodama_form | — (toggle) | 0.2/тик + 1 орб/5с | six_paths_mode + ≥1 орб |
+| yin_yang_heal | — (channel) | 40 + 0.5/тик | six_paths_mode |
+| limbo | 160 | 60 | rinnegan |
+
+---
+
+## 7. Освоение и зависимости (сводка)
+
+```
+chakra_charge (basic)
+  └─ senjutsu_charging (channel, сбор природной энергии)
+       └─ sage_mode (scroll + узел body_sage_mode)
+            ├─ katsuyu_network (scroll + узел, ветка Мудреца)
+            └─ iron_guardian (КД 4800)
+
+sharingan (scroll + узел)
+  └─ (Мангекё: tsukuyomi/susanoo/izanagi/izanami)
+       └─ rinnegan (scroll + узел eye_rinnegan)
+            └─ six_paths_mode (scroll + узел six_paths_mode)
+                 ├─ gudodama_launch
+                 ├─ gudodama_guard
+                 ├─ gudodama_form
+                 └─ yin_yang_heal
+            └─ limbo (КД 160)
+            └─ (прочие техники Риннегана)
+```
+
+Веса мастерства (`TechniqueDependencies`):
+- `six_paths_mode` ← `rinnegan` 0.30
+- `sage_mode` ← `senjutsu_charging` (require)
+- `gudodama_*` ← `six_paths_mode` (require)
+- `yin_yang_heal` ← `six_paths_mode` 0.40
+- `katsuyu_network`, `iron_guardian` ← `sage_mode` 0.50
+
+---
+
+*Конец файла.*

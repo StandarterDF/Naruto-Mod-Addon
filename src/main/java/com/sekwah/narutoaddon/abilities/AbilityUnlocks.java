@@ -9,6 +9,7 @@ import net.minecraft.resources.ResourceLocation;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -49,6 +50,13 @@ public final class AbilityUnlocks {
      * foundation (the black shuriken is the Rasenshuriken with Amaterasu folded into it).
      */
     private static final Map<String, List<String>> BASE_REQUIREMENTS = new HashMap<>();
+
+    /**
+     * Guards the recursive dependency check: A needs B, B needs A is a data mistake, but it must not
+     * hang the server. The first repeated id is treated as satisfied so the chain can finish.
+     */
+    private static final ThreadLocal<Set<ResourceLocation>> CHECKING =
+            ThreadLocal.withInitial(HashSet::new);
 
     /** Records that {@code unlockKey} cannot be learned until every one of {@code bases} is. */
     private static void require(String unlockKey, String... bases) {
@@ -162,12 +170,44 @@ public final class AbilityUnlocks {
         if (unlockKey == null) {
             return List.of();
         }
-        return BASE_REQUIREMENTS.getOrDefault(unlockKey, List.of());
+        return TechniqueDependencies.allUnlockRequirements(unlockKey,
+                BASE_REQUIREMENTS.getOrDefault(unlockKey, List.of()));
+    }
+
+    /** @return the first required technique this caster has not learned, or null when all are met. */
+    public static ResourceLocation firstMissingBase(INinjaData ninjaData, ResourceLocation abilityId) {
+        if (abilityId == null) {
+            return null;
+        }
+        for (String base : baseRequirements(unlockKey(abilityId))) {
+            ResourceLocation baseId = abilityId(base);
+            if (!isUnlocked(ninjaData, baseId)) {
+                return baseId;
+            }
+        }
+        return null;
+    }
+
+    /** Turns an {@code ability:path} unlock key into the addon's registry id. */
+    private static ResourceLocation abilityId(String unlockKey) {
+        String path = unlockKey.startsWith("ability:")
+                ? unlockKey.substring("ability:".length())
+                : unlockKey;
+        return new ResourceLocation("narutoaddon", path);
     }
 
     /** The skill-tree key a technique is gated behind. */
     public static String unlockKey(ResourceLocation abilityId) {
-        return "ability:" + abilityId.getPath();
+        String path = abilityId.getPath();
+        // The two extra VBVV forms reuse existing training instead of adding duplicate nodes:
+        // mass genjutsu is a Rinnegan art, and field repair grows from Chakra Whetstone.
+        if ("mass_genjutsu".equals(path)) {
+            return "ability:rinnegan";
+        }
+        if ("field_repair".equals(path)) {
+            return "ability:chakra_whetstone";
+        }
+        return "ability:" + path;
     }
 
     /**
@@ -186,7 +226,26 @@ public final class AbilityUnlocks {
         return abilityId != null && BASIC.contains(abilityId.getPath());
     }
 
+    /** @return whether the caster has learned the technique, whether from the tree, a scroll or a basic. */
     public static boolean isUnlocked(INinjaData ninjaData, ResourceLocation abilityId) {
+        if (abilityId == null || ninjaData == null) {
+            return true;
+        }
+        ResourceLocation canonical = "narutomod".equals(abilityId.getNamespace())
+                ? new ResourceLocation("narutoaddon", abilityId.getPath())
+                : abilityId;
+        Set<ResourceLocation> checking = CHECKING.get();
+        if (!checking.add(canonical)) {
+            return true;
+        }
+        try {
+            return isUnlocked0(ninjaData, abilityId);
+        } finally {
+            checking.remove(canonical);
+        }
+    }
+
+    private static boolean isUnlocked0(INinjaData ninjaData, ResourceLocation abilityId) {
         if (abilityId == null || ninjaData == null) {
             return true;
         }
@@ -200,19 +259,21 @@ public final class AbilityUnlocks {
             // Kirin is scroll-only, but a scroll alone is not enough: the caster has to have grown
             // into the lightning nature first, or the technique is just words on paper.
             if ("kirin".equals(abilityId.getPath())) {
-                return SkillTree.hasUnlock(ninjaData.getSkillData().getUnlocked(), "ability:lightning_mode");
+                return isUnlocked(ninjaData, new ResourceLocation("narutoaddon", "lightning_mode"));
             }
             return true;
         }
-        // Six Paths Sage Mode is taught by the tree like everything else; a scroll found in the
-        // world is a shortcut for it. Both roads need the Rinnegan, and both are checked here so
-        // the expensive node actually does something.
+        // Six Paths Sage Mode needs both roads: the scroll has to be found and read, and the
+        // expensive tree node still has to be bought. A scroll alone is just paper, and the node
+        // alone is knowledge the caster never received. Both need the Rinnegan underneath. The
+        // server already refuses to sell the node without the scroll (it is scroll gated), so this
+        // conjunction is what makes the node and the scroll agree instead of shadowing each other.
         if ("six_paths_mode".equals(abilityId.getPath())) {
-            if (!SkillTree.hasUnlock(ninjaData.getSkillData().getUnlocked(), "ability:rinnegan")) {
+            if (!isUnlocked(ninjaData, new ResourceLocation("narutoaddon", "rinnegan"))) {
                 return false;
             }
             return SkillTree.hasUnlock(ninjaData.getSkillData().getUnlocked(), "ability:six_paths_mode")
-                    || hasScroll(ninjaData, abilityId);
+                    && hasScroll(ninjaData, abilityId);
         }
         // The Rinnegan is the eye the Sharingan grows into: it no longer needs the whole Sharingan
         // branch, only the Sharingan itself and at least one Mangekyo technique such as Susanoo.
@@ -234,7 +295,7 @@ public final class AbilityUnlocks {
         // Kamui is a Sharingan technique: it cannot be learned without the Sharingan itself.
         if (abilityId != null && ("kamui".equals(abilityId.getPath())
                 || "kamui_phasing".equals(abilityId.getPath()))) {
-            if (!SkillTree.hasUnlock(ninjaData.getSkillData().getUnlocked(), "ability:sharingan")) {
+            if (!isUnlocked(ninjaData, new ResourceLocation("narutoaddon", "sharingan"))) {
                 return false;
             }
         }
@@ -244,6 +305,14 @@ public final class AbilityUnlocks {
             return ninjaData.getSkillData().getUnlocked()
                     .contains(new ResourceLocation(NarutoMod.MOD_ID, "sharingan_eye"));
         }
+        // The same fallback for the Byakugan: its node is byakugan_eye, and every Byakugan art
+        // hangs off the eye. A save that owns the node must never read as "no eye" and in turn hide
+        // the whole branch from the menu and refuse every palm.
+        if (abilityId != null && "byakugan".equals(abilityId.getPath())) {
+            return SkillTree.hasUnlock(ninjaData.getSkillData().getUnlocked(), "ability:byakugan")
+                    || ninjaData.getSkillData().getUnlocked()
+                    .contains(new ResourceLocation(NarutoMod.MOD_ID, "byakugan_eye"));
+        }
         String key = unlockKey(abilityId);
         if (SkillTree.hasUnlock(ninjaData.getSkillData().getUnlocked(), key)) {
             // The technique itself is bought. It may still grow out of another one that lives in a
@@ -251,7 +320,7 @@ public final class AbilityUnlocks {
             // tree cannot draw that link, so it is checked here. Until now this table was written
             // down but never read, and a technique could be used without the one it is built on.
             for (String base : baseRequirements(key)) {
-                ResourceLocation baseId = new ResourceLocation("narutoaddon", base.substring("ability:".length()));
+                ResourceLocation baseId = abilityId(base);
                 if (!isUnlocked(ninjaData, baseId)) {
                     LOGGER.trace("Denied {} (needs {} first)", abilityId, base);
                     return false;

@@ -156,12 +156,7 @@ public final class ToggleState {
     }
 
     private static boolean matches(ResourceLocation stored, ResourceLocation id) {
-        if (stored == null || id == null) return false;
-        if (stored.equals(id)) return true;
-        if (!stored.getPath().equals(id.getPath())) return false;
-        String a = stored.getNamespace();
-        String b = id.getNamespace();
-        return ("narutomod".equals(a) && "narutoaddon".equals(b)) || ("narutoaddon".equals(a) && "narutomod".equals(b));
+        return ComboGroup.sameId(stored, id);
     }
 
     /** @return the base capability's live toggle set, or null when the addon runs on its own. */

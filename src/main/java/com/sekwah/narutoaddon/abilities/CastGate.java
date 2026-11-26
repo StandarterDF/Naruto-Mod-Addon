@@ -2,10 +2,13 @@ package com.sekwah.narutoaddon.abilities;
 
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.registries.NarutoRegistries;
+import com.sekwah.narutoaddon.skills.Skill;
+import com.sekwah.narutoaddon.skills.SkillTree;
 import com.sekwah.narutoaddon.util.FrogState;
 import com.sekwah.narutoaddon.events.GenjutsuEvents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 
@@ -37,7 +40,13 @@ public final class CastGate {
         if (player == null || ninjaData == null || ability == null) {
             return true;
         }
-        if (FrogState.isFrog(ninjaData)) {
+        if (FrogState.isFrog(ninjaData)
+                && !(ability instanceof com.sekwah.narutoaddon.abilities.utility.LeapAbility)) {
+            // A frog has no hands for seals: every sealed technique and stance is refused. The leap
+            // is the only exception - it needs legs - and the waiver covers that refusal alone. The
+            // checks below still run, so a disabled, unlearned or illusion-held leap is refused on
+            // this road exactly as it is on the addon's own packets, and a frog still pays for the
+            // leap in LeapAbility#handleCost.
             return deny(player, Component.translatable("jutsu.fail.frog"));
         }
         // A mind held by an illusion cannot draw on its chakra, except to break the illusion.
@@ -54,8 +63,7 @@ public final class CastGate {
                     Component.translatable(ability.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW)));
         }
         if (!AbilityUnlocks.isUnlocked(ninjaData, id)) {
-            return deny(player, Component.translatable("jutsu.fail.notunlocked",
-                    Component.translatable(ability.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW)));
+            return deny(player, missingUnlockMessage(ninjaData, id, ability));
         }
         // A branch technique runs on its eye. This is the road the key combos take (the base mod
         // casts through the proxy), so without the check here a closed eye only stopped the menu
@@ -104,6 +112,64 @@ public final class CastGate {
      */
     public static boolean comboAllows(Player player, INinjaData ninjaData, ResourceLocation abilityId) {
         return com.sekwah.narutoaddon.abilities.ComboRequirement.allows(player, ninjaData, abilityId);
+    }
+
+    /**
+     * The Six Paths mode supersedes the eye that opened it: while the ritual holds, the Rinnegan's
+     * own techniques may not start.
+     *
+     * <p>Both branches share the same base combos, so with the eye still open (it has to be - the
+     * mode is held by it) a key press could shape an eye technique instead of the mode's own. The
+     * menu already hides the eye's section while the mode runs; this is the server half, asked on
+     * every cast road so a hidden row is also a refused cast.</p>
+     *
+     * <p>The mode itself is exempt: its row is how the caster leaves it. Closing a stance that is
+     * already running is never asked here - the callers waive it, so nobody is trapped inside one.</p>
+     */
+    public static boolean sixPathsAllows(Player player, INinjaData ninjaData, Ability ability) {
+        if (player == null || ninjaData == null || ability == null) {
+            return true;
+        }
+        ResourceLocation id = NarutoRegistries.ABILITIES.getKey(ability);
+        if (id == null || "six_paths_mode".equals(id.getPath())) {
+            return true;
+        }
+        if (!ToggleState.isActive(ninjaData,
+                com.sekwah.narutoaddon.abilities.jutsus.SixPathsModeAbility.ID)) {
+            return true;
+        }
+        ResourceLocation required = ComboGroup.requiredFor(id);
+        if (required == null || !"rinnegan".equals(required.getPath())) {
+            return true;
+        }
+        return deny(player, Component.translatable("jutsu.fail.rinnegan.six_paths",
+                Component.translatable(ability.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW)));
+    }
+
+    /**
+     * The message for a technique the caster has not learned. When the node itself is learned but a
+     * cross-technique base is not, name the base instead of telling the caster to learn the same node
+     * again: the tree node alone is not enough for those techniques.
+     */
+    public static MutableComponent missingUnlockMessage(INinjaData ninjaData, ResourceLocation id, Ability ability) {
+        MutableComponent technique = Component.translatable(ability.getTranslationKey(ninjaData))
+                .withStyle(ChatFormatting.YELLOW);
+        boolean nodeLearned = SkillTree.hasUnlock(ninjaData.getSkillData().getUnlocked(),
+                AbilityUnlocks.unlockKey(id));
+        if (nodeLearned) {
+            for (String base : AbilityUnlocks.baseRequirements(AbilityUnlocks.unlockKey(id))) {
+                String path = base.startsWith("ability:") ? base.substring("ability:".length()) : base;
+                ResourceLocation baseId = new ResourceLocation("narutoaddon", path);
+                if (!AbilityUnlocks.isUnlocked(ninjaData, baseId)) {
+                    Skill baseNode = SkillTree.byUnlock("ability:" + path);
+                    Component baseName = baseNode != null
+                            ? Component.translatable(baseNode.nameKey())
+                            : Component.translatable("narutoaddon:" + path);
+                    return Component.translatable("naruto.skill.fail.base_required", baseName);
+                }
+            }
+        }
+        return Component.translatable("jutsu.fail.notunlocked", technique);
     }
 
     private static boolean deny(Player player, Component message) {

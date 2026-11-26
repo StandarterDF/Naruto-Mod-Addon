@@ -5,7 +5,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.sekwah.narutoaddon.abilities.jutsus.SixPathsModeAbility;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
-import com.sekwah.narutoaddon.capabilities.toggleabilitydata.ToggleAbilityData;
+import com.sekwah.narutoaddon.client.ClientOrbStates;
 import com.sekwah.narutoaddon.client.model.jutsu.TruthSeekerOrbModel;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -48,18 +48,22 @@ public final class SixPathsOrbRenderer {
 
         for (Player player : mc.level.players()) {
             INinjaData ninjaData = player.getCapability(NinjaCapabilityHandler.NINJA_DATA).orElse(null);
-            if (ninjaData == null) {
-                continue;
-            }
-            // Read once: the capability can legitimately arrive empty for a player whose data has
-            // not been synced yet, and this runs every frame for every player in the level.
-            // Read through ToggleState: the halo must follow the stance whichever set holds it.
-            if (!com.sekwah.narutoaddon.abilities.ToggleState.isActive(ninjaData, SixPathsModeAbility.ID)) {
-                continue;
-            }
-            int orbs = ninjaData.getSixPathsOrbs();
-            if (orbs <= 0) {
-                orbs = SixPathsModeAbility.orbs(player);
+            int orbs;
+            if (player == mc.player) {
+                // The local player's addon snapshot is already here; read the live stance and count
+                // without waiting for the viewer packet.
+                if (ninjaData == null
+                        || !com.sekwah.narutoaddon.abilities.ToggleState.isActive(ninjaData, SixPathsModeAbility.ID)) {
+                    continue;
+                }
+                orbs = ninjaData.getSixPathsOrbs();
+                if (orbs <= 0) {
+                    orbs = SixPathsModeAbility.orbs(player);
+                }
+            } else {
+                // Another player's capability is owner-only. The server sends this visual count to
+                // everybody tracking the caster.
+                orbs = ClientOrbStates.get(player.getId()).sixPathsOrbs();
             }
             if (orbs <= 0) {
                 continue;

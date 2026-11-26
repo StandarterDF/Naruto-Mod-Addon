@@ -4,6 +4,7 @@ import com.sekwah.narutoaddon.NarutoAddonMod;
 
 import com.sekwah.narutoaddon.friends.Friends;
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.NarutoAbilities;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.damagetypes.NarutoDamageTypes;
@@ -57,10 +58,33 @@ public class KirinAbility extends Ability implements Ability.Cooldown {
     /** Radius of the area-of-effect: one bolt per enemy within this distance of the caster. */
     private static final double AOE_RADIUS = 30.0d;
 
+    /** Damage one bolt deals with no mastery, and what a fully mastered Kirin adds on top. */
+    private static final float BASE_DAMAGE = 30.0f;
+    private static final float MASTERY_DAMAGE = 70.0f;
+
     /** Extra damage a soaked target takes on top of the vanilla bolt. */
     private static final float WET_BONUS_DAMAGE = 8.0f;
 
     private static final int CHAKRA_REGEN_DELAY = 20;
+
+    /**
+     * @return what one bolt deals at this caster's mastery, before the wet bonus. Shared with the
+     *     Kiba blades, whose own call is a third of the technique: the sword's version has to scale
+     *     with the same mastery, or it would be a fixed number that stops growing.
+     */
+    public static float strikeDamage(INinjaData ninjaData) {
+        return BASE_DAMAGE + MASTERY_DAMAGE * Mastery.level(ninjaData, NarutoAbilities.KIRIN.get());
+    }
+
+    /** @return the extra a soaked target takes from one bolt. */
+    public static float wetBonusDamage() {
+        return WET_BONUS_DAMAGE;
+    }
+
+    /** @return the radius one call of Kirin reaches, in blocks. */
+    public static double aoeRadius() {
+        return AOE_RADIUS;
+    }
 
     @Override
     public ActivationType activationType() {
@@ -102,8 +126,7 @@ public class KirinAbility extends Ability implements Ability.Cooldown {
             return;
         }
         Player caster = player;
-        float mastery = Mastery.level(ninjaData, this);
-        float damage = 30.0f + 70.0f * mastery;
+        float damage = strikeDamage(ninjaData);
         // The storm's own damage, carrying the caster. A vanilla lightning-bolt source has no
         // attacker, and a kill without one is nobody's: no experience, no advancement, no credit
         // for the kill. The bolt spawned below still does what a bolt does; this is the blow the
@@ -143,7 +166,7 @@ public class KirinAbility extends Ability implements Ability.Cooldown {
      * @return whether one of the caster's own bodies stands inside the reach of the bolt itself (three
      *     blocks of where it lands), which is what decides whether the bolt is allowed to bite
      */
-    private static boolean ownSideNear(ServerLevel level, Player caster, LivingEntity target) {
+    public static boolean ownSideNear(ServerLevel level, Player caster, LivingEntity target) {
         List<LivingEntity> near = level.getEntitiesOfClass(LivingEntity.class,
                 target.getBoundingBox().inflate(3.0d),
                 other -> other != target && other.isAlive() && Friends.isOwnSide(caster, other));

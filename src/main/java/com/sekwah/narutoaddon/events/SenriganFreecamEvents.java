@@ -23,9 +23,6 @@ import java.util.UUID;
 @Mod.EventBusSubscriber(modid = "narutoaddon", bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class SenriganFreecamEvents {
 
-    // TODO(diagnostic): remove once the "arrow bounces off the caster" report is closed.
-    private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger("narutoaddon");
-
     private SenriganFreecamEvents() {
     }
 
@@ -79,9 +76,6 @@ public final class SenriganFreecamEvents {
                 return;
             }
             event.setCanceled(true);
-            // TODO(diagnostic): remove once the "arrow bounces off the caster" report is closed.
-            LOGGER.info("[projdbg] senrigan-freecam player={} source={}",
-                    player.getName().getString(), event.getSource().getMsgId());
         });
     }
 

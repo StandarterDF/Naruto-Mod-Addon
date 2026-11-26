@@ -1,16 +1,13 @@
 package com.sekwah.narutoaddon.events;
 
 import com.sekwah.narutoaddon.NarutoAddonMod;
-import com.sekwah.narutoaddon.abilities.jutsus.AnimalPathAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.NarakaPathAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.OuterPathArmorAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.OuterPathChainsAbility;
-import com.sekwah.narutoaddon.abilities.jutsus.RinboHengokuAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.RinneganPrisonAbility;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutoaddon.entity.ShadowCloneEntity;
 import com.sekwah.narutoaddon.friends.Friends;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.server.MinecraftServer;
@@ -20,7 +17,6 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -33,14 +29,15 @@ import net.minecraftforge.event.entity.living.LivingKnockBackEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
+import java.util.HashSet;
 import java.util.Iterator;
+import java.util.Set;
 import java.util.UUID;
 import java.util.List;
 
 /**
- * The consequences of the Rinnegan's quieter paths: a court that has to judge, a pack that has to
- * be kept on a leash, an echo that has to land its second blow, a shell that has to be taken off,
- * and chains that have to let go.
+ * The consequences of the Rinnegan's quieter paths: a court that has to judge, a shell that has to
+ * be taken off, and chains that have to let go.
  *
  * <p>None of these is cast here. Every technique writes a mark - a zone in a static record, a tag
  * and an end time on a body - and this class honours the mark on the server for as long as it is in
@@ -122,8 +119,8 @@ public final class RinneganExtraEvents {
     }
 
     /**
-     * Every mark that rides on a living body is honoured here: the pack's leash and lifetime, the
-     * echo's lifetime, the chains' hold and the shell's expiry.
+     * Every mark that rides on a living body is honoured here: the chains' hold and the shell's
+     * expiry.
      */
     @SubscribeEvent
     public static void onLivingTick(LivingEvent.LivingTickEvent event) {
@@ -133,59 +130,18 @@ public final class RinneganExtraEvents {
         }
         CompoundTag data = entity.getPersistentData();
         // Cheap early-out: ordinary mobs carry none of these marks, so there is nothing to upkeep.
-        if (!data.getBoolean(AnimalPathAbility.SUMMON_TAG)
-                && !data.getBoolean(RinboHengokuAbility.ECHO_TAG)
-                && !data.contains(OuterPathChainsAbility.UNTIL_TAG)
+        if (!data.contains(OuterPathChainsAbility.UNTIL_TAG)
                 && !data.contains(OuterPathArmorAbility.UNTIL_TAG)
                 && !data.getBoolean(RinneganPrisonAbility.PRISON_TAG)) {
             return;
         }
         long now = entity.level().getGameTime();
 
-        upkeepWolf(entity, data, now);
-        upkeepEcho(entity, data, now);
         upkeepChains(entity, data, now);
         upkeepShell(entity, data, now);
         // Prison upkeep only matters for summoned prisoners; guard it explicitly.
         if (data.getBoolean(RinneganPrisonAbility.PRISON_TAG)) {
             upkeepPrison(entity, data, now);
-        }
-    }
-
-    /** A summoned wolf is pulled back to its owner when it strays, and taken home when time is up. */
-    private static void upkeepWolf(LivingEntity entity, CompoundTag data, long now) {
-        if (!data.getBoolean(AnimalPathAbility.SUMMON_TAG)) {
-            return;
-        }
-        if (now >= data.getLong(AnimalPathAbility.UNTIL_TAG)) {
-            entity.discard();
-            return;
-        }
-        if (!(entity instanceof Wolf wolf) || wolf.getOwnerUUID() == null) {
-            return;
-        }
-        Player owner = entity.level().getPlayerByUUID(wolf.getOwnerUUID());
-        if (owner == null || owner.level() != entity.level()) {
-            return;
-        }
-        if (wolf.distanceToSqr(owner) <= AnimalPathAbility.LEASH * AnimalPathAbility.LEASH) {
-            return;
-        }
-        if (entity.level() instanceof ServerLevel level) {
-            level.sendParticles(ParticleTypes.CLOUD, wolf.getX(),
-                    wolf.getY() + wolf.getBbHeight() * 0.5d, wolf.getZ(),
-                    8, 0.25d, 0.25d, 0.25d, 0.01d);
-        }
-        wolf.teleportTo(owner.getX(), owner.getY(), owner.getZ());
-    }
-
-    /** An echo lasts exactly as long as it was promised to. */
-    private static void upkeepEcho(LivingEntity entity, CompoundTag data, long now) {
-        if (!data.getBoolean(RinboHengokuAbility.ECHO_TAG)) {
-            return;
-        }
-        if (now >= data.getLong(RinboHengokuAbility.UNTIL_TAG)) {
-            entity.discard();
         }
     }
 
@@ -267,7 +223,7 @@ public final class RinneganExtraEvents {
         }
     }
 
-    /** The shell turns a share of every blow aside, and the echo repeats every melee blow. */
+    /** The shell turns half of every blow aside and returns the whole blow to the striker. */
     @SubscribeEvent
     public static void onLivingHurt(LivingHurtEvent event) {
         LivingEntity victim = event.getEntity();
@@ -287,63 +243,47 @@ public final class RinneganExtraEvents {
         }
         long now = victim.level().getGameTime();
         if (victim.getPersistentData().getLong(OuterPathArmorAbility.UNTIL_TAG) > now) {
-            event.setAmount(event.getAmount() * OuterPathArmorAbility.DAMAGE_MULTIPLIER);
+            // Half reaches the body in the shell, the whole of it goes back to the hand that struck.
+            float incoming = event.getAmount();
+            event.setAmount(incoming * OuterPathArmorAbility.DAMAGE_MULTIPLIER);
+            echoBlow(victim, event.getSource().getEntity(), incoming);
         }
-        repeatWithEcho(event, victim, now);
     }
 
     /**
-     * Hands every melee blow to the caster's echo as well. The echo's own blow is indirect magic, so
-     * it can never come back through this hook and multiply itself.
+     * The bodies whose blow is being echoed right now. A shell cannot answer the answer: without
+     * this, two casters in shells would trade the same blow until one of them died.
      */
-    private static void repeatWithEcho(LivingHurtEvent event, LivingEntity victim, long now) {
-        Entity direct = event.getSource().getDirectEntity();
-        if (!(direct instanceof Player attacker) || event.getSource().getEntity() != attacker) {
-            return;
-        }
-        if (victim.getPersistentData().getBoolean(RinboHengokuAbility.ECHO_TAG)) {
-            return;
-        }
-        if (!(attacker.level() instanceof ServerLevel level)) {
-            return;
-        }
-        ShadowCloneEntity echo = echoOf(level, attacker, now);
-        if (echo == null) {
-            return;
-        }
-        float amount = event.getAmount() * RinboHengokuAbility.REPEAT_SHARE;
-        attacker.getCapability(NinjaCapabilityHandler.NINJA_DATA).ifPresent(data ->
-                data.scheduleDelayedTickEvent(delayed ->
-                        strikeFromEcho(level, echo, delayed, victim, amount),
-                        RinboHengokuAbility.REPEAT_DELAY));
-    }
+    private static final ThreadLocal<Set<UUID>> ECHOING = ThreadLocal.withInitial(HashSet::new);
 
-    /** The caster's living echo, if one is out and still in time. */
-    private static ShadowCloneEntity echoOf(ServerLevel level, Player caster, long now) {
-        List<ShadowCloneEntity> echoes = level.getEntitiesOfClass(ShadowCloneEntity.class,
-                caster.getBoundingBox().inflate(RinboHengokuAbility.ECHO_RANGE),
-                clone -> clone.isAlive()
-                        && clone.getPersistentData().getBoolean(RinboHengokuAbility.ECHO_TAG)
-                        && clone.getPersistentData().getLong(RinboHengokuAbility.UNTIL_TAG) > now
-                        && clone.getOwnerUUID().map(id -> id.equals(caster.getUUID())).orElse(false));
-        return echoes.isEmpty() ? null : echoes.get(0);
-    }
-
-    /** The echo's half of the blow, a few ticks after the caster's. */
-    private static void strikeFromEcho(ServerLevel level, ShadowCloneEntity echo, Player caster,
-                                       LivingEntity victim, float amount) {
-        if (!echo.isAlive() || !victim.isAlive() || victim.level() != level || caster.level() != level) {
+    /**
+     * Gives the pre-shell blow back to whoever landed it, credited to the body wearing the shell so
+     * that a striker killed by their own blow counts as the caster's kill.
+     *
+     * <p>An echo runs at most once per chain of blows. It also skips a body that struck itself and
+     * any blow with no living body behind it - fire, a fall, a projectile whose thrower is gone:
+     * those have nobody to answer.</p>
+     */
+    private static void echoBlow(LivingEntity victim, Entity source, float amount) {
+        if (!(source instanceof LivingEntity attacker) || attacker == victim || !attacker.isAlive()
+                || attacker.level() != victim.level() || amount <= 0.0f) {
             return;
         }
-        if (level.getGameTime() >= echo.getPersistentData().getLong(RinboHengokuAbility.UNTIL_TAG)) {
+        Set<UUID> echoing = ECHOING.get();
+        if (echoing.contains(victim.getUUID()) || echoing.contains(attacker.getUUID())) {
             return;
         }
-        Player owner = echo.getOwnerUUID().map(level::getPlayerByUUID).orElse(null);
-        Entity cause = owner != null ? owner : echo;
-        victim.hurt(level.damageSources().indirectMagic(echo, cause), amount);
-        level.sendParticles(ParticleTypes.SOUL, victim.getX(),
-                victim.getY() + victim.getBbHeight() * 0.6d, victim.getZ(),
-                6, 0.25d, 0.35d, 0.25d, 0.01d);
+        echoing.add(victim.getUUID());
+        echoing.add(attacker.getUUID());
+        try {
+            attacker.hurt(victim.damageSources().mobAttack(victim), amount);
+        } finally {
+            echoing.remove(victim.getUUID());
+            echoing.remove(attacker.getUUID());
+            if (echoing.isEmpty()) {
+                ECHOING.remove();
+            }
+        }
     }
 
     /** A body inside the shell does not get pushed around. A copy wears the caster's shell too. */
@@ -446,15 +386,14 @@ public final class RinneganExtraEvents {
         }
     }
 
-    /** A summoned wolf was never a real wolf, so nothing may fall out of it. */
+    /** A prison summon was never a real creature, so nothing may fall out of it. */
     @SubscribeEvent
     public static void onDrops(LivingDropsEvent event) {
         LivingEntity entity = event.getEntity();
         if (entity.level().isClientSide) {
             return;
         }
-        if (entity.getPersistentData().getBoolean(AnimalPathAbility.SUMMON_TAG)
-                || entity.getPersistentData().getBoolean(RinneganPrisonAbility.PRISON_TAG)) {
+        if (entity.getPersistentData().getBoolean(RinneganPrisonAbility.PRISON_TAG)) {
             event.getDrops().clear();
         }
     }

@@ -3,6 +3,7 @@ package com.sekwah.narutoaddon.abilities.jutsus;
 import com.sekwah.narutoaddon.abilities.Ability;
 import com.sekwah.narutoaddon.abilities.JutsuEffects;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
+import com.sekwah.narutoaddon.bridge.ChannelEnd;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.entity.jutsuprojectile.RasenshurikenJutsuEntity;
 import net.minecraft.ChatFormatting;
@@ -158,6 +159,8 @@ public class RasenshurikenJutsuAbility extends Ability implements Ability.Channe
         if (ninjaData.getChakra() < releaseCost) {
             player.displayClientMessage(Component.translatable("jutsu.fail.notenoughchakra",
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW)), true);
+            // The release is where the price is paid; the close that follows must not replace this.
+            ChannelEnd.markSilent(player);
             return;
         }
         ninjaData.useChakra(releaseCost, 20 * 2);

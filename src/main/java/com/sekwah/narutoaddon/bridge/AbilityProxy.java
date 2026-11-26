@@ -24,6 +24,17 @@ public class AbilityProxy extends com.sekwah.narutomod.abilities.Ability
 
     private static final Map<Ability, AbilityProxy> PROXY_BY_DELEGATE = new HashMap<>();
 
+    /**
+     * The holds whose opening upkeep has actually been paid, per caster.
+     *
+     * <p>The base packet can cast on release without ever charging when START and STOP arrive in
+     * one server tick: no upkeep tick happens between them, so the loop that normally buys the
+     * opening tick never sees the channel. The mark left by a paid opening tick lets
+     * {@link #performServer(Player, com.sekwah.narutomod.capabilities.INinjaData, int)} tell a
+     * hold that paid from one that never did, without charging twice.</p>
+     */
+    private static final Map<Player, Ability> OPENING_PAID = new WeakHashMap<>();
+
     private final Ability delegate;
 
     public AbilityProxy(Ability delegate) {
@@ -111,7 +122,9 @@ public class AbilityProxy extends com.sekwah.narutomod.abilities.Ability
      * packet goes straight to {@code NinjaData#setCurrentlyChanneledAbility}, and the first upkeep
      * tick is the first time anybody looks at the rules. By then the channel already exists, and the
      * base's loop hands a refused hold to {@code performServer} one tick later - which is how a
-     * technique that was never learned, or whose eye was closed, still went off. See
+     * technique that was never learned, or whose eye was closed, still went off. The same road also
+     * asked nothing about the cooldown, so a hold on cooldown opened and died on its first upkeep;
+     * {@link Ability#canStartChannel} now answers that before the channel exists. See
      * {@code mixin/common/BaseChannelStartGateMixin}.</p>
      */
     public boolean allowsStart(Player player, com.sekwah.narutomod.capabilities.INinjaData ninjaData) {
@@ -119,8 +132,11 @@ public class AbilityProxy extends com.sekwah.narutomod.abilities.Ability
         if (data == null) {
             return true;
         }
+        // A new hold starts with nothing paid, whatever the previous one of the same technique left.
+        OPENING_PAID.remove(player);
         return com.sekwah.narutoaddon.abilities.CastGate.allows(player, data, delegate)
-                && this.startOnlyGates(player, data);
+                && this.startOnlyGates(player, data)
+                && delegate.canStartChannel(player, data);
     }
 
     /**
@@ -133,6 +149,7 @@ public class AbilityProxy extends com.sekwah.narutomod.abilities.Ability
         ResourceLocation id = com.sekwah.narutoaddon.registries.NarutoRegistries.ABILITIES.getKey(delegate);
         return com.sekwah.narutoaddon.abilities.CastGate.comboAllows(player, data, id)
                 && com.sekwah.narutoaddon.abilities.CastGate.sealAllows(player, delegate)
+                && com.sekwah.narutoaddon.abilities.CastGate.sixPathsAllows(player, data, delegate)
                 && com.sekwah.narutoaddon.abilities.CastGate.cloakAllows(player, data, delegate);
     }
 
@@ -150,13 +167,36 @@ public class AbilityProxy extends com.sekwah.narutomod.abilities.Ability
     public boolean handleCost(Player player, com.sekwah.narutomod.capabilities.INinjaData ninjaData, int chargeAmount) {
         AddonNinjaData data = adapt(ninjaData);
         if (!com.sekwah.narutoaddon.abilities.CastGate.allows(player, data, delegate)) {
+            // A running hold refused on a later tick is closed by the base right after this; that is
+            // a server-side end and must not paint "you stopped holding" over the gate's reason.
+            if (chargeAmount != 0) {
+                ChannelEnd.markSilent(player);
+            }
+            // A refused opening tick means the hold never paid for anything: close it before the
+            // base loop can hand it to performServer. Refusals of a paid hold keep the base's own
+            // behaviour.
+            this.endUnpaidChannel(player, ninjaData, chargeAmount);
             return false;
         }
         if (data != null && !this.cloakAllowsStart(player, data)) {
+            if (chargeAmount != 0) {
+                ChannelEnd.markSilent(player);
+            }
+            this.endUnpaidChannel(player, ninjaData, chargeAmount);
             return false;
         }
         boolean paid = delegate.handleCost(player, data, chargeAmount);
-        if (!paid) {
+        if (paid) {
+            if (chargeAmount == 0) {
+                OPENING_PAID.put(player, delegate);
+            }
+        } else {
+            // The base loop closes the channel itself right after a refused upkeep tick and would
+            // print "you stopped holding" over the reason the technique just gave. The close is a
+            // server-side refusal, not a release, so it is marked silent first.
+            if (chargeAmount != 0) {
+                ChannelEnd.markSilent(player);
+            }
             this.endUnpaidChannel(player, ninjaData, chargeAmount);
         }
         return paid;
@@ -190,6 +230,9 @@ public class AbilityProxy extends com.sekwah.narutomod.abilities.Ability
                 || ninjaData == null || player == null) {
             return;
         }
+        // The opening tick was refused, so this is a server-side end and the reason was just
+        // printed by the technique: do not paint "you stopped holding" over it.
+        ChannelEnd.markSilent(player);
         ninjaData.setCurrentlyChanneledAbility(player, null);
     }
 
@@ -220,8 +263,40 @@ public class AbilityProxy extends com.sekwah.narutomod.abilities.Ability
 
     @Override
     public void performServer(Player player, com.sekwah.narutomod.capabilities.INinjaData ninjaData, int ticksActive) {
+        if (!this.payOpeningTickIfSkipped(player, ninjaData, ticksActive)) {
+            OPENING_PAID.remove(player, delegate);
+            return;
+        }
         delegate.performServer(player, adapt(ninjaData), ticksActive);
+        OPENING_PAID.remove(player, delegate);
         creditKeyCast(player, ninjaData);
+    }
+
+    /**
+     * Buys the opening upkeep of a hold that never ran one.
+     *
+     * <p>The base packet releases a hold without charging when START and STOP arrive inside one
+     * server tick: the upkeep tick that would have paid the opening was never executed, so
+     * {@code performServer} would hand out the technique for free. Only those releases are asked to
+     * pay here; a hold whose opening tick was paid keeps its result untouched, even when the base
+     * loop ends it on its first tick. A refused payment closes the hold silently, exactly as a
+     * refused opening tick does.</p>
+     *
+     * @return true when the release may be performed
+     */
+    private boolean payOpeningTickIfSkipped(Player player,
+                                            com.sekwah.narutomod.capabilities.INinjaData ninjaData,
+                                            int ticksActive) {
+        if (ticksActive != 0 || delegate.activationType() != Ability.ActivationType.CHANNELED
+                || OPENING_PAID.get(player) == delegate) {
+            return true;
+        }
+        if (this.handleCost(player, ninjaData, 0)) {
+            return true;
+        }
+        // handleCost already printed the reason and marked the end silent.
+        ChannelEnd.markSilent(player);
+        return false;
     }
 
     @Override

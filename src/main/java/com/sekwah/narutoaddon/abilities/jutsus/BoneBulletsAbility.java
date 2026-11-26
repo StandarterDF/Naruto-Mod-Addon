@@ -2,7 +2,6 @@ package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.NarutoAddonMod;
 import com.sekwah.narutoaddon.abilities.Ability;
-import com.sekwah.narutoaddon.abilities.JutsuEffects;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.friends.Friends;
 import net.minecraft.ChatFormatting;
@@ -21,6 +20,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
+import javax.annotation.Nullable;
 import java.util.Optional;
 
 /**
@@ -36,7 +36,8 @@ import java.util.Optional;
  * <p>The shards are not entities: they travel less than a bowshot and would be dodged if they could
  * be seen coming, so each shot is resolved the moment it is fired. Each shard flies strictly along
  * the caster's line of sight until it meets the first block or body, so aiming is precise. The trail
- * is drawn afterwards, from the same hand, so what the target sees is where the bone went.</p>
+ * is drawn afterwards: shards leave a small ring across the aim line and all converge on the point
+ * of the crosshair, so the stream reads as a minigun and what the target sees is where the bone went.</p>
  *
  * <p>The stream fires faster than before: the first shard leaves after half a second and the rhythm
  * bottoms out at one shard every three ticks. Damage grows with mastery, from 4.0 at no mastery up
@@ -90,6 +91,22 @@ public class BoneBulletsAbility extends Ability implements Ability.Channeled {
     private static final int IMPACT_PARTICLES = 6;
 
     /**
+     * The muzzle ring: shards leave a small circle around the aim line rather than one point, and
+     * every one of them still ends exactly on the line of sight. That is what makes the stream read
+     * as a minigun - a visible spray from the hand that converges on the crosshair - instead of a
+     * single thin line of motes.
+     */
+    private static final double MUZZLE_DISTANCE = 0.9d;
+    /**
+     * Wide enough that the ring is plainly visible in first person - the shards have to read as a
+     * spread spray that converges, not as one line with a few motes of jitter.
+     */
+    private static final double MUZZLE_RADIUS = 0.5d;
+
+    /** How far along the aim line a muzzle point may sit, so the ring reads as a short cone. */
+    private static final double MUZZLE_DEPTH = 0.4d;
+
+    /**
      * Mastery earned per shard that actually leaves the hand, in cast-equivalents: ten shards make one
      * cast. It used to be paid only when a shard found a body, so a caster practising against a wall
      * or a moving target saw the bar stay at zero while the stream worked; the practice is the stream
@@ -113,11 +130,9 @@ public class BoneBulletsAbility extends Ability implements Ability.Channeled {
         // can no longer afford the next one. A tap is allowed and fires a single shard.
         float cost = this.masteryCost(ninjaData, SHOT_COST);
         if (ninjaData.getChakra() < cost) {
-            if (chargeAmount == 0) {
-                player.displayClientMessage(Component.translatable("jutsu.fail.notenoughchakra",
-                        Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
-                        .withStyle(ChatFormatting.RED), true);
-            }
+            player.displayClientMessage(Component.translatable("jutsu.fail.notenoughchakra",
+                    Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
+                    .withStyle(ChatFormatting.RED), true);
             return false;
         }
         if (chargeAmount < 0) {
@@ -161,11 +176,20 @@ public class BoneBulletsAbility extends Ability implements Ability.Channeled {
 
     /** Fires one shard at the first body on the line of sight, or draws it into the air. */
     private void fireShard(Player player, INinjaData ninjaData, ServerLevel level, float damage) {
-        LivingEntity target = struck(player, level);
-        Vec3 hand = JutsuEffects.handPosition(player);
-        Vec3 look = player.getLookAngle();
-        Vec3 end = target != null ? centreOf(target) : hand.add(look.scale(RANGE));
-        drawShard(level, hand, end);
+        Vec3 eye = player.getEyePosition();
+        Vec3 look = player.getViewVector(1.0f).normalize();
+        // Where the line of sight itself stops: the first block, or the end of the shard's reach.
+        Vec3 aimEnd = eye.add(look.scale(RANGE));
+        BlockHitResult blockHit = level.clip(new ClipContext(eye, aimEnd,
+                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+        if (blockHit.getType() != HitResult.Type.MISS) {
+            aimEnd = blockHit.getLocation();
+        }
+        Shot shot = struck(player, level, eye, aimEnd);
+        LivingEntity target = shot.target();
+        // The shard passes through the body's surface, not its centre: the body is only what the
+        // line of sight ran into. Trails therefore converge on the crosshair from the muzzle ring.
+        drawShard(level, muzzle(player, look), shot.point());
         // Every shard that leaves the hand is practice, hit or miss.
         this.recordMasteryCredit(player, ninjaData, SHARD_CREDIT);
 
@@ -187,17 +211,17 @@ public class BoneBulletsAbility extends Ability implements Ability.Channeled {
                 SoundEvents.ARROW_SHOOT, SoundSource.PLAYERS, 0.5f, 1.6f);
     }
 
-    /** The first body on the line of sight, or null when the shard flies into the open air. */
-    private static LivingEntity struck(Player caster, ServerLevel level) {
-        Vec3 eye = caster.getEyePosition();
-        Vec3 look = caster.getViewVector(1.0f).normalize();
-        Vec3 end = eye.add(look.scale(RANGE));
-        BlockHitResult blockHit = level.clip(new ClipContext(eye, end,
-                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, caster));
-        if (blockHit.getType() != HitResult.Type.MISS) {
-            end = blockHit.getLocation();
-        }
+    /** One shot: the first body the line of sight meets, and the exact point it meets it at. */
+    private record Shot(@Nullable LivingEntity target, Vec3 point) {
+    }
+
+    /**
+     * The first body on the line of sight, and where the shard crosses it. With no body the point is
+     * the end of the line of sight - the block it stopped on, or the open air.
+     */
+    private static Shot struck(Player caster, ServerLevel level, Vec3 eye, Vec3 end) {
         LivingEntity best = null;
+        Vec3 bestPoint = end;
         double bestDistance = Double.MAX_VALUE;
         for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class,
                 caster.getBoundingBox().inflate(RANGE), t -> canStrike(caster, t))) {
@@ -210,9 +234,27 @@ public class BoneBulletsAbility extends Ability implements Ability.Channeled {
             if (distance < bestDistance) {
                 bestDistance = distance;
                 best = target;
+                bestPoint = hit.get();
             }
         }
-        return best;
+        return new Shot(best, bestPoint);
+    }
+
+    /**
+     * Where this shard leaves the hand: a random point on a small circle across the aim line, so the
+     * stream sprays from a ring instead of a single point yet still converges on the crosshair.
+     */
+    private static Vec3 muzzle(Player player, Vec3 look) {
+        double depth = MUZZLE_DISTANCE + MUZZLE_DEPTH * player.getRandom().nextDouble();
+        Vec3 centre = player.getEyePosition().add(look.scale(depth));
+        Vec3 helper = Math.abs(look.y) > 0.99d ? new Vec3(0.0d, 0.0d, 1.0d) : new Vec3(0.0d, 1.0d, 0.0d);
+        Vec3 side = look.cross(helper).normalize();
+        Vec3 up = side.cross(look).normalize();
+        double angle = player.getRandom().nextDouble() * Math.PI * 2.0d;
+        double radius = MUZZLE_RADIUS * Math.sqrt(player.getRandom().nextDouble());
+        return centre
+                .add(side.scale(Math.cos(angle) * radius))
+                .add(up.scale(Math.sin(angle) * radius));
     }
 
     /** Anything alive but the caster, their allies, and the untouchable, and only through open air. */

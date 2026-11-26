@@ -1,21 +1,19 @@
 package com.sekwah.narutoaddon.item.armor;
 
-import com.sekwah.narutoaddon.client.renderer.NarutoRenderEvents;
 import com.sekwah.narutoaddon.item.interfaces.IShouldHideNameplate;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.model.HumanoidModel;
-import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ArmorMaterial;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
+import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.extensions.common.IClientItemExtensions;
+import net.minecraftforge.fml.DistExecutor;
 
 import javax.annotation.Nullable;
 import java.util.List;
@@ -46,7 +44,6 @@ public class NarutoArmorItem extends ArmorItem implements IShouldHideNameplate {
         }
     }
 
-    private HumanoidModel armorModel = null;
     private String armorTexture = null;
     private boolean forceHideName = false;
     private Bonus bonus = Bonus.NONE;
@@ -96,11 +93,6 @@ public class NarutoArmorItem extends ArmorItem implements IShouldHideNameplate {
         return armorTexture;
     }
 
-    public NarutoArmorItem setArmorModel(HumanoidModel<? extends LivingEntity> armorModel) {
-        this.armorModel = armorModel;
-        return this;
-    }
-
     public NarutoArmorItem setShouldHideNameplate(boolean shouldHide) {
         this.forceHideName = shouldHide;
         return this;
@@ -121,18 +113,8 @@ public class NarutoArmorItem extends ArmorItem implements IShouldHideNameplate {
     @Override
     public void initializeClient(Consumer<IClientItemExtensions> consumer) {
         super.initializeClient(consumer);
-        consumer.accept(new IClientItemExtensions() {
-
-            @Override
-            public BlockEntityWithoutLevelRenderer getCustomRenderer()
-            {
-                return NarutoRenderEvents.NARUTO_RENDERER;
-            }
-
-            @Override
-            public HumanoidModel getHumanoidArmorModel(LivingEntity entityLiving, ItemStack itemStack, EquipmentSlot armorSlot, HumanoidModel _default) {
-                return armorModel;
-            }
-        });
+        DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+                () -> () -> consumer.accept(
+                        com.sekwah.narutoaddon.client.renderer.NarutoArmorClient.createExtensions(this)));
     }
 }

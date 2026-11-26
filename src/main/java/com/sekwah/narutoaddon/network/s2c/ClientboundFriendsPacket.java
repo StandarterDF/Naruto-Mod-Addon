@@ -28,6 +28,11 @@ public class ClientboundFriendsPacket {
         this.outgoing = outgoing;
     }
 
+    /** An empty picture, sent when the friends system is switched off so no stale list stays behind. */
+    public static ClientboundFriendsPacket empty() {
+        return new ClientboundFriendsPacket(List.of(), List.of(), List.of());
+    }
+
     public List<Entry> friends() {
         return this.friends;
     }

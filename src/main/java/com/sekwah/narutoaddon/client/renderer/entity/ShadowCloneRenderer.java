@@ -23,6 +23,7 @@ import net.minecraft.client.resources.DefaultPlayerSkin;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.ItemStack;
@@ -93,7 +94,7 @@ public class ShadowCloneRenderer extends LivingEntityRenderer<ShadowCloneEntity,
         // is using, exactly like PlayerRenderer#setModelProperties does for real players.
         this.model.rightArmPose = getArmPose(entity, InteractionHand.MAIN_HAND);
         this.model.leftArmPose = getArmPose(entity, InteractionHand.OFF_HAND);
-        this.drawFishingLine(entity, poseStack, bufferSource);
+        this.drawFishingLine(entity, partialTicks, poseStack, bufferSource);
         super.render(entity, entityYaw, partialTicks, poseStack, bufferSource, packedLight);
     }
 
@@ -102,7 +103,7 @@ public class ShadowCloneRenderer extends LivingEntityRenderer<ShadowCloneEntity,
      * bobber block the server synced. Drawn in the entity's local space before the model, so it
      * follows the world position without fighting the body rotation.
      */
-    private void drawFishingLine(ShadowCloneEntity entity, PoseStack poseStack,
+    private void drawFishingLine(ShadowCloneEntity entity, float partialTicks, PoseStack poseStack,
                                  MultiBufferSource bufferSource) {
         BlockPos water = entity.getFishingPos();
         boolean fishing = entity.isFishingCast()
@@ -112,8 +113,12 @@ public class ShadowCloneRenderer extends LivingEntityRenderer<ShadowCloneEntity,
             return;
         }
         Vec3 start = new Vec3(0.0d, entity.getEyeHeight() - 0.20d, 0.0d)
-                .add(entity.getViewVector(1.0f).scale(0.45d));
-        Vec3 end = Vec3.atCenterOf(water).add(0.0d, 0.35d, 0.0d).subtract(entity.position());
+                .add(entity.getViewVector(partialTicks).scale(0.45d));
+        Vec3 renderPos = new Vec3(
+                Mth.lerp(partialTicks, entity.xOld, entity.getX()),
+                Mth.lerp(partialTicks, entity.yOld, entity.getY()),
+                Mth.lerp(partialTicks, entity.zOld, entity.getZ()));
+        Vec3 end = Vec3.atCenterOf(water).add(0.0d, 0.35d, 0.0d).subtract(renderPos);
         Vec3 normal = end.subtract(start).normalize();
         VertexConsumer line = bufferSource.getBuffer(RenderType.lines());
         Matrix4f matrix = poseStack.last().pose();

@@ -42,7 +42,7 @@ public class BoneBladeItem extends SwordItem {
      * technique grows to. The blade is the Kaguya's own body, so it grows with the dance: a beginner
      * gets a few cuts, a master gets a small fight's worth.
      */
-    private static final float CHARGES_BOOST_AT = 0.95f;
+    private static final float CHARGES_BOOST_AT = 0.90f;
     private static final int CHARGES_AT_BOOST = 32;
     private static final int CHARGES_AT_MASTERED = 64;
 
@@ -52,7 +52,7 @@ public class BoneBladeItem extends SwordItem {
      */
     public static int chargesFor(float mastery) {
         float level = Math.max(0.0f, Math.min(1.0f, mastery));
-        if (level >= 0.99f) {
+        if (level >= 0.95f) {
             // The mastery curve stops just short of one; 99% is the practical "finished" point.
             return CHARGES_AT_MASTERED;
         }
@@ -60,7 +60,7 @@ public class BoneBladeItem extends SwordItem {
             return Math.round(MAX_CHARGES
                     + (CHARGES_AT_BOOST - MAX_CHARGES) * (level / CHARGES_BOOST_AT));
         }
-        float over = (level - CHARGES_BOOST_AT) / (0.99f - CHARGES_BOOST_AT);
+        float over = (level - CHARGES_BOOST_AT) / (0.95f - CHARGES_BOOST_AT);
         return Math.round(CHARGES_AT_BOOST + (CHARGES_AT_MASTERED - CHARGES_AT_BOOST) * over);
     }
 

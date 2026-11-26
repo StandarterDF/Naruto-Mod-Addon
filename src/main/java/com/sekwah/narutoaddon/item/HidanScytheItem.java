@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.item;
 
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
+import com.sekwah.narutoaddon.damagetypes.NarutoDamageTypes;
 import com.sekwah.narutoaddon.skills.Skill;
 import com.sekwah.narutoaddon.skills.SkillBranch;
 import net.minecraft.ChatFormatting;
@@ -36,8 +37,50 @@ public class HidanScytheItem extends SwordItem {
     /** NBT key holding the kill count of the scythe. */
     public static final String KILLS_TAG = "narutomod:kills";
 
+    /** NBT key holding the number of Jashin rites performed with this scythe. */
+    public static final String RITUALS_TAG = "narutomod:rituals";
+
     /** Bonus damage per kill. */
-    public static final float DAMAGE_PER_KILL = 0.05f;
+    public static final float DAMAGE_PER_KILL = 0.005f;
+
+    /**
+     * The scythe's own attack damage never goes past this, kill bonus included. The growth is a
+     * side trait now, not the way the weapon levels: the Jashin rite is.
+     */
+    public static final float MAX_WEAPON_DAMAGE = 25.0f;
+
+    /**
+     * The right-click rite is the part of the scythe that levels: it tears a share of the victim's
+     * maximum health, starting at {@link #BASE_RITUAL_PERCENT} and growing with every performed
+     * rite up to {@link #MAX_RITUAL_PERCENT}. A floor keeps it from doing nothing to a small body.
+     */
+    public static final float BASE_RITUAL_PERCENT = 0.03f;
+    public static final float MAX_RITUAL_PERCENT = 0.25f;
+
+    /** Rites that take the share from its floor to its ceiling. */
+    public static final int RITUALS_CAP = 500;
+
+    /** Ceiling on a single rite, so a boss with thousands of HP cannot be deleted in four clicks. */
+    public static final float RITUAL_DAMAGE_CAP = 270.0f;
+
+    /** Cooldown of one rite. The contract already drains chakra every tick; the rite itself is free. */
+    public static final int RITUAL_COOLDOWN = 100;
+
+    /** Where the server keeps the rite cooldown, so swapping to a second scythe does not reset it. */
+    public static final String RITUAL_CD_TAG = "narutomod:ritual_cd_until";
+
+    /** Rites do not progress on tiny or peaceful targets: no farming a pen of sheep. */
+    public static final float MIN_PROGRESS_HEALTH = 15.0f;
+
+    /** Below this a rite is not worth the heart it costs, so it never deals less than this. */
+    public static final float MIN_RITUAL_DAMAGE = 5.0f;
+
+    /**
+     * The price of a rite: exactly one heart, always. It is dealt through the rite's own damage type,
+     * which bypasses armour, resistance, absorption and protection, so the cost never shrinks as the
+     * scythe's own contract hardens the caster.
+     */
+    public static final float RITUAL_SELF_DAMAGE = 2.0f;
 
     /** Stable id for the kill-bonus damage modifier. */
     private static final UUID KILL_BONUS_UUID =
@@ -122,10 +165,27 @@ public class HidanScytheItem extends SwordItem {
             player.displayClientMessage(Component.translatable("naruto.hidan.nomark").withStyle(ChatFormatting.RED), true);
             return InteractionResultHolder.fail(stack);
         }
-        float selfDamage = 4.0f;
-        player.hurt(player.damageSources().magic(), selfDamage);
+        long now = serverLevel.getGameTime();
+        if (player.getPersistentData().getLong(RITUAL_CD_TAG) > now) {
+            player.displayClientMessage(Component.translatable("naruto.hidan.cooldown")
+                    .withStyle(ChatFormatting.RED), true);
+            return InteractionResultHolder.fail(stack);
+        }
+        player.getPersistentData().putLong(RITUAL_CD_TAG, now + RITUAL_COOLDOWN);
+        player.getCooldowns().addCooldown(stack.getItem(), RITUAL_COOLDOWN);
+
+        float riteDamage = ritualDamage(stack, target);
+        float selfDamage = Math.min(RITUAL_SELF_DAMAGE, Math.max(0.0f, player.getHealth() - 1.0f));
+        player.hurt(NarutoDamageTypes.getDamageSource(serverLevel, NarutoDamageTypes.JASHIN_RITE),
+                selfDamage);
         com.sekwah.narutoaddon.util.KillCredit.credit(player, target);
-        target.hurt(player.damageSources().magic(), selfDamage);
+        boolean landed = target.hurt(
+                NarutoDamageTypes.getDamageSource(serverLevel, NarutoDamageTypes.JASHIN_RITE, player),
+                riteDamage);
+        if (landed && target.getMaxHealth() >= MIN_PROGRESS_HEALTH
+                && !(target instanceof net.minecraft.world.entity.animal.Animal)) {
+            addRitual(stack);
+        }
         serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.DAMAGE_INDICATOR, target.getX(),
                 target.getY() + target.getBbHeight() * 0.5d, target.getZ(), 8, 0.3d, 0.3d, 0.3d, 0.0d);
         return InteractionResultHolder.consume(stack);
@@ -137,15 +197,59 @@ public class HidanScytheItem extends SwordItem {
         return tag == null ? 0 : tag.getInt(KILLS_TAG);
     }
 
-    /** Records one more kill on the scythe. */
+    /** Records one more kill on the scythe, never past an int's worth. */
     public static void addKill(ItemStack stack) {
+        int kills = getKills(stack);
+        if (kills >= Integer.MAX_VALUE - 8) {
+            return;
+        }
         CompoundTag tag = stack.getOrCreateTag();
-        tag.putInt(KILLS_TAG, getKills(stack) + 1);
+        tag.putInt(KILLS_TAG, kills + 1);
     }
 
     /** Bonus damage this scythe currently deals from its kill count. */
     public float killBonus(ItemStack stack) {
         return Math.round(getKills(stack) * DAMAGE_PER_KILL * 100.0f) / 100.0f;
+    }
+
+    /** The same bonus, but never enough to push the scythe past {@link #MAX_WEAPON_DAMAGE}. */
+    public float effectiveKillBonus(ItemStack stack) {
+        float room = MAX_WEAPON_DAMAGE - baseAttackDamage(stack);
+        return Math.min(killBonus(stack), Math.max(0.0f, room));
+    }
+
+    /** The scythe's own attack damage before the kill bonus is added. */
+    private float baseAttackDamage(ItemStack stack) {
+        float total = 0.0f;
+        for (AttributeModifier modifier : super.getAttributeModifiers(EquipmentSlot.MAINHAND, stack)
+                .get(Attributes.ATTACK_DAMAGE)) {
+            total += modifier.getAmount();
+        }
+        return total;
+    }
+
+    /** @return how many Jashin rites this scythe has performed. */
+    public static int getRituals(ItemStack stack) {
+        CompoundTag tag = stack.getTag();
+        return tag == null ? 0 : tag.getInt(RITUALS_TAG);
+    }
+
+    /** Records one more successful rite on the scythe. */
+    public static void addRitual(ItemStack stack) {
+        CompoundTag tag = stack.getOrCreateTag();
+        tag.putInt(RITUALS_TAG, Math.min(RITUALS_CAP, getRituals(stack) + 1));
+    }
+
+    /** Share of the victim's maximum health the rite tears now, from 3% to 25%. */
+    public static float ritualPercent(ItemStack stack) {
+        float ratio = Math.min(1.0f, getRituals(stack) / (float) RITUALS_CAP);
+        return BASE_RITUAL_PERCENT + (MAX_RITUAL_PERCENT - BASE_RITUAL_PERCENT) * ratio;
+    }
+
+    /** Damage the right-click rite deals to this body: a share of its maximum health, with a floor and a ceiling. */
+    public static float ritualDamage(ItemStack stack, LivingEntity target) {
+        return Math.min(RITUAL_DAMAGE_CAP,
+                Math.max(MIN_RITUAL_DAMAGE, target.getMaxHealth() * ritualPercent(stack)));
     }
 
     @Override
@@ -154,7 +258,7 @@ public class HidanScytheItem extends SwordItem {
         if (slot != EquipmentSlot.MAINHAND) {
             return base;
         }
-        float bonus = killBonus(stack);
+        float bonus = effectiveKillBonus(stack);
         if (bonus <= 0.0f) {
             return base;
         }
@@ -172,10 +276,23 @@ public class HidanScytheItem extends SwordItem {
         tooltip.add(Component.translatable("item.narutoaddon.combo_sword.kenjutsu_requirement",
                 Component.literal(String.valueOf(MIN_KENJUTSU_FOR_USE)).withStyle(ChatFormatting.RED))
                 .withStyle(ChatFormatting.DARK_GRAY));
+        tooltip.add(Component.translatable("item.narutoaddon.hidan_scythe.rituals",
+                Component.literal(String.valueOf(getRituals(stack))).withStyle(ChatFormatting.GOLD),
+                Component.literal(String.format(java.util.Locale.ROOT, "%.1f", ritualPercent(stack) * 100.0f))
+                        .withStyle(ChatFormatting.RED))
+                .withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatable("item.narutoaddon.hidan_scythe.selfcost")
+                .withStyle(ChatFormatting.DARK_GRAY));
+        tooltip.add(Component.translatable("item.narutoaddon.hidan_scythe.break")
+                .withStyle(ChatFormatting.DARK_RED));
         int kills = getKills(stack);
+        tooltip.add(Component.translatable("item.narutoaddon.hidan_scythe.cap",
+                Math.round(MAX_WEAPON_DAMAGE))
+                .withStyle(ChatFormatting.DARK_GRAY));
         tooltip.add(Component.translatable("item.narutoaddon.combo_sword.kills",
                 Component.literal(String.valueOf(kills)).withStyle(ChatFormatting.GOLD),
-                Component.literal(String.valueOf(Math.round(kills * DAMAGE_PER_KILL * 100.0f) / 100.0f)).withStyle(ChatFormatting.RED))
+                Component.literal(String.valueOf(Math.round(effectiveKillBonus(stack) * 100.0f) / 100.0f))
+                        .withStyle(ChatFormatting.RED))
                 .withStyle(ChatFormatting.GRAY));
     }
 }

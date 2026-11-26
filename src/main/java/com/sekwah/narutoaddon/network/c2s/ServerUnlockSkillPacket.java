@@ -3,12 +3,14 @@ package com.sekwah.narutoaddon.network.c2s;
 import com.sekwah.narutoaddon.abilities.AbilityUnlocks;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
+import com.sekwah.narutoaddon.item.JutsuScrollItem;
 import com.sekwah.narutoaddon.network.AddonDataSync;
 import com.sekwah.narutoaddon.skills.Skill;
 import com.sekwah.narutoaddon.skills.SkillTree;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -64,13 +66,15 @@ public class ServerUnlockSkillPacket {
                     }
                     if (skill.isUnlock()) {
                         for (String base : AbilityUnlocks.baseRequirements(skill.unlock())) {
-                            if (SkillTree.hasUnlock(ninjaData.getSkillData().getUnlocked(), base)) {
+                            ResourceLocation baseId = new ResourceLocation("narutoaddon",
+                                    base.startsWith("ability:") ? base.substring("ability:".length()) : base);
+                            if (AbilityUnlocks.isUnlocked(ninjaData, baseId)) {
                                 continue;
                             }
                             Skill baseSkill = SkillTree.byUnlock(base);
                             Component baseName = baseSkill != null
                                     ? Component.translatable(baseSkill.nameKey())
-                                    : Component.literal(base);
+                                    : JutsuScrollItem.abilityName(baseId);
                             player.displayClientMessage(Component.translatable("naruto.skill.fail.base_required",
                                     baseName).withStyle(ChatFormatting.RED), true);
                             return;
@@ -107,7 +111,7 @@ public class ServerUnlockSkillPacket {
                                 || SkillTree.hasUnlock(ninjaData.getSkillData().getUnlocked(), "ability:izanagi")
                                 || SkillTree.hasUnlock(ninjaData.getSkillData().getUnlocked(), "ability:izanami");
                         if (!hasMangekyo) {
-                            player.displayClientMessage(Component.translatable("naruto.skill.fail.sharingan")
+                            player.displayClientMessage(Component.translatable("skill.unlock.reason.mangekyo_required")
                                     .withStyle(ChatFormatting.RED), true);
                             return;
                         }

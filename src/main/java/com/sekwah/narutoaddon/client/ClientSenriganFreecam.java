@@ -66,10 +66,7 @@ public final class ClientSenriganFreecam {
             active = false;
             offset = Vec3.ZERO;
             prevOffset = Vec3.ZERO;
-            if (savedCameraType != null) {
-                mc.options.setCameraType(savedCameraType);
-                savedCameraType = null;
-            }
+            restoreCameraType();
             return;
         }
         if (!on) {
@@ -94,10 +91,7 @@ public final class ClientSenriganFreecam {
             offset = Vec3.ZERO;
             prevOffset = Vec3.ZERO;
             lastHealth = mc.player.getHealth();
-            if (savedCameraType != null) {
-                mc.options.setCameraType(savedCameraType);
-                savedCameraType = null;
-            }
+            restoreCameraType();
             return;
         }
         lastHealth = mc.player.getHealth();
@@ -157,12 +151,32 @@ public final class ClientSenriganFreecam {
      * Drops the local state when the body it belonged to is gone. The offsets and the saved camera
      * type are per-body; carrying them into a new level or a respawn would leave the camera looking
      * from where the old body stood, which reads as "the world did not load".
+     *
+     * <p>The stance leaves the vanilla camera in third person, so the saved type is put back before
+     * it is forgotten. Dropping it without the restore kept the forced third person view into the
+     * next body (and into {@code options.txt}), with no stance left that would ever undo it.</p>
      */
     private static void reset() {
         active = false;
         offset = Vec3.ZERO;
         prevOffset = Vec3.ZERO;
+        restoreCameraType();
+    }
+
+    /**
+     * Puts the camera back the way the player had it before the eye went out and forgets the saved
+     * value, so a later toggle saves the then-current type instead of a stale one.
+     */
+    private static void restoreCameraType() {
+        if (savedCameraType == null) {
+            return;
+        }
+        CameraType cameraType = savedCameraType;
         savedCameraType = null;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.options != null) {
+            mc.options.setCameraType(cameraType);
+        }
     }
 
     @SubscribeEvent

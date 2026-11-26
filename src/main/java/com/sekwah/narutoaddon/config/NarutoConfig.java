@@ -1,6 +1,6 @@
 package com.sekwah.narutoaddon.config;
 
-import com.sekwah.narutoaddon.client.gui.BarDesigns;
+import com.sekwah.narutoaddon.util.BarDesigns;
 import net.minecraftforge.common.ForgeConfigSpec;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -85,8 +85,11 @@ public class NarutoConfig {
     private static final ForgeConfigSpec.BooleanValue CONFIG_KAMUI_ENABLED;
     public static boolean kamuiEnabled;
 
-    private static final ForgeConfigSpec.IntValue CONFIG_KAMUI_TRANSFER_SECONDS;
-    public static int kamuiTransferSeconds;
+    private static final ForgeConfigSpec.IntValue CONFIG_KAMUI_TRANSFER_BASE_SECONDS;
+    public static int kamuiTransferBaseSeconds;
+
+    private static final ForgeConfigSpec.BooleanValue CONFIG_KAMUI_FRIEND_TRAVEL;
+    public static boolean kamuiFriendTravel;
 
     private static final ForgeConfigSpec.BooleanValue CONFIG_RINNEGAN_ENABLED;
     public static boolean rinneganEnabled;
@@ -140,6 +143,18 @@ public class NarutoConfig {
 
     private static final ForgeConfigSpec.BooleanValue CONFIG_MASTERY_ENABLED;
     public static boolean masteryEnabled;
+
+    private static final ForgeConfigSpec.BooleanValue CONFIG_CROSS_MASTERY_ENABLED;
+    public static boolean crossMasteryEnabled;
+
+    private static final ForgeConfigSpec.BooleanValue CONFIG_BRANCH_MASTERY_ENABLED;
+    public static boolean branchMasteryEnabled;
+
+    private static final ForgeConfigSpec.DoubleValue CONFIG_BRANCH_MASTERY_WEIGHT;
+    public static double branchMasteryWeight;
+
+    private static final ForgeConfigSpec.IntValue CONFIG_BRANCH_MASTERY_MIN_TECHNIQUES;
+    public static int branchMasteryMinTechniques;
 
     private static final ForgeConfigSpec.IntValue CONFIG_MASTERY_HALFWAY_CASTS;
     public static int masteryHalfwayCasts;
@@ -231,6 +246,9 @@ public class NarutoConfig {
     private static final ForgeConfigSpec.BooleanValue CONFIG_MOBS_TARGET_CLONES;
     public static boolean mobsTargetClones;
 
+    private static final ForgeConfigSpec.BooleanValue CONFIG_CLONES_PICK_UP_LOOT;
+    public static boolean clonesPickUpLoot;
+
     //private static final ForgeConfigSpec.BooleanValue CONFIG_STARTS_AS_NINJA;
     //public static boolean startsAsNinja;
 
@@ -306,10 +324,29 @@ public class NarutoConfig {
                 .define("hengeReactionsEnabled", false);
 
         configBuilder.comment("Technique mastery: every cast makes a technique a little cheaper, and"
-                + " mastery is never lost - dying keeps every point of it").push("mastery");
+                + " a death takes a small, flat amount back; techniques also grow from the techniques they are built on").push("mastery");
 
         CONFIG_MASTERY_ENABLED = configBuilder.comment("Should techniques get cheaper and faster the more they are used?")
                 .define("masteryEnabled", true);
+
+        CONFIG_CROSS_MASTERY_ENABLED = configBuilder.comment("Should a technique also grow from the techniques it is built on"
+                        + " (Amaterasu from the fire breath and the Sharingan, the perfect cloak from both cloaks below it),"
+                        + " for learning gates, price, cooldown and effect? Turn off to keep every technique on its own cast count.")
+                .define("crossMasteryEnabled", true);
+
+        CONFIG_BRANCH_MASTERY_ENABLED = configBuilder.comment("Should a technique also lean on its whole skill-tree branch?"
+                        + " The branch average is mixed in with a small weight, so a caster has to develop the whole"
+                        + " discipline instead of perfecting one technique and ignoring its neighbours.")
+                .define("branchMasteryEnabled", true);
+
+        CONFIG_BRANCH_MASTERY_WEIGHT = configBuilder.comment("How much of the effective mastery comes from the branch average"
+                        + " (0.12 = 12%). The weight is taken from the direct dependencies, so the technique's own share"
+                        + " never falls below 40%. Branches with fewer techniques than branchMasteryMinTechniques are skipped.")
+                .defineInRange("branchMasteryWeight", 0.12d, 0d, 0.3d);
+
+        CONFIG_BRANCH_MASTERY_MIN_TECHNIQUES = configBuilder.comment("Branches with fewer techniques than this are too small for"
+                        + " an average to mean anything, so they are left out of branch mastery.")
+                .defineInRange("branchMasteryMinTechniques", 3, 1, 30);
 
         CONFIG_MASTERY_HALFWAY_CASTS = configBuilder.comment("How many casts of a technique it takes to reach half of its mastery")
                 .defineInRange("halfwayCasts", 40, 1, Integer.MAX_VALUE);
@@ -391,6 +428,12 @@ public class NarutoConfig {
                         + " for it on their own, instead of only fighting back after the clone hits them? A clone"
                         + " still never starts a fight for no reason; it only answers a mob that marked it.")
                 .define("mobsTargetClones", true);
+
+        CONFIG_CLONES_PICK_UP_LOOT = configBuilder.comment("Do shadow clones pick up loose items lying on the"
+                        + " ground (and the drops of mobs they kill) and carry them to the caster's supply chest?"
+                        + " Turn this off to keep clones out of farms and off the caster's dropped items; worker"
+                        + " shifts still hand their own harvest over.")
+                .define("clonesPickUpLoot", true);
 
         configBuilder.pop();
 
@@ -488,8 +531,11 @@ public class NarutoConfig {
         CONFIG_KAMUI_ENABLED = configBuilder.comment("Can players use Kamui to step into the pocket dimension, and to drag targets in with them?")
                 .define("kamuiEnabled", true);
 
-        CONFIG_KAMUI_TRANSFER_SECONDS = configBuilder.comment("Seconds anything dragged into Kamui (anyone but the caster) spends in the void before it is spat back out where it was taken from")
-                .defineInRange("kamuiTransferSeconds", 30, 1, 600);
+        CONFIG_KAMUI_TRANSFER_BASE_SECONDS = configBuilder.comment("Scales the Kamui banish. The time is base / (1 + maxHealth / 20), lifted for bodies below 20 HP by (20 / maxHealth) ^ 1.2, then multiplied by the caster's mastery (half at none, double at full). A player, a ravager and a dragon keep the plain curve; a chicken stays for minutes and reaches the 600 s cap around 80-85% mastery. At 95% Kamui mastery ordinary and weak bodies stay in the void forever, but never a boss")
+                .defineInRange("kamuiTransferBaseSeconds", 60, 1, 600);
+
+        CONFIG_KAMUI_FRIEND_TRAVEL = configBuilder.comment("When a held Kamui cast finds no creature to drag in at 95% Kamui mastery, open the friends list and let the caster step to an online friend instead. The step costs the same chakra as pulling a target through and still requires an open Sharingan.")
+                .define("kamuiFriendTravel", true);
 
         configBuilder.pop();
 
@@ -570,7 +616,8 @@ public class NarutoConfig {
         jutsuCastDelay = CONFIG_JUTSU_CAST_DELAY
                 .get();
         kamuiEnabled = CONFIG_KAMUI_ENABLED.get();
-        kamuiTransferSeconds = CONFIG_KAMUI_TRANSFER_SECONDS.get();
+        kamuiTransferBaseSeconds = CONFIG_KAMUI_TRANSFER_BASE_SECONDS.get();
+        kamuiFriendTravel = CONFIG_KAMUI_FRIEND_TRAVEL.get();
         rinneganEnabled = CONFIG_RINNEGAN_ENABLED.get();
         chibakuTenseiEnabled = CONFIG_CHIBAKU_TENSEI_ENABLED.get();
         chibakuTenseiRadius = CONFIG_CHIBAKU_TENSEI_RADIUS.get();
@@ -588,6 +635,10 @@ public class NarutoConfig {
         hengeEnabled = CONFIG_HENGE_ENABLED.get();
         hengeReactionsEnabled = CONFIG_HENGE_REACTIONS_ENABLED.get();
         masteryEnabled = CONFIG_MASTERY_ENABLED.get();
+        crossMasteryEnabled = CONFIG_CROSS_MASTERY_ENABLED.get();
+        branchMasteryEnabled = CONFIG_BRANCH_MASTERY_ENABLED.get();
+        branchMasteryWeight = CONFIG_BRANCH_MASTERY_WEIGHT.get();
+        branchMasteryMinTechniques = CONFIG_BRANCH_MASTERY_MIN_TECHNIQUES.get();
         masteryHalfwayCasts = CONFIG_MASTERY_HALFWAY_CASTS.get();
         masteryExponent = CONFIG_MASTERY_EXPONENT.get();
         masteryCostReduction = CONFIG_MASTERY_COST_REDUCTION.get();
@@ -618,6 +669,7 @@ public class NarutoConfig {
         ninjaRanksEnabled = CONFIG_NINJA_RANKS_ENABLED.get();
         genjutsuOnPlayers = CONFIG_GENJUTSU_ON_PLAYERS.get();
         mobsTargetClones = CONFIG_MOBS_TARGET_CLONES.get();
+        clonesPickUpLoot = CONFIG_CLONES_PICK_UP_LOOT.get();
         //startsAsNinja = CONFIG_STARTS_AS_NINJA.get();
         loaded = true;
         applyBasePool();

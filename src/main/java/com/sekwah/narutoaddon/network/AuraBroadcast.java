@@ -55,6 +55,13 @@ public final class AuraBroadcast {
     public static int codeOf(ServerPlayer player) {
         INinjaData data = player.getCapability(NinjaCapabilityHandler.NINJA_DATA).resolve().orElse(null);
         int code = ModeAura.codeOf(data);
+        // A stance that lives on a held item rather than in the capability: the capability cannot
+        // see it, so the server stamps the code from the blade itself. Only when no stronger stance
+        // is already up, because two shells never blend.
+        if (code == ModeAura.NONE
+                && com.sekwah.narutoaddon.item.weapons.SamehadaItem.isCloakActive(player.getMainHandItem())) {
+            return ModeAura.SAMEHADA_CLOAK;
+        }
         // An ally standing under somebody's divided cloak wears that shell without owning the
         // stance, so the code is stamped on them here. Their own aura, if they have one, wins.
         if (code == ModeAura.NONE && DividedCloakAbility.hasSharedAura(player)) {

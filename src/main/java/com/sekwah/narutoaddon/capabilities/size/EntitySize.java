@@ -4,20 +4,25 @@ import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import com.sekwah.narutoaddon.client.ClientSizeData;
 import com.sekwah.narutoaddon.network.PacketHandler;
 import com.sekwah.narutoaddon.network.s2c.ClientboundSizePacket;
+import com.sekwah.narutoaddon.util.MorphScale;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.common.ForgeMod;
 import net.minecraftforge.fml.DistExecutor;
-import net.minecraftforge.network.PacketDistributor;
 
 import java.util.UUID;
 
 /**
  * Core of the player size system: stores the size scale in persistent data and applies the
  * matching attribute modifiers / hitbox scaling. Scale range is {@link #MIN}..{@link #MAX}.
+ *
+ * <p>The scale a body is drawn and collided with is not only the size dial: a mind transfer adds
+ * the worn mob's body on top. The server is the only place that knows both parts, so every client
+ * receives one combined scale per entity id through {@link ClientboundSizePacket}, and
+ * {@link #get(Player)} answers that combined value on the client. {@link MorphScale} is what puts
+ * the two parts together on the server.</p>
  */
 public final class EntitySize {
 
@@ -25,9 +30,14 @@ public final class EntitySize {
     public static final float MAX = 5.0f;
     public static final float DEFAULT = 1.0f;
 
-    private static final String NBT_KEY = "narutoaddon:size";
+    /** Persistent key of the size dial itself. */
+    public static final String SIZE_KEY = "narutoaddon:size";
 
-    /** Saved share of the health bar, so a relog at an unusual size comes back with the right bar. */
+    /**
+     * Saved share of the health bar (0..1), so a relog at an unusual size comes back with the right
+     * bar. It is refreshed whenever the body changes size and again on logout, so it describes the
+     * bar the player actually left with instead of the value from the last size step.
+     */
     public static final String HEALTH_SHARE_KEY = "narutoaddon:health_share";
 
     private static final UUID MOVEMENT_SPEED_MODIFIER = UUID.fromString("a1b2c3d4-1111-4000-8000-000000000001");
@@ -46,14 +56,14 @@ public final class EntitySize {
             return DEFAULT;
         }
         if (player.level().isClientSide()) {
-            // Only the local player's scale is synced to this client; another player's own client
-            // knows their scale, and guessing ours would give them the wrong hitbox.
+            // The server broadcasts one scale per entity id - the size dial multiplied by the worn
+            // body when there is one - so another player's body is known here just as well as the
+            // local one. Coordinates with MorphScale.of(), which stays 1 on the client.
             return DistExecutor.unsafeRunForDist(
-                    () -> () -> player == net.minecraft.client.Minecraft.getInstance().player
-                            ? ClientSizeData.get() : DEFAULT,
+                    () -> () -> com.sekwah.narutoaddon.client.ClientSizeData.get(player.getId()),
                     () -> () -> DEFAULT);
         }
-        float value = player.getPersistentData().getFloat(NBT_KEY);
+        float value = player.getPersistentData().getFloat(SIZE_KEY);
         if (value <= 0.0f) {
             return DEFAULT;
         }
@@ -76,9 +86,9 @@ public final class EntitySize {
         float oldMax = player.getMaxHealth();
         float healthShare = oldMax > 0.0f ? player.getHealth() / oldMax : 1.0f;
         if (!player.level().isClientSide()) {
-            player.getPersistentData().putFloat(HEALTH_SHARE_KEY, healthShare);
+            putHealthShare(player, healthShare);
         }
-        player.getPersistentData().putFloat(NBT_KEY, clamped);
+        player.getPersistentData().putFloat(SIZE_KEY, clamped);
         player.refreshDimensions();
         applyAttributes(player);
         float newMax = player.getMaxHealth();
@@ -86,8 +96,49 @@ public final class EntitySize {
             player.setHealth(Math.max(1.0f, Math.min(newMax, healthShare * newMax)));
         }
         if (player instanceof ServerPlayer sp) {
-            PacketHandler.INSTANCE.send(PacketDistributor.PLAYER.with(() -> sp), new ClientboundSizePacket(clamped));
+            sync(sp);
         }
+    }
+
+    /**
+     * Remembers the share of the bar the player is on right now. Called when the body changes size,
+     * while it stays enlarged and on logout: health is clamped to the plain pool while the player
+     * file is being read, so the share is what lets a login put the same bar back on a grown body.
+     */
+    public static void captureHealthShare(Player player) {
+        if (player == null || player.level().isClientSide()) {
+            return;
+        }
+        float max = player.getMaxHealth();
+        if (max <= 0.0f) {
+            return;
+        }
+        putHealthShare(player, player.getHealth() / max);
+    }
+
+    private static void putHealthShare(Player player, float share) {
+        if (!Float.isFinite(share)) {
+            share = 1.0f;
+        }
+        player.getPersistentData().putFloat(HEALTH_SHARE_KEY, Math.max(0.0f, Math.min(1.0f, share)));
+    }
+
+    /** Tells the player and everyone tracking them what scale their body has right now. */
+    public static void sync(ServerPlayer player) {
+        if (player == null) {
+            return;
+        }
+        PacketHandler.sentToTrackingAndSelf(
+                new ClientboundSizePacket(player.getId(), MorphScale.combined(player)), player);
+    }
+
+    /** Sends one player's body scale to a single watcher, without touching the rest of the server. */
+    public static void sendScale(ServerPlayer watcher, ServerPlayer target) {
+        if (watcher == null || target == null) {
+            return;
+        }
+        PacketHandler.sendToPlayer(
+                new ClientboundSizePacket(target.getId(), MorphScale.combined(target)), watcher);
     }
 
     public static void applyAttributes(Player player) {

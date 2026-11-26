@@ -38,7 +38,7 @@ public final class HiramekareiEvents {
     private static final float GUARD_LEAVES = KenjutsuTaijutsuEvents.GUARD_DAMAGE_LEFT;
 
     /** How much of what the guard swallowed runs into the slabs: the fork's 90%. */
-    private static final float ABSORBED_TO_CHARGE = 0.9f;
+    private static final float ABSORBED_TO_CHARGE = 1.0f;
 
     private HiramekareiEvents() {
     }

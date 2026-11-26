@@ -14,6 +14,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -21,6 +22,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
+import javax.annotation.Nullable;
 import java.util.List;
 
 /**
@@ -35,6 +37,12 @@ import java.util.List;
  * <p>The hands are held on a living ally under the crosshair, or on the caster's own chest while
  * sneaking. Nothing is healed through a wall, since the target is found with the same look ray every
  * other aimed technique uses, see {@link Targeting}.</p>
+ *
+ * <p>Every pulse mends a share of the patient's own maximum health instead of a flat number of
+ * hearts, so the seal means the same to a body with three rows of health as to one with a single
+ * row. A tap is the aimed reading: with an ally under the crosshair it pours one strong burst into
+ * that body alone; with nobody there, or while sneaking, it keeps the old burst of regeneration and
+ * saturation on the caster.</p>
  */
 public class YinYangHealingAbility extends Ability implements Ability.Channeled {
 
@@ -62,9 +70,23 @@ public class YinYangHealingAbility extends Ability implements Ability.Channeled 
 
     private static final int CHAKRA_REGEN_DELAY = 20;
 
-    /** Health restored per pulse, and how many ticks apart the pulses are. */
-    private static final float HEAL_AMOUNT = 4.0f;
+    /** Health the patient regains per pulse, as a share of its own maximum health. */
+    private static final float HEAL_SHARE = 0.08f;
+
+    /** A floor so a body with a small bar still gains something worth the chakra. */
+    private static final float HEAL_FLOOR = 5.0f;
+
+    /** A tap aimed at an ally is a directed burst, far stronger than a single pulse of the hold. */
+    private static final float DIRECT_SHARE = 0.35f;
+    private static final float DIRECT_FLOOR = 15.0f;
+
+    /** How many ticks apart the pulses are. */
     private static final int HEAL_INTERVAL = 10;
+
+    /** What the field around the caster gives its allies, per second, with a share from mastery. */
+    private static final float FIELD_SHARE = 0.04f;
+    private static final float FIELD_MASTERY_SHARE = 0.03f;
+    private static final float FIELD_FLOOR = 2.0f;
 
     /** The share of the pulse the caster takes for themselves while mending somebody else. */
     private static final float SELF_SHARE = 0.5f;
@@ -119,10 +141,8 @@ public class YinYangHealingAbility extends Ability implements Ability.Channeled 
         }
         float cost = this.masteryCost(ninjaData, chargeAmount < 0 ? ENTRY_COST : (chargeAmount == 0 ? ENTRY_COST : CHAKRA_PER_TICK));
         if (ninjaData.getChakra() < cost) {
-            if (chargeAmount == 0) {
-                player.displayClientMessage(Component.translatable("jutsu.fail.notenoughchakra",
-                        Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW)), true);
-            }
+            player.displayClientMessage(Component.translatable("jutsu.fail.notenoughchakra",
+                    Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW)), true);
             return false;
         }
         ninjaData.useChakra(cost, CHAKRA_REGEN_DELAY);
@@ -131,14 +151,23 @@ public class YinYangHealingAbility extends Ability implements Ability.Channeled 
 
     /**
      * The work is done tick by tick, so releasing the seal has nothing left to do. Mastery is paid
-     * for the time the seal is actually held, see {@link #handleChannelling}.
+     * for the time the seal is actually held, see {@link #handleChannelling}. A tap aimed at an
+     * ally is the directed reading: one strong burst on that body instead of a slow pulse. A tap
+     * with nobody under the crosshair keeps the old self-buff of regeneration and saturation.
      */
     @Override
     public void performServer(Player player, INinjaData ninjaData, int ticksActive) {
         if (ticksActive >= 0) {
             return;
         }
-        // Tap: a burst of regeneration and saturation.
+        LivingEntity aimed = player.isShiftKeyDown() ? null : aimedAlly(player);
+        if (aimed != null) {
+            if (player.level() instanceof ServerLevel level) {
+                directedBurst(level, player, aimed);
+            }
+            return;
+        }
+        // Tap on yourself: a burst of regeneration and saturation.
         player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 20 * 30, 4, false, true));
         player.addEffect(new MobEffectInstance(MobEffects.SATURATION, 20 * 30, 255, false, true));
     }
@@ -157,11 +186,11 @@ public class YinYangHealingAbility extends Ability implements Ability.Channeled 
             ally.removeEffect(effect);
         }
         if (ticksChanneled % HEAL_INTERVAL == 0) {
-            ally.heal(HEAL_AMOUNT);
+            ally.heal(shareHeal(ally, HEAL_SHARE, HEAL_FLOOR));
             // The seal runs through the caster as well: mending somebody else no longer leaves the
             // healer bleeding beside them.
             if (ally != player) {
-                player.heal(HEAL_AMOUNT * SELF_SHARE);
+                player.heal(shareHeal(player, HEAL_SHARE, HEAL_FLOOR) * SELF_SHARE);
             }
             level.playSound(null, ally.getX(), ally.getY(), ally.getZ(),
                     SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.4f, 1.4f);
@@ -185,13 +214,15 @@ public class YinYangHealingAbility extends Ability implements Ability.Channeled 
         }
 
         // Held field: drain enemies, heal allies/creator, swap ailments. Scales with enemy count
-        // and mastery: more enemies (and higher mastery) drain and heal harder.
+        // and mastery: more enemies (and higher mastery) drain and heal harder. Only blood the
+        // body actually loses is counted, so a target that shrugs the pulse off pays nothing.
         if (ticksChanneled % 20 == 0) {
             double radius = 8.0d;
             List<LivingEntity> nearby = level.getEntitiesOfClass(LivingEntity.class,
                     player.getBoundingBox().inflate(radius));
             float mastery = this.masteryLevel(ninjaData);
             float perEnemy = 2.0f + 4.0f * mastery;
+            float fieldShare = FIELD_SHARE + FIELD_MASTERY_SHARE * mastery;
             float drained = 0.0f;
             int enemies = 0;
             for (LivingEntity e : nearby) {
@@ -200,11 +231,27 @@ public class YinYangHealingAbility extends Ability implements Ability.Channeled 
                     for (MobEffect effect : CURED) {
                         e.removeEffect(effect);
                     }
-                    e.heal(1.0f + 2.0f * mastery);
+                    e.heal(shareHeal(e, fieldShare, FIELD_FLOOR));
                 } else {
+                    if (cannotBeDrained(e)) {
+                        continue;
+                    }
+                    DamageSource pulse = player.damageSources().magic();
+                    if (e.isInvulnerableTo(pulse)) {
+                        continue;
+                    }
+                    float healthBefore = e.getHealth();
+                    float absorptionBefore = e.getAbsorptionAmount();
                     com.sekwah.narutoaddon.util.KillCredit.credit(player, e);
-                    e.hurt(player.damageSources().magic(), perEnemy);
-                    drained += perEnemy;
+                    boolean struck = e.hurt(pulse, perEnemy);
+                    float taken = Math.max(0.0f, healthBefore - e.getHealth())
+                            + Math.max(0.0f, absorptionBefore - e.getAbsorptionAmount());
+                    if (!struck || taken <= 0.0f) {
+                        // The blow landed on nothing: the body is beyond harm or only had a sliver
+                        // of health left. It is not an enemy the seal can draw on.
+                        continue;
+                    }
+                    drained += taken;
                     enemies++;
                     for (MobEffect effect : CURED) {
                         e.addEffect(new MobEffectInstance(effect, 60, 0, false, true));
@@ -213,11 +260,21 @@ public class YinYangHealingAbility extends Ability implements Ability.Channeled 
             }
             // If no enemies, still heal moderately.
             if (enemies == 0) {
-                player.heal(2.0f + 2.0f * mastery);
+                player.heal(shareHeal(player, fieldShare, FIELD_FLOOR));
             } else {
                 player.heal(drained * (0.25f + 0.25f * mastery));
             }
         }
+    }
+
+    /**
+     * Whether the seal can draw nothing from this body: a creative or spectator player is beyond
+     * harm, and a body flagged invulnerable shrugs the pulse off. Counted as an enemy, such a
+     * target would pay the caster for damage it never took.
+     */
+    private static boolean cannotBeDrained(LivingEntity body) {
+        return body.isInvulnerable()
+                || (body instanceof Player other && (other.isCreative() || other.isSpectator()));
     }
 
     /**
@@ -237,11 +294,47 @@ public class YinYangHealingAbility extends Ability implements Ability.Channeled 
         if (caster.isShiftKeyDown()) {
             return caster;
         }
+        LivingEntity aimed = aimedAlly(caster);
+        return aimed != null ? aimed : caster;
+    }
+
+    /** The ally under the crosshair, if there is one; walls stop the look ray as they always do. */
+    @Nullable
+    private static LivingEntity aimedAlly(Player caster) {
         if (Targeting.lookedAtEntity(caster, RANGE) instanceof LivingEntity aimed
-                && aimed.isAlive() && !aimed.isSpectator() && Friends.isOwnSide(caster, aimed)) {
+                && aimed != caster && aimed.isAlive() && !aimed.isSpectator()
+                && Friends.isOwnSide(caster, aimed)) {
             return aimed;
         }
-        return caster;
+        return null;
+    }
+
+    /**
+     * The directed reading of the seal: one body takes the whole burst. A tap with an ally under
+     * the crosshair is the aimed version, so the same chakra is not spread thin over a field.
+     */
+    private static void directedBurst(ServerLevel level, Player caster, LivingEntity ally) {
+        ally.heal(shareHeal(ally, DIRECT_SHARE, DIRECT_FLOOR));
+        for (MobEffect effect : CURED) {
+            ally.removeEffect(effect);
+        }
+        ally.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 20 * 10, 2, false, true));
+        if (ally != caster) {
+            caster.heal(shareHeal(caster, DIRECT_SHARE, DIRECT_FLOOR) * SELF_SHARE);
+        }
+        level.playSound(null, ally.getX(), ally.getY(), ally.getZ(),
+                SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.7f, 1.6f);
+        level.sendParticles(ParticleTypes.HEART,
+                ally.getX(), ally.getY() + ally.getBbHeight() * 0.6d, ally.getZ(),
+                12, 0.35d, 0.45d, 0.35d, 0.02d);
+    }
+
+    /**
+     * How much one pulse mends: a share of the body's own maximum health, never below a small
+     * floor, so a summon with several rows of health is not left waiting on an ordinary heart bar.
+     */
+    private static float shareHeal(LivingEntity body, float share, float floor) {
+        return Math.max(floor, body.getMaxHealth() * share);
     }
 
     /**

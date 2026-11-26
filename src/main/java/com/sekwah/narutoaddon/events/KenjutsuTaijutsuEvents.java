@@ -54,9 +54,6 @@ import net.minecraftforge.registries.ForgeRegistries;
 @Mod.EventBusSubscriber(modid = "narutoaddon", bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class KenjutsuTaijutsuEvents {
 
-    // TODO(diagnostic): remove once the "arrow bounces off the caster" report is closed.
-    private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger("narutoaddon");
-
     /**
      * Remembers the body a sword actually cut, so the vacuum blade draws of the same swing does not
      * bill it again. Recorded from {@link net.minecraftforge.event.entity.player.AttackEntityEvent}
@@ -128,9 +125,6 @@ public final class KenjutsuTaijutsuEvents {
                 ParryAbility.BLOCK_REGEN_DELAY)) {
             ParryAbility.consume(p);
             event.setCanceled(true);
-            // TODO(diagnostic): remove once the "arrow bounces off the caster" report is closed.
-            LOGGER.info("[projdbg] blade-parry player={} direct={}",
-                    p.getName().getString(), direct == null ? "null" : direct.getClass().getSimpleName());
             guardSparks(p, true);
             if (attacker != null && attacker.isAlive()) {
                 // The counter is the caster's own cut, so it carries their name rather than nobody's.
@@ -164,10 +158,6 @@ public final class KenjutsuTaijutsuEvents {
             if (holding || cloneBlock) {
                 if (direct instanceof Projectile proj) {
                     if (victim.getRandom().nextFloat() < 0.35f) {
-                        // TODO(diagnostic): remove once the "arrow bounces off the caster" report is closed.
-                        LOGGER.info("[projdbg] sword-guard-bounce player={} projectile={} holding={} cloneBlock={}",
-                                victim.getName().getString(), proj.getClass().getSimpleName(),
-                                holding, cloneBlock);
                         Vec3 motion = proj.getDeltaMovement();
                         proj.setDeltaMovement(motion.x * -1.0d, motion.y * -1.0d, motion.z * -1.0d);
                         proj.setOwner(victim);
@@ -189,9 +179,6 @@ public final class KenjutsuTaijutsuEvents {
             return;
         }
         event.setCanceled(true);
-        // TODO(diagnostic): remove once the "arrow bounces off the caster" report is closed.
-        LOGGER.info("[projdbg] palm-block player={} direct={}",
-                p.getName().getString(), direct == null ? "null" : direct.getClass().getSimpleName());
         guardSparks(p, false);
         if (attacker.isAlive()) {
             attacker.hurt(p.damageSources().thrown(p, p), PalmBlockAbility.COUNTER_DAMAGE);

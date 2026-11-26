@@ -44,7 +44,7 @@ public class OuterPathChainsAbility extends Ability implements Ability.Channeled
         return 8;
     }
 
-    /** 2 3 3 3 1 2 - the outer run, one key past the Rinbo echo. */
+    /** 2 3 3 3 1 2 - the outer run, one key past the previous seal. */
     public static final long COMBO = 3112L;
 
     public static final ResourceLocation ID = new ResourceLocation(NarutoAddonMod.MOD_ID, "outer_chains");
@@ -137,10 +137,8 @@ public class OuterPathChainsAbility extends Ability implements Ability.Channeled
 
         float cost = this.masteryCost(ninjaData, chargeAmount == 0 ? BASE_COST : COST_PER_TICK);
         if (ninjaData.getChakra() < cost) {
-            if (chargeAmount == 0) {
-                player.displayClientMessage(Component.translatable("jutsu.fail.notenoughchakra",
-                        Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW)), true);
-            }
+            player.displayClientMessage(Component.translatable("jutsu.fail.notenoughchakra",
+                    Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW)), true);
             return false;
         }
         ninjaData.useChakra(cost, CHAKRA_REGEN_DELAY);

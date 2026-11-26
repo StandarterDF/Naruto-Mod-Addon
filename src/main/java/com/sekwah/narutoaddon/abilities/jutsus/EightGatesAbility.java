@@ -6,6 +6,7 @@ import com.sekwah.narutoaddon.abilities.NarutoAbilities;
 import com.sekwah.narutoaddon.abilities.Ability;
 import com.sekwah.narutoaddon.abilities.NarutoAbilities;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
+import com.sekwah.narutoaddon.bridge.ChannelEnd;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.registries.NarutoRegistries;
 import com.sekwah.narutoaddon.damagetypes.NarutoDamageTypes;
@@ -146,7 +147,7 @@ public class EightGatesAbility extends Ability implements Ability.Channeled {
         // Held long enough: seal whatever is open. The channel is ended here rather than waited out
         // so the effects drop the moment the hold is recognised, not when the key finally comes up.
         seal(player, ninjaData);
-        ninjaData.setCurrentlyChanneledAbility(player, null);
+        ChannelEnd.end(player, ninjaData);
     }
 
     @Override

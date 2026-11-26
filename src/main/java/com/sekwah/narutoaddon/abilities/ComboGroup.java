@@ -1,5 +1,8 @@
 package com.sekwah.narutoaddon.abilities;
 
+import com.sekwah.narutoaddon.abilities.jutsus.RinneganAbility;
+import com.sekwah.narutoaddon.abilities.jutsus.SharinganAbility;
+import com.sekwah.narutoaddon.abilities.jutsus.SixPathsModeAbility;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import net.minecraft.resources.ResourceLocation;
 
@@ -35,6 +38,10 @@ public final class ComboGroup {
 
     /** One base combo and the techniques behind it; any slot but the click one may be null. */
     public record Group(long combo, ResourceLocation click, ResourceLocation shift, ResourceLocation hold) {
+        /** @return whether the technique is one of this group's arms, in either namespace. */
+        public boolean contains(@Nullable ResourceLocation abilityId) {
+            return sameId(click, abilityId) || sameId(shift, abilityId) || sameId(hold, abilityId);
+        }
     }
 
     /**
@@ -42,6 +49,9 @@ public final class ComboGroup {
      * base handler wait for a hold and report the release, instead of casting on a timer.
      */
     public static final ResourceLocation CARRIER = id("byakugan_farsight");
+
+    /** VBVV: Kamui under Sharingan, mass genjutsu under Rinnegan, repair with neither eye open. */
+    public static final long CONTEXT_VBVV = 2322L;
 
     private static final List<Group> GROUPS = new ArrayList<>();
     private static final Map<Long, List<Group>> BY_COMBO = new HashMap<>();
@@ -93,6 +103,13 @@ public final class ComboGroup {
         // a tap holds, a held press throws.
         group(23L, "chakra_adhesion", null, "chakra_thread");
 
+        // VBVV is one key layout with three mutually exclusive techniques. Kamui keeps the hold arm;
+        // the Rinnegan and no-eye forms are taps only, so holding with either of them open does not
+        // accidentally start Kamui.
+        group(2322L, "kamui", null, "kamui");
+        group(2322L, "mass_genjutsu", null, null);
+        group(2322L, "field_repair", null, null);
+
         // Elemental techniques that are one idea worked two ways: a tap does the small, instant
         // form and holding the last key does the sustained one. They used to be two combos each,
         // which made the menu read as duplicates and left the breath to be discovered by chance.
@@ -129,10 +146,6 @@ public final class ComboGroup {
         // Six Paths mode, so the menu must not offer it either. It was missing here and stayed on
         // the list with the mode closed - the one row of that block that never hid.
         require("yin_yang_heal", "six_paths_mode");
-        // Amenominaka needs the Rinnegan to be shaped and the Six Paths to be opened; naming only
-        // the eye left a row that was listed whenever the eye was, and then refused on the cast.
-        // The mode already refuses to open without its eye, so it stands for both.
-        require("amenominaka", "six_paths_mode");
         // The Tailed Beast Bomb is shaped out of a worn cloak and refused without one, so it obeys
         // the same rule as the rest: no beast chakra, no row. Any of the three cloaks will do.
         require("tailed_ball", "beast_chakra");
@@ -158,13 +171,12 @@ public final class ComboGroup {
         require("chakra_transfer", "rinnegan");
         require("chibaku_tensei", "rinnegan");
         require("rinnegan_prison", "rinnegan");
-        // Eye-bound techniques that keep a combo of their own. Listed here too, so the menu hides
-        // them while the eye is closed instead of offering a cast the body cannot shape.
+        // Eye-bound techniques that keep a combo of their own. Kamui and its phase are Sharingan
+        // arts only; the other two VBVV groups have their own exclusive requirements below.
         require("kamui", "sharingan");
         require("kamui_phasing", "sharingan");
-        // Amenominaka is filed above with the Six Paths block: the eye is not enough to cast it.
-        require("animal_path", "rinnegan");
-        require("rinbo_hengoku", "rinnegan");
+        require("mass_genjutsu", "rinnegan");
+        require("field_repair", "no_eye");
         require("six_paths_mode", "rinnegan");
         require("armor_collapse", "dharma_eye");
         require("space_drill", "dharma_eye");
@@ -205,6 +217,45 @@ public final class ComboGroup {
 
     private static ResourceLocation id(String path) {
         return new ResourceLocation("narutoaddon", path);
+    }
+
+    /**
+     * Compares two ability ids the way the registry resolves them: the same path under
+     * {@code narutomod} and {@code narutoaddon} is one technique.
+     *
+     * <p>Ability constants are written in both namespaces (the base 1.8.1 names its own under
+     * {@code narutomod}, the addon registers everything under {@code narutoaddon}), so an exact
+     * {@link ResourceLocation#equals} misses half of them.</p>
+     */
+    public static boolean sameId(@Nullable ResourceLocation a, @Nullable ResourceLocation b) {
+        if (a == null || b == null) {
+            return false;
+        }
+        if (a.equals(b)) {
+            return true;
+        }
+        if (!a.getPath().equals(b.getPath())) {
+            return false;
+        }
+        String first = a.getNamespace();
+        String second = b.getNamespace();
+        return ("narutomod".equals(first) && "narutoaddon".equals(second))
+                || ("narutoaddon".equals(first) && "narutomod".equals(second));
+    }
+
+    /** @return the same path under the other addon/base namespace, or null for a foreign namespace. */
+    @Nullable
+    private static ResourceLocation siblingNamespace(@Nullable ResourceLocation abilityId) {
+        if (abilityId == null) {
+            return null;
+        }
+        if ("narutoaddon".equals(abilityId.getNamespace())) {
+            return new ResourceLocation("narutomod", abilityId.getPath());
+        }
+        if ("narutomod".equals(abilityId.getNamespace())) {
+            return new ResourceLocation("narutoaddon", abilityId.getPath());
+        }
+        return null;
     }
 
     private static void group(long combo, String click, String shift, String hold) {
@@ -267,6 +318,9 @@ public final class ComboGroup {
      */
     public static final ResourceLocation BEAST_CHAKRA = id("beast_chakra");
 
+    /** The VBVV repair form is available only when neither Sharingan nor Rinnegan is open. */
+    public static final ResourceLocation NO_EYE = id("no_eye");
+
     /** @return the stance or eye a technique needs, or null when it needs none. */
     public static ResourceLocation requiredFor(ResourceLocation abilityId) {
         return abilityId == null ? null : REQUIRED.get(abilityId);
@@ -291,6 +345,12 @@ public final class ComboGroup {
                     && (ToggleState.isActive(data, id("perfect_cloak"))
                             || ToggleState.isActive(data, id("tailed_cloak"))
                             || ToggleState.isActive(data, id("divided_cloak")));
+        }
+        if (NO_EYE.equals(required)) {
+            return data != null
+                    && !SharinganAbility.isActive(data)
+                    && !RinneganAbility.isActive(data)
+                    && !ToggleState.isActive(data, SixPathsModeAbility.ID);
         }
         return ToggleState.isActive(data, required);
     }
@@ -332,15 +392,18 @@ public final class ComboGroup {
      * <p>Order: a running mode's arm wins even when it is not learned yet, so the server can name
      * the exact technique to unlock; if the running mode has no arm for this press, {@code null} is
      * returned and the caller says the slot does not use it; with no mode running, a learned arm is
-     * preferred (the server then asks for its eye), then any arm.</p>
+     * preferred (the server then asks for its eye), then any arm. VBVV is exclusive and has no such
+     * fallback: an unsupported eye state leaves the combo empty instead of selecting Kamui.</p>
      */
     public static ResourceLocation resolveForCast(long combo, Modifier modifier, @Nullable INinjaData data) {
         List<Group> groups = groupsFor(combo);
+        boolean runningGroup = false;
         boolean runningModeWithoutThisArm = false;
         for (Group group : groups) {
             if (!isRunning(requiredFor(group.click()), data)) {
                 continue;
             }
+            runningGroup = true;
             ResourceLocation member = armOf(group, modifier);
             if (member != null) {
                 return member;
@@ -348,6 +411,11 @@ public final class ComboGroup {
             runningModeWithoutThisArm = true;
         }
         if (runningModeWithoutThisArm) {
+            return null;
+        }
+        // VBVV has no generic fallback: under Six Paths or any unsupported eye state it must stay
+        // empty rather than pretending to be Kamui and asking the server to activate it.
+        if (combo == CONTEXT_VBVV && data != null && !runningGroup) {
             return null;
         }
         ResourceLocation learned = null;
@@ -388,21 +456,55 @@ public final class ComboGroup {
 
     /** @return the group a technique belongs to, or null when it is a plain combo of its own. */
     public static Group groupOf(ResourceLocation abilityId) {
-        return abilityId == null ? null : BY_MEMBER.get(abilityId);
+        if (abilityId == null) {
+            return null;
+        }
+        Group exact = BY_MEMBER.get(abilityId);
+        if (exact != null) {
+            return exact;
+        }
+        // Ability constants mix the two namespaces, so a group member asked for by its alias
+        // (narutomod:<path> instead of the registered narutoaddon:<path>) still has to resolve.
+        ResourceLocation sibling = siblingNamespace(abilityId);
+        return sibling == null ? null : BY_MEMBER.get(sibling);
+    }
+
+    /** @return whether the id is the shared channeled carrier the base key handler sees for every group. */
+    public static boolean isCarrier(@Nullable ResourceLocation abilityId) {
+        return sameId(CARRIER, abilityId);
+    }
+
+    /**
+     * The group of one base combo whose eye or mode is up right now.
+     *
+     * <p>Groups of a combo are tried in registration order, exactly like {@link #resolve}, so this
+     * is the group a hold would have picked. Used to tell which group a bare carrier channel
+     * belongs to: the base sees only {@link #CARRIER} for all of them.</p>
+     *
+     * @return the running group, or null when no group of that combo has its mode up.
+     */
+    @Nullable
+    public static Group runningGroupFor(long combo, @Nullable INinjaData data) {
+        for (Group group : groupsFor(combo)) {
+            if (isRunning(requiredFor(group.click()), data)) {
+                return group;
+            }
+        }
+        return null;
     }
 
     /** @return the modifier a technique answers to inside its group, or null. */
     public static Modifier modifierOf(ResourceLocation abilityId) {
-        Group group = abilityId == null ? null : BY_MEMBER.get(abilityId);
+        Group group = groupOf(abilityId);
         if (group == null) {
             return null;
         }
-        if (group.click().equals(abilityId)) {
+        if (sameId(group.click(), abilityId)) {
             return Modifier.CLICK;
         }
-        if (abilityId.equals(group.shift())) {
+        if (sameId(group.shift(), abilityId)) {
             return Modifier.SHIFT;
         }
-        return group.hold() != null && group.hold().equals(abilityId) ? Modifier.HOLD : null;
+        return sameId(group.hold(), abilityId) ? Modifier.HOLD : null;
     }
 }

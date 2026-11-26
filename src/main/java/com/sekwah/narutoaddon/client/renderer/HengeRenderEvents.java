@@ -23,11 +23,16 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.client.event.RenderNameTagEvent;
 import net.minecraftforge.client.event.RenderPlayerEvent;
+import net.minecraftforge.event.level.LevelEvent;
+import net.minecraftforge.eventbus.api.Event;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
+import java.util.HashMap;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -60,11 +65,8 @@ public class HengeRenderEvents {
     private static HengePlayerRenderer wideRenderer;
     private static HengePlayerRenderer slimRenderer;
 
-    /** The mob model currently drawn in place of a player, rebuilt when the copied form changes. */
-    private static Entity fakeMob;
-    private static String fakeMobType = "";
-    private static ClientLevel fakeMobLevel;
-    private static long fakeMobTick = Long.MIN_VALUE;
+    /** One stand-in per player, so two people in the same mob form keep independent animations. */
+    private static final Map<Integer, MobStandIn> FAKE_MOBS = new HashMap<>();
 
     /** Handed to us by the mod bus event, see {@code NarutoRenderEvents#addLayers}. */
     public static void setContext(EntityRendererProvider.Context rendererContext) {
@@ -93,6 +95,7 @@ public class HengeRenderEvents {
             renderAsMob(player, ninjaData.getHengeName(), entityType, event);
             return;
         }
+        FAKE_MOBS.remove(player.getId());
         String targetId = ninjaData.getHengeTarget();
         if (targetId.isEmpty()) {
             return;
@@ -133,11 +136,12 @@ public class HengeRenderEvents {
         if (level == null) {
             return;
         }
-        Entity mob = standInMob(level, typeId);
-        if (mob == null) {
+        MobStandIn standIn = standInMob(level, typeId, player.getId());
+        if (standIn == null || standIn.mob == null) {
             return;
         }
-        syncPose(mob, player, name);
+        Entity mob = standIn.mob;
+        syncPose(standIn, mob, player, name);
         EntityRenderer renderer = Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(mob);
         if (renderer == null) {
             return;
@@ -159,17 +163,18 @@ public class HengeRenderEvents {
     }
 
     /**
-     * @return the stand-in mob for a copied form, created once per type and reused, or null if the
-     *     type is not known on this client.
+     * @return the stand-in mob for one player's copied form, rebuilt when that player's type or level
+     *     changes, or null if the type is not known on this client.
      */
-    private static Entity standInMob(ClientLevel level, String typeId) {
-        if (fakeMob == null || fakeMobLevel != level || !typeId.equals(fakeMobType)) {
-            fakeMob = EntityType.byString(typeId).map(type -> type.create(level)).orElse(null);
-            fakeMobType = typeId;
-            fakeMobLevel = level;
-            fakeMobTick = Long.MIN_VALUE;
+    private static MobStandIn standInMob(ClientLevel level, String typeId, int playerId) {
+        MobStandIn standIn = FAKE_MOBS.computeIfAbsent(playerId, ignored -> new MobStandIn());
+        if (standIn.mob == null || standIn.level != level || !typeId.equals(standIn.type)) {
+            standIn.mob = EntityType.byString(typeId).map(type -> type.create(level)).orElse(null);
+            standIn.type = typeId;
+            standIn.level = level;
+            standIn.lastWalkTick = Long.MIN_VALUE;
         }
-        return fakeMob;
+        return standIn;
     }
 
     /**
@@ -177,7 +182,7 @@ public class HengeRenderEvents {
      * is never ticked, so anything animated about it - the limb swing above all - has to be carried
      * over from the player here.
      */
-    private static void syncPose(Entity mob, AbstractClientPlayer player, String name) {
+    private static void syncPose(MobStandIn standIn, Entity mob, AbstractClientPlayer player, String name) {
         mob.setPos(player.getX(), player.getY(), player.getZ());
         mob.setYRot(player.getYRot());
         mob.yRotO = player.yRotO;
@@ -203,8 +208,8 @@ public class HengeRenderEvents {
             // The limb swing is a per-tick accumulation, so it must be advanced once per tick and
             // not once per frame - feeding it every frame is what made the legs twitch far too fast.
             long gameTime = player.level().getGameTime();
-            if (gameTime != fakeMobTick) {
-                fakeMobTick = gameTime;
+            if (gameTime != standIn.lastWalkTick) {
+                standIn.lastWalkTick = gameTime;
                 living.walkAnimation.update(player.walkAnimation.speed(), 1.0f);
             }
         }
@@ -224,7 +229,7 @@ public class HengeRenderEvents {
             String name = ClientMorphData.name(player.getId());
             if (name.isEmpty()) {
                 // A mob does not walk around with a player's name over its head.
-                event.setCanceled(true);
+                event.setResult(Event.Result.DENY);
             } else {
                 event.setContent(Component.literal(name).withStyle(event.getOriginalContent().getStyle()));
             }
@@ -236,6 +241,23 @@ public class HengeRenderEvents {
         }
         event.setContent(Component.literal(ninjaData.getHengeName())
                 .withStyle(event.getOriginalContent().getStyle()));
+    }
+
+    @SubscribeEvent
+    public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
+        FAKE_MOBS.clear();
+    }
+
+    @SubscribeEvent
+    public static void onClone(ClientPlayerNetworkEvent.Clone event) {
+        FAKE_MOBS.clear();
+    }
+
+    @SubscribeEvent
+    public static void onLevelUnload(LevelEvent.Unload event) {
+        if (event.getLevel().isClientSide()) {
+            FAKE_MOBS.clear();
+        }
     }
 
     /** @return the skin to draw, preferring whoever else on the client already knows it. */
@@ -290,6 +312,13 @@ public class HengeRenderEvents {
             wideRenderer = new HengePlayerRenderer(context, false);
         }
         return wideRenderer;
+    }
+
+    private static final class MobStandIn {
+        private Entity mob;
+        private String type = "";
+        private ClientLevel level;
+        private long lastWalkTick = Long.MIN_VALUE;
     }
 
     /**

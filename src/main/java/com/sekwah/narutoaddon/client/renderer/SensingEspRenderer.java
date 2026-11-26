@@ -26,6 +26,10 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
+import net.minecraftforge.client.event.RenderNameTagEvent;
+import net.minecraftforge.eventbus.api.Event;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.lwjgl.opengl.GL11;
@@ -99,6 +103,9 @@ public final class SensingEspRenderer {
     private static final Matrix4f VIEW = new Matrix4f();
     private static boolean hasView;
 
+    /** Greater than zero while a renderer is being captured into a vertex sink. */
+    private static int captureDepth;
+
     /** The last line-of-sight answer per entity, so a wall check is not run every frame. */
     private static final Map<Integer, SightSample> SIGHT = new HashMap<>();
 
@@ -111,6 +118,7 @@ public final class SensingEspRenderer {
         return hasView;
     }
 
+    @SubscribeEvent
     public static void renderLevel(RenderLevelStageEvent event) {
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES) {
             // AFTER_PARTICLES is dispatched with the level pose stack, which at that point is the
@@ -161,6 +169,17 @@ public final class SensingEspRenderer {
         } finally {
             modelView.popPose();
             RenderSystem.applyModelViewMatrix();
+        }
+    }
+
+    /**
+     * A captured renderer must contribute only its model, not its name tag. The event is result-based,
+     * so DENY is the cancellable equivalent here.
+     */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onRenderNameTag(RenderNameTagEvent event) {
+        if (captureDepth > 0) {
+            event.setResult(Event.Result.DENY);
         }
     }
 
@@ -227,26 +246,30 @@ public final class SensingEspRenderer {
         BufferBuilder builder = Tesselator.getInstance().getBuilder();
         builder.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
         boolean any = false;
-        for (Body body : bodies) {
-            float pulse = body.pulse * (0.9f + 0.1f * Mth.sin(time * 0.12f + body.entity.getId()));
-            if (body.visible) {
-                double radius = Math.max(body.entity.getBbWidth(), 0.5d) * 1.5d + 0.25d;
-                emitGlow(builder, matrix, body.centre, right, up, radius, body.rgb, body.alpha * 0.10f * pulse);
-                any = true;
+        try {
+            for (Body body : bodies) {
+                float pulse = body.pulse * (0.9f + 0.1f * Mth.sin(time * 0.12f + body.entity.getId()));
+                if (body.visible) {
+                    double radius = Math.max(body.entity.getBbWidth(), 0.5d) * 1.5d + 0.25d;
+                    emitGlow(builder, matrix, body.centre, right, up, radius, body.rgb, body.alpha * 0.10f * pulse);
+                    any = true;
+                }
+                double nodeSize = 0.08d + body.distance * 0.005d;
+                for (Vec3 node : body.nodes) {
+                    emitGlow(builder, matrix, node, right, up, nodeSize, body.rgb, body.alpha * 0.16f * pulse);
+                    any = true;
+                }
             }
-            double nodeSize = 0.08d + body.distance * 0.005d;
-            for (Vec3 node : body.nodes) {
-                emitGlow(builder, matrix, node, right, up, nodeSize, body.rgb, body.alpha * 0.16f * pulse);
-                any = true;
+            if (any) {
+                uploadAdditive(builder);
+            } else {
+                builder.end();
+            }
+        } finally {
+            if (builder.building()) {
+                builder.endOrDiscardIfEmpty();
             }
         }
-        if (!any) {
-            builder.end();
-            return;
-        }
-        beginAdditive();
-        BufferUploader.drawWithShader(builder.end());
-        endAdditive();
     }
 
     /** The chakra body itself: flat additive model quads, plus the bright core of each node. */
@@ -254,36 +277,40 @@ public final class SensingEspRenderer {
         BufferBuilder builder = Tesselator.getInstance().getBuilder();
         builder.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
         boolean any = false;
-        for (Body body : bodies) {
-            if (!body.visible) {
-                if (body.shape != null) {
-                    any |= emitShape(builder, matrix, body.shape, body.rgb, body.alpha * 0.34f, time,
-                            (float) body.entity.getY());
-                } else if (body.box != null) {
-                    any |= emitBox(builder, matrix, body.box, body.rgb, body.alpha * 0.14f);
+        try {
+            for (Body body : bodies) {
+                if (!body.visible) {
+                    if (body.shape != null) {
+                        any |= emitShape(builder, matrix, body.shape, body.rgb, body.alpha * 0.34f, time,
+                                (float) body.entity.getY());
+                    } else if (body.box != null) {
+                        any |= emitBox(builder, matrix, body.box, body.rgb, body.alpha * 0.14f);
+                    }
+                }
+                double core = 0.028d + body.distance * 0.0018d;
+                for (int i = 0; i < body.nodes.size(); i++) {
+                    Vec3 node = body.nodes.get(i);
+                    float flicker = 0.75f + 0.25f * Mth.sin(time * 0.25f + i * 1.7f + body.entity.getId());
+                    // Only a quarter of the way to white: a node should read as its owner's chakra
+                    // colour, not as eight headlights burning the picture out.
+                    float r = body.rgb[0] * 0.75f + 0.25f;
+                    float g = body.rgb[1] * 0.75f + 0.25f;
+                    float b = body.rgb[2] * 0.75f + 0.25f;
+                    emitBillboard(builder, matrix, node, right, up, core,
+                            r, g, b, body.alpha * 0.55f * flicker * body.pulse);
+                    any = true;
                 }
             }
-            double core = 0.028d + body.distance * 0.0018d;
-            for (int i = 0; i < body.nodes.size(); i++) {
-                Vec3 node = body.nodes.get(i);
-                float flicker = 0.75f + 0.25f * Mth.sin(time * 0.25f + i * 1.7f + body.entity.getId());
-                // Only a quarter of the way to white: a node should read as its owner's chakra
-                // colour, not as eight headlights burning the picture out.
-                float r = body.rgb[0] * 0.75f + 0.25f;
-                float g = body.rgb[1] * 0.75f + 0.25f;
-                float b = body.rgb[2] * 0.75f + 0.25f;
-                emitBillboard(builder, matrix, node, right, up, core,
-                        r, g, b, body.alpha * 0.55f * flicker * body.pulse);
-                any = true;
+            if (any) {
+                uploadAdditive(builder);
+            } else {
+                builder.end();
+            }
+        } finally {
+            if (builder.building()) {
+                builder.endOrDiscardIfEmpty();
             }
         }
-        if (!any) {
-            builder.end();
-            return;
-        }
-        beginAdditive();
-        BufferUploader.drawWithShader(builder.end());
-        endAdditive();
     }
 
     /**
@@ -512,6 +539,34 @@ public final class SensingEspRenderer {
         RenderSystem.enableDepthTest();
         RenderSystem.defaultBlendFunc();
         RenderSystem.disableBlend();
+        RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
+    }
+
+    private static void uploadAdditive(BufferBuilder builder) {
+        beginAdditive();
+        try {
+            BufferUploader.drawWithShader(builder.end());
+        } finally {
+            endAdditive();
+        }
+    }
+
+    private static void uploadDepthFree(BufferBuilder builder) {
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.disableDepthTest();
+        RenderSystem.depthMask(false);
+        RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
+        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        try {
+            BufferUploader.drawWithShader(builder.end());
+        } finally {
+            RenderSystem.depthMask(true);
+            RenderSystem.enableDepthTest();
+            RenderSystem.disableBlend();
+            RenderSystem.defaultBlendFunc();
+            RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
+        }
     }
 
     /** One creature prepared for the eye pass: colour, depth fade, silhouette and nodes. */
@@ -584,72 +639,67 @@ public final class SensingEspRenderer {
         builder.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
         boolean any = false;
         int shells = 0;
-        for (Map.Entry<LivingEntity, Float> entry : entries) {
-            LivingEntity entity = entry.getKey();
-            float intensity = entry.getValue();
-            if (entity.isRemoved()) {
-                continue;
-            }
-            if (shells++ >= MAX_SHELLS) {
-                break;
-            }
-            // Even the faintest first reading keeps a handful of motes on the creature, so a new
-            // sense never looks broken; past that the share of the model drawn follows the intensity.
-            float density = Math.max(intensity, 0.15f);
-            // Faint on purpose: the sense is a shimmer of chakra through the wall, not a light.
-            float alpha = fade * (0.10f + 0.30f * density);
-            float[] rgb = colourOf(entity);
-            double distance = Math.sqrt(entity.distanceToSqr(cam));
-            // Motes grow with distance so a creature a few chunks away still reads as a speck
-            // instead of a single pixel.
-            double size = 0.02d + distance * 0.004d;
-            RandomSource random = RandomSource.create(entity.getId() * 341873128712L + time / 4L);
+        try {
+            for (Map.Entry<LivingEntity, Float> entry : entries) {
+                LivingEntity entity = entry.getKey();
+                float intensity = entry.getValue();
+                if (entity.isRemoved()) {
+                    continue;
+                }
+                if (shells++ >= MAX_SHELLS) {
+                    break;
+                }
+                // Even the faintest first reading keeps a handful of motes on the creature, so a new
+                // sense never looks broken; past that the share of the model drawn follows the intensity.
+                float density = Math.max(intensity, 0.15f);
+                // Faint on purpose: the sense is a shimmer of chakra through the wall, not a light.
+                float alpha = fade * (0.10f + 0.30f * density);
+                float[] rgb = colourOf(entity);
+                double distance = Math.sqrt(entity.distanceToSqr(cam));
+                // Motes grow with distance so a creature a few chunks away still reads as a speck
+                // instead of a single pixel.
+                double size = 0.02d + distance * 0.004d;
+                RandomSource random = RandomSource.create(entity.getId() * 341873128712L + time / 4L);
 
-            List<Vec3> shape = shapePoints(mc, entity, partial, cam);
-            if (shape.isEmpty()) {
-                // Nothing could be captured - an invisible creature, or a renderer that refuses to
-                // run outside its usual pass. Fall back to the old box outline rather than nothing.
-                AABB box = interpolatedBox(entity, partial);
-                int count = 6 + (int) (density * 30f);
-                for (int i = 0; i < count; i++) {
-                    Vec3 point = surfacePoint(box, random);
-                    emitMote(builder, matrix, point.x - cam.x, point.y - cam.y, point.z - cam.z,
+                List<Vec3> shape = shapePoints(mc, entity, partial, cam);
+                if (shape.isEmpty()) {
+                    // Nothing could be captured - an invisible creature, or a renderer that refuses to
+                    // run outside its usual pass. Fall back to the old box outline rather than nothing.
+                    AABB box = interpolatedBox(entity, partial);
+                    int count = 6 + (int) (density * 30f);
+                    for (int i = 0; i < count; i++) {
+                        Vec3 point = surfacePoint(box, random);
+                        emitMote(builder, matrix, point.x - cam.x, point.y - cam.y, point.z - cam.z,
+                                right, up, size, rgb[0], rgb[1], rgb[2], alpha);
+                        any = true;
+                    }
+                    continue;
+                }
+
+                // The points already sit on the model's surface, deduplicated down to its corners. Only
+                // a share is drawn at low intensity; as the sense settles the share climbs, so a trained
+                // sensor feels more of the shape - still as motes, never as the creature.
+                int stride = Math.max(1, shape.size() / MAX_MOTES_PER_ENTITY);
+                for (int i = random.nextInt(stride); i < shape.size(); i += stride) {
+                    if (random.nextFloat() > density) {
+                        continue;
+                    }
+                    Vec3 point = shape.get(i);
+                    emitMote(builder, matrix, point.x, point.y, point.z,
                             right, up, size, rgb[0], rgb[1], rgb[2], alpha);
                     any = true;
                 }
-                continue;
             }
-
-            // The points already sit on the model's surface, deduplicated down to its corners. Only
-            // a share is drawn at low intensity; as the sense settles the share climbs, so a trained
-            // sensor feels more of the shape - still as motes, never as the creature.
-            int stride = Math.max(1, shape.size() / MAX_MOTES_PER_ENTITY);
-            for (int i = random.nextInt(stride); i < shape.size(); i += stride) {
-                if (random.nextFloat() > density) {
-                    continue;
-                }
-                Vec3 point = shape.get(i);
-                emitMote(builder, matrix, point.x, point.y, point.z,
-                        right, up, size, rgb[0], rgb[1], rgb[2], alpha);
-                any = true;
+            if (any) {
+                uploadDepthFree(builder);
+            } else {
+                builder.end();
+            }
+        } finally {
+            if (builder.building()) {
+                builder.endOrDiscardIfEmpty();
             }
         }
-        if (!any) {
-            builder.end();
-            return;
-        }
-        // Drawn after every depth-tested thing in the level with the depth test off, so the shell is
-        // seen through whatever stands between the caster and the creature.
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
-        RenderSystem.disableDepthTest();
-        RenderSystem.depthMask(false);
-        RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
-        RenderSystem.setShader(GameRenderer::getPositionColorShader);
-        BufferUploader.drawWithShader(builder.end());
-        RenderSystem.depthMask(true);
-        RenderSystem.enableDepthTest();
-        RenderSystem.disableBlend();
     }
 
     /**
@@ -669,12 +719,15 @@ public final class SensingEspRenderer {
         // points are then camera-relative world positions, ready for the view matrix above.
         pose.translate(position.x - cam.x, position.y - cam.y, position.z - cam.z);
         float yaw = Mth.rotLerp(partial, entity.yRotO, entity.getYRot());
+        captureDepth++;
         try {
             renderer.render(entity, yaw, partial, pose, capture.source(), LightTexture.FULL_BRIGHT);
         } catch (RuntimeException ignored) {
             // A third-party renderer is not required to like being invoked outside the usual entity
             // pass; the shell simply falls back to the box for that creature.
             return List.of();
+        } finally {
+            captureDepth--;
         }
         return capture.points();
     }
@@ -695,10 +748,13 @@ public final class SensingEspRenderer {
         Vec3 position = entity.getPosition(partial);
         pose.translate(position.x - cam.x, position.y - cam.y, position.z - cam.z);
         float yaw = Mth.rotLerp(partial, entity.yRotO, entity.getYRot());
+        captureDepth++;
         try {
             renderer.render(entity, yaw, partial, pose, capture.source(), LightTexture.FULL_BRIGHT);
         } catch (RuntimeException ignored) {
             return null;
+        } finally {
+            captureDepth--;
         }
         return capture.size() >= 4 ? capture : null;
     }

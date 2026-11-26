@@ -94,6 +94,7 @@ public final class CuriosCompat {
             }
         }
         for (Item item : new Item[]{com.sekwah.narutoaddon.item.NarutoItems.TONERI_SCARF.get(),
+                com.sekwah.narutoaddon.item.NarutoItems.KUNAI.get(),
                 com.sekwah.narutoaddon.item.NarutoItems.CHAKRA_SEAL.get(),
                 com.sekwah.narutoaddon.item.NarutoItems.TRAINING_WEIGHTS.get()}) {
             lines.add("worn " + item + ": " + count(player, item));

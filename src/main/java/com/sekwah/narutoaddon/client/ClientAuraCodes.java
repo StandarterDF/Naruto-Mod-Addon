@@ -3,6 +3,7 @@ package com.sekwah.narutoaddon.client;
 import com.sekwah.narutoaddon.client.renderer.ModeAura;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
+import net.minecraftforge.event.level.LevelEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -18,8 +19,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * broadcasts each player's {@link ModeAura#codeOf code} to those who can see them
  * ({@code network/AuraBroadcast}), and the renderer asks this cache.</p>
  *
- * <p>Keyed by entity id, which is why the map is dropped on logout: ids are reused across levels and
- * a stale code would paint a stranger.</p>
+ * <p>Keyed by entity id, which is why the map is dropped on logout and level unload: ids are reused
+ * across levels and a stale code would paint a stranger.</p>
  */
 @Mod.EventBusSubscriber(value = Dist.CLIENT, modid = "narutoaddon", bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class ClientAuraCodes {
@@ -46,5 +47,12 @@ public final class ClientAuraCodes {
     @SubscribeEvent
     public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
         CODES.clear();
+    }
+
+    @SubscribeEvent
+    public static void onLevelUnload(LevelEvent.Unload event) {
+        if (event.getLevel().isClientSide()) {
+            CODES.clear();
+        }
     }
 }

@@ -102,6 +102,13 @@
   файл в своём namespace (`assets/narutomod/atlases/blocks.json`) не читается вообще (проверено:
   `SpriteResourceLoader.create` ищет `atlases/<path>.json` в namespace атласа, а `getResourceStack`
   склеивает описания из всех паков — поэтому ванильные источники при этом не теряются).
+* **`RenderSystem.clear(GL_DEPTH_BUFFER_BIT)` в `AFTER_LEVEL` — не способ рисовать «сквозь стены», если
+  включён шейдерпак.** Так делали `OreSenseRenderer` и `ClientRevealRenderer` (кубы руды/механизмов), и
+  в ваниле это работало, а с Iris/Oculus/OptiFine просмотр сквозь породу пропадал: depth-буфером владеет
+  пак и строит по нему кадр, так что очистка из мода после его финального прохода ненадёжна (метки
+  пропадают). Рисовать «сквозь стены» надо **выключением depth-test** (`RenderSystem.disableDepthTest()`
+  + `depthMask(false)`), не трогая буфер: в ваниле метки видны так же, а пак продолжает получать честный
+  depth. Тот же приём — в `SensingEspRenderer` (оболочки чакры) и `ClientRevealRenderer`.
 * **Переводы строк.** На машине `core.autocrlf=true`, из-за этого ломался `version.txt` (в версии
   попадал `\r`, и Gradle не собирал jar). Лечится `.gitattributes` (LF для `version.txt`, CRLF для
   `*.bat`) и `replaceAll('[\\r\\n]', '')` в `build.gradle`. Не откатывать.
@@ -176,7 +183,48 @@
 
 ---
 
+**Клоны и «сами собой появившиеся» вещи при открытом Сеннигане.** `events/SenriganThreatEvents`
+(строки над мобами: имя, HP, эффекты, иконки лута) для превью **прокручивает лут-таблицы** всех живых
+существ в 32 блоках — по 8 раз на сущность. Прокрутка шла с **кастером в роли убийцы**
+(`DAMAGE_SOURCE = playerAttack(player)`, `KILLER_ENTITY`/`LAST_DAMAGE_PLAYER = player`) и через
+`LootTable#getRandomItems`, то есть **с глобальными лут-модификаторами** сборки. Любой модификатор с
+побочным эффектом (выдать предмет «убийце», отметить моба как обысканного, начислить прогресс)
+срабатывал на каждой такой прокрутке. Итог: включил глаз рядом с фермой — и в инвентаре «сами собой»
+появляются курица, рыба и эндержемчуги, которых никто не убивал; снаружи это выглядит как телепорт
+добычи к игроку.
+Лечение: превью крутится **raw** (`LootTable#getRandomItemsRaw`, без `ForgeHooks.modifyLoot`) и **без
+игрока в контексте** (`DAMAGE_SOURCE = damageSources().mobAttack(entity)`). Правило: «примерка» лута
+не должна ни проходить через глобальные модификаторы, ни выдавать игрока за убийцу — иначе превью
+превращается в настоящую добычу.
+**Позже превью стало судьбой:** карточка показывает **один** детерминированный ролл (seed из
+`entity.getUUID()`), он же запоминается в `FATE` и подставляется **в сам ролл лута**
+(`mixin/common/LootTableFateMixin` отдаёт его с головы приватного
+`LootTable#getRandomItems(LootContext)`, так что генерация и глобальные модификаторы не выполняются),
+когда моб умирает от руки кастера **или его теневого клона** (клону дроп
+достаётся через `ShadowCloneEvents` в мешок). Подменять `LivingDropsEvent` поздно: модовые
+«телекинезы» раздают лут **внутри** `LootTable#getRandomItems`, до события дропа, поэтому карточка
+расходилась с тем, что уже лежало в инвентаре. Прокрутка для превью по-прежнему raw (без глобальных
+модификаторов) и без игрока-убийцы; игрок в контексте нужен только настоящему роллу ради looting
+(`LootingLevelEvent` → «Взгляд удачи» +3).
+Отдельно от этого «Взгляд удачи» (`SenriganLuckEvents`) **по-настоящему** даёт Looting III на убийства
+игрока, а `SenriganFortuneMixin` — Fortune III на дроп блоков; это штатные эффекты глаза, а не утечка.
+
+## `remap = false` на `@Redirect` съедает и селектор метода
+
+`@Redirect(..., remap = false)` отключает ремап **всей** инъекции, включая её `method = "..."`. В
+рефмап такой селектор не попадает, и в дев-игре миксин применяется (`getRandomItems`), а в собранной
+SRG-игре — нет (`m_230923_`), потому что имя не переписано. Падает `InvalidInjectionException`
+«could not find any targets matching '<method>'», за ним — «Mixin config failed to apply», Forge
+помечает мод как broken, и дальше сыпется чужой код (в сборке Beyond Depth это был
+`YungsCaveBiomes` с `Registry is already frozen`). Так аддон 1.0.0 один раз уже не запустился.
+
+Правило: `remap = false` ставить на **`@At`** (`@At(value = "INVOKE", target = "Lnet/minecraftforge/...;...",
+remap = false)`), а не на инъекцию, если цель — форджевский метод. Ещё надёжнее — вообще не цепляться
+за внутренности чужого метода: инжект в HEAD/RETURN самого целевого метода переживает смену патча.
+Проверять на собранном jar в реальной сборке: `compileJava` этого не поймает — он идёт в моджанг-именах.
+
 ## Базовая дорога каста и гейты
+
 базовая не спрашивает ничего: `com.sekwah.narutomod.network.c2s.ServerAbilityChannelPacket` (START)
 зовёт `NinjaData#setCurrentlyChanneledAbility` напрямую, а `handleCost` вызывается только в базовом
 тик-апкипе. Хуже того, отказ апкипа база трактует как «чакра кончилась» и через тик зовёт
@@ -247,11 +295,60 @@
   `StorageChest`, `RinneganPrison`, `ChakraTransfer`), а **`Amaterasu`** и **`KusaGiri`** — нет, их КД
   (400 и 100 тиков) не работал никогда. Добавлены проверка на старте (`chargeAmount <= 0`) и
   регистрация в конце (`performServer`; у KusaGiri — только если что-то срезано).
+* **Ложное «Вы прекратили удерживать» вместо причины.** Канал открывался до проверки цены/КД, первый
+  апкип отказывал, и база закрывала канал через `NinjaData#setCurrentlyChanneledAbility(player, null)`,
+  которая всегда печатает `jutsu.channel.stop`. Сообщение приходило в том же тике, что и настоящая
+  причина, и затирало её в action bar. Лечение: `Ability#canStartChannel` (по умолчанию проверяет
+  `Ability.Cooldown`, спрашивается из `AbilityProxy#allowsStart`) не даёт каналу открыться на КД;
+  `bridge/ChannelEnd` помечает серверное завершение, `BaseChannelStartGateMixin#narutoaddon$silenceServerEnd`
+  чистит состояние без generic-строки, а самозакрывающиеся техники (`TailedBall`, `EightGates`,
+  `Rotation`, `ChakraThread`, `ChakraGrip`, `DharmaEye`, `SizeEvents`, `MindTransfer`) зовут
+  `ChannelEnd#end`. Молчаливые отказы `handleCost` (KusaGiri, MindTransfer, Katsuyu, Yin-Yang,
+  ChakraTransfer, BladeRain, BoneBullets, ShadowGrab, OuterPathChains, UniversalForce, Genjutsu,
+  GoldenWheel/GravityDrill/TelekinesisLoot/ZeroGravity/SizeShift/SpaceDrill/SewingLock) теперь
+  печатают причину и на поздних тиках, а не только на первом.
 Известное отличие, оставленное сознательно: `Ability#emitNoise` (шум техники для скалк-сенсоров ивардена) зовётся только нашими пакетами; на базовой дороге база шлёт общий `JUTSU_CASTING` лишь при
 непустом `castingSound`, поэтому «беззвучные» техники с комбо всё же шумят, а громкие — нет. Чинить
 отдельно и осторожно: `performServer` у стоек и каналов зовётся каждый тик, шум оттуда полился бы
 потоком.
 
+## Миксин на `Block#getDrops`, который зовёт сам себя
+
+`mixin/common/SenriganFortuneMixin` («Взгляд удачи» Сеннигана) вешался на
+`Block.getDrops(state, level, pos, be, entity, tool)` и из инжекта вызывал **тот же статический метод**
+с копией инструмента, зачарованной на Fortune III. Пока копия читалась как Fortune III, всё сходилось;
+а вот у **пустой руки** `ItemStack.EMPTY` зачарование не несёт (`copy()` возвращает тот же синглтон,
+тег на `EMPTY` не читается через `EnchantmentHelper` — там ещё и хук Placebo
+`EnchantmentHelper.getEnchantmentLevelSpecific`), проверка на голове метода не срабатывала, и вложенный
+вызов снова попадал в инжект. Итог — `StackOverflowError` на первом же разрушенном блоке:
+`Block.handler$…$fortune` ↔ `Block.m_49874_`, а в стеке видно `placebo.events.PlaceboEventFactory`.
+Проявилось ровно на **Переселении разума**: инвентарь кастера уезжает в сессию, в руках пусто, игрок
+ломает блок телом клона — краш сервера.
+
+Лечение: из инжекта **не звать подменяемый метод**, а собрать `LootParams` самому и отдать
+`state.getDrops(builder)` (тот же набор параметров, что у ванильного перегруза: `ORIGIN`, `TOOL`,
+`THIS_ENTITY`, `BLOCK_ENTITY`), пустую руку пропускать. Правило на будущее: `@Inject` в метод, который
+собираешься вызвать из инжекта, — это рекурсия; либо рекурсия-флаг, либо вызов более низкого слоя
+(`state.getDrops(builder)` вместо `Block.getDrops(...)`).
+
+## Скидки на офферах: `stopTrading` сбрасывает диффы раньше, чем `removed`
+
+Скидка «Внушения» (`mixin/common/SuggestedTradeMixin`) и «Симпатии торговцев» Сенригана
+(`events/SenriganTradeEvents`) правят `MerchantOffer#specialPriceDiff`. При закрытии окна порядок такой:
+`MerchantMenu#removed` → `super.removed` → `trader.setTradingPlayer(null)` → у **ванильного** `Villager`
+`stopTrading()` → `resetSpecialPrices()` обнуляет все диффы. Наш хук `removed` (TAIL) в этот момент видит
+уже нули. Если «вернуть как было» безусловно (`setSpecialPriceDiff(before)`), то после закрытия вернётся
+старая геройская/репутационная скидка и на следующем открытии `updateSpecialPrices` наложит её ещё раз —
+цены начнут уползать. Поэтому откат делается только при совпадении текущего диффа с тем, что мы
+поставили (`current == after`), а `Villager` вообще пропускается: он уже всё обнулил сам. Для мод-торговцев
+(странствующий торговец, Goblin Traders, Stoneborn, Ribbit, Stratling, Red Merchant) своего сброса нет —
+там откат обязателен, иначе дешёвые цены останутся всем следующим покупателям. Ещё одна грабля:
+у странствующего торговца и Red Merchant окно закрывается без сброса, а у Goblin/Stoneborn меню вообще
+может не открыться (нет места, уже есть покупатель) — поэтому Сенриган откатывает скидку не по событию
+меню, а по тику: когда `getTradingPlayer()` снова пуст и грейс в 2 тика истёк. Тест на будущее: правя
+`specialPriceDiff`, всегда помни, что его могут обнулить *до* тебя, и проверяй фактическое значение, а не
+надеясь на порядок хуков.
+
 ## `%s` в lang: одиночный `%` ломает всю строку
 
 `TranslatableContents` понимает только `%s`, `%N$s` и `%%`. Любой другой процент — в том числе обычное
@@ -267,23 +364,6 @@
 в тултипе печатается сырой ключ (например, `enchantment.narutoaddon.senin_regen.desc`). Шесть
 зачарований аддона получили `.desc` в `en_us`/`ru_ru`, а `check_lang.py` теперь требует `.desc`
 для каждого `ENCHANTMENTS.register(...)` в `NarutoEnchantments`.
-
-## `%s` в lang: одиночный `%` ломает всю строку
-
-`TranslatableContents` понимает только `%s`, `%N$s` и `%%`. Любой другой процент — в том числе обычное
-«95% mastery» или «10% less» — не матчится шаблоном, и `decompose` уходит в fallback: строка выводится
-**сырым шаблоном**, поэтому игрок видит literal `%s` вместо подставленного названия. Симптом: сообщение
-вида «%s требует 95% освоения» или «%s needs 95% mastery». Лечение — `95%%`, `10%%` и т.п. Если в строке
-нет ни одного `%s`, fallback визуально не отличим от нормального текста, но строка остаётся минным полем:
-добавишь в неё плейсхолдер — сломается. `check_lang.py` теперь делает такие строки с плейсхолдером
-жёсткой ошибкой, а строки без плейсхолдера — предупреждением (в отчёте `tmp/lang_report.md`).
-Конкретный найденный случай: `jutsu.fail.kamui.mastery` и `commands.narutomod.nature.set`.
-
-Зачарования: мод **Enchantment Descriptions** ищет `enchantment.<namespace>.<path>.desc`; без него
-в тултипе печатается сырой ключ (например, `enchantment.narutoaddon.senin_regen.desc`). Шесть
-зачарований аддона получили `.desc` в `en_us`/`ru_ru`, а `check_lang.py` теперь требует `.desc`
-для каждого `ENCHANTMENTS.register(...)` в `NarutoEnchantments`.
-
 
 ## Предпосылки в тултипе дерева: `SkillTree.hasUnlock` — не весь набор
 

@@ -91,20 +91,16 @@ public class ShadowGrabAbility extends Ability implements Ability.Channeled {
     public boolean handleCost(Player player, INinjaData ninjaData, int chargeAmount) {
         Mob target = findTarget(player);
         if (target == null) {
-            if (chargeAmount == 0) {
-                player.displayClientMessage(Component.translatable("jutsu.fail.shadow_grab.notarget",
-                        Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
-                        .withStyle(ChatFormatting.RED), true);
-            }
+            player.displayClientMessage(Component.translatable("jutsu.fail.shadow_grab.notarget",
+                    Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
+                    .withStyle(ChatFormatting.RED), true);
             return false;
         }
         float base = chargeAmount == 0 ? OPEN_COST : BASE_UPKEEP + target.getMaxHealth() * UPKEEP_PER_HEALTH;
         float cost = this.masteryCost(ninjaData, base);
         if (ninjaData.getChakra() < cost) {
-            if (chargeAmount == 0) {
-                player.displayClientMessage(Component.translatable("jutsu.fail.notenoughchakra",
-                        Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW)), true);
-            }
+            player.displayClientMessage(Component.translatable("jutsu.fail.notenoughchakra",
+                    Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW)), true);
             return false;
         }
         ninjaData.useChakra(cost, CHAKRA_REGEN_DELAY);

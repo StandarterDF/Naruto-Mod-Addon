@@ -13,7 +13,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
-import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -24,8 +23,8 @@ import java.util.UUID;
  * spreads the withering through everything standing around it.
  *
  * <p>Both halves live here rather than in the ability because the ability is over the moment the rod
- * leaves the hand; the pin has to be enforced tick by tick and the burst has to happen on a death,
- * which is an event the ability never sees.</p>
+ * leaves the hand; a mixin cancels pinned {@code aiStep} before movement and re-applies the anchor
+ * at the tail, while the burst has to happen on a death the ability never sees.</p>
  */
 @Mod.EventBusSubscriber(modid = "narutoaddon", bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class BlackRodEvents {
@@ -42,9 +41,30 @@ public final class BlackRodEvents {
     private BlackRodEvents() {
     }
 
-    @SubscribeEvent
-    public static void onLivingTick(LivingEvent.LivingTickEvent event) {
-        LivingEntity entity = event.getEntity();
+    /** @return whether the body currently has a valid black-rod pin in this dimension. */
+    public static boolean isPinned(LivingEntity entity) {
+        if (entity.level().isClientSide()) {
+            return false;
+        }
+        CompoundTag data = entity.getPersistentData();
+        if (!data.contains(BlackRodThrowAbility.PIN_UNTIL_KEY)) {
+            return false;
+        }
+        long until = data.getLong(BlackRodThrowAbility.PIN_UNTIL_KEY);
+        String dimension = data.getString(BlackRodThrowAbility.PIN_DIMENSION_KEY);
+        return entity.level().getGameTime() < until
+                && entity.level().dimension().location().toString().equals(dimension);
+    }
+
+    /**
+     * Re-applies the pin after vanilla movement has run.
+     *
+     * <p>Called from {@code BlackRodPinMixin} at the tail of {@code LivingEntity#tick}. Zeroing
+     * velocity in a pre-tick event is too early: spiders and other climbers move inside their own
+     * {@code aiStep/travel} afterwards. The anchor cancels horizontal motion and climbing, while a
+     * body that is still falling may move downward until it reaches the ground.</p>
+     */
+    public static void enforcePin(LivingEntity entity) {
         if (entity.level().isClientSide()) {
             return;
         }
@@ -53,21 +73,40 @@ public final class BlackRodEvents {
             return;
         }
         long until = data.getLong(BlackRodThrowAbility.PIN_UNTIL_KEY);
-        if (entity.level().getGameTime() >= until) {
-            data.remove(BlackRodThrowAbility.PIN_UNTIL_KEY);
+        String dimension = data.getString(BlackRodThrowAbility.PIN_DIMENSION_KEY);
+        if (entity.level().getGameTime() >= until
+                || !entity.level().dimension().location().toString().equals(dimension)) {
+            clearPin(data);
             return;
         }
-        // Nailed down: no stride, no jump, no knockback drift. Gravity is left alone so the body
-        // still settles onto the ground it was pinned to.
-        Vec3 motion = entity.getDeltaMovement();
-        entity.setDeltaMovement(0.0d, Math.min(0.0d, motion.y), 0.0d);
+        double x = data.getDouble(BlackRodThrowAbility.PIN_X_KEY);
+        double y = data.getDouble(BlackRodThrowAbility.PIN_Y_KEY);
+        double z = data.getDouble(BlackRodThrowAbility.PIN_Z_KEY);
+        // Falling is allowed, climbing and knockback are not. Once the body is lower, that lower
+        // position becomes the anchor, so gravity can settle it onto the block below.
+        if (entity.getY() < y) {
+            y = entity.getY();
+            data.putDouble(BlackRodThrowAbility.PIN_Y_KEY, y);
+        }
+        entity.setPos(x, y, z);
+        entity.setDeltaMovement(Vec3.ZERO);
         entity.hurtMarked = true;
         entity.setNoGravity(false);
         if (entity.tickCount % 10 == 0 && entity.level() instanceof ServerLevel level) {
-            level.sendParticles(ParticleTypes.SMOKE, entity.getX(),
-                    entity.getY() + entity.getBbHeight() * 0.5d, entity.getZ(),
+            level.sendParticles(ParticleTypes.SMOKE, x,
+                    y + entity.getBbHeight() * 0.5d, z,
                     3, 0.25d, 0.25d, 0.25d, 0.01d);
         }
+    }
+
+    /** Removes every persistent part of a finished or invalid pin. */
+    public static void clearPin(CompoundTag data) {
+        data.remove(BlackRodThrowAbility.PIN_UNTIL_KEY);
+        data.remove(BlackRodThrowAbility.PIN_OWNER_KEY);
+        data.remove(BlackRodThrowAbility.PIN_X_KEY);
+        data.remove(BlackRodThrowAbility.PIN_Y_KEY);
+        data.remove(BlackRodThrowAbility.PIN_Z_KEY);
+        data.remove(BlackRodThrowAbility.PIN_DIMENSION_KEY);
     }
 
     @SubscribeEvent
@@ -81,8 +120,7 @@ public final class BlackRodEvents {
         boolean stillPinned = victim.level().getGameTime() < until;
         UUID ownerId = data.contains(BlackRodThrowAbility.PIN_OWNER_KEY)
                 ? data.getUUID(BlackRodThrowAbility.PIN_OWNER_KEY) : null;
-        data.remove(BlackRodThrowAbility.PIN_UNTIL_KEY);
-        data.remove(BlackRodThrowAbility.PIN_OWNER_KEY);
+        clearPin(data);
         if (!stillPinned || !(victim.level() instanceof ServerLevel level)) {
             return;
         }

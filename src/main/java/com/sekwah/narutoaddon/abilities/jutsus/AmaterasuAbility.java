@@ -3,6 +3,7 @@ package com.sekwah.narutoaddon.abilities.jutsus;
 import com.sekwah.narutoaddon.friends.Friends;
 import com.sekwah.narutoaddon.NarutoAddonMod;
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.abilities.jutsus.BreathCone;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.config.NarutoConfig;
@@ -15,6 +16,9 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -25,12 +29,14 @@ import net.minecraft.world.phys.Vec3;
  * resistance potion, because it is not burning the body - it is a chakra fire that gnaws at it for
  * ten minutes and then goes out on its own. See {@link AmaterasuEvents} for the burn itself.</p>
  *
- * <p>The price is deliberately steep and the cooldown long: one cast is meant to be a decision, not
- * a rotation. The black flame is not a thrown fire but a bonfire's worth of chakra forced onto a
- * body, so it burns a large part of the bar at once. While channelling it heats only the furnace
- * the caster is looking at: that single furnace is stoked to ten times its normal speed for thirty
- * seconds, the same kind of heat the fire breath pours into a furnace. Like every power built on
- * an eye it refuses to cast without the eye open.</p>
+ * <p>The price is deliberately steep: one cast is meant to be a decision, not a rotation. The black
+ * flame is not a thrown fire but a bonfire's worth of chakra forced onto a body, so it burns a large
+ * part of the bar at once. The breath is different: it is held, paid per tick, and has no cooldown
+ * of its own, because a breath is a stance, not a shot. Only the tap that fixes the flame on a single
+ * body from afar spends the eye for a while. While channelling it heats only the furnace the caster
+ * is looking at: that single furnace is stoked to ten times its normal speed for thirty seconds, the
+ * same kind of heat the fire breath pours into a furnace. Like every power built on an eye it refuses
+ * to cast without the eye open.</p>
  */
 public class AmaterasuAbility extends Ability implements Ability.Cooldown, Ability.Channeled {
 
@@ -48,7 +54,8 @@ public class AmaterasuAbility extends Ability implements Ability.Cooldown, Abili
     /** How far down the look ray the flame can be fixed. Walls stop it, as they stop every eye. */
     private static final double RANGE = 24.0d;
 
-    /** Chakra for one cast, and how long the eye needs before it can do it again. */
+    /** Chakra for one tap, and how long the eye needs before it can do it again. The breath is free
+     * of this: it is a held technique and has no cooldown of its own. */
     private static final float COST = 150.0f;
     private static final int COOLDOWN = 400;
 
@@ -67,12 +74,21 @@ public class AmaterasuAbility extends Ability implements Ability.Cooldown, Abili
         return COOLDOWN;
     }
 
+    /**
+     * A tap spends the eye and starts the cooldown; the held breath is a stance of its own and is
+     * paid tick by tick, so a cooldown left over from a tap must not lock the hold out. The first
+     * upkeep tick still checks the Sharingan.
+     */
+    @Override
+    public boolean canStartChannel(Player player, INinjaData ninjaData) {
+        return true;
+    }
+
     @Override
     public boolean handleCost(Player player, INinjaData ninjaData, int chargeAmount) {
-        // The eye's cooldown is asked once, when the cast starts: a tap or the first tick of a hold.
-        // The framework never asks it for a hold by itself, so without this the black flame could be
-        // thrown again the moment the bar refilled.
-        if (chargeAmount <= 0 && this.checkCooldown(player, ninjaData, this.getTranslationKey(ninjaData))) {
+        // Only the tap spends the eye. A held breath is its own stance and is paid tick by tick,
+        // so a cooldown left over from a tap must not lock it out.
+        if (chargeAmount < 0 && this.checkCooldown(player, ninjaData, this.getTranslationKey(ninjaData))) {
             return false;
         }
         if (!NarutoConfig.sharinganEnabled) {
@@ -96,7 +112,7 @@ public class AmaterasuAbility extends Ability implements Ability.Cooldown, Abili
 
         float baseCost;
         if (chargeAmount < 0) {
-            baseCost = RinneSharinganAbility.isActive(ninjaData) ? COST * 0.7f : COST;
+            baseCost = COST;
         } else {
             baseCost = 2.0f;
         }
@@ -119,11 +135,19 @@ public class AmaterasuAbility extends Ability implements Ability.Cooldown, Abili
             level.playSound(null, player, net.minecraft.sounds.SoundEvents.BLAZE_SHOOT,
                     net.minecraft.sounds.SoundSource.PLAYERS, 1.0f, 0.8f);
         }
-        // Visual black-flame beam: solid stream from the eye out to 24 blocks.
+        // Visual black-flame beam: a solid stream from the eye that dies on the first block. The
+        // stream used to be drawn out to the full 24 blocks regardless, so it painted over walls and
+        // looked like it had reached whatever stood behind them.
         Vec3 eye = player.getEyePosition();
         Vec3 look = player.getViewVector(1.0f);
-        for (double dist = 0.5d; dist <= 24.0d; dist += 0.5d) {
-            double progress = dist / 24.0d;
+        BlockHitResult wall = level.clip(new ClipContext(eye, eye.add(look.scale(RANGE)),
+                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+        double reach = wall.getType() == HitResult.Type.MISS
+                ? RANGE
+                : Math.max(0.0d, wall.getLocation().distanceTo(eye));
+
+        for (double dist = 0.5d; dist <= reach; dist += 0.5d) {
+            double progress = dist / RANGE;
             double spread = 0.05d + 0.25d * progress;
             Vec3 point = eye.add(look.scale(dist));
             level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, point.x, point.y, point.z,
@@ -132,7 +156,9 @@ public class AmaterasuAbility extends Ability implements Ability.Cooldown, Abili
                     1, spread, spread, spread, 0.01d);
         }
         if (ticksChanneled % 10 == 0) {
-            for (LivingEntity target : BreathCone.entities(level, player, 24.0d, 0.7d)) {
+            // The cone is only as long as the stream before the wall: what stands behind the block
+            // the flame is eating into is out of its reach, even when it lies inside the cone angle.
+            for (LivingEntity target : BreathCone.entities(level, player, reach, 0.7d)) {
                 if (target == player || target.isSpectator() || !target.isAlive()) {
                     continue;
                 }
@@ -142,25 +168,40 @@ public class AmaterasuAbility extends Ability implements Ability.Cooldown, Abili
                 if (Friends.areFriends(player, target)) {
                     continue;
                 }
+                if (!canSee(level, player, eye, target)) {
+                    continue;
+                }
                 AmaterasuEvents.ignite(level, target, player);
             }
             net.minecraft.world.phys.BlockHitResult hit1 = Targeting.lookedAtBlock(player, 8.0d);
             if (hit1 != null) {
                 net.minecraft.core.BlockPos pos = hit1.getBlockPos();
                 if (level.getBlockEntity(pos) instanceof net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity) {
-                    AmaterasuEvents.heatFurnace(level, pos);
+                    AmaterasuEvents.heatFurnace(level, pos, Mastery.level(ninjaData, this));
                 }
             }
         }
         this.recordMasteryCredit(player, ninjaData, MASTERY_CREDIT_PER_TICK);
     }
 
+    /**
+     * Whether the black flame can actually reach this body: the cone is wide, and a body behind a
+     * wall that still happened to sit inside the same cone used to catch fire through it.
+     */
+    private static boolean canSee(ServerLevel level, Player caster, Vec3 eye, LivingEntity target) {
+        BlockHitResult hit = level.clip(new ClipContext(eye, target.getEyePosition(),
+                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, caster));
+        return hit.getType() != HitResult.Type.BLOCK;
+    }
+
     @Override
     public void performServer(Player player, INinjaData ninjaData, int ticksActive) {
-        // The eye is spent once the cast is over, whether it was a tap or a held burn. Registered
-        // here because the channel framework only asks about cooldowns for instant techniques.
-        this.registerCooldown(player, ninjaData, this.getTranslationKey(ninjaData));
-        if (ticksActive >= 0) {
+        // The tap spent the eye; the breath did not. Registering the cooldown only here keeps the
+        // held flame castable again the moment it is released, while a tap still waits out its
+        // full 400 ticks. (ticksActive is -1 for a tap and the held tick count for a release.)
+        if (ticksActive < 0) {
+            this.registerCooldown(player, ninjaData, this.getTranslationKey(ninjaData));
+        } else {
             return;
         }
         if (!(player.level() instanceof ServerLevel level)) {
@@ -173,7 +214,7 @@ public class AmaterasuAbility extends Ability implements Ability.Cooldown, Abili
         if (hit2 != null) {
             net.minecraft.core.BlockPos pos = hit2.getBlockPos();
             if (level.getBlockEntity(pos) instanceof net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity) {
-                AmaterasuEvents.heatFurnace(level, pos);
+                AmaterasuEvents.heatFurnace(level, pos, Mastery.level(ninjaData, this));
             }
         }
         if (!(Targeting.lookedAtEntity(player, RANGE) instanceof LivingEntity target)) {

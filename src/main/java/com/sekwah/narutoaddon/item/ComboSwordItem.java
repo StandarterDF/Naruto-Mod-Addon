@@ -2,9 +2,11 @@ package com.sekwah.narutoaddon.item;
 
 import com.google.common.collect.ImmutableMultimap;
 import com.google.common.collect.Multimap;
+import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutoaddon.skills.Skill;
 import com.sekwah.narutoaddon.skills.SkillBranch;
+import com.sekwah.narutoaddon.skills.SkillTree;
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -67,6 +69,10 @@ public class ComboSwordItem extends SwordItem {
     /** Bonus damage per kill for a blade that gains kills. */
     public static final float DAMAGE_PER_KILL = 0.05f;
 
+    /** How much a gaining blade earns for one kill, and the ceiling of that bonus. */
+    private final float killGainPerKill;
+    private final float killBonusCap;
+
     /** NBT key holding the kill count of a gaining blade. */
     public static final String KILLS_TAG = "narutomod:kills";
 
@@ -76,6 +82,13 @@ public class ComboSwordItem extends SwordItem {
 
     /** Base attack speed passed to the constructor (stored because SwordItem hides it). */
     private final float baseAttackSpeed;
+
+    /**
+     * Skill-tree unlock key that gates this blade's right-click art, or null when the blade has no
+     * art of its own (or when the art is gated by its subclass). The key is checked on the server
+     * only, at the top of {@link #use}; passives such as kill growth are never gated by it.
+     */
+    private final String requiredArt;
 
     /**
      * Speed multiplier applied while the caster has not trained enough Kenjutsu: the blade is
@@ -91,6 +104,12 @@ public class ComboSwordItem extends SwordItem {
 
     /** Every id of the Kenjutsu branch, built once because the check runs while a player ticks. */
     private static Set<ResourceLocation> kenjutsuNodes;
+
+    /**
+     * Skill-tree key that gates the Kubikiribocho's guard. That blade is a plain
+     * {@link ComboSwordItem}, so its art key is named here and passed to the constructor.
+     */
+    public static final String KUBIKIRIBOCHO_ART = "mechanic:kubikiribocho_art";
 
     public ComboSwordItem(Tier tier, int attackDamage, float attackSpeed, Properties properties,
                           float damagePerStep, int maxCombo, int comboWindow, float chakraPerHit) {
@@ -108,6 +127,23 @@ public class ComboSwordItem extends SwordItem {
     public ComboSwordItem(Tier tier, int attackDamage, float attackSpeed, Properties properties,
                           float damagePerStep, int maxCombo, int comboWindow, float chakraPerHit,
                           int kenjutsuPointsRequired, boolean gainsKills) {
+        this(tier, attackDamage, attackSpeed, properties, damagePerStep, maxCombo, comboWindow,
+                chakraPerHit, kenjutsuPointsRequired, gainsKills, DAMAGE_PER_KILL, 0.0f);
+    }
+
+    public ComboSwordItem(Tier tier, int attackDamage, float attackSpeed, Properties properties,
+                          float damagePerStep, int maxCombo, int comboWindow, float chakraPerHit,
+                          int kenjutsuPointsRequired, boolean gainsKills,
+                          float killGainPerKill, float killBonusCap) {
+        this(tier, attackDamage, attackSpeed, properties, damagePerStep, maxCombo, comboWindow,
+                chakraPerHit, kenjutsuPointsRequired, gainsKills, killGainPerKill, killBonusCap,
+                null);
+    }
+
+    public ComboSwordItem(Tier tier, int attackDamage, float attackSpeed, Properties properties,
+                          float damagePerStep, int maxCombo, int comboWindow, float chakraPerHit,
+                          int kenjutsuPointsRequired, boolean gainsKills,
+                          float killGainPerKill, float killBonusCap, @Nullable String requiredArt) {
         super(tier, attackDamage, attackSpeed, properties);
         this.damagePerStep = damagePerStep;
         this.maxCombo = maxCombo;
@@ -116,6 +152,9 @@ public class ComboSwordItem extends SwordItem {
         this.kenjutsuPointsRequired = kenjutsuPointsRequired;
         this.baseAttackSpeed = attackSpeed;
         this.gainsKills = gainsKills;
+        this.killGainPerKill = Math.max(0.0f, killGainPerKill);
+        this.killBonusCap = Math.max(0.0f, killBonusCap);
+        this.requiredArt = requiredArt;
     }
 
     public float getDamagePerStep() {
@@ -138,6 +177,41 @@ public class ComboSwordItem extends SwordItem {
         return this.kenjutsuPointsRequired;
     }
 
+    /** The skill-tree unlock that gates this blade's right-click art, or null when nothing does. */
+    @Nullable
+    public String requiredArt() {
+        return this.requiredArt;
+    }
+
+    /**
+     * The single gate every great blade's right-click art goes through.
+     *
+     * <p>It is checked on the server only: the client is left to play the animation and the server
+     * refuses the art itself, the same way a technique is refused. The passives of a blade (kill
+     * growth, chakra drain, speed) are never routed through here, so a locked blade still fights
+     * normally. The refusal reuses the technique message, so the player is told to buy the node
+     * instead of getting a silent click.</p>
+     *
+     * @param player    the caster
+     * @param stack     the blade being used, for its display name in the message
+     * @param unlockKey the skill-tree key the art needs, or null when the blade has no art
+     * @return whether the art may be used
+     */
+    public static boolean hasArtUnlock(Player player, ItemStack stack, @Nullable String unlockKey) {
+        if (unlockKey == null || unlockKey.isEmpty() || player.level().isClientSide) {
+            return true;
+        }
+        INinjaData ninjaData = player.getCapability(NinjaCapabilityHandler.NINJA_DATA)
+                .resolve().orElse(null);
+        if (ninjaData != null
+                && SkillTree.hasUnlock(ninjaData.getSkillData().getUnlocked(), unlockKey)) {
+            return true;
+        }
+        player.displayClientMessage(Component.translatable("jutsu.fail.notunlocked",
+                stack.getHoverName()).withStyle(ChatFormatting.RED), true);
+        return false;
+    }
+
     public boolean gainsKills() {
         return this.gainsKills;
     }
@@ -148,15 +222,36 @@ public class ComboSwordItem extends SwordItem {
         return tag == null ? 0 : tag.getInt(KILLS_TAG);
     }
 
-    /** Records one more kill on the blade. */
+    /** Records one more kill on the blade, never past an int's worth. */
     public static void addKill(ItemStack stack) {
+        int kills = getKills(stack);
+        if (kills >= Integer.MAX_VALUE - 8) {
+            return;
+        }
         CompoundTag tag = stack.getOrCreateTag();
-        tag.putInt(KILLS_TAG, getKills(stack) + 1);
+        tag.putInt(KILLS_TAG, kills + 1);
     }
 
-    /** Bonus damage this blade currently deals from its kill count. */
+    /** Bonus damage this blade currently deals from its kill count, capped at its ceiling. */
     public float killBonus(ItemStack stack) {
-        return gainsKills ? Math.round(getKills(stack) * DAMAGE_PER_KILL * 100.0f) / 100.0f : 0.0f;
+        if (!gainsKills || killGainPerKill <= 0.0f || killBonusCap <= 0.0f) {
+            return 0.0f;
+        }
+        float bonus = Math.min(killBonusCap, getKills(stack) * killGainPerKill);
+        return Math.round(bonus * 100.0f) / 100.0f;
+    }
+
+    /** How many kills this blade needs to reach its damage ceiling. */
+    public int killsToCap() {
+        if (killGainPerKill <= 0.0f || killBonusCap <= 0.0f) {
+            return 0;
+        }
+        return (int) Math.ceil(killBonusCap / killGainPerKill);
+    }
+
+    /** The damage ceiling of the kill growth, for the tooltip. */
+    public float killBonusCap() {
+        return killBonusCap;
     }
 
     /**
@@ -276,6 +371,9 @@ public class ComboSwordItem extends SwordItem {
                 || mainHand.getItem() instanceof net.minecraft.world.item.ShieldItem) {
             return InteractionResultHolder.pass(player.getItemInHand(hand));
         }
+        if (hand == InteractionHand.MAIN_HAND && !hasArtUnlock(player, mainHand, this.requiredArt)) {
+            return InteractionResultHolder.fail(mainHand);
+        }
         if (hand == InteractionHand.MAIN_HAND && !level.isClientSide) {
             com.sekwah.narutoaddon.abilities.jutsus.ParryAbility.raiseGuard(player);
         }
@@ -311,11 +409,18 @@ public class ComboSwordItem extends SwordItem {
                             .withStyle(ChatFormatting.RED))
                     .withStyle(ChatFormatting.DARK_GRAY));
         }
+        if (this.killBonusCap > 0.0f) {
+            tooltip.add(Component.translatable("item.narutoaddon.combo_sword.kill_cap",
+                    Component.literal(String.valueOf(Math.round(this.killBonusCap * 10.0f) / 10.0f))
+                            .withStyle(ChatFormatting.RED),
+                    Component.literal(String.valueOf(killsToCap())).withStyle(ChatFormatting.GOLD))
+                    .withStyle(ChatFormatting.DARK_GRAY));
+        }
         if (this.gainsKills) {
             int kills = getKills(stack);
             tooltip.add(Component.translatable("item.narutoaddon.combo_sword.kills",
                     Component.literal(String.valueOf(kills)).withStyle(ChatFormatting.GOLD),
-                    Component.literal(String.valueOf(Math.round(kills * DAMAGE_PER_KILL * 100.0f) / 100.0f)).withStyle(ChatFormatting.RED))
+                    Component.literal(String.valueOf(Math.round(killBonus(stack) * 100.0f) / 100.0f)).withStyle(ChatFormatting.RED))
                     .withStyle(ChatFormatting.GRAY));
         }
     }

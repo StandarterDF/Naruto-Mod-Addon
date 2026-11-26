@@ -247,7 +247,6 @@ public final class NarutoDebugCommand {
         data.setShieldPoints(0f);
         data.setGateCount(0);
         data.setGateBacklashCarry(0f);
-        data.setSecondBreathArmed(false);
         ctx.getSource().sendSuccess(() -> Component.translatable(
                 "commands.narutomod.debug.refill"), true);
         return Command.SINGLE_SUCCESS;
@@ -353,7 +352,6 @@ public final class NarutoDebugCommand {
             {"senrigan", "narutomod:senrigan"},
             {"tenseigan", "narutoaddon:tenseigan"},
             {"rinnegan", "narutomod:rinnegan"},
-            {"rinne_sharingan", "narutomod:rinne_sharingan"},
             {"dharma_eye", "narutoaddon:dharma_eye"},
             {"six_paths", "narutomod:six_paths_mode"},
     };

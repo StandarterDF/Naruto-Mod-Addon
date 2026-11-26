@@ -7,11 +7,13 @@ import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutoaddon.config.NarutoConfig;
+import com.sekwah.narutoaddon.network.AddonDataSync;
 import com.sekwah.narutoaddon.skills.Skill;
 import com.sekwah.narutoaddon.skills.SkillTree;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
@@ -53,7 +55,7 @@ public class TrainingScrollItem extends Item {
     private static final float MASTERY_GAIN = 0.02f;
 
     /** At or above this the technique counts as fully mastered, so the scroll pays experience. */
-    private static final float FULL_MASTERY = 0.995f;
+    private static final float FULL_MASTERY = 0.95f;
 
     /** The one-time discount a scroll gives to an unlearned technique's node. */
     public static final float DISCOUNT = 0.15f;
@@ -120,28 +122,34 @@ public class TrainingScrollItem extends Item {
             return InteractionResultHolder.consume(stack);
         }
 
-        if (AbilityUnlocks.isUnlocked(ninjaData, technique)) {
+        // A node can be bought while the technique still reads as locked: the cross-technique gate
+        // (AbilityUnlocks) denies a bought art whose base is unknown. Reading practice into an owned
+        // node is right; spending the scroll on a discount for a node already paid for is not.
+        Skill node = SkillTree.byUnlock("ability:" + technique.getPath());
+        boolean nodeBought = node != null
+                && SkillTree.isUnlocked(ninjaData.getSkillData().getUnlocked(), node);
+        if (nodeBought || AbilityUnlocks.isUnlocked(ninjaData, technique)) {
             readForPractice(player, ninjaData, technique);
-        } else {
-            Skill node = SkillTree.byUnlock("ability:" + technique.getPath());
-            if (node == null) {
-                // No node to discount (a technique that is not bought in the tree at all): the
-                // scroll is still worth practice rather than being a dead item.
-                readForPractice(player, ninjaData, technique);
-            } else if (ninjaData.getSkillData().addScrollDiscount(node.unlock(), DISCOUNT)) {
-                player.displayClientMessage(Component.translatable("naruto.scroll.training.discount",
-                                JutsuScrollItem.abilityName(technique),
-                                ninjaData.getSkillData().cost(node), node.cost())
-                        .withStyle(ChatFormatting.GREEN), false);
-            } else {
-                // The discount is already banked. The scroll is kept: it becomes practice once the
-                // technique is actually learned.
-                player.displayClientMessage(Component.translatable("naruto.scroll.training.discount_already",
-                                JutsuScrollItem.abilityName(technique),
-                                ninjaData.getSkillData().cost(node))
-                        .withStyle(ChatFormatting.YELLOW), false);
-                return InteractionResultHolder.fail(stack);
+        } else if (node == null) {
+            // No node to discount (a technique that is not bought in the tree at all): the
+            // scroll is still worth practice rather than being a dead item.
+            readForPractice(player, ninjaData, technique);
+        } else if (ninjaData.getSkillData().addScrollDiscount(node.unlock(), DISCOUNT)) {
+            if (player instanceof ServerPlayer serverPlayer) {
+                AddonDataSync.send(serverPlayer);
             }
+            player.displayClientMessage(Component.translatable("naruto.scroll.training.discount",
+                            JutsuScrollItem.abilityName(technique),
+                            ninjaData.getSkillData().cost(node), node.cost())
+                    .withStyle(ChatFormatting.GREEN), false);
+        } else {
+            // The discount is already banked. The scroll is kept: it becomes practice once the
+            // technique is actually learned.
+            player.displayClientMessage(Component.translatable("naruto.scroll.training.discount_already",
+                            JutsuScrollItem.abilityName(technique),
+                            ninjaData.getSkillData().cost(node))
+                    .withStyle(ChatFormatting.YELLOW), false);
+            return InteractionResultHolder.fail(stack);
         }
         stack.shrink(1);
         return InteractionResultHolder.consume(stack);
@@ -149,7 +157,7 @@ public class TrainingScrollItem extends Item {
 
     /** Already learned: a little mastery, or experience once mastery is full. */
     private static void readForPractice(Player player, INinjaData ninjaData, ResourceLocation technique) {
-        float mastery = Mastery.level(ninjaData, technique);
+        float mastery = Mastery.rawLevel(ninjaData, technique);
         if (!NarutoConfig.masteryEnabled || mastery >= FULL_MASTERY) {
             player.giveExperiencePoints(FULL_EXPERIENCE);
             player.displayClientMessage(Component.translatable("naruto.scroll.training.full",

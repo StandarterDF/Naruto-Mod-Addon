@@ -65,10 +65,10 @@ public class HiramekareiAbility extends Ability {
     public static final String UNTIL_TAG = "narutomod:hiramekarei_until";
 
     /** What the hammer does to a blow: the weight behind it. */
-    public static final float DAMAGE_FACTOR = 1.5f;
+    public static final float DAMAGE_FACTOR = 1.35f;
 
     /** What raising it costs, and how long the arm can keep it up. */
-    private static final float OPEN_COST = 50.0f;
+    private static final float OPEN_COST = 40.0f;
     private static final int HOLD_TICKS = 200;
 
     private static final int CHAKRA_REGEN_DELAY = 20;
@@ -77,19 +77,50 @@ public class HiramekareiAbility extends Ability {
     public static final String CHAKRA_TAG = "narutomod:hiramekarei_chakra";
 
     /** Chakra the blade takes from every blow it lands. */
-    public static final float CHARGE_PER_HIT = 10.0f;
+    public static final float CHARGE_PER_HIT = 25.0f;
 
-    /** What the blade can hold, and how much every kill it is credited with adds to that. */
+    /** What the blade can hold: a base store, plus a share for kills, with a hard ceiling. */
     public static final float MAX_CHAKRA_BASE = 200.0f;
-    public static final float MAX_CHAKRA_PER_KILL = 10.0f;
+    public static final float MAX_CHAKRA_BONUS = 800.0f;
+    public static final int CHARGE_KILLS_CAP = 4000;
 
     /** The blast the store becomes: damage, reach and how hard it throws, all growing with the charge. */
-    private static final float BLAST_DAMAGE_BASE = 4.0f;
-    private static final float BLAST_DAMAGE_RANGE = 26.0f;
+    private static final float BLAST_DAMAGE_BASE = 10.0f;
+    private static final float BLAST_DAMAGE_RANGE = 90.0f;
     private static final double BLAST_RADIUS_BASE = 6.0d;
     private static final double BLAST_RADIUS_RANGE = 4.0d;
     private static final float BLAST_FACTOR_BASE = 0.6f;
     private static final float BLAST_FACTOR_RANGE = 0.4f;
+
+    /** The smallest charge worth letting go: anything above zero. */
+    public static final float MIN_BURST_CHARGE = 0.0f;
+
+    /** Cooldowns of the stance and the blast, in ticks. */
+    public static final int STANCE_COOLDOWN = 300;
+    public static final int BURST_COOLDOWN = 80;
+
+    /** Damage each point of stored charge adds to the next blow. */
+    public static final float DAMAGE_PER_CHARGE = 0.015f;
+
+    public static final String STANCE_CD_TAG = "narutomod:hiramekarei_cd_until";
+    public static final String BURST_CD_TAG = "narutomod:hiramekarei_burst_cd_until";
+
+    /** For tooltips: what the stance costs and how long its timer and window are. */
+    public static float stanceCost() {
+        return OPEN_COST;
+    }
+
+    public static int stanceDurationSeconds() {
+        return HOLD_TICKS / 20;
+    }
+
+    public static int stanceCooldownSeconds() {
+        return STANCE_COOLDOWN / 20;
+    }
+
+    public static int burstCooldownSeconds() {
+        return BURST_COOLDOWN / 20;
+    }
 
     /** How hard the blast throws what it does not kill, and how much it lifts it. */
     private static final double BLAST_PUSH = 1.2d;
@@ -131,12 +162,17 @@ public class HiramekareiAbility extends Ability {
         if (!(player.getMainHandItem().getItem() instanceof SwordItem) || isUp(player)) {
             return false;
         }
+        long now = player.level().getGameTime();
+        if (player.getPersistentData().getLong(STANCE_CD_TAG) > now) {
+            return false;
+        }
         float cost = Mastery.cost(ninjaData, NarutoAbilities.HIRAMEKAREI.get(), OPEN_COST);
         if (ninjaData.getChakra() < cost) {
             return false;
         }
         ninjaData.useChakra(cost, CHAKRA_REGEN_DELAY);
-        player.getPersistentData().putLong(UNTIL_TAG, player.level().getGameTime() + HOLD_TICKS);
+        player.getPersistentData().putLong(UNTIL_TAG, now + HOLD_TICKS);
+        player.getPersistentData().putLong(STANCE_CD_TAG, now + STANCE_COOLDOWN);
         player.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
         // The hammer is raised from the sword, never through a packet, so the credit is paid here.
         Mastery.recordCast(player, ninjaData, NarutoAbilities.HIRAMEKAREI.get());
@@ -164,7 +200,7 @@ public class HiramekareiAbility extends Ability {
         if (!(caster.level() instanceof ServerLevel level)) {
             return;
         }
-        BlockPos pos = victim.getOnPos();
+        BlockPos pos = victim.blockPosition().below();
         BlockState state = level.getBlockState(pos);
         if (!breakable(state) || !level.mayInteract(caster, pos)) {
             return;
@@ -174,25 +210,33 @@ public class HiramekareiAbility extends Ability {
                 pos.getZ() + 0.5d, 8, 0.3d, 0.2d, 0.3d, 0.02d);
     }
 
-    /** @return whether the block is stone or ore, the two things a hammer of this size breaks. */
+    /** @return whether the block is something a hammer of this size can crack open. */
     private static boolean breakable(BlockState state) {
         if (state.isAir() || state.hasBlockEntity()) {
             return false;
         }
-        return state.is(BlockTags.BASE_STONE_OVERWORLD)
+        return state.is(BlockTags.MINEABLE_WITH_PICKAXE)
+                || state.is(BlockTags.BASE_STONE_OVERWORLD)
                 || state.is(BlockTags.STONE_ORE_REPLACEABLES)
                 || state.getBlock() instanceof DropExperienceBlock;
     }
 
-    /** @return the chakra the blade is holding. */
+    /** @return the chakra the blade is holding, never past its current capacity. */
     public static float chakra(ItemStack stack) {
         CompoundTag tag = stack.getTag();
-        return tag == null ? 0.0f : tag.getFloat(CHAKRA_TAG);
+        float stored = tag == null ? 0.0f : tag.getFloat(CHAKRA_TAG);
+        return Math.min(Math.max(stored, 0.0f), maxChakra(stack));
     }
 
-    /** @return how much the blade can hold: a base store, plus a little for every kill it has taken. */
+    /** @return how much the blade can hold: a base store, plus a share for kills, capped at 1000. */
     public static int maxChakra(ItemStack stack) {
-        return (int) (MAX_CHAKRA_BASE + MAX_CHAKRA_PER_KILL * ComboSwordItem.getKills(stack));
+        float ratio = Math.min(1.0f, ComboSwordItem.getKills(stack) / (float) CHARGE_KILLS_CAP);
+        return (int) (MAX_CHAKRA_BASE + MAX_CHAKRA_BONUS * ratio);
+    }
+
+    /** Damage the stored charge adds to a blow with this blade. */
+    public static float damageBonus(ItemStack stack) {
+        return chakra(stack) * DAMAGE_PER_CHARGE;
     }
 
     /** Puts chakra into the blade, never past what it can hold and never below nothing. */
@@ -259,10 +303,15 @@ public class HiramekareiAbility extends Ability {
         if (!(player.level() instanceof ServerLevel level)) {
             return false;
         }
+        long now = level.getGameTime();
+        if (player.getPersistentData().getLong(BURST_CD_TAG) > now) {
+            return false;
+        }
         if (chakra(stack) <= 0.0f) {
             player.displayClientMessage(Component.translatable(EMPTY_KEY), true);
             return false;
         }
+        player.getPersistentData().putLong(BURST_CD_TAG, now + BURST_COOLDOWN);
 
         float ratio = chargeRatio(stack);
         float damage = releaseDamage(stack);

@@ -127,6 +127,7 @@ public class DecoyCloneAbility extends Ability implements Ability.Cooldown {
 
         decoy.getPersistentData().putBoolean(DECOY_KEY, true);
         decoy.getPersistentData().putLong(DECOY_UNTIL_KEY, until);
+        decoy.setDecoy(true);
 
         position(decoy, level, player, index);
         return decoy;

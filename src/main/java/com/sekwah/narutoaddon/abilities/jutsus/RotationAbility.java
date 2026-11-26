@@ -2,6 +2,7 @@ package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
 import com.sekwah.narutoaddon.abilities.jutsus.ByakuganAbility;
+import com.sekwah.narutoaddon.bridge.ChannelEnd;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutoaddon.config.NarutoConfig;
@@ -169,7 +170,7 @@ public class RotationAbility extends Ability implements Ability.Channeled {
                 double originZ = player.getPersistentData().getDouble("narutoaddon:rotation_origin_z");
                 if (player.distanceToSqr(originX, player.getY(), originZ) > MOVE_TOLERANCE * MOVE_TOLERANCE
                         || Math.abs(player.getY() - originY) > 0.5d) {
-                    ninjaData.setCurrentlyChanneledAbility(player, null);
+                    ChannelEnd.end(player, ninjaData);
                     player.displayClientMessage(Component.translatable("jutsu.rotation.moved"), true);
                     return;
                 }

@@ -69,7 +69,8 @@ public final class ByakuganReadOverlay {
 
             String line1 = entity.getDisplayName().getString()
                     + String.format(" %.1f / %.1f", entity.getHealth(), entity.getMaxHealth());
-            String line2 = "ARM " + entity.getArmorValue();
+            String line2 = Component.translatable("naruto.gui.byakugan.armor",
+                    entity.getArmorValue()).getString();
 
             StringBuilder effects = new StringBuilder();
             int effectCount = 0;
@@ -86,8 +87,11 @@ public final class ByakuganReadOverlay {
             }
             String line3 = effects.toString();
 
+            // Same rule as the Senrigan card: the lines run downward from the anchor, so the anchor
+            // sits a whole card height above the head instead of planting the first line on it.
+            float cardHeight = (2 + (line3.isEmpty() ? 0 : 1)) * font.lineHeight;
             double dx = entity.getX() - cam.x;
-            double dy = entity.getY() + entity.getBbHeight() + 0.5D - cam.y;
+            double dy = entity.getY() + entity.getBbHeight() + 0.35D + cardHeight * 0.025D - cam.y;
             double dz = entity.getZ() - cam.z;
 
             poseStack.pushPose();

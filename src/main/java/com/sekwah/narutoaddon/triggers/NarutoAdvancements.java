@@ -28,7 +28,7 @@ public final class NarutoAdvancements {
             return;
         }
         NarutoTriggers.JUTSU_CAST.trigger(serverPlayer, id);
-        int level = Math.round(Mastery.level(ninjaData, ability) * 100f);
+        int level = Math.round(Mastery.rawLevel(ninjaData, ability) * 100f);
         if (level > 0) {
             NarutoTriggers.MASTERY.trigger(serverPlayer, id, level);
         }

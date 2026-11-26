@@ -4,6 +4,7 @@ import com.sekwah.narutoaddon.friends.Friends;
 import com.sekwah.narutoaddon.abilities.Ability;
 import com.sekwah.narutoaddon.abilities.AbilityUnlocks;
 import com.sekwah.narutoaddon.abilities.JutsuEffects;
+import com.sekwah.narutoaddon.bridge.ChannelEnd;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.util.Targeting;
 import net.minecraft.ChatFormatting;
@@ -276,7 +277,7 @@ public class ChakraThreadAbility extends Ability implements Ability.Channeled {
         if (mastered) {
             this.recordMastery(player, ninjaData);
         }
-        ninjaData.setCurrentlyChanneledAbility(player, null);
+        ChannelEnd.end(player, ninjaData);
     }
 
     /**
