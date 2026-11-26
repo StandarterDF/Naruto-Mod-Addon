@@ -8,6 +8,8 @@
     "common.AbstractArrowAccessor",
     "common.AbstractFurnaceAccessor",
     "common.BaseNinjaDataCapacityMixin",
+    "common.BaseSubstitutionRegenMixin",
+    "common.BlackRodPinMixin",
     "common.BaseDoubleJumpDisarmMixin",
     "common.BaseActivateCastArmMixin",
     "common.BaseChannelCastArmMixin",
@@ -28,10 +30,12 @@
     "common.SenriganFortuneMixin",
     "common.MobBodyTraitsMixin",
     "common.NearestAttackableTargetGoalMixin",
+    "common.LookAtPlayerGoalMixin",
+    "common.LootTableFateMixin",
     "common.TargetGoalAccessMixin",
     "common.SuggestedTradeMixin"
   ],
-  "client": ["client.BaseKeyHandlerAccessor", "client.CameraSizeMixin", "client.CarryArmsMixin", "client.ComboModifierMixin", "client.FreecamCameraMixin", "client.KeyHandlerMixin", "client.LocalPlayerMixin", "client.PlayerModelMixin", "client.PlayerRendererScaleMixin", "client.MobBodyTraitsClientMixin", "client.PhasingBodyRenderMixin", "client.PhasingFogMixin", "client.PhasingLevelRenderMixin", "client.PhasingScreenEffectMixin"],
+  "client": ["client.BaseKeyHandlerAccessor", "client.CameraSizeMixin", "client.CarryArmsMixin", "client.ComboModifierMixin", "client.FreecamCameraMixin", "client.KeyHandlerMixin", "client.LocalPlayerMixin", "client.PlayerModelMixin", "client.PlayerRendererScaleMixin", "client.MobBodyTraitsClientMixin", "client.PhasingBodyRenderMixin", "client.PhasingFogMixin", "client.PhasingLevelRenderMixin", "client.PhasingScreenEffectMixin", "client.SenriganFocusGlowMixin"],
   "injectors": {
     "defaultRequire": 1
   }

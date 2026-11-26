@@ -11,10 +11,10 @@ import com.sekwah.narutoaddon.network.s2c.ClientboundOreSensePacket;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
-import org.lwjgl.opengl.GL11;
 
 import java.util.List;
 
@@ -22,12 +22,28 @@ import java.util.List;
  * Draws the boxes of an ore sense pulse, through the rock.
  *
  * <p>It borrows the same view matrix the chakra sense captured at {@code AFTER_PARTICLES}, and draws
- * after the level for the same reason: that is the one point where the depth buffer can be wiped
- * clean and the boxes drawn over the terrain instead of being hidden by it. Each mark is a wireframe
- * cube on its block, coloured by what it is. The whole picture fades out over the last second of the
- * pulse in {@link ClientOreSenseData}, so the boxes dissolve rather than blink off.</p>
+ * after the level for the same reason: that is late enough that the boxes sit over the terrain
+ * instead of being hidden by it. Each mark is a wireframe cube on its block, all of them in the same
+ * bright colour: the pulse reports presence, so telling coal from diamond by colour is exactly what
+ * the caster has to do themselves. The whole picture fades out over the last second of the pulse in
+ * {@link ClientOreSenseData}, so the boxes dissolve rather than blink off.</p>
+ *
+ * <p>The boxes are drawn with the depth test off, not with the depth buffer cleared. A shader pack
+ * owns that buffer and composes the frame from its own depth state, so a clear from a mod is not
+ * reliable: with a pack the ore boxes disappeared. Leaving the buffer intact and skipping the test
+ * shows the ore through stone in vanilla and in a shader pack alike.</p>
  */
 public final class OreSenseRenderer {
+
+    /**
+     * One colour for every ore in a pulse. It is close to white rather than black or a material
+     * shade because the boxes are drawn over the darkest rock, where a dim outline vanishes; the
+     * caster is meant to see where the vein is, not what it is.
+     */
+    private static final float[] ORE = {1.0f, 0.96f, 0.88f};
+
+    /** The Byakugan sonar vein keeps its own colour so the two senses stay distinguishable. */
+    private static final float[] VEIN = {0.35f, 0.85f, 1.0f};
 
     private OreSenseRenderer() {
     }
@@ -43,7 +59,7 @@ public final class OreSenseRenderer {
         float alpha = ClientOreSenseData.alpha();
         float veinAlpha = ClientOreSenseData.veinAlpha();
         List<ClientboundOreSensePacket.Marker> markers = ClientOreSenseData.markers();
-        List<net.minecraft.core.BlockPos> veins = ClientOreSenseData.veinPositions();
+        List<BlockPos> veins = ClientOreSenseData.veinPositions();
         if ((alpha <= 0f || markers.isEmpty()) && (veinAlpha <= 0f || veins.isEmpty())) {
             return;
         }
@@ -56,11 +72,12 @@ public final class OreSenseRenderer {
         modelView.pushPose();
         modelView.setIdentity();
         RenderSystem.applyModelViewMatrix();
+        BufferBuilder builder = Tesselator.getInstance().getBuilder();
+        boolean startedHere = false;
         try {
-            // The boxes are meant to be seen through walls, so the depth buffer is wiped and the
-            // lines drawn into the clean buffer; nothing of the terrain can stand in front of them.
-            RenderSystem.clear(GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
-            RenderSystem.enableDepthTest();
+            // The boxes are meant to be seen through walls, so the depth test is skipped. The depth
+            // buffer itself is left intact: a shader pack still composes the frame from it.
+            RenderSystem.disableDepthTest();
             RenderSystem.depthMask(false);
             RenderSystem.disableCull();
             RenderSystem.enableBlend();
@@ -69,30 +86,33 @@ public final class OreSenseRenderer {
             RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
             RenderSystem.setShader(GameRenderer::getPositionColorShader);
 
-            BufferBuilder builder = Tesselator.getInstance().getBuilder();
             builder.begin(VertexFormat.Mode.DEBUG_LINES, DefaultVertexFormat.POSITION_COLOR);
+            startedHere = true;
             for (ClientboundOreSensePacket.Marker marker : markers) {
-                float[] rgb = colourOf(marker.kind());
+                BlockPos pos = marker.pos();
                 cube(builder, view,
-                        marker.pos().getX() - cam.x, marker.pos().getY() - cam.y, marker.pos().getZ() - cam.z,
-                        rgb[0], rgb[1], rgb[2], alpha);
+                        pos.getX() - cam.x, pos.getY() - cam.y, pos.getZ() - cam.z,
+                        ORE[0], ORE[1], ORE[2], alpha);
             }
-            float vAlpha = ClientOreSenseData.veinAlpha();
-            if (vAlpha > 0f) {
-                for (net.minecraft.core.BlockPos pos : ClientOreSenseData.veinPositions()) {
-                    float[] rgb = new float[]{0.35f, 0.85f, 1.0f};
+            if (veinAlpha > 0f) {
+                for (BlockPos pos : veins) {
                     cube(builder, view,
                             pos.getX() - cam.x, pos.getY() - cam.y, pos.getZ() - cam.z,
-                            rgb[0], rgb[1], rgb[2], vAlpha);
+                            VEIN[0], VEIN[1], VEIN[2], veinAlpha);
                 }
             }
             BufferUploader.drawWithShader(builder.end());
-
+        } finally {
+            if (startedHere && builder.building()) {
+                builder.endOrDiscardIfEmpty();
+            }
             RenderSystem.lineWidth(1.0f);
             RenderSystem.depthMask(true);
+            RenderSystem.enableDepthTest();
             RenderSystem.enableCull();
             RenderSystem.disableBlend();
-        } finally {
+            RenderSystem.defaultBlendFunc();
+            RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
             modelView.popPose();
             RenderSystem.applyModelViewMatrix();
         }
@@ -127,14 +147,5 @@ public final class OreSenseRenderer {
                              float r, float g, float b, float a) {
         builder.vertex(matrix, (float) x1, (float) y1, (float) z1).color(r, g, b, a).endVertex();
         builder.vertex(matrix, (float) x2, (float) y2, (float) z2).color(r, g, b, a).endVertex();
-    }
-
-    private static float[] colourOf(byte kind) {
-        return switch (kind) {
-            case ClientboundOreSensePacket.KIND_ANCIENT -> new float[]{0.85f, 0.45f, 0.30f};
-            case ClientboundOreSensePacket.KIND_CHEST -> new float[]{0.45f, 0.85f, 1.0f};
-            case ClientboundOreSensePacket.KIND_SPAWNER -> new float[]{0.70f, 0.45f, 1.0f};
-            default -> new float[]{1.0f, 0.84f, 0.28f};
-        };
     }
 }

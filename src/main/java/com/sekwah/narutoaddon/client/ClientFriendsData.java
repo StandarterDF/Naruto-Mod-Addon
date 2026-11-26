@@ -5,6 +5,10 @@ import com.sekwah.narutoaddon.network.s2c.ClientboundFriendsPacket;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.toasts.SystemToast;
 import net.minecraft.network.chat.Component;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
 
 import java.util.List;
 import java.util.UUID;
@@ -15,12 +19,20 @@ import java.util.UUID;
  * <p>Only the screen reads it, so there is no per-tick work here. Notices are turned into chat lines
  * and, for a new request, a toast, which is what makes a request visible without opening the menu:
  * the player sees "X wants to add you as a friend" wherever they are.</p>
+ *
+ * <p>The picture belongs to one connection, so it is dropped when the client leaves the server and
+ * when the client body is replaced (a respawn or a dimension change). The server answers the latter
+ * with a fresh picture; without the drop, a list from the previous server would be shown instead.</p>
  */
+@Mod.EventBusSubscriber(value = Dist.CLIENT, modid = "narutoaddon", bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class ClientFriendsData {
 
     private static List<ClientboundFriendsPacket.Entry> friends = List.of();
     private static List<ClientboundFriendsPacket.Entry> incoming = List.of();
     private static List<ClientboundFriendsPacket.Entry> outgoing = List.of();
+
+    /** Bumped on every change, so an open screen notices that the lists may have shrunk. */
+    private static int revision;
 
     private ClientFriendsData() {
     }
@@ -29,6 +41,30 @@ public final class ClientFriendsData {
         friends = List.copyOf(packet.friends());
         incoming = List.copyOf(packet.incoming());
         outgoing = List.copyOf(packet.outgoing());
+        revision++;
+    }
+
+    /** Forgets everything, so no list survives a disconnect or the replacement of the client body. */
+    public static void clear() {
+        friends = List.of();
+        incoming = List.of();
+        outgoing = List.of();
+        revision++;
+    }
+
+    /** @return a counter that changes whenever any of the three lists changes. */
+    public static int revision() {
+        return revision;
+    }
+
+    @SubscribeEvent
+    public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
+        clear();
+    }
+
+    @SubscribeEvent
+    public static void onPlayerCloned(ClientPlayerNetworkEvent.Clone event) {
+        clear();
     }
 
     public static List<ClientboundFriendsPacket.Entry> friends() {

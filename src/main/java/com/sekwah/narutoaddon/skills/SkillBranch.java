@@ -31,7 +31,7 @@ public enum SkillBranch {
     /** Swordsmanship: blade techniques and the stances that train them. */
     KENJUTSU(SkillSection.PHYSICAL, "naruto.gui.skill.branch.kenjutsu", 0xFFFF8A65),
 
-    /** Medical ninjutsu: feeding, regeneration, the chakra shield and the second breath. */
+    /** Medical ninjutsu: feeding, regeneration and the chakra shield. */
     MEDICINE(SkillSection.PHYSICAL, "naruto.gui.skill.branch.medicine", 0xFF7FD8FF),
 
     // -----------------------------------------------------------------------------------------

@@ -5,6 +5,8 @@ import com.sekwah.narutoaddon.abilities.jutsus.ShibukiAbility;
 import com.sekwah.narutoaddon.entity.ShadowCloneEntity;
 import com.sekwah.narutoaddon.friends.Friends;
 import com.sekwah.narutoaddon.item.ComboSwordItem;
+import com.google.common.collect.ImmutableMultimap;
+import com.google.common.collect.Multimap;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -13,7 +15,11 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ShieldItem;
@@ -26,13 +32,14 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 /**
  * A great blade whose technique lives in the sword rather than in a combo.
  *
  * <p>Hiramekarei and Shibuki are not spells a ninja learns to cast; they are things a particular
  * blade does. Right-clicking the blade uses its art, the same way the guard is raised from any of
- * the mod's swords, so the two no longer take up a combo slot or a row in the jutsu menu.</p>
+ * the mod's swords. They take no combo slot; the jutsu menu lists them as passive blade arts.</p>
  *
  * <p>Both blades also carry a tally. Hiramekarei stores chakra in its slabs and lets it go in one
  * wide blast; Shibuki keeps a kill count and its scroll grows heavier with every one. The tally
@@ -52,7 +59,15 @@ public class TechniqueSwordItem extends ComboSwordItem {
     /** How far around the wielder the blast sword looks for bodies to keep out of its own blast. */
     private static final double PROTECT_RADIUS = 8.0d;
 
+    /** Stable id of the Hiramekarei's stored-charge damage modifier, so the tooltip tells the truth. */
+    private static final UUID HIRAMEKAREI_CHARGE_UUID =
+            UUID.fromString("2b7c1d94-4a51-4a6c-9e0d-6f2f0a1c8b31");
+
     private final Art art;
+
+    /** Skill-tree keys the two arts are taught by: the existing blade technique nodes. */
+    public static final String HIRAMEKAREI_ART_UNLOCK = "ability:hiramekarei";
+    public static final String SHIBUKI_ART_UNLOCK = "ability:shibuki";
 
     /** Kenjutsu skill nodes the wielder must have unlocked to swing this blade at full speed. */
     private final int kenjutsuPointsRequired;
@@ -66,7 +81,10 @@ public class TechniqueSwordItem extends ComboSwordItem {
                               float damagePerStep, int maxCombo, int comboWindow, Art art,
                               int kenjutsuPointsRequired) {
         super(tier, attackDamage, attackSpeed, properties, damagePerStep, maxCombo, comboWindow, 0.0f,
-                kenjutsuPointsRequired);
+                kenjutsuPointsRequired, art == Art.SHIBUKI,
+                art == Art.SHIBUKI ? 12.0f / 4500.0f : 0.0f,
+                art == Art.SHIBUKI ? 12.0f : 0.0f,
+                art == Art.HIRAMEKAREI ? HIRAMEKAREI_ART_UNLOCK : SHIBUKI_ART_UNLOCK);
         this.art = art;
         this.kenjutsuPointsRequired = kenjutsuPointsRequired;
     }
@@ -80,10 +98,34 @@ public class TechniqueSwordItem extends ComboSwordItem {
     }
 
     /**
+     * The chakra stored in the Hiramekarei's slabs is weight on the blade, so it belongs on the
+     * attack-damage attribute rather than being added to the blow after the fact: the item tooltip
+     * reads that attribute, and a caster should be told the damage the blade actually carries now
+     * instead of a constant base number. The stored charge is on the stack, so the modifier follows
+     * it hit by hit and survives a relog.
+     */
+    @Override
+    public Multimap<Attribute, AttributeModifier> getAttributeModifiers(EquipmentSlot slot, ItemStack stack) {
+        Multimap<Attribute, AttributeModifier> base = super.getAttributeModifiers(slot, stack);
+        if (slot != EquipmentSlot.MAINHAND || this.art != Art.HIRAMEKAREI) {
+            return base;
+        }
+        float bonus = HiramekareiAbility.damageBonus(stack);
+        if (bonus <= 0.0f) {
+            return base;
+        }
+        ImmutableMultimap.Builder<Attribute, AttributeModifier> builder = ImmutableMultimap.builder();
+        builder.putAll(base);
+        builder.put(Attributes.ATTACK_DAMAGE, new AttributeModifier(HIRAMEKAREI_CHARGE_UUID,
+                "Hiramekarei charge", bonus, AttributeModifier.Operation.ADDITION));
+        return builder.build();
+    }
+
+    /**
      * Both blades keep a kill tally, so {@code ComboSwordEvents} records every kill they take: the
-     * hammer's store deepens with each one and the scroll's charge grows heavier. The flat
-     * damage-per-kill of the other great swords is not wanted here - these two grow in their own
-     * way - and it is not granted, because {@link ComboSwordItem} reads its own field for that.
+     * hammer's store deepens with each one and the scroll's charge grows heavier. The Shibuki also
+     * takes the flat damage-per-kill growth of the great swords (up to +12); the Hiramekarei does
+     * not, because its kills go into charge capacity instead.
      */
     @Override
     public boolean gainsKills() {
@@ -124,6 +166,9 @@ public class TechniqueSwordItem extends ComboSwordItem {
         }
         if (hand != InteractionHand.MAIN_HAND) {
             return InteractionResultHolder.pass(stack);
+        }
+        if (!hasArtUnlock(player, stack, requiredArt())) {
+            return InteractionResultHolder.fail(stack);
         }
 
         if (this.art == Art.HIRAMEKAREI) {
@@ -211,16 +256,33 @@ public class TechniqueSwordItem extends ComboSwordItem {
             tooltip.add(Component.translatable("item.narutoaddon.hiramekarei.charge",
                     (int) HiramekareiAbility.chakra(stack), HiramekareiAbility.maxChakra(stack))
                     .withStyle(ChatFormatting.AQUA));
+            tooltip.add(Component.translatable("item.narutoaddon.hiramekarei.bonus",
+                    Math.round(HiramekareiAbility.damageBonus(stack) * 10.0f) / 10.0f)
+                    .withStyle(ChatFormatting.RED));
             tooltip.add(Component.translatable("item.narutoaddon.hiramekarei.kills", kills)
                     .withStyle(ChatFormatting.GOLD));
+            tooltip.add(Component.translatable("item.narutoaddon.hiramekarei.stance",
+                    HiramekareiAbility.stanceDurationSeconds(),
+                    Math.round(HiramekareiAbility.stanceCost()),
+                    HiramekareiAbility.stanceCooldownSeconds())
+                    .withStyle(ChatFormatting.YELLOW));
             tooltip.add(Component.translatable("item.narutoaddon.hiramekarei.release",
                     (int) HiramekareiAbility.releaseDamage(stack),
-                    (int) HiramekareiAbility.releaseRadius(stack)).withStyle(ChatFormatting.LIGHT_PURPLE));
+                    (int) HiramekareiAbility.releaseRadius(stack),
+                    HiramekareiAbility.burstCooldownSeconds()).withStyle(ChatFormatting.LIGHT_PURPLE));
         } else {
-            tooltip.add(Component.translatable("item.narutoaddon.shibuki.kills", kills)
-                    .withStyle(ChatFormatting.GOLD));
             tooltip.add(Component.translatable("item.narutoaddon.shibuki.power",
                     Math.round(ShibukiAbility.burstDamage(kills))).withStyle(ChatFormatting.RED));
+            tooltip.add(Component.translatable("item.narutoaddon.shibuki.swing",
+                    Math.round(ShibukiAbility.burstDamage(kills)),
+                    Math.round(ShibukiAbility.burstRadius(kills) * 10.0f) / 10.0f,
+                    Math.round(ShibukiAbility.swingCost()),
+                    ShibukiAbility.swingCooldownSeconds())
+                    .withStyle(ChatFormatting.YELLOW));
+            tooltip.add(Component.translatable("item.narutoaddon.shibuki.micro")
+                    .withStyle(ChatFormatting.GRAY));
+            tooltip.add(Component.translatable("item.narutoaddon.shibuki.tunnel")
+                    .withStyle(ChatFormatting.GRAY));
         }
     }
 }

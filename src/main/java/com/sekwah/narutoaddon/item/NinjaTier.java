@@ -23,6 +23,22 @@ public enum NinjaTier implements Tier {
             () -> {
         return Ingredient.of(Items.PRISMARINE_SHARD);
     }, BlockTags.NEEDS_IRON_TOOL),
+    /**
+     * The seven great swords of the Mist. They hit no harder than the named blades, but they are
+     * forged to outlast a war: 2500 uses, so a long-lived blade is not lost to a grind.
+     */
+    GREAT_SWORD(2, 2500, 6.0F, 6.0F, 18,
+            () -> {
+        return Ingredient.of(Items.PRISMARINE_SHARD);
+    }, BlockTags.NEEDS_IRON_TOOL),
+    /**
+     * Hidan's scythe sits apart from the Mist blades: netherite-hardened and repaired with netherite,
+     * but just as long-lived - 2500 uses.
+     */
+    JASHIN(4, 2500, 9.0F, 4.0F, 15,
+            () -> {
+        return Ingredient.of(Items.NETHERITE_INGOT);
+    }, BlockTags.NEEDS_DIAMOND_TOOL),
     ;
 
     private final int level;

@@ -21,7 +21,8 @@ import net.minecraftforge.fml.common.Mod;
  * and other bonuses stack on top of the great sword's weight rather than the other way round.</p>
  *
  * <p>The Kubikiribocho also keeps a tally of every kill it takes: each one makes it a little
- * sharper, with no ceiling, so a blade that has been through a war hits harder than a fresh one.</p>
+ * sharper, up to the blade's damage ceiling, so a blade that has been through a war hits harder than
+ * a fresh one.</p>
  */
 @Mod.EventBusSubscriber(modid = "narutoaddon", bus = Mod.EventBusSubscriber.Bus.FORGE)
 public class ComboSwordEvents {
@@ -49,8 +50,13 @@ public class ComboSwordEvents {
         }
 
         if (sword instanceof com.sekwah.narutoaddon.item.weapons.SamehadaItem samehada) {
-            biteChakra(samehada, event.getEntity(), player);
-            maybeFeed(samehada, event.getEntity(), player);
+            event.setAmount(event.getAmount()
+                    + com.sekwah.narutoaddon.item.weapons.SamehadaItem.getChakraDamageBonus(held));
+            biteChakra(samehada, held, event.getEntity(), player);
+            maybeFeed(samehada, held, event.getEntity(), player);
+            // The living blade drinks for its wielder: a small heal on every bite, a bigger one
+            // once the chain is running, which is what makes Samehada the long-fight pick.
+            player.heal(combo >= 10 ? 1.0f : 0.5f);
         } else if (sword.getChakraPerHit() > 0.0f) {
             player.getCapability(NinjaCapabilityHandler.NINJA_DATA).ifPresent(ninjaData ->
                     ninjaData.addChakra(sword.getChakraPerHit()));
@@ -81,7 +87,7 @@ public class ComboSwordEvents {
     }
 
     private static void biteChakra(com.sekwah.narutoaddon.item.weapons.SamehadaItem sword,
-                                   LivingEntity victim, Player owner) {
+                                   ItemStack stack, LivingEntity victim, Player owner) {
         float bite = sword.chakraBite(victim);
         if (bite <= 0.0f) {
             return;
@@ -92,17 +98,21 @@ public class ComboSwordEvents {
                     float stolen = Math.min(bite, victimData.getChakra());
                     if (stolen > 0.0f) {
                         victimData.setChakra(victimData.getChakra() - stolen);
-                        ownerData.addChakra(stolen);
+                        // The blade keeps the whole bite; its wielder only gets a share of it.
+                        ownerData.addChakra(
+                                com.sekwah.narutoaddon.item.weapons.SamehadaItem.ownerShare(stolen));
                     }
+                    com.sekwah.narutoaddon.item.weapons.SamehadaItem.addChakraEaten(stack, stolen);
                 });
                 return;
             }
-            ownerData.addChakra(bite);
+            ownerData.addChakra(com.sekwah.narutoaddon.item.weapons.SamehadaItem.ownerShare(bite));
+            com.sekwah.narutoaddon.item.weapons.SamehadaItem.addChakraEaten(stack, bite);
         });
     }
 
     private static void maybeFeed(com.sekwah.narutoaddon.item.weapons.SamehadaItem sword,
-                                 LivingEntity victim, Player owner) {
+                                 ItemStack stack, LivingEntity victim, Player owner) {
         if (!com.sekwah.narutoaddon.item.weapons.SamehadaItem.isPeaceful(victim)) {
             return;
         }
@@ -110,7 +120,10 @@ public class ComboSwordEvents {
                 && owner.getUUID().equals(ownable.getOwnerUUID())) {
             return;
         }
-        owner.getCapability(NinjaCapabilityHandler.NINJA_DATA).ifPresent(ownerData ->
-                sword.feedCaster(owner, ownerData));
+        owner.getCapability(NinjaCapabilityHandler.NINJA_DATA).ifPresent(ownerData -> {
+            if (sword.feedCaster(owner, ownerData)) {
+                com.sekwah.narutoaddon.item.weapons.SamehadaItem.addChakraEaten(stack, 5.0d);
+            }
+        });
     }
 }

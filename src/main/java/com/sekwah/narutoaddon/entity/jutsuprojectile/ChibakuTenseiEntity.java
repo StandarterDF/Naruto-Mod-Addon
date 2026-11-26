@@ -1,6 +1,5 @@
 package com.sekwah.narutoaddon.entity.jutsuprojectile;
 
-import com.mojang.logging.LogUtils;
 import com.sekwah.narutoaddon.config.NarutoConfig;
 import com.sekwah.narutoaddon.damagetypes.NarutoDamageTypes;
 import com.sekwah.narutoaddon.entity.NarutoEntities;
@@ -33,8 +32,6 @@ import javax.annotation.Nullable;
 import java.util.List;
 import java.util.UUID;
 
-import org.slf4j.Logger;
-
 /**
  * The ball of rock Chibaku Tensei makes: the ground under the crosshair gathers into a sphere in
  * the sky, everything standing on it comes up with it, and then the whole thing is dropped.
@@ -52,11 +49,6 @@ import org.slf4j.Logger;
  * blow all come from the charge the caster put in, carried in {@link #DATA_POWER}.</p>
  */
 public class ChibakuTenseiEntity extends Entity {
-
-    private static final Logger LOGGER = LogUtils.getLogger();
-
-    /** Logs where the pull is taking things from and to; useful while tuning the technique. */
-    private static final boolean DEBUG_PULL = true;
 
     /** Age at which the core stops climbing and starts to hold the battlefield. */
     public static final int RISE_END = 140;
@@ -398,18 +390,6 @@ public class ChibakuTenseiEntity extends Entity {
 
         if (age % CORE_BLAST_INTERVAL == 0) {
             this.coreBlast(level, center, age);
-        }
-
-        if (DEBUG_PULL && age % 20 == 0) {
-            Entity first = nearby.isEmpty() ? null : nearby.get(0);
-            LOGGER.info("Chibaku pull: age={} center=({}, {}, {}) startY={} radius={} inRange={} first={}",
-                    age, String.format("%.1f", center.x), String.format("%.1f", center.y),
-                    String.format("%.1f", center.z), String.format("%.1f", this.getStartY()),
-                    String.format("%.1f", this.getFullRadius()), nearby.size(),
-                    first == null ? "-"
-                            : String.format("%s at (%.1f, %.1f, %.1f) dist %.1f",
-                            first.getType().toShortString(), first.getX(), first.getY(), first.getZ(),
-                            first.position().distanceTo(center)));
         }
     }
 

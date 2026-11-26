@@ -79,6 +79,13 @@ public class ModeAuraLayer extends RenderLayer<AbstractClientPlayer, PlayerModel
         int code = player == Minecraft.getInstance().player
                 ? ModeAura.codeOf(player.getCapability(NinjaCapabilityHandler.NINJA_DATA).orElse(null))
                 : ClientAuraCodes.get(player.getId());
+        // A stance kept on a held item rather than in the capability: the Samehada's cloak is read
+        // from the blade in the hand, on both the owner's client and everybody else's. The server
+        // also stamps it ({@code AuraBroadcast#codeOf}); the local read just makes it instant.
+        if (code == ModeAura.NONE
+                && com.sekwah.narutoaddon.item.weapons.SamehadaItem.isCloakActive(player.getMainHandItem())) {
+            code = ModeAura.SAMEHADA_CLOAK;
+        }
         return ModeAura.fromCode(code);
     }
 

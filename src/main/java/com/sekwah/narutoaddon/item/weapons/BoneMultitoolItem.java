@@ -80,7 +80,7 @@ public class BoneMultitoolItem extends DiggerItem {
      */
     private static final float LUCK_TWO_AT = 0.75f;
     private static final float LUCK_THREE_AT = 0.90f;
-    private static final float LUCK_FIVE_AT = 0.99f;
+    private static final float LUCK_FIVE_AT = 0.95f;
 
     /** How many uses one grown tool is worth, before tier is known. */
     public static final int MAX_USES = 64;

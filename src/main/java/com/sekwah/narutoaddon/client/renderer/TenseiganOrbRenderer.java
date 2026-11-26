@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.sekwah.narutoaddon.abilities.jutsus.TenseiganAbility;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
+import com.sekwah.narutoaddon.client.ClientOrbStates;
 import com.sekwah.narutoaddon.client.model.jutsu.TruthSeekerOrbModel;
 import com.sekwah.narutoaddon.skills.SkillTree;
 import net.minecraft.client.Camera;
@@ -72,14 +73,21 @@ public final class TenseiganOrbRenderer {
 
         for (Player player : mc.level.players()) {
             INinjaData ninjaData = player.getCapability(NinjaCapabilityHandler.NINJA_DATA).orElse(null);
-            if (ninjaData == null || !TenseiganAbility.isActive(ninjaData)) {
-                continue;
-            }
-            if (!SkillTree.hasUnlock(ninjaData.getSkillData().getUnlocked(), "mechanic:truth_orbs")) {
-                continue;
+            int orbs;
+            if (player == mc.player) {
+                if (ninjaData == null || !TenseiganAbility.isActive(ninjaData)) {
+                    continue;
+                }
+                if (!SkillTree.hasUnlock(ninjaData.getSkillData().getUnlocked(), "mechanic:truth_orbs")) {
+                    continue;
+                }
+                orbs = TenseiganAbility.orbs(ninjaData);
+            } else {
+                // The eye, unlock and counter are all owner-only capability data. Use the visual
+                // state the server broadcasts to viewers instead.
+                orbs = ClientOrbStates.get(player.getId()).tenseiganOrbs();
             }
             // The ring shrinks as the orbs are thrown: it is a resource, not decoration.
-            int orbs = TenseiganAbility.orbs(ninjaData);
             if (orbs <= 0) {
                 continue;
             }

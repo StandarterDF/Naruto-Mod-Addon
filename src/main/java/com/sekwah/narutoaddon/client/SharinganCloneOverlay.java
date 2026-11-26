@@ -1,8 +1,6 @@
 package com.sekwah.narutoaddon.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.sekwah.narutoaddon.abilities.jutsus.DecoyCloneAbility;
-import com.sekwah.narutoaddon.abilities.jutsus.IllusoryDoubleAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.SharinganAbility;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
@@ -159,8 +157,8 @@ public final class SharinganCloneOverlay {
         int x = Math.round(halfWidth + screen.x() / screen.w() * halfWidth);
         int y = Math.round(halfHeight - screen.y() / screen.w() * halfHeight);
 
-        boolean illusion = body.getPersistentData().getBoolean(IllusoryDoubleAbility.MARK_TAG)
-                || body.getPersistentData().getBoolean(DecoyCloneAbility.DECOY_KEY);
+        boolean illusion = body instanceof ShadowCloneEntity clone
+                && (clone.isIllusion() || clone.isDecoy());
         String label = body instanceof Player player
                 ? player.getDisplayName().getString()
                 : Component.translatable(CLONE_KEY).getString();

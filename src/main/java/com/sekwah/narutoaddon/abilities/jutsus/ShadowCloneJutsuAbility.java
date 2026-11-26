@@ -58,7 +58,8 @@ public class ShadowCloneJutsuAbility extends Ability implements Ability.Cooldown
      * one clone out at the start and adds another as it is mastered, all the way to
      * {@code masteryMaxClones}; if {@code masteryMaxClones} is no larger than {@code maxClones} the
      * count does not scale at all. {@code requiresSeal} marks the techniques that burn a chakra seal
-     * unless the caster has mastered the technique enough that it is free.</p>
+     * unless the caster has mastered the technique enough that it is free; the multi clone is the
+     * exception and always burns one, see {@link #sealAlwaysRequired()}.</p>
      */
     public record Settings(long combo, float chakraCost, int minClones, int maxClones, int masteryMaxClones,
                            int lifetime, boolean chibi, boolean meditating, boolean requiresSeal,
@@ -130,6 +131,16 @@ public class ShadowCloneJutsuAbility extends Ability implements Ability.Cooldown
         return this.settings;
     }
 
+    /**
+     * The multi shadow clone never outgrows its seal: mastery still raises how many copies come out,
+     * but one chakra seal is paid every summon for the rest of the technique's life. That is what
+     * keeps the talisman meaningful after the tree is finished - without it the seals were a chore
+     * only for a fresh ninja and a dead item for everyone else.
+     */
+    private boolean sealAlwaysRequired() {
+        return MULTI_SHADOW_CLONE_SETTINGS.equals(this.settings);
+    }
+
     @Override
     public ActivationType activationType() {
         return ActivationType.INSTANT;
@@ -147,9 +158,12 @@ public class ShadowCloneJutsuAbility extends Ability implements Ability.Cooldown
         boolean summoningWorkers = summoningWorkers(player);
 
         // Only the heavier versions of the technique burn a seal talisman, and even those stop
-        // needing one once the caster has mastered the technique. It is taken in performServer,
-        // here we only make sure there is one to take so the caster is not charged for nothing.
-        boolean needsSeal = this.settings.requiresSeal() && !Mastery.sealFree(ninjaData, this)
+        // needing one once the caster has mastered the technique - except the multi shadow clone,
+        // whose seal is its price and never becomes free (see #sealAlwaysRequired). It is taken in
+        // performServer; here we only make sure there is one to take so the caster is not charged
+        // for nothing.
+        boolean needsSeal = this.settings.requiresSeal()
+                && (this.sealAlwaysRequired() || !Mastery.sealFree(ninjaData, this))
                 && !summoningWorkers;
         if (needsSeal && !hasSeal(player)) {
             player.displayClientMessage(Component.translatable("jutsu.fail.noseal",
@@ -235,7 +249,9 @@ public class ShadowCloneJutsuAbility extends Ability implements Ability.Cooldown
         // handleCost has already made sure a worker's tool is in hand by the time we get here.
         boolean summoningWorkers = summoningWorkers(player);
 
-        if (this.settings.requiresSeal() && !Mastery.sealFree(ninjaData, this) && !summoningWorkers) {
+        if (this.settings.requiresSeal()
+                && (this.sealAlwaysRequired() || !Mastery.sealFree(ninjaData, this))
+                && !summoningWorkers) {
             consumeSeal(player);
         }
 

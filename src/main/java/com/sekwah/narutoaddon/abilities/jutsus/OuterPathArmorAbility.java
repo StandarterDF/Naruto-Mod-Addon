@@ -17,14 +17,15 @@ import java.util.UUID;
  * The outer path worn as a shell: the caster stops being a body and becomes a thing that has to be
  * broken rather than cut.
  *
- * <p>The shell is armour and weight at the same time. It turns a share of every blow aside, makes
- * the caster impossible to shove around, and pays for both with speed - a caster in the shell
- * walks like a much heavier person, which is the cost of standing in the open and not caring.</p>
+ * <p>The shell is armour and weight at the same time. It turns half of every blow aside and returns
+ * the whole blow to whoever struck it, makes the caster impossible to shove around, and pays for
+ * all of it with speed - a caster in the shell walks like a much heavier person, which is the cost
+ * of standing in the open and not caring.</p>
  *
- * <p>Both halves are attribute modifiers with stable ids, so nothing stacks if the stance is
- * switched on twice and nothing is left behind if it ends badly. The reduction and the immunity are
- * read from the mark rather than from the toggle set, so they cannot outlive the shell on a body
- * that lost its capability for a moment.</p>
+ * <p>The attributes are modifiers with stable ids, so nothing stacks if the stance is switched on
+ * twice and nothing is left behind if it ends badly. The reduction, the echoed blow and the
+ * immunity are read from the mark rather than from the toggle set, so they cannot outlive the shell
+ * on a body that lost its capability for a moment.</p>
  */
 public class OuterPathArmorAbility extends Ability implements Ability.Toggled, Ability.HandleEnded {
 
@@ -51,8 +52,12 @@ public class OuterPathArmorAbility extends Ability implements Ability.Toggled, A
     /** The share of the caster's speed the shell takes away. */
     private static final double SPEED_PENALTY = -0.10d;
 
-    /** The share of an incoming blow that gets through the shell. */
-    public static final float DAMAGE_MULTIPLIER = 0.8f;
+    /**
+     * The share of an incoming blow that reaches the body inside the shell. The other half is
+     * returned to the striker in full, so a five-point hit costs the shell two and a half and the
+     * striker five.
+     */
+    public static final float DAMAGE_MULTIPLIER = 0.5f;
 
     /**
      * How far ahead the mark is kept. It only has to outlive the tick it was written on; if the
@@ -60,7 +65,7 @@ public class OuterPathArmorAbility extends Ability implements Ability.Toggled, A
      */
     public static final int MARK_TICKS = 5;
 
-    /** The mark read by {@code RinneganExtraEvents} for the reduction and the knockback immunity. */
+    /** The mark read by {@code RinneganExtraEvents} for the reduction, the echo and the knockback immunity. */
     public static final String UNTIL_TAG = "narutomod:outer_armor_until";
 
     /** Stable ids, so the same two modifiers are added and taken off rather than piling up. */

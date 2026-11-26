@@ -174,19 +174,19 @@ public final class Friends {
                 .orElse(false);
     }
 
-    /** Sends the player's whole friends picture to them. */
+    /** Sends the player's whole friends picture to them, empty when the system is off. */
     public static void sendState(ServerPlayer player) {
         FriendsSavedData data = data(player.server);
-        if (data == null) {
-            return;
-        }
-        PacketHandler.sendToPlayer(data.packetFor(player.getUUID()), player);
+        PacketHandler.sendToPlayer(data == null ? ClientboundFriendsPacket.empty()
+                : data.packetFor(player.getUUID()), player);
     }
 
     /** Called when a player joins: remembers their name, syncs the screen and shows pending requests. */
     public static void onLogin(ServerPlayer player) {
         FriendsSavedData data = data(player.server);
         if (data == null) {
+            // The system is off: an empty picture wins over whatever the client kept from before.
+            sendState(player);
             return;
         }
         data.recordName(player.getUUID(), player.getGameProfile().getName());

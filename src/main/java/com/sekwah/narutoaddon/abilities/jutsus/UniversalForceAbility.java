@@ -91,19 +91,15 @@ public class UniversalForceAbility extends Ability implements Ability.Channeled 
     @Override
     public boolean handleCost(Player player, INinjaData ninjaData, int chargeAmount) {
         if (!NarutoConfig.rinneganEnabled) {
-            if (chargeAmount == 0) {
-                player.displayClientMessage(Component.translatable("jutsu.fail.rinnegan.disabled",
-                        Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
-                        .withStyle(ChatFormatting.RED), true);
-            }
+            player.displayClientMessage(Component.translatable("jutsu.fail.rinnegan.disabled",
+                    Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
+                    .withStyle(ChatFormatting.RED), true);
             return false;
         }
         if (!RinneganAbility.isActive(ninjaData)) {
-            if (chargeAmount == 0) {
-                player.displayClientMessage(Component.translatable("jutsu.fail.rinnegan.required",
-                        Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
-                        .withStyle(ChatFormatting.RED), true);
-            }
+            player.displayClientMessage(Component.translatable("jutsu.fail.rinnegan.required",
+                    Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
+                    .withStyle(ChatFormatting.RED), true);
             return false;
         }
 
@@ -121,10 +117,8 @@ public class UniversalForceAbility extends Ability implements Ability.Channeled 
         float base = opening ? (pulling ? PULL_COST : PUSH_COST) : PULL_UPKEEP;
         float cost = this.masteryCost(ninjaData, base);
         if (ninjaData.getChakra() < cost) {
-            if (opening) {
-                player.displayClientMessage(Component.translatable("jutsu.fail.notenoughchakra",
-                        Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW)), true);
-            }
+            player.displayClientMessage(Component.translatable("jutsu.fail.notenoughchakra",
+                    Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW)), true);
             return false;
         }
         ninjaData.useChakra(cost, CHAKRA_REGEN_DELAY);

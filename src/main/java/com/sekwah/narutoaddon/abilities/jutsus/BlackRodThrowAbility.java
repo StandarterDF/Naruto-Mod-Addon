@@ -6,6 +6,7 @@ import com.sekwah.narutoaddon.capabilities.enemychakra.EnemyChakra;
 import com.sekwah.narutoaddon.util.Targeting;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -14,6 +15,10 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * Dharma: hurls a black rod at the body under the caster's gaze, pinning it in place.
@@ -30,12 +35,16 @@ public class BlackRodThrowAbility extends Ability implements Ability.Cooldown {
 
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "black_rod_throw");
 
-    /** How long the rod holds a body to the ground, in ticks. */
-    public static final int PIN_TICKS = 1200;
+    /** How long the rod holds a body to the ground, in ticks (30 seconds). */
+    public static final int PIN_TICKS = 20 * 30;
 
-    /** Persistent keys shared with the tick/death handler. */
+    /** Persistent keys shared with the pin/death handler. */
     public static final String PIN_UNTIL_KEY = "narutoaddon:rod_pinned_until";
     public static final String PIN_OWNER_KEY = "narutoaddon:rod_pin_owner";
+    public static final String PIN_X_KEY = "narutoaddon:rod_pin_x";
+    public static final String PIN_Y_KEY = "narutoaddon:rod_pin_y";
+    public static final String PIN_Z_KEY = "narutoaddon:rod_pin_z";
+    public static final String PIN_DIMENSION_KEY = "narutoaddon:rod_pin_dimension";
 
     private static final float COST = 25.0f;
     private static final int COOLDOWN = 120;
@@ -92,13 +101,21 @@ public class BlackRodThrowAbility extends Ability implements Ability.Cooldown {
             return;
         }
         target.hurt(level.damageSources().playerAttack(player), 8.0f);
-        EnemyChakra.drain(target, 20.0f);
-        EnemyChakra.silence(target, 100);
+        // The rod strikes the inner pool only for a caster who has learned to read it.
+        if (EnemyChakra.canReach(ninjaData)) {
+            EnemyChakra.drain(target, 20.0f);
+            EnemyChakra.silence(target, 100);
+        }
         target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, PIN_TICKS, 5));
-        // The rod itself is the pin: the tick handler keeps the body in place and the death
-        // handler waits for it to be killed while nailed down.
-        target.getPersistentData().putLong(PIN_UNTIL_KEY, level.getGameTime() + PIN_TICKS);
-        target.getPersistentData().putUUID(PIN_OWNER_KEY, player.getUUID());
+        // The rod itself is the pin: the mixin cancels AI and keeps the body on this ground anchor,
+        // while the death handler waits for it to be killed while nailed down.
+        CompoundTag pin = target.getPersistentData();
+        pin.putLong(PIN_UNTIL_KEY, level.getGameTime() + PIN_TICKS);
+        pin.putUUID(PIN_OWNER_KEY, player.getUUID());
+        pin.putDouble(PIN_X_KEY, target.getX());
+        pin.putDouble(PIN_Y_KEY, groundY(level, target));
+        pin.putDouble(PIN_Z_KEY, target.getZ());
+        pin.putString(PIN_DIMENSION_KEY, level.dimension().location().toString());
         player.displayClientMessage(net.minecraft.network.chat.Component.translatable("jutsu.black_rod.pinned",
                 target.getDisplayName().copy().withStyle(ChatFormatting.YELLOW)), true);
         target.setNoGravity(false);
@@ -111,5 +128,14 @@ public class BlackRodThrowAbility extends Ability implements Ability.Cooldown {
                 target.getY() + target.getBbHeight() * 0.5d, target.getZ(),
                 8, 0.2d, 0.2d, 0.2d, 0.05d);
         this.registerCooldown(player, ninjaData, this.getTranslationKey(ninjaData));
+    }
+
+    /** Surface below the target, so the rod nails it to the ground instead of leaving it mid-air. */
+    private static double groundY(ServerLevel level, LivingEntity target) {
+        Vec3 start = target.position().add(0.0d, target.getBbHeight() * 0.5d, 0.0d);
+        Vec3 end = new Vec3(target.getX(), level.getMinBuildHeight() - 1.0d, target.getZ());
+        BlockHitResult hit = level.clip(new ClipContext(start, end, ClipContext.Block.COLLIDER,
+                ClipContext.Fluid.NONE, target));
+        return hit.getType() == HitResult.Type.BLOCK ? hit.getLocation().y + 0.01d : target.getY();
     }
 }

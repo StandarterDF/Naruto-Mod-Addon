@@ -1,18 +1,20 @@
 package com.sekwah.narutoaddon.abilities.mindtransfer;
 
+import com.sekwah.narutoaddon.abilities.AbilityUnlocks;
 import com.sekwah.narutoaddon.abilities.NarutoAbilities;
 import com.sekwah.narutoaddon.abilities.jutsus.MindTransferAbility;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.CooldownTickEvent;
+import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutoaddon.capabilities.size.EntitySize;
 import com.sekwah.narutoaddon.entity.MindBodyDummyEntity;
 import com.sekwah.narutoaddon.entity.NarutoEntities;
 import com.sekwah.narutoaddon.friends.Friends;
+import com.sekwah.narutoaddon.menu.SupplyChestContainer;
 import com.sekwah.narutoaddon.network.PacketHandler;
 import com.sekwah.narutoaddon.network.s2c.ClientboundMindTimerPacket;
 import com.sekwah.narutoaddon.network.s2c.ClientboundMorphPacket;
-import com.sekwah.narutoaddon.network.s2c.ClientboundSizePacket;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
@@ -36,7 +38,9 @@ import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.ForgeMod;
@@ -152,7 +156,16 @@ public final class MindTransferManager {
                            boolean savedFlying,
                            boolean grantedFlight,
                            boolean grantedWater,
-                           boolean grantedFire) {
+                           boolean grantedFire,
+                           List<Borrowed> borrowedGear) {
+    }
+
+    /**
+     * A copy of the worn body's own equipment, put into one of the caster's slots for the duration of
+     * the hold. The stack is kept by identity on purpose: the exit has to tell this very stack apart
+     * from loot, even if it was moved to another slot or damaged in the meantime.
+     */
+    private record Borrowed(ItemStack stack, int count) {
     }
 
     private static final Map<UUID, Session> BY_CASTER = new HashMap<>();
@@ -307,11 +320,16 @@ public final class MindTransferManager {
 
         // The body's gear comes with the body: a zombie's shovel, a pillager's crossbow, armour.
         // Copies go into the caster's own equipment slots, so the player fights with them and the
-        // stand-in model draws them; the originals stay in the victim's saved tag.
+        // stand-in model draws them; the originals stay in the victim's saved tag. The copies are
+        // remembered - by identity, and with the amount they were placed with - so the exit does not
+        // mistake them for loot the body picked up.
+        List<Borrowed> borrowedGear = new ArrayList<>();
         for (net.minecraft.world.entity.EquipmentSlot slot : net.minecraft.world.entity.EquipmentSlot.values()) {
             net.minecraft.world.item.ItemStack stack = target.getItemBySlot(slot);
             if (!stack.isEmpty()) {
-                caster.setItemSlot(slot, stack.copy());
+                net.minecraft.world.item.ItemStack copy = stack.copy();
+                caster.setItemSlot(slot, copy);
+                borrowedGear.add(new Borrowed(copy, copy.getCount()));
             }
         }
 
@@ -323,7 +341,7 @@ public final class MindTransferManager {
                 dummy.getUUID(), level.dimension(), caster.position(), level.dimension(),
                 level.getGameTime() + duration, duration, inventory, selectedSlot, caster.getHealth(),
                 caster.getAbilities().mayfly, caster.getAbilities().flying,
-                grantedFlight, grantedWater, grantedFire);
+                grantedFlight, grantedWater, grantedFire, borrowedGear);
         BY_CASTER.put(caster.getUUID(), session);
         CASTER_OF_DUMMY.put(dummy.getUUID(), caster.getUUID());
         // Only now that the shell is bound to the session is it put into the world; its own tick
@@ -344,10 +362,10 @@ public final class MindTransferManager {
             PacketHandler.sentToTracking(morph, serverPlayer);
             PacketHandler.sendToPlayer(
                     new ClientboundMindTimerPacket(duration, duration), serverPlayer);
-            // One combined scale through the ordinary size packet: the client then rebuilds hitbox,
-            // eye height and third-person distance exactly as it does for the size technique.
-            PacketHandler.sendToPlayer(
-                    new ClientboundSizePacket(EntitySize.get(caster) * scale), serverPlayer);
+            // One combined scale through the ordinary size packet, to the caster and to everyone
+            // watching: their clients rebuild hitbox, eye height and third-person distance exactly
+            // as they do for the size technique.
+            EntitySize.sync(serverPlayer);
         } else {
             caster.moveTo(target.getX(), target.getY(), target.getZ(), target.getYRot(), target.getXRot());
         }
@@ -486,6 +504,75 @@ public final class MindTransferManager {
         }
     }
 
+    /**
+     * Everything in the caster's inventory right now that the worn body actually gathered.
+     *
+     * <p>While the mind is out, the inventory holds two quite different things: loot picked up by the
+     * body, and copies of the body's own gear (see {@code begin}). Only the first belongs to the
+     * caster - the copies are discarded with the body and would otherwise be duplicated into the
+     * supply chest. Each borrowed copy is recognised by identity, so a damaged or moved weapon is
+     * still excluded, and only the amount that was put in is taken back: a second crossbow the body
+     * picked up stays in the harvest.</p>
+     */
+    private static List<ItemStack> takeGathered(Player caster, Session session) {
+        List<ItemStack> gathered = new ArrayList<>();
+        for (int slot = 0; slot < caster.getInventory().getContainerSize(); slot++) {
+            ItemStack stack = caster.getInventory().getItem(slot);
+            if (stack.isEmpty()) {
+                continue;
+            }
+            ItemStack copy = stack.copy();
+            int borrowed = borrowedAmount(session, stack);
+            if (borrowed > 0) {
+                copy.shrink(Math.min(borrowed, copy.getCount()));
+            }
+            if (!copy.isEmpty()) {
+                gathered.add(copy);
+            }
+        }
+        return gathered;
+    }
+
+    private static int borrowedAmount(Session session, ItemStack stack) {
+        for (Borrowed gear : session.borrowedGear) {
+            if (gear.stack() == stack) {
+                return gear.count();
+            }
+        }
+        return 0;
+    }
+
+    /**
+     * Hands the harvest over: the supply chest if it is learned, the ground where the mind left the
+     * body otherwise. A chestful item still falls, so nothing is ever swallowed by a full chest.
+     */
+    private static void deliverGathered(Player caster, List<ItemStack> gathered, Vec3 spot) {
+        if (gathered.isEmpty()) {
+            return;
+        }
+        INinjaData ninjaData = caster.getCapability(NinjaCapabilityHandler.NINJA_DATA).resolve().orElse(null);
+        SupplyChestContainer chest = ninjaData != null
+                && AbilityUnlocks.isUnlocked(ninjaData, NarutoAbilities.STORAGE_CHEST.getId())
+                ? ninjaData.getSupplyChest() : null;
+        Level level = caster.level();
+        int stored = 0;
+        for (ItemStack stack : gathered) {
+            int amount = stack.getCount();
+            ItemStack leftover = chest == null ? stack : chest.insert(stack);
+            if (leftover.isEmpty()) {
+                stored += amount;
+                continue;
+            }
+            ItemEntity drop = new ItemEntity(level, spot.x, spot.y + 0.4d, spot.z, leftover.copy());
+            drop.setDefaultPickUpDelay();
+            level.addFreshEntity(drop);
+        }
+        if (stored > 0) {
+            caster.displayClientMessage(Component.translatable("jutsu.mind_transfer.gathered",
+                    stored).withStyle(ChatFormatting.GRAY), true);
+        }
+    }
+
     /** Ends a hold and puts everything back: the belongings home, the victim's body on the ground. */
     public static void end(UUID casterId) {
         end(casterId, EndReason.RELEASED, null);
@@ -526,11 +613,17 @@ public final class MindTransferManager {
             boolean dying = reason != EndReason.EJECTED
                     && (!caster.isAlive() || caster.isDeadOrDying());
             clearMorph(caster, session);
+            // The worn body's harvest is in the inventory right now and is about to be overwritten
+            // by the caster's own belongings. Take it out first, then hand it over after the gear is
+            // back: into the supply chest when it is learned, on the ground otherwise.
+            List<ItemStack> gathered = takeGathered(caster, session);
+            Vec3 lootSpot = caster.position();
             caster.getInventory().load(session.inventory);
             caster.getInventory().selected = Mth.clamp(session.selectedSlot, 0, 8);
             caster.getPersistentData().remove(INVENTORY_TAG);
             caster.getPersistentData().remove(SELECTED_TAG);
             ABILITY_READY.remove(casterId);
+            deliverGathered(caster, gathered, lootSpot);
             // The body is left where the mind was, before the player is sent back to their own.
             // It is not put back at all when the body itself was the explosion.
             if (!blewUp) {
@@ -552,9 +645,10 @@ public final class MindTransferManager {
                 ClientboundMorphPacket clear = new ClientboundMorphPacket(serverPlayer.getId(), "", "", 0.0f);
                 PacketHandler.sendToPlayer(clear, serverPlayer);
                 PacketHandler.sentToTracking(clear, serverPlayer);
-                // Give the real size back through the same channel the morph borrowed; this is what
-                // rebuilds the client hitbox and drops the camera from the body's eye height.
-                PacketHandler.sendToPlayer(new ClientboundSizePacket(EntitySize.get(caster)), serverPlayer);
+                // Give the real size back through the same channel the morph borrowed, to the caster
+                // and to every watcher: this rebuilds the client hitbox and drops the camera from
+                // the body's eye height.
+                EntitySize.sync(serverPlayer);
             }
             caster.displayClientMessage(Component.translatable(reason == EndReason.EJECTED
                             ? "jutsu.mind_transfer.ejected"

@@ -4,9 +4,13 @@ import com.mojang.logging.LogUtils;
 import com.sekwah.narutoaddon.abilities.Ability;
 import com.sekwah.narutoaddon.abilities.NarutoAbilities;
 import com.sekwah.narutoaddon.abilities.AbilityUnlocks;
+import com.sekwah.narutoaddon.abilities.CastGate;
 import com.sekwah.narutoaddon.abilities.ComboRequirement;
 import com.sekwah.narutoaddon.abilities.EyeRequirement;
 import com.sekwah.narutoaddon.abilities.jutsus.ChakraCloakAbility;
+import com.sekwah.narutoaddon.abilities.jutsus.SharinganAbility;
+import com.sekwah.narutoaddon.abilities.mindtransfer.MindTransferManager;
+import com.sekwah.narutoaddon.bridge.ChannelEnd;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutoaddon.events.ByakuganEvents;
 import com.sekwah.narutoaddon.events.GenjutsuEvents;
@@ -69,6 +73,22 @@ public class ServerAbilityChannelPacket {
                         player.displayClientMessage(Component.translatable("jutsu.not_a_ninja").withStyle(ChatFormatting.RED), true);
                         return;
                     }
+                    // A second press of the mind-transfer combo is the way home, and it must not be
+                    // stopped by the ordinary cast gates (unlock, eye, seal, cloak): the caster is
+                    // already inside another body and only wants to leave it.
+                    if (MindTransferManager.isControlling(player)
+                            && "mind_transfer".equals(msg.abilityResource.getPath())) {
+                        if (msg.status != ChannelStatus.STOP) {
+                            MindTransferManager.end(player.getUUID());
+                            // The hold that carried the mind into the body is long over; nothing
+                            // should be channeled. Clear only our own row so a different hold the
+                            // caster happened to run inside the body is not cut short.
+                            if (msg.abilityResource.equals(ninjaData.getCurrentlyChanneledAbility())) {
+                                ChannelEnd.end(player, ninjaData);
+                            }
+                        }
+                        return;
+                    }
                     // A mind held by an illusion cannot start a hold; releasing one already running stays possible.
                     if (GenjutsuEvents.isUnderGenjutsu(player) && msg.status != ChannelStatus.STOP) {
                         player.displayClientMessage(Component.translatable("jutsu.fail.genjutsu.held").withStyle(ChatFormatting.RED), true);
@@ -98,6 +118,16 @@ public class ServerAbilityChannelPacket {
                                 .withStyle(ChatFormatting.RED), true);
                         return;
                     }
+                    // Kamui is a Sharingan technique only. The other VBVV forms are separate instant
+                    // techniques, so a channel packet for Kamui itself must never start under another eye.
+                    if (msg.status == ChannelStatus.START
+                            && "kamui".equals(msg.abilityResource.getPath())
+                            && !SharinganAbility.isActive(ninjaData)) {
+                        player.displayClientMessage(Component.translatable("jutsu.fail.kamui.sharingan",
+                                Component.translatable(ability.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
+                                .withStyle(ChatFormatting.RED), true);
+                        return;
+                    }
                     // Starting a hold of a context technique needs its eye/mode; releasing never does.
                     if (msg.status == ChannelStatus.START && !ComboRequirement.allows(player, ninjaData, msg.abilityResource)) {
                         return;
@@ -106,6 +136,11 @@ public class ServerAbilityChannelPacket {
                     // back to normal stay possible after the eye closed, so nobody is stuck big.
                     if (msg.status != ChannelStatus.STOP && msg.status != ChannelStatus.MIN_ACTIVATE
                             && !EyeRequirement.allows(player, ninjaData, msg.abilityResource)) {
+                        return;
+                    }
+                    // The Six Paths mode supersedes the Rinnegan that opened it: the eye's own holds
+                    // may not start while the ritual holds. Letting an old hold go stays possible.
+                    if (msg.status != ChannelStatus.STOP && !CastGate.sixPathsAllows(player, ninjaData, ability)) {
                         return;
                     }
                     // A Byakugan palm has closed the caster's channels. A hold may still be let go,
@@ -133,12 +168,26 @@ public class ServerAbilityChannelPacket {
                                 // the keys come up (a thread that snapped, chakra that ran out), so
                                 // there may be nothing channeled by the time the stop packet lands.
                                 if(resourceKey.location().equals(ninjaData.getCurrentlyChanneledAbility())) {
-                                    ability.performServer(player, ninjaData, ninjaData.getCurrentlyChanneledTicks());
-                                    // A tap that never held the channel is not a cast worth mastering.
-                                    if (ninjaData.getCurrentlyChanneledTicks() > 0) {
-                                        ability.recordMastery(player, ninjaData);
+                                    int ticksChanneled = ninjaData.getCurrentlyChanneledTicks();
+                                    // START and STOP can arrive inside one server tick: the base
+                                    // loop that normally pays the opening tick has not seen the
+                                    // channel yet, so the release buys it itself. A refused opening
+                                    // tick closes the hold without a result instead of casting for
+                                    // free. A hold that did run at least one tick is unchanged.
+                                    boolean paid = ticksChanneled > 0
+                                            || ability.handleCost(player, ninjaData, 0);
+                                    if (paid) {
+                                        ability.performServer(player, ninjaData, ticksChanneled);
+                                        // A tap that never held the channel is not a cast worth mastering.
+                                        if (ticksChanneled > 0) {
+                                            ability.recordMastery(player, ninjaData);
+                                        }
+                                        ninjaData.setCurrentlyChanneledAbility(player, null);
+                                    } else {
+                                        // handleCost already said why; do not paint "you stopped
+                                        // holding" over it.
+                                        ChannelEnd.end(player, ninjaData);
                                     }
-                                    ninjaData.setCurrentlyChanneledAbility(player, null);
                                 }
                             });
                         } else if(msg.status == ChannelStatus.MIN_ACTIVATE) {

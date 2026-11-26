@@ -24,6 +24,7 @@ public final class ClientOreSenseData {
     private static final float FADE_TICKS = 20f;
 
     private static List<ClientboundOreSensePacket.Marker> markers = List.of();
+    private static List<ClientboundOreSensePacket.Kind> kinds = List.of();
     private static long expiresAt;
 
     /** Blocks of a Byakugan sonar vein, drawn until their own clock runs out. */
@@ -34,16 +35,19 @@ public final class ClientOreSenseData {
     }
 
     /** Stores a freshly found pulse and starts its clock. */
-    public static void apply(List<ClientboundOreSensePacket.Marker> incoming) {
-        apply(incoming, DEFAULT_DURATION);
+    public static void apply(List<ClientboundOreSensePacket.Marker> incoming,
+                             List<ClientboundOreSensePacket.Kind> incomingKinds) {
+        apply(incoming, incomingKinds, DEFAULT_DURATION);
     }
 
     /**
      * Stores a freshly found pulse with the duration the caster's mastery bought: a beginner's read
      * is short, a mastered one lingers long enough to plan a dig.
      */
-    public static void apply(List<ClientboundOreSensePacket.Marker> incoming, int duration) {
+    public static void apply(List<ClientboundOreSensePacket.Marker> incoming,
+                             List<ClientboundOreSensePacket.Kind> incomingKinds, int duration) {
         markers = new ArrayList<>(incoming);
+        kinds = List.copyOf(incomingKinds);
         Minecraft mc = Minecraft.getInstance();
         expiresAt = mc.level == null ? 0L : mc.level.getGameTime() + Math.max(1, duration);
     }
@@ -65,6 +69,11 @@ public final class ClientOreSenseData {
             return List.of();
         }
         return markers;
+    }
+
+    /** The palette of the current pulse: one item and colour per distinct block kind. */
+    public static List<ClientboundOreSensePacket.Kind> kinds() {
+        return alpha() <= 0f ? List.of() : kinds;
     }
 
     /** 1 while the pulse is solid, sliding to 0 over its final second, and 0 once it is gone. */
@@ -105,6 +114,7 @@ public final class ClientOreSenseData {
     public static void tick(Minecraft mc) {
         if (mc.level == null) {
             markers = List.of();
+            kinds = List.of();
             expiresAt = 0L;
             veinPositions = List.of();
             veinExpiresAt = 0L;
@@ -112,6 +122,7 @@ public final class ClientOreSenseData {
         }
         if (expiresAt > 0L && mc.level.getGameTime() >= expiresAt) {
             markers = List.of();
+            kinds = List.of();
             expiresAt = 0L;
         }
         if (veinExpiresAt > 0L && mc.level.getGameTime() >= veinExpiresAt) {

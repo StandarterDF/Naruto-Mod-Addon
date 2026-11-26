@@ -43,4 +43,21 @@ public final class KillCredit {
     public static void credit(LivingEntity caster, LivingEntity victim) {
         credit(caster instanceof Player player ? player : null, victim);
     }
+
+    /**
+     * Credits a helper's own blow to the helper, not to the player it belongs to.
+     *
+     * <p>A clone's chakra arm has no attacker of its own, and writing the caster onto the victim made
+     * third-party loot code treat the kill as the caster's: telekinesis pulled a clone's drops into the
+     * caster's inventory. The clone is written instead, so the credit stays where the blow came from;
+     * experience still reaches the caster through {@code KillCreditEvents}, which pays for helper
+     * kills by resolving the owner.</p>
+     */
+    public static void creditHelper(LivingEntity helper, LivingEntity victim) {
+        if (helper == null || victim == null || !victim.isAlive()) {
+            return;
+        }
+        victim.setLastHurtByPlayer(null);
+        victim.setLastHurtByMob(helper);
+    }
 }

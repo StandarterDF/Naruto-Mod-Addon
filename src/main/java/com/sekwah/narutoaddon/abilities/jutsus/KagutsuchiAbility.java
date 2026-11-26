@@ -102,11 +102,7 @@ public class KagutsuchiAbility extends Ability implements Ability.Cooldown {
             return false;
         }
 
-        // The third eye shapes the black flame more cheaply while it is open.
         float base = snuff ? SNUFF_COST : SPREAD_COST;
-        if (RinneSharinganAbility.isActive(ninjaData)) {
-            base *= 0.7f;
-        }
         float cost = this.masteryCost(ninjaData, base);
         if (ninjaData.getChakra() < cost) {
             player.displayClientMessage(Component.translatable("jutsu.fail.notenoughchakra",

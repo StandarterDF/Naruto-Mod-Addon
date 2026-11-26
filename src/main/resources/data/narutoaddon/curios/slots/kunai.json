@@ -1,0 +1,8 @@
+{
+  "order": 140,
+  "size": 1,
+  "icon": "narutoaddon:items/empty_kunai_slot",
+  "validators": [
+    "curios:tag"
+  ]
+}

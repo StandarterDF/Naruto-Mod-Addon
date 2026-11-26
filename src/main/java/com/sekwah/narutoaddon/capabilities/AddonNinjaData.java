@@ -215,10 +215,6 @@ public class AddonNinjaData implements INinjaData, net.minecraftforge.common.cap
     @Override
     public void setShieldPoints(float points) { addon.setShieldPoints(points); }
     @Override
-    public boolean isSecondBreathArmed() { return addon.isSecondBreathArmed(); }
-    @Override
-    public void setSecondBreathArmed(boolean armed) { addon.setSecondBreathArmed(armed); }
-    @Override
     public int getGateCount() { return addon.getGateCount(); }
     @Override
     public void setGateCount(int gates) { addon.setGateCount(gates); }

@@ -309,6 +309,19 @@ public final class Skill {
                 "ability:hiramekarei", "ken_great_blades");
         unlock("ken_shibuki", SkillBranch.KENJUTSU, 4, 1, 44,
                 "ability:shibuki", "ken_great_blades");
+        // The other five blades are not techniques of their own: their right-click art lives on
+        // the item, so each one is taught by a mechanic node behind the same great-blade training.
+        // Without it the blade still cuts and keeps its passive growth, but the art stays shut.
+        unlock("ken_samehada", SkillBranch.KENJUTSU, 4, 0, 40,
+                "mechanic:samehada_art", "ken_great_blades");
+        unlock("ken_kubikiribocho", SkillBranch.KENJUTSU, 5, 0, 40,
+                "mechanic:kubikiribocho_art", "ken_great_blades");
+        unlock("ken_nuibari", SkillBranch.KENJUTSU, 5, 1, 40,
+                "mechanic:nuibari_art", "ken_great_blades");
+        unlock("ken_kiba", SkillBranch.KENJUTSU, 5, 2, 40,
+                "mechanic:kiba_art", "ken_great_blades");
+        unlock("ken_kabutowari", SkillBranch.KENJUTSU, 5, 3, 40,
+                "mechanic:kabutowari_art", "ken_great_blades");
         unlock("taijutsu_camellia_dance", SkillBranch.KENJUTSU, -1, 0, 38,
                 "ability:camellia_dance", "taijutsu_bone_tools");
         unlock("taijutsu_bone_tools", SkillBranch.KENJUTSU, 0, 0, 24,
@@ -328,7 +341,7 @@ public final class Skill {
         node("taijutsu", SkillBranch.TAIJUTSU, 0, 0, 10,
                 SkillEffect.ATTACK_DAMAGE, 1f);
         //
-        // MEDICINE - Medicine: feeding, regeneration, the chakra shield and the second breath.
+        // MEDICINE - Medicine: feeding, regeneration and the chakra shield.
         node("technique", SkillBranch.MEDICINE, 0, 1, 15,
                 SkillEffect.CHAKRA_REGEN, 0.5f);
         unlock("body_feeding", SkillBranch.MEDICINE, 1, 1, 21,
@@ -692,6 +705,10 @@ public final class Skill {
                 "mechanic:anatomical_scale", "byakugan_veins");
         unlock("byakugan_pool", SkillBranch.BYAKUGAN, 0, 1, 35,
                 "mechanic:enemy_chakra_pool", "byakugan_tenketsu");
+        // A Byakugan's reading cleans the flow it looks at: this node teaches a body to accept
+        // that flow from an allied eye, so a weakening effect leaves it faster while the eye holds.
+        unlock("byakugan_pure_flow", SkillBranch.BYAKUGAN, 2, 3, 30,
+                "mechanic:byakugan_pure_flow", "byakugan_tenketsu");
         unlock("byakugan_surgical", SkillBranch.BYAKUGAN, 0, -2, 40,
                 "mechanic:surgical_extraction", "byakugan_palm");
         // The tenketsu line: from the soft fist out to the techniques that strike the channels
@@ -757,7 +774,7 @@ public final class Skill {
         unlock("eye_asura", SkillBranch.RINNEGAN, 3, 1, 40,
                 "ability:asura_missiles", "eye_palm");
 
-        unlock("eye_chains", SkillBranch.RINNEGAN, -1, 1, 42,
+        unlock("eye_chains", SkillBranch.RINNEGAN, 1, 1, 42,
                 "ability:outer_chains", "eye_rinnegan");
         unlock("eye_shell", SkillBranch.RINNEGAN, 4, 1, 38,
                 "ability:outer_armor", "eye_palm");
@@ -1056,11 +1073,10 @@ public final class Skill {
         if (!this.requiresScroll()) {
             return null;
         }
-        // Kamui's phasing body is taught by the same scroll as the eye itself.
+        // The knowledge is keyed by the technique's own id: Kamui's phasing body has a scroll of
+        // its own (scroll_kamui_phasing, narutomod:kamui_phasing) and is not taught by the Kamui
+        // scroll, so no technique is remapped onto another one here.
         String knowledge = this.unlock.substring("ability:".length());
-        if ("kamui_phasing".equals(knowledge)) {
-            knowledge = "kamui";
-        }
         return new ResourceLocation("narutomod", knowledge);
     }
 

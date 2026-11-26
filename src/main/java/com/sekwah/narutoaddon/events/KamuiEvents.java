@@ -102,9 +102,8 @@ public class KamuiEvents {
      * While the phasing stance is up the caster is half inside their own pocket, and nothing that
      * hits them is really touching them: damage is refused outright.
      *
-     * <p>Run at the highest priority so it happens before anything that reacts to being hurt - in
-     * particular before the second breath trick, which must not spend itself on an attack that was
-     * never going to land.</p>
+     * <p>Run at the highest priority so it happens before anything that reacts to being hurt, so a
+     * blow that was never going to land is not reacted to at all.</p>
      *
      * <p>The ways out of the world are left alone: {@code /kill}, the void below the platforms and
      * starvation still work, so phasing cannot be used to sit out a fight forever or to ignore the

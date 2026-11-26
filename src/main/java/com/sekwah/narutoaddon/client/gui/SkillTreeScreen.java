@@ -151,13 +151,20 @@ public class SkillTreeScreen extends Screen {
         }
     }
 
-    /** Section row geometry: a strip of equal cells across the top of the board. */
+    /** Section row geometry: the first strip of equal cells across the top of the board. */
     private static final int SECTION_TOP = 28;
     private static final int TAB_HEIGHT = 16;
+    /** Vertical gap between two tab rows when a strip has to wrap on a narrow window. */
+    private static final int TAB_ROW_GAP = 2;
+    /** Free space kept at both sides of a tab strip, so a tab never touches the window edge. */
+    private static final int TAB_MARGIN = 6;
 
-    /** Branch row geometry: one row lower, sized to fit the widest section. */
-    private static final int BRANCH_TOP = SECTION_TOP + TAB_HEIGHT + 2;
-    private static final int BRANCH_TAB_WIDTH = 74;
+    /**
+     * Preferred cell widths. A strip uses these while every label fits; when the window is narrower
+     * than the strip would be, it wraps into more rows instead of running off the screen.
+     */
+    private static final int SECTION_TAB_MAX = 150;
+    private static final int BRANCH_TAB_MAX = 74;
 
     private double panX;
     private double panY;
@@ -169,6 +176,10 @@ public class SkillTreeScreen extends Screen {
     /** Which branch's board is on screen; the others are hidden entirely. */
     private int activeBranch;
 
+    /** The two tab strips, laid out in {@link #rebuildTabs()} for the current window width. */
+    private TabStrip sectionTabs;
+    private TabStrip branchTabs;
+
     private boolean dragging;
     private boolean pressMoved;
     private double pressX;
@@ -178,6 +189,12 @@ public class SkillTreeScreen extends Screen {
 
     private Set<ResourceLocation> unlocked = Set.of();
     private Set<ResourceLocation> scrolls = Set.of();
+    /**
+     * The local caster's data, refreshed in {@link #tick()}. The server answers every gate through
+     * {@code AbilityUnlocks}, which also knows about scrolls and transitive dependencies, so the
+     * screen needs the same view to avoid offering or greying the wrong nodes.
+     */
+    private INinjaData ninjaData;
     /** One-time scroll discounts on tree nodes, by unlock key; synced with the rest of SkillData. */
     private java.util.Map<String, Float> scrollDiscounts = java.util.Map.of();
 
@@ -202,6 +219,8 @@ public class SkillTreeScreen extends Screen {
 
     @Override
     protected void init() {
+        this.refreshNinjaData();
+        this.rebuildTabs();
         this.done = this.addRenderableWidget(Button.builder(Component.translatable("naruto.gui.skill.done"),
                         button -> this.onClose())
                 .pos(this.width / 2 - 49, this.height - 30).size(98, 20).build());
@@ -229,15 +248,22 @@ public class SkillTreeScreen extends Screen {
 
     @Override
     public void tick() {
+        INinjaData ninjaData = this.refreshNinjaData();
         var player = this.minecraft == null ? null : this.minecraft.player;
-        INinjaData ninjaData = player == null ? null
-                : player.getCapability(NinjaCapabilityHandler.NINJA_DATA).orElse(null);
         this.unlocked = ninjaData == null ? Set.of() : new HashSet<>(ninjaData.getSkillData().getUnlocked());
         this.scrolls = ninjaData == null ? Set.of() : new HashSet<>(ninjaData.getSkillData().getScrolls());
         this.scrollDiscounts = ninjaData == null ? java.util.Map.of()
                 : new java.util.HashMap<>(ninjaData.getSkillData().getScrollDiscounts());
         this.skillPoints = ninjaData == null ? 0 : ninjaData.getSkillData().getPoints();
         this.xp = player == null ? 0 : ExperienceUtils.currentPoints(player);
+    }
+
+    /** Reads the caster's data into {@link #ninjaData}; called from {@code init} and every tick. */
+    private INinjaData refreshNinjaData() {
+        var player = this.minecraft == null ? null : this.minecraft.player;
+        this.ninjaData = player == null ? null
+                : player.getCapability(NinjaCapabilityHandler.NINJA_DATA).orElse(null);
+        return this.ninjaData;
     }
 
     /**
@@ -249,10 +275,13 @@ public class SkillTreeScreen extends Screen {
             return;
         }
         int affordable = SkillPoints.affordable(this.minecraft.player);
-        int wanted = amount <= 0 ? affordable : Math.min(amount, affordable);
-        if (wanted <= 0) {
+        if (affordable <= 0) {
             return;
         }
+        // Keep "All" as the packet's non-positive sentinel. Turning it into a positive number here
+        // made the server treat it as an ordinary capped purchase instead of buying everything the
+        // caster can currently afford.
+        int wanted = amount <= 0 ? 0 : Math.min(amount, affordable);
         PacketHandler.sendToServer(new ServerBuySkillPointsPacket(wanted));
     }
 
@@ -271,6 +300,7 @@ public class SkillTreeScreen extends Screen {
         this.activeSection = section;
         SkillBranch[] branches = SECTION_BRANCHES[section];
         this.activeBranch = branches.length == 0 ? 0 : indexOf(branches[0]);
+        this.rebuildBranchTabs();
         this.center();
         this.hovered = null;
     }
@@ -371,35 +401,100 @@ public class SkillTreeScreen extends Screen {
 
     /** The section tab under the cursor, or -1. */
     private int sectionAt(double mouseX, double mouseY) {
-        if (mouseY < SECTION_TOP || mouseY > SECTION_TOP + TAB_HEIGHT) {
-            return -1;
-        }
-        int width = this.sectionTabWidth();
-        int left = this.width / 2 - (SECTIONS.length * width) / 2;
-        int index = (int) ((mouseX - left) / width);
-        if (mouseX < left || index < 0 || index >= SECTIONS.length) {
-            return -1;
-        }
-        return index;
+        return this.tabAt(this.sectionTabs, mouseX, mouseY);
     }
 
     /** The branch tab under the cursor, or -1 when the cursor is not on the open section's row. */
     private int branchAt(double mouseX, double mouseY) {
-        if (mouseY < BRANCH_TOP || mouseY > BRANCH_TOP + TAB_HEIGHT) {
-            return -1;
-        }
-        SkillBranch[] branches = SECTION_BRANCHES[this.activeSection];
-        int left = this.width / 2 - (branches.length * BRANCH_TAB_WIDTH) / 2;
-        int index = (int) ((mouseX - left) / BRANCH_TAB_WIDTH);
-        if (mouseX < left || index < 0 || index >= branches.length) {
-            return -1;
-        }
-        return indexOf(branches[index]);
+        int index = this.tabAt(this.branchTabs, mouseX, mouseY);
+        return index < 0 ? -1 : indexOf(SECTION_BRANCHES[this.activeSection][index]);
     }
 
-    /** The section tabs share the width of the screen, so a longer name still fits. */
-    private int sectionTabWidth() {
-        return Math.max(96, Math.min(150, (this.width - 24) / SECTIONS.length));
+    /** The tab of a strip under the cursor, or -1 when the cursor is between or beside the tabs. */
+    private int tabAt(TabStrip strip, double mouseX, double mouseY) {
+        if (strip == null) {
+            return -1;
+        }
+        for (int i = 0; i < strip.count(); i++) {
+            if (mouseX >= strip.x()[i] && mouseX < strip.x()[i] + strip.cellWidth()
+                    && mouseY >= strip.y()[i] && mouseY < strip.y()[i] + TAB_HEIGHT) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    /**
+     * Lays both strips out for the current window. A strip is one row of equal cells whenever all
+     * of its labels fit across the window; on a narrow window it wraps into as many rows as it
+     * needs, so on the smallest GUI scale no tab is cut off and no label runs into its neighbour.
+     */
+    private void rebuildTabs() {
+        String[] sectionKeys = new String[SECTIONS.length];
+        for (int i = 0; i < SECTIONS.length; i++) {
+            sectionKeys[i] = SECTIONS[i].translationKey();
+        }
+        this.sectionTabs = this.layoutStrip(sectionKeys, SECTION_TOP, SECTION_TAB_MAX);
+        this.rebuildBranchTabs();
+    }
+
+    /** Lays the branch row out again after the section changed, since each section has its own. */
+    private void rebuildBranchTabs() {
+        SkillBranch[] branches = SECTION_BRANCHES[this.activeSection];
+        String[] keys = new String[branches.length];
+        for (int i = 0; i < branches.length; i++) {
+            keys[i] = branches[i].translationKey();
+        }
+        this.branchTabs = this.layoutStrip(keys,
+                SECTION_TOP + this.sectionTabs.height() + TAB_ROW_GAP, BRANCH_TAB_MAX);
+    }
+
+    /**
+     * Places {@code keys.length} equal cells in as few rows as the windows width allows. The cell
+     * is never narrower than the widest label, and never wider than {@code preferred}, except when
+     * even the widest label needs more room than that.
+     */
+    private TabStrip layoutStrip(String[] keys, int top, int preferred) {
+        int count = keys.length;
+        if (count == 0) {
+            return new TabStrip(new int[0], new int[0], 0, 0);
+        }
+        int widestLabel = 0;
+        for (String key : keys) {
+            widestLabel = Math.max(widestLabel, this.font.width(Component.translatable(key)));
+        }
+        // One pixel of border on each side is the least a label can be given without clipping.
+        int fit = widestLabel + 2;
+        int available = Math.max(1, this.width - TAB_MARGIN * 2);
+        int columns = Math.max(1, Math.min(count, available / fit));
+        int rows = (count + columns - 1) / columns;
+        // Spread the tabs evenly: 7 branches are 4 + 3 rather than 4 + 2 + 1.
+        int perRow = (count + rows - 1) / rows;
+        int cellWidth = Math.min(Math.max(preferred, fit), Math.max(fit, available / perRow));
+
+        int[] x = new int[count];
+        int[] y = new int[count];
+        for (int i = 0; i < count; i++) {
+            int row = i / perRow;
+            int rowStart = row * perRow;
+            int rowCount = Math.min(perRow, count - rowStart);
+            int rowLeft = this.width / 2 - rowCount * cellWidth / 2;
+            x[i] = rowLeft + (i - rowStart) * cellWidth;
+            y[i] = top + row * (TAB_HEIGHT + TAB_ROW_GAP);
+        }
+        return new TabStrip(x, y, cellWidth, rows);
+    }
+
+    /** Where one tab strip sits: the cell of every tab, its width and how many rows it took. */
+    private record TabStrip(int[] x, int[] y, int cellWidth, int rows) {
+        /** The number of tabs in the strip, and the length of both coordinate arrays. */
+        int count() {
+            return this.x.length;
+        }
+
+        int height() {
+            return this.rows == 0 ? 0 : this.rows * TAB_HEIGHT + (this.rows - 1) * TAB_ROW_GAP;
+        }
     }
 
     @Override
@@ -546,38 +641,39 @@ public class SkillTreeScreen extends Screen {
 
     /** Both tab rows: the sections on top, the branches of the open section right below. */
     private void drawTabs(GuiGraphics guiGraphics, int mouseX, int mouseY) {
-        int sectionWidth = this.sectionTabWidth();
-        int sectionLeft = this.width / 2 - (SECTIONS.length * sectionWidth) / 2;
+        TabStrip sections = this.sectionTabs;
         int hoveredSection = sectionAt(mouseX, mouseY);
         for (int i = 0; i < SECTIONS.length; i++) {
             SkillSection section = SECTIONS[i];
-            int x = sectionLeft + i * sectionWidth;
+            int x = sections.x()[i];
+            int y = sections.y()[i];
+            int width = sections.cellWidth() - 2;
             boolean active = i == this.activeSection;
             boolean over = i == hoveredSection;
-            drawTab(guiGraphics, x, SECTION_TOP, sectionWidth - 2,
+            drawTab(guiGraphics, x, y, width,
                     active ? section.colour() : (over ? 0xFFAAAAAA : 0xFF4A4A4A),
                     active ? 0xFF2C2C2C : (over ? 0xFF232323 : 0xFF161616));
             GuiUtils.centeredText(guiGraphics, this.font,
                     Component.translatable(section.translationKey()),
-                    x + (sectionWidth - 2) / 2, SECTION_TOP + 4,
+                    x + width / 2, y + 4,
                     active ? section.colour() : (over ? 0xFFFFFFFF : 0xFFB0B0B0));
         }
 
-        SkillBranch[] branches = SECTION_BRANCHES[this.activeSection];
-        int branchLeft = this.width / 2 - (branches.length * BRANCH_TAB_WIDTH) / 2;
+        TabStrip branches = this.branchTabs;
         int hoveredBranch = branchAt(mouseX, mouseY);
-        for (int i = 0; i < branches.length; i++) {
-            SkillBranch branch = branches[i];
-            int x = branchLeft + i * BRANCH_TAB_WIDTH;
+        for (int i = 0; i < branches.count(); i++) {
+            SkillBranch branch = SECTION_BRANCHES[this.activeSection][i];
+            int x = branches.x()[i];
+            int y = branches.y()[i];
+            int width = branches.cellWidth() - 2;
             boolean active = indexOf(branch) == this.activeBranch;
             boolean over = indexOf(branch) == hoveredBranch;
-            int width = BRANCH_TAB_WIDTH - 2;
-            drawTab(guiGraphics, x, BRANCH_TOP, width,
+            drawTab(guiGraphics, x, y, width,
                     active ? branch.colour() : (over ? 0xFF8A8A8A : 0xFF3A3A3A),
                     active ? 0xFF242424 : (over ? 0xFF1D1D1D : 0xFF121212));
             GuiUtils.centeredText(guiGraphics, this.font,
                     Component.translatable(branch.translationKey()),
-                    x + width / 2, BRANCH_TOP + 4,
+                    x + width / 2, y + 4,
                     active ? branch.colour() : (over ? 0xFFE8E8E8 : 0xFF909090));
         }
     }
@@ -762,9 +858,11 @@ public class SkillTreeScreen extends Screen {
             Skill baseSkill = SkillTree.byUnlock(base);
             ResourceLocation baseId = new ResourceLocation("narutoaddon",
                     base.startsWith("ability:") ? base.substring("ability:".length()) : base);
-            // Basics such as Leap are known from the first tick and never appear in the unlocked
-            // set; the server knows that, and the tooltip must not offer a gate nobody can buy.
-            if (AbilityUnlocks.isBasic(baseId) || SkillTree.hasUnlock(this.unlocked, base)) {
+            // Ask the same question the server asks when the node is bought: AbilityUnlocks knows
+            // about basics, scrolls and transitive dependencies, while the raw unlock set does not.
+            // Checking the unlock set alone left gudodama_* and yin_yang_heal greyed out after Six
+            // Paths had been learned by scroll and node, even though the server allowed the cast.
+            if (AbilityUnlocks.isUnlocked(this.ninjaData, baseId)) {
                 continue;
             }
             Component baseName = baseSkill != null
@@ -810,6 +908,17 @@ public class SkillTreeScreen extends Screen {
         lines.add(Component.translatable(skill.descriptionKey()).withStyle(ChatFormatting.GRAY));
         if (this.unlocked.contains(skill.id())) {
             lines.add(Component.translatable("naruto.gui.skill.unlocked").withStyle(ChatFormatting.GREEN));
+            // A node can be learned and still be unusable: cross-technique bases are checked when
+            // the technique is cast, and the tree may have gained one after the node was bought.
+            // Without this the tooltip said "learned" while the cast said "unlock it".
+            Component learnedEyeGate = this.eyeGate(skill);
+            if (learnedEyeGate != null) {
+                lines.add(learnedEyeGate.copy().withStyle(ChatFormatting.RED));
+            }
+            Component learnedBaseGate = this.baseGate(skill);
+            if (learnedBaseGate != null) {
+                lines.add(learnedBaseGate.copy().withStyle(ChatFormatting.RED));
+            }
         } else {
             if (!SkillTree.prerequisitesMet(skill, this.unlocked)) {
                 lines.add(Component.translatable("naruto.gui.skill.locked", prerequisiteNames(skill))

@@ -34,6 +34,24 @@ public final class ComboRequirement {
             }
             return false;
         }
+        // The beast's chakra is a family of cloaks rather than one registered technique, so no mode
+        // ability can be named here and the generic line would read "requires  to be active". The
+        // dedicated line already names the cloak family and is the same one the Tailed Beast Bomb
+        // itself answers with.
+        if (ComboGroup.BEAST_CHAKRA.equals(required)) {
+            if (player != null) {
+                player.displayClientMessage(Component.translatable("jutsu.fail.tailed_ball.required", technique)
+                        .withStyle(ChatFormatting.RED), true);
+            }
+            return false;
+        }
+        if (ComboGroup.NO_EYE.equals(required)) {
+            if (player != null) {
+                player.displayClientMessage(Component.translatable("jutsu.fail.field_repair.eye", technique)
+                        .withStyle(ChatFormatting.RED), true);
+            }
+            return false;
+        }
         Ability mode = NarutoAbilities.byId(required);
         Component modeName = mode == null ? Component.empty()
                 : Component.translatable(mode.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW);

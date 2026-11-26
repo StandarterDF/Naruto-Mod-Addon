@@ -59,7 +59,7 @@ public class NarutoInGameGUI {
         MinecraftForge.EVENT_BUS.addListener(this::renderGameOverlay);
         MinecraftForge.EVENT_BUS.addListener(this::clientTickEvent);
         MinecraftForge.EVENT_BUS.addListener(this::renderLevelLast);
-        MinecraftForge.EVENT_BUS.addListener(SensingEspRenderer::renderLevel);
+        MinecraftForge.EVENT_BUS.register(SensingEspRenderer.class);
         MinecraftForge.EVENT_BUS.addListener(OreSenseRenderer::renderLevel);
     }
 
@@ -86,6 +86,9 @@ public class NarutoInGameGUI {
 
     @SubscribeEvent
     public void clientTickEvent(TickEvent.ClientTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) {
+            return;
+        }
         // The chakra sense is a picture drawn on the caster's own client, refreshed before anything
         // is rendered from it. It only needs the caster, the player branch below covers it.
         ClientSensingData.tick(this.minecraft);

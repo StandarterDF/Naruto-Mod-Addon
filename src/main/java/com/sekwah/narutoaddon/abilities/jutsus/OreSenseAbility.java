@@ -21,10 +21,13 @@ import net.minecraft.world.level.block.ShulkerBoxBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
+import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * A pulse of chakra through the ground: for a few seconds the caster sees the ore around them
@@ -41,6 +44,10 @@ import java.util.List;
  * <p>Mastery widens the pulse from {@link #BASE_RADIUS} to {@link #MASTER_RADIUS}, and from a point
  * on also lets it feel the things that are not ore but are worth finding down there: ancient debris,
  * chests and spawners. The tag read is {@code forge:ores}, so modded ores count too.</p>
+ *
+ * <p>The pulse reports presence, never identity: the server sends positions only, so neither a block
+ * name, an item icon nor a per-ore colour ever reaches the caster. Telling iron from diamond down
+ * there is the caster's own work, or the Senrigan's business.</p>
  */
 public class OreSenseAbility extends Ability implements Ability.Cooldown {
     /**
@@ -130,13 +137,40 @@ public class OreSenseAbility extends Ability implements Ability.Cooldown {
         int markerCap = BASE_MARKERS + Math.round((MASTER_MARKERS - BASE_MARKERS) * mastery);
         int duration = BASE_DURATION + Math.round((MASTER_DURATION - BASE_DURATION) * mastery);
         boolean specials = mastery >= SPECIALS_AT;
-        List<ClientboundOreSensePacket.Marker> markers =
-                scan(level, player.blockPosition(), radius, specials, markerCap);
-        if (markers.isEmpty()) {
+        Scan scan = scan(level, player.blockPosition(), radius, specials, markerCap);
+        if (scan.markers().isEmpty()) {
             player.displayClientMessage(Component.translatable("jutsu.oresense.none")
                     .withStyle(ChatFormatting.YELLOW), true);
         }
-        PacketHandler.sendToPlayer(new ClientboundOreSensePacket(markers, duration), serverPlayer);
+        PacketHandler.sendToPlayer(new ClientboundOreSensePacket(scan.markers(), scan.kinds(), duration),
+                serverPlayer);
+    }
+
+    /** The palette of one pulse and the blocks that use it. */
+    private record Scan(List<ClientboundOreSensePacket.Marker> markers,
+                        List<ClientboundOreSensePacket.Kind> kinds) {
+    }
+
+    /** The palette under construction while a pulse is scanned. */
+    private static final class Palette {
+        private final Map<Block, Integer> byBlock = new LinkedHashMap<>();
+        private final List<ClientboundOreSensePacket.Kind> kinds = new ArrayList<>();
+
+        int indexOf(Block block) {
+            Integer existing = this.byBlock.get(block);
+            if (existing != null) {
+                return existing;
+            }
+            int index = this.kinds.size();
+            this.byBlock.put(block, index);
+            this.kinds.add(new ClientboundOreSensePacket.Kind(new ItemStack(block.asItem()),
+                    colourOf(block)));
+            return index;
+        }
+
+        List<ClientboundOreSensePacket.Kind> kinds() {
+            return List.copyOf(this.kinds);
+        }
     }
 
     /**
@@ -144,8 +178,8 @@ public class OreSenseAbility extends Ability implements Ability.Cooldown {
      * section palette is asked first, so a section that holds no ore at all is skipped without
      * touching its blocks.
      */
-    private static List<ClientboundOreSensePacket.Marker> scan(ServerLevel level, BlockPos origin,
-                                                              float radius, boolean specials, int markerCap) {
+    private static Scan scan(ServerLevel level, BlockPos origin,
+                             float radius, boolean specials, int markerCap) {
         double radiusSqr = (double) radius * radius;
         int reach = Mth.ceil(radius);
         int minChunkX = (origin.getX() - reach) >> 4;
@@ -156,6 +190,7 @@ public class OreSenseAbility extends Ability implements Ability.Cooldown {
         int maxSectionY = Math.min(level.getMaxSection() - 1, (origin.getY() + reach) >> 4);
         int minSection = level.getMinSection();
 
+        Palette palette = new Palette();
         List<ClientboundOreSensePacket.Marker> markers = new ArrayList<>();
         for (int cx = minChunkX; cx <= maxChunkX; cx++) {
             for (int cz = minChunkZ; cz <= maxChunkZ; cz++) {
@@ -171,7 +206,7 @@ public class OreSenseAbility extends Ability implements Ability.Cooldown {
                     }
                     LevelChunkSection section = sections[index];
                     if (section == null || section.hasOnlyAir()
-                            || !section.maybeHas(state -> kindOf(state, specials) >= 0)) {
+                            || !section.maybeHas(state -> markable(state, specials))) {
                         continue;
                     }
                     int baseY = sectionY << 4;
@@ -196,11 +231,12 @@ public class OreSenseAbility extends Ability implements Ability.Cooldown {
                                     continue;
                                 }
                                 BlockState state = section.getBlockState(x, y, z);
-                                int kind = kindOf(state, specials);
-                                if (kind >= 0) {
-                                    markers.add(new ClientboundOreSensePacket.Marker(
-                                            new BlockPos(worldX, worldY, worldZ), (byte) kind));
+                                if (!markable(state, specials)) {
+                                    continue;
                                 }
+                                int kind = palette.indexOf(state.getBlock());
+                                markers.add(new ClientboundOreSensePacket.Marker(
+                                        new BlockPos(worldX, worldY, worldZ), kind));
                             }
                         }
                     }
@@ -210,34 +246,114 @@ public class OreSenseAbility extends Ability implements Ability.Cooldown {
 
         markers.sort(Comparator.comparingDouble(marker -> marker.pos().distSqr(origin)));
         if (markers.size() > markerCap) {
-            return new ArrayList<>(markers.subList(0, markerCap));
+            markers = new ArrayList<>(markers.subList(0, markerCap));
         }
-        return markers;
+        return new Scan(markers, palette.kinds());
     }
 
     /**
-     * What kind of marker a block deserves, or a negative value when the pulse should not show it.
-     * Ancient debris is checked before the ore tag because some packs put it in that tag, and it is
-     * meant to be a late find rather than something a beginner's pulse already shows.
+     * Whether a block is one the pulse should show. Ancient debris is checked before the ore tag
+     * because some packs put it in that tag, and it is meant to be a late find rather than something
+     * a beginner's pulse already shows.
      */
-    private static int kindOf(BlockState state, boolean specials) {
+    private static boolean markable(BlockState state, boolean specials) {
         if (state.is(Blocks.ANCIENT_DEBRIS)) {
-            return specials ? ClientboundOreSensePacket.KIND_ANCIENT : -1;
+            return specials;
         }
         if (state.is(ORES)) {
-            return ClientboundOreSensePacket.KIND_ORE;
+            return true;
         }
         if (!specials) {
-            return -1;
+            return false;
         }
         Block block = state.getBlock();
+        return block == Blocks.CHEST || block == Blocks.TRAPPED_CHEST || block == Blocks.BARREL
+                || block == Blocks.ENDER_CHEST || block instanceof ShulkerBoxBlock
+                || block == Blocks.SPAWNER;
+    }
+
+    /**
+     * The outline colour of one kind of find. The palette is sent with the pulse but the renderer
+     * draws every ore in one colour on purpose: the sense reports presence, not identity.
+     */
+    private static int colourOf(Block block) {
+        if (block == Blocks.ANCIENT_DEBRIS) {
+            return 0xD9734D;
+        }
         if (block == Blocks.CHEST || block == Blocks.TRAPPED_CHEST || block == Blocks.BARREL
                 || block == Blocks.ENDER_CHEST || block instanceof ShulkerBoxBlock) {
-            return ClientboundOreSensePacket.KIND_CHEST;
+            return 0x73D9FF;
         }
         if (block == Blocks.SPAWNER) {
-            return ClientboundOreSensePacket.KIND_SPAWNER;
+            return 0xB373FF;
+        }
+        int vanilla = vanillaOreColour(block);
+        if (vanilla >= 0) {
+            return vanilla;
+        }
+        return hashedColour(block);
+    }
+
+    private static int vanillaOreColour(Block block) {
+        if (block == Blocks.COAL_ORE || block == Blocks.DEEPSLATE_COAL_ORE) {
+            return 0x737373;
+        }
+        if (block == Blocks.IRON_ORE || block == Blocks.DEEPSLATE_IRON_ORE) {
+            return 0xD8AF93;
+        }
+        if (block == Blocks.COPPER_ORE || block == Blocks.DEEPSLATE_COPPER_ORE) {
+            return 0xE07F4F;
+        }
+        if (block == Blocks.GOLD_ORE || block == Blocks.DEEPSLATE_GOLD_ORE
+                || block == Blocks.NETHER_GOLD_ORE) {
+            return 0xFCEE4B;
+        }
+        if (block == Blocks.REDSTONE_ORE || block == Blocks.DEEPSLATE_REDSTONE_ORE) {
+            return 0xFF2F2F;
+        }
+        if (block == Blocks.LAPIS_ORE || block == Blocks.DEEPSLATE_LAPIS_ORE) {
+            return 0x2F5BFF;
+        }
+        if (block == Blocks.DIAMOND_ORE || block == Blocks.DEEPSLATE_DIAMOND_ORE) {
+            return 0x4AF0E0;
+        }
+        if (block == Blocks.EMERALD_ORE || block == Blocks.DEEPSLATE_EMERALD_ORE) {
+            return 0x2FE05A;
+        }
+        if (block == Blocks.NETHER_QUARTZ_ORE) {
+            return 0xF2E6D8;
         }
         return -1;
+    }
+
+    /**
+     * A stable, well-spread colour for a block nobody taught the mod about: the registry path is
+     * hashed into a hue, with a fixed saturation and brightness so it stays readable on dark stone.
+     */
+    private static int hashedColour(Block block) {
+        ResourceLocation id = net.minecraftforge.registries.ForgeRegistries.BLOCKS.getKey(block);
+        int hash = id == null ? block.hashCode() : id.hashCode();
+        float hue = ((hash * 0x9E3779B9) >>> 0) % 360 / 360f;
+        return hsvToRgb(hue, 0.62f, 0.96f);
+    }
+
+    private static int hsvToRgb(float hue, float saturation, float value) {
+        int sector = (int) (hue * 6f) % 6;
+        float fraction = hue * 6f - (int) (hue * 6f);
+        float p = value * (1f - saturation);
+        float q = value * (1f - fraction * saturation);
+        float t = value * (1f - (1f - fraction) * saturation);
+        float r;
+        float g;
+        float b;
+        switch (sector) {
+            case 0 -> { r = value; g = t; b = p; }
+            case 1 -> { r = q; g = value; b = p; }
+            case 2 -> { r = p; g = value; b = t; }
+            case 3 -> { r = p; g = q; b = value; }
+            case 4 -> { r = t; g = p; b = value; }
+            default -> { r = value; g = p; b = q; }
+        }
+        return (Math.round(r * 255f) << 16) | (Math.round(g * 255f) << 8) | Math.round(b * 255f);
     }
 }

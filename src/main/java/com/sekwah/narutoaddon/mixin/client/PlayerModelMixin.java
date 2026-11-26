@@ -1,6 +1,6 @@
 package com.sekwah.narutoaddon.mixin.client;
 
-import com.sekwah.narutoaddon.anims.PlayerAnimHandler;
+import com.sekwah.narutoaddon.client.anims.PlayerAnimHandler;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;

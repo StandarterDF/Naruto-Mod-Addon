@@ -39,10 +39,8 @@ public class GravityDrillAbility extends Ability implements Ability.Channeled {
         }
         float cost = this.masteryCost(ninjaData, COST_PER_TICK);
         if (ninjaData.getChakra() < cost) {
-            if (chargeAmount == 0) {
-                player.displayClientMessage(Component.translatable("jutsu.fail.notenoughchakra",
-                        Component.translatable(this.getTranslationKey(ninjaData)).withStyle(net.minecraft.ChatFormatting.YELLOW)), true);
-            }
+            player.displayClientMessage(Component.translatable("jutsu.fail.notenoughchakra",
+                    Component.translatable(this.getTranslationKey(ninjaData)).withStyle(net.minecraft.ChatFormatting.YELLOW)), true);
             return false;
         }
         ninjaData.useChakra(cost, CHAKRA_REGEN_DELAY);

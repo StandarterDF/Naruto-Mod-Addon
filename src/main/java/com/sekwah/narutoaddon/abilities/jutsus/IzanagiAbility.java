@@ -49,7 +49,7 @@ public class IzanagiAbility extends Ability implements Ability.Cooldown {
     /** What it costs and how long before the eye can hold another moment. */
     private static final float COST = 120.0f;
 
-    /** Five minutes at zero mastery, three minutes when the eye is mastered. */
+    /** Five minutes at zero mastery, three minutes when the eye is mastered, before the tree's share. */
     private static final int COOLDOWN_START = 6000;
     private static final int COOLDOWN_MASTERED = 3600;
 
@@ -71,6 +71,11 @@ public class IzanagiAbility extends Ability implements Ability.Cooldown {
         return COOLDOWN_START;
     }
 
+    /**
+     * Five minutes down to three along the mastery curve, a fifth of that while Six Paths mode is
+     * open, and only then the skill tree's share on top: the special rules keep their shape and the
+     * control nodes still pay out.
+     */
     @Override
     public void registerCooldown(Player player, INinjaData ninjaData, String translationKey) {
         float mastery = Mastery.level(ninjaData, this);
@@ -79,6 +84,7 @@ public class IzanagiAbility extends Ability implements Ability.Cooldown {
         if (player != null && SixPathsModeAbility.isActive(player)) {
             cooldown = Math.max(1, cooldown / 5);
         }
+        cooldown = Mastery.applySkillCooldown(ninjaData, cooldown);
         if (cooldown > 0) {
             ninjaData.getCooldownEvents().put(translationKey, new CooldownTickEvent(cooldown));
         }

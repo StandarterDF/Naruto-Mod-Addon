@@ -17,7 +17,6 @@ import com.sekwah.narutoaddon.abilities.jutsus.OuterPathArmorAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.PerfectCloakAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.SixPathsModeAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.SusanooAbility;
-import com.sekwah.narutoaddon.abilities.jutsus.SusanooKagutsuchiAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.TailedCloakAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.RinneganAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.SenriganAbility;
@@ -217,6 +216,14 @@ public final class CloneModes {
     private static final float CURSE_SEAL_TWO_GUARD_MASTERY = 8.0f;
     /** A flat six points of armour, so a flat six points of body. */
     private static final float OUTER_ARMOR_GUARD = 6.0f;
+
+    /**
+     * What the outer shell is worth to a copy's guard. The caster's shell halves a blow and returns
+     * the whole of it to the striker; a copy has no hand to return it with and wears a thinner echo
+     * of the same shell, so it keeps the softer reduction it was priced at.
+     */
+    private static final float OUTER_ARMOR_CLONE_MULTIPLIER = 0.8f;
+
     /** The will lends twenty points of life; a copy carries half of that as its body. */
     private static final float OTSUTSUKI_WILL_GUARD = 10.0f;
 
@@ -389,34 +396,9 @@ public final class CloneModes {
     // where the caster simply strides up - the copy fell behind. The stances raise its step instead.
     // ---------------------------------------------------------------------------------------------
 
-    /** A body in no stance walks like any other mob. */
-    private static final float STEP_NONE = 0.6f;
-    /** A cloak or a seal is light enough to step over one block without breaking stride. */
-    private static final float STEP_MODE = 1.0f;
-    /** The great modes carry the body: two blocks are a stride, not a climb. */
-    private static final float STEP_GREAT_MODE = 2.0f;
-
-    /** How high a copy steps right now, read off the caster's stances. */
+    /** How high a copy steps right now, read off the caster's stances. Shared with the caster. */
     public static float stepHeight(INinjaData data) {
-        if (data == null) {
-            return STEP_NONE;
-        }
-        if (data.getGateCount() > 0
-                || ToggleState.isActive(data, SixPathsModeAbility.ID)
-                || ToggleState.isActive(data, PerfectCloakAbility.ID)
-                || ToggleState.isActive(data, SusanooAbility.ID)
-                || ToggleState.isActive(data, SusanooKagutsuchiAbility.ID)) {
-            return STEP_GREAT_MODE;
-        }
-        if (ToggleState.isActive(data, ChakraCloakAbility.ID)
-                || ToggleState.isActive(data, TailedCloakAbility.ID)
-                || ToggleState.isActive(data, LightningModeAbility.ID)
-                || ToggleState.isActive(data, CurseSealTwoAbility.ID)
-                || ToggleState.isActive(data, OtsutsukiWillAbility.ID)
-                || data.isSageMode()) {
-            return STEP_MODE;
-        }
-        return STEP_NONE;
+        return ModeStepAssist.stepHeight(data);
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -583,7 +565,7 @@ public final class CloneModes {
             amount *= EightGatesAbility.extraDamageFactor(data.getGateCount());
         }
         if (ToggleState.isActive(data, OuterPathArmorAbility.ID)) {
-            amount *= OuterPathArmorAbility.DAMAGE_MULTIPLIER;
+            amount *= OUTER_ARMOR_CLONE_MULTIPLIER;
         }
         if (caster != null && data != null && ToggleState.isActive(data, LightningModeAbility.ID)) {
             answerWithCharge(clone, caster, source, now);
@@ -642,7 +624,7 @@ public final class CloneModes {
             return;
         }
         tag.putLong(ZAP_TAG, now + ZAP_COOLDOWN);
-        KillCredit.credit(caster, living);
+        KillCredit.creditHelper(clone, living);
         living.hurt(clone.damageSources().magic(), ZAP_DAMAGE);
         if (clone.level() instanceof ServerLevel level) {
             level.sendParticles(ParticleTypes.ELECTRIC_SPARK,

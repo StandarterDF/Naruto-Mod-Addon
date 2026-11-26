@@ -18,9 +18,13 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * When an open Byakugan holder with the surgical extraction node digs a block
- * bare-handed, the block drops as a single whole item instead of being mined
- * normally (no tool wear, no experience).
+ * When an open Byakugan holder with the surgical extraction node digs a block while holding shift,
+ * the block drops as a single whole item instead of being mined normally (no tool wear, no
+ * experience). Shift is what keeps ordinary digging ordinary; without it the node never fires.
+ *
+ * <p>The chakra does the cutting, not the hand: the extraction works bare-handed and with a tool,
+ * but a tool still has to be the right one for the block (a wooden pickaxe cannot read obsidian
+ * apart just because the eye is open).</p>
  */
 @Mod.EventBusSubscriber(modid = "narutoaddon", bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class SurgicalExtractionEvents {
@@ -34,7 +38,9 @@ public final class SurgicalExtractionEvents {
         if (player == null || player.level().isClientSide()) {
             return;
         }
-        if (!player.getMainHandItem().isEmpty()) {
+        // Shift marks the decided, surgical break. Every ordinary swing stays a normal break even
+        // with the node bought, so the mechanic never quietly changes how the caster mines.
+        if (!player.isShiftKeyDown()) {
             return;
         }
         player.getCapability(NinjaCapabilityHandler.NINJA_DATA).ifPresent(data -> {
@@ -51,6 +57,10 @@ public final class SurgicalExtractionEvents {
             BlockPos pos = event.getPos();
             BlockState state = event.getState();
             if (state.hasBlockEntity() || state.isAir()) {
+                return;
+            }
+            ItemStack tool = player.getMainHandItem();
+            if (!tool.isEmpty() && !tool.isCorrectToolForDrops(state)) {
                 return;
             }
             Block block = state.getBlock();

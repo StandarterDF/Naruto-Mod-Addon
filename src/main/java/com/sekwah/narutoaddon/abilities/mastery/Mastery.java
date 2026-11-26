@@ -7,7 +7,11 @@ import com.sekwah.narutoaddon.config.NarutoConfig;
 import com.sekwah.narutoaddon.registries.NarutoRegistries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.player.Player;
+
+import java.util.ArrayList;
+import java.util.Map;
 
 /**
  * Technique mastery: the more a technique is cast, the cheaper and quicker it becomes, and the
@@ -22,13 +26,27 @@ import net.minecraft.world.entity.player.Player;
  * Everything else is derived from that one number, so retuning the curve retunes the whole system at
  * once.</p>
  *
- * <p>Mastery only ever grows: dying costs nothing, whatever the {@code keepInventory} game rule says.
- * A technique that was half learned stays half learned through a respawn.</p>
+ * <p>Mastery grows through practice but a death takes a small, flat slice back: half a percentage
+ * point at the very start and one and a half at full mastery, and one death never drops a technique
+ * that stood at ninety percent or above below ninety. With the {@code keepInventory} game rule on,
+ * dying costs nothing at all. The loss is applied to every technique the caster has practised, not
+ * just the one they were using.</p>
  */
 public final class Mastery {
 
     private Mastery() {
     }
+
+    /**
+     * Where a technique counts as fully mastered for gameplay gates. The curve only ever approaches
+     * one ({@code casts / (casts + halfway)}), so "one hundred percent" has to be a threshold rather
+     * than an equality; at the default halfway of 40 casts this is reached somewhere past 350 casts.
+     *
+     * <p>Kept at 95 rather than 99: a few techniques had their "finished" switch above ninety-five
+     * percent, and with cross-technique mastery a death or a weak neighbour could make those
+     * switches unreachable. No gameplay threshold should sit above {@link #FULL_LEVEL}.</p>
+     */
+    public static final float FULL_LEVEL = 0.95f;
 
     /**
      * The most mastery and skill nodes together may take off a price or cooldown, so a fully built
@@ -66,11 +84,25 @@ public final class Mastery {
         return (float) (cast / (cast + Math.pow(halfway, exponent)));
     }
 
-    public static float level(INinjaData ninjaData, ResourceLocation ability) {
+    public static float rawLevel(INinjaData ninjaData, ResourceLocation ability) {
         if (ability == null) {
             return 0f;
         }
         return level(ninjaData.getMasteryData().getCasts(canonical(ability)));
+    }
+
+    public static float rawLevel(INinjaData ninjaData, Ability ability) {
+        return rawLevel(ninjaData, idOf(ability));
+    }
+
+    /**
+     * The mastery a technique fights at: its own casts blended with the techniques it grows out of.
+     * See {@link com.sekwah.narutoaddon.abilities.TechniqueDependencies}. Gates and thresholds that
+     * ask "has this technique been practised enough" should use {@link #rawLevel}; price, cooldown,
+     * duration and effect read this effective level.
+     */
+    public static float level(INinjaData ninjaData, ResourceLocation ability) {
+        return com.sekwah.narutoaddon.abilities.TechniqueDependencies.effective(ninjaData, ability);
     }
 
     public static float level(INinjaData ninjaData, Ability ability) {
@@ -99,7 +131,7 @@ public final class Mastery {
             return level(ninjaData, ability);
         }
         ResourceLocation id = canonical(ability);
-        float current = level(ninjaData, id);
+        float current = rawLevel(ninjaData, id);
         float target = Math.min(MAX_LEVEL, current + fraction);
         if (target <= current) {
             return current;
@@ -109,7 +141,7 @@ public final class Mastery {
         if (needed > casts) {
             ninjaData.getMasteryData().addCasts(id, needed - casts);
         }
-        return level(ninjaData, id);
+        return rawLevel(ninjaData, id);
     }
 
     /** The highest level the curve is allowed to reach: full, but still invertible. */
@@ -129,6 +161,45 @@ public final class Mastery {
         double ratio = clamped / (1.0d - clamped);
         double casts = Math.pow(ratio, 1.0d / exponent) * half;
         return (int) Math.ceil(casts);
+    }
+
+    /**
+     * Takes a little mastery away from every technique when its caster dies.
+     *
+     * <p>The loss is measured on the bar, not as a fraction of it: 0.5 percentage points at the very
+     * start and 1.5 at full mastery, so a finished technique drops to about 98.5 rather than to 85.
+     * Every practised technique pays the same slice, and a single death never takes a technique that
+     * stood at 90 or above below 90. The caller is responsible for honouring the {@code keepInventory}
+     * rule.</p>
+     *
+     * @return how many techniques actually lost progress
+     */
+    public static int applyDeathDecay(INinjaData ninjaData, RandomSource random) {
+        if (!NarutoConfig.masteryEnabled || ninjaData == null) {
+            return 0;
+        }
+        MasteryData data = ninjaData.getMasteryData();
+        int changed = 0;
+        for (Map.Entry<ResourceLocation, Integer> entry : new ArrayList<>(data.getCasts().entrySet())) {
+            int casts = entry.getValue();
+            if (casts <= 0) {
+                continue;
+            }
+            float level = level(casts);
+            float loss = 0.005f + 0.01f * level;
+            // A single death cannot knock a mastered technique below 90 %.
+            float floor = level >= 0.90f ? 0.90f : 0f;
+            float target = Math.max(floor, level - loss);
+            if (target >= level) {
+                continue;
+            }
+            int remaining = Math.min(casts, castsForLevel(target));
+            if (remaining < casts) {
+                data.setCasts(entry.getKey(), remaining);
+                changed++;
+            }
+        }
+        return changed;
     }
 
     /**
@@ -219,6 +290,28 @@ public final class Mastery {
         return Math.max(0, Math.round(baseCooldown * (1.0f - reduction)));
     }
 
+    /**
+     * Applies the skill tree's cooldown discount to a wait a technique has already worked out for
+     * itself.
+     *
+     * <p>A few techniques override {@code registerCooldown} to give their wait a shape of its own -
+     * a flat ten minutes, an exact halving, a fifth while Six Paths mode is open - and skipped the
+     * tree on the way out, so the control nodes promised a saving those techniques never paid. The
+     * tree's share is taken last, on top of whatever the technique decided, and capped at
+     * {@link #MAX_REDUCTION} like everywhere else, which leaves at least a tenth of the wait rather
+     * than nothing at all.</p>
+     */
+    public static int applySkillCooldown(INinjaData ninjaData, int cooldown) {
+        if (cooldown <= 0) {
+            return cooldown;
+        }
+        float reduction = Math.min(MAX_REDUCTION, ninjaData.getSkillData().cooldownReduction());
+        if (reduction <= 0f) {
+            return cooldown;
+        }
+        return Math.max(1, Math.round(cooldown * (1.0f - reduction)));
+    }
+
     private static float masteryReduction(INinjaData ninjaData, Ability ability, double factor) {
         if (!NarutoConfig.masteryEnabled || ability == null) {
             return 0f;
@@ -271,7 +364,7 @@ public final class Mastery {
      * The call sites were corrected one by one; this is the safety net that keeps a future one from
      * failing the same silent way.</p>
      */
-    private static ResourceLocation canonical(ResourceLocation id) {
+    public static ResourceLocation canonical(ResourceLocation id) {
         if (id == null || !"narutomod".equals(id.getNamespace())) {
             return id;
         }
@@ -280,7 +373,7 @@ public final class Mastery {
 
     /** Whether the technique is mastered enough that the chakra seal is no longer needed at all. */
     public static boolean sealFree(INinjaData ninjaData, Ability ability) {
-        return NarutoConfig.masteryEnabled && level(ninjaData, ability) >= NarutoConfig.masterySealFree;
+        return NarutoConfig.masteryEnabled && rawLevel(ninjaData, idOf(ability)) >= NarutoConfig.masterySealFree;
     }
 
     /**

@@ -1,9 +1,12 @@
 package com.sekwah.narutoaddon.client;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
 import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -36,6 +39,9 @@ public final class ClientMorphData {
     private static long lastTimerTick;
     private static long hintUntil;
 
+    /** Entity ids belong to one level; entries from the level just left would point at strangers. */
+    private static ResourceLocation dimension;
+
     private ClientMorphData() {
     }
 
@@ -43,6 +49,9 @@ public final class ClientMorphData {
     public static void set(int entityId, String type, String name, float maxHealth) {
         Minecraft minecraft = Minecraft.getInstance();
         boolean local = minecraft.player != null && minecraft.player.getId() == entityId;
+        if (dimension == null && minecraft.level != null) {
+            dimension = minecraft.level.dimension().location();
+        }
         if (type == null || type.isEmpty()) {
             MORPHS.remove(entityId);
             if (local) {
@@ -104,7 +113,9 @@ public final class ClientMorphData {
 
     /**
      * How much the player's body is scaled to match the worn mob, as a multiple of a normal player.
-     * It only drives the hitbox and eye height; the model itself is the mob's own.
+     * The hitbox and eye height do not read this: the server sends the exact combined scale in the
+     * size packet, which also knows about a size technique on top of the body. This is kept for
+     * questions about the worn form itself.
      */
     public static float scale(int entityId) {
         String type = type(entityId);
@@ -116,6 +127,39 @@ public final class ClientMorphData {
                 .orElse(1.0f);
     }
 
+    /** Drops the whole view: every worn body, the local timer and the start hint. */
+    private static void clearAll() {
+        MORPHS.clear();
+        remainingTicks = 0;
+        totalTicks = 0;
+        lastTimerTick = 0;
+        hintUntil = 0;
+    }
+
+    /**
+     * A trip to another level replaces every entity id, so the morph view of the old one is
+     * dropped before the new packets land. A respawn in the same dimension keeps its ids (and the
+     * view stays valid). Leaving the world clears everything.
+     */
+    @SubscribeEvent
+    public static void onPlayerClone(ClientPlayerNetworkEvent.Clone event) {
+        LocalPlayer player = event.getNewPlayer();
+        if (player == null) {
+            return;
+        }
+        ResourceLocation next = player.level().dimension().location();
+        if (dimension != null && !dimension.equals(next)) {
+            clearAll();
+        }
+        dimension = next;
+    }
+
+    @SubscribeEvent
+    public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
+        clearAll();
+        dimension = null;
+    }
+
     /** A new level means new entity ids; old entries would point at strangers. */
     @SubscribeEvent
     public static void onClientTick(TickEvent.ClientTickEvent event) {
@@ -124,11 +168,8 @@ public final class ClientMorphData {
         }
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.level == null || minecraft.player == null) {
-            MORPHS.clear();
-            remainingTicks = 0;
-            totalTicks = 0;
-            lastTimerTick = 0;
-            hintUntil = 0;
+            clearAll();
+            dimension = null;
             return;
         }
         long now = minecraft.level.getGameTime();

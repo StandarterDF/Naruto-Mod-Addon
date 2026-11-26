@@ -35,7 +35,21 @@ public class DisabledAbilityData {
     }
 
     public boolean contains(ResourceLocation ability) {
-        return ability != null && this.abilities.contains(ability);
+        if (ability == null) {
+            return false;
+        }
+        if (this.abilities.contains(ability)) {
+            return true;
+        }
+        // The same technique can be spelled under either namespace (the menu lists one, the
+        // registry holds the other), so both spellings count as the same switch.
+        return this.abilities.contains(twin(ability));
+    }
+
+    /** The same path under the other mod namespace. */
+    public static ResourceLocation twin(ResourceLocation ability) {
+        String twin = "narutomod".equals(ability.getNamespace()) ? "narutoaddon" : "narutomod";
+        return new ResourceLocation(twin, ability.getPath());
     }
 
     /** @return the new disabled state of the technique */
@@ -48,6 +62,7 @@ public class DisabledAbilityData {
             return true;
         }
         this.abilities.remove(ability);
+        this.abilities.remove(twin(ability));
         return false;
     }
 

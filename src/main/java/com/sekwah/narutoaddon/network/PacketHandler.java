@@ -6,9 +6,11 @@ import com.sekwah.narutoaddon.network.s2c.ClientboundCameraPacket;
 import com.sekwah.narutoaddon.network.s2c.ClientboundMindTimerPacket;
 import com.sekwah.narutoaddon.network.s2c.ClientboundMorphPacket;
 import com.sekwah.narutoaddon.network.s2c.ClientboundAuraCodePacket;
+import com.sekwah.narutoaddon.network.s2c.ClientboundOrbStatePacket;
 import com.sekwah.narutoaddon.network.s2c.ClientboundHengePacket;
 import com.sekwah.narutoaddon.network.s2c.ClientboundGenjutsuTimerPacket;
 import com.sekwah.narutoaddon.network.s2c.ClientboundBeastCarryPacket;
+import com.sekwah.narutoaddon.network.s2c.ClientboundKamuiFriendsPacket;
 import com.sekwah.narutoaddon.network.s2c.ClientboundPhasingPacket;
 import com.sekwah.narutoaddon.network.s2c.ClientboundFriendNoticePacket;import com.sekwah.narutoaddon.network.s2c.ClientboundFriendsPacket;
 import com.sekwah.narutoaddon.network.s2c.ClientboundOreSensePacket;
@@ -16,6 +18,7 @@ import com.sekwah.narutoaddon.network.s2c.ClientboundOreVeinPacket;
 import com.sekwah.narutoaddon.network.s2c.ClientboundRevealPacket;
 import com.sekwah.narutoaddon.network.s2c.ClientboundSensingPacket;
 import com.sekwah.narutoaddon.network.s2c.ClientboundThreatDropsPacket;
+import com.sekwah.narutoaddon.network.s2c.SyncSenriganStructuresPacket;
 import com.sekwah.narutoaddon.network.s2c.ClientboundSizePacket;
 import com.sekwah.narutoaddon.network.s2c.ClientboundSupplyChestPacket;
 import com.sekwah.narutoaddon.network.s2c.ClientboundWorldDominionPacket;
@@ -27,7 +30,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraftforge.network.NetworkDirection;
 import net.minecraftforge.network.NetworkRegistry;
 import net.minecraftforge.network.PacketDistributor;
-import net.minecraftforge.fml.ModList;
 import net.minecraftforge.network.simple.SimpleChannel;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -40,27 +42,29 @@ public class PacketHandler {
     private static final Logger LOGGER = LoggerFactory.getLogger("NarutoMod:PacketHandler");
 
     /**
-     * Forces the mod to have the same version as the server.
+     * Wire format of the addon channel, deliberately independent of the mod version.
+     *
+     * <p>Packet ids are positional: the number handed to {@code registerMessage} means nothing on
+     * its own, it only has to match on both sides. The mod version cannot guard that, because every
+     * snapshot build reports the same string ("1.0.0-SNAPSHOT"), so two builds with different
+     * packet tables happily connect and then mis-read each other's ids.</p>
+     *
+     * <p>Bump this value whenever the packet set or the payload format of an existing packet
+     * changes (new/removed packet, added/removed/reordered field, changed field type). Never change
+     * it for a build that only touches code paths the network format does not depend on. History:
+     * "1" - release 1.0.0 packet set; "2" - adds ClientboundKamuiFriendsPacket,
+     * SyncSenriganStructuresPacket and ServerKamuiTravelPacket at the end of the list;
+     * "3" - ClientboundSizePacket gains a leading entity id and ServerKamuiTravelPacket gains a
+     * leading {@code boolean close} (the target UUID follows only when it is a travel pick, not a
+     * close report); "4" - appends ClientboundOrbStatePacket for viewer-side orb halos.</p>
      */
-    public static final String PROTOCOL_VERSION = ModList.get().getModFileById(NarutoAddonMod.MOD_ID).versionString();
+    public static final String PROTOCOL_VERSION = "4";
 
     public static final SimpleChannel NARUTO_CHANNEL = NetworkRegistry.ChannelBuilder
             .named(new ResourceLocation(NarutoAddonMod.MOD_ID, "naruto_data"))
             .networkProtocolVersion(() -> PROTOCOL_VERSION)
-            .clientAcceptedVersions(version -> {
-                if (version.equals(PROTOCOL_VERSION)) {
-                    return true;
-                } else {
-                    return false;
-                }
-            })
-            .serverAcceptedVersions(version -> {
-                if (version.equals(PROTOCOL_VERSION)) {
-                    return true;
-                } else {
-                    return false;
-                }
-            })
+            .clientAcceptedVersions(version -> PROTOCOL_VERSION.equals(version))
+            .serverAcceptedVersions(version -> PROTOCOL_VERSION.equals(version))
             .simpleChannel();
 
     public static void init() {
@@ -100,14 +104,23 @@ public class PacketHandler {
         NARUTO_CHANNEL.registerMessage(getPacketID(), ServerToggleAbilityDisabledPacket.class, ServerToggleAbilityDisabledPacket::encode, ServerToggleAbilityDisabledPacket::decode, ServerToggleAbilityDisabledPacket.Handler::handle);
         NARUTO_CHANNEL.registerMessage(getPacketID(), ServerboundMindAbilityPacket.class, ServerboundMindAbilityPacket::encode, ServerboundMindAbilityPacket::decode, ServerboundMindAbilityPacket.Handler::handle);
         NARUTO_CHANNEL.registerMessage(getPacketID(), ServerSentrySealNamePacket.class, ServerSentrySealNamePacket::encode, ServerSentrySealNamePacket::decode, ServerSentrySealNamePacket.Handler::handle);
+
+        // Packets added after the 1.0.0 layout. Always append here, never insert above: ids are
+        // assigned by position, so an insertion in the middle silently renumbers every packet after
+        // it. Bump PROTOCOL_VERSION when this block changes.
+        NARUTO_CHANNEL.registerMessage(getPacketID(), ClientboundKamuiFriendsPacket.class, ClientboundKamuiFriendsPacket::encode, ClientboundKamuiFriendsPacket::decode, ClientboundKamuiFriendsPacket.Handler::handle);
+        NARUTO_CHANNEL.registerMessage(getPacketID(), SyncSenriganStructuresPacket.class, SyncSenriganStructuresPacket::encode, SyncSenriganStructuresPacket::decode, SyncSenriganStructuresPacket.Handler::handle);
+        NARUTO_CHANNEL.registerMessage(getPacketID(), ServerKamuiTravelPacket.class, ServerKamuiTravelPacket::encode, ServerKamuiTravelPacket::decode, ServerKamuiTravelPacket.Handler::handle);
+        NARUTO_CHANNEL.registerMessage(getPacketID(), ClientboundOrbStatePacket.class, ClientboundOrbStatePacket::encode, ClientboundOrbStatePacket::decode, ClientboundOrbStatePacket.Handler::handle);
     }
 
     private static int packetId = 0;
     /**
      * When called grabs a new packet id and increments.
      *
-     * Only really usable because we force the mods to have to be the same version via PROTOCOL_VERSION
-     * @return
+     * <p>Ids are positional, so the order of the {@code registerMessage} calls in {@link #init()} is
+     * part of the wire format: append new packets at the end. Both sides are kept in lockstep by
+     * {@link #PROTOCOL_VERSION}, which a channel refuses to open when it does not match.</p>
      */
     private static int getPacketID() {
         return packetId++;

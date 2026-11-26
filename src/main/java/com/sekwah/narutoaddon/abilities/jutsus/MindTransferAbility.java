@@ -2,6 +2,7 @@ package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
 import com.sekwah.narutoaddon.abilities.mindtransfer.MindTransferManager;
+import com.sekwah.narutoaddon.bridge.ChannelEnd;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.entity.jutsuprojectile.MindTransferProjectileEntity;
 import net.minecraft.ChatFormatting;
@@ -68,13 +69,22 @@ public class MindTransferAbility extends Ability implements Ability.Channeled, A
             if (chargeAmount <= 0) {
                 MindTransferManager.end(player.getUUID());
                 // The press must not leave a charge running behind it.
-                ninjaData.setCurrentlyChanneledAbility(player, null);
+                ChannelEnd.end(player, ninjaData);
             }
             return false;
         }
         if (chargeAmount < 0) {
-            return !this.checkCooldown(player, ninjaData, this.getTranslationKey(ninjaData))
-                    && ninjaData.getChakra() >= this.masteryCost(ninjaData, COST);
+            if (this.checkCooldown(player, ninjaData, this.getTranslationKey(ninjaData))) {
+                return false;
+            }
+            float cost = this.masteryCost(ninjaData, COST);
+            if (ninjaData.getChakra() < cost) {
+                player.displayClientMessage(Component.translatable("jutsu.fail.notenoughchakra",
+                        Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
+                        .withStyle(ChatFormatting.RED), true);
+                return false;
+            }
+            return true;
         }
         if (chargeAmount == 0 && this.checkCooldown(player, ninjaData, this.getTranslationKey(ninjaData))) {
             return false;
@@ -93,6 +103,7 @@ public class MindTransferAbility extends Ability implements Ability.Channeled, A
             return;
         }
         if (this.checkCooldown(player, ninjaData, this.getTranslationKey(ninjaData))) {
+            ChannelEnd.markSilent(player);
             return;
         }
         float cost = this.masteryCost(ninjaData, COST);
@@ -100,6 +111,7 @@ public class MindTransferAbility extends Ability implements Ability.Channeled, A
             player.displayClientMessage(Component.translatable("jutsu.fail.notenoughchakra",
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
                     .withStyle(ChatFormatting.RED), true);
+            ChannelEnd.markSilent(player);
             return;
         }
         ninjaData.useChakra(cost, 20);

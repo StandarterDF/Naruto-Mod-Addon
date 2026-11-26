@@ -8,14 +8,18 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
+import net.minecraft.world.entity.ai.memory.MemoryStatus;
 import net.minecraft.world.entity.monster.Evoker;
 import net.minecraft.world.entity.monster.Vex;
 import net.minecraft.world.entity.monster.piglin.AbstractPiglin;
 import net.minecraft.world.entity.player.Player;
 
+import com.sekwah.narutoaddon.abilities.jutsus.KotoamatsukamiAbility;
 import com.sekwah.narutoaddon.config.NarutoConfig;
+import com.sekwah.narutoaddon.friends.Friends;
 import com.sekwah.narutoaddon.network.GenjutsuBroadcast;
 import net.minecraft.world.level.GameRules;
 import net.minecraftforge.event.ForgeEventFactory;
@@ -98,13 +102,9 @@ public class GenjutsuEvents {
         GenjutsuBroadcast.send(caster, victim, duration);
         // Whatever it was about to hit, it is no longer its enemy.
         victim.setTarget(null);
-        // Piglins think with their brain, not with setTarget: clear the attack target and the
-        // grudge from the brain too, or the illusion never reaches them.
-        if (victim instanceof AbstractPiglin piglin) {
-            Brain<?> brain = piglin.getBrain();
-            brain.eraseMemory(MemoryModuleType.ATTACK_TARGET);
-            brain.eraseMemory(MemoryModuleType.ANGRY_AT);
-        }
+        // Brain-driven mobs (piglin, hoglin, zoglin, warden) keep their target in ATTACK_TARGET,
+        // not in Mob#target: clearing both is what actually drops the old grudge for all of them.
+        setBrainTarget(victim, null);
         // An evoker's vexes are an extension of its will: a genjutsu on the master reaches them too,
         // otherwise the caster has tamed the hand but not the swarm.
         if (victim instanceof Evoker) {
@@ -161,10 +161,7 @@ public class GenjutsuEvents {
             }
         }
         victim.setTarget(null);
-        if (victim instanceof AbstractPiglin piglin) {
-            piglin.getBrain().eraseMemory(MemoryModuleType.ATTACK_TARGET);
-            piglin.getBrain().eraseMemory(MemoryModuleType.ANGRY_AT);
-        }
+        setBrainTarget(victim, null);
     }
 
     /** Drops the illusion early from a player. */
@@ -278,15 +275,9 @@ public class GenjutsuEvents {
         if (!isUnderGenjutsu(mob)) {
             return null;
         }
-        String value = mob.getPersistentData().getString(CASTER_TAG);
-        if (value == null || value.isEmpty()) {
-            return null;
-        }
-        try {
-            return mob.level().getPlayerByUUID(UUID.fromString(value));
-        } catch (IllegalArgumentException ignored) {
-            return null;
-        }
+        // Looked up through the server, not the victim's level: a caster who left for another
+        // dimension still holds the mind, and `Friends.isOwnSide` depends on finding them.
+        return onlineCaster(mob, getCasterUUID(mob));
     }
 
     /**
@@ -319,40 +310,38 @@ public class GenjutsuEvents {
                 return;
             }
 
-            // Piglins decide their target from the brain, not from setTarget, so the illusion has to
-            // keep clearing the brain's target every tick or they re-acquire the caster immediately.
-            if (mob instanceof AbstractPiglin piglin) {
-                Brain<?> brain = piglin.getBrain();
-                brain.eraseMemory(MemoryModuleType.ATTACK_TARGET);
-                brain.eraseMemory(MemoryModuleType.ANGRY_AT);
-            }
-
             // An evoker under the illusion passes it to any vex it summons while it lasts.
             if (mob instanceof Evoker) {
-                for (Vex vex : mob.level().getEntitiesOfClass(Vex.class,
-                        mob.getBoundingBox().inflate(32.0d),
-                        v -> v.isAlive() && v.getOwner() == mob && !isUnderGenjutsu(v))) {
-                    Player caster = mob.level().getPlayerByUUID(
-                            java.util.UUID.fromString(mob.getPersistentData().getString(CASTER_TAG)));
-                    if (caster != null) {
+                // Resolved once, through the server: the tag may be broken (parseUuid returns null)
+                // and the caster may be in another dimension.
+                Player caster = onlineCaster(mob, getCasterUUID(mob));
+                if (caster != null) {
+                    for (Vex vex : mob.level().getEntitiesOfClass(Vex.class,
+                            mob.getBoundingBox().inflate(32.0d),
+                            v -> v.isAlive() && v.getOwner() == mob && !isUnderGenjutsu(v))) {
                         apply(caster, vex, (int) (getEnd(mob) - mob.level().getGameTime()));
                     }
                 }
             }
 
-            LivingEntity target = mob.getTarget();
+            // Brain-driven mobs attack from ATTACK_TARGET, goal-driven ones from Mob#target. The
+            // current victim is read from whichever the mob actually uses, so a hoglin or zoglin
+            // no longer stands there while its brain remembers a target nobody validates.
+            LivingEntity target = currentTarget(mob);
             if (target != null && !isValidVictim(mob, target)) {
-                mob.setTarget(null);
+                setAttackTarget(mob, null);
                 target = null;
             }
+            // A piglin's fight activity validates its target through ANGRY_AT, and its
+            // StopAttackingIfTargetInvalid erases anything that is not that grudge. Keep the grudge
+            // pointed at the chosen victim every tick, or a piglin can never be made to hit another
+            // piglin (findNearestValidAttackTarget simply never offers one on its own).
+            setBrainTarget(mob, target);
 
             if (target == null && mob.tickCount % RETARGET_INTERVAL == 0) {
                 LivingEntity next = findVictim(mob);
                 if (next != null) {
-                    mob.setTarget(next);
-                    if (mob instanceof AbstractPiglin piglin) {
-                        piglin.getBrain().setMemory(MemoryModuleType.ATTACK_TARGET, next);
-                    }
+                    setAttackTarget(mob, next);
                 }
             }
 
@@ -396,8 +385,21 @@ public class GenjutsuEvents {
         if (candidate == mob || !candidate.isAlive()) {
             return false;
         }
-        if (candidate instanceof Player) {
-            return false;
+        UUID casterId = getCasterUUID(mob);
+        Player caster = getCaster(mob);
+        // The ordinary genjutsu hides players from its victim completely: not the caster, not
+        // anybody else. Kotoamatsukami is the exception - the charmed body is meant to fight the
+        // caster's enemies, and `SharinganIllusionEvents#onKotoLivingTick` already points it at
+        // them; refusing every Player here would silently cancel that order.
+        if (candidate instanceof Player other) {
+            if (!underKoto(mob)) {
+                return false;
+            }
+            if ((casterId != null && casterId.equals(other.getUUID()))
+                    || other.isCreative() || other.isSpectator()) {
+                return false;
+            }
+            return caster == null || !Friends.isOwnSide(caster, other);
         }
         if (candidate instanceof com.sekwah.narutoaddon.entity.ShadowCloneEntity) {
             return false;
@@ -405,7 +407,75 @@ public class GenjutsuEvents {
         if (candidate instanceof Mob other && isUnderGenjutsu(other)) {
             return false;
         }
-        return !mob.isAlliedTo(candidate);
+
+        // The illusion breaks the victim's own alliances - a pillager must be free to shoot the
+        // rest of the raid, a piglin its kin - so `mob.isAlliedTo(candidate)` is deliberately not
+        // checked here. What still has to be protected is the caster's own side.
+        if (casterId != null && candidate instanceof TamableAnimal pet && pet.isTame()
+                && casterId.equals(pet.getOwnerUUID())) {
+            return false;
+        }
+        if (caster != null && Friends.isOwnSide(caster, candidate)) {
+            return false;
+        }
+        return true;
+    }
+
+    /** @return whether the mob is still held by a Kotoamatsukami belief (the charmed-body mode). */
+    private static boolean underKoto(Mob mob) {
+        return mob.getPersistentData().getLong(KotoamatsukamiAbility.UNTIL_TAG)
+                > mob.level().getGameTime();
+    }
+
+    /**
+     * @return whether this mob reads its attack target from the brain's {@code ATTACK_TARGET}
+     *     memory instead of {@code Mob#target}. Hoglin, zoglin, piglin and warden do; an ordinary
+     *     goal-driven mob has no such memory registered at all.
+     */
+    private static boolean usesBrainTarget(Mob mob) {
+        Brain<?> brain = mob.getBrain();
+        return brain.checkMemory(MemoryModuleType.ATTACK_TARGET, MemoryStatus.REGISTERED);
+    }
+
+    /** The target the mob is actually acting on, whichever system its AI uses. */
+    private static LivingEntity currentTarget(Mob mob) {
+        // Kotoamatsukami points the charmed body with Mob#target, even when its AI would normally
+        // read a brain memory; that order has to win so the body fights the caster's enemies.
+        if (underKoto(mob) && mob.getTarget() != null) {
+            return mob.getTarget();
+        }
+        if (usesBrainTarget(mob)) {
+            return mob.getBrain().getMemory(MemoryModuleType.ATTACK_TARGET).orElse(null);
+        }
+        return mob.getTarget();
+    }
+
+    /** Puts the target into the brain for brain-driven mobs; goal-driven mobs ignore the call. */
+    private static void setBrainTarget(Mob mob, LivingEntity target) {
+        if (!usesBrainTarget(mob)) {
+            return;
+        }
+        Brain<?> brain = mob.getBrain();
+        if (target == null) {
+            brain.eraseMemory(MemoryModuleType.ATTACK_TARGET);
+            brain.eraseMemory(MemoryModuleType.ANGRY_AT);
+            return;
+        }
+        brain.setMemory(MemoryModuleType.ATTACK_TARGET, target);
+        // Piglins and their brutes only accept a target that is also their ANGRY_AT grudge: their
+        // StopAttackingIfTargetInvalid compares the target with findNearestValidAttackTarget, which
+        // reads that memory first. Other brain mobs do not use it.
+        if (mob instanceof AbstractPiglin) {
+            brain.setMemory(MemoryModuleType.ANGRY_AT, target.getUUID());
+        } else {
+            brain.eraseMemory(MemoryModuleType.ANGRY_AT);
+        }
+    }
+
+    /** Sets the victim's target on both roads: the ordinary one and the brain memory. */
+    private static void setAttackTarget(Mob mob, LivingEntity target) {
+        mob.setTarget(target);
+        setBrainTarget(mob, target);
     }
 
     private static LivingEntity findVictim(Mob mob) {

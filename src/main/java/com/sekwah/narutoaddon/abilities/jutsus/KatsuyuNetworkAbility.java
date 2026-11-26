@@ -5,6 +5,7 @@ import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.config.NarutoConfig;
 import com.sekwah.narutoaddon.entity.ShadowCloneEntity;
 import com.sekwah.narutoaddon.friends.Friends;
+import com.sekwah.narutoaddon.util.Targeting;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -15,6 +16,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.player.Player;
 
+import javax.annotation.Nullable;
 import java.util.List;
 
 /**
@@ -29,6 +31,11 @@ import java.util.List;
  * entry price is paid once and the hold is cheap, so the real cost of the network is the sage mode it
  * burns through while the caster stands still healing instead of fighting - which is exactly the
  * trade the technique is meant to demand.</p>
+ *
+ * <p>The field mends by a share of each body's own maximum health, not a flat number of hearts: a
+ * summon with four rows of health is not left waiting the way a flat pulse used to leave it. A tap
+ * is the narrow reading of the same seal - with an ally under the crosshair the network pours into
+ * that one body instead of spreading thin, and heals it far harder than the field can.</p>
  */
 public class KatsuyuNetworkAbility extends Ability implements Ability.Channeled {
 
@@ -48,8 +55,17 @@ public class KatsuyuNetworkAbility extends Ability implements Ability.Channeled 
 
     private static final int CHAKRA_REGEN_DELAY = 10;
 
-    /** Health restored to each ally per pulse, and how many ticks apart the pulses are. */
-    private static final float HEAL_AMOUNT = 1.0f;
+    /** Health each ally in the field regains per pulse, as a share of its own maximum health. */
+    private static final float HEAL_SHARE = 0.08f;
+
+    /** A floor so a body with a small bar still gains something worth the hold. */
+    private static final float HEAL_FLOOR = 2.5f;
+
+    /** A body under the crosshair is healed as a single patient: one strong pulse, not a share. */
+    private static final float DIRECT_SHARE = 0.25f;
+    private static final float DIRECT_FLOOR = 10.0f;
+
+    /** How many ticks apart the pulses are. */
     private static final int HEAL_INTERVAL = 20;
 
     /** How often the network is drawn so the caster can see its reach. */
@@ -71,10 +87,14 @@ public class KatsuyuNetworkAbility extends Ability implements Ability.Channeled 
         return COMBO;
     }
 
-    /** The network has to be held: a tap would pay the entry price and heal nobody. */
+    /**
+     * A tap is the narrow reading of the seal: aim at one ally and the network pours into them
+     * alone, harder than the field could. With nobody under the crosshair there is no patient, so
+     * the tap refuses rather than paying the entry price to heal an empty field.
+     */
     @Override
     public boolean canActivateBelowMinCharge() {
-        return false;
+        return true;
     }
 
     @Override
@@ -91,16 +111,18 @@ public class KatsuyuNetworkAbility extends Ability implements Ability.Channeled 
                     .withStyle(ChatFormatting.RED), true);
             return false;
         }
-        if (chargeAmount < 0) {
+        if (chargeAmount < 0 && aimedAlly(player) == null) {
+            player.displayClientMessage(Component.translatable("jutsu.fail.katsuyu.notarget",
+                    Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
+                    .withStyle(ChatFormatting.RED), true);
             return false;
         }
 
-        float cost = this.masteryCost(ninjaData, chargeAmount == 0 ? ENTRY_COST : CHAKRA_PER_TICK);
+        float cost = this.masteryCost(ninjaData,
+                chargeAmount <= 0 ? ENTRY_COST : CHAKRA_PER_TICK);
         if (ninjaData.getChakra() < cost) {
-            if (chargeAmount == 0) {
-                player.displayClientMessage(Component.translatable("jutsu.fail.notenoughchakra",
-                        Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW)), true);
-            }
+            player.displayClientMessage(Component.translatable("jutsu.fail.notenoughchakra",
+                    Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW)), true);
             return false;
         }
         ninjaData.useChakra(cost, CHAKRA_REGEN_DELAY);
@@ -125,11 +147,18 @@ public class KatsuyuNetworkAbility extends Ability implements Ability.Channeled 
     }
 
     /**
-     * The work happens pulse by pulse, so releasing the seal has nothing left to do; the mastery was
-     * already paid tick by tick.
+     * A release has nothing left to do: the field was paid pulse by pulse. A tap is the directed
+     * reading, and lands here because that is how the framework reports a tap of a channel.
      */
     @Override
     public void performServer(Player player, INinjaData ninjaData, int ticksActive) {
+        if (ticksActive >= 0 || !(player.level() instanceof ServerLevel level)) {
+            return;
+        }
+        LivingEntity ally = aimedAlly(player);
+        if (ally != null) {
+            mend(level, ally, DIRECT_SHARE, DIRECT_FLOOR);
+        }
     }
 
     /** A held network is mastered by holding it, not by opening it. */
@@ -137,20 +166,48 @@ public class KatsuyuNetworkAbility extends Ability implements Ability.Channeled 
     public void recordMastery(Player player, INinjaData ninjaData) {
     }
 
-    /** Mends every body on the caster's side inside the field and washes its curses away. */
+    /**
+     * Mends every body on the caster's side inside the field and washes its curses away. A body
+     * under the crosshair is treated as a single patient and gains the directed share instead of
+     * the field share, so aiming turns the network from a wide trickle into a focused mend.
+     */
     private void healAllies(ServerLevel level, Player caster) {
         List<LivingEntity> allies = level.getEntitiesOfClass(LivingEntity.class,
                 caster.getBoundingBox().inflate(RANGE),
                 entity -> entity.isAlive() && !entity.isSpectator() && isAlly(caster, entity));
+        LivingEntity aimed = aimedAlly(caster);
 
         for (LivingEntity ally : allies) {
-            ally.heal(HEAL_AMOUNT);
-            ally.removeEffect(MobEffects.POISON);
-            ally.removeEffect(MobEffects.WITHER);
-            level.sendParticles(ParticleTypes.HEART, ally.getX(),
-                    ally.getY() + ally.getBbHeight() * 0.8d, ally.getZ(),
-                    3, 0.3d, 0.3d, 0.3d, 0.01d);
+            if (ally == aimed) {
+                mend(level, ally, DIRECT_SHARE, DIRECT_FLOOR);
+            } else {
+                mend(level, ally, HEAL_SHARE, HEAL_FLOOR);
+            }
         }
+    }
+
+    /** Heals one body by a share of its own maximum health and peels poison and withering off. */
+    private static void mend(ServerLevel level, LivingEntity ally, float share, float floor) {
+        ally.heal(Math.max(floor, ally.getMaxHealth() * share));
+        ally.removeEffect(MobEffects.POISON);
+        ally.removeEffect(MobEffects.WITHER);
+        level.sendParticles(ParticleTypes.HEART, ally.getX(),
+                ally.getY() + ally.getBbHeight() * 0.8d, ally.getZ(),
+                3, 0.3d, 0.3d, 0.3d, 0.01d);
+    }
+
+    /**
+     * The ally under the crosshair, if there is one. Walls stop the look ray exactly as they stop
+     * every other aimed technique, so nobody is mended through a wall.
+     */
+    @Nullable
+    private static LivingEntity aimedAlly(Player caster) {
+        if (Targeting.lookedAtEntity(caster, RANGE) instanceof LivingEntity aimed
+                && aimed != caster && aimed.isAlive() && !aimed.isSpectator()
+                && isAlly(caster, aimed)) {
+            return aimed;
+        }
+        return null;
     }
 
     /**

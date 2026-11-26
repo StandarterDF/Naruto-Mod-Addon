@@ -1,0 +1,311 @@
+# Восемь Врат и временные боевые формы тела
+
+Источник истины — исходники текущего проекта (рабочий код). Числа перепроверены по Java; `notes/*.md` и `lang/*.json` использованы только как указатели и могут расходиться с кодом (расхождения — §9).
+
+## 0. Общие механизмы временных форм
+
+- **Тогглы** (стойки/режимы) живут в `AddonNinjaData.getToggleAbilityData()` (набор id). Включаются через `handleCost`/`performServer`, выключаются через `handleAbilityEnded` (или `ToggleState.deactivate`).
+- **`ModeBus`** — правило «одно тело — один большой режим»: при открытии одного из `MAJOR_MODES` закрываются все остальные, кроме прямых предпосылок (`tailed_cloak` ← `chakra_cloak`, `curse_seal_two` ← `curse_seal_one`, `divided_cloak` ↔ `perfect_cloak`). Список major: `chakra_cloak`, `tailed_cloak`, `divided_cloak`, `perfect_cloak`, `curse_seal_one`, `curse_seal_two`, `six_paths_mode`, `lightning_mode`. **Врата не входят** (это счётчик, а не тоггл).
+- **`CloakEntry`**: при открытии плаща чакры/хвостатого (стадии 1–2) рассеиваются все клоны владельца и закрываются режимы из `MODES` (в т.ч. все додзюцу, Susanoo, Six Paths, Lightning, проклятые печати, Outer Path Armor, Otsutsuki Will), а также счётчик врат (`EightGatesAbility.close`). Совершенный плащ (стадия 3) клоны не рассеивает.
+- **Освоение**: `Mastery.level(ninjaData, id)` ∈ [0,1]. Кредит за время: `MASTERY_CREDIT_PER_TICK = 1/(15·20) = 1/300` за тик (15 с удержания = 1 «каст»).
+- **`masteryCost(ninjaData, base)`** — цена с учётом освоения.
+- **Step assist** (`ModeStepAssist`): врата ≥7, Six Paths, Perfect Cloak, Susanoo → шаг 2 блока; врата 1–6 и прочие режимы → 1 блок.
+
+---
+
+## 1. Восемь Внутренних Врат (Eight Gates)
+
+Класс `EightGatesAbility`, комбо `2323`, `ActivationType.CHANNELED`. `MAX_GATES = 8`.
+
+### 1.1 Ввод
+
+- **Тап** (удержание < 10 тиков, `RELEASE_HOLD_TICKS`) → открыть следующие врата (если лимит не достигнут).
+- **Удержание** ≥ 10 тиков → **запечатать** все открытые врата (кроме 8-х — они не запечатываются).
+- При открытии 1-х врат закрываются все додзюцу (Sharingan, Byakugan, Rinnegan, Senrigan).
+- Открытие 2-х (Gate of Healing): +25% отсутствующей стамины.
+- При открытии: частицы `FLAME` 10+6·gates, звук `RAVAGER_ROAR` pitch 0.6+0.05·gates.
+
+### 1.2 Лимит по освоению
+
+`maxGates = 1 + round(mastery · 7)`, clamp [1,8]. Без освоения — только 1 врата; полное — все 8.
+
+### 1.3 Бафы по числу врат (`maintain`, каждый тик)
+
+| № | Название | Speed (амп.) | Jump (амп.) | Resistance (амп.) | ATTACK_DAMAGE бонус |
+|---|---|---|---|---|---|
+| 1 | Opening | I (0) | — | — | 2.0·(0.55+0.45m) |
+| 2 | Healing | II (1) | I (0) | — | 3.0·(0.55+0.45m) |
+| 3 | Life | III (2) | II (1) | I (0) | 5.0·(0.55+0.45m) |
+| 4 | Pain | IV (3) | III (2) | II (1) | 7.0·(0.55+0.45m) |
+| 5 | Limit | V (амп. 4) | IV (cap 3) | III (cap 3) | 10.0·(0.55+0.45m) |
+| 6 | View | VI (амп. 5) | IV (cap 3) | IV (cap 3) | 14.0·(0.55+0.45m) |
+| 7 | Wonder | VII (амп. 6) | IV (cap 3) | IV (cap 3) | 24.0·(0.55+0.45m) |
+| 8 | Death | VIII (амп. 7) | IV (cap 3) | IV (cap 3) | 32.0·(0.55+0.45m) |
+
+Speed: `MOVEMENT_SPEED` амп. `gates-1`; Jump: `min(gates-1,3)`; Resistance: `min(3,gates-1)`. ATTACK_DAMAGE — транзиентный модификатор UUID `3a7c1e2f-…`, имя `narutomod:eight_gates`, `ADDITION`. Также: стамина +2.0 каждые 20 тиков; пыль каждые 40 тиков (с 3-х); heartbeat на 7+.
+
+### 1.4 Защита от входящего урона
+
+`extraDamageFactor(gates)` дополнительно к vanilla `DAMAGE_RESISTANCE`:
+
+| Врата | factor | суммарное снижение |
+|---|---|---|
+| 1–5 | 1.0 | 20/40/60/80% (эффектом) |
+| 6 | 0.5 | 90% |
+| 7 | 0.4 | 92% |
+| 8 | 0.25 | 95% |
+
+Итоговый incoming mult / effective HP (20 HP базы): 1 → 0.8 / 25; 2 → 0.6 / 33.3; 3 → 0.4 / 50; 4 → 0.2 / 100; 5 → 0.2 / 100; 6 → 0.1 / 200; 7 → 0.08 / 250; 8 → 0.05 / 400 (Resistance уже есть с 1-х врат).
+
+Применяется в `PlayerEvents.onGatesHurt` (игрок) и `CloneModes.mitigateBlow` (клоны, gates≥6).
+
+### 1.5 Дрен здоровья (backlash)
+
+`drainPerSecond(gates, mastery)` (начисляется раз в 20 тиков):
+
+| Врата | HP за 20 тиков |
+|---|---|
+| 1–2 | 0 |
+| 3 | 0.05·(1-m) |
+| 4 | 0.15·(1-0.9m) |
+| 5 | 0.30·(1-0.9m) |
+| 6 | 0.55·(1-0.7m) |
+| 7 | 0.80·(1-0.5m) |
+| 8 | 0.90 (фиксировано) |
+
+- Дрен идёт напрямую на HP (`setHealth`), **не через damage pipeline**: игнорирует броню, resistance, absorption, chakra shield, creative. При HP ≤ 0 — `die(GATE_BACKLASH)`.
+- Carry-остаток в `NinjaData.gateBacklashCarry`.
+- Лечение: врата 1–5 — разрешено; 6–8 — полностью запрещено (`PlayerEvents.livingHeal` amount=0). Также критическое истощение (красная пилюля) запрещает всю регенерацию.
+- Backlash не щитится (`ChakraShieldEvents` пропускает `GATE_BACKLASH`).
+
+### 1.6 Техники Врат
+
+| Техника | Комбо | Треб. врат | Дальность/радиус | Урон | Стамина | КД (тики/с) | Прочее |
+|---|---|---|---|---|---|---|---|
+| Дневной тигр (`gate_tiger`) | `2113` | ≥4 | взгляд 8, радиус 4 | 30·scale (цель), 15·scale (остальные) | 35 (masteryCost) | 300 / 15 с | отбрасывание 2.6 + подъём; wall-бонус; не ломает блоки |
+| Утренний павлин (`gate_peacock`) | `1332` | ≥3 | линия 24, радиус линии 1.0 | 8 ударов: 2.0·scale физ + 2.5·scale маг | 40 (masteryCost) | 400 / 20 с | стена блокирует; Weakness 0 на 100 т (5 с) |
+| Вечерний слон (`gate_elephant`) | `1331` | ≥6 | радиус 8 (все вокруг) | 40·scale | 50 (masteryCost) | 500 / 25 с | отбрасывание 2.0 + подъём 0.8; HP −20%..−8% maxHP (mastery), не ниже 1; не ломает блоки |
+
+`techniqueScale = (0.65+0.35m)·(1+0.10·(gates-1))`.
+
+### 1.7 Удары в ближнем бою под вратами
+
+`EightGatesAbility.onHit(striker, caster, target)` при каждом ударе (gates>0):
+- Стамина `1.0 + 0.5·gates`. Если не хватает — врата закрываются, сообщение `jutsu.eight_gates.out_of_stamina`. Для клонов — `useCloneStamina`, при отказе удар отменяется.
+- Частицы CRIT/FLAME, звук (EXPLODE при gates≥4), отбрасывание `knockbackFor(gates)` + подъём `liftFor(gates)`.
+- При gates≥8 — доп. звук RAVAGER_ROAR.
+- `extraDamageOnWall`: если цель после толчка упрётся в стену within `wallCheckFor(gates)` блоков → урон `min(wallBonusFor(gates), wallCapFor(gates)·maxHP)` (min 1), тип magic, через KillCredit.
+
+`landingShockwave(player, gates)` при gates≥5: радиус 1.5+0.5·(gates-4) (5→2.0, 8→3.5), урон 3+2·(gates-4) (5→5, 8→11) всем вокруг (кроме союзников/себя), отбрасывание 0.6·(gates-3), подъём 0.45.
+
+### 1.8 Освоение
+
+- `recordMastery` пустой (тап не засчитывается).
+- Кредит в `maintain()`: `recordMasteryCredit(EIGHT_GATES, MASTERY_CREDIT_PER_TICK)` только если `inUse(player)` (движение/прыжок/плавание/замах). Стояние на месте не учится.
+
+### 1.9 Взаимодействия/ограничения
+
+- Врата **не дают бонуса к урону техник** (`ModeDamageEvents`: «Eight Gates: no technique damage boost (taijutsu only)»). Только melee ATTACK_DAMAGE.
+- При открытии врат закрываются додзюцу.
+- `LeapAbility`: при gates≥6 прыжок разрешён не с земли; при gates>0 прыжок бесплатный.
+- `ModeStepAssist`: gates≥7 → шаг 2 блока.
+- Клоны наследуют gates (guard растёт на `gates·(2.5+1.5m)`; удары клонов получают meleeBonus; stamina тратится из пула клона).
+- Death очищает врата (`PlayerEvents`: `EightGatesAbility.close` при смерти).
+
+---
+
+## 2. Проклятая печать (Curse Seal) 1/2
+
+`CurseSealOneAbility` (комбо `3223`), `ActivationType.TOGGLE`, `Ability.Retoggle`. `CurseSealTwoAbility` (комбо `-1`, открывается повторным нажатием первой, если разблокирована вторая).
+
+### 2.1 Печать I
+
+- **Открытие**: 30 чакры (masteryCost) + 4 HP (magic damage, броня/absorb могут смягчить). Upkeep 0.25 чакры/тик. `CHAKRA_REGEN_DELAY = 10`.
+- **Бафы** (амп. 0, длительность 400, каждые 20 тиков): `DAMAGE_BOOST`, `MOVEMENT_SPEED`, `DAMAGE_RESISTANCE`.
+- **Лечение**: factor 0.5 (`ModeSealEvents.onLivingHeal`).
+- **Маркер** `UNTIL_TAG = "narutomod:curse_seal_one_until"`, grace 10 тиков.
+- **Освоение**: кредит `MASTERY_CREDIT_PER_TICK` в `performServer` (ношение).
+- **Retoggle**: повторное нажатие (без shift) при разблокированной второй стадии → включает `CURSE_SEAL_TWO`.
+- **Закрытие**: снимает маркер и бафы.
+
+### 2.2 Печать II ( поверх I)
+
+- Требует активную печать I (`UNTIL_TAG > now`), иначе отказ `jutsu.fail.curse_seal.one.required`.
+- Upkeep 0.5 чакры/тик + истощение голода 0.05/тик (`causeFoodExhaustion`).
+- **Бафы** (амп. 1): `DAMAGE_BOOST`, `MOVEMENT_SPEED`, `JUMP`.
+- **Полёт**: creative flight (mayfly) пока не shift; shift → спуск (releaseFlight). Сохраняет/восстанавливает предыдущий mayfly/flying.
+- **Slow fall**: маркер `SLOW_FALL_TAG`, обновляется каждые 10 тиков эффектом `SLOW_FALLING` на 20 тиков.
+- **Лечение**: factor 0.25.
+- **Освоение**: кредит `MASTERY_CREDIT_PER_TICK`.
+
+### 2.3 Взаимодействия
+
+- ModeBus: `curse_seal_two` зависит от `curse_seal_one` (оба могут быть активны).
+- При открытии плаща чакры (CloakEntry) печати закрываются.
+- ModeDamageEvents: печать I или II даёт множитель урона техник ×1.75.
+- ModeStepAssist: печать I/II → шаг 1 блок.
+- CloneModes: guard печати I = 4+4m, II = 8+8m; healingFactor для клонов 0.5/0.25.
+
+---
+
+## 3. Режим молнии (Lightning Mode)
+
+`LightningModeAbility`, комбо `2231`, `ActivationType.TOGGLE`.
+
+- **Upkeep**: базовая 0.07 чакры/тик; ×3 если не гроза (`level.isThundering()`). Ранний множитель `2.0` при m=0, снижается до 1.0 к m=0.25 (`UPKEEP_SETTLES_AT`). После — только скорость растёт.
+- Формула: `cost = base·(1 + 1·(1 - min(1, m/0.25)))`.
+- **Speed**: `MOVEMENT_SPEED` MULTIPLY_TOTAL, бонус 0.5 + 1.5·m (x1.5→x3), квантование 0.05.
+- **Маркер** `UNTIL_TAG = "narutomod:lightning_mode_until"`, grace 10.
+- **Ответный разряд** (`ModeSealEvents.onLivingHurt`): если по кастеру бьют в melee (direct entity == attacker, дистанция ≤4) — разряд 4.0 magic damage, КД 20 тиков (`ZAP_READY_TAG`). Засчитывается через KillCredit.
+- **Вода гасит**: `isInWaterOrRain` или `ElementalStates.isWet` → режим снимается, сообщение `jutsu.lightning_mode.wet`.
+- **Освоение**: кредит `MASTERY_CREDIT_PER_TICK`.
+- ModeDamageEvents: Lightning Mode не даёт множителя урона техник (нет в списке).
+- CloneModes: guard 5+5m; speed-модификатор клона 0.5+1.5m; ответный разряд у клона 4.0.
+
+---
+
+## 4. Пьяный кулак (Drunken Fist)
+
+`DrunkenFistAbility`, комбо `332`, `ActivationType.TOGGLE`.
+
+- **Вход**: требует «пьянство» (`SakeItem.DRUNK_TAG > now`) и эффект `CONFUSION`. Проверяется в `canStartToggle` и `handleCost`.
+- **Upkeep**: 0.15 стамины/тик (masteryCost).
+- **Speed**: +0.05 `MOVEMENT_SPEED` ADDITION.
+- **Nausea**: `CONFUSION` длительность 200, обновляется каждые 10 тиков.
+- **Маркер** `UNTIL_TAG = "narutomod:drunken_fist_until"`, grace 5.
+- **Уклонение/промах** (`TechniqueMarkEvents.onLivingHurt`): входящий урон по кастеру отменяется с шансом 25% (0.25); собственная атака кастера отменяется с шансом 15% (0.15).
+- **Освоение**: кредит `MASTERY_CREDIT_PER_TICK`.
+- Lang говорит «один из семи» (1/7 ≈ 14.3%), код 15% — небольшое расхождение.
+
+---
+
+## 5. Покров Самехады (Samehada cloak)
+
+`SamehadaItem`, поднимается sneak+ПКМ (требует unlock `mechanic:samehada_art`). Не техника, а предмет.
+
+- **Топливо**: `chakra_eaten` на стаке (макс 2500). Урон меча растёт до +15 при полном запасе, но **в покрове урон от запаса = 0**.
+- **Поднятие**: требует >0 запаса и отсутствие lockout (5 мин = 6000 тиков после снятия).
+- **Upkeep**: 50 чакры/сек (2.5/тик), под водой 25/сек (1.25/тик). При ≤ perTick запаса — покров гаснет.
+- **Регенерация владельца**: +50 чакры/сек + 1 природной энергии/тик.
+- **Эффекты** (амп. 0, 400 т, обновление каждые 10 т): `DAMAGE_BOOST`, `MOVEMENT_SPEED`, `REGENERATION`, `WATER_BREATHING`, `DOLPHINS_GRACE`.
+- **Эффекты восстанавливаются** при снятии (SuppressedEffects).
+- **Кормление** (удар по мирным: Animal/WaterAnimal/AmbientCreature/AbstractVillager): шанс 20% + 80%·mastery; +2 голода +0.6 saturation (при mastery≥0.95 — saturation = foodLevel). Кредит 0.5 за кормление. Mastery `samehada_feeding` (осваивается вдвое медленнее).
+- **Bite**: 25–100 чакры за удар (25 + 0.15·maxHealth жертвы), владелец получает 30%.
+- **Lockout**: 5 минут после снятия.
+
+Расхождение lang: «Лечит 0.5 HP за удар, 1.0 HP при цепочке 10» — в коде лечения нет (только голод/насыщение).
+
+---
+
+## 6. Пилюли Акимичи (Akimichi Pills)
+
+`AkimichiPillItem`, три типа. Общее: кулдаун 60 с (1200 тиков) на все пилюли.
+
+| Тип | Эффект | Длительность | Побочный эффект |
+|---|---|---|---|
+| Spinach (зелёная) | `DAMAGE_BOOST` амп. 1 | 60 с | через 60 с — `CONFUSION` 10 с (200 тиков) |
+| Curry (жёлтая) | `DAMAGE_BOOST` амп. 3 | 30 с | HP ×0.5 |
+| Chili (красная) | `DAMAGE_BOOST` амп. 9 + полёт | 10 с | после окна: HP=1, `CRITICAL_EXHAUSTION` 30 с (скорость −35%, урон −50%) |
+
+- Красная пилюля сохраняет/восстанавливает mayfly/flying; пока активна — mayfly=true, flying=true.
+- `CRITICAL_EXHAUSTION` запрещает всю регенерацию (`PlayerEvents.livingHeal` amount=0).
+- Lang: tooltip говорит +100%/+300%/+1000% урона — код использует vanilla Strength амплитуды (амп. 1/3/9), множители vanilla отличаются от процентов в lang.
+
+---
+
+## 7. Другие временные боевые формы (краткие карточки)
+
+### 7.1 Режим Мудреца (Sage Mode)
+
+`SageModeAbility`, комбо `2332`. Instant, `isMenuControllable=true`. Требует `NarutoConfig.sageModeEnabled`.
+
+- Вход: ≥50 природной энергии (уменьшается узлом `SAGE_ENTRY`); re-entry lockout 3 мин (beginner) → 30 с (master) после dry-pool; 15 с после добровольного выхода.
+- Расход: `DRAIN_PER_TICK = 0.02` × (12→1 по mastery) природной энергии/тик. 100 энергии ≈ 20 с (beginner) … ~83 с (master).
+- Реген: чакра +0.15..+0.5/тик, стамина +2.0/сек (если `sageBuffsEnabled`).
+- Перки по mastery: speed (0.6), strength (0.15/0.6), resistance (0.35), jump (0.5), регенерация (0.5, 0.4 HP каждые 4 тика).
+- Тело: exhaustion=0, saturation=0; очищение негативных эффектов каждые 40 тиков (по одному); senjutsu perception 15 блоков (монстры светятся) каждые 20 тиков.
+- Reach +1.0 (ForgeMod.ENTITY_REACH) если `sageKataEnabled`.
+- Первые 3 раза при опустошении пула — превращение в лягушку на 60 с, обнуление всех пулов и снятие всех стойк.
+- Освоение: кредит `MASTERY_CREDIT_PER_TICK` в `maintain()`.
+
+### 7.2 Режим Шести Путей (Six Paths Mode)
+
+`SixPathsModeAbility`, комбо `3312`, `ActivationType.TOGGLE`, КД 6000 т (5 мин). Требует `RinneganAbility.isActive` и `NarutoConfig.rinneganEnabled`.
+
+- Вход: 100 природной энергии (разовый расход), +100 чакры (`BONUS_CHAKRA`), stamp `UNTIL_TAG` +1200 т (1 мин).
+- Upkeep: 1.0 чакры/тик (masteryCost).
+- Орбы Истины: 0..8 (2 base + mastery), восстанавливаются по 1 каждые 10 с (вне этого файла — `SixPathsEvents`).
+- Эффекты/иммунитеты/броня/урон/скорость/сопротивление/вес — в `SixPathsEvents` (не в этом классе). Lang: «броня, урон, скорость, сопротивление и неподъёмный вес, полёт, заживление, очищение и иммунитет к падению, лаве, утоплению и застреванию».
+- ModeDamageEvents: множитель урона техник ×4 (максимальный).
+- Закрытие: КД 5 мин только если режим реально открылся (`hasStarted`).
+
+### 7.3 Плащи (Chakra/Tailed/Divided/Perfect)
+
+| Плащ | Комбо | Открытие | Upkeep (чакра/тик) | Бафы/модификаторы |
+|---|---|---|---|---|
+| Chakra Cloak | `2121` | 25 | 0.5 | +8 брони, +4 урона, unarmed attack speed cap 1.5, Speed I, Resistance I, Regen I, Damage Boost I, невидимость (снимает GLOWING); не оставляет места другим техникам |
+| Tailed Cloak | `3231` | 40 (поверх chakra) | 0.6 | +16 брони, Damage/Speed/Jump/Dig Speed I, хвост-замах (8–16 урона, радиус 3–5) каждые 20 т, рёв каждые 100 т (GLOWING врагам 8 бл) |
+| Divided Cloak | `2131` | 20 (требует vessel) | 0.2 | +2..+4 брони, +1..+2 урона, +0.05..+0.10 speed (MULTIPLY_TOTAL), Regen I; делится с союзниками в 15–30 бл: resistance/strength/speed/regen, +100 max chakra, ускоренное восстановление чакры |
+| Perfect Cloak | `2133` | 80 (vessel ≥40) | 1.0 + 1 vessel/5 с | +10 урона, Speed II, Resistance III, Jump II, Haste II, Regen II; две руки чакры каждую секунду (12–24 урона, радиус 3–5), добивание обычных монстров (≤40 HP), wall-bonus |
+
+- ModeBus: tailed зависит от chakra; divided ↔ perfect (оба могут быть активны).
+- CloakEntry: chakra/tailed рассеивают клоны и закрывают режимы; perfect — не рассеивает клоны.
+- ModeDamageEvents множители: perfect ×3, divided ×2.5, tailed ×2.0, chakra ×2.0.
+
+### 7.4 Тело Орочимару (Orochimaru Body)
+
+`OrochimaruBodyAbility`, комбо `2321`, instant, КД 2400 т (2 мин).
+
+- Стоимость: 6 HP (magic damage) + 40% текущей чакры.
+- Эффект: снимает огонь, poison, wither, замедление, Amaterasu; `DAMAGE_RESISTANCE` амп. 4 на 60 т (3 с). Маркер `SHELL_UNTIL_TAG`.
+- Не лечит.
+
+### 7.5 Чакра-щит (Chakra Shield) — не режим тела, но связан
+
+`ChakraShieldAbility` — пул щита (`shieldPoints`), тратится до HP. Backlash врат не щитится. Toughness +8 при mastery ≥0.8. (Подробности — в `notes/techniques.md`.)
+
+---
+
+## 8. Расхождения lang/описаний с кодом
+
+| # | Источник | Утверждение | Код | Вердикт |
+|---|---|---|---|---|
+| 1 | ru/en `narutoaddon:eight_gates.desc` | «7 врат на полном освоении дают +24 урона» | `meleeBonus`: 7 врат base 24 · (0.55+0.45·1)=24 | совпадает |
+| 2 | en `gate_peacock.desc` | не указан КД | КД 400 т (20 с) | пропущено в lang |
+| 3 | ru `gate_peacock.desc` | «2,0 физ + 2,5 маг (×8)» | `PHYSICAL_PER_HIT=2.0`, `MAGIC_PER_HIT=2.5`, `HITS=8`, масштаб `techniqueScale` | совпадает (масштаб не указан) |
+| 4 | en `gate_tiger.desc` | «30 damage, half within 4 blocks» | 30·scale / 15·scale, radius 4 | совпадает (масштаб не указан) |
+| 5 | ru/en `drunken_fist.desc` | «один из семи ударов мимо» | шанс промаха 0.15 (≈1/6.7) | расхождение (15% vs 1/7) |
+| 6 | ru/en `samehada.leech` | «0.5 HP за удар, 1.0 при цепочке 10» | в коде лечения нет | расхождение (ложное утверждение) |
+| 7 | ru/en pill tooltips | «+100%/+300%/+1000% урона» | Strength амп. 1/3/9 (vanilla множители другие) | расхождение формулировки |
+| 8 | ru `perfect_cloak.desc` | «Скорость II, Сопротивление III, Прыжок II, Спешка II, Регенерация II, +10 урона» | код: Speed II (амп. 1), Resistance III (амп. 2), Jump II (амп. 1), Haste II (амп. 1), Regen II (амп. 1), +10 damage | совпадает (амплитуды 1/2/1/1/1) |
+| 9 | ru `chakra_cloak.desc` | «четыре брони и два урона» | +8 armor, +4 damage | совпадает |
+| 10 | ru `eight_gates.desc` | «первые врата почти не жгут здоровье, шестые-седьмые жгут сильно, восьмые убивают за ~22 с» | дрен: 1–2 =0; 6=0.55·(1-0.7m); 7=0.80·(1-0.5m); 8=0.90 за 20 тиков | расхождение: код начисляет 0.9 HP каждые 20 тиков (~0.9 HP/с, 200 HP за ~222 с). Lang «~22 с» завышает дрен в 10 раз. |
+| 11 | en `eight_gates.desc` | «kills in about 22 seconds» | то же | расхождение (см. #10) |
+| 12 | ru/en `six_paths_mode.desc` | «до 2–8 сфер Истины … по одной за 10 секунд» | `BASE_ORBS=2`, `MAX_ORBS=8`, восстановление вне класса | совпадает по максимуму; скорость восстановления — в `SixPathsEvents` (не проверена) |
+
+Примечание по #10: `drainPerSecond` возвращает значения, но начисление в `maintain()` происходит раз в `DRAIN_INTERVAL=20` тиков: `owed = carry + rate; points=(int)owed`. То есть `rate` — это HP за 20-тиковый интервал, а не за секунду. Источник истины — код: 0.9 HP за 20 тиков (~0.9 HP/с).
+
+---
+
+## 9. Исправления комбо (по ComboLayout.java)
+
+Исправлены неверные комбо/подписи клавиш (источник — `abilities/ComboLayout.java`, а не `defaultCombo()` классов):
+
+- Eight Gates: `1233` → `2323`
+- Gate Tiger: `1333` → `2113`
+- Curse Seal I: `11123` → `3223`
+- Lightning Mode: `2231` (без изменений), удалена расшифровка `C C B C A B`
+- Drunken Fist: `112` → `332`
+- Sage Mode: `331` → `2332`
+- Six Paths Mode: `21333` → `3312`
+- Chakra Cloak: `1212` → `2121`
+- Tailed Cloak: `31213` → `3231`
+- Divided Cloak: `21131` → `2131`
+- Perfect Cloak: `32111` → `2133`
+- Orochimaru Body: `2321` (без изменений), удалена расшифровка `C C B C A B`
+- Gate Peacock: `1332` (без изменений)
+- Gate Elephant: `1331` (без изменений)
+
+Удалены все буквенные расшифровки вида `V B B B`, `C C B` и т.п.
+
+*Файл исправлен только в части комбо/подписей и дрена; Java и конфиги не менялись.*

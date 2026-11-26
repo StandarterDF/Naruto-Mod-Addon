@@ -109,6 +109,8 @@ public class KusaGiriAbility extends Ability implements Ability.Cooldown, Abilit
         // Holding the slash open costs a little every tick.
         float cost = this.masteryCost(ninjaData, HOLD_COST);
         if (ninjaData.getStamina() < cost) {
+            player.displayClientMessage(Component.translatable("jutsu.fail.notenoughstamina",
+                    Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW)), true);
             return false;
         }
         ninjaData.useStamina(cost, STAMINA_REGEN_DELAY);

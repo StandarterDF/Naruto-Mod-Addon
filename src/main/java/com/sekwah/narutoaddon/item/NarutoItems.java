@@ -406,19 +406,20 @@ public class NarutoItems {
      * It is a legendary blade, so it lasts far longer than the rank-and-file katanas.
      */
     public static final RegistryObject<Item> SAMEHADA = ITEMS.register("samehada",
-            () -> new SamehadaItem(NinjaTier.LEGENDARY, 4, -2.4F, new Item.Properties().stacksTo(1),
-                    0.5f, 20, 20 * 4));
+            () -> new SamehadaItem(NinjaTier.GREAT_SWORD, 6, -2.4F, new Item.Properties().stacksTo(1),
+                    1.0f, 20, 20 * 4));
 
     /**
      * Kubikiribocho: slow, heavy, and the chain is worth far more per step.
      */
     public static final RegistryObject<Item> KUBIKIRIBOCHO = ITEMS.register("kubikiribocho",
-            () -> new ComboSwordItem(NinjaTier.KATANA, 6, -3.2F, new Item.Properties().stacksTo(1),
-                    0.75f, 20, 20 * 5, 0.0f, 3, true));
+            () -> new ComboSwordItem(NinjaTier.GREAT_SWORD, 9, -3.25F, new Item.Properties().stacksTo(1),
+                    1.25f, 20, 20 * 5, 0.0f, 3, true, 0.012f, 60.0f,
+                    ComboSwordItem.KUBIKIRIBOCHO_ART));
 
     /** Hidan's scythe: a contract with Jashin, growing sharper with kills. */
     public static final RegistryObject<Item> HIDAN_SCYTHE = ITEMS.register("hidan_scythe", ()
-            -> new HidanScytheItem(net.minecraft.world.item.Tiers.NETHERITE, 6, -2.8f,
+            -> new HidanScytheItem(NinjaTier.JASHIN, 6, -2.8f,
                     new Item.Properties()));
 
     /** The bone blade grown by the Camellia Dance: a handful of cuts, no durability, no enchanting. */
@@ -443,13 +444,13 @@ public class NarutoItems {
             () -> new BoneMultitoolItem(NinjaTier.KATANA));
     /** Hiramekarei: right-click shoulders the hammer for ten seconds of heavier blows. */
     public static final RegistryObject<Item> HIRAMEKAREI = ITEMS.register("hiramekarei",
-            () -> new TechniqueSwordItem(NinjaTier.KATANA, 5, -2.6F, new Item.Properties().stacksTo(1),
-                    0.75f, 20, 20 * 4, TechniqueSwordItem.Art.HIRAMEKAREI));
+            () -> new TechniqueSwordItem(NinjaTier.GREAT_SWORD, 6, -2.6F, new Item.Properties().stacksTo(1),
+                    1.0f, 20, 20 * 4, TechniqueSwordItem.Art.HIRAMEKAREI));
 
     /** Shibuki: right-click sets off the blast scroll; sneak to dig a short tunnel instead. */
     public static final RegistryObject<Item> SHIBUKI = ITEMS.register("shibuki",
-            () -> new TechniqueSwordItem(NinjaTier.KATANA, 4, -2.4F, new Item.Properties().stacksTo(1),
-                    0.5f, 20, 20 * 4, TechniqueSwordItem.Art.SHIBUKI));
+            () -> new TechniqueSwordItem(NinjaTier.GREAT_SWORD, 6, -2.4F, new Item.Properties().stacksTo(1),
+                    1.0f, 20, 20 * 4, TechniqueSwordItem.Art.SHIBUKI));
 
     /**
      * The black shuriken forged by Scorch Release: Halo Hurricane Jet Black Arrow Style Zero. It is

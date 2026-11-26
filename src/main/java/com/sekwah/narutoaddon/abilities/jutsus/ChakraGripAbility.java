@@ -2,6 +2,7 @@ package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
 import com.sekwah.narutoaddon.abilities.jutsus.ByakuganAbility;
+import com.sekwah.narutoaddon.bridge.ChannelEnd;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutoaddon.config.NarutoConfig;
@@ -201,7 +202,7 @@ public class ChakraGripAbility extends Ability implements Ability.Channeled, Abi
 
     private void release(Player player, INinjaData ninjaData) {
         this.grips.remove(player.getUUID());
-        ninjaData.setCurrentlyChanneledAbility(player, null);
+        ChannelEnd.end(player, ninjaData);
     }
 
     private boolean pay(Player player, INinjaData ninjaData) {

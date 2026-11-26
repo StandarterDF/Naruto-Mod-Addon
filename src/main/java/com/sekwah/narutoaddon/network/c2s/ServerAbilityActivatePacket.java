@@ -3,6 +3,7 @@ package com.sekwah.narutoaddon.network.c2s;
 import com.sekwah.narutoaddon.abilities.Ability;
 import com.sekwah.narutoaddon.abilities.NarutoAbilities;
 import com.sekwah.narutoaddon.abilities.AbilityUnlocks;
+import com.sekwah.narutoaddon.abilities.CastGate;
 import com.sekwah.narutoaddon.abilities.ComboRequirement;
 import com.sekwah.narutoaddon.abilities.EyeRequirement;
 import com.sekwah.narutoaddon.abilities.ModeBus;
@@ -98,10 +99,14 @@ public class ServerAbilityActivatePacket {
                         return;
                     }
                     // A frog has no hands for seals: no technique and no stance may start or switch
-                    // while the body is worn as a toad.
+                    // while the body is worn as a toad - except the leap, which needs no seals and
+                    // no chakra, only legs.
                     if (FrogState.isFrog(ninjaData)) {
-                        player.displayClientMessage(Component.translatable("jutsu.fail.frog").withStyle(ChatFormatting.RED), true);
-                        return;
+                        Ability frogAbility = NarutoAbilities.byId(msg.abilityId);
+                        if (!(frogAbility instanceof com.sekwah.narutoaddon.abilities.utility.LeapAbility)) {
+                            player.displayClientMessage(Component.translatable("jutsu.fail.frog").withStyle(ChatFormatting.RED), true);
+                            return;
+                        }
                     }
                     Ability ability = NarutoAbilities.byId(msg.abilityId);
                     if (ability == null) {
@@ -121,8 +126,7 @@ public class ServerAbilityActivatePacket {
                         return;
                     }
                     if (!AbilityUnlocks.isUnlocked(ninjaData, abilityId)) {
-                        player.displayClientMessage(Component.translatable("jutsu.fail.notunlocked",
-                                Component.translatable(ability.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
+                        player.displayClientMessage(CastGate.missingUnlockMessage(ninjaData, abilityId, ability)
                                 .withStyle(ChatFormatting.RED), true);
                         return;
                     }
@@ -137,6 +141,13 @@ public class ServerAbilityActivatePacket {
                     // A branch technique runs on its eye: a closed eye means no technique, however
                     // well the branch is learned. Checked on the server for both cast roads.
                     if (!EyeRequirement.allows(player, ninjaData, abilityId)) {
+                        return;
+                    }
+                    // The Six Paths mode supersedes the eye that opened it: its own arts cannot be
+                    // shaped while the ritual holds. Switching a running stance off stays allowed, so
+                    // the caster is never locked inside one.
+                    if (!closesRunningToggle(ninjaData, ability)
+                            && !CastGate.sixPathsAllows(player, ninjaData, ability)) {
                         return;
                     }
                     // A Byakugan palm has closed the caster's channels: no technique may start.

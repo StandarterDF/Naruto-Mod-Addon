@@ -22,6 +22,7 @@ import com.sekwah.narutoaddon.effect.NarutoEffects;
 import com.sekwah.narutoaddon.ranks.NinjaRanks;
 import com.sekwah.narutoaddon.skills.SkillEffect;
 import com.sekwah.narutoaddon.skills.SkillTree;
+import com.sekwah.narutoaddon.util.ModeStepAssist;
 import com.sekwah.narutoaddon.events.SkillTreeEvents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
@@ -99,6 +100,9 @@ public class PlayerEvents {
             // Sage mode is fed from the nature energy pool and closes itself when it runs dry, see
             // SageModeAbility.
             SageModeAbility.maintain(player, ninjaData);
+            // A body in a cloak, a seal or an open gate steps over a lip without jumping, see
+            // ModeStepAssist. The same classification is what the shadow clones walk with.
+            ModeStepAssist.maintain(player, ninjaData);
             // Nature energy trickles back on its own, very slowly - but only for a caster who has
             // learned to gather it at all, and never while sage mode is open: the mode must run out
             // or it is not a trade at all, see AbilityUnlocks#hasSenjutsu and SageModeAbility.
@@ -233,7 +237,6 @@ public class PlayerEvents {
         player.getCapability(NinjaCapabilityHandler.NINJA_DATA).ifPresent(ninjaData -> {
             if (event.isWasDeath()) {
                 ninjaData.setShieldPoints(0.0f);
-                ninjaData.setSecondBreathArmed(false);
                 // The gates are the one thing a caster cannot switch off, so death is what shuts them.
                 EightGatesAbility.close(player, ninjaData);
                 ChakraShieldAbility.removeShield(player);

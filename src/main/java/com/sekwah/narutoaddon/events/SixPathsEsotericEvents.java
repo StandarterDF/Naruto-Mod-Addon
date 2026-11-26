@@ -1,6 +1,5 @@
 package com.sekwah.narutoaddon.events;
 
-import com.sekwah.narutoaddon.abilities.jutsus.AmenominakaAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.ByakuganAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.LimboAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.RinneganAbility;
@@ -16,7 +15,6 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
@@ -27,24 +25,20 @@ import javax.annotation.Nullable;
 import java.util.UUID;
 
 /**
- * The world side of the Six Paths: a shadow that only an eye can see, and a piece of the world that
- * has to give everybody back.
+ * The world side of the Six Paths: a shadow that only an eye can see.
  *
- * <p>Both powers are deliberately run from the tick rather than from the cast: a limbo shadow lives
- * on its own for eight seconds and keeps striking while the caster fights elsewhere, and a body
- * dropped into the void has to come back even if the caster has died, logged out or walked away.
- * Nothing here scans the whole world - a shadow is found because it ticks, and a body is found
- * because it ticks.</p>
+ * <p>The power is deliberately run from the tick rather than from the cast: a limbo shadow lives on
+ * its own for eight seconds and keeps striking while the caster fights elsewhere. Nothing here
+ * scans the whole world - a shadow is found because it ticks.</p>
  *
  * @see LimboAbility
- * @see AmenominakaAbility
  */
 @Mod.EventBusSubscriber(modid = "narutoaddon", bus = Mod.EventBusSubscriber.Bus.FORGE)
 public class SixPathsEsotericEvents {
 
     /**
      * Game-time mark the Six Paths mode writes on its caster; the esoteric techniques only read it.
-     * Keeping the name here means the two techniques that need the gate cannot drift apart.
+     * Keeping the name here means the techniques that need the gate cannot drift apart.
      */
     public static final String SIX_PATHS_UNTIL_TAG = "narutomod:six_paths_until";
 
@@ -63,10 +57,7 @@ public class SixPathsEsotericEvents {
     }
 
     /**
-     * Keeps every limbo shadow honest, and gives back anything that has served its time in the void.
-     *
-     * <p>Players are skipped here on purpose: their share of the return runs on the player tick,
-     * which is a cleaner place to move a body that owns a connection.</p>
+     * Keeps every limbo shadow honest.
      */
     @SubscribeEvent
     public static void onLivingTick(LivingEvent.LivingTickEvent event) {
@@ -76,10 +67,6 @@ public class SixPathsEsotericEvents {
         }
         if (entity instanceof ShadowCloneEntity clone && LimboAbility.isLimboShadow(clone)) {
             maintainLimbo(clone);
-            return;
-        }
-        if (!(entity instanceof Player) && AmenominakaAbility.isDue(entity)) {
-            AmenominakaAbility.returnHome(entity);
         }
     }
 
@@ -106,21 +93,6 @@ public class SixPathsEsotericEvents {
         if (event.getEntity() instanceof ShadowCloneEntity clone && LimboAbility.isLimboShadow(clone)) {
             event.setCanceled(true);
             clone.setHealth(clone.getMaxHealth());
-        }
-    }
-
-    /** Puts a player dragged in by Amenominaka back where the sweep picked them up. */
-    @SubscribeEvent
-    public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) {
-            return;
-        }
-        Player player = event.player;
-        if (player.level().isClientSide) {
-            return;
-        }
-        if (AmenominakaAbility.isDue(player)) {
-            AmenominakaAbility.returnHome(player);
         }
     }
 

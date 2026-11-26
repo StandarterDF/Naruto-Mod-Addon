@@ -3,7 +3,7 @@ package com.sekwah.narutoaddon.mixin.common;
 import com.sekwah.narutoaddon.abilities.jutsus.SuggestionAbility;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
-import net.minecraft.world.entity.npc.AbstractVillager;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.MerchantMenu;
@@ -15,6 +15,9 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * The haggling half of Suggestion, applied to the one merchant that was swayed.
  *
@@ -25,17 +28,29 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * merchant instead: while it lasts and for the caster who left it, every offer of that trade gets
  * a discount when the menu opens, and the prices are cleared again when the menu closes.</p>
  *
+ * <p>The gate is {@link Merchant}, not {@code AbstractVillager}: modded traders (Goblin Traders,
+ * Undergarden's Stoneborn, Ribbits) are merchants with their own entity classes, and they open the
+ * same {@link MerchantMenu}. The mark still needs a {@link Mob}, because it lives in the entity's
+ * persistent data.</p>
+ *
  * <p>Ordering matters. A villager runs {@code updateSpecialPrices} before it opens the menu, so the
  * gossip discount is already on the offers and ours is added on top; a wandering trader has no such
- * step. Closing a villager trade also resets its special prices, but a wandering trader's would keep
- * ours forever, so this menu clears its own discount on close.</p>
+ * step. Closing a villager trade also resets its special prices, but neither a wandering trader nor
+ * a modded merchant does that, so this menu remembers how much it took off each offer and puts back
+ * exactly that on close. A full reset would wipe price adjustments another mod made; the equality
+ * check also skips offers whose diff was already reset by the villager's own {@code stopTrading},
+ * which runs before {@code removed} reaches this hook.</p>
  */
 @Mixin(MerchantMenu.class)
 public abstract class SuggestedTradeMixin {
 
-    /** Whether this menu is the one that put a suggested discount on the offers. */
+    /** Offers this menu discounted, with their diff before and after our change. */
     @Unique
-    private boolean narutoaddon$suggestedDiscount;
+    private List<MerchantOffer> narutoaddon$discountedOffers;
+    @Unique
+    private List<Integer> narutoaddon$diffsBefore;
+    @Unique
+    private List<Integer> narutoaddon$diffsAfter;
 
     @Inject(method = "<init>(ILnet/minecraft/world/entity/player/Inventory;Lnet/minecraft/world/item/trading/Merchant;)V",
             at = @At("TAIL"))
@@ -44,34 +59,55 @@ public abstract class SuggestedTradeMixin {
         if (player == null || player.level().isClientSide) {
             return;
         }
-        if (!(trader instanceof AbstractVillager merchant)
+        if (!(trader instanceof Mob merchant)
                 || !SuggestionAbility.hasSuggestedPrice(merchant, player)) {
             return;
         }
         INinjaData data = player.getCapability(NinjaCapabilityHandler.NINJA_DATA).orElse(null);
+        List<MerchantOffer> offers = new ArrayList<>();
+        List<Integer> before = new ArrayList<>();
+        List<Integer> after = new ArrayList<>();
         for (MerchantOffer offer : trader.getOffers()) {
             int discount = SuggestionAbility.discountFor(offer, data);
-            if (discount > 0) {
-                offer.addToSpecialPriceDiff(-discount);
+            if (discount <= 0) {
+                continue;
             }
+            int oldDiff = offer.getSpecialPriceDiff();
+            int newDiff = oldDiff - discount;
+            offer.setSpecialPriceDiff(newDiff);
+            offers.add(offer);
+            before.add(oldDiff);
+            after.add(newDiff);
         }
-        this.narutoaddon$suggestedDiscount = true;
+        if (!offers.isEmpty()) {
+            this.narutoaddon$discountedOffers = offers;
+            this.narutoaddon$diffsBefore = before;
+            this.narutoaddon$diffsAfter = after;
+        }
     }
 
     @Inject(method = "removed", at = @At("TAIL"))
     private void narutoaddon$clearSuggestedPrice(Player player, CallbackInfo ci) {
-        if (!this.narutoaddon$suggestedDiscount) {
+        List<MerchantOffer> offers = this.narutoaddon$discountedOffers;
+        if (offers == null) {
             return;
         }
-        this.narutoaddon$suggestedDiscount = false;
+        this.narutoaddon$discountedOffers = null;
+        List<Integer> diffsBefore = this.narutoaddon$diffsBefore;
+        List<Integer> diffsAfter = this.narutoaddon$diffsAfter;
+        this.narutoaddon$diffsBefore = null;
+        this.narutoaddon$diffsAfter = null;
         if (player.level().isClientSide) {
             return;
         }
-        // Safe for a villager too: it has just reset its own prices in stopTrading, and the next
-        // trade rebuilds the gossip discount. A wandering trader has no such reset of its own.
-        MerchantMenu self = (MerchantMenu) (Object) this;
-        for (MerchantOffer offer : self.getOffers()) {
-            offer.resetSpecialPriceDiff();
+        for (int i = 0; i < offers.size(); i++) {
+            MerchantOffer offer = offers.get(i);
+            int after = diffsAfter.get(i);
+            // Only undo our own change. A villager has already zeroed every diff in stopTrading
+            // (called from super.removed), and a merchant may have rebuilt its offers since.
+            if (offer.getSpecialPriceDiff() == after) {
+                offer.setSpecialPriceDiff(diffsBefore.get(i));
+            }
         }
     }
 }

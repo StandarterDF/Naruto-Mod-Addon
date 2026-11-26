@@ -13,6 +13,9 @@
 **Актуальные комбо глаз и их техник — только в [`combos.md`](combos.md).** Ниже — механика,
 цены и файлы; старые таблицы с комбо вроде `1223`/`2322`/`3233` устарели и удалены.
 
+Глаза и пространственные режимы — в каталоге режимов:
+[04](modes/04-sharingan-and-rinnegan.md), [05](modes/05-byakugan-dharma-tenseigan.md),
+[06](modes/06-senrigan-and-space.md) (см. `modes/README.md`).
 Переключение глаз — **атомарное**: на включении (`ServerAbilityActivatePacket`) пакет сам зовёт
 `AbstractDojutsuAbility#switchFrom`, то есть старый глаз уходит из `toggleAbilityData` **до** того как
 туда попадает новый. Раньше каждый upkeep закрывал «другой» глаз, и два глаза на один тик могли
@@ -29,10 +32,15 @@
   шара (`MIN_RADIUS = 5` → `chibakuTenseiRadius`, по умолчанию 16, читается геттером, а не кэшем),
   высота подъёма (8 → 26 блоков), эллипсоид притяжения (2.1 радиуса по горизонтали, вертикально — до
   земли, поэтому шар не оставляет стоящих под собой) и урон падения (`20` → `55` в центре). Цена —
-  `OPENING_COST = 40` в первом тике канала (и в тапе) плюс `CHAKRA_PER_TICK = 2.0` за каждый тик:
-  полный заряд ≈ 360 чакры, тап — 42. Отдельного `RELEASE_COST` больше нет (иначе после честно
-  оплаченного удержания шар мог не построиться из-за пустой полоски). Цель — земля под прицелом
-  (`aimPoint`, до 48 блоков). Освоение — по тикам (`MASTERY_CREDIT_PER_TICK`), `recordMastery` пуст.
+  печать в первом тике канала (и в тапе): **процент от максимума чакры**, `OPENING_SHARE = 0.5` без
+  освоения и `0.25` на полном (`openingCost`), плюс `CHAKRA_PER_TICK = 2.0` за каждый тик канала.
+  Отдельного `RELEASE_COST` больше нет (иначе после честно оплаченного удержания шар мог не
+  построиться из-за пустой полоски). КД — `60 с` без освоения и `30 с` на полном, своей кривой
+  (`registerCooldown`), без скидки дерева и без пятой части от Шести Путей; ставится в
+  `performServer` после реально построенного шара. Флаг `narutoaddon:chibaku_opened` не даёт базовому
+  циклу построить шар из отказа (КД/не хватило чакры): шар строится только если первый тик оплачен.
+  Цель — земля под прицелом (`aimPoint`, до 48 блоков). Освоение — по тикам
+  (`MASTERY_CREDIT_PER_TICK`), `recordMastery` пуст.
   Тайминг: `RISE_END = 140` (7 с), `HOLD_END = 410` (20,5 с), `IMPACT_AGE = 460` (23 с),
   `BURST_END = 490` (24,5 с, из них 1,5 с — рассыпание). **Ядро не
   двигается как сущность**: и его высота, и скорость подъёма — функция возраста (`ballCenterY`), её
@@ -86,9 +94,17 @@
   `data/narutomod/damage_type/`), 10 с горения, 6 сразу + 3/с, водой и огнестойкостью не тушится:
   таймер живёт в `getPersistentData()` (`narutomod:amaterasu_until` / `_caster`), урон идёт из
   `AmaterasuEvents#onLivingTick`. Цена — **150 чакры** (почти полная полоска): один каст это решение,
-  а не ротация. **Печки:** в момент поджога `AmaterasuEvents#heatFurnaces` обходит все
+  а не ротация. **Перезарядка принадлежит тапу:** `getCooldown() = 400` тиков регистрируется только в
+  `performServer` при `ticksActive < 0`, а `handleCost` спрашивает КД только при `chargeAmount < 0`;
+  удержание (дыхание) идёт без КД и платит по 2 чакры за тик. **Удержание упирается в блок:** луч
+  считается до первого блока
+  (`ClipContext.Block.COLLIDER`), поток частиц обрывается на нём, а конус живых ограничен этой длиной
+  и вдобавок фильтруется `canSee` (отдельный луч от глаза до глаз цели). Раньше конус был всегда на
+  24 блока и без проверки стен, поэтому пламя, наведённое на печку, поджигало мобов за ней и за
+  стенами. **Печки:** в момент поджога `AmaterasuEvents#heatFurnaces` обходит все
   `AbstractFurnaceBlockEntity` в радиусе 8 блоков от жертвы и кладёт их позиции в
-  `FURNACE_BOOSTS` (per-dimension `BlockPos → gameTime окончания`), а `AmaterasuEvents#onLevelTick`
+  `FURNACE_BOOSTS` (per world instance, `BlockPos → FurnaceBoost`; ключ — сам `ServerLevel`,
+  карта очищается на `LevelEvent.Unload`), а `AmaterasuEvents#onLevelTick`
   30 секунд двигает им `cookingProgress` на `FURNACE_COOK_BOOST = 9` за тик (ваниль добавляет свой
   один — итого **×10**) и держит `litTime ≥ 40`. Позиции, а не block entity: чанк может выгрузиться
   и вернуться внутри этих 30 секунд. **Кагуцути** — вторая половина того же огня, 40 чакры за тап и 20
@@ -187,15 +203,38 @@
   `handleAbilityEnded`, `PlayerEvents` на смерть и `NinjaCapabilityHandler#playerClone`), поэтому
   креатив сохраняет крылья, а выживание их не получает. Освоение — по времени удержания.
   Конфиг — `dojutsu.senriganEnabled`.
-  **Новый набор Сенригана (пассивки работают только при открытом глазе, `ToggleState.isActive(ninjaData, "senrigan")`).** Пассивки: отмена судьбы (`events/SenriganFateEvents` — раз в 30 минут смертельный удар отменяется), симпатия торговцев (`events/SenriganTradeEvents` — скидка на офферы), взгляд удачи (`events/SenriganLuckEvents` + `mixin/common/SenriganFortuneMixin` — Fortune III и Looting III), зрение ловушек (`events/SenriganTrapEvents` — подсветка ловушек/растяжек). Техники: **Импульс глубины** `senrigan_pulse` (INSTANT, `abilities/jutsus/SenriganPulseAbility` — переиспользует `ClientboundRevealPacket`/`ClientRevealData`/`ClientRevealRenderer`, KIND_MECHANISM), **Взгляд странника** `senrigan_freecam` (TOGGLE, `SenriganFreecamAbility` + `mixin/client/FreecamCameraMixin`), **Метка судьбы** `senrigan_deathmark` (TOGGLE, `SenriganDeathmarkAbility` + `events/SenriganDeathstepEvents` — при смерти с открытым глазом ставит бревно-метку), **Шаг судьбы** `senrigan_deathstep` (INSTANT с КД, `SenriganDeathstepAbility` — перенос к метке, гейт `ability:chakra_marker`), **Власть над Миром** `senrigan_world` (INSTANT, `SenriganWorldDominionAbility` + `events/SenriganWorldDominionEvents` + `client/gui/WorldDominionScreen`, пакеты `ServerWorldDominionPacket`/`ClientboundWorldDominionPacket`; время 300 чакры, погода 500). HUD «Анализ угрозы» — `client/SenriganThreatOverlay`. Новые свитки — `SCROLL_SENRIGAN_PULSE/FREECAM/DEATHMARK/DEATHSTEP/WORLD`, лут — `data/narutoaddon/loot_modifiers/scrolls_tier2.json`. Строки — `naruto.skill.senrigan_*` и `jutsu.senrigan.*` в обоих lang-файлах.
+  **Новый набор Сенригана (пассивки работают только при открытом глазе, `ToggleState.isActive(ninjaData, "senrigan")`).** Пассивки: отмена судьбы (`events/SenriganFateEvents` — раз в 30 минут смертельный удар отменяется), симпатия торговцев (`events/SenriganTradeEvents` — любой торговец отдаёт товар за 1 предмет, пока глаз открыт), взгляд удачи (`events/SenriganLuckEvents` + `mixin/common/SenriganFortuneMixin` — Fortune III и Looting III), зрение ловушек (`events/SenriganTrapEvents` — подсветка ловушек/растяжек). Техники: **Импульс глубины** `senrigan_pulse` (INSTANT, `abilities/jutsus/SenriganPulseAbility` — переиспользует `ClientboundRevealPacket`/`ClientRevealData`/`ClientRevealRenderer`, KIND_MECHANISM), **Взгляд странника** `senrigan_freecam` (TOGGLE, `SenriganFreecamAbility` + `mixin/client/FreecamCameraMixin`), **Метка судьбы** `senrigan_deathmark` (TOGGLE, `SenriganDeathmarkAbility` + `events/SenriganDeathstepEvents` — при смерти с открытым глазом ставит бревно-метку), **Шаг судьбы** `senrigan_deathstep` (INSTANT с КД, `SenriganDeathstepAbility` — перенос к метке, гейт `ability:chakra_marker`), **Власть над Миром** `senrigan_world` (INSTANT, `SenriganWorldDominionAbility` + `events/SenriganWorldDominionEvents` + `client/gui/WorldDominionScreen`, пакеты `ServerWorldDominionPacket`/`ClientboundWorldDominionPacket`; время 300 чакры, погода 500). HUD «Анализ угрозы» — `client/SenriganThreatOverlay`. Новые свитки — `SCROLL_SENRIGAN_PULSE/FREECAM/DEATHMARK/DEATHSTEP/WORLD`, лут — `data/narutoaddon/loot_modifiers/scrolls_tier2.json`. Строки — `naruto.skill.senrigan_*` и `jutsu.senrigan.*` в обоих lang-файлах.
+  **Симпатия торговцев (24.11.2026).** Пока Сенриган открыт, правый клик по **любому** `Merchant` —
+  жителю, странствующему торговцу, Goblin Trader / Vein Goblin (Goblin Traders), Stoneborn (Undergarden),
+  Ribbit, Stratling (Legendary Monsters), Red Merchant (Supplementaries) — ставит каждому офферу цену A
+  в 1 предмет. Это `SenriganTradeEvents`, событие `PlayerInteractEvent.EntityInteract`; цель проверяется
+  как `Merchant`, а не `AbstractVillager`, поэтому покрыт и Red Merchant со своим `RedMerchantMenu`
+  (он не открывает `MerchantMenu`). Учитывается только базовая цена: `demand`/`priceMultiplier` в
+  `getCostA()` остаются, у обычных офферов demand = 0.
+  Скидка «сдаётся назад»: `SenriganTradeEvents` помнит диффы каждого оффера и откатывает их, когда у
+  торговца снова пусто `getTradingPlayer()` (грейс 2 тика на открытие окна; если торговля не открылась,
+  грейс истекает и цены возвращаются). Ванильного `Villager` не трогаем — он сам обнуляет
+  `specialPriceDiff` в `stopTrading`, иначе после закрытия можно было бы вернуть геройскую скидку.
+  Освоение/КД на пассивку не влияют — плата только за открытый глаз (0.3 чакры/тик), конфиг —
+  `dojutsu.senriganEnabled`.
   **Доработки Сенригана (после 05.11.2026).** HUD «Анализ угрозы» больше не берёт надетую экипировку:
-  `events/SenriganThreatEvents` раз в 20 тиков прокатывает **loot-таблицу** моба 8 раз детерминированным
-  seed (`entity.getId() * 341873128712L + 132897987541L + i`), в превью попадают предметы с частотой ≥ 4/8
-  с максимальным количеством (максимум 4 слота), кэш — по `entity.getId()`, чистится при выходе из радиуса.
-  Результат уходит пакетом `network/s2c/ClientboundThreatDropsPacket` → `client/ClientThreatDrops`;
+  `events/SenriganThreatEvents` раз в 20 тиков читает **судьбу** каждой живой сущности в 32 блоках —
+  **один** детерминированный ролл лут-таблицы (`LootTable#getRandomItemsRaw`, seed из `entity.getUUID()`,
+  кастер передаётся киллером ради looting, глобальные лут-модификаторы не запускаются). Это не превью:
+  стеки запоминаются в `FATE` (по UUID, живут 5 минут, кап 2048), уходят пакетом
+  `network/s2c/ClientboundThreatDropsPacket` → `client/ClientThreatDrops`, и **эти же стеки** становятся
+  дропом, когда моб умирает от руки кастера, прочитавшего судьбу (`LivingDropsEvent`, `LOWEST`: список
+  заменяется). Убил кто-то другой или судьба не читалась — обычный дроп. Пустой ролл судьбу не создаёт.
   `client/SenriganThreatOverlay` рисует билборд **над головой моба** в мировых координатах (образец —
-  `ByakuganReadOverlay`, но **без** `ByakuganPostEffect`) и пропускает карточку, если
-  `mc.level.clip(ClipContext.Block.COLLIDER)` упёрся в блок раньше моба. Актуальное комбо «Уклонения» —
+  `ByakuganReadOverlay`, но **без** `ByakuganPostEffect`), под каждой иконкой лута подписан `xN`, и
+  пропускает карточку, если
+  `mc.level.clip(ClipContext.Block.COLLIDER)` упёрся в блок раньше моба. Обещание сдерживается **в самом
+  ролле лута**: `mixin/common/LootTableFateMixin` отдаёт судьбу с головы приватного
+  `LootTable#getRandomItems(LootContext)`, поэтому тело ролла (генерация, сплиттер, глобальные
+  модификаторы) не выполняется вовсе, и всё, что читает ролл
+  дальше — ванильный спавн, телекинез из сборки, сборщик клонов — видит одни и те же стеки. Убийство
+  клоном тоже сдерживает судьбу: `ShadowCloneEvents` кладёт этот дроп в мешок клона (источник удара
+  читается первым, kill credit — вторым). Актуальное комбо «Уклонения» —
   `3121` (тап, при открытом Сенригане; см. `combos.md`).
   **Freecam** (`senrigan_freecam`): на время режима клиент выставляет `CameraType.THIRD_PERSON_BACK`
   (в третьем лице `Camera#isDetached()` истинно, и модель игрока не скрывается), серверный
@@ -286,6 +325,13 @@
 (`exemptId` в сущности, метка `narutoaddon:juken_hit_target`/`_at` на игроке) — двойного урона нет.
 Заряд запоминается в момент удара рукой (`narutoaddon:juken_hit_charge`): ванильный `Player#attack`
 сбрасывает тикер замаха в самом конце, и волна, посчитанная через два тика, иначе получила бы ноль.
+Метки руки ставит **только удар рукой**: удар самой волны идёт через тот же `LivingHurtEvent`, но
+`TravellingArcEntity#isWaveBlow()` говорит хукам, что это волна, иначе следующая волна считала бы
+последнюю цель прошлой волны «уже ударенной рукой» и проходила её без урона.
+Попадание волны по высоте считается **от фронта**, а не от глаз: при горизонтальном прицеле фронт идёт
+на `0.4` ниже глаз, при взгляде вниз/вверх — по наклону прицела, и тело принимается, если фронт пересекает
+его коробку (запас `JUKEN_FRONT_SLACK = 0.6`). Проверка от глаз (`1.6 + половина роста`) отбрасывала тела
+на несколько блоков ниже/выше, хотя нарисованный фронт проходил через них.
 **Каждый взмах стоит стамины** (`STAMINA_PER_STRIKE = 8` через `Mastery.cost`, задержка регена 20 тиков):
 цену платит тот же `swingTime == 1`, поэтому и удар по телу, и взмах по воздуху обходятся одинаково; если
 стамины не хватило, рука всё равно бьёт, но волна не уходит (без сообщения — иначе спам при быстром замахе).
@@ -364,6 +410,21 @@ toggle (иначе удержание гасило только что откр�
 с ростом: `MOVEMENT_SPEED = sqrt(scale)`, `ATTACK_DAMAGE = (scale-1)*2`; камера от третьего лица в
 `mixin/client/CameraSizeMixin` отъезжает пропорционально размеру.
 
+Масштаб тела — это не только циферблат: морф вселения добавляет рост тела моба
+(`util/MorphScale` — сервер берёт его из `MindTransferManager`). Наружу уходит **одно
+комбинированное число** `ClientboundSizePacket(entityId, scale)` — кастеру и всем, кто его трекает,
+а также повторно в `PlayerEvent.StartTracking`. Клиент хранит его **по entity id** (`ClientSizeData`) и
+применяет к хитбоксу и высоте глаз (`mixin/common/PlayerDimensionsMixin` — для всех игроков) и к модели
+(`mixin/client/PlayerRendererScaleMixin`); кэш чистится на logout и смене измерения (entity id другого
+уровня). `MorphScale.of` на клиенте остаётся 1: второе слагаемое уже внутри пакета.
+
+**Доля здоровья** (`EntitySize.HEALTH_SHARE_KEY`, 0..1) переживает релог. Она записывается при смене
+размера, раз в 40 тиков, пока тело увеличено (игрок не в морфе), и на logout (priority `LOWEST`, уже
+после `MindTransferManager#abort`), а на login читается только для неродного размера: файл читает HP по
+обычному максимуму 20, поэтому выросшее тело иначе входило бы с 20/100. Перезаход не лечит и не калечит —
+доля всегда описывает ту полосу, с которой игрок вышел. На смерти (`PlayerEvent.Clone`, `wasDeath`)
+тело сохраняет размер и получает полную полосу нового максимума.
+
 
 ### Пассивные системы и их файлы
 
@@ -372,7 +433,10 @@ toggle (иначе удержание гасило только что откр�
   Файлы: `capabilities/scale/AnatomicalScale.java` + `events/AnatomicalScaleEvents.java`.
 * `mechanic:enemy_chakra_pool` — скрытый пул чакры у любой `LivingEntity`, пороги дебаффов 75/50/25/10/0 %.
   Файлы: `capabilities/enemychakra/EnemyChakra.java` + `events/EnemyChakraEvents.java`.
-* `mechanic:surgical_extraction` — копание голой рукой = шёлковое касание.
+* `mechanic:surgical_extraction` — копание с зажатым **Shift** = шёлковое касание: блок падает целиком,
+  без износа инструмента и без опыта. Работает пустой рукой и подходящим инструментом (проверка
+  `ItemStack#isCorrectToolForDrops`), Бьякуган должен быть открыт. Обычная копка без Shift не меняется.
+  Описание-подсказка висит под строкой самого Бьякугана в меню (`byakugan.surgical_hint`).
   Файлы: `events/SurgicalExtractionEvents.java`.
 
 Ветка 2 (Дхарма):
@@ -383,7 +447,7 @@ toggle (иначе удержание гасило только что откр�
   Файлы: `events/SpaceHackEvents.java`.
 * Размер (микро/макро/сдвиг) — `abilities/jutsus/AbstractSizeAbility.java` + `events/SizeEvents.java` +
   `capabilities/size/EntitySize.java` + `network/s2c/ClientboundSizePacket.java` +
-  `mixin/client/LivingEntityRendererScaleMixin.java`.
+  `mixin/common/PlayerDimensionsMixin.java` + `mixin/client/PlayerRendererScaleMixin.java`.
 
 Ветка 3 (Тенсейган):
 * базовая стойка `tenseigan` — режим чакры: поглощение урона, сила, левитация, ходьба по воде/лаве.
@@ -503,8 +567,11 @@ toggle (иначе удержание гасило только что откр�
 
 ### Грабли
 
-* `Entity#getDimensions` масштабируется миксином `LivingEntityRendererScaleMixin` — клиентский масштаб
-  синкается только владельцу через `ClientboundSizePacket`.
+* `Player#getDimensions` и `getStandingEyeHeight` масштабирует `PlayerDimensionsMixin`, модель —
+  `PlayerRendererScaleMixin` (оба работают для всех игроков). `ClientboundSizePacket(entityId, scale)`
+  рассылается `TRACKING_ENTITY_AND_SELF` и повторно в `StartTracking`; клиент хранит масштаб по entity
+  id в `ClientSizeData` и очищает его на logout/смене измерения. Старый вариант «только владельцу, без
+  id» оставлял чужие тела нормального роста и с нормальным хитбоксом.
 * `LivingEntityJumpingAccessor` используется вместо рефлексии для прыжка.
 * Порталы — `DharmaCubeChunkGenerator` + `data/narutoaddon/dimension/dharma_cube.json`.
 * `SewingEvents` (бывший `JouganExtraEvents`) — содержит код `SewingPocket`/`SewingLock`/`DimensionStep`.

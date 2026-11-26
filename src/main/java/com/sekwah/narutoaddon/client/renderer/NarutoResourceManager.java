@@ -100,13 +100,16 @@ public class NarutoResourceManager extends BlockEntityWithoutLevelRenderer {
      * <p>Not every item here belongs to this mod: the masks and jackets are aliased to the base
      * mod's registry entries, so they are instances of the base mod's {@code NarutoArmorItem}
      * while the headbands are this mod's own class. Casting to either one directly crashed the
-     * client on resource reload; both classes expose the same setters, so take whichever fits.</p>
+     * client on resource reload. The base class keeps the model in its own field; this mod's class
+     * keeps it server-safe (no client classes) and so stores the baked model through
+     * {@link NarutoArmorClient}.</p>
      */
     private static void setArmorLook(Item item, HumanoidModel<? extends LivingEntity> model, String texture) {
         if (item instanceof com.sekwah.narutomod.item.armor.NarutoArmorItem base) {
             base.setArmorModel(model).setArmorTexture(texture);
         } else if (item instanceof NarutoArmorItem addon) {
-            addon.setArmorModel(model).setArmorTexture(texture);
+            addon.setArmorTexture(texture);
+            NarutoArmorClient.setArmorModel(addon, model);
         }
     }
 

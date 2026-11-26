@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.entity;
 
 import com.sekwah.narutoaddon.block.NarutoBlocks;
+import com.sekwah.narutoaddon.abilities.AbilityUnlocks;
 import com.sekwah.narutoaddon.abilities.NarutoAbilities;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
@@ -26,7 +27,7 @@ import com.sekwah.narutoaddon.entity.ai.WorkerHuntGoal;
 import com.sekwah.narutoaddon.entity.ai.WorkerMineGoal;
 import com.sekwah.narutoaddon.entity.ai.WorkerTorchGoal;
 import com.sekwah.narutoaddon.friends.Friends;
-import com.sekwah.narutoaddon.skills.SkillTree;
+import com.sekwah.narutoaddon.menu.SupplyChestContainer;
 import com.sekwah.narutoaddon.sounds.NarutoSounds;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -86,6 +87,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraftforge.network.NetworkHooks;
 
+import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -167,6 +169,12 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
      */
     private static final EntityDataAccessor<Integer> DATA_AURA =
             SynchedEntityData.defineId(ShadowCloneEntity.class, EntityDataSerializers.INT);
+
+    /** Visual copy kind used by the Sharingan readout; the lifetime tags stay server-side. */
+    private static final EntityDataAccessor<Boolean> DATA_ILLUSION =
+            SynchedEntityData.defineId(ShadowCloneEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> DATA_DECOY =
+            SynchedEntityData.defineId(ShadowCloneEntity.class, EntityDataSerializers.BOOLEAN);
 
     /** How long a clone sticks around before it runs out of chakra, in ticks. */
     public static final int DEFAULT_LIFETIME = 20 * 25;
@@ -261,6 +269,10 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
     /** A clone carries its own haul; 27 stacks is a player-sized bag, not a second chest. */
     private static final int MAX_BAG_STACKS = 27;
 
+    /** The technique that makes the caster's supply chest reachable from a clone. */
+    private static final ResourceLocation STORAGE_CHEST_ID =
+            new ResourceLocation("narutoaddon", "storage_chest");
+
     /** Crops a worker has reaped and is carrying home, see {@link #collect(ItemStack)}. */
     private final List<ItemStack> bag = new ArrayList<>();
 
@@ -340,6 +352,8 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
         this.entityData.define(DATA_WORK_SWING, false);
         this.entityData.define(DATA_AURA, ModeAura.NONE);
         this.entityData.define(DATA_LIFETIME_LEFT, DEFAULT_LIFETIME);
+        this.entityData.define(DATA_ILLUSION, false);
+        this.entityData.define(DATA_DECOY, false);
     }
 
     /** Which {@code ModeAura} shell this clone should wear, 0 for none. See {@link #DATA_AURA}. */
@@ -349,6 +363,22 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
 
     public void setAuraCode(int code) {
         this.entityData.set(DATA_AURA, code);
+    }
+
+    public boolean isIllusion() {
+        return this.entityData.get(DATA_ILLUSION);
+    }
+
+    public void setIllusion(boolean illusion) {
+        this.entityData.set(DATA_ILLUSION, illusion);
+    }
+
+    public boolean isDecoy() {
+        return this.entityData.get(DATA_DECOY);
+    }
+
+    public void setDecoy(boolean decoy) {
+        this.entityData.set(DATA_DECOY, decoy);
     }
 
     @Override
@@ -700,8 +730,10 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
         }
 
         if (this.getPersistentData().getBoolean("narutomod:item_collector_clone")) {
-            // A collector clone stands still and vacuums dropped items into its own bag.
-            if (this.tickCount % 15 == 0) {
+            // A collector clone stands still and vacuums dropped items into its own bag. The vacuum
+            // is a direct pick-up, so the caster's "clones pick up loot" option has to gate it just
+            // as it gates ClonePickupLootGoal; the clone itself may still stand there.
+            if (NarutoConfig.clonesPickUpLoot && this.tickCount % 15 == 0) {
                 this.collectNearbyItemsForOwner();
             }
             if (this.tickCount % 10 == 0 && this.level() instanceof ServerLevel serverLevel) {
@@ -1407,9 +1439,10 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
 
     /**
      * Takes what a clone just picked up. It goes into the clone's own bag, not straight to the
-     * caster: a copy is expected to carry its haul until it pops. When the caster has learned the
-     * remote supply chest the bag is handed to it on the way out; before that the whole bag simply
-     * falls where the clone stood, so the caster can walk over and pick it up.
+     * caster: a copy carries its haul until it pops, and only then is the bag handed over. When the
+     * bag is full, the take is offered to the caster's supply chest before it is allowed to fall -
+     * otherwise the overflow lands at the work spot (a fishing pond the caster is standing in) and
+     * looks like the clone is stuffing items into their inventory.
      */
     public void collect(ItemStack stack) {
         this.collect(stack, this.blockPosition());
@@ -1441,10 +1474,28 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
         }
         if (this.bag.size() < MAX_BAG_STACKS) {
             this.bag.add(leftover);
-        } else {
-            // A full bag is a full bag: the rest stays on the ground where it fell.
-            Block.popResource(this.level(), pos, leftover);
+            return;
         }
+        // A full bag is a full bag, but the chest is a better place for the rest than the ground
+        // under the caster's feet: a worker fishes at the pond the caster is standing in.
+        ItemStack refused = this.depositInSupplyChest(leftover);
+        if (!refused.isEmpty()) {
+            Block.popResource(this.level(), pos, refused);
+        }
+    }
+
+    /** @return the caster's supply chest when it may be used, or null. */
+    @Nullable
+    private SupplyChestContainer supplyChest() {
+        if (!this.canGatherLoot()) {
+            return null;
+        }
+        Player owner = this.getOwner();
+        if (owner == null) {
+            return null;
+        }
+        INinjaData ninjaData = owner.getCapability(NinjaCapabilityHandler.NINJA_DATA).orElse(null);
+        return ninjaData == null ? null : ninjaData.getSupplyChest();
     }
 
     /**
@@ -1456,7 +1507,9 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
      * on the ground where the clone stood.</p>
      */
     private void collectNearbyItemsForOwner() {
-        if (this.getOwner() == null) {
+        // Guarded here as well as at the call site: this is a direct pick-up that bypasses
+        // ClonePickupLootGoal, so the option must be honoured on the path itself.
+        if (!NarutoConfig.clonesPickUpLoot || this.getOwner() == null) {
             return;
         }
         List<ItemEntity> nearby = this.level().getEntitiesOfClass(ItemEntity.class,
@@ -1482,9 +1535,9 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
     /**
      * Whether the caster has the remote supply chest learned.
      *
-     * <p>It no longer decides whether a clone may pick things up - every clone carries its own bag
-     * now. It decides where that bag goes when the clone pops: into the chest if it exists, on the
-     * ground if it does not.</p>
+     * <p>It decides where a clone's take goes: into the chest at once when it exists, on the ground
+     * when it does not. Checked through {@link AbilityUnlocks}, the same gate the technique itself is
+     * opened by, so the chest and the clones can never disagree about whether it is learned.</p>
      */
     public boolean canGatherLoot() {
         Player owner = this.getOwner();
@@ -1492,8 +1545,7 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
             return false;
         }
         INinjaData ninjaData = owner.getCapability(NinjaCapabilityHandler.NINJA_DATA).orElse(null);
-        return ninjaData != null
-                && SkillTree.hasUnlock(ninjaData.getSkillData().getUnlocked(), "ability:storage_chest");
+        return ninjaData != null && AbilityUnlocks.isUnlocked(ninjaData, STORAGE_CHEST_ID);
     }
 
     /**
@@ -1504,50 +1556,48 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
      *         the supply chest yet.
      */
     private ItemStack depositInSupplyChest(ItemStack stack) {
-        if (!this.canGatherLoot()) {
-            return stack.copy();
-        }
-        Player owner = this.getOwner();
-        INinjaData ninjaData = owner.getCapability(NinjaCapabilityHandler.NINJA_DATA).orElse(null);
-        if (ninjaData == null) {
-            return stack.copy();
-        }
-        return ninjaData.getSupplyChest().insert(stack);
+        SupplyChestContainer chest = this.supplyChest();
+        return chest == null ? stack.copy() : chest.insert(stack);
     }
 
     /**
      * Hands a popped clone's bag over.
      *
-     * <p>With the remote supply chest learned, the bag is inserted into it; whatever does not fit
-     * falls where the clone stood. Before the chest is learned the whole bag simply drops on the
-     * ground - the clone's inventory is real, but nobody can reach it remotely yet. The same rule
-     * applies when the caster is offline.</p>
+     * <p>Whatever the bag still holds - the chest was full when it was picked up, or the caster was
+     * not around - is offered to the chest one last time; anything it will not take falls where the
+     * clone stood. Without the chest learned the whole bag simply drops on the ground, because
+     * nobody can reach it remotely yet.</p>
      */
     private void releaseLoot() {
         if (this.bag.isEmpty()) {
             return;
         }
+        Player owner = this.getOwner();
+        SupplyChestContainer chest = this.supplyChest();
         List<ItemStack> loot = new ArrayList<>(this.bag);
         this.bag.clear();
-        Player owner = this.getOwner();
-        if (owner != null && this.canGatherLoot()) {
-            boolean handedOver = false;
-            for (ItemStack stack : loot) {
-                ItemStack leftover = this.depositInSupplyChest(stack);
-                if (leftover.isEmpty()) {
-                    handedOver = true;
-                } else {
-                    this.spawnAtLocation(leftover);
-                }
+        boolean handedOver = false;
+        boolean dropped = false;
+        for (ItemStack stack : loot) {
+            ItemStack leftover = chest == null ? stack : chest.insert(stack);
+            if (leftover.isEmpty()) {
+                handedOver = true;
+            } else {
+                this.spawnAtLocation(leftover);
+                dropped = true;
             }
+        }
+        if (owner != null) {
             if (handedOver) {
                 owner.displayClientMessage(Component.translatable("jutsu.worker.harvest")
                         .withStyle(ChatFormatting.GREEN), true);
             }
-            return;
-        }
-        for (ItemStack stack : loot) {
-            this.spawnAtLocation(stack);
+            // Said out loud only when there was a chest to put things in and it refused them: that
+            // is the one case where a caster would otherwise wonder why the haul is on the ground.
+            if (dropped && chest != null) {
+                owner.displayClientMessage(Component.translatable("jutsu.worker.harvest.full")
+                        .withStyle(ChatFormatting.RED), true);
+            }
         }
     }
 
@@ -1565,6 +1615,8 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
         tag.putInt("Lifetime", this.lifetime);
         tag.put("Ammo", this.ammo.save(new CompoundTag()));
         tag.putBoolean("Explosive", this.explosive);
+        tag.putBoolean("Illusion", this.isIllusion());
+        tag.putBoolean("Decoy", this.isDecoy());
         tag.putBoolean("Worker", this.isWorker());
         tag.putBoolean("Hunter", this.hunter);
         tag.putString("WorkerJob", this.workerJob.name());
@@ -1601,6 +1653,8 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
         this.setLifetime(tag.contains("Lifetime") ? tag.getInt("Lifetime") : DEFAULT_LIFETIME);
         this.ammo = tag.contains("Ammo") ? ItemStack.of(tag.getCompound("Ammo")) : ItemStack.EMPTY;
         this.explosive = tag.getBoolean("Explosive");
+        this.setIllusion(tag.getBoolean("Illusion"));
+        this.setDecoy(tag.getBoolean("Decoy"));
         this.hunter = tag.getBoolean("Hunter");
         this.workerJob = parseWorkerJob(tag.getString("WorkerJob"));
         if (tag.contains("WorkerHome")) {

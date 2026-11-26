@@ -23,7 +23,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  *
  * <p>A mind transfer stacks on top of that: the worn mob's height decides the body the player is
  * drawn and collided with, so a chicken is small and a ghast is huge. The two factors multiply, as
- * a size-shifted ninja can also take a different body.</p>
+ * a size-shifted ninja can also take a different body. On the client both parts arrive as one
+ * combined scale per entity id ({@link MorphScale#combined(Player)} adds nothing there), so the
+ * hook works for every player in sight, not only for the local one.</p>
  */
 @Mixin(Player.class)
 public class PlayerDimensionsMixin {
@@ -31,7 +33,7 @@ public class PlayerDimensionsMixin {
     @Inject(method = "getDimensions", at = @At("RETURN"), cancellable = true)
     private void narutoaddon$scalePlayerDimensions(Pose pose, CallbackInfoReturnable<EntityDimensions> ci) {
         Player player = (Player) (Object) this;
-        float scale = EntitySize.get(player) * MorphScale.of(player);
+        float scale = MorphScale.combined(player);
         if (scale != EntitySize.DEFAULT) {
             ci.setReturnValue(ci.getReturnValue().scale(scale));
         }
@@ -41,7 +43,7 @@ public class PlayerDimensionsMixin {
     private void narutoaddon$scalePlayerEyeHeight(Pose pose, EntityDimensions dimensions,
                                                   CallbackInfoReturnable<Float> ci) {
         Player player = (Player) (Object) this;
-        float scale = EntitySize.get(player) * MorphScale.of(player);
+        float scale = MorphScale.combined(player);
         if (scale != EntitySize.DEFAULT) {
             ci.setReturnValue(ci.getReturnValue() * scale);
         }

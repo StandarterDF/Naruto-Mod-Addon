@@ -4,6 +4,7 @@ import com.sekwah.narutoaddon.abilities.Ability;
 import com.sekwah.narutoaddon.abilities.NarutoAbilities;
 import com.sekwah.narutoaddon.abilities.jutsus.SenriganFlightAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.SenriganSightAbility;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.entity.ShadowCloneEntity;
 import com.sekwah.narutoaddon.item.ChakraBatteryItem;
 import com.sekwah.narutoaddon.registries.NarutoRegistries;
@@ -12,6 +13,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.GameRules;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.common.capabilities.CapabilityManager;
 import net.minecraftforge.common.capabilities.CapabilityToken;
@@ -122,6 +124,9 @@ public class NinjaCapabilityHandler {
                         // Everyone who can see this body needs to know which stance it is wearing,
                         // see AuraBroadcast: the stance itself is synced only to its owner.
                         com.sekwah.narutoaddon.network.AuraBroadcast.tick(serverPlayer);
+                        // Orb halos also read owner-only toggles, unlocks and counters; viewers get
+                        // the small render state through OrbBroadcast.
+                        com.sekwah.narutoaddon.network.OrbBroadcast.tick(serverPlayer);
                         // The henge and the frog form are in the owner-only snapshot, so every
                         // viewer needs its own copy of the three strings; see HengeBroadcast.
                         com.sekwah.narutoaddon.network.HengeBroadcast.tick(serverPlayer);
@@ -183,9 +188,13 @@ public class NinjaCapabilityHandler {
             event.getEntity().getCapability(NINJA_DATA).ifPresent(future -> {
                 future.deserializeNBT(original.serializeNBT());
                 if (event.isWasDeath()) {
-                    // Mastery is never taken away by dying: the whole cap is copied above and nothing
-                    // here touches it. What death does clear is everything that was borrowed for the
-                    // body that just died - the caster's meditations and their links.
+                    // Death takes a small random slice of every technique's mastery. With
+                    // keepInventory on, the practice comes back with the items.
+                    if (!event.getOriginal().level().getGameRules().getBoolean(GameRules.RULE_KEEPINVENTORY)) {
+                        Mastery.applyDeathDecay(future, event.getEntity().getRandom());
+                    }
+                    // Everything borrowed by the body that just died goes with it - the caster's
+                    // meditations and their links.
                     dispelMeditationClones(event.getEntity(), original);
                     future.getMeditationData().clear();
                     future.setChakraCapacityBonus(0f);

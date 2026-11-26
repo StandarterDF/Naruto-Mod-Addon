@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.bridge.ChannelEnd;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.config.NarutoConfig;
 import com.sekwah.narutoaddon.friends.Friends;
@@ -53,7 +54,7 @@ public class RinneganPrisonAbility extends Ability implements Ability.Channeled,
     @Override
     public ActivationType activationType() { return ActivationType.CHANNELED; }
 
-    /** Unique seal: the old 2332 collided with Rinbo Hengoku. */
+    /** Unique seal: the old 2332 collided with another seal. */
     public static final long COMBO = 23322L;
 
     @Override
@@ -179,6 +180,8 @@ public class RinneganPrisonAbility extends Ability implements Ability.Channeled,
                     SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.0f, 1.2f);
             player.displayClientMessage(Component.translatable("jutsu.rinnegan_prison.released",
                     Component.literal(String.valueOf(released)).withStyle(ChatFormatting.GOLD)), true);
+            // The release count is the useful line here; do not let the close replace it.
+            ChannelEnd.markSilent(player);
             if (released > 0) {
                 this.registerCooldown(player, ninjaData, this.getTranslationKey(ninjaData));
             }

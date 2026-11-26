@@ -1,6 +1,8 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
+import com.sekwah.narutoaddon.capabilities.CooldownTickEvent;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.config.NarutoConfig;
 import com.sekwah.narutoaddon.entity.jutsuprojectile.ChibakuTenseiEntity;
@@ -32,7 +34,7 @@ import net.minecraft.world.phys.Vec3;
  * on its own whether the caster stays to watch or not. Nothing is ever taken out of the world: the
  * ball is drawn, not excavated. The eye has to be open for it, see {@link RinneganAbility}.</p>
  */
-public class ChibakuTenseiAbility extends Ability implements Ability.Channeled {
+public class ChibakuTenseiAbility extends Ability implements Ability.Channeled, Ability.Cooldown {
 
     /** A held charge paid out of a full bar: a few casts per fight at most. */
     @Override
@@ -58,8 +60,13 @@ public class ChibakuTenseiAbility extends Ability implements Ability.Channeled {
     /** Chakra burnt for every tick it is held. Deliberately brutal: this is not a cheap technique. */
     private static final float CHAKRA_PER_TICK = 2.0f;
 
-    /** Paid once, when the seals are first formed, before the ball starts to build. */
-    private static final float OPENING_COST = 40.0f;
+    /**
+     * The opening seal's share of the caster's maximum chakra: half the pool at no mastery, a
+     * quarter at full. A percentage rather than a flat number, so a deep reserve pays in proportion
+     * to what it can actually shape - the eye's heaviest art should empty a bar, not nibble it.
+     */
+    private static final float OPENING_SHARE = 0.5f;
+    private static final float OPENING_SHARE_AT_FULL_MASTERY = 0.25f;
 
     /** What a ball that was barely held is worth, as a fraction of a fully charged one. */
     private static final float MIN_POWER = 0.2f;
@@ -69,6 +76,22 @@ public class ChibakuTenseiAbility extends Ability implements Ability.Channeled {
 
     /** How far ahead the ball is built when the caster is looking at open sky. */
     private static final double AIM_FALLBACK = 14.0d;
+
+    /**
+     * The wait after a ball is built: a full minute, halved at full mastery. Deliberately its own
+     * curve rather than the shared mastery reduction - the generic one also takes the skill-tree
+     * discount and the Six Paths mode's fifth, which turned the eye's heaviest art into something
+     * that could be thrown again almost at once.
+     */
+    private static final int COOLDOWN = 60 * 20;
+    private static final int COOLDOWN_AT_FULL_MASTERY = 30 * 20;
+
+    /**
+     * Set when the opening seal was really paid for. The base channel loop hands a hold it could not
+     * pay for to {@code performServer} as if it had simply run out of chakra, so without this a ball
+     * could be built from a refused first tick - which is exactly how the cooldown would leak.
+     */
+    private static final String OPENED_TAG = "narutoaddon:chibaku_opened";
 
     @Override
     public ActivationType activationType() {
@@ -91,7 +114,45 @@ public class ChibakuTenseiAbility extends Ability implements Ability.Channeled {
     }
 
     @Override
+    public int getCooldown() {
+        return COOLDOWN;
+    }
+
+    /**
+     * Registers the paid wait itself: from a minute at no mastery down to half of it at full, then
+     * the skill tree's share - and nothing else, no Six Paths fifth. The generic default was
+     * exactly what made the ball feel free.
+     */
+    @Override
+    public void registerCooldown(Player player, INinjaData ninjaData, String translationKey) {
+        float mastery = NarutoConfig.masteryEnabled ? Mastery.level(ninjaData, this) : 0f;
+        int ticks = Math.round(COOLDOWN + (COOLDOWN_AT_FULL_MASTERY - COOLDOWN) * mastery);
+        ticks = Mastery.applySkillCooldown(ninjaData, ticks);
+        ninjaData.getCooldownEvents().put(translationKey, new CooldownTickEvent(ticks));
+    }
+
+    /** The one-off seal: this caster's own percentage of their maximum chakra, before any ticks. */
+    private float openingCost(INinjaData ninjaData) {
+        float mastery = NarutoConfig.masteryEnabled ? Mastery.level(ninjaData, this) : 0f;
+        float share = OPENING_SHARE
+                + (OPENING_SHARE_AT_FULL_MASTERY - OPENING_SHARE) * mastery;
+        return Math.max(1.0f, ninjaData.getMaxChakra() * share);
+    }
+
+    @Override
     public boolean handleCost(Player player, INinjaData ninjaData, int chargeAmount) {
+        boolean firstTick = chargeAmount <= 0;
+        if (firstTick) {
+            // A new channel starts here, and until this tick is paid for there is no cast: the base
+            // loop hands a refused hold to performServer as "out of chakra", so a stale open mark
+            // from an earlier channel must not let a ball be built from this refusal.
+            player.getPersistentData().remove(OPENED_TAG);
+            // Only the first tick of a hold (and a tap) may be refused by the cooldown; a channel
+            // that is already building its ball must not be interrupted by it.
+            if (this.checkCooldown(player, ninjaData, this.getTranslationKey(ninjaData))) {
+                return false;
+            }
+        }
         if (!NarutoConfig.chibakuTenseiEnabled) {
             player.displayClientMessage(Component.translatable("jutsu.fail.chibaku.disabled",
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
@@ -107,8 +168,8 @@ public class ChibakuTenseiAbility extends Ability implements Ability.Channeled {
         // The first tick is the seal that starts the technique; every tick after it is the ball
         // drinking the caster's chakra to grow. A tap arrives as -1, and is a first tick too.
         float cost = this.masteryCost(ninjaData, CHAKRA_PER_TICK);
-        if (chargeAmount <= 0) {
-            cost += this.masteryCost(ninjaData, OPENING_COST);
+        if (firstTick) {
+            cost += this.openingCost(ninjaData);
         }
         if (ninjaData.getChakra() < cost) {
             player.displayClientMessage(Component.translatable("jutsu.fail.notenoughchakra",
@@ -116,6 +177,10 @@ public class ChibakuTenseiAbility extends Ability implements Ability.Channeled {
             return false;
         }
         ninjaData.useChakra(cost, 25);
+        if (firstTick) {
+            // The seal was paid for, so this channel is allowed to leave a ball behind when it ends.
+            player.getPersistentData().putBoolean(OPENED_TAG, true);
+        }
         return true;
     }
 
@@ -166,6 +231,14 @@ public class ChibakuTenseiAbility extends Ability implements Ability.Channeled {
         if (!(player.level() instanceof ServerLevel level)) {
             return;
         }
+        // Only a channel whose opening seal was really paid for may leave a ball behind. The base
+        // loop also calls this after a refused upkeep tick, so without the mark a cast the server
+        // turned down (cooldown, no chakra) would still put a ball in the sky.
+        boolean opened = player.getPersistentData().getBoolean(OPENED_TAG);
+        player.getPersistentData().remove(OPENED_TAG);
+        if (!opened) {
+            return;
+        }
         // The ball is the eye's own work, so the eye has to be open at the moment it is built, not
         // only when the seals went up. The base mod's hold ends by calling this after a refused
         // upkeep tick as well - it reads a refusal as "the chakra ran out" and lets the technique
@@ -184,6 +257,9 @@ public class ChibakuTenseiAbility extends Ability implements Ability.Channeled {
         ChibakuTenseiEntity ball = new ChibakuTenseiEntity(player, target.x, target.y, target.z);
         ball.setPower(power);
         level.addFreshEntity(ball);
+        // A ball was really built, so the wait starts here rather than at the seal: a refused or
+        // cancelled channel that never made one costs only the chakra it already burnt.
+        this.registerCooldown(player, ninjaData, this.getTranslationKey(ninjaData));
 
         level.playSound(null, player.getX(), player.getY(), player.getZ(),
                 SoundEvents.ENDER_DRAGON_GROWL, SoundSource.PLAYERS, 2.0f, 0.4f);

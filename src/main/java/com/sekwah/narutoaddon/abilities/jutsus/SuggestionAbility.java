@@ -13,8 +13,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.npc.AbstractVillager;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.trading.Merchant;
 
 /**
  * Suggestion: a look that quietly takes the caster out of a creature's mind.
@@ -154,19 +154,21 @@ public class SuggestionAbility extends Ability implements Ability.Cooldown {
         // lost target. The mark is written onto *this* merchant, and the trade menu applies it when
         // it opens (see SuggestedTradeMixin): the discount belongs to the mob that was swayed, not to
         // the caster as a village-wide hero effect, which also used to hand out gifts from every
-        // villager.
+        // villager. The test is the Merchant interface, not AbstractVillager: modded traders
+        // (goblins, stoneborn, frog merchants) trade through the same MerchantMenu but are not
+        // villagers.
         float factor = Mastery.durationFactor(ninjaData, this);
-        if (mob instanceof AbstractVillager merchant) {
-            merchant.getPersistentData().putLong(MERCHANT_UNTIL_TAG,
+        if (mob instanceof Merchant) {
+            mob.getPersistentData().putLong(MERCHANT_UNTIL_TAG,
                     level.getGameTime() + Math.round(DISCOUNT_TICKS * factor));
-            merchant.getPersistentData().putString(MERCHANT_OWNER_TAG, player.getUUID().toString());
+            mob.getPersistentData().putString(MERCHANT_OWNER_TAG, player.getUUID().toString());
             player.displayClientMessage(Component.translatable("jutsu.suggestion.discount",
-                    merchant.getDisplayName().copy().withStyle(ChatFormatting.LIGHT_PURPLE))
+                    mob.getDisplayName().copy().withStyle(ChatFormatting.LIGHT_PURPLE))
                     .withStyle(ChatFormatting.DARK_PURPLE), true);
-            level.sendParticles(ParticleTypes.ENCHANT, merchant.getX(),
-                    merchant.getY() + merchant.getBbHeight() + 0.2d, merchant.getZ(),
+            level.sendParticles(ParticleTypes.ENCHANT, mob.getX(),
+                    mob.getY() + mob.getBbHeight() + 0.2d, mob.getZ(),
                     18, 0.35d, 0.25d, 0.35d, 0.4d);
-            level.playSound(null, merchant.getX(), merchant.getY(), merchant.getZ(),
+            level.playSound(null, mob.getX(), mob.getY(), mob.getZ(),
                     SoundEvents.VILLAGER_YES, SoundSource.PLAYERS, 0.9f, 0.9f);
             return;
         }

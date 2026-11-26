@@ -70,12 +70,10 @@ public abstract class Ability {
     /**
      * Whether this technique can be switched on, off or put aside from the jutsu menu.
      *
-     * <p>The menu is a reference first. A fireball has nothing to hold, so clicking it there would
-     * only be a way to cast it by accident. What the menu controls are the techniques that stay on -
-     * stances that drain chakra every tick and can be left running by mistake - so a player can see
-     * what is currently burning and stop it without hunting for the combo. Techniques that behave
-     * like a stance but report {@link ActivationType#INSTANT} (the chakra shield is armed, sage mode
-     * is entered and left by recasting) override this.</p>
+     * <p>The menu is a reference first. A left click asks the server to cast or switch on, and a
+     * right click puts any learned technique aside so its combo no longer fires it by accident.
+     * Stances that drain chakra every tick are the main reason to do that, but a one-shot cast
+     * like a fireball benefits the same way once its keys overlap with something else.</p>
      */
     public boolean isMenuControllable() {
         return this.activationType() == ActivationType.TOGGLE;
@@ -84,13 +82,13 @@ public abstract class Ability {
     /**
      * Whether the jutsu menu may put this technique aside with a right click.
      *
-     * <p>Only techniques that stay on have anything to put aside, so this follows
-     * {@link #isMenuControllable()} by default. A technique that is offered in the menu purely as a
-     * button - the supply chest is opened, not switched on - overrides this to {@code false}: it is
-     * clickable, but there is no state for a right click to change.</p>
+     * <p>Every learned technique can be put aside by default; the server still refuses casts of
+     * a disabled technique from both the menu and the combo. A technique that is offered in the
+     * menu purely as a button - the supply chest is opened, not switched on - overrides this to
+     * {@code false}: it is clickable, but there is no cast for a right click to block.</p>
      */
     public boolean canBeDisabledFromMenu() {
-        return this.isMenuControllable();
+        return true;
     }
 
     /**
@@ -134,6 +132,29 @@ public abstract class Ability {
      * @return false to refuse the switch-on; the implementation is expected to have told the player why.
      */
     public boolean canStartToggle(Player player, INinjaData ninjaData) {
+        return true;
+    }
+
+    /**
+     * Whether a new hold of a channelled technique may open at all, asked before the channel exists
+     * and before any price is paid.
+     *
+     * <p>The base loop opens the channel first and only runs {@link #handleCost(Player, INinjaData,
+     * int)} on the following upkeep tick. A hold that could never be paid for therefore started,
+     * said "you are holding it", and died one tick later with the same "you stopped holding" line as
+     * a real release. Checking the cooldown here means such a hold never opens, and the player is
+     * told why at the moment the keys are pressed.</p>
+     *
+     * <p>Only the rules that can be answered without spending anything belong here. The default
+     * checks the cooldown; techniques whose opening price is a large share of the bar can override
+     * this to answer affordability as well.</p>
+     *
+     * @return false to refuse the start; the implementation must have told the player why.
+     */
+    public boolean canStartChannel(Player player, INinjaData ninjaData) {
+        if (this instanceof Cooldown cooldown && cooldown.getCooldown() > 0) {
+            return !cooldown.checkCooldown(player, ninjaData, this.getTranslationKey(ninjaData));
+        }
         return true;
     }
 

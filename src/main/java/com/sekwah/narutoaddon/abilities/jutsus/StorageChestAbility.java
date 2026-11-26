@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.bridge.ChannelEnd;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.entity.NarutoEntities;
 import com.sekwah.narutoaddon.entity.ShadowCloneEntity;
@@ -97,6 +98,16 @@ public class StorageChestAbility extends Ability implements Ability.Channeled, A
         return COOLDOWN;
     }
 
+    /**
+     * The chest's cooldown is checked when the cast is resolved ({@link #performServer}); a hold that
+     * outlasts the remaining cooldown would otherwise be refused before it even started. Keeping the
+     * check at the release is also what makes the wait readable: the refusal names the seconds left.
+     */
+    @Override
+    public boolean canStartChannel(Player player, INinjaData ninjaData) {
+        return true;
+    }
+
     @Override
     public void performServer(Player player, INinjaData ninjaData, int ticksActive) {
         if (!(player.level() instanceof ServerLevel level)) {
@@ -107,6 +118,10 @@ public class StorageChestAbility extends Ability implements Ability.Channeled, A
         String key = this.getTranslationKey(ninjaData);
         if (this.checkCooldown(player, ninjaData, key)) {
             com.sekwah.narutoaddon.bridge.CastResult.failed(player, this);
+            // Only a released hold is followed by the channel close that would overwrite this.
+            if (ticksActive >= 0) {
+                ChannelEnd.markSilent(player);
+            }
             return;
         }
         this.registerCooldown(player, ninjaData, key);
@@ -124,12 +139,14 @@ public class StorageChestAbility extends Ability implements Ability.Channeled, A
             return;
         }
 
-        // Only one collector clone per caster: pop any older one still standing.
+        // Only one collector clone per caster: pop any older one still standing. It has to be a real
+        // dispel rather than a bare discard, otherwise the bag the old collector was carrying would
+        // vanish with it instead of going to the caster's chest (or falling where it stood).
         for (ShadowCloneEntity existing : level.getEntitiesOfClass(ShadowCloneEntity.class,
                 player.getBoundingBox().inflate(256.0d),
                 clone -> clone.isAlive() && clone.isOwnedBy(player)
                         && clone.getPersistentData().getBoolean(COLLECTOR_KEY))) {
-            existing.discard();
+            existing.dispel();
         }
 
         ShadowCloneEntity clone = new ShadowCloneEntity(NarutoEntities.SHADOW_CLONE.get(), level);

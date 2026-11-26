@@ -278,7 +278,14 @@ public class SixtyFourPalmsAbility extends Ability implements Ability.Channeled,
             target.invulnerableTime = 0;
             float damage = ps.damage() + target.getArmorValue() * 0.15f;
             target.hurt(caster != null ? caster.damageSources().playerAttack(caster) : level.damageSources().magic(), damage);
-            EnemyChakra.drain(target, PALM_DRAIN);
+            // Only a caster who has learned the Byakugan's reading of the inner pool reaches it.
+            if (caster != null) {
+                INinjaData casterData = caster.getCapability(NinjaCapabilityHandler.NINJA_DATA)
+                        .resolve().orElse(null);
+                if (EnemyChakra.canReach(casterData)) {
+                    EnemyChakra.drain(target, PALM_DRAIN);
+                }
+            }
             level.sendParticles(ParticleTypes.CRIT, target.getX(),
                     target.getY() + target.getBbHeight() * 0.5d, target.getZ(),
                     3, 0.1d, 0.1d, 0.1d, 0.05d);

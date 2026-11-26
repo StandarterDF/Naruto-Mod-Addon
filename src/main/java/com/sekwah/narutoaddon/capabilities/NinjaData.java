@@ -5,6 +5,7 @@ import com.sekwah.narutoaddon.abilities.Ability;
 import com.sekwah.narutoaddon.abilities.NarutoAbilities;
 import com.sekwah.narutoaddon.abilities.AbilityUnlocks;
 import com.sekwah.narutoaddon.abilities.utility.ChakraChargeAbility;
+import com.sekwah.narutoaddon.bridge.ChannelEnd;
 import com.sekwah.narutoaddon.capabilities.absorption.AbsorptionData;
 import com.sekwah.narutoaddon.capabilities.disabledabilitydata.DisabledAbilityData;
 import com.sekwah.narutoaddon.capabilities.mastery.MasteryData;
@@ -120,14 +121,6 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
      */
     @Sync(minTicks = 1)
     private float shieldPoints;
-
-    /**
-     * Whether the second breath trick is armed. Synced so the jutsu menu can show the technique as
-     * readied without the client having to guess from an effect that only appears on the killing
-     * blow.
-     */
-    @Sync(minTicks = 1)
-    private boolean secondBreathArmed;
 
     /**
      * How many of the eight inner gates are open. Synced so the client can paint the aura of the
@@ -470,12 +463,11 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
     private static final String SAGE_FROG_COUNT_TAG = "sageFrogCount";
 
     /**
-     * The bought chakra shield and the armed second breath live in the bar rather than in a block or
-     * an effect, so they have to be written down: a caster who spent the whole bar on the shield must
-     * not find it gone after a relogin, and the same goes for a readied second breath.
+     * The bought chakra shield lives in the bar rather than in a block or an effect, so it has to
+     * be written down: a caster who spent the whole bar on the shield must not find it gone after a
+     * relogin.
      */
     private static final String SHIELD_TAG = "shieldPoints";
-    private static final String SECOND_BREATH_TAG = "secondBreathArmed";
     private static final String MASTERY_TAG = "mastery";
     private static final String SKILLS_TAG = "skills";
     private static final String SKILL_POINTS_TAG = "skillPoints";
@@ -645,16 +637,6 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
     @Override
     public void setShieldPoints(float points) {
         this.shieldPoints = points;
-    }
-
-    @Override
-    public boolean isSecondBreathArmed() {
-        return this.secondBreathArmed;
-    }
-
-    @Override
-    public void setSecondBreathArmed(boolean armed) {
-        this.secondBreathArmed = armed;
     }
 
     @Override
@@ -1134,7 +1116,10 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
             NarutoRegistries.ABILITIES.getResourceKey(ability)
                     .ifPresent(abilityResourceKey -> this.currentlyChanneled = abilityResourceKey.location());
         } else {
-            if (this.currentlyChanneled != null) {
+            // A server-side refusal closes the channel with a mark from {@link ChannelEnd}; the
+            // technique already said why, so the generic "you stopped holding" line is skipped.
+            boolean silent = ChannelEnd.consume(player);
+            if (!silent && this.currentlyChanneled != null) {
                 Ability currentAbility = NarutoAbilities.byId(this.currentlyChanneled);
                 if( currentAbility != null) {
                     if(!(currentAbility instanceof Ability.Channeled channeled && channeled.hideChannelMessages())) {
@@ -1209,10 +1194,10 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
         if (abilityId == null || !this.disabledAbilityData.contains(abilityId)) {
             return false;
         }
-        // Only techniques the menu controls can be put aside. A save from an older build may list
-        // anything, and a stale entry must not silently block a fireball.
+        // Only techniques the menu can put aside count. Menu buttons (the supply chest) are
+        // clickable but have no cast to block, so a stale entry must not block them.
         Ability ability = NarutoAbilities.byId(abilityId);
-        return ability != null && ability.isMenuControllable();
+        return ability != null && ability.canBeDisabledFromMenu();
     }
 
     @Override
@@ -1570,7 +1555,6 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
         nbt.putFloat(SENIN_MANA_TAG, this.seninMana);
         nbt.putInt(SAGE_FROG_COUNT_TAG, this.sageFrogCount);
         nbt.putFloat(SHIELD_TAG, this.shieldPoints);
-        nbt.putBoolean(SECOND_BREATH_TAG, this.secondBreathArmed);
         CompoundTag masteryTag = new CompoundTag();
         this.masteryData.getCasts().forEach((ability, casts) -> masteryTag.putInt(ability.toString(), casts));
         nbt.put(MASTERY_TAG, masteryTag);
@@ -1704,7 +1688,6 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
             this.seninMana = compoundTag.getFloat(SENIN_MANA_TAG);
             this.sageFrogCount = Math.max(0, compoundTag.getInt(SAGE_FROG_COUNT_TAG));
             this.shieldPoints = compoundTag.getFloat(SHIELD_TAG);
-            this.secondBreathArmed = compoundTag.getBoolean(SECOND_BREATH_TAG);
             CompoundTag masteryTag = compoundTag.getCompound(MASTERY_TAG);
             // Counts are authoritative, so a load replaces whatever was there rather than adding to it.
             this.masteryData.getCasts().clear();
@@ -1762,11 +1745,12 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
                     this.disabledAbilityData.getAbilities().add(id);
                 }
             }
-            // Older builds let any technique be switched off. Only the ones the menu controls are
-            // honoured now, so anything else is dropped instead of lingering as a dead entry.
+            // Any technique can be put aside from the menu - a one-shot cast like the fireball is
+            // exactly what a player wants off their keys. Menu buttons (the supply chest) are the
+            // only exception: they open rather than cast, so there is nothing to block.
             this.disabledAbilityData.getAbilities().removeIf(id -> {
                 Ability ability = NarutoAbilities.byId(id);
-                return ability == null || !ability.isMenuControllable();
+                return ability == null || !ability.canBeDisabledFromMenu();
             });
         }
     }

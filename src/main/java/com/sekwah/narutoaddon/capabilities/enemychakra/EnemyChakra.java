@@ -1,5 +1,7 @@
 package com.sekwah.narutoaddon.capabilities.enemychakra;
 
+import com.sekwah.narutoaddon.capabilities.INinjaData;
+import com.sekwah.narutoaddon.skills.SkillTree;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.LivingEntity;
 
@@ -11,12 +13,25 @@ public final class EnemyChakra {
 
     public static final float CHAKRA_PER_HEALTH = 4.0f;
 
+    /** The node that teaches a caster to reach another body's pool at all. */
+    public static final String POOL_UNLOCK = "mechanic:enemy_chakra_pool";
+
     private static final String KEY_CHAKRA = "narutoaddon:enemy_chakra";
     private static final String KEY_MAX = "narutoaddon:enemy_chakra_max";
     private static final String KEY_HIT_AT = "narutoaddon:enemy_chakra_hit_at";
     private static final String KEY_SILENCED_UNTIL = "narutoaddon:silenced_until";
 
     private EnemyChakra() {
+    }
+
+    /**
+     * Whether this caster has learned to reach another body's hidden pool. Only the reaching is
+     * gated: the debuffs the pool hands out are consequences of a drain that already happened, so a
+     * target never needs the node for them to apply.
+     */
+    public static boolean canReach(INinjaData casterData) {
+        return casterData != null
+                && SkillTree.hasUnlock(casterData.getSkillData().getUnlocked(), POOL_UNLOCK);
     }
 
     public static float max(LivingEntity e) {

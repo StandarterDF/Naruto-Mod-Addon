@@ -1,18 +1,19 @@
 package com.sekwah.narutoaddon.events;
 
 import com.sekwah.narutoaddon.network.AuraBroadcast;
+import com.sekwah.narutoaddon.network.OrbBroadcast;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * Makes sure everybody knows the stance of everybody they can see.
+ * Makes sure everybody knows the stance and orb halo of everybody they can see.
  *
- * <p>{@code AuraBroadcast} only talks when a stance changes, which is not enough for a client that
- * just appeared on the scene: it missed everything that happened before it started looking. These
- * three hooks close that - starting to track a body, joining the server, and leaving it (so a rejoin
- * is not mistaken for "nothing changed").</p>
+ * <p>{@code AuraBroadcast} and {@code OrbBroadcast} only talk when their visual state changes, which
+ * is not enough for a client that just appeared on the scene: it missed everything that happened
+ * before it started looking. These hooks close that - starting to track a body, joining the server,
+ * and leaving it (so a rejoin is not mistaken for "nothing changed").</p>
  */
 @Mod.EventBusSubscriber(modid = "narutoaddon")
 public final class AuraSyncEvents {
@@ -26,6 +27,7 @@ public final class AuraSyncEvents {
         if (event.getTarget() instanceof ServerPlayer subject
                 && event.getEntity() instanceof ServerPlayer viewer) {
             AuraBroadcast.send(viewer, subject);
+            OrbBroadcast.send(viewer, subject);
         }
     }
 
@@ -42,6 +44,8 @@ public final class AuraSyncEvents {
             }
             AuraBroadcast.send(newcomer, other);
             AuraBroadcast.send(other, newcomer);
+            OrbBroadcast.send(newcomer, other);
+            OrbBroadcast.send(other, newcomer);
         }
     }
 
@@ -49,6 +53,7 @@ public final class AuraSyncEvents {
     public static void onLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer leaving) {
             AuraBroadcast.forget(leaving);
+            OrbBroadcast.forget(leaving);
         }
     }
 }

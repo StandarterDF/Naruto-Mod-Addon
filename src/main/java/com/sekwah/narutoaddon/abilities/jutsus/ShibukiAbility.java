@@ -61,17 +61,16 @@ public class ShibukiAbility extends Ability {
     private static final double FORWARD = 2.0d;
 
     /** What the swing costs, and how long before the scroll is armed again. */
-    private static final float COST = 30.0f;
+    private static final float COST = 20.0f;
     private static final int STAMINA_REGEN_DELAY = 10;
-    private static final int COOLDOWN = 300;
+    private static final int COOLDOWN = 100;
 
     /** The burst: its radius and what it does to a body inside it. */
-    private static final double BURST_RADIUS = 2.5d;
-    private static final float DAMAGE = 8.0f;
-
-    /** How much heavier the scroll gets with every kill the sword takes. */
-    public static final float DAMAGE_PER_KILL = 0.2f;
-    public static final float MAX_DAMAGE = 20.0f;
+    private static final double BURST_RADIUS = 3.0d;
+    private static final double MAX_BURST_RADIUS = 4.0d;
+    private static final float DAMAGE = 20.0f;
+    public static final float MAX_DAMAGE = 70.0f;
+    public static final int KILLS_CAP = 4500;
 
     /** How many separate charges the scroll carries, and how many kills each new one costs. */
     public static final int BASE_BLASTS = 3;
@@ -87,7 +86,23 @@ public class ShibukiAbility extends Ability {
 
     /** @return what one charge of the scroll is worth after this many kills. */
     public static float burstDamage(int kills) {
-        return Math.min(MAX_DAMAGE, DAMAGE + DAMAGE_PER_KILL * Math.max(0, kills));
+        float ratio = Math.min(1.0f, Math.max(0, kills) / (float) KILLS_CAP);
+        return DAMAGE + (MAX_DAMAGE - DAMAGE) * ratio;
+    }
+
+    /** @return how far the scroll's burst reaches after this many kills. */
+    public static double burstRadius(int kills) {
+        float ratio = Math.min(1.0f, Math.max(0, kills) / (float) KILLS_CAP);
+        return BURST_RADIUS + (MAX_BURST_RADIUS - BURST_RADIUS) * ratio;
+    }
+
+    /** @return what one scroll swing costs and how long its cooldown is, for the tooltip. */
+    public static float swingCost() {
+        return COST;
+    }
+
+    public static int swingCooldownSeconds() {
+        return COOLDOWN / 20;
     }
 
     /** @return how many charges of the scroll there are after this many kills. */
@@ -136,6 +151,9 @@ public class ShibukiAbility extends Ability {
         }
         ninjaData.useStamina(cost, STAMINA_REGEN_DELAY);
         player.getPersistentData().putLong(READY_TAG, now + COOLDOWN);
+        // The scroll's rearm also goes on the item itself, the way the Kabutowari's slam does, so
+        // the hotbar shows the cooldown sweeping instead of the sword looking ready while it is not.
+        player.getCooldowns().addCooldown(player.getMainHandItem().getItem(), COOLDOWN);
         player.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
         // Set off from the sword's right-click, never through a packet, so the credit is paid here.
         Mastery.recordCast(player, ninjaData, NarutoAbilities.SHIBUKI.get());
@@ -155,17 +173,18 @@ public class ShibukiAbility extends Ability {
         // and, every fifth one, another charge to the ring it throws out.
         int kills = ComboSwordItem.getKills(player.getMainHandItem());
         float damage = burstDamage(kills);
+        double radius = burstRadius(kills);
         int blasts = blastCount(kills);
 
         Vec3 centre = burstCentre(player);
-        AABB box = new AABB(centre.x - BURST_RADIUS, centre.y - BURST_RADIUS, centre.z - BURST_RADIUS,
-                centre.x + BURST_RADIUS, centre.y + BURST_RADIUS, centre.z + BURST_RADIUS);
+        AABB box = new AABB(centre.x - radius, centre.y - radius, centre.z - radius,
+                centre.x + radius, centre.y + radius, centre.z + radius);
         for (Entity entity : level.getEntities(player, box)) {
             if (!(entity instanceof LivingEntity target) || !canHit(player, target)) {
                 continue;
             }
             if (target.position().add(0.0d, target.getBbHeight() * 0.5d, 0.0d).distanceToSqr(centre)
-                    > BURST_RADIUS * BURST_RADIUS) {
+                    > radius * radius) {
                 continue;
             }
             target.hurt(player.damageSources().playerAttack(player), damage);
@@ -183,8 +202,8 @@ public class ShibukiAbility extends Ability {
         // drawn on a ring around the point of impact.
         for (int i = 0; i < blasts; i++) {
             double angle = 2.0d * Math.PI * i / blasts;
-            double x = centre.x + Math.cos(angle) * BURST_RADIUS * 0.7d;
-            double z = centre.z + Math.sin(angle) * BURST_RADIUS * 0.7d;
+            double x = centre.x + Math.cos(angle) * radius * 0.7d;
+            double z = centre.z + Math.sin(angle) * radius * 0.7d;
             level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, x, centre.y, z,
                     1, 0.0d, 0.0d, 0.0d, 0.0d);
             level.sendParticles(ParticleTypes.EXPLOSION, x, centre.y, z,

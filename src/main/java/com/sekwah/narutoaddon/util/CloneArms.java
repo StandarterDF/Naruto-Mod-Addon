@@ -86,7 +86,7 @@ public final class CloneArms {
         if (target == null || !clone.useCloneChakra(CHAKRA_TAIL)) {
             return;
         }
-        KillCredit.credit(caster, target);
+        KillCredit.creditHelper(clone, target);
         // Anonymous chakra, exactly like the caster's own tail: the arm is chakra shaped into a
         // blow, not a hand, so it must not re-enter the hit hooks that would multiply it again.
         target.hurt(clone.damageSources().magic(), 3.0f + 3.0f * mastery);
@@ -108,7 +108,7 @@ public final class CloneArms {
         float damage = TailedCloakAbility.sweepDamage(mastery);
         boolean struck = false;
         for (LivingEntity target : targets) {
-            KillCredit.credit(caster, target);
+            KillCredit.creditHelper(clone, target);
             target.hurt(clone.damageSources().magic(), damage);
             if (target.isAlive()) {
                 target.knockback(0.4d, target.getX() - clone.getX(), target.getZ() - clone.getZ());
@@ -135,7 +135,7 @@ public final class CloneArms {
         int strikes = Math.min(CLONE_PERFECT_ARMS, near.size());
         for (int i = 0; i < strikes; i++) {
             LivingEntity target = near.get(i);
-            KillCredit.credit(caster, target);
+            KillCredit.creditHelper(clone, target);
             target.hurt(clone.damageSources().magic(),
                     PerfectCloakAbility.armDamage(target, mastery));
             level.sendParticles(ParticleTypes.SWEEP_ATTACK,

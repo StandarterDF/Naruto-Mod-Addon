@@ -22,8 +22,8 @@ highlight, pan and zoom - and lets that board be edited by hand:
   another by clicking, ``отмена`` / Ctrl+Z undoes, ``сохранить`` (or Ctrl+S) writes the whole
   table to ``tmp/skilltree-edits.json`` (through the companion server started with
   ``--serve``, or as a download when the page is opened without it);
-* the lint runs live in the page - duplicate cells, unknown or long prerequisites, techniques
-  hanging off other techniques, duplicates of unlock keys, empty names, unreachable nodes -
+* the lint runs live in the page - duplicate cells, unknown or long prerequisites, technique
+  chains without a passive root, duplicates of unlock keys, empty names, unreachable nodes -
   and offending nodes are outlined in red.
 
 ``--apply`` takes that file and writes the changes back into ``Skill.java`` and both language
@@ -83,6 +83,25 @@ def write_like(path: Path, text: str) -> None:
     if b"\r\n" in path.read_bytes():
         text = text.replace("\n", "\r\n")
     path.write_bytes(text.encode("utf-8"))
+
+
+def has_passive_ancestor(by_path: dict, path: str, seen: set) -> bool:
+    """Whether a technique's prerequisite chain reaches a passive training node."""
+    if path in seen:
+        return False
+    seen.add(path)
+    node = by_path.get(path)
+    if not node:
+        return False
+    for prerequisite in node["requires"]:
+        parent = by_path.get(prerequisite)
+        if not parent:
+            continue
+        if parent["unlock"] is None:
+            return True
+        if has_passive_ancestor(by_path, prerequisite, seen):
+            return True
+    return False
 
 
 def backup(path: Path, stamp: str) -> Path:
@@ -240,14 +259,18 @@ def lint(nodes, branches):
             else:
                 keys[node["unlock"]] = node["path"]
         if node["unlock"] is not None and node["requires"]:
-            # A technique must be entered through a training passive. Linking two techniques
-            # directly makes the tree read as "the next box over" instead of a progression.
+            # A technique chain must be rooted in a training passive. The passive does not have to
+            # be the immediately preceding box: advanced forms deliberately follow the technique
+            # they deepen (Susanoo -> Susanoo Kagutsuchi, Flight -> Guidance, and so on). Reject
+            # only a chain whose whole ancestry consists of technique unlocks.
             if all(
                 by_path.get(req, {}).get("unlock") is not None
                 for req in node["requires"]
+            ) and not any(
+                has_passive_ancestor(by_path, req, set()) for req in node["requires"]
             ):
                 problems.append(
-                    "technique hangs off techniques (needs a passive): %s <- %s"
+                    "technique chain has no passive root: %s <- %s"
                     % (node["path"], ", ".join(node["requires"]))
                 )
         for req in node["requires"]:
@@ -824,6 +847,17 @@ function wrapText(text, maxWidth) {
   return lines;
 }
 
+function hasPassiveAncestor(byPath, path, seen = new Set()) {
+  if (seen.has(path)) return false;
+  seen.add(path);
+  const node = byPath.get(path);
+  if (!node) return false;
+  return node.requires.some(prerequisite => {
+    const parent = byPath.get(prerequisite);
+    return parent && (!parent.unlock || hasPassiveAncestor(byPath, prerequisite, seen));
+  });
+}
+
 function lint() {
   const out = [], grey = [];
   const byPath = new Map(nodes.map(n => [n.path, n]));
@@ -848,7 +882,8 @@ function lint() {
     }
     if (n.unlock && n.requires.length) {
       const allTech = n.requires.every(r => { const o = byPath.get(r); return o && o.unlock; });
-      if (allTech) out.push({text: 'техника висит на технике: ' + n.path + ' <- ' + n.requires.join(', '), path: n.path});
+      const rooted = n.requires.some(r => hasPassiveAncestor(byPath, r));
+      if (allTech && !rooted) out.push({text: 'цепочка техник без пассивного корня: ' + n.path + ' <- ' + n.requires.join(', '), path: n.path});
     }
     n.requires.forEach(r => {
       const o = byPath.get(r);

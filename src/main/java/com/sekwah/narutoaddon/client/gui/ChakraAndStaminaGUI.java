@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.client.gui;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.sekwah.narutoaddon.util.BarDesigns;
 import com.sekwah.narutoaddon.util.GuiUtils;
 import net.minecraft.client.gui.GuiGraphics;
 import org.joml.Matrix4f;

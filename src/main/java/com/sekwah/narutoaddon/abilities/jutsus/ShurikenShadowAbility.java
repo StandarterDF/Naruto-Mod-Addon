@@ -3,8 +3,10 @@ package com.sekwah.narutoaddon.abilities.jutsus;
 import com.sekwah.narutoaddon.abilities.Ability;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
+import com.sekwah.narutoaddon.compat.CuriosCompat;
 import com.sekwah.narutoaddon.entity.projectile.ShurikenEntity;
 import com.sekwah.narutoaddon.events.ShadowShurikenEvents;
+import com.sekwah.narutoaddon.item.NarutoItems;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -14,6 +16,9 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.item.ItemStack;
+
+import java.util.List;
 
 /**
  * Shadow shuriken: one thrown blade becomes two.
@@ -52,6 +57,13 @@ public class ShurikenShadowAbility extends Ability implements Ability.Cooldown {
     private static final int COPIES = 2;
 
     /**
+     * The steel the copies are shaped around: two real kunai, taken from the pouch or the Curios
+     * kunai slot. The blades themselves are chakra, but the technique has to copy something, so a
+     * caster without two kunai has nothing to throw the shadow of.
+     */
+    private static final int KUNAI_PER_CAST = 2;
+
+    /**
      * Chakra for one cast. Two fighting copies for a fraction of what the single-clone technique
      * asks would make the cheaper jutsu the better one, so the price sits above the plain shadow
      * clone and only mastery works it down.
@@ -65,8 +77,8 @@ public class ShurikenShadowAbility extends Ability implements Ability.Cooldown {
      * than the chakra - at four seconds it was simply a clone farm, one cast after another. Twenty
      * seconds, halved by full mastery, makes it something to open a fight with instead of a way to
      * keep a squad topped up. The reduction is spelled out here rather than taken from the global
-     * mastery factor (40%), because the point is exactly the halving, and the tree's cooldown nodes
-     * must not push it below the floor either.</p>
+     * mastery factor (40%), because the point is exactly the halving; the tree's cooldown nodes are
+     * applied after it, capped, rather than being left out entirely.</p>
      */
     private static final int COOLDOWN = 20 * 20;
 
@@ -98,14 +110,16 @@ public class ShurikenShadowAbility extends Ability implements Ability.Cooldown {
      * Twenty seconds, straight down to ten as the technique is mastered.
      *
      * <p>Written out instead of leaning on {@code Mastery#reduceCooldown}: the global factor is 40%
-     * and the skill tree adds its own discount on top, which would leave a mastered caster waiting
-     * about seven seconds and keep the clone farm alive. This technique's wait is the price, so the
-     * curve here is exactly half and the floor stands on its own.</p>
+     * and this technique's wait is the price, so the curve here is exactly half instead of a flat
+     * share. The skill tree's cooldown nodes are then taken off that halved wait - they promise a
+     * saving on every technique - with {@code Mastery#applySkillCooldown}'s ceiling still leaving a
+     * tenth of it in place.</p>
      */
     @Override
     public void registerCooldown(Player player, INinjaData ninjaData, String translationKey) {
         float mastery = Mth.clamp(Mastery.level(ninjaData, this), 0.0f, 1.0f);
         int cooldown = Math.round(COOLDOWN - (COOLDOWN - MASTERED_COOLDOWN) * mastery);
+        cooldown = Mastery.applySkillCooldown(ninjaData, cooldown);
         if (cooldown > 0) {
             ninjaData.getCooldownEvents().put(translationKey,
                     new com.sekwah.narutoaddon.capabilities.CooldownTickEvent(cooldown));
@@ -114,6 +128,14 @@ public class ShurikenShadowAbility extends Ability implements Ability.Cooldown {
 
     @Override
     public boolean handleCost(Player player, INinjaData ninjaData, int chargeAmount) {
+        // Checked here and taken in performServer, the same road the clone summons use for their
+        // seals: a refused cast must not eat the steel.
+        if (!hasKunai(player)) {
+            player.displayClientMessage(Component.translatable("jutsu.fail.shuriken_shadow.nokunai",
+                    Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
+                    .withStyle(ChatFormatting.RED), true);
+            return false;
+        }
         float cost = this.masteryCost(ninjaData, COST);
         if (ninjaData.getChakra() < cost) {
             player.displayClientMessage(Component.translatable("jutsu.fail.notenoughchakra",
@@ -124,12 +146,68 @@ public class ShurikenShadowAbility extends Ability implements Ability.Cooldown {
         return true;
     }
 
+    /** @return whether the caster carries the two kunai the shadows are copied from. */
+    private static boolean hasKunai(Player player) {
+        if (player.isCreative()) {
+            return true;
+        }
+        int found = 0;
+        for (ItemStack stack : player.getInventory().items) {
+            if (isKunai(stack)) {
+                found += stack.getCount();
+            }
+        }
+        for (ItemStack stack : player.getInventory().offhand) {
+            if (isKunai(stack)) {
+                found += stack.getCount();
+            }
+        }
+        // Kunai kept in the Curios kunai slot are worn, not carried, and count the same way the
+        // chakra seals in their own slot do.
+        return found + CuriosCompat.count(player, NarutoItems.KUNAI.get()) >= KUNAI_PER_CAST;
+    }
+
+    /** Takes the two kunai out of the pouch first, then out of the Curios kunai slot. */
+    private static void consumeKunai(Player player) {
+        if (player.isCreative()) {
+            return;
+        }
+        int left = KUNAI_PER_CAST;
+        left = takeKunai(player.getInventory().items, left);
+        left = takeKunai(player.getInventory().offhand, left);
+        while (left > 0 && CuriosCompat.consumeOne(player, NarutoItems.KUNAI.get())) {
+            left--;
+        }
+    }
+
+    /** Shrinks kunai stacks in one list until the count is met; @return how many are still wanted. */
+    private static int takeKunai(List<ItemStack> stacks, int wanted) {
+        for (ItemStack stack : stacks) {
+            if (wanted <= 0) {
+                break;
+            }
+            if (!isKunai(stack)) {
+                continue;
+            }
+            int taken = Math.min(wanted, stack.getCount());
+            stack.shrink(taken);
+            wanted -= taken;
+        }
+        return wanted;
+    }
+
+    private static boolean isKunai(ItemStack stack) {
+        return stack.is(NarutoItems.KUNAI.get());
+    }
+
     @Override
     public void performServer(Player player, INinjaData ninjaData, int ticksActive) {
         if (!(player.level() instanceof ServerLevel level)) {
             return;
         }
 
+        // The two real blades are what the shadows are cast from, so they leave the pouch here.
+        consumeKunai(player);
         level.playSound(null, player, SoundEvents.ARROW_SHOOT, SoundSource.PLAYERS, 0.9f, 1.2f);
 
         // The copies are real flying blades, so they use the mod's own shuriken entity and its

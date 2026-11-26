@@ -43,21 +43,4 @@ public final class ClientSizeScrollHandler {
         event.setCanceled(true);
         PacketHandler.sendToServer(new ServerboundSizeScrollPacket(direction));
     }
-
-    @SubscribeEvent
-    public static void onLoggingOut(net.minecraftforge.client.event.ClientPlayerNetworkEvent.LoggingOut event) {
-        ClientSizeData.set(1.0f);
-    }
-
-    /**
-     * Traveling to another level replaces the client-side player object. Its box is rebuilt from
-     * {@link ClientSizeData}, so it has to be asked to rebuild as soon as the new body exists -
-     * otherwise the camera and the hitbox come back at normal size until the next size change.
-     */
-    @SubscribeEvent
-    public static void onPlayerCloned(net.minecraftforge.client.event.ClientPlayerNetworkEvent.Clone event) {
-        if (event.getNewPlayer() != null) {
-            event.getNewPlayer().refreshDimensions();
-        }
-    }
 }

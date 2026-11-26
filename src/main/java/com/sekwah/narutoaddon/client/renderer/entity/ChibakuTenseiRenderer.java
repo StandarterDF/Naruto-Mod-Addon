@@ -253,6 +253,16 @@ public class ChibakuTenseiRenderer extends EntityRenderer<ChibakuTenseiEntity> {
                 // Still waiting its turn; not in the world yet.
                 continue;
             }
+            if (!ball.launched[i]) {
+                // First rendered frame after launch: one puff where the block was torn from.
+                // The flag also prevents a second shadow/render pass in the same frame from
+                // spawning it again, and running before the landing branch keeps the puff from
+                // being lost when a slow frame skips the rest of the flight.
+                ball.launched[i] = true;
+                entity.level().addParticle(ParticleTypes.CLOUD,
+                        ball.startX[i], ball.startY[i] + 0.2d, ball.startZ[i],
+                        0.0d, 0.03d, 0.0d);
+            }
             float ease = flight >= 1.0d ? 1.0f : (float) (flight * flight * (3.0d - 2.0d * flight));
 
             this.target.set(LAT_X[i] * blockSize, LAT_Y[i] * blockSize, LAT_Z[i] * blockSize);
@@ -278,12 +288,6 @@ public class ChibakuTenseiRenderer extends EntityRenderer<ChibakuTenseiEntity> {
                 x = Mth.lerp(ease, startX, this.target.x);
                 y = Mth.lerp(ease, startY, this.target.y);
                 z = Mth.lerp(ease, startZ, this.target.z);
-                if (flight * TRAVEL[i] < 1.0d) {
-                    // The moment it leaves the ground: a puff of dust where it was torn from.
-                    entity.level().addParticle(ParticleTypes.CLOUD,
-                            ball.startX[i], ball.startY[i] + 0.2d, ball.startZ[i],
-                            0.0d, 0.03d, 0.0d);
-                }
             }
 
             int index = ball.index(RANDOM[i]);
@@ -463,7 +467,8 @@ public class ChibakuTenseiRenderer extends EntityRenderer<ChibakuTenseiEntity> {
                     entity.getStartY(), MIN_GATHER * radius, (MIN_GATHER + GATHER_SPREAD) * radius,
                     low, high, names);
         }
-        return new Ball(states, tintR, tintG, tintB, cumulative, startX, startY, startZ);
+        return new Ball(states, tintR, tintG, tintB, cumulative, startX, startY, startZ,
+                new boolean[COUNT]);
     }
 
     /**
@@ -497,11 +502,12 @@ public class ChibakuTenseiRenderer extends EntityRenderer<ChibakuTenseiEntity> {
     }
 
     /**
-     * The blocks a ball is made of, their biome tints, how often each occurs, and where each piece
-     * is torn out of the ground.
+     * The blocks a ball is made of, their biome tints, how often each occurs, where each piece is
+     * torn out of the ground, and whether its one-shot launch puff has already been emitted.
      */
     private record Ball(BlockState[] states, float[] tintR, float[] tintG, float[] tintB,
-                        float[] cumulative, float[] startX, float[] startY, float[] startZ) {
+                        float[] cumulative, float[] startX, float[] startY, float[] startZ,
+                        boolean[] launched) {
 
         /** Picks a block for a piece, weighted by how common it is in the ground around the cast. */
         int index(float roll) {
