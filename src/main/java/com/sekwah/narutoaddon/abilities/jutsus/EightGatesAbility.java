@@ -195,13 +195,11 @@ public class EightGatesAbility extends Ability implements Ability.Channeled {
         }
         // Gate of Pain: muscle tissue tears on opening - but the one-shot damage on opening is
         // dropped; the ongoing drain carries the price instead.
-        // Dojutsu cannot burn alongside the gates: the eye is closed for the duration.
+        // Dojutsu cannot burn alongside the gates: every eye is closed for the duration. The list is
+        // taken from the eye table instead of being written out here, so a late eye (Tenseigan,
+        // Dharma) cannot slip through and stack its attack speed on top of the gates.
         if (gates == 1) {
-            for (ResourceLocation eyeId : new ResourceLocation[] {
-                    com.sekwah.narutoaddon.abilities.NarutoAbilities.SHARINGAN.getId(),
-                    com.sekwah.narutoaddon.abilities.NarutoAbilities.BYAKUGAN.getId(),
-                    com.sekwah.narutoaddon.abilities.NarutoAbilities.RINNEGAN.getId(),
-                    com.sekwah.narutoaddon.abilities.NarutoAbilities.SENRIGAN.getId()}) {
+            for (ResourceLocation eyeId : com.sekwah.narutoaddon.abilities.jutsus.AbstractDojutsuAbility.eyes()) {
                 Ability eye = NarutoAbilities.byId(eyeId);
                 if (eye != null && ToggleState.isActive(ninjaData, eyeId)) {
                     ToggleState.deactivate(player, ninjaData, eye);
