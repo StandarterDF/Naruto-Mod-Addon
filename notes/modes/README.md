@@ -52,8 +52,10 @@
 сохраняет его как предпосылку. Arbitrage вызывается в обеих точках включения (меню —
 `ServerAbilityActivatePacket`, клавиши — `ToggleGate`) через
 `ModeSynergyRules.closeConflictingAux`; повторное нажатие сначала обрабатывает `Ability.Retoggle`.
-Мудрец и Врата — **state** (флаг/счётчик), не body: Мудрец не занимает слот и не закрывается
-плащом. Классификация — `abilities/ModeSynergyRules.java`, детали —
+Мудрец и Врата — **state** для слотов (`ModeBus` их не закрывает и они не закрывают major-режимы).
+Для вклада в скорость, однако, `ModeHasteRules` считает Мудреца **телом** (+0.80 attack/+2 haste),
+а Врата — отдельным каналом поверх тела: это классификация вклада в атаку, а не слот ModeBus.
+Классификация — `abilities/ModeSynergyRules.java` и `abilities/ModeHasteRules.java`, детали —
 [mode-synergies.md](../research/progression/mode-synergies.md).
 
 ## 2. Глаза (додзюцу)
