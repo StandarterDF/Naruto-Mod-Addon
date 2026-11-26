@@ -41,20 +41,61 @@
   (HUD Врат), `notes/research/progression/chakra-economy.md` §7.3–7.4 (какие поля реально едут и
   что комбинированной полосы нет).
 
+## Решения владельца (по итогам разбора)
+
+* **Tenseigan и Дхарма — глаза, Sage — тело.** В `ModeHasteRules` добавлена группа глаз
+  (`EYES`): простые глаза +0.20/+1, поздние (Tenseigan, Дхарма) +0.80/+2; глаз один, поэтому
+  вклад берётся сильнейший. Sage перенесён в поздние тела (+0.80/+2) и конкурирует с плащом, как
+  и положено телу. Обновлены пин в `check_mode_haste.py` и кейсы пересчёта.
+* **Счётчик записок в HUD убран** (`GuidebookGUI` удалён): прогресс журнала виден в самой книге.
+  Ключ `naruto.gui.guidebook.progress` удалён из обоих lang-файлов, очередь вики поправлена.
+* Пустые таблицы `scrolls_boss_dragon/warden` оставлены как задокументированные no-op, mixin
+  `ChakraBarTimerMixin` — норма для аддона (при замене базового jar перепроверять имя
+  `chakraText`).
+
+## Второй проход: найденное дополнительно
+
+* **Слот Curios без имени.** У `chakra_battery` не было ключа `curios.identifier.chakra_battery`,
+  поэтому Curios показывал сырой ключ вместо названия слота. Добавлено в `en_us`/`ru_ru`.
+* **Прогноз занижал расход Six Paths Sage.** Сервер списывает вторую кривую
+  `six_paths_sage_extra`, а таймер её не учитывал — HUD обещал больше времени, чем было.
+  `SAGE_EXTRA_ID` открыт, `NinjaData#updateModeForecast` добавляет ту же строку.
+* **Byakugan: сервер и таймер читали разные числа.** Скидка «шёпот на мастере» жила в
+  `ByakuganAbility#upkeepCost`, а прогноз брал сырую строку кривой (на 836 пуле разница ~10×).
+  Скидка перенесена в строку `byakugan` (`masteryFloor` в `ModeResourceCurve`), override удалён,
+  база и рампа масштабируются одинаково — и цена, и таймер снова с одной кривой.
+* **Тултип Самехады врал под водой.** Кромка показывала «переливает до 50/с», хотя под водой
+  покров сжигает и переливает 25/с. Константа `CLOAK_CHAKRA_REGEN_PER_SECOND` удалена, текст
+  говорит «столько же, сколько сжигает».
+* **Двойное завершение стойки при превращении в жабу.** `SageModeAbility#stripAllModes` обходил
+  `ToggleState.activeToggles`, а тот отдаёт оба написания одной стойки — `handleAbilityEnded`
+  мог выполниться дважды. Добавлена дедупликация по `Ability`.
+* **Freecam закрывал тела до последней проверки.** `SenriganFreecamAbility#canStartToggle`
+  вызывал `ModeBus.closeAll` перед `super`, хотя `super` тоже может отказать. Порядок исправлен.
+* **«Упорядоченные» сеты журнала были неупорядоченными.** `GuidebookData#getReadNotes` /
+  `getUnlockedChapters` использовали `Set.copyOf`, теряя порядок, обещанный javadoc. Теперь
+  неизменяемая обёртка над `LinkedHashSet`.
+* Удалён неиспользуемый ключ `skill.unlock.reason.boss_milestone_required` (дубль
+  `naruto.skill.fail.boss_milestone`).
+
 ## Решения, которые не менялись
 
 Спорные, но соответствующие утверждённым планам вещи оставлены как есть: формула и темпы Врат,
-`ModeHasteRules` (включая «лучшее тело», Sage как отдельный вклад), `ModeSynergyRules` с его
-слот-API (требуется `mode-synergies.md` §5.1, хотя пока не вызывается), пустые таблицы
-`scrolls_boss_dragon/warden` (по `loot-plan.md` §2 — награда флагами), `ChakraBarTimerMixin`
-(дописывает таймер к ванильному числу — это и есть решение владельца после жалобы на отдельную
-строку).
+`ModeSynergyRules` с его слот-API (требуется `mode-synergies.md` §5.1, хотя пока не вызывается),
+пустые таблицы `scrolls_boss_dragon/warden` (по `loot-plan.md` §2 — награда флагами),
+`ChakraBarTimerMixin` (дописывает таймер к ванильному числу — это и есть решение владельца после
+жалобы на отдельную строку).
 
 ## Проверка
 
 * `verify_all.py` — 0 (добавлена проверка `scroll_sources`), включая lang, комбо, дерево,
   клиентские импорты, ассеты, DR floor, haste, кривую Врат, branch gating.
+* `tools/mode_forecast.py --check` и `tools/gate_forecast.py --check` — 0.
+* `progression_sim.py --preset all --compare` доводит покупки до 361/361 узлов — дерево
+  проходимо целиком, ни одна техника не заперта вырезанным свитком.
 * Полный `javac` всего `src/main/java` по сохранённому classpath — 0 ошибок.
 * Gradle не запускался; игру проверяет владелец. Отдельно стоит посмотреть в клиенте: верхний
-  левый блок HUD при 2–4 активных режимах + Вратах, стоимость Guidance и цепочку
-  `tailed_cloak → divided_cloak/tailed_ball`, `perfect_cloak → seal_vessel`, `six_paths_mode`.
+  левый блок HUD при 2–4 активных режимах + Вратах, новый расход Guidance, отображение слота
+  `chakra_battery` (название вместо ключа), цепочку
+  `tailed_cloak → divided_cloak/tailed_ball`, `perfect_cloak → seal_vessel`, `six_paths_mode`,
+  а также таймер Six Paths Sage (под мудростью он должен убывать быстрее, чем раньше показывал).

@@ -210,7 +210,7 @@
   "item.narutoaddon.samehada.leech": "Heals 0.5 HP per hit, 1.0 HP at a 10-hit chain",
   "item.narutoaddon.samehada.devoured": "Chakra devoured: %s / %s (up to %s once fed) (+%s damage)",
   "item.narutoaddon.samehada.surge": "A full blade without the cloak slowly pours its chakra back to you",
-  "item.narutoaddon.samehada.cloak": "Sneak + right-click: chakra cloak, burns %s sword chakra per second (%s under water); pours in up to %s chakra a second, burning the rest when your pool is full, plus nature energy",
+  "item.narutoaddon.samehada.cloak": "Sneak + right-click: chakra cloak, burns %s sword chakra per second (%s under water) and pours that same amount into you, burning the rest when your pool is full, plus nature energy",
   "item.narutoaddon.samehada.cloak_rules": "In the cloak the devoured chakra gives no damage; after it drops the cloak is locked out for %s min",
   "item.narutoaddon.samehada.cloak_effects": "Cloak: Strength I, Speed I, Regeneration I, water breathing, dolphin's grace",
   "item.narutoaddon.samehada.cloak_active": "Cloak: up",
@@ -305,7 +305,6 @@
   "skill.unlock.reason.sharingan_required": "Requires Sharingan",
   "skill.unlock.reason.mangekyo_required": "Requires one Mangekyo technique: Tsukuyomi, Susanoo, Izanagi or Izanami",
   "skill.unlock.reason.rinnegan_required": "Requires Rinnegan",
-  "skill.unlock.reason.boss_milestone_required": "Requires boss milestone: %s",
   "naruto.boss.milestone.elder_guardian": "Elder Guardian",
   "naruto.boss.milestone.wither": "Wither",
   "naruto.boss.milestone.ender_dragon": "Ender Dragon",
@@ -1330,7 +1329,6 @@
   "narutomod.note.repeat": "Familiar writing: you have read this one before.",
   "narutomod.note.progress": "Notes read: %s / %s",
   "narutomod.note.journal_unlocked": "Journal chapter unlocked: %s",
-  "naruto.gui.guidebook.progress": "Notes: %s / %s",
   "narutomod.note.1": "A totem of undying saves a clone - but the caster's own blow still scatters it.",
   "narutomod.note.2": "Modes shield clones too: inside Susanoo a copy takes a hit that would normally pop it.",
   "narutomod.note.3": "With Blade Parry learned, a clone holding a sword parries as well.",
@@ -2615,6 +2613,7 @@
   "item.narutoaddon.smoke_bomb.desc": "Right-click to throw. Smoke rises where it lands: mobs inside lose their target and other players are blinded. Your own smoke does not blind you.",
   "curios.identifier.kunai": "Kunai",
   "curios.modifiers.kunai": "When worn as a kunai:",
+  "curios.identifier.chakra_battery": "Chakra Battery",
   "curios.identifier.chakra_seal": "Chakra Seal",
   "curios.modifiers.chakra_seal": "When worn as a chakra seal:"
 }

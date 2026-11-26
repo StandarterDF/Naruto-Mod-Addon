@@ -7,7 +7,6 @@ import com.sekwah.narutoaddon.skills.SkillTree;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 
 /**
@@ -105,20 +104,8 @@ public class ByakuganAbility extends AbstractDojutsuAbility {
         return CHAKRA_PER_TICK;
     }
 
-    /**
-     * How much of the shared rising curve a master still pays. A fresh eye pays all of it; a
-     * mastered one is a whisper - the eye is worn all the time by a Hyuga who has lived with it.
-     * The body's regeneration is no longer switched off by upkeep, so this smaller share is the
-     * whole discount rather than a way to buy back the regeneration pause.
-     */
-    private static final float UPKEEP_AT_FULL_MASTERY = 0.1f;
-
-    @Override
-    protected float upkeepCost(INinjaData ninjaData) {
-        float cost = super.upkeepCost(ninjaData);
-        float mastery = com.sekwah.narutoaddon.abilities.mastery.Mastery.level(ninjaData, this);
-        return cost * Mth.lerp(mastery, 1.0f, UPKEEP_AT_FULL_MASTERY);
-    }
+    // The mastered eye's discount (a tenth of the shared curve) lives in the byakugan row of
+    // ModeResourceCurve, so the server charge and the HUD forecast read one number.
 
     /**
      * Draws the eye's pale chakra around the head.

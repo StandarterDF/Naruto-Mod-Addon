@@ -336,7 +336,10 @@ public class SageModeAbility extends Ability {
      * is handed back properly instead of being left on the player.
      */
     private static void stripAllModes(Player player, INinjaData ninjaData) {
+        // ToggleState reports both spellings of the same stance, so the same ability can be reached
+        // twice; end each one once or a handler that refunds or messages runs twice.
         Set<ResourceLocation> active = new HashSet<>(ToggleState.activeToggles(ninjaData));
+        Set<Ability> ended = new HashSet<>();
         for (ResourceLocation id : active) {
             // A stance already closed by one of the endings above is skipped, so no ending runs
             // twice on the same ability.
@@ -345,6 +348,9 @@ public class SageModeAbility extends Ability {
             }
             Ability ability = NarutoAbilities.byId(id);
             if (ability != null) {
+                if (!ended.add(ability)) {
+                    continue;
+                }
                 ToggleState.deactivate(player, ninjaData, ability);
             } else {
                 // Gone from the registry: there is nothing to end, so the stale id is just dropped.

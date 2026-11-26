@@ -109,7 +109,6 @@ public class SamehadaItem extends ComboSwordItem {
      */
     public static final float CLOAK_CHAKRA_PER_SECOND = 50.0f;
     public static final float CLOAK_CHAKRA_PER_SECOND_UNDERWATER = 25.0f;
-    public static final float CLOAK_CHAKRA_REGEN_PER_SECOND = 50.0f;
     public static final float CLOAK_SENIN_REGEN_PER_TICK = 1.0f;
 
     /** How long the blade refuses to raise its cloak again after it has been dropped. */
@@ -491,8 +490,7 @@ public class SamehadaItem extends ComboSwordItem {
                 .withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("item.narutoaddon.samehada.cloak",
                 Math.round(CLOAK_CHAKRA_PER_SECOND),
-                Math.round(CLOAK_CHAKRA_PER_SECOND_UNDERWATER),
-                Math.round(CLOAK_CHAKRA_REGEN_PER_SECOND))
+                Math.round(CLOAK_CHAKRA_PER_SECOND_UNDERWATER))
                 .withStyle(ChatFormatting.DARK_AQUA));
         tooltip.add(Component.translatable("item.narutoaddon.samehada.cloak_effects")
                 .withStyle(ChatFormatting.DARK_AQUA));

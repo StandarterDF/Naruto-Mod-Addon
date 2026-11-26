@@ -75,6 +75,8 @@ for name, wanted in [
     ("TAILED_ATTACK", "0.60f"),
     ("TAILED_HASTE", "2.0f"),
     ("LATE_BODY_HASTE", "2.0f"),
+    ("LATE_EYE_ATTACK", "0.80f"),
+    ("LATE_EYE_HASTE", "2.0f"),
     ("HASTE_DIG_STEP", "0.20f"),
 ]:
     expect_constant(rules_text, name, wanted)
@@ -84,11 +86,20 @@ for needle, label in [
     ("gates <= 4 ? EYE_HASTE : LATE_BODY_HASTE", "gate haste steps"),
     ("fistMultiplier * (1.0f + HASTE_DIG_STEP * cappedHaste)", "dig formula"),
     ("SkillTreeEvents.attackSpeedBonus(ninjaData)", "tree nodes in the sum"),
-    ('Set.of("sharingan", "byakugan", "senrigan")', "simple eye rows"),
+    ('Map.entry("sharingan", new float[] {EYE_ATTACK, EYE_HASTE})', "simple eye rows"),
+    (
+        'Map.entry("tenseigan", new float[] {LATE_EYE_ATTACK, LATE_EYE_HASTE})',
+        "late eye row (Tenseigan is an eye)",
+    ),
+    (
+        'Map.entry("dharma_eye", new float[] {LATE_EYE_ATTACK, LATE_EYE_HASTE})',
+        "late eye row (Dharma is an eye)",
+    ),
     ('private static final String AUX = "gudodama_form"', "auxiliary row"),
     ('private static final String GATES = "eight_gates"', "gates row"),
     ('Map.entry("perfect_cloak", 1.00f)', "settled cloak row"),
     ('Map.entry("six_paths_mode", 0.80f)', "Six Paths row"),
+    ("Map.entry(SAGE, 0.80f)", "sage as a body row"),
     ('Map.entry("susanoo", 0.60f)', "Susanoo row"),
     ('Map.entry("chakra_cloak", 0.40f)', "chakra cloak row"),
     ("Map.entry(TAILED, TAILED_ATTACK)", "tailed cloak row"),
@@ -122,6 +133,8 @@ def dig(fist_multiplier, haste_points):
 FIST = contributed(0.10)
 EYE_A = contributed(0.20)
 EYE_H = contributed(1.0)
+LATE_EYE_A = contributed(0.80)
+LATE_EYE_H = contributed(2.0)
 TAILED_A = contributed(0.60)
 TAILED_H = contributed(2.0)
 SIX_PATHS_A = contributed(0.80)
@@ -150,6 +163,24 @@ CASES = [
     # name, attack, haste, dig, expected attack, expected haste, expected dig
     ("fist at full mastery", FIST, 0.0, dig(2.5, 0), 0.10, 0.0, 2.5),
     ("fist + simple eye", FIST + EYE_A, EYE_H, dig(2.5, EYE_H), 0.30, 1.0, 3.0),
+    (
+        "fist + late eye (Tenseigan/Dharma)",
+        FIST + LATE_EYE_A,
+        LATE_EYE_H,
+        dig(2.5, LATE_EYE_H),
+        0.90,
+        2.0,
+        3.5,
+    ),
+    (
+        "late eye + perfect + fist: eye and body are separate slots",
+        FIST + LATE_EYE_A + PERFECT_A,
+        LATE_EYE_H + PERFECT_H,
+        dig(2.5, 4.0),
+        1.90,
+        4.0,
+        4.5,
+    ),
     (
         "tailed + eye + fist",
         TAILED_A + EYE_A + FIST,

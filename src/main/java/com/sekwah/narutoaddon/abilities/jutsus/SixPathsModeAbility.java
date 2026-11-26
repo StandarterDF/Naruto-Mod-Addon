@@ -66,7 +66,7 @@ public class SixPathsModeAbility extends Ability
      * row lives in {@link ModeResourceCurve} as {@code six_paths_sage_extra} (0.02% of the pool per
      * second); together with the body's 0.28% that is the planned 0.30% total.
      */
-    private static final ResourceLocation SAGE_EXTRA_ID =
+    public static final ResourceLocation SAGE_EXTRA_ID =
             new ResourceLocation("narutoaddon", "six_paths_sage_extra");
 
     /**

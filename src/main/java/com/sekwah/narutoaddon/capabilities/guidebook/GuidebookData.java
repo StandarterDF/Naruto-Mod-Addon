@@ -56,7 +56,7 @@ public class GuidebookData {
 
     /** @return an immutable snapshot, in the order the notes were first read. */
     public Set<Integer> getReadNotes() {
-        return Set.copyOf(this.readNotes);
+        return java.util.Collections.unmodifiableSet(new LinkedHashSet<>(this.readNotes));
     }
 
     /** @return true when the chapter has been unlocked by one of its notes. */
@@ -73,9 +73,9 @@ public class GuidebookData {
         return !chapter.isEmpty() && this.unlockedChapters.add(chapter);
     }
 
-    /** @return an immutable snapshot of the opened chapter ids. */
+    /** @return an immutable snapshot of the opened chapter ids, in the order they were opened. */
     public Set<String> getUnlockedChapters() {
-        return Set.copyOf(this.unlockedChapters);
+        return java.util.Collections.unmodifiableSet(new LinkedHashSet<>(this.unlockedChapters));
     }
 
     /** Writes the journal as a self-contained tag; the player's NBT stores it under {@link #DATA_TAG}. */

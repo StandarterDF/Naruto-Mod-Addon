@@ -21,7 +21,9 @@ import java.util.Map;
  * <p>{@code B} and {@code K} are percentages of the pool the mode draws on, exactly as calibrated in
  * {@code tools/mode_forecast.py}; chakra modes scale with {@link INinjaData#getMaxChakra()}, sage
  * mode with {@link INinjaData#getMaxSeninMana()}. Mastery does not make the mode free, it only slows
- * how fast the drain climbs. The residual {@code strain} passed in by the caller is what a previous
+ * how fast the drain climbs. One eye (the Byakugan) also fades with practice through its row's
+ * {@code masteryFloor}; every other mode is only slowed. The residual {@code strain} passed in by the
+ * caller is what a previous
  * hold left behind, in equivalent active seconds; {@code NinjaData} keeps it per mode outside the save
  * file and cools it with {@code exp(-rest / tau)} while the mode is off, using
  * {@link #restTauSeconds(ResourceLocation)}. The {@code tau} row drives that cooling.</p>
@@ -42,24 +44,36 @@ public final class ModeResourceCurve {
         final float flatPerSecond;
         /** The fixed upkeep re-arms the post-spend pause, so the timer prices it without regen. */
         final boolean pinsRegen;
+        /**
+         * Share of the whole row still paid at full mastery, 1.0 for every mode whose row is already
+         * calibrated and lower for an eye that fades to a whisper - the Byakugan. It scales the base
+         * and the ramp together, so the server price and the forecast stay the same curve.
+         */
+        final float masteryFloor;
 
         Curve(float basePercent, float rampPercent, float tauSeconds, boolean senin) {
-            this(basePercent, rampPercent, tauSeconds, senin, 0.0f, false);
+            this(basePercent, rampPercent, tauSeconds, senin, 0.0f, false, 1.0f);
         }
 
         Curve(float basePercent, float rampPercent, float tauSeconds, boolean senin,
               float flatPerSecond) {
-            this(basePercent, rampPercent, tauSeconds, senin, flatPerSecond, false);
+            this(basePercent, rampPercent, tauSeconds, senin, flatPerSecond, false, 1.0f);
         }
 
         Curve(float basePercent, float rampPercent, float tauSeconds, boolean senin,
               float flatPerSecond, boolean pinsRegen) {
+            this(basePercent, rampPercent, tauSeconds, senin, flatPerSecond, pinsRegen, 1.0f);
+        }
+
+        Curve(float basePercent, float rampPercent, float tauSeconds, boolean senin,
+              float flatPerSecond, boolean pinsRegen, float masteryFloor) {
             this.basePercent = basePercent;
             this.rampPercent = rampPercent;
             this.tauSeconds = tauSeconds;
             this.senin = senin;
             this.flatPerSecond = flatPerSecond;
             this.pinsRegen = pinsRegen;
+            this.masteryFloor = masteryFloor;
         }
     }
 
@@ -171,7 +185,7 @@ public final class ModeResourceCurve {
             Map.entry("water_walk", new Curve(0.0f, 0.0f, 30.0f, false,
                     WATER_WALK_FLAT_PER_SECOND, true)),
             Map.entry("sharingan", new Curve(0.100f, 0.00328f, 60.0f, false)),
-            Map.entry("byakugan", new Curve(0.080f, 0.00260f, 60.0f, false)),
+            Map.entry("byakugan", new Curve(0.080f, 0.00260f, 60.0f, false, 0.0f, false, 0.1f)),
             Map.entry("senrigan", new Curve(0.080f, 0.00260f, 60.0f, false)),
             Map.entry("rinnegan", new Curve(0.120f, 0.00400f, 90.0f, false)),
             Map.entry("dharma", new Curve(0.100f, 0.00400f, 90.0f, false)),
@@ -308,6 +322,11 @@ public final class ModeResourceCurve {
         float factor = Math.max(0.0f, pool) / 100.0f;
         float base = curve.basePercent * factor;
         float ramp = curve.rampPercent * factor;
+        // An eye that fades with practice (the Byakugan) scales its whole row, not only the ramp, so
+        // the price the server charges and the forecast below stay on one curve.
+        float floor = 1.0f + (curve.masteryFloor - 1.0f) * Math.max(0.0f, Math.min(1.0f, mastery));
+        base *= floor;
+        ramp *= floor;
         if (curve.senin) {
             // Sage keeps its old beginner burn (0.24/ tick at no mastery) and eases to 0.4/s at
             // full mastery; the new ramp is what makes a long practice session eventually costly.
@@ -351,7 +370,8 @@ public final class ModeResourceCurve {
         float mastery = Math.max(0.0f, Mastery.level(ninjaData, modeId));
         float pool = curve.senin ? ninjaData.getMaxSeninMana() : ninjaData.getMaxChakra();
         float ramp = curve.rampPercent * Math.max(0.0f, pool) / 100.0f;
-        return 0.5f * ramp / (1.0f + mastery);
+        float floor = 1.0f + (curve.masteryFloor - 1.0f) * Math.min(1.0f, mastery);
+        return 0.5f * ramp * floor / (1.0f + mastery);
     }
 
     /**
