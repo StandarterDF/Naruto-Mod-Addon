@@ -49,9 +49,10 @@
 
 ### P2 — сила и совместимость (🟡)
 - [x] Финальный ребаланс урона/DR: убрать ModePower с авто-ударов; DR floor ≥×0.35; Шесть Путей (Resistance II, ×0.7/×0.85, реген 5/8 HP/s); Гудодама +3/+3, орб/70т, −2 орба; Камуи — major 120 с; Сенриган без неуязвимости — `balance-explained.md §2–4`, `balance-change-plan.md §4.1`.
-- [x] Тенсейган: 6 орбов (без изменения) + бафф OrbShot `(10+15m)→(15+20m)`, радиус `(3+2m)(1+0.10p)→(3.5+2.5m)(1+0.15p)`, реген 75 т, Strength II — `balance-explained.md §6`, `balance-change-plan.md §4.1`.
+- [x] Тенсейган: 9 орбов, бафф OrbShot `(10+15m)→(15+20m)`, радиус `(3+2m)(1+0.10p)→(3.5+2.5m)(1+0.15p)`, реген 75 т, Strength II, Speed I; Truth-Seeking Orbs гасят любой удар от тела ×0.5; Golden Wheel 30/5 т, 40 блоков, радиус 1.5 — `balance-explained.md §6`, `balance-change-plan.md §4.1`, `mode-comparison.md §3.1.1`.
+- [x] Дхарма по канону Кокугана (27.11.2026): Strength I + Speed I, входящий ×0.90 / ×0.85 при размере ≥3, адаптация ×0.5 в окне 15 с, урон размера `(scale-1)*3`, штраф `size_expansion` −25 %, реген 1 HP/4 с при ≥3×, Сукунахикона гасит любые снаряды; Tenseigan не открывается поверх хвостатого плаща, VIII Врата снимают все 4 плаща и блокируют новые — `notes/modes/05`, `mode-comparison.md §3.1.1`.
 - [x] Flesh Rupture: 25% с капами 25/8, КД 12 с — `balance-explained.md §5`.
-- [x] Слоты: 1 body + 1 глаз + 1 aux; Sage — состояние; Камуи — 9-й major — `mode-synergies.md §1`, `balance-change-plan.md §4.2`.
+- [x] Слоты: 1 body + 1 глаз + 1 aux; Sage — состояние для `ModeBus`, но тело для `ModeHasteRules`; Камуи — 9-й major — `mode-synergies.md §1`, `balance-change-plan.md §4.2`.
 - [x] Синергии: Six Paths Sage (ритуал 75, drain 0.30%, сенин ×0.2), Truth-Seeking/Sage Расенсюрикен, allow-list плаща, Storm-Charged Kirin — `mode-synergies.md §6`, `balance-change-plan.md §4.3`.
 
 ### P3 — интерфейс, книга, выпуск

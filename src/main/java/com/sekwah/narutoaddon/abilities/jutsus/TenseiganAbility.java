@@ -26,8 +26,12 @@ public class TenseiganAbility extends AbstractDojutsuAbility {
 
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "tenseigan");
 
-    /** Truth-Seeking Orbs the halo behind the caster carries while the eye is open. */
-    public static final int MAX_ORBS = 6;
+    /**
+     * Truth-Seeking Orbs the halo behind the caster carries while the eye is open. Canon's Tenseigan
+     * Chakra Mode manifests nine; the halo carries all nine, and Orb Shot can spend them in one
+     * charged sphere.
+     */
+    public static final int MAX_ORBS = 9;
 
     /** Ticks it takes the halo to regrow one spent orb. */
     public static final int ORB_REGEN_TICKS = 75;
@@ -90,6 +94,20 @@ public class TenseiganAbility extends AbstractDojutsuAbility {
     @Override
     public long defaultCombo() {
         return COMBO;
+    }
+
+    @Override
+    public boolean canStartToggle(Player player, INinjaData ninjaData) {
+        // The Tenseigan chakra mode and a tailed-beast cloak are two different chakra bodies worn at
+        // once; canon never puts them on the same shinobi. Opening the cloak already closes the eye
+        // (CloakEntry); this is the other direction, where the eye would otherwise sit on top of a
+        // cloak that was opened first.
+        if (!ToggleState.isActive(ninjaData, ID) && ToggleState.isActive(ninjaData, TailedCloakAbility.ID)) {
+            player.displayClientMessage(Component.translatable("jutsu.fail.tenseigan.tailed_cloak")
+                    .withStyle(ChatFormatting.RED), true);
+            return false;
+        }
+        return super.canStartToggle(player, ninjaData);
     }
 
     @Override

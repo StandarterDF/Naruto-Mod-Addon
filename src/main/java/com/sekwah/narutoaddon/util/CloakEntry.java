@@ -79,7 +79,68 @@ public final class CloakEntry {
             OuterPathArmorAbility.ID,
             OtsutsukiWillAbility.ID);
 
+    /** The chakra cloaks: the eighth gate cannot share the body with any of them. */
+    private static final List<ResourceLocation> CHAKRA_CLOAKS = List.of(
+            ChakraCloakAbility.ID,
+            TailedCloakAbility.ID,
+            DividedCloakAbility.ID,
+            PerfectCloakAbility.ID);
+
     private CloakEntry() {
+    }
+
+    /** @return whether this ability is one of the four chakra cloaks. */
+    public static boolean isChakraCloak(Ability ability) {
+        return ability instanceof ChakraCloakAbility
+                || ability instanceof TailedCloakAbility
+                || ability instanceof DividedCloakAbility
+                || ability instanceof PerfectCloakAbility;
+    }
+
+    /**
+     * The eighth gate is an irreversible burn of the body's own chakra: a chakra cloak cannot be
+     * pulled over it. Asked where a cloak <em>starts</em>; closing an already running one is always
+     * allowed so nobody is trapped.
+     *
+     * @return false after telling the player why, when no cloak may start now
+     */
+    public static boolean gateAllowsCloak(Player player, INinjaData data, Ability ability) {
+        if (!isChakraCloak(ability) || data == null) {
+            return true;
+        }
+        if (data.getGateCount() < EightGatesAbility.MAX_GATES) {
+            return true;
+        }
+        ResourceLocation id = NarutoAbilities.idOf(ability);
+        if (id != null && ToggleState.isActive(data, id)) {
+            return true;
+        }
+        if (player != null) {
+            player.displayClientMessage(net.minecraft.network.chat.Component
+                    .translatable("jutsu.fail.chakra_cloak.eight_gates")
+                    .withStyle(net.minecraft.ChatFormatting.RED), true);
+        }
+        return false;
+    }
+
+    /**
+     * The eighth gate opens and every chakra cloak is torn off the body: the gate burns the same
+     * chakra the shell is made of, and the canon eighth gate is a last resort that leaves no room
+     * for a beast's shroud.
+     */
+    public static void closeForEighthGate(Player player, INinjaData data) {
+        if (player == null || data == null) {
+            return;
+        }
+        for (ResourceLocation id : CHAKRA_CLOAKS) {
+            if (!ToggleState.isActive(data, id)) {
+                continue;
+            }
+            Ability cloak = NarutoAbilities.byId(id);
+            if (cloak != null) {
+                ToggleState.deactivate(player, data, cloak);
+            }
+        }
     }
 
     /** Called by a cloak on the tick it is pulled on. */

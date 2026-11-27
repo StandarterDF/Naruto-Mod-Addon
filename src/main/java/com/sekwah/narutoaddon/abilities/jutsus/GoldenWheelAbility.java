@@ -22,7 +22,9 @@ import java.util.HashSet;
 import java.util.Set;
 
 /**
- * Tenseigan branch: a channeled golden wheel of chakra that cuts through bodies and blocks.
+ * Tenseigan branch: the Golden Wheel Reincarnation Explosion - a channeled golden blade that cuts
+ * through bodies and blocks. Canon swings it through the moon itself, so it reaches further and hits
+ * harder than the old 20-per-tick line; the channel price and the block-speed cap keep it honest.
  */
 public class GoldenWheelAbility extends Ability implements Ability.Channeled {
 
@@ -32,10 +34,10 @@ public class GoldenWheelAbility extends Ability implements Ability.Channeled {
 
     private static final float COST_PER_TICK = 0.8f;
     private static final int CHAKRA_REGEN_DELAY = 20;
-    private static final double RANGE = 30.0d;
-    private static final double LINE_RADIUS = 1.0d;
-    private static final float DAMAGE = 20.0f;
-    private static final int MAX_BLOCKS_PER_TICK = 8;
+    private static final double RANGE = 40.0d;
+    private static final double LINE_RADIUS = 1.5d;
+    private static final float DAMAGE = 30.0f;
+    private static final int MAX_BLOCKS_PER_TICK = 10;
 
     @Override
     public ActivationType activationType() {

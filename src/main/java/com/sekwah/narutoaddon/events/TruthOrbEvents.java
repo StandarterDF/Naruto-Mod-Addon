@@ -9,21 +9,24 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * "Spheres of Truth" passive (Tenseigan branch): reduces damage taken from behind.
+ * "Spheres of Truth" passive (Tenseigan branch): the halo itself turns blows aside.
  *
- * <p>The orbs themselves are drawn by {@code TenseiganOrbRenderer} - the halo of the Six Paths mode
- * in the eye's turquoise - so this class only owns the mechanic. It uses the same two conditions the
- * renderer does (the eye open and the node bought), which is what keeps the picture and the effect
- * from ever disagreeing.</p>
+ * <p>Canon Tenseigan Chakra Mode uses its Truth-Seeking Balls offensively and defensively, so the
+ * orbs no longer guard only the caster's back: any blow that comes from a body is softened while the
+ * eye is open and the node is bought. The orbs themselves are drawn by
+ * {@code TenseiganOrbRenderer} - it uses the same two conditions, which is what keeps the picture
+ * and the effect from ever disagreeing.</p>
  */
 @Mod.EventBusSubscriber(modid = "narutoaddon", bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class TruthOrbEvents {
+
+    /** Share of a body-delivered blow the halo lets through. */
+    private static final float DAMAGE_THROUGH = 0.5f;
 
     private TruthOrbEvents() {
     }
@@ -53,13 +56,10 @@ public final class TruthOrbEvents {
         if (!TenseiganAbility.isActive(data)) {
             return;
         }
-        Vec3 toSource = attacker.position().subtract(target.position()).normalize();
-        if (target.getLookAngle().dot(toSource) < -0.35) {
-            event.setAmount(event.getAmount() * 0.25f);
-            if (target.level() instanceof ServerLevel level) {
-                level.sendParticles(ParticleTypes.END_ROD, target.getX(), target.getY() + target.getBbHeight() * 0.5d,
-                        target.getZ(), 6, 0.4d, 0.4d, 0.4d, 0.02d);
-            }
+        event.setAmount(event.getAmount() * DAMAGE_THROUGH);
+        if (target.level() instanceof ServerLevel level) {
+            level.sendParticles(ParticleTypes.END_ROD, target.getX(), target.getY() + target.getBbHeight() * 0.5d,
+                    target.getZ(), 6, 0.4d, 0.4d, 0.4d, 0.02d);
         }
     }
 }

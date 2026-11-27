@@ -151,6 +151,9 @@ public class DividedCloakAbility extends Ability implements Ability.Toggled, Abi
      */
     @Override
     public boolean canStartToggle(Player player, INinjaData ninjaData) {
+        if (!com.sekwah.narutoaddon.util.CloakEntry.gateAllowsCloak(player, ninjaData, this)) {
+            return false;
+        }
         if (SealVesselAbility.integrity(player) <= 0) {
             player.displayClientMessage(Component.translatable("jutsu.fail.seal_vessel.required",
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))

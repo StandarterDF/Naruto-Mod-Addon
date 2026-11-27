@@ -1102,6 +1102,8 @@
   "jutsu.fail.amaterasu.notarget": "%s нужно живое существо под взглядом",
   "jutsu.fail.byakugan.disabled": "Бьякуган отключён на этом сервере",
   "jutsu.fail.dharma_eye.disabled": "Глаз Дхармы отключён на этом сервере",
+  "jutsu.fail.tenseigan.tailed_cloak": "Режим чакры Тенсейгана нельзя надеть поверх плаща хвостатого зверя.",
+  "jutsu.fail.chakra_cloak.eight_gates": "Восьмые Врата сжигают чакру, из которой держится плащ.",
   "jutsu.fail.tenseigan.disabled": "Тенсейган отключён на этом сервере",
   "jutsu.fail.tenseigan.required": "Для использования %s нужен открытый Тенсейган",
   "jutsu.fail.tenseigan.no_orbs": "Для %s в кольце не осталось сфер истины",

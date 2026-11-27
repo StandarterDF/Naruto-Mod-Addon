@@ -189,6 +189,13 @@ public class EightGatesAbility extends Ability implements Ability.Channeled {
         int gates = ninjaData.getGateCount() + 1;
         ninjaData.setGateCount(gates);
 
+        // The eighth gate is the body burning its own chakra: no chakra cloak survives it. This is
+        // the other half of CloakEntry's rule - a cloak never seals the eighth gate, and the eighth
+        // gate tears every cloak off.
+        if (gates >= MAX_GATES) {
+            com.sekwah.narutoaddon.util.CloakEntry.closeForEighthGate(player, ninjaData);
+        }
+
         // Gate of Healing: the body re-energises, so a quarter of the missing stamina comes back.
         if (gates == 2) {
             ninjaData.addStamina(ninjaData.getMaxStamina() * 0.25f);

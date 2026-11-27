@@ -46,9 +46,6 @@ public final class TenseiganOrbRenderer {
     private static final float GREEN = 1.0f;
     private static final float BLUE = 0.92f;
 
-    /** How many orbs the halo carries, matching the Six Paths halo. */
-    private static final int ORB_COUNT = 6;
-
     private TenseiganOrbRenderer() {
     }
 

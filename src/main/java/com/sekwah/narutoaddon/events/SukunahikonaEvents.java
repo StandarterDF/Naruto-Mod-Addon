@@ -9,17 +9,15 @@ import com.sekwah.narutoaddon.skills.SkillTree;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.AbstractArrow;
-import net.minecraft.world.entity.projectile.LargeFireball;
-import net.minecraft.world.entity.projectile.SmallFireball;
 import net.minecraftforge.event.entity.ProjectileImpactEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * Passive aura "Sukunahikona": while the Dharma eye is open, arrows and fireballs flying toward a
- * player who has unlocked the node vanish within 8 blocks of them. It is the eye's trick, not a
- * permanent ward - with the eye closed the projectiles land normally.
+ * Passive aura "Sukunahikona": while the Dharma eye is open, projectiles flying toward a player who
+ * has unlocked the node vanish within 8 blocks of them. Canon shrinks any non-living attack, so this
+ * is no longer limited to arrows and fireballs. It is the eye's trick, not a permanent ward - with
+ * the eye closed the projectiles land normally.
  */
 @Mod.EventBusSubscriber(modid = "narutoaddon", bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class SukunahikonaEvents {
@@ -31,11 +29,6 @@ public final class SukunahikonaEvents {
     public static void onProjectileImpact(ProjectileImpactEvent event) {
         var projectile = event.getProjectile();
         if (projectile.level().isClientSide) {
-            return;
-        }
-        if (!(projectile instanceof AbstractArrow)
-                && !(projectile instanceof LargeFireball)
-                && !(projectile instanceof SmallFireball)) {
             return;
         }
 

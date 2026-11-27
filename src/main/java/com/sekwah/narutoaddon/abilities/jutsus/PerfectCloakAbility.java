@@ -113,6 +113,9 @@ public class PerfectCloakAbility extends Ability implements Ability.Toggled, Abi
      */
     @Override
     public boolean canStartToggle(Player player, INinjaData ninjaData) {
+        if (!com.sekwah.narutoaddon.util.CloakEntry.gateAllowsCloak(player, ninjaData, this)) {
+            return false;
+        }
         if (SealVesselAbility.integrity(player) < MIN_INTEGRITY) {
             player.displayClientMessage(Component.translatable("jutsu.fail.seal_vessel.weak",
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW),

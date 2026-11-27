@@ -53,7 +53,7 @@ public class SizeExpansionAbility extends Ability implements Ability.Toggled, Ab
 
     /** Two blocks of arm, and a third of the pace given up for it. */
     private static final double REACH_BONUS = 2.0d;
-    private static final double SPEED_PENALTY = -0.35d;
+    private static final double SPEED_PENALTY = -0.25d;
 
     /** Chakra per tick while the shape is held. */
     private static final float COST_PER_TICK = 0.35f;
