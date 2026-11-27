@@ -1,28 +1,35 @@
 package com.sekwah.narutoaddon.item;
 
+import com.sekwah.narutoaddon.capabilities.INinjaData;
+import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutoaddon.capabilities.guidebook.GuidebookChapters;
 import com.sekwah.narutoaddon.capabilities.guidebook.GuidebookData;
+import com.sekwah.narutoaddon.capabilities.guidebook.GuidebookProgress;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+
+import javax.annotation.Nullable;
 
 /**
  * The little book a new ninja wakes up with, now a live view of the player's journal.
  *
  * <p>It is a vanilla written book, so it reads in the normal book screen and can be kept, copied or
- * thrown away - no custom GUI, no menu to remember. The first six pages are the guide itself; every
- * chapter opened by a torn note adds one page with the full explanation. The text lives in the
- * language files, so the book reads in the player's own language instead of being frozen in whichever
- * one the server happened to use.</p>
+ * thrown away - no custom GUI, no menu to remember. The first six pages are the guide itself, followed
+ * by a live progression checklist; every chapter opened by a torn note adds one page with the full
+ * explanation. The text lives in the language files, so the book reads in the player's own language
+ * instead of being frozen in whichever one the server happened to use.</p>
  *
- * <p>The pages are only a view. Rebuilding them from {@link GuidebookData} on craft, on right click
- * and after reading a note means a lost or overwritten book never loses the journal, while a book
- * somebody else picked up is never filled with the wrong player's notes.</p>
+ * <p>The pages are only a view. Rebuilding them from {@link GuidebookData} and the reader's ninja
+ * capability on craft, on right click and after reading a note means a lost or overwritten book never
+ * loses the journal, while a book somebody else picked up is never filled with the wrong player's
+ * notes.</p>
  */
 public final class NinjaHandbook {
 
@@ -53,7 +60,7 @@ public final class NinjaHandbook {
             tag.putString(OWNER_TAG, player.getUUID().toString());
             tag.putString(OWNER_NAME_TAG, player.getName().getString());
         }
-        writePages(tag, data);
+        writePages(tag, data, ninjaData(player));
         return stack;
     }
 
@@ -82,11 +89,11 @@ public final class NinjaHandbook {
         }
         tag.putBoolean(GUIDEBOOK_TAG, true);
         ListTag before = tag.getList("pages", Tag.TAG_STRING);
-        writePages(tag, data);
+        writePages(tag, data, ninjaData(player));
         return !before.equals(tag.getList("pages", Tag.TAG_STRING));
     }
 
-    /** Rebuilds every owned handbook in the pack after a note opens a chapter. */
+    /** Rebuilds every owned handbook in the pack and ender chest after journal or progression changes. */
     public static void refreshOwnedInInventory(Player player, GuidebookData data) {
         for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
             ItemStack stack = player.getInventory().getItem(slot);
@@ -95,12 +102,25 @@ public final class NinjaHandbook {
             }
         }
         refresh(player.getOffhandItem(), data, player);
+        Container enderChest = player.getEnderChestInventory();
+        for (int slot = 0; slot < enderChest.getContainerSize(); slot++) {
+            ItemStack stack = enderChest.getItem(slot);
+            if (!stack.isEmpty()) {
+                refresh(stack, data, player);
+            }
+        }
     }
 
-    private static void writePages(CompoundTag tag, GuidebookData data) {
+    private static void writePages(CompoundTag tag, GuidebookData data, @Nullable INinjaData ninjaData) {
         ListTag pages = new ListTag();
         for (int i = 1; i <= STATIC_PAGES && pages.size() < MAX_PAGES; i++) {
             pages.add(page(Component.translatable("naruto.book.page" + i)));
+        }
+        for (Component progressPage : GuidebookProgress.pages(ninjaData)) {
+            if (pages.size() >= MAX_PAGES) {
+                break;
+            }
+            pages.add(page(progressPage));
         }
         if (data != null) {
             for (String chapter : GuidebookChapters.CHAPTERS) {
@@ -122,6 +142,12 @@ public final class NinjaHandbook {
 
     private static StringTag page(Component content) {
         return StringTag.valueOf(Component.Serializer.toJson(content));
+    }
+
+    @Nullable
+    private static INinjaData ninjaData(@Nullable Player player) {
+        return player == null ? null
+                : player.getCapability(NinjaCapabilityHandler.NINJA_DATA).resolve().orElse(null);
     }
 
 }

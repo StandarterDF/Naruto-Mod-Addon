@@ -76,7 +76,9 @@ import com.sekwah.narutoaddon.abilities.jutsus.KamaeAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.KusaGiriAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.KesaGiriAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.FlameFistAbility;
+import com.sekwah.narutoaddon.abilities.jutsus.FlameWaveAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.WaterHandAbility;
+import com.sekwah.narutoaddon.abilities.jutsus.WaterWaveAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.HiramekareiAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.ShibukiAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.BleedingBladeAbility;
@@ -668,9 +670,15 @@ public class NarutoAbilities {
     /** Registered technique. See {@link FlameFistAbility}. */
     public static final RegistryObject<FlameFistAbility> FLAME_FIST =
             ABILITY.register("flame_fist", FlameFistAbility::new);
+    /** Registered technique. See {@link FlameWaveAbility}. */
+    public static final RegistryObject<FlameWaveAbility> FLAME_WAVE =
+            ABILITY.register("flame_wave", FlameWaveAbility::new);
     /** Registered technique. See {@link WaterHandAbility}. */
     public static final RegistryObject<WaterHandAbility> WATER_HAND =
             ABILITY.register("water_hand", WaterHandAbility::new);
+    /** Registered technique. See {@link WaterWaveAbility}. */
+    public static final RegistryObject<WaterWaveAbility> WATER_WAVE =
+            ABILITY.register("water_wave", WaterWaveAbility::new);
     /** Registered technique. See {@link HiramekareiAbility}. */
     public static final RegistryObject<HiramekareiAbility> HIRAMEKAREI =
             ABILITY.register("hiramekarei", HiramekareiAbility::new);

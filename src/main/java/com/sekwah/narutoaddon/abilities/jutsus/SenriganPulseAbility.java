@@ -24,6 +24,8 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.vehicle.AbstractMinecartContainer;
+import net.minecraft.world.entity.vehicle.MinecartHopper;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
@@ -51,6 +53,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
+import net.minecraft.world.phys.AABB;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -147,6 +150,7 @@ public class SenriganPulseAbility extends Ability implements Ability.Cooldown {
         List<ClientboundRevealPacket.Marker> mechanisms = new ArrayList<>();
         List<ClientboundRevealPacket.Marker> ores = new ArrayList<>();
         List<ClientboundRevealPacket.ContainerInfo> containers = new ArrayList<>();
+        Set<Long> seenContainerPos = new HashSet<>();
         Map<Byte, ItemStack> icons = new LinkedHashMap<>();
         for (BlockPos pos : BlockPos.betweenClosed(center.offset(-32, -32, -32), center.offset(32, 32, 32))) {
             if (center.distSqr(pos) > 32 * 32) {
@@ -155,6 +159,7 @@ public class SenriganPulseAbility extends Ability implements Ability.Cooldown {
             BlockEntity be = level.getBlockEntity(pos);
             if (be instanceof Container container) {
                 BlockPos immutable = pos.immutable();
+                seenContainerPos.add(immutable.asLong());
                 mechanisms.add(new ClientboundRevealPacket.Marker(immutable, ClientboundRevealPacket.KIND_CONTAINER));
                 ItemStack icon = level.getBlockState(pos).getBlock().asItem().getDefaultInstance();
                 List<ItemStack> stacks = containerContents(container);
@@ -196,6 +201,37 @@ public class SenriganPulseAbility extends Ability implements Ability.Cooldown {
                 ores.add(new ClientboundRevealPacket.Marker(pos.immutable(), kind));
                 icons.putIfAbsent(kind, block.asItem().getDefaultInstance());
             }
+        }
+
+        // Container minecarts are entities, so the block scan above cannot see them.
+        AABB search = new AABB(center).inflate(32.0d);
+        for (AbstractMinecartContainer minecart : level.getEntitiesOfClass(AbstractMinecartContainer.class, search)) {
+            if (center.distSqr(minecart.blockPosition()) > 32 * 32) {
+                continue;
+            }
+            if (minecart.isRemoved()) {
+                continue;
+            }
+            BlockPos pos = minecart.blockPosition().immutable();
+            if (!seenContainerPos.add(pos.asLong())) {
+                continue;
+            }
+            mechanisms.add(new ClientboundRevealPacket.Marker(pos, ClientboundRevealPacket.KIND_CONTAINER));
+            ItemStack icon = minecart instanceof MinecartHopper
+                    ? Items.HOPPER_MINECART.getDefaultInstance()
+                    : Items.CHEST_MINECART.getDefaultInstance();
+            List<ItemStack> stacks = containerContents(minecart);
+            stacks.sort((a, b) -> {
+                int byValue = Integer.compare(valueOf(b), valueOf(a));
+                if (byValue != 0) {
+                    return byValue;
+                }
+                return Integer.compare(b.getCount(), a.getCount());
+            });
+            if (stacks.size() > 4) {
+                stacks = new ArrayList<>(stacks.subList(0, 4));
+            }
+            containers.add(new ClientboundRevealPacket.ContainerInfo(pos, icon, stacks));
         }
 
         List<ClientboundRevealPacket.Marker> markers = new ArrayList<>(mechanisms.size() + ores.size());

@@ -1,18 +1,22 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
-import com.sekwah.narutoaddon.abilities.ToggleState;
 import com.sekwah.narutoaddon.abilities.Ability;
 import com.sekwah.narutoaddon.abilities.JutsuEffects;
+import com.sekwah.narutoaddon.abilities.ToggleState;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.ForgeMod;
 
@@ -24,7 +28,7 @@ import java.util.UUID;
  * <p>Water release does not have to leave the body. Held close, a film of it stretches the arm a
  * little past where the shoulder says it ends, which is the difference between a blow that lands and
  * one that falls short, and it pushes what it touches back the way a wave does. The same film keeps
- * the caster wet, so their own sleeves never catch.</p>
+ * the caster wet, lets them breathe and move like a dolphin, and carries them over lava.</p>
  *
  * <p>The reach is a transient attribute while the stance is up, and the push is read off the mark by
  * the melee hook: a technique cannot see a blow, so it can only leave word that it is there. Both go
@@ -38,8 +42,8 @@ public class WaterHandAbility extends Ability implements Ability.Toggled, Abilit
         return 0;
     }
 
-    /** 1 3 2 2 3 3 - the kenjutsu seals and the two keys of the water hand. */
-    public static final long COMBO = 233L;
+    /** 2 1 1 - the hold arm of the water pair; the tap sends Water Wave. */
+    public static final long COMBO = 211L;
 
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "water_hand");
 
@@ -54,7 +58,7 @@ public class WaterHandAbility extends Ability implements Ability.Toggled, Abilit
 
     /** How much further the arm reaches, in blocks, and how hard the water pushes. */
     private static final double REACH_BONUS = 2.0d;
-    private static final double PUSH = 0.5d;
+    private static final double PUSH = 0.6d;
 
     /** A stable id, so the same modifier is added and taken off rather than stacking. */
     private static final UUID REACH_MODIFIER_ID = UUID.fromString("c1a7f930-26e5-4b0d-9f83-6a5172d8be47");
@@ -68,6 +72,11 @@ public class WaterHandAbility extends Ability implements Ability.Toggled, Abilit
     /** The film is only drawn every few ticks: enough to be seen, not enough to fog the screen. */
     private static final int PARTICLE_INTERVAL = 4;
     private static final int PARTICLE_COUNT = 3;
+
+    /** The water gifts are short and renewed while the stance is worn, then expire on their own. */
+    private static final int WATER_EFFECT_DURATION = 100;
+    private static final int FIRE_RESISTANCE_DURATION = 60;
+    private static final int AURA_REFRESH_THRESHOLD = 40;
 
     @Override
     public ActivationType activationType() {
@@ -89,6 +98,7 @@ public class WaterHandAbility extends Ability implements Ability.Toggled, Abilit
             return false;
         }
         ninjaData.useStamina(cost, STAMINA_REGEN_DELAY);
+        applyAura(player);
         return true;
     }
 
@@ -103,12 +113,8 @@ public class WaterHandAbility extends Ability implements Ability.Toggled, Abilit
                     REACH_BONUS, AttributeModifier.Operation.ADDITION));
         }
 
-        // The film is water: it puts out whatever the caster caught fire on, every tick, so a body
-        // standing in its own flames is not slowly cooked while paying for the stance.
-        player.clearFire();
-        if (player.getRemainingFireTicks() > 0) {
-            player.setRemainingFireTicks(0);
-        }
+        applyAura(player);
+        updateLavaWalk(player);
 
         player.getPersistentData().putLong(UNTIL_TAG, player.level().getGameTime() + MARK_GRACE);
 
@@ -119,7 +125,25 @@ public class WaterHandAbility extends Ability implements Ability.Toggled, Abilit
         }
     }
 
-    /** The water pushes what the fist lands on away from the caster, half a block's worth. */
+    /** Applies the water film immediately, before lava or fire damage can resolve on the opening tick. */
+    private static void applyAura(Player player) {
+        player.clearFire();
+        player.setRemainingFireTicks(0);
+        player.setAirSupply(player.getMaxAirSupply());
+        ensureEffect(player, MobEffects.WATER_BREATHING, WATER_EFFECT_DURATION, AURA_REFRESH_THRESHOLD);
+        ensureEffect(player, MobEffects.DOLPHINS_GRACE, WATER_EFFECT_DURATION, AURA_REFRESH_THRESHOLD);
+        ensureEffect(player, MobEffects.FIRE_RESISTANCE, FIRE_RESISTANCE_DURATION, AURA_REFRESH_THRESHOLD);
+    }
+
+    /** Renews the stance's level-I effect without replacing a longer or stronger foreign effect. */
+    private static void ensureEffect(Player player, MobEffect effect, int duration, int refreshThreshold) {
+        MobEffectInstance current = player.getEffect(effect);
+        if (current == null || (current.getAmplifier() <= 0 && current.getDuration() < refreshThreshold)) {
+            player.addEffect(new MobEffectInstance(effect, duration, 0, true, false, false));
+        }
+    }
+
+    /** The water pushes what the fist lands on away from the caster and puts its fire out. */
     public static void onMeleeHit(Player caster, LivingEntity victim) {
         Vec3 away = new Vec3(victim.getX() - caster.getX(), 0.0d, victim.getZ() - caster.getZ());
         if (away.lengthSqr() < 1.0E-4d) {
@@ -128,6 +152,14 @@ public class WaterHandAbility extends Ability implements Ability.Toggled, Abilit
         away = away.normalize().scale(PUSH);
         victim.setDeltaMovement(away.x, victim.getDeltaMovement().y, away.z);
         victim.hurtMarked = true;
+        victim.clearFire();
+        victim.setRemainingFireTicks(0);
+    }
+
+    /** @return whether a non-player target belongs to the Nether or is naturally immune to fire. */
+    public static boolean isNetherMob(LivingEntity target) {
+        return target != null && !(target instanceof Player)
+                && (target.level().dimension() == Level.NETHER || target.fireImmune());
     }
 
     /** @return whether the hand is worn right now, asked by the melee hook. */
@@ -147,10 +179,26 @@ public class WaterHandAbility extends Ability implements Ability.Toggled, Abilit
 
     @Override
     public void performToggleClient(Player player, INinjaData ninjaData) {
-        // The reach is synced from the server; the film is drawn from the server's particles.
+        // The reach and effects are synced from the server; keep the local body on the lava surface.
+        updateLavaWalk(player);
     }
 
-    /** Letting the hand go takes the reach and the mark with it. */
+    /** Keeps the caster on top of lava without teleporting or replacing ordinary walking controls. */
+    private static void updateLavaWalk(Player player) {
+        if (!player.isInLava()) {
+            return;
+        }
+        Vec3 movement = player.getDeltaMovement();
+        double y = Math.max(0.08d, movement.y());
+        player.setDeltaMovement(movement.x(), y, movement.z());
+        player.setOnGround(true);
+        player.resetFallDistance();
+        if (player.isFallFlying()) {
+            player.stopFallFlying();
+        }
+    }
+
+    /** Letting the hand go takes the reach and the mark with it; the short effects expire. */
     @Override
     public void handleAbilityEnded(Player player, INinjaData ninjaData, int ticksActive) {
         AttributeInstance reach = player.getAttribute(ForgeMod.ENTITY_REACH.get());

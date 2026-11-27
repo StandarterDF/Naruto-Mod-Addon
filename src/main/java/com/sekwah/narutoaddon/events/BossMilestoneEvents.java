@@ -3,6 +3,7 @@ package com.sekwah.narutoaddon.events;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutoaddon.entity.ShadowCloneEntity;
 import com.sekwah.narutoaddon.entity.jutsuprojectile.ChibakuTenseiEntity;
+import com.sekwah.narutoaddon.item.NinjaHandbook;
 import com.sekwah.narutoaddon.network.AddonDataSync;
 import com.sekwah.narutoaddon.progression.ProgressionRules;
 import com.sekwah.narutoaddon.util.KillCredit;
@@ -198,6 +199,7 @@ public final class BossMilestoneEvents {
                 }
                 if (changed || sixPathsGranted) {
                     AddonDataSync.send(player);
+                    NinjaHandbook.refreshOwnedInInventory(player, ninjaData.getGuidebookData());
                 }
             });
         }

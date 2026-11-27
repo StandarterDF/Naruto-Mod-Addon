@@ -217,6 +217,14 @@ public final class SenriganThreatEvents {
         }
     }
 
+    /** Immediately withdraws every card when the eye closes, without waiting for the next scan. */
+    public static void clearFor(ServerPlayer player) {
+        Map<ResourceKey<Level>, Map<Integer, List<ItemStack>>> byLevel = LAST_SENT.remove(player.getUUID());
+        if (byLevel != null) {
+            withdrawAll(player, byLevel);
+        }
+    }
+
     /** Sends one card, or an empty stack list to withdraw it. */
     private static void sendCard(ServerPlayer player, int entityId, List<ItemStack> stacks) {
         PacketHandler.NARUTO_CHANNEL.send(PacketDistributor.PLAYER.with(() -> player),

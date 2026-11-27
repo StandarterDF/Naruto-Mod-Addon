@@ -385,6 +385,10 @@ public class AddonNinjaData implements INinjaData, net.minecraftforge.common.cap
     public boolean hasClaimedBossMilestone(String bossId) { return addon.hasClaimedBossMilestone(bossId); }
     @Override
     public void claimBossMilestone(String bossId) { addon.claimBossMilestone(bossId); }
+    @Override
+    public java.util.Set<String> getClaimedBossMilestones() { return addon.getClaimedBossMilestones(); }
+    @Override
+    public void clearBossMilestones() { addon.clearBossMilestones(); }
 
     @Override
     public int getProgressionVersion() { return addon.getProgressionVersion(); }

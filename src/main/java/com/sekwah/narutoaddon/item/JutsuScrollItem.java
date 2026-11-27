@@ -109,6 +109,16 @@ public class JutsuScrollItem extends Item {
                     .withStyle(ChatFormatting.RED), false);
             return InteractionResultHolder.fail(stack);
         }
+        // Six Paths has no single base eye: the scroll opens for either late eye, so the generic
+        // "learn X first" line would name the Rinnegan even when the caster is on the Tenseigan road.
+        if ("six_paths_mode".equals(this.knowledge.getPath())
+                && !AbilityUnlocks.isUnlocked(ninjaData, new ResourceLocation("narutoaddon", "rinnegan"))
+                && !AbilityUnlocks.isUnlocked(ninjaData, new ResourceLocation("narutoaddon", "tenseigan"))) {
+            player.displayClientMessage(Component.translatable(
+                    "naruto.scroll.base_required.six_paths_eye", abilityName(this.knowledge))
+                    .withStyle(ChatFormatting.RED), false);
+            return InteractionResultHolder.fail(stack);
+        }
         // The cross-technique graph: a scroll cannot teach a technique whose neighbours are unknown,
         // even when the item itself only named one base (or none). The scroll is kept.
         ResourceLocation missing = AbilityUnlocks.firstMissingBase(ninjaData, this.knowledge);

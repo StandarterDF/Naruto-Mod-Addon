@@ -7,6 +7,9 @@ import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import com.sekwah.narutoaddon.abilities.jutsus.SenriganAbility;
+import com.sekwah.narutoaddon.capabilities.INinjaData;
+import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutoaddon.client.ClientRevealData;
 import com.sekwah.narutoaddon.network.s2c.ClientboundRevealPacket;
 import net.minecraft.client.Camera;
@@ -95,9 +98,18 @@ public final class ClientRevealRenderer {
     /** Ticks the client-side picture down once per frame-worth of client time. */
     @SubscribeEvent
     public static void onClientTick(TickEvent.ClientTickEvent event) {
-        if (event.phase == TickEvent.Phase.END) {
-            ClientRevealData.tick();
+        if (event.phase != TickEvent.Phase.END) {
+            return;
         }
+        Minecraft mc = Minecraft.getInstance();
+        INinjaData ninjaData = mc.player == null ? null
+                : mc.player.getCapability(NinjaCapabilityHandler.NINJA_DATA).resolve().orElse(null);
+        if (ninjaData != null && !SenriganAbility.isActive(ninjaData)) {
+            ClientRevealData.clear();
+            reset();
+            return;
+        }
+        ClientRevealData.tick();
     }
 
     @SubscribeEvent
@@ -107,6 +119,12 @@ public final class ClientRevealRenderer {
         }
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null || mc.options.hideGui) {
+            return;
+        }
+        INinjaData ninjaData = mc.player.getCapability(NinjaCapabilityHandler.NINJA_DATA).resolve().orElse(null);
+        if (ninjaData == null || !SenriganAbility.isActive(ninjaData)) {
+            ClientRevealData.clear();
+            reset();
             return;
         }
         float fade = ClientRevealData.alpha();

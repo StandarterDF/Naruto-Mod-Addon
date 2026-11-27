@@ -6,6 +6,7 @@ import com.sekwah.narutoaddon.abilities.ToggleState;
 import com.sekwah.narutoaddon.abilities.jutsus.GudodamaFormAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.RinneganAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.SixPathsModeAbility;
+import com.sekwah.narutoaddon.abilities.jutsus.TenseiganAbility;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
@@ -130,11 +131,11 @@ public final class SixPathsEvents {
         }
 
         long now = player.level().getGameTime();
-        // The eye is the key to the mode and stays the key while the minute runs. The menu already
-        // hides the Six Paths block the moment the Rinnegan closes, and this is the other half of
-        // the same rule: without it a caster could shut the eye, stop paying its upkeep and keep a
-        // minute of armour, flight, orbs and mending on a body that no longer has the eye at all.
-        if (!RinneganAbility.isActive(ninjaData)) {
+        // The Rinnegan or Tenseigan is the key to the mode and stays the key while the minute runs.
+        // The menu already hides the Six Paths block when neither late eye is open, and this is the
+        // other half of the same rule: without it a caster could shut the eye, stop paying its
+        // upkeep and keep a minute of armour, flight, orbs and mending without an eye at all.
+        if (!RinneganAbility.isActive(ninjaData) && !TenseiganAbility.isActive(ninjaData)) {
             end(player, ninjaData);
             release(player, data);
             return;

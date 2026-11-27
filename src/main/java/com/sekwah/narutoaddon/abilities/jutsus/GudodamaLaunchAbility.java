@@ -82,8 +82,8 @@ public class GudodamaLaunchAbility extends Ability implements Ability.Channeled,
 
     @Override
     public boolean handleCost(Player player, INinjaData ninjaData, int chargeAmount) {
-        if (!NarutoConfig.rinneganEnabled) {
-            player.displayClientMessage(Component.translatable("jutsu.fail.rinnegan.disabled")
+        if (!NarutoConfig.rinneganEnabled && !NarutoConfig.tenseiganEnabled) {
+            player.displayClientMessage(Component.translatable("jutsu.fail.six_paths.eye.disabled")
                     .withStyle(ChatFormatting.RED), true);
             return false;
         }

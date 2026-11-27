@@ -334,7 +334,9 @@ public class NarutoItems {
     public static final RegistryObject<Item> SCROLL_SENRIGAN_DEATHSTEP = createScroll("senrigan_deathstep", "senrigan");
     public static final RegistryObject<Item> SCROLL_SENRIGAN_WORLD = createScroll("senrigan_world", "senrigan");
     public static final RegistryObject<Item> SCROLL_KOTOAMATSUKAMI = createScroll("kotoamatsukami", "sharingan");
-    public static final RegistryObject<Item> SCROLL_SIX_PATHS_MODE = createScroll("six_paths_mode", "rinnegan");
+    // No hard Rinnegan base: the eye gate now accepts Rinnegan OR Tenseigan.
+    // AbilityUnlocks.firstMissingBase enforces it so the scroll cannot be read without either eye.
+    public static final RegistryObject<Item> SCROLL_SIX_PATHS_MODE = createScroll("six_paths_mode", null);
     public static final RegistryObject<Item> SCROLL_MULTI_SHADOW_CLONE = createScroll("multi_shadow_clone", "shadow_clone");
     public static final RegistryObject<Item> SCROLL_CURSE_SEAL_TWO = createScroll("curse_seal_two", "curse_seal_one");
     public static final RegistryObject<Item> SCROLL_SEAL_VESSEL = createScroll("seal_vessel", "perfect_cloak");

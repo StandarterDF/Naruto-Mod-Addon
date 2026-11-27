@@ -1,5 +1,8 @@
 package com.sekwah.narutoaddon.client;
 
+import com.sekwah.narutoaddon.abilities.jutsus.SenriganAbility;
+import com.sekwah.narutoaddon.capabilities.INinjaData;
+import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutoaddon.client.renderer.ClientRevealRenderer;
 import com.sekwah.narutoaddon.client.renderer.XrayClusterer;
 import com.sekwah.narutoaddon.network.s2c.ClientboundRevealPacket;
@@ -56,6 +59,10 @@ public final class XrayLabelsOverlay {
         }
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null || mc.options.hideGui) {
+            return;
+        }
+        INinjaData ninjaData = mc.player.getCapability(NinjaCapabilityHandler.NINJA_DATA).resolve().orElse(null);
+        if (ninjaData == null || !SenriganAbility.isActive(ninjaData)) {
             return;
         }
         float fade = ClientRevealData.alpha();

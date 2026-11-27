@@ -75,8 +75,8 @@ public class GudodamaFormAbility extends Ability implements Ability.Toggled, Abi
 
     @Override
     public boolean handleCost(Player player, INinjaData ninjaData, int chargeAmount) {
-        if (!NarutoConfig.rinneganEnabled) {
-            player.displayClientMessage(Component.translatable("jutsu.fail.rinnegan.disabled")
+        if (!NarutoConfig.rinneganEnabled && !NarutoConfig.tenseiganEnabled) {
+            player.displayClientMessage(Component.translatable("jutsu.fail.six_paths.eye.disabled")
                     .withStyle(ChatFormatting.RED), true);
             return false;
         }

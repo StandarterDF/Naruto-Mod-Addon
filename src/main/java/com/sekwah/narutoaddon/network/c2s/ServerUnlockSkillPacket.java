@@ -6,6 +6,7 @@ import com.sekwah.narutoaddon.progression.ProgressionRules;
 import com.sekwah.narutoaddon.skills.SkillBranchTiers;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutoaddon.item.JutsuScrollItem;
+import com.sekwah.narutoaddon.item.NinjaHandbook;
 import com.sekwah.narutoaddon.network.AddonDataSync;
 import com.sekwah.narutoaddon.skills.Skill;
 import com.sekwah.narutoaddon.skills.SkillTree;
@@ -98,8 +99,8 @@ public class ServerUnlockSkillPacket {
                             case KAMUI_REQUIRES_SHARINGAN, RINNEGAN_REQUIRES_SHARINGAN ->
                                     player.displayClientMessage(Component.translatable("naruto.skill.fail.sharingan")
                                             .withStyle(ChatFormatting.RED), true);
-                            case SIX_PATHS_REQUIRES_RINNEGAN -> player.displayClientMessage(
-                                    Component.translatable("naruto.skill.fail.rinnegan")
+                            case SIX_PATHS_REQUIRES_EYE -> player.displayClientMessage(
+                                    Component.translatable("naruto.skill.fail.six_paths_eye")
                                             .withStyle(ChatFormatting.RED), true);
                             case RINNEGAN_REQUIRES_MANGEKYO -> player.displayClientMessage(
                                     Component.translatable("skill.unlock.reason.mangekyo_required")
@@ -138,6 +139,7 @@ public class ServerUnlockSkillPacket {
                     Component.translatable(skill.nameKey()).withStyle(ChatFormatting.GOLD))
                     .withStyle(ChatFormatting.GREEN), false);
             AddonDataSync.send(player);
+            NinjaHandbook.refreshOwnedInInventory(player, ninjaData.getGuidebookData());
         }
     }
 }

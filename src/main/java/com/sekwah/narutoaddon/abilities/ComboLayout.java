@@ -60,8 +60,6 @@ public final class ComboLayout {
             "123 chakra_shield",
             "131 senjutsu_charging",
             "132 chakra_sensing",
-            "133 flame_fist",
-            "211 water_hand",
             "212 henge",
             "213 elemental_edge",
             "221 earth_wall",
