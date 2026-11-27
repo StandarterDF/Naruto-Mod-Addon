@@ -155,7 +155,7 @@ E = own^0.50 · fire_breath^0.25 · sharingan^0.25
 | **Хвостатый плащ** | own .60 · ChakraCloak .20 · SealVessel .20 | хвост, рёв, урон о стену |
 | **Разделённый плащ** | own .60 · ChakraCloak .40 | перелив чакры, баффы союзникам |
 | **Режим Мудреца** | own .60 · SenjutsuCharging .40 | ката, очищение, приток сенина |
-| **Шесть Путей** | own .70 · Rinnegan .30 | орбы, реген, аура |
+| **Шесть Путей** | нет прямых весов (`independent`); жёсткий гейт Rinnegan/Tenseigan в `AbilityUnlocks` | OR нельзя выразить в AND-графе `TechniqueDependencies`, поэтому вес глаза убран; орбы, реген, аура |
 
 ### Стихии, тайдзюцу, клоны, предметы
 
@@ -281,8 +281,8 @@ E = своё^(w_own) · Π сосед_i^(w_i · (1 - w_branch)) · ветка^(w
 * Выключение: `mastery.branchMasteryEnabled = false` возвращает формулу к «своё + соседи».
 * **Независимые техники.** Где соседство было натянутым, прямые зависимости убраны, и техника
   растёт только от себя и ветки: `beast_carry`, `water_walk`, `orochimaru_body`, `bone_tools`,
-  `lightning_mode`, `campfire`, `suiton_watering`, `palm_block`, `water_hand`, `elemental_edge`,
-  `vacuum_blade`, `kamae`, `blade_rain`, `chakra_whetstone`, `kusa_giri`, `kesa_giri`,
-  `bleeding_blade`, `size_expansion`, `camellia_dance`, `bone_bullets`, `shadow_clone`,
-  `explosion_silencer`, `shadow_grab`, `senrigan`, `flame_fist`. В коде это
+  `lightning_mode`, `campfire`, `suiton_watering`, `palm_block`, `water_hand`, `water_wave`,
+  `elemental_edge`, `vacuum_blade`, `kamae`, `blade_rain`, `chakra_whetstone`, `kusa_giri`,
+  `kesa_giri`, `bleeding_blade`, `size_expansion`, `camellia_dance`, `bone_bullets`, `shadow_clone`,
+  `explosion_silencer`, `shadow_grab`, `senrigan`, `flame_fist`, `flame_wave`. В коде это
   `TechniqueDependencies.independent(...)`.

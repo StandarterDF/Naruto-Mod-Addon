@@ -254,10 +254,10 @@ total = growth * ramp * (expm1(x) - x)
 
 ### 7.2 Режим Шести Путей (Six Paths Mode)
 
-`SixPathsModeAbility`, комбо `3312`, `ActivationType.TOGGLE`, КД 6000 т (5 мин). Требует `RinneganAbility.isActive` и `NarutoConfig.rinneganEnabled`.
+`SixPathsModeAbility`, комбо `3312`, `ActivationType.TOGGLE`, КД 6000 т (5 мин). Требует активный `RinneganAbility` **или** `TenseiganAbility` (и включённый конфиг выбранного глаза).
 
-- Вход: 100 природной энергии (разовый расход), +100 чакры (`BONUS_CHAKRA`), stamp `UNTIL_TAG` +1200 т (1 мин).
-- Upkeep: 1.0 чакры/тик (masteryCost).
+- Вход: 100 природной энергии (75 при открытом Мудреце, разовый расход), +100 чакры (`BONUS_CHAKRA`), stamp `UNTIL_TAG` +1200 т (1 мин).
+- Upkeep: растущая кривая `ModeResourceCurve` `0.28 / 0.0555`, tau 180 с (плоских 1.0 чакры/тик больше нет).
 - Орбы Истины: 0..8 (2 base + mastery), восстанавливаются по 1 каждые 10 с (вне этого файла — `SixPathsEvents`).
 - Эффекты/иммунитеты/броня/урон/скорость/сопротивление/вес — в `SixPathsEvents` (не в этом классе). Lang: «броня, урон, скорость, сопротивление и неподъёмный вес, полёт, заживление, очищение и иммунитет к падению, лаве, утоплению и застреванию».
 - ModeDamageEvents: множитель урона техник ×4 (максимальный).
