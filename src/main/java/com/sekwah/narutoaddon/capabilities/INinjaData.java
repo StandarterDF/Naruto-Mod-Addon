@@ -414,6 +414,12 @@ public interface INinjaData extends INBTSerializable<Tag> {
     /** Marks a boss milestone as collected, so its reward is paid exactly once. */
     void claimBossMilestone(String bossId);
 
+    /** @return a read-only snapshot of the boss milestones already collected. */
+    Set<String> getClaimedBossMilestones();
+
+    /** Clears every collected boss milestone, used when restoring a progress preset. */
+    void clearBossMilestones();
+
     /** Progression version of this save: 0 means an un-migrated old save. */
     int getProgressionVersion();
     void setProgressionVersion(int version);

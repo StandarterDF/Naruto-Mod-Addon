@@ -6,6 +6,7 @@ import com.mojang.brigadier.arguments.FloatArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.sekwah.narutoaddon.abilities.Ability;
@@ -27,10 +28,15 @@ import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.arguments.ResourceLocationArgument;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -43,12 +49,18 @@ import java.util.Set;
  * commands let the person testing (or the server owner on their own world) skip that: hand out
  * points, open the whole tree, set mastery, refill the pools and drop every cooldown.</p>
  *
+ * <p>Presets save and restore a character's progression, not the character's full player NBT. Loading
+ * one deliberately leaves health, current chakra/stamina, inventory, supply chest and cooldowns
+ * alone, so a test build can be reused without replacing the tester's live body or belongings.</p>
+ *
  * <p>Everything here is gated at permission level 2, which is the vanilla "cheat/op" level. That is
  * deliberate: these are world-editing shortcuts, not gameplay, so a normal ninja must not be able to
  * walk up and open the entire tree. There is no other check - an operator is trusted with their own
  * world, and the commands are exactly as sharp as {@code /give} or {@code /xp}.</p>
  */
 public final class NarutoDebugCommand {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger("narutoaddon");
 
     /** Casts that put a technique at effectively full mastery on the default curve (0.998+). */
     private static final int MAX_CASTS = 1000;
@@ -139,6 +151,27 @@ public final class NarutoDebugCommand {
                                 ProgressionRules.KNOWN_BOSS_MILESTONES, builder))
                         .then(Commands.argument("player", EntityArgument.player())
                                 .executes(NarutoDebugCommand::claimBossMilestone))));
+
+        // Progression snapshots live in config rather than a world save, so the same test character
+        // can be restored after switching worlds. Save overwrites; update refuses to create a file.
+        debug.then(Commands.literal("preset")
+                .then(Commands.literal("save")
+                        .executes(ctx -> savePreset(ctx, PresetStore.DEFAULT_NAME))
+                        .then(presetNameArgument().executes(ctx -> savePreset(ctx,
+                                StringArgumentType.getString(ctx, "name")))))
+                .then(Commands.literal("update")
+                        .executes(ctx -> updatePreset(ctx, PresetStore.DEFAULT_NAME))
+                        .then(presetNameArgument().executes(ctx -> updatePreset(ctx,
+                                StringArgumentType.getString(ctx, "name")))))
+                .then(Commands.literal("load")
+                        .executes(ctx -> loadPreset(ctx, PresetStore.DEFAULT_NAME))
+                        .then(presetNameArgument().executes(ctx -> loadPreset(ctx,
+                                StringArgumentType.getString(ctx, "name")))))
+                .then(Commands.literal("delete")
+                        .executes(ctx -> deletePreset(ctx, PresetStore.DEFAULT_NAME))
+                        .then(presetNameArgument().executes(ctx -> deletePreset(ctx,
+                                StringArgumentType.getString(ctx, "name")))))
+                .then(Commands.literal("list").executes(NarutoDebugCommand::listPresets)));
 
         dispatcher.register(Commands.literal("naruto").then(debug).then(MenuClickCommand.node()));
     }
@@ -486,6 +519,140 @@ public final class NarutoDebugCommand {
         ctx.getSource().sendSuccess(() -> Component.translatable("commands.narutomod.debug.boss.claimed",
                 milestone, player.getName().getString()), true);
         return Command.SINGLE_SUCCESS;
+    }
+
+    private static RequiredArgumentBuilder<CommandSourceStack, String> presetNameArgument() {
+        return Commands.argument("name", StringArgumentType.word())
+                .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(PresetStore.names(), builder));
+    }
+
+    private static int savePreset(CommandContext<CommandSourceStack> ctx, String requestedName)
+            throws CommandSyntaxException {
+        String name = validPresetName(ctx, requestedName);
+        if (name == null) {
+            return 0;
+        }
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
+        try {
+            PresetStore.SaveResult result = PresetStore.save(player, name);
+            ctx.getSource().sendSuccess(() -> Component.translatable(
+                    "commands.narutomod.debug.preset.saved", name,
+                    result.nodes(), result.scrolls(), result.points()), true);
+            return Command.SINGLE_SUCCESS;
+        } catch (IOException exception) {
+            return presetFailure(ctx, name, exception);
+        }
+    }
+
+    private static int updatePreset(CommandContext<CommandSourceStack> ctx, String requestedName)
+            throws CommandSyntaxException {
+        String name = validPresetName(ctx, requestedName);
+        if (name == null) {
+            return 0;
+        }
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
+        if (!PresetStore.exists(name)) {
+            return missingPreset(ctx, name);
+        }
+        try {
+            PresetStore.SaveResult result = PresetStore.save(player, name);
+            ctx.getSource().sendSuccess(() -> Component.translatable(
+                    "commands.narutomod.debug.preset.updated", name,
+                    result.nodes(), result.scrolls(), result.points()), true);
+            return Command.SINGLE_SUCCESS;
+        } catch (IOException exception) {
+            return presetFailure(ctx, name, exception);
+        }
+    }
+
+    private static int loadPreset(CommandContext<CommandSourceStack> ctx, String requestedName)
+            throws CommandSyntaxException {
+        String name = validPresetName(ctx, requestedName);
+        if (name == null) {
+            return 0;
+        }
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
+        if (!PresetStore.exists(name)) {
+            return missingPreset(ctx, name);
+        }
+        try {
+            PresetStore.ApplyResult result = PresetStore.apply(player, name);
+            ctx.getSource().sendSuccess(() -> Component.translatable(
+                    "commands.narutomod.debug.preset.loaded", name,
+                    result.nodes(), result.scrolls(), result.points()), true);
+            return Command.SINGLE_SUCCESS;
+        } catch (IOException exception) {
+            return presetFailure(ctx, name, exception);
+        }
+    }
+
+    private static int deletePreset(CommandContext<CommandSourceStack> ctx, String requestedName)
+            throws CommandSyntaxException {
+        String name = validPresetName(ctx, requestedName);
+        if (name == null) {
+            return 0;
+        }
+        // Keep every mutation player-only, even though deleting a global file does not use the body.
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
+        try {
+            if (!PresetStore.delete(name)) {
+                return missingPreset(ctx, name);
+            }
+            ctx.getSource().sendSuccess(() -> Component.translatable(
+                    "commands.narutomod.debug.preset.deleted", name), true);
+            return Command.SINGLE_SUCCESS;
+        } catch (IOException exception) {
+            return presetFailure(ctx, name, exception);
+        }
+    }
+
+    private static int listPresets(CommandContext<CommandSourceStack> ctx) {
+        List<String> names = PresetStore.names();
+        if (names.isEmpty()) {
+            ctx.getSource().sendSuccess(() -> Component.translatable(
+                    "commands.narutomod.debug.preset.list.empty"), false);
+            return Command.SINGLE_SUCCESS;
+        }
+
+        List<Component> lines = new ArrayList<>();
+        lines.add(Component.translatable("commands.narutomod.debug.preset.list.header", names.size()));
+        for (String name : names) {
+            try {
+                CompoundTag tag = PresetStore.read(name);
+                lines.add(Component.translatable("commands.narutomod.debug.preset.list.entry", name,
+                        tag.getList("skills", Tag.TAG_STRING).size(),
+                        tag.getList("scrolls", Tag.TAG_STRING).size(), tag.getInt("points")));
+            } catch (IOException exception) {
+                return presetFailure(ctx, name, exception);
+            }
+        }
+        for (Component line : lines) {
+            ctx.getSource().sendSuccess(() -> line, false);
+        }
+        return Command.SINGLE_SUCCESS;
+    }
+
+    private static String validPresetName(CommandContext<CommandSourceStack> ctx, String name) {
+        if (PresetStore.isValidName(name)) {
+            return name;
+        }
+        ctx.getSource().sendFailure(Component.translatable(
+                "commands.narutomod.debug.preset.invalid", name));
+        return null;
+    }
+
+    private static int missingPreset(CommandContext<CommandSourceStack> ctx, String name) {
+        ctx.getSource().sendFailure(Component.translatable(
+                "commands.narutomod.debug.preset.missing", name));
+        return 0;
+    }
+
+    private static int presetFailure(CommandContext<CommandSourceStack> ctx, String name,
+                                     IOException exception) {
+        LOGGER.error("Failed to access preset {}", name, exception);
+        ctx.getSource().sendFailure(Component.translatable(
+                "commands.narutomod.debug.preset.failed", name));
+        return 0;
     }
 
     private static INinjaData data(CommandContext<CommandSourceStack> ctx)

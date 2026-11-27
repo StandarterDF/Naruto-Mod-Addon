@@ -33,6 +33,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
+import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import org.joml.Matrix4f;
@@ -157,17 +158,33 @@ public final class SenriganThreatOverlay {
     }
 
     @SubscribeEvent
+    public static void onClientTick(TickEvent.ClientTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) {
+            return;
+        }
+        Minecraft mc = Minecraft.getInstance();
+        INinjaData ninjaData = mc.player == null ? null
+                : mc.player.getCapability(NinjaCapabilityHandler.NINJA_DATA).resolve().orElse(null);
+        if (ninjaData == null || !SenriganAbility.isActive(ninjaData)) {
+            ClientThreatDrops.clear();
+            focusedEntity = null;
+        }
+    }
+
+    @SubscribeEvent
     public static void render(RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_WEATHER) {
             return;
         }
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null || mc.options.hideGui) {
+            ClientThreatDrops.clear();
             focusedEntity = null;
             return;
         }
         INinjaData ninjaData = mc.player.getCapability(NinjaCapabilityHandler.NINJA_DATA).resolve().orElse(null);
         if (ninjaData == null || !SenriganAbility.isActive(ninjaData)) {
+            ClientThreatDrops.clear();
             focusedEntity = null;
             return;
         }

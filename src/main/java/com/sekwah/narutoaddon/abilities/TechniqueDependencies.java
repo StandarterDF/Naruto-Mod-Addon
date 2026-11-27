@@ -136,8 +136,10 @@ public final class TechniqueDependencies {
         require("kamui", "sharingan");
         require("kamui_phasing", "kamui");
 
-        // --- Rinnegan arts. ---
-        weight("six_paths_mode", "rinnegan", 0.30f);
+        // --- Late-eye arts. ---
+        // The hard eye check lives in AbilityUnlocks because it accepts Rinnegan OR Tenseigan;
+        // EXTRA and the base graph can express only AND requirements.
+        independent("six_paths_mode");
         require("universal_force", "rinnegan");
         require("chibaku_tensei", "rinnegan");
         require("chakra_transfer", "rinnegan");
@@ -275,6 +277,7 @@ public final class TechniqueDependencies {
         independent("suiton_watering");
         independent("palm_block");
         independent("water_hand");
+        independent("water_wave");
         independent("elemental_edge");
         independent("vacuum_blade");
         independent("kamae");
@@ -290,6 +293,7 @@ public final class TechniqueDependencies {
         independent("explosion_silencer");
         independent("shadow_grab");
         independent("flame_fist");
+        independent("flame_wave");
     }
 
     /** @return the explicit power ingredients of a technique, or an empty list when it stands alone. */

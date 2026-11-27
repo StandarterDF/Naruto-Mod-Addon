@@ -3,6 +3,7 @@ package com.sekwah.narutoaddon.abilities;
 import com.sekwah.narutoaddon.abilities.jutsus.RinneganAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.SharinganAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.SixPathsModeAbility;
+import com.sekwah.narutoaddon.abilities.jutsus.TenseiganAbility;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import net.minecraft.resources.ResourceLocation;
 
@@ -14,13 +15,15 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The combo groups of the three eyes.
+ * The combo groups of the three eyes and the paired hand techniques.
  *
  * <p>An eye has four base combos, not one combo per technique. The same four keys mean three
  * different things: a plain press casts the click technique, the same press with shift held casts
- * the shift technique, and holding the last key down casts the held technique. The base mod's key
- * handler only knows combos that map to a single ability, so every group is registered there as a
- * channeled <em>carrier</em>; the addon's client mixin intercepts the cast and picks the variant.</p>
+ * the shift technique, and holding the last key down casts the held technique. The water and flame
+ * pairs use the same carrier for two arms: tap sends a wave, hold wears the stance, and shift is
+ * unused. The base mod's key handler only knows combos that map to a single ability, so every group
+ * is registered there as a channeled <em>carrier</em>; the addon's client mixin intercepts the cast
+ * and picks the variant.</p>
  *
  * <p>A slot may be empty: the jutsu menu lists only the click technique of a group and describes the
  * other two in its tooltip, so a branch does not have to invent a third technique just to fill a
@@ -115,6 +118,9 @@ public final class ComboGroup {
         // which made the menu read as duplicates and left the breath to be discovered by chance.
         group(13L, "water_bullet", null, "water_breath");
         group(3211L, "mokuton_growth", null, "wood_breath");
+        // The hand pairs are the same split: a tap sends a wave, holding wears the stance.
+        group(133L, "flame_wave", null, "flame_fist");
+        group(211L, "water_wave", null, "water_hand");
         // Mining is the same split: a cast at the seam, and a stance that follows the pickaxe.
         group(2311L, "ore_excavation", null, "ore_vein_mining");
 
@@ -177,7 +183,7 @@ public final class ComboGroup {
         require("kamui_phasing", "sharingan");
         require("mass_genjutsu", "rinnegan");
         require("field_repair", "no_eye");
-        require("six_paths_mode", "rinnegan");
+        require("six_paths_mode", "six_paths_eye");
         require("armor_collapse", "dharma_eye");
         require("space_drill", "dharma_eye");
         require("black_rod_throw", "dharma_eye");
@@ -321,6 +327,9 @@ public final class ComboGroup {
     /** The VBVV repair form is available only when neither Sharingan nor Rinnegan is open. */
     public static final ResourceLocation NO_EYE = id("no_eye");
 
+    /** Six Paths accepts either late eye: Rinnegan or Tenseigan. */
+    public static final ResourceLocation SIX_PATHS_EYE = id("six_paths_eye");
+
     /** @return the stance or eye a technique needs, or null when it needs none. */
     public static ResourceLocation requiredFor(ResourceLocation abilityId) {
         return abilityId == null ? null : REQUIRED.get(abilityId);
@@ -345,6 +354,10 @@ public final class ComboGroup {
                     && (ToggleState.isActive(data, id("perfect_cloak"))
                             || ToggleState.isActive(data, id("tailed_cloak"))
                             || ToggleState.isActive(data, id("divided_cloak")));
+        }
+        if (SIX_PATHS_EYE.equals(required)) {
+            return data != null
+                    && (RinneganAbility.isActive(data) || TenseiganAbility.isActive(data));
         }
         if (NO_EYE.equals(required)) {
             return data != null

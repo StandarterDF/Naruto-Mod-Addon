@@ -1,0 +1,85 @@
+package com.sekwah.narutoaddon.abilities.jutsus;
+
+import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
+import com.sekwah.narutoaddon.capabilities.INinjaData;
+import com.sekwah.narutoaddon.entity.jutsuprojectile.TravellingArcEntity;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.player.Player;
+
+/**
+ * A travelling elemental arc shared by the tap arms of the water and flame pairs.
+ *
+ * <p>The subclasses choose only the look, sound and mastery id. Range and damage grow from six to
+ * twelve with mastery, every target in the thirty-degree cone is struck once by the travelling
+ * front, and the element's own push, extinguishing or burning is applied by
+ * {@link TravellingArcEntity}.</p>
+ */
+public abstract class AbstractElementalWaveAbility extends Ability implements Ability.Cooldown {
+
+    protected static final float COST = 25.0f;
+    protected static final int COOLDOWN = 160;
+    protected static final int STAMINA_REGEN_DELAY = 20;
+    protected static final double BASE_RANGE = 6.0d;
+    protected static final double RANGE_PER_MASTERY = 6.0d;
+    protected static final float BASE_DAMAGE = 6.0f;
+    protected static final float DAMAGE_PER_MASTERY = 6.0f;
+    protected static final double CONE_DEGREES = 30.0d;
+
+    /** An elemental wave is heard across the space it crosses. */
+    @Override
+    public int noiseRadius() {
+        return 8;
+    }
+
+    @Override
+    public ActivationType activationType() {
+        return ActivationType.INSTANT;
+    }
+
+    @Override
+    public int getCooldown() {
+        return COOLDOWN;
+    }
+
+    @Override
+    public boolean handleCost(Player player, INinjaData ninjaData, int chargeAmount) {
+        float cost = this.masteryCost(ninjaData, COST);
+        if (ninjaData.getStamina() < cost) {
+            player.displayClientMessage(Component.translatable("jutsu.fail.notenoughstamina",
+                    Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW)), true);
+            return false;
+        }
+        ninjaData.useStamina(cost, STAMINA_REGEN_DELAY);
+        return true;
+    }
+
+    @Override
+    public void performServer(Player player, INinjaData ninjaData, int ticksActive) {
+        if (!(player.level() instanceof ServerLevel level)) {
+            return;
+        }
+        float mastery = Mastery.level(ninjaData, masteryId());
+        double range = BASE_RANGE + RANGE_PER_MASTERY * mastery;
+        float damage = BASE_DAMAGE + DAMAGE_PER_MASTERY * mastery;
+        double arcCos = Math.cos(Math.toRadians(CONE_DEGREES / 2.0d));
+        level.addFreshEntity(new TravellingArcEntity(level, player, range, arcCos, damage,
+                waveKind(), false, 0, 0.0f));
+        level.playSound(null, player, sound(), SoundSource.PLAYERS, 1.0f, 1.0f);
+        this.registerCooldown(player, ninjaData, this.getTranslationKey(ninjaData));
+    }
+
+    /** @return the element-specific behaviour applied by {@link TravellingArcEntity}. */
+    protected abstract int waveKind();
+
+    /** @return the sound played when the arc leaves the hand. */
+    protected abstract SoundEvent sound();
+
+    /** @return the registered id whose mastery scales this wave. */
+    protected abstract ResourceLocation masteryId();
+}

@@ -52,6 +52,15 @@ public final class ComboRequirement {
             }
             return false;
         }
+        // The Six Paths eye requirement is synthetic (either Rinnegan or Tenseigan), so it cannot be
+        // looked up as an ability and would otherwise render "requires  to be active".
+        if (ComboGroup.SIX_PATHS_EYE.equals(required)) {
+            if (player != null) {
+                player.displayClientMessage(Component.translatable(
+                        "jutsu.fail.six_paths.eye_required", technique).withStyle(ChatFormatting.RED), true);
+            }
+            return false;
+        }
         Ability mode = NarutoAbilities.byId(required);
         Component modeName = mode == null ? Component.empty()
                 : Component.translatable(mode.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW);

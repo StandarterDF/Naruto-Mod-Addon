@@ -169,13 +169,15 @@ public final class EntitySize {
                     s - 1.0d, AttributeModifier.Operation.MULTIPLY_TOTAL));
         }
 
-        // Attack damage: (scale - 1) * 3. A grown body hits harder and a shrunk one barely at all;
-        // the Dharma eye's size dial and the Akimichi expansion share this one rule.
+        // Attack damage: (scale - 1) * 2. A grown body hits harder and a shrunk one barely at all;
+        // the Dharma eye's size dial and the Akimichi expansion share this one rule. Growth to 5x
+        // adds 8 damage, keeping full Dharma DPS (~57.6/s) between Tenseigan (~33.6/s) and Six Paths
+        // (~63.4/s without Gudodama), as requested by the owner.
         AttributeInstance attackDamage = player.getAttribute(Attributes.ATTACK_DAMAGE);
         if (attackDamage != null) {
             attackDamage.removeModifier(ATTACK_DAMAGE_MODIFIER);
             attackDamage.addTransientModifier(new AttributeModifier(ATTACK_DAMAGE_MODIFIER, "narutoaddon:size_attack_damage",
-                    (s - 1.0d) * 3.0d, AttributeModifier.Operation.ADDITION));
+                    (s - 1.0d) * 2.0d, AttributeModifier.Operation.ADDITION));
         }
 
         // Attack knockback: (scale - 1) * 0.5

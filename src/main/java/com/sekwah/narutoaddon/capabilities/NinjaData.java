@@ -1695,6 +1695,16 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
     }
 
     @Override
+    public Set<String> getClaimedBossMilestones() {
+        return java.util.Collections.unmodifiableSet(this.claimedBossMilestones);
+    }
+
+    @Override
+    public void clearBossMilestones() {
+        this.claimedBossMilestones.clear();
+    }
+
+    @Override
     public int getProgressionVersion() {
         return this.progressionVersion;
     }

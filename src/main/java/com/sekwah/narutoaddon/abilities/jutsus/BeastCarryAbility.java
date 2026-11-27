@@ -90,8 +90,8 @@ public class BeastCarryAbility extends Ability implements Ability.Toggled, Abili
     /** How much the weight of the body multiplies the upkeep. */
     private static final float COST_WEIGHT_FACTOR = 1.0f;
 
-    /** Anything this tough is not a beast to be carried - it is a boss. */
-    private static final float BEAST_MAX_HEALTH = 100.0f;
+    /** Anything tougher than this is not a beast to be carried - it is a boss. */
+    private static final float BEAST_MAX_HEALTH = 50.0f;
 
     /** Carry On's survival limits: a creature wider or taller than this is not lifted. */
     private static final float MAX_WIDTH = 1.5f;
@@ -143,12 +143,12 @@ public class BeastCarryAbility extends Ability implements Ability.Toggled, Abili
 
     @Override
     public boolean handleCost(Player player, INinjaData ninjaData, int chargeAmount) {
-        // Refused rather than paid for when there is nothing to lift: a stance that costs chakra and
-        // holds empty air is not what the caster asked for.
+        // Refused rather than paid for when there is nothing to lift or the target refuses the grip:
+        // a stance that costs chakra without holding the requested creature is not what the caster asked for.
         LivingEntity beast = null;
         if (!isCarrying(player)) {
             Target target = lookForTarget(player);
-            if (target.beast() == null) {
+            if (target.beast() == null || !target.refusal().isEmpty()) {
                 refuse(player, ninjaData, target);
                 return false;
             }
@@ -171,7 +171,7 @@ public class BeastCarryAbility extends Ability implements Ability.Toggled, Abili
         CompoundTag tag = player.getPersistentData();
         if (!isCarrying(player)) {
             Target target = lookForTarget(player);
-            if (target.beast() != null) {
+            if (target.beast() != null && target.refusal().isEmpty()) {
                 capture(player, target.beast());
             }
         }
@@ -297,7 +297,7 @@ public class BeastCarryAbility extends Ability implements Ability.Toggled, Abili
         if (beast instanceof Player || beast instanceof ShadowCloneEntity) {
             return new Target(beast, UNWILLING);
         }
-        if (beast.getMaxHealth() >= BEAST_MAX_HEALTH
+        if (beast.getMaxHealth() > BEAST_MAX_HEALTH
                 || beast.getBbWidth() > MAX_WIDTH
                 || beast.getBbHeight() > MAX_HEIGHT) {
             return new Target(beast, TOO_BIG);

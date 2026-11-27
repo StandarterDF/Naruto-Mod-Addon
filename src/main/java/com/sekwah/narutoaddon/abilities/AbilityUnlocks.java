@@ -205,7 +205,7 @@ public final class AbilityUnlocks {
         BASE_REQUIREMENT_MISSING,
         SCROLL_MISSING,
         KAMUI_REQUIRES_SHARINGAN,
-        SIX_PATHS_REQUIRES_RINNEGAN,
+        SIX_PATHS_REQUIRES_EYE,
         RINNEGAN_REQUIRES_SHARINGAN,
         RINNEGAN_REQUIRES_MANGEKYO,
         BOSS_MILESTONE_REQUIRED
@@ -254,8 +254,9 @@ public final class AbilityUnlocks {
                 }
             }
             if ("ability:six_paths_mode".equals(unlock)) {
-                if (!SkillTree.hasUnlock(unlocked, "ability:rinnegan")) {
-                    return PurchaseBlockReason.SIX_PATHS_REQUIRES_RINNEGAN;
+                if (!SkillTree.hasUnlock(unlocked, "ability:rinnegan")
+                        && !SkillTree.hasUnlock(unlocked, "ability:tenseigan")) {
+                    return PurchaseBlockReason.SIX_PATHS_REQUIRES_EYE;
                 }
             }
             if ("ability:rinnegan".equals(unlock)) {
@@ -377,13 +378,14 @@ public final class AbilityUnlocks {
             }
             return true;
         }
-        // Six Paths Sage Mode needs both roads: the scroll has to be found and read, and the
-        // expensive tree node still has to be bought. A scroll alone is just paper, and the node
-        // alone is knowledge the caster never received. Both need the Rinnegan underneath. The
-        // server already refuses to sell the node without the scroll (it is scroll gated), so this
-        // conjunction is what makes the node and the scroll agree instead of shadowing each other.
+        // Six Paths Sage Mode needs both roads: the tree node must be bought and the scroll must be
+        // found and read. The node itself is not scroll-gated; the hasScroll check below gates
+        // activation in isUnlocked0. Rinnegan OR Tenseigan satisfies the eye requirement, so both
+        // late-eye lines lead to the mode without going through the Sharingan. purchaseBlockReason
+        // still enforces the eye and boss milestone requirements for buying the node.
         if ("six_paths_mode".equals(abilityId.getPath())) {
-            if (!isUnlocked(ninjaData, new ResourceLocation("narutoaddon", "rinnegan"))) {
+            if (!isUnlocked(ninjaData, new ResourceLocation("narutoaddon", "rinnegan"))
+                    && !isUnlocked(ninjaData, new ResourceLocation("narutoaddon", "tenseigan"))) {
                 return false;
             }
             return SkillTree.hasUnlock(ninjaData.getSkillData().getUnlocked(), "ability:six_paths_mode")
@@ -426,6 +428,14 @@ public final class AbilityUnlocks {
             return SkillTree.hasUnlock(ninjaData.getSkillData().getUnlocked(), "ability:byakugan")
                     || ninjaData.getSkillData().getUnlocked()
                     .contains(new ResourceLocation(NarutoMod.MOD_ID, "byakugan_eye"));
+        }
+        // Each elemental wave is the tap arm of its stance's combo, so it shares the stance's
+        // existing tree node instead of asking for a second node that does not exist.
+        if ("water_wave".equals(abilityId.getPath())) {
+            return SkillTree.hasUnlock(ninjaData.getSkillData().getUnlocked(), "ability:water_hand");
+        }
+        if ("flame_wave".equals(abilityId.getPath())) {
+            return SkillTree.hasUnlock(ninjaData.getSkillData().getUnlocked(), "ability:flame_fist");
         }
         String key = unlockKey(abilityId);
         if (SkillTree.hasUnlock(ninjaData.getSkillData().getUnlocked(), key)) {

@@ -18,7 +18,7 @@ public final class SkillBranchTiers {
         NODE_TIERS.put("agility_blade_rain", 3);
         NODE_TIERS.put("agility_jump", 1);
         NODE_TIERS.put("agility_shunshin", 2);
-        NODE_TIERS.put("agility_water_walk", 2);
+        NODE_TIERS.put("agility_water_walk", 1);
         // BYAKUGAN
         NODE_TIERS.put("byakugan_air_palm", 4);
         NODE_TIERS.put("byakugan_circular_block", 4);
@@ -231,7 +231,7 @@ public final class SkillBranchTiers {
     private static final Map<SkillBranch, int[]> THRESHOLDS = new HashMap<>();
     static {
         THRESHOLDS.put(SkillBranch.CORE, new int[] {0, 6, 11, 16, 21, 26});
-        THRESHOLDS.put(SkillBranch.ATHLETICS, new int[] {0, 7, 14, 21, 28, 35});
+        THRESHOLDS.put(SkillBranch.ATHLETICS, new int[] {0, 3, 14, 21, 28, 35});
         THRESHOLDS.put(SkillBranch.TAIJUTSU, new int[] {0, 3, 6, 8, 10, 13, 16});
         THRESHOLDS.put(SkillBranch.KENJUTSU, new int[] {0, 4, 6, 11, 14, 21});
         THRESHOLDS.put(SkillBranch.MEDICINE, new int[] {0, 1, 2, 3, 4, 5});

@@ -2,9 +2,11 @@ package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.config.NarutoConfig;
+import com.sekwah.narutoaddon.events.SenriganThreatEvents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
@@ -102,6 +104,9 @@ public class SenriganAbility extends AbstractDojutsuAbility {
     public void handleAbilityEnded(Player player, INinjaData ninjaData, int ticksActive) {
         super.handleAbilityEnded(player, ninjaData, ticksActive);
         player.removeEffect(MobEffects.NIGHT_VISION);
+        if (player instanceof ServerPlayer serverPlayer) {
+            SenriganThreatEvents.clearFor(serverPlayer);
+        }
     }
 
     /** @return whether the caster has the Senrigan open right now. */

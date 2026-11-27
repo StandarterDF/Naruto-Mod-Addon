@@ -1,8 +1,10 @@
 package com.sekwah.narutoaddon.entity.jutsuprojectile;
 
 import com.sekwah.narutoaddon.abilities.jutsus.CamelliaDanceAbility;
+import com.sekwah.narutoaddon.abilities.jutsus.WaterHandAbility;
 import com.sekwah.narutoaddon.entity.NarutoEntities;
 import com.sekwah.narutoaddon.friends.Friends;
+import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -24,14 +26,13 @@ import java.util.HashSet;
 import java.util.Set;
 
 /**
- * A crescent of wind travelling away from the caster: the shared flight of the projectile-cutting
- * scythe and the sword-drawn vacuum blade.
+ * A crescent travelling away from the caster: the shared flight of cutting, palm and elemental
+ * waves.
  *
- * <p>Both techniques used to land instantly with a static fan of motes at the far end, which read
- * as if they only ever happened over there. The wave instead leaves the caster and crosses the
- * ground in front of them, widening a little as it goes, and cuts whatever the front passes
- * through - arrows and thrown things come apart where they hang, bodies are opened as the edge
- * reaches them. Each body is struck once no matter how long the front lingers on it.</p>
+ * <p>The front leaves the caster and crosses the ground in front of them, widening a little as it
+ * goes. Cutting kinds open whatever the edge passes through; the gentle fist carries a palm blow;
+ * water and flame carry a push with their own extinguishing or burning effect. Each body is struck
+ * once no matter how long the front lingers on it.</p>
  *
  * <p>The entity itself never moves: it stands where it was drawn and the front is a function of
  * its age, so the flight is smooth on both sides with no packets. It is never saved - a wave lives
@@ -48,6 +49,10 @@ public class TravellingArcEntity extends Entity {
 
     /** The gentle fist's palm wave: the hand's own blow carried outward. */
     public static final int KIND_JUKEN = 3;
+
+    /** The elemental waves: water extinguishes and pushes, flame burns and pushes. */
+    public static final int KIND_WATER = 4;
+    public static final int KIND_FIRE = 5;
 
     /** How fast the front advances, in blocks a tick: a smooth visible flight, not a snap. */
     private static final double SPEED = 0.5d;
@@ -322,7 +327,39 @@ public class TravellingArcEntity extends Entity {
             target.setLastHurtByMob(player);
         }
         float damage = this.entityData.get(DATA_DAMAGE);
-        if (this.entityData.get(DATA_KIND) == KIND_VACUUM) {
+        int kind = this.entityData.get(DATA_KIND);
+        if (kind == KIND_WATER || kind == KIND_FIRE) {
+            float total = damage;
+            if (kind == KIND_WATER && WaterHandAbility.isNetherMob(target)) {
+                total *= 1.25f;
+            }
+            Vec3 momentum = target.getDeltaMovement();
+            waveBlow(target, strikeSource(caster), total);
+
+            Vec3 away = new Vec3(target.getX() - caster.getX(), 0.0d, target.getZ() - caster.getZ());
+            if (away.lengthSqr() < 1.0e-4d) {
+                away = caster.getViewVector(1.0f);
+            }
+            away = away.normalize().scale(0.6d);
+            target.setDeltaMovement(away.x, momentum.y, away.z);
+            target.hurtMarked = true;
+
+            double y = target.getY() + target.getBbHeight() * 0.6d;
+            if (kind == KIND_WATER) {
+                target.clearFire();
+                target.setRemainingFireTicks(0);
+                level.sendParticles(ParticleTypes.SPLASH, target.getX(), y, target.getZ(),
+                        12, 0.25d, 0.3d, 0.25d, 0.03d);
+                level.sendParticles(ParticleTypes.SWEEP_ATTACK, target.getX(), y, target.getZ(),
+                        4, 0.2d, 0.25d, 0.2d, 0.02d);
+            } else {
+                target.setSecondsOnFire(4);
+                level.sendParticles(ParticleTypes.FLAME, target.getX(), y, target.getZ(),
+                        12, 0.25d, 0.3d, 0.25d, 0.02d);
+                level.sendParticles(ParticleTypes.SMOKE, target.getX(), y, target.getZ(),
+                        8, 0.2d, 0.25d, 0.2d, 0.02d);
+            }
+        } else if (kind == KIND_VACUUM) {
             // One blow, not two. The vacuum share used to land as a second hurt in the same tick,
             // which read as two hits on the victim and reset its invulnerability window; it is now
             // folded into the cut, with part of the armour made up for so the weight is unchanged.
@@ -384,17 +421,19 @@ public class TravellingArcEntity extends Entity {
             drawRing(level, origin, direction, traveled, halfAngle);
             return;
         }
-        int points = this.entityData.get(DATA_KIND) == KIND_VACUUM ? 7 : 9;
-        if (this.entityData.get(DATA_KIND) == KIND_JUKEN) {
+        int kind = this.entityData.get(DATA_KIND);
+        int points = kind == KIND_VACUUM || kind == KIND_WATER || kind == KIND_FIRE ? 7 : 9;
+        if (kind == KIND_JUKEN) {
             // A narrow palm crescent needs fewer motes to read as one continuous edge.
             points = 5;
         }
+        ParticleOptions particle = frontParticle(kind);
         double reach = flatReach(traveled, direction);
         for (int i = 0; i < points; i++) {
             double share = points == 1 ? 0.5d : i / (double) (points - 1);
             double angle = (share - 0.5d) * 2.0d * halfAngle;
             Vec3 across = rotateAroundY(flat, angle);
-            level.sendParticles(ParticleTypes.SWEEP_ATTACK,
+            level.sendParticles(particle,
                     origin.x + across.x * reach, frontY, origin.z + across.z * reach,
                     1, 0.0d, 0.0d, 0.0d, 0.0d);
         }
@@ -419,15 +458,27 @@ public class TravellingArcEntity extends Entity {
         side = side.normalize();
         Vec3 up = direction.cross(side).normalize();
         double radius = traveled * Math.tan(Mth.clamp(halfAngle, 0.02d, 1.4d));
-        int points = this.entityData.get(DATA_KIND) == KIND_JUKEN ? 5 : 9;
+        int kind = this.entityData.get(DATA_KIND);
+        int points = kind == KIND_JUKEN ? 5
+                : (kind == KIND_VACUUM || kind == KIND_WATER || kind == KIND_FIRE ? 7 : 9);
+        ParticleOptions particle = frontParticle(kind);
         Vec3 centre = origin.add(direction.scale(traveled)).add(0.0d, -JUKEN_FRONT_DROP, 0.0d);
         for (int i = 0; i < points; i++) {
             double angle = i * (Math.PI * 2.0d / points);
             Vec3 at = centre.add(side.scale(Math.cos(angle) * radius))
                     .add(up.scale(Math.sin(angle) * radius));
-            level.sendParticles(ParticleTypes.SWEEP_ATTACK, at.x, at.y, at.z,
+            level.sendParticles(particle, at.x, at.y, at.z,
                     1, 0.0d, 0.0d, 0.0d, 0.0d);
         }
+    }
+
+    /** The visible edge of each kind; the older cutting waves keep their sweep motes. */
+    private static ParticleOptions frontParticle(int kind) {
+        return switch (kind) {
+            case KIND_WATER -> ParticleTypes.SPLASH;
+            case KIND_FIRE -> ParticleTypes.FLAME;
+            default -> ParticleTypes.SWEEP_ATTACK;
+        };
     }
 
     /** Whether the thing is one of the flying kinds the scythe is meant to answer. */

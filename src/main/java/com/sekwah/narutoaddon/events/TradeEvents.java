@@ -33,6 +33,8 @@ public final class TradeEvents {
             event.getTrades().get(5).add(sell(NarutoItems.SCROLL_RASENSHURIKEN.get(), 64, 1, 1, 30));
             event.getTrades().get(5).add(sell(NarutoItems.SCROLL_KAMUI.get(), 64, 1, 1, 30));
             event.getTrades().get(5).add(sell(NarutoItems.SCROLL_RINNEGAN.get(), 80, 1, 1, 40));
+            event.getTrades().get(5).add(sell(NarutoItems.SCROLL_TENSEIGAN.get(), 80, 1, 1, 40));
+            event.getTrades().get(5).add(sell(NarutoItems.SCROLL_DHARMA_EYE.get(), 80, 1, 1, 40));
             event.getTrades().get(5).add(sell(NarutoItems.SCROLL_CHIBAKU_TENSEI.get(), 80, 1, 1, 40));
         } else if (event.getType() == VillagerProfession.BUTCHER) {
             event.getTrades().get(2).add(sell(NarutoItems.MILITARY_PILLS.get(), 6, 2, 8, 4));
@@ -78,6 +80,8 @@ public final class TradeEvents {
         event.getRareTrades().add(sell(NarutoItems.SCROLL_KAMUI.get(), 64, 1, 1, 20));
         event.getRareTrades().add(sell(NarutoItems.SCROLL_RASENSHURIKEN.get(), 56, 1, 1, 20));
         event.getRareTrades().add(sell(NarutoItems.SCROLL_RINNEGAN.get(), 96, 1, 1, 40));
+        event.getRareTrades().add(sell(NarutoItems.SCROLL_TENSEIGAN.get(), 96, 1, 1, 40));
+        event.getRareTrades().add(sell(NarutoItems.SCROLL_DHARMA_EYE.get(), 96, 1, 1, 40));
         event.getRareTrades().add(sell(NarutoItems.SCROLL_CHIBAKU_TENSEI.get(), 96, 1, 1, 40));
         event.getRareTrades().add(sell(NarutoItems.SCROLL_SIX_PATHS_MODE.get(), 96, 1, 1, 40));
     }

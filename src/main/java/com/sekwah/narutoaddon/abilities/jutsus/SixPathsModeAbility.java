@@ -4,6 +4,7 @@ import com.sekwah.narutoaddon.abilities.ToggleState;
 import com.sekwah.narutoaddon.abilities.Ability;
 import com.sekwah.narutoaddon.abilities.ModeResourceCurve;
 import com.sekwah.narutoaddon.abilities.ModeSynergyRules;
+import com.sekwah.narutoaddon.abilities.jutsus.TenseiganAbility;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.config.NarutoConfig;
@@ -21,7 +22,7 @@ import net.minecraft.world.entity.player.Player;
 /**
  * Six Paths mode: the sage's body opened all the way, held by its chakra upkeep.
  *
- * <p>This is not another eye and not another element. It is what a Rinnegan is for: the nature
+ * <p>This is not another eye and not another element. It is what a late eye is for: the nature
  * energy a sage spends a whole fight gathering is poured out at once, and while the upkeep is paid
  * the caster stops being bound by the ground, by wounds, by poison or by an illusion. The price is
  * the whole ritual pool - a hundred nature energy, or seventy-five when Sage is already open - spent
@@ -42,10 +43,10 @@ import net.minecraft.world.entity.player.Player;
  * ordinary techniques. It is the last form of the branch and is meant to stand above any cloak a
  * caster can simply live in - a hundred nature energy and a five-minute wait are what it costs.</p>
  *
- * <p>Once opened, the mode is held by the eye that opened it. The Rinnegan is the key that turns it
- * and it stays the key for the whole minute: closing the eye ends the ritual on the next tick, the
- * same way it ends every other art of that branch. It is not a separate clock a caster can leave
- * running while the eye stops paying.</p>
+ * <p>Once opened, the mode is held by the late eye that opened it: Rinnegan or Tenseigan. The eye
+ * stays the key for the whole minute: closing it ends the ritual on the next tick, the same way it
+ * ends every other art of that branch. It is not a separate clock a caster can leave running while
+ * the eye stops paying.</p>
  */
 public class SixPathsModeAbility extends Ability
         implements Ability.Toggled, Ability.HandleEnded, Ability.Cooldown {
@@ -121,26 +122,36 @@ public class SixPathsModeAbility extends Ability
     }
 
     /**
-     * Refuses the switch-on before the stance is ever added, so a ritual that cannot be paid leaves
-     * no toggle, no mark and no cooldown behind. Without this the mode was switched on first and
-     * checked a tick later, and a refused attempt looked like it had opened for one tick before
-     * closing.
+     * Refuses the switch-on before the stance is ever added, so a ritual without a late eye
+     * (Rinnegan or Tenseigan) or the required payment leaves no toggle, no mark and no cooldown
+     * behind. Without this the mode was switched on first and checked a tick later, and a refused
+     * attempt looked like it had opened for one tick before closing.
      */
     @Override
     public boolean canStartToggle(Player player, INinjaData ninjaData) {
         return hasStarted(player) || checkRitual(player, ninjaData);
     }
 
-    /** The one-off price of opening: the eye, the wait since the last ritual and the nature energy. */
+    /**
+     * The one-off price of opening: the late eye (Rinnegan or Tenseigan), the wait since the last
+     * ritual and the nature energy.
+     */
     private boolean checkRitual(Player player, INinjaData ninjaData) {
-        if (!NarutoConfig.rinneganEnabled) {
+        boolean rinnegan = RinneganAbility.isActive(ninjaData);
+        boolean tenseigan = !rinnegan && TenseiganAbility.isActive(ninjaData);
+        if (!rinnegan && !tenseigan) {
+            player.displayClientMessage(Component.translatable("jutsu.fail.six_paths.eye_required",
+                    Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
+                    .withStyle(ChatFormatting.RED), true);
+            return false;
+        }
+        if (rinnegan && !NarutoConfig.rinneganEnabled) {
             player.displayClientMessage(Component.translatable("jutsu.fail.rinnegan.disabled")
                     .withStyle(ChatFormatting.RED), true);
             return false;
         }
-        if (!RinneganAbility.isActive(ninjaData)) {
-            player.displayClientMessage(Component.translatable("jutsu.fail.rinnegan.required",
-                    Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
+        if (tenseigan && !NarutoConfig.tenseiganEnabled) {
+            player.displayClientMessage(Component.translatable("jutsu.fail.tenseigan.disabled")
                     .withStyle(ChatFormatting.RED), true);
             return false;
         }
@@ -259,8 +270,8 @@ public class SixPathsModeAbility extends Ability
         data.remove(STARTED_TAG);
         data.remove(ORBS_TAG);
         ninjaData.setSixPathsOrbs(0);
-        // If the eye is still open its own upkeep writes its bonus back this same tick, so the pool
-        // never dips on the way out. With no eye left there is nothing to keep.
+        // An active Rinnegan writes its own bonus back this same tick, so the pool never dips on
+        // the way out. Tenseigan writes no eye-chakra bonus of its own, so the mode's bonus must go.
         if (!RinneganAbility.isActive(ninjaData)) {
             RinneganAbility.clearBonus(ninjaData);
         }

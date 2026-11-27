@@ -840,7 +840,7 @@ public class SkillTreeScreen extends Screen {
                         currentNodes, requiredNodes);
             }
             case KAMUI_REQUIRES_SHARINGAN -> Component.translatable("naruto.skill.fail.sharingan");
-            case SIX_PATHS_REQUIRES_RINNEGAN -> Component.translatable("skill.unlock.reason.rinnegan_required");
+            case SIX_PATHS_REQUIRES_EYE -> Component.translatable("skill.unlock.reason.six_paths_eye_required");
             case RINNEGAN_REQUIRES_SHARINGAN -> Component.translatable("skill.unlock.reason.sharingan_required");
             case RINNEGAN_REQUIRES_MANGEKYO -> Component.translatable("skill.unlock.reason.mangekyo_required");
             case BOSS_MILESTONE_REQUIRED -> {
