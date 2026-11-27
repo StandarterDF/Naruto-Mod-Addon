@@ -1,4 +1,11 @@
-﻿# Оценка режимов, глаз, стоек и трансформаций (после ребаланса)
+﻿# Оценка режимов, глаз, стоек и трансформаций (исторический снимок после ребаланса)
+
+> **Исторический снимок 26.11.2026.** Оценки и старые числа ниже сохранены как история решения и не
+> описывают текущий код. Актуальные метрики — в `notes/modes/08-mode-metrics.md` и `notes/mode-comparison.md`.
+>
+> **Дополнение 27.11.2026.** Water Hand и Flame Fist переработаны в две тайдзюцу-пары: тап запускает
+> instant-волну, удержание включает/выключает стойку с аурой; у Water Hand добавлены ходьба по лаве и
+> бонус по мобам ада. Таблица оценок ниже намеренно не пересчитывалась.
 
 Дата: 26.11.2026. Источники: `notes/modes/README.md`, `notes/modes/07-other-modes.md`, `notes/research/mode-balance/proposals.md` (включая §11 после Gemini). Числа метрик — `notes/modes/08-mode-metrics.md`, `notes/mode-comparison.md`; при оценке применён ФИНАЛЬНЫЙ рекомендованный вариант из proposals.md §11 и gemini-review.md (Six Paths: Resistance II, technique ×0.7, form ×0.85, floor ≥0.35, regen 5/8 HP/s, upkeep 1.25, ModePower +0.20, base +5..+10; Gudodama +3/+3, 70 т, −2; Flesh Rupture 25% с капами 25/8; Tenseigan 0.65/0.75/Strength II/6 орбов + бафф OrbShot/75 т; Dharma двухстоечная 18–44 DPS, DR 0.90/0.85, floor 0.50; Kamui major 120 с + материализация; Senrigan без неуязвимости тела, радиус 64–96). Код, ресурсы и docs не изменялись.
 
@@ -102,7 +109,7 @@
 | `narutoaddon:otsutsuki_will` | Воля Оцуцуки | toggle | 7 | 5 | 6 | 4 | 2 | 3 | 5.10 | A | Upkeep 1.0 |
 | `narutoaddon:tailed_cloak` | Хвостатый плащ | major body (плащ) | 8 | 5 | 5 | 3 | 2 | 5 | 5.30 | A | Требует чакра-плащ |
 | `narutoaddon:perfect_cloak` | Совершенный плащ | major body (финальный плащ) | 8 | 7 | 5 | 2 | 3 | 3 | 5.45 | A | Требует сосуд >=40 |
-| `narutoaddon:six_paths_mode` | Режим Шести Путей | major body (финал) | 7 | 6 | 8 | 5 | 5 | 1 | 5.85 | A | Resistance II, technique ×0.7, form ×0.85, floor ≥0.35, regen 5/8 HP/s, upkeep 1.25, ModePower +0.20, base +5..+10; требует Риннеган+100 сенина |
+| `narutoaddon:six_paths_mode` | Режим Шести Путей | major body (финал) | 7 | 6 | 8 | 5 | 5 | 1 | 5.85 | A | Resistance II, technique ×0.7, form ×0.85, floor ≥0.35, regen 5/8 HP/s, upkeep 1.25, ModePower +0.20, base +5..+10; требует Риннеган или Тенсейган + 100 сенина |
 | `narutoaddon:eight_gates` | Восемь Врат | флаг-счётчик | 9 | 8 | 7 | 3 | 1 | 4 | 6.30 | S | Дрен HP; клампит до 1 HP (P0 safety) |
 | `narutoaddon:tenseigan` | Тенсейган | глаз (пакет) | 7 | 6 | 9 | 7 | 6 | 3 | 6.60 | S | Стеклянная пушка; DR 0.75, upkeep 0.65, Strength II, 8 орбов, regen 75 т, Flesh Rupture 25% с капами 25/8 |
 | `narutoaddon:dharma_eye` | Глаз Дхармы (Кокуган) | глаз (пакет) | 6 | 7 | 7 | 9 | 8 | 4 | 6.80 | S | Оригинальная ветка аддона, тематически связана с каноническим Кокуганом; двухстоечная кривая |

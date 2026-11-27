@@ -69,7 +69,7 @@ maxSenin = NarutoConfig.maxSeninMana (100.0)
 
 - `senjutsu_charging` зависит от `chakra_charge` (TechniqueDependencies `require`).
 - `sage_mode` зависит от `senjutsu_charging`.
-- `six_paths_mode` зависит от `rinnegan` (+ узел `six_paths_mode` + свиток, см. § 5).
+- `six_paths_mode` доступен через `rinnegan` **или** `tenseigan`: покупка узла и активация имеют разные гейты (см. § 3.12).
 
 ---
 
@@ -191,8 +191,9 @@ maxSenin = NarutoConfig.maxSeninMana (100.0)
 
 ### 2.10. Техники ветки Саге
 
-- `katsuyu_network` (`ability:katsuyu_network`): требует Режим Мудреца (проверка
-  `ninjaData.isSageMode()`). Чакра-стоимость, поле лечения союзников в радиусе 8 блоков, урон врагам
+- `katsuyu_network` (`ability:katsuyu_network`): узел `medical_katsuyu` покупается без свитка;
+  для использования требуется Режим Мудреца (проверка `ninjaData.isSageMode()`). Чакра-стоимость,
+  поле лечения союзников в радиусе 8 блоков, урон врагам
   `2.0 + 4.0*mastery` каждые 20 тиков, лечение кастера = 25 % + 25 %*mastery от нанесённого урона
   (или `shareHeal` при отсутствии врагов). Тап — направленный выброс в одного союзника.
 - `iron_guardian` (`ability:iron_guardian`): требует Режим Мудреца. Стоимость 80 чакры, КД 4800 тиков
@@ -210,7 +211,9 @@ maxSenin = NarutoConfig.maxSeninMana (100.0)
 ### 2.12. Зависимости и узлы дерева
 
 - `ability:senjutsu_charging` → `ability:chakra_charge`.
-- `ability:sage_mode` → `ability:senjutsu_charging` (scroll-gated + узел `body_sage_mode`).
+- `ability:sage_mode` → `ability:senjutsu_charging`: узел `body_sage_mode` покупается без свитка
+  (при hard progression также нужен майлстоун Warden). `scroll_sage_mode` необязателен и служит
+  источником знания/пула, а не гейтом покупки или активации.
 - Узлы: `sage_core` (SENIN_MANA +25, стоимость 10), `body_senjutsu` (unlock senjutsu_charging, 24),
   `sage_mana` (SENIN_MANA +50, 9), `sage_gather` (SENIN_MANA_REGEN +0.4, 8),
   `sage_entry` (SAGE_ENTRY +0.3, 10), `body_enlighten` (MAX_CHAKRA +20, 11),
@@ -227,7 +230,7 @@ maxSenin = NarutoConfig.maxSeninMana (100.0)
 | Комбо | `3312` |
 | Внутренний ID (Ability.ID) | `narutomod:six_paths_mode` |
 | Реестровый ID | `narutoaddon:six_paths_mode` |
-| Требуемая природная энергия | `RITUAL_SENIN = 100.0` (разовый расход) |
+| Требуемая природная энергия | `RITUAL_SENIN = 100.0`; при открытом Мудреце `SAGE_RITUAL_SENIN = 75.0` (разовый расход) |
 | Чакра upkeep | растущая кривая `ModeResourceCurve` (`six_paths_mode`: 0.28 %/с + наклон 0.0555 %/с², `tau = 180 с`); плоских 1.0/тик больше нет |
 | Задержка регена чакры после траты | `CHAKRA_REGEN_DELAY = 10` тиков |
 | Ритуальная метка | `DURATION = 1200` тиков (1 мин) — `UNTIL_TAG` (окно для esoteric arts; сам режим не истекает по таймеру) |
@@ -243,19 +246,20 @@ maxSenin = NarutoConfig.maxSeninMana (100.0)
 
 `canStartToggle` → `hasStarted` или `checkRitual`:
 
-1. Если `rinneganEnabled == false` — отказ.
-2. Если `RinneganAbility.isActive(ninjaData) == false` — отказ `jutsu.fail.rinnegan.required`.
+1. Если не активен ни `RinneganAbility`, ни `TenseiganAbility` — отказ `jutsu.fail.six_paths.eye_required`.
+2. Если выбранный глаз выключен конфигом (`rinneganEnabled` или `tenseiganEnabled`) — отказ соответствующим `jutsu.fail.*.disabled`.
 3. КД: `checkCooldown`.
-4. Если `seninMana < 100` — отказ `jutsu.fail.senin.notenough` (с числом 100).
+4. `ritual = ModeSynergyRules.sixPathsRitualCost(ninjaData)`: 100, или 75 при открытом Мудреце.
+   Если `seninMana < ritual` — отказ `jutsu.fail.senin.notenough` с фактической ценой.
 
 `performServer` (первый тик): `open()`:
 
 - `UNTIL_TAG = now + 1200`, `STARTED_TAG = now`, `ORBS_TAG = 0`.
-- `seninMana -= 100`.
+- `seninMana -= ModeSynergyRules.sixPathsRitualCost(ninjaData)` (100 или 75 при открытом Мудреце).
 - `eyeChakraBonus = max(eyeChakraBonus, 100)`.
 - Частицы `END_ROD` (80) + `SQUID_INK` (24), звук `BEACON_ACTIVATE`.
 
-Режим требует открытого Риннегана; при закрытии глаза режим закрывается на следующем тике.
+Режим требует открытого Риннегана или Тенсейгана; при закрытии выбранного глаза режим закрывается на следующем тике.
 
 ### 3.3. Upkeep
 
@@ -269,6 +273,8 @@ maxSenin = NarutoConfig.maxSeninMana (100.0)
   бесплатным.
 - Если чакры меньше стоимости — отказ `jutsu.fail.notenoughchakra`.
 - `useChakra(cost, 10)` — задержка регена ставится и при ношении (в отличие от плащей).
+- Плата глаза поверх режима: Риннеган не платит второй upkeep, Тенсейган сохраняет свою кривую
+  (`AbstractDojutsuAbility.upkeepCost` отменяет её только для `rinnegan`).
 
 `SixPathsEvents.onPlayerTick`: если `!stillRunning || chakra <= 0` — `end()` + `release()`.
 То есть режим живёт, пока платится upkeep; при нехватке чакры закрывается.
@@ -404,15 +410,24 @@ maxSenin = NarutoConfig.maxSeninMana (100.0)
 
 - `recordMastery` пустой.
 - `recordMasteryCredit(MASTERY_CREDIT_PER_TICK)` за каждый тик удержания режима.
-- Зависимости: `six_paths_mode` зависит от `rinnegan` (вес 0.30); `gudodama_*` и `yin_yang_heal`
-  зависят от `six_paths_mode` (require); `yin_yang_heal` вес 0.40 от `six_paths_mode`.
+- Зависимости: жёсткий гейт `six_paths_mode` — `rinnegan` **или** `tenseigan` в `AbilityUnlocks`.
+  В `TechniqueDependencies` режим теперь `independent`: OR нельзя выразить в AND-графе, поэтому прежний
+  вес `rinnegan 0.30` удалён. `gudodama_*` и `yin_yang_heal` зависят от `six_paths_mode` (require);
+  `yin_yang_heal` вес 0.40 от `six_paths_mode`.
 
 ### 3.12. Зависимости и узлы дерева
 
-- `rinnegan` (scroll-gated + узел `eye_rinnegan`, 64 очка): требует `sharingan` + минимум одна
-  Мангекё-техника (tsukuyomi/susanoo/izanagi/izanami) + узел `eye_focus`.
-- `six_paths_mode` (scroll-gated + узел `six_paths_mode`, 120 очков): требует `rinnegan` + узел
-  `six_paths_gate`.
+- `rinnegan` (узел `eye_rinnegan`, 64 очка): покупка без свитка; требует `sharingan` + минимум
+  одна Мангекё-техника (tsukuyomi/susanoo/izanagi/izanami) + узел `eye_focus` + майлстоун
+  Ender Dragon при hard progression. `scroll_rinnegan` (L5/WT) необязателен и даёт только знание.
+- Покупка `six_paths_mode` (узел `six_paths_mode`, 120 очков) также не требует свитка: нужны
+  изученный `rinnegan` **или** `tenseigan`, узел `six_paths_gate` и майлстоуны `six_paths_dragon` +
+  `warden_six_paths` при hard progression.
+- Активация `six_paths_mode` требует знание `scroll_six_paths_mode`
+  (`AbilityUnlocks.isUnlocked0`), купленный узел, активный один из двух глаз и 100 сенина
+  (75 при открытом Мудреце); при hard progression оба майлстоуна уже проверены при покупке узла.
+  `ProgressionRules.tryGrantSixPaths` автоматически выдаёт знание
+  после обоих майлстоунов; отдельный свиток не обязателен.
 - Узлы ветки SIX_PATHS:
   - `six_paths_base` (MAX_CHAKRA +25, 40)
   - `six_paths_flight` (MOVEMENT_SPEED +0.01, 46)
@@ -436,8 +451,8 @@ maxSenin = NarutoConfig.maxSeninMana (100.0)
 `MAJOR_MODES` включает: `chakra_cloak`, `tailed_cloak`, `divided_cloak`, `perfect_cloak`,
 `curse_seal_one`, `curse_seal_two`, `six_paths_mode`, `lightning_mode`.
 
-При открытии любого из них закрываются все остальные (кроме prerequisites). `six_paths_mode` не имеет
-prerequisites, поэтому при его открытии закрываются все остальные телесные режимы.
+При открытии любого из них закрываются все остальные (кроме prerequisites). `six_paths_mode` имеет
+обязательную базу — активный Риннеган или Тенсейган; остальные телесные режимы при его открытии закрываются.
 
 **Режим Мудреца не входит в MAJOR_MODES** — это флаг, а не тоггл, поэтому он не закрывается
 автоматически другими режимами и не закрывает их. Но лягушачье превращение (`stripAllModes`) закрывает
@@ -446,17 +461,17 @@ prerequisites, поэтому при его открытии закрывают�
 ### 4.2. Глаза
 
 - Один глаз одновременно (`AbstractDojutsuAbility`).
-- Риннеган требуется для Режима Шести Путей.
+- Для Режима Шести Путей требуется активный Риннеган **или** Тенсейган; это две взаимозаменяемые базы.
 - Пока Режим Шести Путей активен, техники Риннегана не могут запускаться
   (`CastGate.sixPathsAllows`): `jutsu.fail.rinnegan.six_paths`. Сам режим исключён (выход).
-- Закрытие глаза завершает Режим Шести Путей на следующем тике.
+- Закрытие активного Риннегана или Тенсейгана завершает Режим Шести Путей на следующем тике.
 
 ### 4.3. ComboGroup (видимость в меню)
 
 - `gudodama_launch`, `gudodama_guard`, `gudodama_form`, `yin_yang_heal` требуют
   `six_paths_mode`.
 - `katsuyu_network`, `iron_guardian` требуют `sage_mode`.
-- `six_paths_mode` требует `rinnegan`.
+- `six_paths_mode` требует активный `rinnegan` **или** `tenseigan`.
 
 ### 4.4. Лягушачье состояние
 
@@ -504,14 +519,14 @@ prerequisites, поэтому при его открытии закрывают�
 - Защита от смерти за 1 орб (totem).
 - Аматерасу не прилипает при наличии орба.
 - Клоны получают guard 26..52 HP.
-- Бонус чакры +100 (через Риннеган).
+- Бонус чакры +100 (даёт сам режим; Риннеган не обязателен).
 
 ### Общее:
 
 - Оба режима дают доступ к техникам ветки (Katsuyu/Iron Guardian для Саге; Gudodama и
   Yin-Yang для Шести Путей).
 - Оба осваиваются по времени удержания (1/300 mastery за тик).
-- Оба требуют предварительного сбора природной энергии (50/100).
+- Оба требуют предварительного сбора природной энергии: Мудрец — 50, Шесть Путей — 100 (75 при открытом Мудреце).
 - Оба блокируют сбор природной энергии во время работы (Саге — напрямую, Шести Путей — через
   пул, который не пополняется в Саге; Шести Путей не блокирует сбор явно, но пул тратится
   ритуалом).
@@ -523,11 +538,11 @@ prerequisites, поэтому при его открытии закрывают�
 | Техника | КД (тики) | Стоимость чакры | Требование |
 |---|---|---|---|
 | senjutsu_charging | — (channel) | 0 (время) | chakra_charge |
-| sage_mode | reentry lock | 0 (природная энергия) | senjutsu_charging + scroll + узел |
-| katsuyu_network | — (channel) | masteryCost(ENTRY/COST_PER_TICK) | sage_mode |
-| iron_guardian | 4800 | 80 | sage_mode |
-| rinnegan | — (toggle) | растущая кривая `ModeResourceCurve` (`0.12`/`0.004`) | sharingan + Мангекё + scroll + узел |
-| six_paths_mode | 6000 | растущая кривая (`0.28`/`0.0555`) + 100 природной | rinnegan + scroll + узел |
+| sage_mode | reentry lock | 0 (природная энергия) | senjutsu_charging + узел body_sage_mode + Warden (hard progression); scroll необязателен |
+| katsuyu_network | — (channel) | masteryCost(ENTRY/COST_PER_TICK) | sage_mode + узел medical_katsuyu, без свитка |
+| iron_guardian | 4800 | 80 | sage_mode + узел sage_guardian, без свитка |
+| rinnegan | — (toggle) | растущая кривая `ModeResourceCurve` (`0.12`/`0.004`) | sharingan + Мангекё + Ender Dragon + узел eye_rinnegan; scroll необязателен |
+| six_paths_mode | 6000 | растущая кривая (`0.28`/`0.0555`) + 100 природной (75 при открытом Мудреце) | покупка: rinnegan или tenseigan + узел + оба майлстоуна; активация: знание scroll_six_paths_mode + активный глаз |
 | gudodama_launch | 20 | 40/орб | six_paths_mode |
 | gudodama_guard | — (toggle) | 0.2/тик (плоская) | six_paths_mode |
 | gudodama_form | — (toggle) | растущая кривая (`0.02`/`0.01`) + 1 орб/70 тиков | six_paths_mode + ≥1 орб |
@@ -541,24 +556,30 @@ prerequisites, поэтому при его открытии закрывают�
 ```
 chakra_charge (basic)
   └─ senjutsu_charging (channel, сбор природной энергии)
-       └─ sage_mode (scroll + узел body_sage_mode)
-            ├─ katsuyu_network (scroll + узел, ветка Мудреца)
-            └─ iron_guardian (КД 4800)
+       └─ sage_mode (узел body_sage_mode + Warden; scroll необязателен)
+            ├─ katsuyu_network (узел medical_katsuyu, без свитка)
+            └─ iron_guardian (узел sage_guardian, КД 4800)
 
 sharingan (scroll + узел)
   └─ (Мангекё: tsukuyomi/susanoo/izanagi/izanami)
-       └─ rinnegan (scroll + узел eye_rinnegan)
-            └─ six_paths_mode (scroll + узел six_paths_mode)
-                 ├─ gudodama_launch
-                 ├─ gudodama_guard
-                 ├─ gudodama_form
-                 └─ yin_yang_heal
-            └─ limbo (КД 160)
+       └─ rinnegan (узел eye_rinnegan + Ender Dragon; scroll необязателен)
+            ├─ limbo (КД 160)
             └─ (прочие техники Риннегана)
+
+byakugan (scroll + узел)
+  └─ tenseigan (scroll + узел tenseigan_eye)
+
+(rinnegan OR tenseigan: нужен один изученный и активный глаз)
+  └─ six_paths_mode (узел six_paths_mode + оба майлстоуна;
+       знание scroll_six_paths_mode обязательно для активации)
+       ├─ gudodama_launch
+       ├─ gudodama_guard
+       ├─ gudodama_form
+       └─ yin_yang_heal
 ```
 
 Веса мастерства (`TechniqueDependencies`):
-- `six_paths_mode` ← `rinnegan` 0.30
+- `six_paths_mode` — `independent` в `TechniqueDependencies`; жёсткий OR-гейт `rinnegan`/`tenseigan` проверяет `AbilityUnlocks`
 - `sage_mode` ← `senjutsu_charging` (require)
 - `gudodama_*` ← `six_paths_mode` (require)
 - `yin_yang_heal` ← `six_paths_mode` 0.40

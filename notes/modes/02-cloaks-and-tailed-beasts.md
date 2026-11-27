@@ -288,8 +288,9 @@
 - Не игрок, не клон, не спектатор, жива.
 - Не монстр (`MobCategory.MONSTER` или `Enemy`).
 - Не чужой приручённый (`OwnableEntity` с другим owner).
-- Не слишком большая: `maxHealth < BEAST_MAX_HEALTH (100)`,
-  `bbWidth ≤ MAX_WIDTH (1.5)`, `bbHeight ≤ MAX_HEIGHT (2.2)`.
+- Не слишком большая: `maxHealth <= BEAST_MAX_HEALTH (50)`,
+  `bbWidth ≤ MAX_WIDTH (1.5)`, `bbHeight ≤ MAX_HEIGHT (2.2)`. Код отклоняет цель при `maxHealth > 50`,
+  поэтому существо ровно с 50 HP проходит.
 - Не с пассажиром-игроком.
 
 Цена: `COST_PER_TICK 0.15 * (1 + weight * COST_WEIGHT_FACTOR 1.0)` чакры/тик, где

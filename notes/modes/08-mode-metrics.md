@@ -11,6 +11,10 @@
 > переклассификацию Tenseigan/Дхармы как глаз. Актуальный пересчёт по текущим константам —
 > `notes/mode-comparison.md` §3.1.1; числа ниже остаются полезны для урона/защиты/цен, но не для
 > сравнения DPS.
+>
+> **Обновление 27.11.2026 — Water/Flame.** В §18 добавлены актуальные стойки Water Hand и Flame
+> Fist и их мгновенные волны: тап/удержание, стамина, аура, лава, бонус по мобам ада и контроль.
+> Остальные таблицы этим дополнением не пересчитывались.
 
 ## 1. Допущения (единые для всех расчётов)
 
@@ -273,7 +277,7 @@ total = growth * ramp * (expm1(x) - x)
 
 Источник: `SixPathsModeAbility.java`, `SixPathsEvents`, `SixPathsEsotericEvents`.
 
-- Вход: Риннеган активен, 100 сенина (разовый расход), КД 6000 т (5 мин). Режим включается сразу; метка `UNTIL_TAG` = 1200 т (60 с) — окно esoteric arts, а не ритуал. Upkeep — кривая `ModeResourceCurve` `six_paths`: база 0.28 %, рампа 0.0555 % максимума чакры/с, tau 180 с (с Мудрецом `six_paths_sage_extra` 0.02 % / 0.008 %). Бонус +100 чакры. Орбы Истины: 2..8 (2 + round(m·6)), реген +1 каждые 200 т (10 с).
+- Вход: активен Риннеган **или** Тенсейган, 100 сенина (75 при открытом Мудреце), разовый расход, КД 6000 т (5 мин). Режим включается сразу; метка `UNTIL_TAG` = 1200 т (60 с) — окно esoteric arts, а не ритуал. Upkeep — кривая `ModeResourceCurve` `six_paths`: база 0.28 %, рампа 0.0555 % максимума чакры/с, tau 180 с (с Мудрецом `six_paths_sage_extra` 0.02 % / 0.008 %). Бонус +100 чакры. Орбы Истины: 2..8 (2 + round(m·6)), реген +1 каждые 200 т (10 с).
 - Атрибуты (P2): броня +6..+12, **урон тела +5..+10** (было +6..+12), скорость +30..+50%, knockback resistance 0.3..0.6, **Resistance II (amp 1) постоянно**, Saturation III каждые 100 т, стамина +4/20 т, воздух max каждые 20 т, **реген 5 HP / 160 тиков = 0.625 HP/с**, очищение каждые 20 т, шаг +2, **ModePower +0.20** (было +0.35).
 - Иммунитеты: лава, удушье в стенах, утопление, падение. **Технический урон ×0.7** (было ×0.5); с формой Гудодамы ещё ×0.85 → вместе 0.6 × 0.7 × 0.85 ≈ 0.357 до брони, но не ниже `DR_FLOOR = 0.35`; обычный урон 0.6 × 0.85 = 0.51. Blindness/Darkness не накладываются. −2 чакры при попадании в форме.
 - Полёт (mayfly, Shift — спуск). Защита от смерти за 1 орб (totem): HP max, снятие эффектов, +20 чакры, орб −1, блок регена 30 с. Аматерасу не прилипает при ≥1 орбе.
@@ -328,7 +332,7 @@ total = growth * ramp * (expm1(x) - x)
 Источник: `RinneganAbility.java`, `OuterPathArmorAbility.java`, `ChibakuTenseiAbility.java`, `MomoshikiAbsorptionAbility.java`, `UniversalForceAbility.java`, `OuterPathChainsAbility.java`, `BlackRodAbility.java`, `NarakaPathAbility.java`, `AsuraMissilesAbility.java`, `RinneganPrisonAbility.java`, `LimboAbility.java`.
 
 - Upkeep глаза: кривая `ModeResourceCurve` 0.12 % / 0.004 %, tau 90 с (было 0.5/тик). Бонус: +60 чакры, +30 сенина. Аура WITCH+ENCHANT каждые 4 т.
-- Зависимости: Шаринган + Мангекё + scroll + узел `eye_rinnegan`.
+- Зависимости: Шаринган + Мангекё + Ender Dragon + узел `eye_rinnegan`; `scroll_rinnegan` необязателен и даёт только знание.
 
 Метрики глаза:
 - Ручной DPS: базовый 4/с. Auto DPS = 0.
@@ -351,7 +355,7 @@ total = growth * ramp * (expm1(x) - x)
 | Путь Асуры | 3113 click | instant | 55 | 440 т | 3 ракеты, урон 10+20·m, дальность поиска 24 |
 | Тюрьма Риннегана | 1232 | channel | 80 (тап) | 600 т | захват мобов ≤125 HP в радиусе 8; выпуск; пленники служат |
 | Лимбо | 3321 click | instant | 60 | 160 т | клон 1 HP, бессмертный, 6 magic каждые 20 т, радиус 2, 3600 т |
-| Шесть Путей (режим) | 3312 | toggle | 100 сенина + 1/тик | 6000 т | см. §10 |
+| Шесть Путей (режим) | 3312 | toggle | 100 сенина (75 при открытом Мудреце) + кривая 0.28 / 0.0555 | 6000 т | см. §10 |
 
 ## 13. Бьякуган
 
@@ -388,12 +392,12 @@ total = growth * ramp * (expm1(x) - x)
 Источник: `DharmaEyeAbility.java`, `SizeShiftAbility.java`, `SizeExpansionAbility.java`, `SpaceDrillAbility.java`, `DimensionStepAbility.java`, `DimensionBanishAbility.java`, `SewingPocketAbility.java`, `SewingLockAbility.java`, `ArmorCollapseAbility.java`, `BlackRodThrowAbility.java`, `CubeSummonAbility.java`.
 
 - Upkeep: кривая `ModeResourceCurve` `dharma_eye` 0.10 % / 0.004 %, tau 90 с (было 0.4/тик). Закрытие: обрывает каналы, сбрасывает размер, возвращает из куба.
-- Размер тела: 0.5..5.0×; `MOVEMENT_SPEED = sqrt(scale)`, `ATTACK_DAMAGE = (scale-1)*2`. HP-доля переживает релог.
+- Размер тела: 0.5..5.0×; `MOVEMENT_SPEED = s^0.8` при `s ≥ 1`, иначе `1/√s`; `ATTACK_DAMAGE = (scale-1)*2`. HP-доля переживает релог.
 
 Метрики:
-- Ручной DPS: (1 + 0..8) * 4 = 4..36/с в зависимости от размера (scale 1..5). Auto DPS = 0 (Space Drill — отдельный channel).
-- Выживаемость: нет resistance; адаптация к типу урона (Dharma Wheel: повторный удар того же типа ×0.5 в течение 10 с). Effective HP = 20 без адаптации, 40 после повторного попадания того же типа.
-- Мобильность: скорость `sqrt(scale)` (scale 5 → +124%); reach +2 (Size Expansion); полёт нет.
+- Ручной DPS: Strength I даёт +3 урона, размер добавляет 0..8, а глаз на полном освоении даёт +0.8 attack speed (4.8 взмаха/с). Итого `(1 + 3 + (scale-1)*2) × 4.8`: 19.2/с на 1× и 57.6/с на 5×. Auto DPS = 0 (Space Drill — отдельный channel).
+- Выживаемость: базовый входящий ×0.90, при размере ≥3 — ×0.85; адаптация Dharma Wheel умножает повторный удар того же типа на ×0.5 в течение 15 с. Effective HP = 22.2..23.5 до адаптации; с Dharma Wheel — 44.4..47.1. Общий `DR_FLOOR = 0.35` (≈57.1 EHP) ограничивает только более глубокий стек дополнительных аддон-редукций. При размере ≥3 регенерация 1 HP/4 с.
+- Мобильность: скорость `s^0.8` при s≥1 и `1/√s` при s<1 (на 5× ≈3.624×, то есть +262%); reach +2 (Size Expansion); полёт нет.
 - Контроль: banish в куб, sewing lock, armor collapse (снятие брони), black rod (Slowness VI 30 с, pin), cube summon.
 
 ### 14.1 Ключевые техники Дхармы
@@ -401,7 +405,7 @@ total = growth * ramp * (expm1(x) - x)
 | Техника | комбо | тип | стоимость | КД | урон/эффект |
 |---|---|---|---:|---:|---|
 | Size Shift | 3321 click/hold | channel | 0.15/тик (сброс бесплатно) | — | размер 0.5..5× колесом мыши |
-| Size Expansion | 3131 | toggle | 0.35/тик | — | reach +2, скорость −35% |
+| Size Expansion | 3131 | toggle | 0.35/тик | — | reach +2, скорость −25% |
 | Dimension Step | 3121 shift | instant | 60 (вне), 0 (внутри) | 60 с | портал в куб Дхармы, жизнь 15 с |
 | Dimension Banish | 3113 shift | instant | 50 | 5 с | телепорт моба в куб (24.5,65,24.5) |
 | Sewing Pocket | 3121 click | instant | 30 | 30 с | эндер-сундук 3×9, автозакрытие 10 с |
@@ -415,12 +419,12 @@ total = growth * ramp * (expm1(x) - x)
 
 Источник: `TenseiganAbility.java`, `OrbShotAbility.java`, `GravityPressAbility.java`, `ZeroGravityAbility.java`, `GoldenWheelAbility.java`, `FleshRuptureAbility.java`, `GravityDrillAbility.java`, `GravityWellAbility.java`, `TelekinesisLootAbility.java`, `OrbCocoonAbility.java`, `ProjectileReflectAbility.java`, `OtsutsukiWillAbility.java`.
 
-- Upkeep: растущая кривая `ModeResourceCurve` (константа 0.65 чакры/тик осталась только идентичностью глаза для меню, фактическая оплата идёт через общую кривую). Базовый режим: полёт (mayfly), ходьба по воде/лаве, Strength II каждые 10 т, входящий ×0.75, реген сфер 1/75 т (до 6). Требует изученный Бьякуган.
-- Пассивки: эндер-перлы/стрелы по прямой, бесконечный двойной прыжок, метеоритный удар (падение >15 блоков → AoE, урон = высота×2), сферы за спиной блокируют атаки сзади.
-- Ребаланс P2 (26.11.2026): Strength I→II, входящий ×0.7→×0.75, реген сфер 100→75 т, урон и радиус Orb Shot увеличены. Число орбов (6) и число взрывов Orb Shot не изменились. P1-кривая upkeep заменила прежнюю фиксированную цену 0.65/тик.
+- Upkeep: растущая кривая `ModeResourceCurve` (константа 0.65 чакры/тик осталась только идентичностью глаза для меню, фактическая оплата идёт через общую кривую). Базовый режим: полёт (mayfly), ходьба по воде/лаве, Strength II каждые 10 т, входящий ×0.75, реген сфер 1/75 т (до 9). Требует изученный Бьякуган.
+- Пассивки: эндер-перлы/стрелы по прямой, бесконечный двойной прыжок, метеоритный удар (падение >15 блоков → AoE, урон = высота×2); с узлом `truth_orbs` любой удар от тела умножается на ×0.5, независимо от направления.
+- Ребаланс P2 (26.11.2026): Strength I→II, входящий ×0.7→×0.75, реген сфер 100→75 т, урон и радиус Orb Shot увеличены. На тот момент число орбов не менялось; каноническая правка 27.11 подняла его с 6 до 9. P1-кривая upkeep заменила прежнюю фиксированную цену 0.65/тик.
 
 Метрики:
-- Ручной DPS: Strength II (+6) → (1+6)*4 = 28/с. Auto DPS = 0 (Orb Shot — отдельный channel).
+- Ручной DPS: Strength II (+6) и +0.8 attack speed от позднего глаза → `(1+6)×4.8 = 33.6/с`. Auto DPS = 0 (Orb Shot — отдельный channel).
 - Выживаемость: входящий ×0.75 → effective HP = 20/0.75 = 26.7. Реген сфер 1/75 т.
 - Мобильность: полёт (mayfly), ходьба по воде/лаве, бесконечный двойной прыжок, метеоритный удар.
 - Контроль: gravity well (притяжение 8 блоков, 4 урона), gravity press (Slowness V + Mining Fatigue 0, 300 т), zero gravity (Levitation 20 т), orb cocoon (неуязвимость 100 т), otsutsuki will (Levitation 0 целям в 10..15 блоков).
@@ -434,10 +438,10 @@ total = growth * ramp * (expm1(x) - x)
 | Projectile Reflect | 3121 click | toggle | 0.4/тик | — | отражает снаряды (закрывается с глазом) |
 | Gravity Press | 3121 shift | instant | 35 | 160 т | куб 8, 6, Slowness V + Mining Fatigue 0 на 300 т |
 | Zero Gravity | 3112 hold | channel | 0.5/тик | — | Levitation 20 т, подъём 0.35 каждые 5 т |
-| Orb Shot | 3113 click/hold | channel | открытие 30; 0.35/тик | 100 т | тратит 1+ сферу; урон (15+20·m)×power, радиус (3.5+2.5·m)×(1+0.15·(power-1)), взрывов 1+floor(m·3)+(power-1); пример m=1, power=6: 210 урона, радиус 10.5, 9 взрывов |
+| Orb Shot | 3113 click/hold | channel | открытие 30; 0.35/тик | 100 т (5 с) | тратит 1+ сферу, до 9; урон (15+20·m)×power, радиус (3.5+2.5·m)×(1+0.15·(power-1)), взрывов 1+floor(m·3)+(power-1); пример m=1, power=9: 315 урона, радиус 13.2, 12 взрывов |
 | Orb Cocoon | 3113 shift | instant | 60 | 600 т | неуязвимость к не-bypassing урону на 100 т |
-| Golden Wheel | 3321 hold | channel | 0.8/тик | — | 20/5 т по линии (радиус 1), дальность 30, удаляет мягкие блоки |
-| Flesh Rupture | 3112 click | instant | 40 | 200 т | срывает 10%→75% текущего HP (magic); при <10% HP цели — взрыв радиусом 8 и убийство |
+| Golden Wheel | 3321 hold | channel | 0.8/тик | — | 30/5 т по линии (радиус 1.5), дальность 40, удаляет мягкие блоки до 10/тик |
+| Flesh Rupture | 3112 click | instant | 40 | 240 т (12 с) | 25% текущего HP с капами 25 (PvE) / 8 (PvP); при <10% HP цели — взрыв радиусом 8 и убийство |
 | Gravity Drill | 3122 | channel | 0.4/тик | — | разрушает блоки 2×2×3 каждые 10 т |
 | Otsutsuki Will | 3321 click | toggle | кривая 0.015 % / 0.008 %, tau 180 с | — | +10 урона, +50% скорости, +20 max HP; Levitation 0 целям в 10..15 блоков каждые 10 т |
 
@@ -488,20 +492,21 @@ total = growth * ramp * (expm1(x) - x)
 
 ## 18. Прочие устойчивые боевые формы
 
-Источник: `BodyAdaptationAbility.java`, `SizeExpansionAbility.java`, `SizeShiftAbility.java`, `HengeJutsuAbility.java`, `SusanooAbility.java`, `KamaeAbility.java`, `ChakraFistAbility.java`, `ElementalEdgeAbility.java`, `PalmBlockAbility.java`, `WaterHandAbility.java`, `BleedingBladeAbility.java`, `OuterPathArmorAbility.java`, `ProjectileReflectAbility.java`, `OtsutsukiWillAbility.java`, `GudodamaGuardAbility.java`, `GudodamaFormAbility.java`, `JukenStanceAbility.java`, `OrochimaruBodyAbility.java`, `AkimichiPillItem.java`.
+Источник: `BodyAdaptationAbility.java`, `SizeExpansionAbility.java`, `SizeShiftAbility.java`, `HengeJutsuAbility.java`, `SusanooAbility.java`, `KamaeAbility.java`, `ChakraFistAbility.java`, `ElementalEdgeAbility.java`, `PalmBlockAbility.java`, `WaterHandAbility.java`, `FlameFistAbility.java`, `AbstractElementalWaveAbility.java`, `WaterWaveAbility.java`, `FlameWaveAbility.java`, `TravellingArcEntity.java`, `KenjutsuStanceEvents.java`, `BleedingBladeAbility.java`, `OuterPathArmorAbility.java`, `ProjectileReflectAbility.java`, `OtsutsukiWillAbility.java`, `GudodamaGuardAbility.java`, `GudodamaFormAbility.java`, `JukenStanceAbility.java`, `OrochimaruBodyAbility.java`, `AkimichiPillItem.java`.
 
 | Форма | комбо | тип | upkeep | ручной DPS | auto DPS | выживаемость | мобильность | контроль |
 |---|---|---|---:|---:|---:|---|---|---|
 | Body Adaptation | 312 | toggle | по действию | базовый | 0 | адаптация к среде | — | — |
-| Size Expansion | 3131 | toggle | 0.35/тик | базовый | 0 | — | reach +2, скорость −35% | — |
-| Size Shift | 3321 click | channel | 0.15/тик | 4..36 (по размеру) | 0 | — | скорость sqrt(scale) | — |
+| Size Expansion | 3131 | toggle | 0.35/тик | базовый | 0 | — | reach +2, скорость −25% | — |
+| Size Shift | 3321 click | channel | 0.15/тик | 19..58 (по размеру) | 0 | — | `s^0.8` при s≥1, `1/√s` при s<1 | — |
 | Henge | 212 | instant | разовый | базовый | 0 | облик | — | — |
 | Susanoo | 3321 click | toggle | кривая 0.18 % / 0.008 %, tau 120 с (вход 60) | базовый | 0 | щит 40..160, реген 2..6/с | — | — |
 | Kamae | 333 | toggle | по действию | базовый | 0 | — | — | три стойки меча |
 | Chakra Fist | 2 | toggle | по действию | базовый + добыча ×2.5 | 0 | — | — | чакра на руках |
 | Elemental Edge | 213 | toggle | 0.2/тик | базовый | 0 | — | — | элемент в клинке |
 | Palm Block | 33 | toggle | 0.15/тик | базовый | 0 | блок ударов | — | — |
-| Water Hand | 211 | toggle | 0.1/тик (вход 15) | базовый | 0 | — | — | рука из воды |
+| Water Hand | 211 hold | toggle | 0.1 стамины/тик (открытие 15; первый тик 15.1) | базовый; ×1.25 по мобам ада | 0 | Water Breathing, Dolphin's Grace, Fire Resistance I, тушение | reach +2, ходьба по лаве | толчок 0.6; `water_wave` — instant |
+| Flame Fist | 133 hold | toggle | 0.1 стамины/тик (открытие 15; первый тик 15.1) | базовый | 0 | нет Fire Resistance; ответный поджиг моба | — | удар и ответ поджигают на 3 с; `flame_wave` — instant |
 | Bleeding Blade | 2331 | toggle | 0.1/тик | базовый | 0 | — | — | кровоточащий порез |
 | Outer Path Armor | 3121 click | toggle | 0.4/тик | базовый | 0 | входящий ×0.5, отражение | −10% скорости | — |
 | Projectile Reflect | 3121 click | toggle | 0.4/тик | базовый | 0 | отражение снарядов | — | — |
@@ -511,6 +516,49 @@ total = growth * ramp * (expm1(x) - x)
 | Juken Stance | 3112 click | toggle | 0.03/тик | базовый + волна | 0 | — | — | Мягкий кулак |
 | Orochimaru Body | 2321 | instant | 6 HP + 40% чакры | базовый | 0 | Resist IV 3 с, снятие дебаффов | — | — |
 | Akimichi pills | item | instant | КД 60 с | Strength I/III/IX на 60/30/10 с | 0 | красная: HP=1 + critical exhaustion 30 с | красная даёт полёт | — |
+
+### 18.1 Тайдзюцу-пары Water/Flame: стойки и instant-волны
+
+`211` и `133` — группы с двумя плечами: тап запускает волну (`INSTANT`), удержание включает или
+выключает стойку (`TOGGLE`). Удержание — жест переключения, а не канал: клавишу можно отпустить.
+`Shift` не используется. Новых узлов нет: `ability:water_hand` открывает `water_hand` и
+`water_wave`, `ability:flame_fist` — `flame_fist` и `flame_wave`; освоение каждого плеча отдельное.
+
+#### Water Hand (`211 hold`, TOGGLE)
+
+* **Цена:** открытие 15 стамины, upkeep 0.1 стамины/тик (2/с); первый тик вместе с upkeep стоит 15.1.
+* **Ближний бой:** +2 блока досягаемости, горизонтальный толчок 0.6, тушение цели после удара.
+  Урон прямого ближнего удара ×1.25 против не-игрока в Нижнем мире или с естественным иммунитетом
+  к огню (`NETHER || fireImmune`).
+* **Аура и выживаемость:** воздух каждый тик восстанавливается до максимума; Water Breathing и
+  Dolphin's Grace действуют 100 тиков, Fire Resistance I — 60 тиков и обновляются, пока стойка
+  включена. Собственное горение гасится каждый тик. Стойка одновременно тушит, даёт сопротивление
+  и удерживает игрока на поверхности лавы без телепортации.
+* **Метрики:** ручной DPS остаётся базовым, кроме ситуативного ×1.25 по мобам ада; auto DPS = 0,
+  потому что волна — отдельная instant-техника. Мобильность: reach +2 и ходьба по лаве; контроль:
+  толчок 0.6 и тушение.
+
+#### Flame Fist (`133 hold`, TOGGLE)
+
+* **Цена:** открытие 15 стамины, upkeep 0.1 стамины/тик (2/с); первый тик — 15.1.
+* **Ближний бой:** удар поджигает цель на 3 с. Прямой положительный удар моба по носителю
+  поджигает этого моба на 3 с; союзники исключены.
+* **Аура и выживаемость:** отдельного бонуса к урону или скорости нет. **Fire Resistance не
+  выдаётся намеренно**, чтобы огненная пара не забирала у Water Hand её лавовую нишу.
+* **Метрики:** ручной DPS = базовый, auto DPS = 0; контроль — поджиг 3 с в обоих направлениях.
+
+#### Волны на тап (`INSTANT`)
+
+| Техника | Комбо | Стоимость | КД | Дальность | Урон каждой цели | Эффект |
+| --- | --- | ---: | ---: | --- | --- | --- |
+| Water Wave | `211` tap | 25 стамины | 160 т (8 с) | `6 + 6m` блоков | `6 + 6m` | толчок 0.6, тушение; ×1.25 по мобам ада |
+| Flame Wave | `133` tap | 25 стамины | 160 т (8 с) | `6 + 6m` блоков | `6 + 6m` | толчок 0.6, поджиг на 4 с |
+
+Обе волны бьют в конусе **30°** (`±15°`), заменяют горизонтальную скорость цели направлением от
+кастера с длиной 0.6 и сохраняют вертикальную скорость. Пример: при `m=0` — 6 блоков и 6 урона,
+при `m=1` — примерно 12 блоков и 12 урона; водяная по подходящему мобу ада даёт примерно 7.5–15.
+Каждая цель получает один урон. Блоки не разрушаются и не изменяются. КД и цена указаны до скидок
+`masteryCost` и режимов; волны не входят в sustained/auto DPS стоек.
 
 Примечание: Gudodama Form даёт +3 урона, +3 скорости атаки, +3 отбрасывания и +1 уровня спешки;
 входящий урон формы ×0.85, расход 1 орб/70 тиков (3.5 с, было 100 т / 5 с), взрыв по цели 2.0
@@ -541,13 +589,13 @@ total = growth * ramp * (expm1(x) - x)
 | Разделённый плащ | 0.02 / 0.0004, 30 | 20 | 8.8..13.2 | 0 | 8.8..13.2 | 1.0 | 20 | 0.4 | +5..10% | 0 |
 | Совершенный плащ | 0.28 / 0.028, 180 | 80 | 55.0 | 24.0 (1 цель) / 96 (4) | 79.0 | 0.4 | 50 | 0.8 | +40% | +2 |
 | Режим Мудреца | 0.40 / 0.010, 120 (сенин) | 50 сенина | 32.2 | 0 | 32.2 | 0.8 (m≥0.35) | 25 | 2.0 | +20/+40% | +1 |
-| Режим Шести Путей | 0.28 / 0.0555, 180 (+sage 0.02 / 0.008) | 100 сенина | 52.8 | 0 | 52.8 | 0.6 / 0.42 (техн.) / 0.357 (с формой) | 33.3 | 0.625 | +30..50% + полёт | +2 |
+| Режим Шести Путей | 0.28 / 0.0555, 180 (+sage 0.02 / 0.008) | 100 сенина (75 при открытом Мудреце) | 52.8 | 0 | 52.8 | 0.6 / 0.42 (техн.) / 0.357 (с формой) | 33.3 | 0.625 | +30..50% + полёт | +2 |
 | Шаринган | 0.10 / 0.00328, 60 | — | 4 | 0 | 4 | 0.75..0.90 | 22.2..26.7 | 0 | 0 | — |
 | Сусаноо | 0.18 / 0.008, 120 | 60 | 4 | 0 | 4 | 1.0 (щит) | щит 40..160 | 2..6 (щит) | 0 | — |
 | Риннеган | 0.12 / 0.004, 90 | — | 4 | 0 | 4 | 1.0 | 20 | 0 | 0 | — |
 | Внешняя броня | 0.4/тик (плоско) | — | 4 | 0 | 4 | 0.5 | 40 | 0 | −10% | — |
 | Бьякуган | 0.08 / 0.0026, 60 | scroll | 4..8 | 0 | 4..8 | 1.0 | 20 | 0 | 0 | — |
-| Дхарма | 0.10 / 0.004, 90 | scroll | 4..36 | 0 | 4..36 | 1.0 (адапт.) | 20..40 | 0 | sqrt(scale) | — |
+| Дхарма | 0.10 / 0.004, 90 | scroll | 19..58 | 0 | 19..58 | 0.90 / 0.85 при ≥3× (адапт. ×0.5) | 22.2..23.5 | 0 (1 HP/4 с при ≥3×) | `s^0.8` при s≥1, `1/√s` при s<1 | — |
 | Тенсейган | 0.28 / 0.0555, 180 | scroll | 28 | 0 | 28 | 0.75 | 26.7 | 0 | полёт | — |
 | Сенриган | 0.08 / 0.0026, 60 | scroll | 4 | 0 | 4 | 1.0 (судьба) | 20..∞ | 0 | полёт (toggle) | — |
 | Камуи-фаза | 0.25 / 0.016, 120 (×0.8 Мудрец) | Шаринган | 4 | 0 | 4 | 0 (иммун. в фазе) | ∞ | 0 | полёт 0.04 | — |
@@ -617,9 +665,9 @@ m=1): `damagePerResource = totalDPS·T / (B·T + 0.5·K·T²/(1+m) + entryCost)`
 | Armor Collapse | 45 чакры | 10 + снятие брони | 0.22/чакра |
 | Black Rod Throw | 25 чакры | 8 + drain/silence | 0.32/чакра |
 | Cube Summon | 60 чакры | падение куба | не урон (окружающий) |
-| Flesh Rupture | 40 чакры | 10%..75% текущего HP | очень высокий против HP-танков |
+| Flesh Rupture | 40 чакры | 25% текущего HP, кап 25/8; КД 12 с | ограничен капом против HP-танков |
 | Gravity Press | 35 чакры | 6 + CC | 0.17/чакра |
-| Orb Shot | 30 + 0.35/тик | (15+20·m)×power | m=1, power=6: 210 |
+| Orb Shot | 30 + 0.35/тик | (15+20·m)×power | m=1, power=9: 315 |
 | Gudodama Launch | 40/орб | 50+200·m² (AoE радиус 4) | 1.25..6.25/чакра |
 | Yin-Yang Heal | 40 + 0.5/тик | лечение max(15, 0.35·maxHP) | лечение/чакра |
 | Katsuyu Network | masteryCost | 2+4·m каждые 20 т | зависит от длительности |
@@ -653,8 +701,8 @@ m=1): `damagePerResource = totalDPS·T / (B·T + 0.5·K·T²/(1+m) + entryCost)`
 | Риннеган | 1.0 | 20 | 0 | — | — |
 | Внешняя броня | 0.5 | 40 | 0 | иммунитет knockback | отражение полного урона |
 | Бьякуган | 1.0 | 20 | 0 | — | — |
-| Дхарма | 1.0 (адапт. ×0.5 повторно) | 20..40 | 0 | Dharma Wheel | — |
-| Тенсейган | 0.75 | 26.7 | 0 | Strength II; 6 сфер, реген 1/75 т | сферы блокируют атаки сзади |
+| Дхарма | 0.90 / 0.85 при ≥3× (адапт. ×0.5 повторно) | 22.2..23.5 | 1 HP/4 с при ≥3× | базовый DR + Dharma Wheel | — |
+| Тенсейган | 0.75 | 26.7 | 0 | Strength II; 9 сфер, реген 1/75 т | `truth_orbs`: любой удар от тела ×0.5 |
 | Сенриган | 1.0 | 20 | 0 | отмена судьбы 1/30 мин (фрикам больше не даёт неуязвимости) | — |
 | Камуи-фаза | 0 (иммунитет в фазе) | ∞ | 0 | major, макс. фаза 120 с + 1 с уязвимости | иммунитет ко всему кроме bypass/starvation |
 | Gudodama Form | 0.85 (в Шести Путях ≈0.357) | 23.5 | 0 | взрыв 2.0 в радиусе 2 | — |
@@ -687,7 +735,7 @@ m=1): `damagePerResource = totalDPS·T / (B·T + 0.5·K·T²/(1+m) + entryCost)`
 | Риннеган | 0 | — | — | нет | — |
 | Внешняя броня | −10% | — | — | нет | — |
 | Бьякуган | 0 | — | — | нет | зрение 16..32 |
-| Дхарма | sqrt(scale) | — | — | нет | reach +2 (Size Expansion) |
+| Дхарма | `s^0.8` при s≥1, `1/√s` при s<1 | — | — | нет | reach +2 (Size Expansion) |
 | Тенсейган | 0 | — | — | mayfly | ходьба по воде/лаве, бесконечный двойной прыжок |
 | Сенриган | 0 | — | — | toggle Flight | Freecam сквозь блоки |
 | Камуи-фаза | 0 | — | — | mayfly speed 0.04 | noPhysics, без гравитации |
@@ -760,7 +808,7 @@ m=1): `damagePerResource = totalDPS·T / (B·T + 0.5·K·T²/(1+m) + entryCost)`
 - **Одна цель vs площадь**: Совершенный плащ даёт 24/с по одной цели и 96/с по четырём.
 - **Чакра vs стамина vs HP vs сенин**: ресурсы не конвертируются напрямую.
 - **Контроль vs урон**: Котоамацуками не наносит урон, но контролирует моба 10 минут.
-- **Зависимости**: Шесть Путей требует Риннегана и 100 сенина; без них метрики недостижимы.
+- **Зависимости**: Шесть Путей требуют активный Риннеган или Тенсейган и 100 сенина (75 при открытом Мудреце); без них метрики недостижимы.
 - **Освоение**: один и тот же режим при m=0 и m=1 отличается в разы (Врата 8 недоступны новичку).
 
 Если нужен агрегат, предлагаемые (явно оговорённые) веса: 40% sustained DPS по одной цели, 20% выживаемость (effective HP + реген), 15% мобильность, 15% контроль, 10% эффективность по чакре. Но даже с ними результат будет зависеть от сценария (PvP vs PvE, боссы vs толпы). Поэтому в этом файле агрегат не вычисляется.
@@ -781,7 +829,7 @@ m=1): `damagePerResource = totalDPS·T / (B·T + 0.5·K·T²/(1+m) + entryCost)`
 - `abilities/jutsus/DharmaEyeAbility.java`, `SizeShiftAbility.java`, `SizeExpansionAbility.java`, `SpaceDrillAbility.java`, `DimensionStepAbility.java`, `DimensionBanishAbility.java`, `SewingPocketAbility.java`, `SewingLockAbility.java`, `ArmorCollapseAbility.java`, `BlackRodThrowAbility.java`, `CubeSummonAbility.java`, `capabilities/dharma/DharmaWheel.java`.
 - `abilities/jutsus/TenseiganAbility.java`, `OrbShotAbility.java`, `GravityPressAbility.java`, `ZeroGravityAbility.java`, `GoldenWheelAbility.java`, `FleshRuptureAbility.java`, `GravityDrillAbility.java`, `GravityWellAbility.java`, `TelekinesisLootAbility.java`, `OrbCocoonAbility.java`, `ProjectileReflectAbility.java`, `OtsutsukiWillAbility.java`.
 - `abilities/jutsus/SenriganAbility.java`, `Senrigan*.java`, `events/Senrigan*.java`.
-- `abilities/jutsus/BodyAdaptationAbility.java`, `SizeExpansionAbility.java`, `SizeShiftAbility.java`, `HengeJutsuAbility.java`, `KamaeAbility.java`, `ChakraFistAbility.java`, `ElementalEdgeAbility.java`, `PalmBlockAbility.java`, `WaterHandAbility.java`, `BleedingBladeAbility.java`, `ProjectileReflectAbility.java`, `OtsutsukiWillAbility.java`, `GudodamaGuardAbility.java`, `GudodamaFormAbility.java`, `JukenStanceAbility.java`, `OrochimaruBodyAbility.java`, `item/AkimichiPillItem.java`.
+- `abilities/jutsus/BodyAdaptationAbility.java`, `SizeExpansionAbility.java`, `SizeShiftAbility.java`, `HengeJutsuAbility.java`, `KamaeAbility.java`, `ChakraFistAbility.java`, `ElementalEdgeAbility.java`, `PalmBlockAbility.java`, `WaterHandAbility.java`, `FlameFistAbility.java`, `AbstractElementalWaveAbility.java`, `WaterWaveAbility.java`, `FlameWaveAbility.java`, `entity/jutsuprojectile/TravellingArcEntity.java`, `events/KenjutsuStanceEvents.java`, `BleedingBladeAbility.java`, `ProjectileReflectAbility.java`, `OtsutsukiWillAbility.java`, `GudodamaGuardAbility.java`, `GudodamaFormAbility.java`, `JukenStanceAbility.java`, `OrochimaruBodyAbility.java`, `item/AkimichiPillItem.java`.
 - `capabilities/NinjaData.java`, `abilities/mastery/Mastery.java`, `abilities/ModeBus.java`, `abilities/ToggleState.java`, `abilities/Ability.java`.
 
 Примечание: эффективный HP врат берётся из §3.5 (incoming mult = extraDamageFactor × (1 − resistanceReduction)): врата 1 = 25, 2 = 33.3, 3 = 50, 4 = 100, 5 = 100, 6 = 200, 7 = 250, 8 = 400.

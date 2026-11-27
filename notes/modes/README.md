@@ -35,7 +35,7 @@
 | `narutoaddon:perfect_cloak` | `2133` | rising chakra curve (открытие 80) | согласие зверя, две руки чакры; не рассеивает клоны | `PerfectCloakAbility.java` |
 | `narutoaddon:curse_seal_one` | `3223` | rising chakra curve (открытие 30) | первый этап проклятой печати | `CurseSealOneAbility.java` |
 | `narutoaddon:curse_seal_two` | retoggle `curse_seal_one` | rising chakra curve | второй этап, перерождение тела, полёт | `CurseSealTwoAbility.java` |
-| `narutoaddon:six_paths_mode` | `3312` | rising chakra curve + 100 сенина при открытии | режим Шести Путей, орбы 2→8 | `SixPathsModeAbility.java` |
+| `narutoaddon:six_paths_mode` | `3312` | rising chakra curve + 100 сенина при открытии (75 при открытом Мудреце) | режим Шести Путей, орбы 2→8 | `SixPathsModeAbility.java` |
 | `narutoaddon:lightning_mode` | `2231` | rising chakra curve | молниеносный режим, ответный разряд | `LightningModeAbility.java` |
 | `narutoaddon:kamui_phasing` | `1131` | rising chakra curve; лимит 120 с | фазирование через блоки; девятый major | `KamuiPhaseAbility.java` |
 
@@ -107,12 +107,18 @@
 | `narutoaddon:elemental_edge` | `213` | 0.2/тик | элемент в клинке | `ElementalEdgeAbility.java` |
 | `narutoaddon:drunken_fist` | `332` | 0.15 стамины/тик | пьяный кулак | `DrunkenFistAbility.java` |
 | `narutoaddon:palm_block` | `33` | 0.15/тик | открытая ладонь | `PalmBlockAbility.java` |
-| `narutoaddon:water_hand` | `211` | 0.1/тик (открытие 15) | рука из воды | `WaterHandAbility.java` |
+| `narutoaddon:water_hand` | `211` hold (тап — `water_wave`) | 0.1 стамины/тик (открытие 15) | водяная стойка: +2 reach, толчок 0.6, +25% по мобам ада, вода/дельфинья грация/сопротивление огню, ходьба по лаве | `WaterHandAbility.java` |
+| `narutoaddon:flame_fist` | `133` hold (тап — `flame_wave`) | 0.1 стамины/тик (открытие 15) | огненная стойка: удар и ответный удар моба поджигают на 3 с; Fire Resistance не выдаётся | `FlameFistAbility.java` |
 | `narutoaddon:bleeding_blade` | `2331` | 0.1/тик | кровоточащий порез | `BleedingBladeAbility.java` |
 | `narutoaddon:outer_armor` | `3121` (click) | 0.4/тик | внешняя броня | `OuterPathArmorAbility.java` |
 | `narutoaddon:projectile_reflect` | `3121` (click) | 0.4/тик | отражение снарядов | `ProjectileReflectAbility.java` |
 | `narutoaddon:otsutsuki_will` | `3321` (click) | 1.0/тик | воля Оцуцуки | `OtsutsukiWillAbility.java` |
 | `narutoaddon:gudodama_guard` | `2313` | 0.2/тик | щит из сфер Истины | `GudodamaGuardAbility.java` |
+
+У `water_hand` и `flame_fist` удержание — **жест включения/выключения `TOGGLE`**, а не канал:
+после срабатывания клавишу можно отпустить, повторное удержание выключает стойку. `Shift` не
+используется. Тап тех же комбо запускает `water_wave`/`flame_wave` (`INSTANT`); оба плеча пары
+открываются одним узлом стойки, новых узлов нет.
 
 ## 6. Вспомогательные toggle-состояния
 
@@ -141,12 +147,12 @@
   `orb_shot`, `yin_yang_heal`, `limbo`, `rotation`, `chakra_grip`, `sixty_four_palms`,
   `byakugan_farsight`, `telekinesis_loot`, `size_shift` — держатся, пока платится/держится клавиша;
   это не toggle-пункты меню.
-- **Мгновенные касты (`INSTANT`)**: `henge`, `seal_vessel`, `seal_break`, `kamui` (шаг/затяг),
-  `dimension_step`, `dimension_banish`, `sewing_pocket`, `armor_collapse`, `space_drill` (tap),
-  `black_rod_throw`, `cube_summon`, `amaterasu` (тап), `kagutsuchi`, `tsukuyomi`, `izanagi`,
-  `kotoamatsukami`, `illusory_double`, `limbo`, `asura_missiles`, `naraka_path`, `rinnegan_prison`
-  (тап), `universal_force` (тап), `outer_chains` (tap), `chibaku_tensei` (tap) — не режимы, даже если
-  меняют состояние на время.
+- **Мгновенные касты (`INSTANT`)**: `water_wave` (`211` tap), `flame_wave` (`133` tap), `henge`,
+  `seal_vessel`, `seal_break`, `kamui` (шаг/затяг), `dimension_step`, `dimension_banish`,
+  `sewing_pocket`, `armor_collapse`, `space_drill` (tap), `black_rod_throw`, `cube_summon`,
+  `amaterasu` (тап), `kagutsuchi`, `tsukuyomi`, `izanagi`, `kotoamatsukami`, `illusory_double`,
+  `limbo`, `asura_missiles`, `naraka_path`, `rinnegan_prison` (тап), `universal_force` (тап),
+  `outer_chains` (tap), `chibaku_tensei` (tap) — не режимы, даже если меняют состояние на время.
 - **Флаги, а не тогглы**: `INinjaData#isSageMode`, `isHenged`, `getGateCount()`, целостность сосуда,
   `sixPathsOrbs`, `sealVesselIntegrity`.
 - **Ресурсы**: чакра, стамина, сенин, целостность сосуда, орбы.

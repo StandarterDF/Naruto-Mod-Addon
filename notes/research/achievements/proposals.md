@@ -116,7 +116,7 @@
 | `modes/tailed_cloak` | `modes/chakra_cloak` | `mode_activated` `tailed_cloak` | 50 XP |
 | `modes/perfect_cloak` | `modes/tailed_cloak` | `mode_activated` `perfect_cloak` | 100 XP + 5 очков |
 | `modes/sage_mode` | `modes/root` | `mode_activated` `sage_mode` | 50 XP + 5 очков |
-| `modes/six_paths` 🔒 | `modes/sage_mode` AND `dojutsu/rinnegan` | `mode_activated` `six_paths_mode` | 250 XP + 12 очков |
+| `modes/six_paths` 🔒 | `modes/sage_mode` AND (`dojutsu/rinnegan` OR `dojutsu/tenseigan`) | `mode_activated` `six_paths_mode` | 250 XP + 12 очков |
 | `modes/outer_armor` | `modes/root` | `mode_activated` `outer_armor` | 25 XP |
 | `modes/otsutsuki_will` | `dojutsu/tenseigan` (cross) | `mode_activated` `otsutsuki_will` | 50 XP |
 | `modes/all_major` | `modes/root` | `mode_activated` ≥5 major-режимов | 100 XP + 10 очков |
