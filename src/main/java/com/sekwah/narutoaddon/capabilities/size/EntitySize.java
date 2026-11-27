@@ -169,12 +169,13 @@ public final class EntitySize {
                     s - 1.0d, AttributeModifier.Operation.MULTIPLY_TOTAL));
         }
 
-        // Attack damage: (scale - 1) * 2
+        // Attack damage: (scale - 1) * 3. A grown body hits harder and a shrunk one barely at all;
+        // the Dharma eye's size dial and the Akimichi expansion share this one rule.
         AttributeInstance attackDamage = player.getAttribute(Attributes.ATTACK_DAMAGE);
         if (attackDamage != null) {
             attackDamage.removeModifier(ATTACK_DAMAGE_MODIFIER);
             attackDamage.addTransientModifier(new AttributeModifier(ATTACK_DAMAGE_MODIFIER, "narutoaddon:size_attack_damage",
-                    (s - 1.0d) * 2.0d, AttributeModifier.Operation.ADDITION));
+                    (s - 1.0d) * 3.0d, AttributeModifier.Operation.ADDITION));
         }
 
         // Attack knockback: (scale - 1) * 0.5

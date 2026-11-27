@@ -1110,6 +1110,8 @@
   "jutsu.fail.amaterasu.notarget": "%s needs a living target under your gaze",
   "jutsu.fail.byakugan.disabled": "The Byakugan is disabled on this server",
   "jutsu.fail.dharma_eye.disabled": "The Dharma Eye is disabled on this server",
+  "jutsu.fail.tenseigan.tailed_cloak": "The Tenseigan chakra mode cannot be worn over a tailed-beast cloak.",
+  "jutsu.fail.chakra_cloak.eight_gates": "The eighth gate burns the chakra a chakra cloak is made of.",
   "jutsu.fail.tenseigan.disabled": "The Tenseigan is disabled on this server",
   "jutsu.fail.tenseigan.required": "The Tenseigan must be open to use %s",
   "jutsu.fail.tenseigan.no_orbs": "%s has no Truth-Seeking Orbs left in the ring",

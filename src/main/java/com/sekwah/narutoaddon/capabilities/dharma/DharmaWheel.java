@@ -9,7 +9,7 @@ import java.util.ArrayList;
 
 /**
  * Tracks per-damage-type adaptation ("Wheel of Dharma" passive). After the first hit of a given
- * damage type, every subsequent hit of the same type within the next 10 seconds deals half damage.
+ * damage type, every subsequent hit of the same type within the next 15 seconds deals half damage.
  *
  * <p>The ledger lives in the persistent data of the body it belongs to, so a shadow clone can carry
  * its own copy of the caster's wheel without a second implementation: the player's methods are the
@@ -60,7 +60,7 @@ public final class DharmaWheel {
         String id = typeId(source);
         CompoundTag entry = root.contains(id) ? root.getCompound(id) : new CompoundTag();
         entry.putInt("hits", entry.getInt("hits") + 1);
-        entry.putLong("until", now + 200L);
+        entry.putLong("until", now + 300L);
         root.put(id, entry);
         entity.getPersistentData().put(ROOT_KEY, root);
     }

@@ -110,6 +110,9 @@ public class TailedCloakAbility extends Ability implements Ability.Toggled, Abil
      */
     @Override
     public boolean canStartToggle(Player player, INinjaData ninjaData) {
+        if (!com.sekwah.narutoaddon.util.CloakEntry.gateAllowsCloak(player, ninjaData, this)) {
+            return false;
+        }
         if (!ChakraCloakAbility.isActive(player)) {
             player.displayClientMessage(Component.translatable("jutsu.fail.chakra_cloak.required",
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))

@@ -103,6 +103,9 @@ public class ChakraCloakAbility extends Ability implements Ability.Toggled, Abil
 
     @Override
     public boolean canStartToggle(Player player, INinjaData ninjaData) {
+        if (!com.sekwah.narutoaddon.util.CloakEntry.gateAllowsCloak(player, ninjaData, this)) {
+            return false;
+        }
         if (!ToggleState.isActive(ninjaData, ID) && !checkProgression(player, ninjaData)) {
             return false;
         }

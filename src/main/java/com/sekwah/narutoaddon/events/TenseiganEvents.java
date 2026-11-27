@@ -57,9 +57,12 @@ public class TenseiganEvents {
             player.getAbilities().mayfly = true;
             player.onUpdateAbilities();
         }
-        // Strength and the rest of the mode, refreshed on a slower beat.
+        // Strength and the rest of the mode, refreshed on a slower beat. Canon's Tenseigan Chakra
+        // Mode is both strong and fast, so the mode also lends Speed I; a cloak or another mode with
+        // a higher amplifier simply keeps its own.
         if (player.tickCount % 10 == 0) {
             player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 200, 1, false, false, false));
+            player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 200, 0, false, false, false));
         }
     }
 
