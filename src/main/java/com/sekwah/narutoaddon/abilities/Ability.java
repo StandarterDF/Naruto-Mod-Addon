@@ -9,6 +9,7 @@ import com.sekwah.narutoaddon.config.NarutoConfig;
 import com.sekwah.narutoaddon.gameevents.NarutoGameEvents;
 import com.sekwah.narutoaddon.registries.NarutoRegistries;
 import com.sekwah.narutoaddon.skills.SkillTree;
+import com.sekwah.narutoaddon.util.ChakraScaling;
 import com.sekwah.narutomod.sounds.NarutoSounds;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -49,12 +50,12 @@ public abstract class Ability {
     }
 
     /**
-     * Legacy per-class combo, kept as a fallback for code that runs before the layout is available.
+     * Fallback combo for an ability that has no row in {@link ComboLayout}.
      *
-     * <p>The live layout is {@link ComboLayout}: it is applied to both the addon and the base combo
-     * maps, and it is what the menu, the key handler and {@code /jutsu list} read. A value here is
-     * only used when the table has no entry for the ability (the base mod's own techniques), so do
-     * not treat it as the number the player actually presses.</p>
+     * <p>The layout is the single source of combos: it is applied to both the addon and the base
+     * combo maps, and it is what the menu, the key handler and {@code /jutsu list} read. Addon
+     * techniques are expected to be listed there, so this default returns
+     * {@code -1} ("no combo") and only the base mod's own techniques can answer with a real value.</p>
      */
     public long defaultCombo() {
         return -1;
@@ -119,6 +120,16 @@ public abstract class Ability {
      */
     public boolean handleCost(Player player, INinjaData ninjaData) {
         return handleCost(player, ninjaData, 0);
+    }
+
+    /**
+     * A technique whose reading is chosen by the Shift the player pressed the cast with. The cast
+     * packet carries that modifier because the server's own sneak state is a separate packet and may
+     * still be a tick behind on the frame the combo completes; a paid snuff must never become a
+     * scatter because of that.
+     */
+    public interface ShiftCast {
+        void castWithShift(Player player, boolean shift);
     }
 
     /**
@@ -226,6 +237,9 @@ public abstract class Ability {
      */
     protected float masteryCost(INinjaData ninjaData, float baseCost) {
         float cost = Mastery.cost(ninjaData, this, baseCost);
+        // A larger pool is behind every seal, so a technique drawn from it costs a little more;
+        // the same capacity is paid back as extra damage by ChakraScaling.damageFactor.
+        cost *= ChakraScaling.costFactor(ninjaData);
         Nature element = this.nature();
         if (ninjaData.isSageMode()) {
             cost *= sageModeCostMultiplier();
@@ -314,9 +328,17 @@ public abstract class Ability {
      * call it as they work with the resource they actually produced, and leave
      * {@link #recordMastery(Player, INinjaData)} empty so a tap is not a cast. See
      * {@link Mastery#recordCredit(Player, INinjaData, Ability, float)}.
+     *
+     * <p>A squad of clones makes a held stance work harder and also teaches it faster: the copies
+     * wear the same body, so the caster practises on many bodies at once. The credited fraction is
+     * the very same {@code cloneModeLoad} that steepens the mode's ramp (see
+     * {@link com.sekwah.narutoaddon.abilities.CloneModeStrain}), so the extra fatigue and the extra
+     * practice always come together and a mastered squad keeps paying almost nothing for the
+     * convenience. One-off casts are deliberately left alone: only sustained work is shared.</p>
      */
     protected void recordMasteryCredit(Player player, INinjaData ninjaData, float credit) {
-        Mastery.recordCredit(player, ninjaData, this, credit);
+        float cloneLoad = ninjaData == null ? 0.0f : Math.max(0.0f, ninjaData.getCloneModeLoad());
+        Mastery.recordCredit(player, ninjaData, this, credit * (1.0f + cloneLoad));
     }
 
     /**
@@ -354,6 +376,19 @@ public abstract class Ability {
      * leave {@link #recordMastery(Player, INinjaData)} empty.
      */
     public static final float MASTERY_CREDIT_PER_TICK = 1.0f / (15.0f * 20.0f);
+
+    /**
+     * What one tick of an elemental breath is worth towards its mastery.
+     *
+     * <p>A breath is different from every other channel: it is not a stance that is switched on and
+     * then plays itself, it has to be aimed and held by the caster while it burns chakra. At the old
+     * rate (the general {@link #MASTERY_CREDIT_PER_TICK}) reaching the halfway point took twenty
+     * minutes of continuous holding, so the technique that is most useful for furnaces and cooking
+     * was also the slowest to improve. This rate makes one second of held flame worth roughly half
+     * an ordinary cast: the halfway point lands at about two and a half minutes of real breathing,
+     * and the last quarter at about eleven.</p>
+     */
+    public static final float BREATH_MASTERY_CREDIT_PER_TICK = 1.0f / (2.0f * 20.0f);
 
     public interface Toggled {
 
@@ -441,6 +476,29 @@ public abstract class Ability {
          * @return true when the press was consumed and the toggle must stay in the active set.
          */
         boolean onRetoggle(Player player, INinjaData ninjaData);
+
+        /**
+         * The shift-aware reading of the same press. The modifier comes from the cast packet, because
+         * the server's own sneak flag is a separate packet and can be a tick behind - the same reason
+         * {@link ShiftCast} exists.
+         *
+         * @return true when the press was consumed and the toggle must stay in the active set.
+         */
+        default boolean onRetoggle(Player player, INinjaData ninjaData, boolean shift) {
+            return onRetoggle(player, ninjaData);
+        }
+    }
+
+    /**
+     * A running stance that a Shift press closes outright, whatever its stage logic would otherwise do.
+     *
+     * <p>The curse seal deepens to a second stage on a re-press and lets go with Shift. Its combo is a
+     * lone one, so the press travels in the base mod's activate packet, which has no modifier field:
+     * the client sends this press through the addon packet instead (see {@code ComboModifierMixin}), so
+     * the server reads the key the player actually held instead of its own lagging sneak flag. The
+     * server-side sneak flag stays as the fallback for the base path.</p>
+     */
+    public interface ShiftCloses {
     }
 
     /**

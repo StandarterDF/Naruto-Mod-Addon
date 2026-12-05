@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.ElementalPower;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.entity.jutsuprojectile.TravellingArcEntity;
@@ -15,20 +16,20 @@ import net.minecraft.world.entity.player.Player;
 /**
  * A travelling elemental arc shared by the tap arms of the water and flame pairs.
  *
- * <p>The subclasses choose only the look, sound and mastery id. Range and damage grow from six to
- * twelve with mastery, every target in the thirty-degree cone is struck once by the travelling
- * front, and the element's own push, extinguishing or burning is applied by
- * {@link TravellingArcEntity}.</p>
+ * <p>The subclasses choose only the look, sound, nature and mastery id. Range grows from six to
+ * twelve with mastery, damage from six to forty, every target in the thirty-degree cone is struck
+ * once by the travelling front, and the element's own push, extinguishing or burning is applied by
+ * {@link TravellingArcEntity}. The price is a share of the maximum stamina pool, seven per cent down
+ * to two and a half, so it stays a real decision at every stage of the game.</p>
  */
 public abstract class AbstractElementalWaveAbility extends Ability implements Ability.Cooldown {
 
-    protected static final float COST = 25.0f;
     protected static final int COOLDOWN = 160;
     protected static final int STAMINA_REGEN_DELAY = 20;
     protected static final double BASE_RANGE = 6.0d;
     protected static final double RANGE_PER_MASTERY = 6.0d;
     protected static final float BASE_DAMAGE = 6.0f;
-    protected static final float DAMAGE_PER_MASTERY = 6.0f;
+    protected static final float DAMAGE_MAX = 40.0f;
     protected static final double CONE_DEGREES = 30.0d;
 
     /** An elemental wave is heard across the space it crosses. */
@@ -49,7 +50,7 @@ public abstract class AbstractElementalWaveAbility extends Ability implements Ab
 
     @Override
     public boolean handleCost(Player player, INinjaData ninjaData, int chargeAmount) {
-        float cost = this.masteryCost(ninjaData, COST);
+        float cost = ElementalPower.staminaCost(ninjaData, this);
         if (ninjaData.getStamina() < cost) {
             player.displayClientMessage(Component.translatable("jutsu.fail.notenoughstamina",
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW)), true);
@@ -66,7 +67,7 @@ public abstract class AbstractElementalWaveAbility extends Ability implements Ab
         }
         float mastery = Mastery.level(ninjaData, masteryId());
         double range = BASE_RANGE + RANGE_PER_MASTERY * mastery;
-        float damage = BASE_DAMAGE + DAMAGE_PER_MASTERY * mastery;
+        float damage = BASE_DAMAGE + (DAMAGE_MAX - BASE_DAMAGE) * mastery;
         double arcCos = Math.cos(Math.toRadians(CONE_DEGREES / 2.0d));
         level.addFreshEntity(new TravellingArcEntity(level, player, range, arcCos, damage,
                 waveKind(), false, 0, 0.0f));

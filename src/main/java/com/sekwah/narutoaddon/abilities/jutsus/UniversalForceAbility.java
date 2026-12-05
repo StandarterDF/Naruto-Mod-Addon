@@ -43,8 +43,6 @@ public class UniversalForceAbility extends Ability implements Ability.Channeled 
         return 16;
     }
 
-    /** B V B V - short, and not a prefix of the Rinnegan stance or of Chibaku Tensei. */
-    public static final long COMBO = 3113L;
 
     /** Base reach of the pull, measured along the ray the caster is looking down; mastery scales it. */
     private static final double PULL_RANGE = 28.0d;
@@ -84,11 +82,6 @@ public class UniversalForceAbility extends Ability implements Ability.Channeled 
     }
 
     @Override
-    public long defaultCombo() {
-        return COMBO;
-    }
-
-    @Override
     public boolean handleCost(Player player, INinjaData ninjaData, int chargeAmount) {
         if (!NarutoConfig.rinneganEnabled) {
             player.displayClientMessage(Component.translatable("jutsu.fail.rinnegan.disabled",
@@ -106,7 +99,7 @@ public class UniversalForceAbility extends Ability implements Ability.Channeled 
         boolean pulling = player.isShiftKeyDown();
         boolean opening = chargeAmount <= 0;
         if (pulling && opening
-                && !(Targeting.lookedAtEntity(player, PULL_RANGE * reach(ninjaData, this))
+                && !(Targeting.softTarget(player, PULL_RANGE * reach(ninjaData, this), e -> e instanceof LivingEntity)
                 instanceof LivingEntity)) {
             player.displayClientMessage(Component.translatable("jutsu.fail.force.notarget",
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
@@ -132,9 +125,9 @@ public class UniversalForceAbility extends Ability implements Ability.Channeled 
             return;
         }
         if (player.isShiftKeyDown()) {
-            pull(level, player, 0, PULL_RANGE * reach(ninjaData, this));
+            pull(level, player, ninjaData, 0, PULL_RANGE * reach(ninjaData, this));
         } else {
-            repel(level, player, PUSH_RADIUS * reach(ninjaData, this));
+            repel(level, player, ninjaData, PUSH_RADIUS * reach(ninjaData, this));
         }
     }
 
@@ -148,9 +141,9 @@ public class UniversalForceAbility extends Ability implements Ability.Channeled 
             return;
         }
         if (player.isShiftKeyDown()) {
-            pull(level, player, ticksChanneled, PULL_RANGE * reach(ninjaData, this));
+            pull(level, player, ninjaData, ticksChanneled, PULL_RANGE * reach(ninjaData, this));
         } else if (ticksChanneled == 0) {
-            repel(level, player, PUSH_RADIUS * reach(ninjaData, this));
+            repel(level, player, ninjaData, PUSH_RADIUS * reach(ninjaData, this));
         }
         this.recordMasteryCredit(player, ninjaData, MASTERY_CREDIT_PER_TICK);
     }
@@ -161,8 +154,8 @@ public class UniversalForceAbility extends Ability implements Ability.Channeled 
     }
 
     /** Drags the looked-at creature to the caster, holding it up a little on the way. */
-    private void pull(ServerLevel level, Player player, int ticksChanneled, double range) {
-        Entity lookedAt = Targeting.lookedAtEntity(player, range);
+    private void pull(ServerLevel level, Player player, INinjaData ninjaData, int ticksChanneled, double range) {
+        Entity lookedAt = Targeting.softTarget(player, range, e -> e instanceof LivingEntity);
         if (!(lookedAt instanceof LivingEntity target) || !canAffect(player, target)) {
             return;
         }
@@ -179,7 +172,8 @@ public class UniversalForceAbility extends Ability implements Ability.Channeled 
         target.hurtMarked = true;
         target.fallDistance = 0.0f;
         if (ticksChanneled % PULL_DAMAGE_INTERVAL == 0) {
-            target.hurt(level.damageSources().indirectMagic(player, player), PULL_DAMAGE);
+            target.hurt(level.damageSources().indirectMagic(player, player),
+                    Mastery.scaledBonus(ninjaData, this, PULL_DAMAGE));
         }
 
         if (ticksChanneled % 4 == 0) {
@@ -191,9 +185,11 @@ public class UniversalForceAbility extends Ability implements Ability.Channeled 
     }
 
     /** Throws everything standing around the caster outwards, friend and foe alike excluded by side. */
-    private void repel(ServerLevel level, Player player, double radius) {
+    private void repel(ServerLevel level, Player player, INinjaData ninjaData, double radius) {
         List<LivingEntity> nearby = level.getEntitiesOfClass(LivingEntity.class,
                 player.getBoundingBox().inflate(radius), entity -> canAffect(player, entity));
+        double pushSpeed = Mastery.scaled(ninjaData, this, (float) PUSH_SPEED, 3.0f);
+        float pushDamage = Mastery.scaledBonus(ninjaData, this, PUSH_DAMAGE);
         for (LivingEntity target : nearby) {
             if (target.distanceToSqr(player) > radius * radius) {
                 continue;
@@ -202,11 +198,11 @@ public class UniversalForceAbility extends Ability implements Ability.Channeled 
             if (away.lengthSqr() < 0.01d) {
                 away = player.getLookAngle();
             }
-            away = away.normalize().scale(PUSH_SPEED);
+            away = away.normalize().scale(pushSpeed);
             target.push(away.x, PUSH_LIFT, away.z);
             target.hurtMarked = true;
             target.fallDistance = 0.0f;
-            target.hurt(level.damageSources().indirectMagic(player, player), PUSH_DAMAGE);
+            target.hurt(level.damageSources().indirectMagic(player, player), pushDamage);
             level.sendParticles(ParticleTypes.CLOUD, target.getX(),
                     target.getY() + target.getBbHeight() * 0.5d, target.getZ(),
                     6, 0.3d, 0.3d, 0.3d, 0.05d);

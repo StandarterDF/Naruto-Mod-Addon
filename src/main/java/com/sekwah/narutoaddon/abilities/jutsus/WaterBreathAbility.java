@@ -1,5 +1,7 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
+import com.sekwah.narutoaddon.abilities.ElementalPower;
+import com.sekwah.narutoaddon.abilities.Nature;
 import com.sekwah.narutoaddon.util.ElementalStates;
 import com.sekwah.narutoaddon.util.Targeting;
 import com.sekwah.narutoaddon.world.WorldEnvironment;
@@ -47,9 +49,6 @@ import java.util.Optional;
  */
 public class WaterBreathAbility extends AbstractBreathAbility {
 
-    /** C V B V */
-    public static final long COMBO = 32123L;
-
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "water_breath");
 
     /** How hard the jet presses a creature back, from untrained to mastered. */
@@ -60,7 +59,8 @@ public class WaterBreathAbility extends AbstractBreathAbility {
     private static final int MAX_BLOCK_CHANGES = 32;
 
     /** Damage dealt to creatures that are naturally hurt by water (blazes, magma cubes, endermen). */
-    private static final float WATER_DAMAGE = 2.0f;
+    private static final float WATER_DAMAGE_MIN = 2.0f;
+    private static final float WATER_DAMAGE_MAX = 8.0f;
 
     /** Chance for a block of copper in the jet to weather one step further. */
     private static final float COPPER_WEATHER_CHANCE = 0.12f;
@@ -89,11 +89,6 @@ public class WaterBreathAbility extends AbstractBreathAbility {
     private static final int[] WASH_WEIGHTS = {22, 20, 18, 10, 8, 6, 5, 2, 1};
 
     @Override
-    public long defaultCombo() {
-        return COMBO;
-    }
-
-    @Override
     protected SoundEvent breathSound() {
         return SoundEvents.PLAYER_SPLASH;
     }
@@ -117,17 +112,14 @@ public class WaterBreathAbility extends AbstractBreathAbility {
     protected void affectEntities(ServerLevel level, Player player, float mastery) {
         float push = Mth.lerp(mastery, PUSH_MIN, PUSH_MAX);
         double range = range(player, mastery);
-        float damage = WATER_DAMAGE * WorldEnvironment.damageMultiplier(player, element());
+        float baseDamage = Mth.lerp(mastery, WATER_DAMAGE_MIN, WATER_DAMAGE_MAX);
         Vec3 look = player.getViewVector(1.0f);
         for (LivingEntity target : coneEntities(level, player, range)) {
-            if (target.isSensitiveToWater()) {
-                com.sekwah.narutoaddon.util.KillCredit.credit(player, target);
-                target.hurt(level.damageSources().drown(), damage);
-                level.sendParticles(ParticleTypes.CLOUD,
-                        target.getX(), target.getY() + target.getBbHeight() * 0.5d, target.getZ(),
-                        6, 0.3d, 0.3d, 0.3d, 0.02d);
-            }
-            if (target.isOnFire()) {
+            // The water factor has to see the fire before it is put out, so the +15% for a burning
+            // body lands; the state change itself is applied next to the hurt, not inside the read.
+            boolean burning = target.isOnFire();
+            float factor = ElementalPower.damageFactor(player, target, Nature.WATER);
+            if (burning) {
                 target.clearFire();
                 // Water meeting flame is a burst of steam, not a silent snuff: the hiss and the cloud
                 // are the point, and the creature is left soaked rather than merely unlit.
@@ -137,6 +129,14 @@ public class WaterBreathAbility extends AbstractBreathAbility {
                         target.getX(), target.getY() + target.getBbHeight() * 0.6d, target.getZ(),
                         12, 0.4d, 0.4d, 0.4d, 0.03d);
             }
+            if (target.isSensitiveToWater()) {
+                com.sekwah.narutoaddon.util.KillCredit.credit(player, target);
+                target.hurt(level.damageSources().drown(), baseDamage * factor);
+                level.sendParticles(ParticleTypes.CLOUD,
+                        target.getX(), target.getY() + target.getBbHeight() * 0.5d, target.getZ(),
+                        6, 0.3d, 0.3d, 0.3d, 0.02d);
+            }
+            ElementalPower.applyStateEffects(target, Nature.WATER);
             ElementalStates.setWet(target, ElementalStates.wetTicksAt(level, target.blockPosition()));
             if (ElementalStates.freezingAt(level, target.blockPosition())) {
                 ElementalStates.setChilled(target, ElementalStates.CHILLED_TICKS);

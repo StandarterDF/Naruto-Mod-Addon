@@ -176,6 +176,15 @@ public class BoneBladeItem extends SwordItem {
     }
 
     /**
+     * Neither an anvil nor a crafting grid may mend this blade back to life: it is only ever grown
+     * by the dance, and a spent one has to be grown again.
+     */
+    @Override
+    public boolean isRepairable(ItemStack stack) {
+        return false;
+    }
+
+    /**
      * Right-click raises the blade guard, the same as every other sword in the mod: the bone blade is
      * a blade first and a technique second, so it blocks the way the rest of them do.
      */

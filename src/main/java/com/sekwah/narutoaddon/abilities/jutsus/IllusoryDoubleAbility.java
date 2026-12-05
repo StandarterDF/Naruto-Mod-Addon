@@ -6,11 +6,13 @@ import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.config.NarutoConfig;
 import com.sekwah.narutoaddon.entity.NarutoEntities;
 import com.sekwah.narutoaddon.entity.ShadowCloneEntity;
+import com.sekwah.narutoaddon.triggers.NarutoAdvancements;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
@@ -32,9 +34,6 @@ import net.minecraft.world.phys.Vec3;
  * lifetime and for the blows it is not allowed to land.</p>
  */
 public class IllusoryDoubleAbility extends Ability implements Ability.Cooldown {
-
-    /** C V V B C C C - the Sharingan (C V V B) and the cheap end of the eye's tricks. */
-    public static final long COMBO = 3121L;
 
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "illusory_double");
 
@@ -79,11 +78,6 @@ public class IllusoryDoubleAbility extends Ability implements Ability.Cooldown {
     }
 
     @Override
-    public long defaultCombo() {
-        return COMBO;
-    }
-
-    @Override
     public int getCooldown() {
         return COOLDOWN;
     }
@@ -122,7 +116,10 @@ public class IllusoryDoubleAbility extends Ability implements Ability.Cooldown {
         phantom.getPersistentData().putBoolean(MARK_TAG, true);
         phantom.getPersistentData().putLong(UNTIL_TAG, until);
         phantom.setIllusion(true);
-        level.addFreshEntity(phantom);
+        if (level.addFreshEntity(phantom) && player instanceof ServerPlayer serverPlayer
+                && !serverPlayer.isCreative()) {
+            NarutoAdvancements.fireEvent(serverPlayer, "clone_event", "illusory");
+        }
 
         level.sendParticles(ParticleTypes.CLOUD, phantom.getX(),
                 phantom.getY() + phantom.getBbHeight() / 2.0d, phantom.getZ(),

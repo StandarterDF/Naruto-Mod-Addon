@@ -5,11 +5,14 @@ import com.sekwah.narutoaddon.abilities.jutsus.ElementalEdgeAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.FlameFistAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.HiramekareiAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.WaterHandAbility;
+import com.sekwah.narutoaddon.capabilities.INinjaData;
+import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutoaddon.entity.jutsuprojectile.TravellingArcEntity;
 import com.sekwah.narutoaddon.friends.Friends;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.enchantment.ProtectionEnchantment;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -73,6 +76,9 @@ public final class KenjutsuStanceEvents {
             }
         }
         if (FlameFistAbility.isUp(caster)) {
+            // The fire is added to the blow that is already landing, before the stance ignites the
+            // target, so the stance's own flame is not counted as a pre-existing burn bonus.
+            event.setAmount(event.getAmount() + FlameFistAbility.bonusDamage(caster, victim));
             FlameFistAbility.onMeleeHit(caster, victim);
         }
     }
@@ -88,7 +94,13 @@ public final class KenjutsuStanceEvents {
         }
         if (event.getSource().getDirectEntity() instanceof Mob attacker
                 && !Friends.isOwnSide(caster, attacker)) {
-            attacker.setSecondsOnFire(FlameFistAbility.BURN_SECONDS);
+            INinjaData ninjaData = caster.getCapability(NinjaCapabilityHandler.NINJA_DATA)
+                    .resolve().orElse(null);
+            int burnTicks = ProtectionEnchantment.getFireAfterDampener(attacker,
+                    FlameFistAbility.burnTicks(ninjaData));
+            if (attacker.getRemainingFireTicks() < burnTicks) {
+                attacker.setRemainingFireTicks(burnTicks);
+            }
         }
     }
 }

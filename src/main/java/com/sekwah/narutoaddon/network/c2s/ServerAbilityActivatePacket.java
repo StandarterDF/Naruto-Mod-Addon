@@ -18,6 +18,7 @@ import com.sekwah.narutoaddon.events.ByakuganEvents;
 import com.sekwah.narutoaddon.events.GenjutsuEvents;
 import com.sekwah.narutoaddon.gameevents.NarutoGameEvents;
 import com.sekwah.narutoaddon.registries.NarutoRegistries;
+import com.sekwah.narutoaddon.triggers.NarutoAdvancements;
 import com.sekwah.narutoaddon.util.FrogState;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.FriendlyByteBuf;
@@ -39,8 +40,19 @@ public class ServerAbilityActivatePacket {
 
     private final int abilityId;
 
+    /**
+     * Whether Shift was held when the cast was pressed. A technique whose reading depends on it
+     * (Kagutsuchi) must not trust the server's own sneak flag: that arrives in a different packet
+     * and can be a tick behind, which turned a paid snuff into a scatter.
+     */
+    private final boolean shift;
+
     public ServerAbilityActivatePacket(ResourceLocation ability) {
-        this(resolveRegistryId(ability));
+        this(ability, false);
+    }
+
+    public ServerAbilityActivatePacket(ResourceLocation ability, boolean shift) {
+        this(resolveRegistryId(ability), shift);
     }
 
     /**
@@ -63,16 +75,23 @@ public class ServerAbilityActivatePacket {
     }
 
     public ServerAbilityActivatePacket(int abilityId) {
+        this(abilityId, false);
+    }
+
+    public ServerAbilityActivatePacket(int abilityId, boolean shift) {
         this.abilityId = abilityId;
+        this.shift = shift;
     }
 
     public static void encode(ServerAbilityActivatePacket msg, FriendlyByteBuf outBuffer) {
         outBuffer.writeInt(msg.abilityId);
+        outBuffer.writeBoolean(msg.shift);
     }
 
     public static ServerAbilityActivatePacket decode(FriendlyByteBuf inBuffer) {
         int abilityId = inBuffer.readInt();
-        return new ServerAbilityActivatePacket(abilityId);
+        boolean shift = inBuffer.readBoolean();
+        return new ServerAbilityActivatePacket(abilityId, shift);
     }
 
     /**
@@ -174,6 +193,11 @@ public class ServerAbilityActivatePacket {
                         if (ability  instanceof Ability.Cooldown) {
                             canTriggerJutsu = !((Ability.Cooldown) ability).checkCooldown(player, ninjaData, ability.getTranslationKey(ninjaData));
                         }
+                        // Hand the reading the player actually pressed to the technique itself:
+                        // the server's sneak flag is a separate packet and can lag one tick.
+                        if (canTriggerJutsu && ability instanceof Ability.ShiftCast shiftCast) {
+                            shiftCast.castWithShift(player, msg.shift);
+                        }
 
                         if(canTriggerJutsu && ability.handleCost(player, ninjaData)) {
                             if (ability.logInChat()) {
@@ -203,9 +227,10 @@ public class ServerAbilityActivatePacket {
                             // set would start a second copy instead of closing the eye.
                             if(abilities.contains(location) || ToggleState.isActive(ninjaData, location)) {
                                 // A stage-based toggle may consume the re-press (the curse seal
-                                // advances instead of closing) and stay in the set.
+                                // advances instead of closing) and stay in the set. The modifier is
+                                // the one the player actually pressed, not the lagging sneak flag.
                                 if (ability instanceof Ability.Retoggle retoggle
-                                        && retoggle.onRetoggle(player, ninjaData)) {
+                                        && retoggle.onRetoggle(player, ninjaData, msg.shift)) {
                                     return;
                                 }
                                 // Toggle ability off
@@ -221,6 +246,12 @@ public class ServerAbilityActivatePacket {
                                 // built on another stance or on the vessel) is refused here, before
                                 // anything else is touched: refusing after closing the other modes
                                 // would leave the caster with neither the old stance nor the new one.
+                                if (!ModeSynergyRules.gatesAllowToggle(ninjaData, location)) {
+                                    player.displayClientMessage(Component.translatable("jutsu.fail.gates.body",
+                                            Component.translatable(ability.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
+                                            .withStyle(ChatFormatting.RED), true);
+                                    return;
+                                }
                                 if (!ability.canStartToggle(player, ninjaData)) {
                                     return;
                                 }
@@ -234,8 +265,11 @@ public class ServerAbilityActivatePacket {
                                 // A re-press of a running aux was already consumed by Retoggle above,
                                 // so this only runs when a new stance is actually being opened.
                                 ModeSynergyRules.closeConflictingAux(player, ninjaData, abilityId);
-                                abilityTracker.addAbilityStarted(player, ninjaData, ability);
+                                boolean started = abilityTracker.addAbilityStarted(player, ninjaData, ability);
                                 ability.recordMastery(player, ninjaData);
+                                if (started) {
+                                    NarutoAdvancements.onToggleActivated(player, ability, location);
+                                }
                             }
                         });
                     }

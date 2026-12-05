@@ -81,7 +81,12 @@ public final class SenriganGuidanceEvents {
         return true;
     }
 
-    /** Finds the living creature closest to the caster's crosshair within 32 blocks. */
+    /**
+     * Finds the living creature closest to the caster's crosshair within 32 blocks.
+     *
+     * <p>Deliberately no block clip: the Senrigan sees through walls. LOS-respecting aim assist must
+     * use {@code Targeting}, not this method.</p>
+     */
     public static LivingEntity findTarget(Player player) {
         Vec3 eye = player.getEyePosition();
         Vec3 look = player.getLookAngle();

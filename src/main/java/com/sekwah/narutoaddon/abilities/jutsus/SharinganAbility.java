@@ -1,9 +1,12 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.config.NarutoConfig;
 import com.sekwah.narutoaddon.events.GenjutsuEvents;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.effect.MobEffects;
@@ -30,21 +33,14 @@ public class SharinganAbility extends AbstractDojutsuAbility {
         return 0;
     }
 
-    /** C V V B - free, and one key away from Amaterasu. */
-    public static final long COMBO = 31L;
-
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "sharingan");
 
-    /** Chakra burnt for every tick the eye stays open. Cheaper than the Rinnegan: it gives less. */
+    /** Base chakra cost identifying the eye; live upkeep follows the shared mode curve. */
     private static final float CHAKRA_PER_TICK = 0.35f;
 
-    /** How far the eye picks out a mob that is already caught in an illusion. */
+    /** How far the eye picks out a mob caught in an illusion, before and after full mastery. */
     private static final double ILLUSION_RANGE = 20.0d;
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
-    }
+    private static final double ILLUSION_RANGE_MAX = 30.0d;
 
     @Override
     protected ResourceLocation eyeId() {
@@ -66,6 +62,22 @@ public class SharinganAbility extends AbstractDojutsuAbility {
         return CHAKRA_PER_TICK;
     }
 
+    /** @return the eye's base per-tick price; live upkeep comes from the shared mode curve. */
+    public static float chakraPerTick(INinjaData ninjaData) {
+        return CHAKRA_PER_TICK;
+    }
+
+    /** @return how far the eye detects illusions at the caster's current mastery. */
+    public static double illusionRange(INinjaData ninjaData) {
+        return Mastery.scaled(ninjaData, ID,
+                (float) ILLUSION_RANGE, (float) ILLUSION_RANGE_MAX);
+    }
+
+    /** @return how far an illusion pulls a mob's attention at the caster's current mastery. */
+    public static double illusoryTauntRange(INinjaData ninjaData) {
+        return Mastery.scaled(ninjaData, ID, 16.0f, 24.0f);
+    }
+
     @Override
     protected void aura(ServerLevel level, Player player, INinjaData ninjaData) {
         // The red chakra of the eye itself: sparse, so it reads as an eye and not as a torch.
@@ -80,7 +92,7 @@ public class SharinganAbility extends AbstractDojutsuAbility {
         // them is fighting something that is not there.
         if (player.tickCount % 10 == 0) {
             for (Mob mob : level.getEntitiesOfClass(Mob.class,
-                    player.getBoundingBox().inflate(ILLUSION_RANGE))) {
+                    player.getBoundingBox().inflate(illusionRange(ninjaData)))) {
                 if (!GenjutsuEvents.isUnderGenjutsu(mob) || !player.hasLineOfSight(mob)) {
                     continue;
                 }
@@ -101,6 +113,28 @@ public class SharinganAbility extends AbstractDojutsuAbility {
     /** @return whether the caster has the Sharingan open right now. */
     public static boolean isActive(INinjaData ninjaData) {
         return isEyeActive(ninjaData, ID);
+    }
+
+    /**
+     * A burnt-out eye does not open. Izanagi writes a lock timestamp in the caster's persistent
+     * data when it spends the eye; until that runs out the stance cannot be started, and the caster
+     * is told how long is left instead of wondering why the key does nothing.
+     */
+    @Override
+    public boolean canStartToggle(Player player, INinjaData ninjaData) {
+        long until = player.getPersistentData().getLong(IzanagiAbility.SHARINGAN_LOCK_UNTIL_TAG);
+        long now = player.level().getGameTime();
+        if (until > now) {
+            long seconds = Math.max(1L, (until - now + 19L) / 20L);
+            player.displayClientMessage(Component.translatable("jutsu.fail.izanagi.burned",
+                    Component.literal(String.valueOf(seconds)).withStyle(ChatFormatting.YELLOW))
+                    .withStyle(ChatFormatting.RED), true);
+            return false;
+        }
+        if (until > 0L) {
+            player.getPersistentData().remove(IzanagiAbility.SHARINGAN_LOCK_UNTIL_TAG);
+        }
+        return super.canStartToggle(player, ninjaData);
     }
 
     /**

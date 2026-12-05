@@ -363,7 +363,7 @@ public abstract class WorkerBlockGoal extends Goal {
                 if (this.clearCooldown <= 0 && this.worker.level() instanceof ServerLevel level
                         && this.clearPath(level, this.target)) {
                     this.stuckTicks = 0;
-                    this.clearCooldown = PATH_CLEAR_TICKS;
+                    this.clearCooldown = this.worker.hasteTicks(PATH_CLEAR_TICKS);
                     this.lastClearTick = this.worker.tickCount;
                     this.afterClear(level, this.target);
                     this.repathTicks = REPATH_TICKS;
@@ -409,7 +409,7 @@ public abstract class WorkerBlockGoal extends Goal {
                 this.claimAll(planned);
                 this.queue.addAll(planned);
                 this.queueTicks = 0;
-                this.cooldown = SWING_COOLDOWN;
+                this.cooldown = this.worker.hasteCooldownTicks(SWING_COOLDOWN);
                 this.target = null;
                 this.worker.getNavigation().stop();
                 return;
@@ -419,7 +419,7 @@ public abstract class WorkerBlockGoal extends Goal {
         // the worker pick the same spot again and swing at it in place.
         this.abandoned.put(this.target, this.worker.tickCount + ABANDON_TICKS);
         this.target = null;
-        this.cooldown = SWING_COOLDOWN;
+        this.cooldown = this.worker.hasteCooldownTicks(SWING_COOLDOWN);
     }
 
     /** Takes the next planned block once the swing timer is up, so a take comes down block by block. */
@@ -434,7 +434,7 @@ public abstract class WorkerBlockGoal extends Goal {
         if (--this.queueTicks > 0) {
             return;
         }
-        this.queueTicks = TAKE_TICKS;
+        this.queueTicks = this.worker.hasteTicks(TAKE_TICKS);
         this.queue.poll();
         if (this.worker.level() instanceof ServerLevel level) {
             // A visible swing with the axe/pick/hoe on every take, so the worker is not a statue
@@ -448,7 +448,7 @@ public abstract class WorkerBlockGoal extends Goal {
         if (this.queue.isEmpty()) {
             // The plan is finished. Look for the next piece of work at once instead of standing over
             // the stump for the full swing cooldown.
-            this.cooldown = 3;
+            this.cooldown = this.worker.hasteTicks(3);
         }
     }
 

@@ -118,6 +118,6 @@ public class ChakraFistEvents {
         // bonus damage is about to be applied. A swing that could not be afforded is not practice.
         Mastery.recordCredit(caster, ninjaData, NarutoAbilities.CHAKRA_FIST.get(),
                 ChakraFistAbility.MASTERY_CREDIT_PER_HIT);
-        event.setAmount(event.getAmount() + ChakraFistAbility.BONUS_MELEE_DAMAGE);
+        event.setAmount(event.getAmount() + ChakraFistAbility.bonusMeleeDamage(ninjaData));
     }
 }

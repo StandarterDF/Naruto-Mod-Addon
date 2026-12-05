@@ -1,5 +1,8 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
+import com.sekwah.narutoaddon.capabilities.INinjaData;
+import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutoaddon.world.WorldEnvironment;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleOptions;
@@ -24,22 +27,17 @@ import net.minecraft.world.level.block.state.BlockState;
  * and cocoa fill out, chorus flowers unfold and bare grass comes alive. Sugar cane and cacti do not
  * take bonemeal, so the breath simply nudges their own growth; a composter in the cone is fed one
  * stage at a time. Only a few blocks are fed per pulse so a single breath cannot turn one hillside
- * into an instant forest, and mastery is spent on how far the breath reaches.</p>
+ * into an instant forest; mastery is spent on how far the breath reaches and how many plants it feeds.</p>
  */
 public class WoodBreathAbility extends AbstractBreathAbility {
 
-    /** C V C C */
-    public static final long COMBO = 3313L;
-
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "wood_breath");
 
-    /** How many plants one pulse may grow, so a breath cannot grow a whole forest in a second. */
+    /** How many plants one pulse may grow before mastery. */
     private static final int MAX_GROWTHS = 4;
 
-    @Override
-    public long defaultCombo() {
-        return COMBO;
-    }
+    /** How many plants one pulse may grow at full mastery. */
+    private static final int MASTERED_GROWTHS = 6;
 
     @Override
     protected SoundEvent breathSound() {
@@ -69,9 +67,11 @@ public class WoodBreathAbility extends AbstractBreathAbility {
     @Override
     protected void affectBlocks(ServerLevel level, Player player, float mastery) {
         double range = range(player, mastery);
+        INinjaData ninjaData = player.getCapability(NinjaCapabilityHandler.NINJA_DATA).resolve().orElse(null);
+        int maxGrowths = Mastery.scaledInt(ninjaData, this, MAX_GROWTHS, MASTERED_GROWTHS);
         int[] grown = {0};
         forEachConeBlock(player, range, pos -> {
-            if (grown[0] >= MAX_GROWTHS) {
+            if (grown[0] >= maxGrowths) {
                 return;
             }
             if (grow(level, pos)) {

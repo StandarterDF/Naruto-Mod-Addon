@@ -39,9 +39,6 @@ import net.minecraft.world.phys.Vec3;
  */
 public class IronGuardianAbility extends Ability implements Ability.Cooldown {
 
-    /** V C V C B C - the clone seal walked up into the summoning keys. */
-    public static final long COMBO = 2123L;
-
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "iron_guardian");
 
     /** Marks the golem as a summon rather than a village golem. Shared with the summon hooks. */
@@ -87,11 +84,6 @@ public class IronGuardianAbility extends Ability implements Ability.Cooldown {
     }
 
     @Override
-    public long defaultCombo() {
-        return COMBO;
-    }
-
-    @Override
     public int getCooldown() {
         return COOLDOWN;
     }
@@ -133,8 +125,9 @@ public class IronGuardianAbility extends Ability implements Ability.Cooldown {
         guardian.setPlayerCreated(true);
         this.position(guardian, level, player);
         guardian.setPersistenceRequired();
-        guardian.getAttribute(Attributes.MAX_HEALTH).setBaseValue(HEALTH);
-        guardian.setHealth(HEALTH);
+        float health = Mastery.scaledBonus(ninjaData, this, HEALTH);
+        guardian.getAttribute(Attributes.MAX_HEALTH).setBaseValue(health);
+        guardian.setHealth(health);
         guardian.setTarget(null);
 
         guardian.getPersistentData().putBoolean(SUMMON_KEY, true);

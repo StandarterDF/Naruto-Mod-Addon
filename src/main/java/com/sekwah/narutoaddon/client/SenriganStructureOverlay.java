@@ -68,6 +68,9 @@ public final class SenriganStructureOverlay {
             ClientSenriganStructures.clear();
             return;
         }
+        if (!com.sekwah.narutoaddon.client.senrigan.SenriganVisionSettings.get().showsStructures()) {
+            return;
+        }
         List<SyncSenriganStructuresPacket.StructureInfo> markers = ClientSenriganStructures.structures();
         if (markers.isEmpty()) {
             return;

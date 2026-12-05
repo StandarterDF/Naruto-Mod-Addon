@@ -2,6 +2,8 @@ package com.sekwah.narutoaddon.events;
 
 import com.sekwah.narutoaddon.abilities.jutsus.CamelliaDanceAbility;
 import com.sekwah.narutoaddon.abilities.mindtransfer.MindTransferManager;
+import com.sekwah.narutoaddon.capabilities.INinjaData;
+import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutoaddon.util.CloneModes;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -68,17 +70,21 @@ public final class ClanTechniqueEvents {
      */
     private static void cut(Player caster, net.minecraft.world.entity.LivingEntity attacker,
                             LivingEntity victim, LivingHurtEvent event) {
-        float bonus = caster.getCapability(com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler.NINJA_DATA)
-                .map(CamelliaDanceAbility::bonusDamage)
-                .orElse(CamelliaDanceAbility.BONUS_DAMAGE);
+        INinjaData ninjaData = caster.getCapability(NinjaCapabilityHandler.NINJA_DATA).resolve().orElse(null);
+        float bonus = ninjaData == null
+                ? CamelliaDanceAbility.BONUS_DAMAGE
+                : CamelliaDanceAbility.bonusDamage(ninjaData);
         float total = event.getAmount() + bonus;
         event.setAmount(total);
 
+        int bleedTicks = ninjaData == null
+                ? CamelliaDanceAbility.BLEED_TICKS
+                : CamelliaDanceAbility.bleedTicks(ninjaData);
         CompoundTag data = victim.getPersistentData();
-        data.putLong(CamelliaDanceAbility.BLEED_TAG, victim.level().getGameTime() + CamelliaDanceAbility.BLEED_TICKS);
+        data.putLong(CamelliaDanceAbility.BLEED_TAG, victim.level().getGameTime() + bleedTicks);
         data.putUUID(CamelliaDanceAbility.BLEED_BY_TAG, caster.getUUID());
         // Vanilla has no bleed, so wither stands in for it: it drains the same way and reads as a wound.
-        victim.addEffect(new MobEffectInstance(MobEffects.WITHER, CamelliaDanceAbility.BLEED_TICKS,
+        victim.addEffect(new MobEffectInstance(MobEffects.WITHER, bleedTicks,
                 0, false, false));
 
         if (victim.level() instanceof ServerLevel level) {

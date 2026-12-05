@@ -9,14 +9,17 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 
+import java.util.Locale;
+
 /**
- * Appends the mode's remaining-seconds forecast to the base mod's blue chakra number, so the
- * readout becomes e.g. {@code 45/71 (360s)} in a single line and a single colour instead of a
- * separate white overlay row. The stamina number is left untouched.
+ * Appends the mode's remaining time to the base mod's blue chakra number, so the readout becomes
+ * e.g. {@code 45/71 (06:00)} in a single line and a single colour instead of a separate white
+ * overlay row. The stamina number is left untouched.
  *
  * <p>The forecast is read from the addon's synced ninja data and is only appended while a real
  * countdown is running: zero means no forecast (or an already empty pool) and
- * {@link Integer#MAX_VALUE} means the pool cannot run out, so neither case gets a suffix.</p>
+ * {@link Integer#MAX_VALUE} means the pool cannot run out or would outlast the timer's horizon, so
+ * neither case gets a suffix.</p>
  */
 @Mixin(value = com.sekwah.narutomod.client.gui.ChakraAndStaminaGUI.class, remap = false)
 public class ChakraBarTimerMixin {
@@ -35,6 +38,11 @@ public class ChakraBarTimerMixin {
         if (seconds <= 0 || seconds == Integer.MAX_VALUE) {
             return text;
         }
-        return text + Component.translatable("naruto.gui.mode.chakra_timer", seconds).getString();
+        return text + Component.translatable("naruto.gui.mode.chakra_timer", mmss(seconds)).getString();
+    }
+
+    /** Same {@code mm:ss} shape the sage bar already uses, so both countdowns read alike. */
+    private static String mmss(int total) {
+        return String.format(Locale.ROOT, "%02d:%02d", total / 60, total % 60);
     }
 }

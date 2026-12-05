@@ -25,9 +25,6 @@ import net.minecraft.world.entity.player.Player;
  */
 public class CloneSacrificeAbility extends Ability implements Ability.Toggled, Ability.HandleEnded {
 
-    /** V C V B - the clone seal with the last key turned. */
-    public static final long COMBO = 1223L;
-
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "clone_sacrifice");
 
     /**
@@ -69,10 +66,6 @@ public class CloneSacrificeAbility extends Ability implements Ability.Toggled, A
         return ActivationType.TOGGLE;
     }
 
-    @Override
-    public long defaultCombo() {
-        return COMBO;
-    }
 
     /**
      * The opening price is charged on the first upkeep tick rather than at activation, so the two
@@ -122,6 +115,21 @@ public class CloneSacrificeAbility extends Ability implements Ability.Toggled, A
     private void end(Player player, INinjaData ninjaData) {
         this.clear(player);
         ninjaData.getToggleAbilityData().removeAbilityEnded(player, ninjaData, this);
+    }
+
+    /**
+     * Seconds the held copy can still stand in for the caster, before the stance runs its course.
+     * The mode timer clamps its chakra forecast to this: the copy expires on its own clock, not when
+     * the pool does.
+     */
+    public static float remainingHoldSeconds(Player player, INinjaData ninjaData) {
+        float maxSeconds = Math.round(MAX_TICKS * Mastery.durationFactor(ninjaData, ID)) / 20.0f;
+        CompoundTag data = player.getPersistentData();
+        if (!data.contains(STARTED_KEY)) {
+            return maxSeconds;
+        }
+        float held = Math.max(0L, player.level().getGameTime() - data.getLong(STARTED_KEY)) / 20.0f;
+        return Math.max(0.0f, maxSeconds - held);
     }
 
     /** Drops the arming marks. Called both by the cap and by anything else that closes the toggle. */

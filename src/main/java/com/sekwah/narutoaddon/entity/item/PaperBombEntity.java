@@ -178,7 +178,6 @@ public class PaperBombEntity extends Entity {
         this.setNoGravity(anchored);
     }
 
-
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         if (DATA_FUSE_ID.equals(key)) {
             this.life = this.getFuse();

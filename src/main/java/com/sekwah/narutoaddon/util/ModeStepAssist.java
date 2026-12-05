@@ -22,10 +22,18 @@ import java.util.UUID;
 
 /**
  * Step assist for the stances: a body wrapped in a cloak or standing in an open gate walks over a
- * one-block lip without jumping, and the heaviest modes carry it over two.
+ * one-block lip without jumping, and the heavier stances carry it higher.
  *
  * <p>The heights are the same for the caster and for their shadow clones - {@link CloneModes} asks
  * this class for the number - so a copy in a cloak moves exactly like the body it came from.</p>
+ *
+ * <p>A gate is a speed stance, and a fast body stumbles on every lip it cannot stride. So the gate
+ * ladder is front-loaded: any gate already clears a full block, the third gate clears a block and a
+ * slab (the terraced ground a sprint catches on), and from the fourth gate the stride is two blocks
+ * - the same as the great modes, a whole speed tier before them. Waiting for the seventh gate for a
+ * two-block stride meant the first thing a fast body did was jump. The great modes keep two blocks
+ * from the start; the seventh and eighth gates are no longer special, because the fourth already
+ * reaches the same height.</p>
  *
  * <p>The player cannot use {@code setMaxUpStep}: in 1.20.1 the step height the client predicts with
  * is the {@code forge:step_height_addition} attribute, and only the attribute is synced, so a plain
@@ -40,14 +48,20 @@ public final class ModeStepAssist {
     /** A cloak, a seal or a lesser gate is light enough to step over one block without breaking stride. */
     public static final float STEP_MODE = 1.0f;
 
-    /** The great modes carry the body: two blocks are a stride, not a climb. */
+    /** The third gate clears a block plus a slab: the low terraces a sprint snags on. */
+    public static final float STEP_GATE_STRIDE = 1.5f;
+
+    /** The great modes and the fourth gate on carry the body: two blocks are a stride, not a climb. */
     public static final float STEP_GREAT_MODE = 2.0f;
 
     /**
-     * The seventh and eighth gates are the ones that open the body enough to stride two blocks; the
-     * first six only take the edge off a lip.
+     * From this gate the body strides two blocks. It used to be the seventh; four is where the speed
+     * of the gates turns into real ground speed, so it is also where the stride has to keep up.
      */
-    private static final int GREAT_GATE = 7;
+    private static final int STRIDE_GATE = 4;
+
+    /** The gate before the full stride clears a block and a slab, so the climb is gradual. */
+    private static final int HALF_STRIDE_GATE = 3;
 
     private static final UUID STEP_MODIFIER_ID =
             UUID.fromString("b7c0e2f6-1a3d-4a58-9c2e-5d6f8a1b2c3d");
@@ -62,12 +76,15 @@ public final class ModeStepAssist {
             return STEP_NONE;
         }
         int gates = data.getGateCount();
-        if (gates >= GREAT_GATE
+        if (gates >= STRIDE_GATE
                 || ToggleState.isActive(data, SixPathsModeAbility.ID)
                 || ToggleState.isActive(data, PerfectCloakAbility.ID)
                 || ToggleState.isActive(data, SusanooAbility.ID)
                 || ToggleState.isActive(data, SusanooKagutsuchiAbility.ID)) {
             return STEP_GREAT_MODE;
+        }
+        if (gates >= HALF_STRIDE_GATE) {
+            return STEP_GATE_STRIDE;
         }
         if (gates > 0
                 || ToggleState.isActive(data, ChakraCloakAbility.ID)
@@ -81,6 +98,56 @@ public final class ModeStepAssist {
             return STEP_MODE;
         }
         return STEP_NONE;
+    }
+
+    /**
+     * The height for a body whose player object is at hand.
+     *
+     * <p>The lightning charge is the one stance that also keeps its own mark while it runs
+     * ({@link LightningModeAbility#isActive(Player)}). The toggle set is the normal source of truth,
+     * but the charge can be held through the base mod's pipeline while the addon layer has no entry,
+     * and a body that is visibly crackling should still walk over a block. Asking the mark as well
+     * makes the step follow the mode rather than the bookkeeping; the two are checked together and
+     * only the one-block tier is added here, so no other stance is raised by this.</p>
+     */
+    public static float stepHeight(Player player, INinjaData data) {
+        float height = stepHeight(data);
+        if (player == null || height >= STEP_MODE) {
+            return height;
+        }
+        if (LightningModeAbility.isActive(player)
+                || com.sekwah.narutoaddon.item.weapons.SamehadaItem
+                        .isCloakActive(player.getMainHandItem())
+                || com.sekwah.narutoaddon.item.weapons.SamehadaItem
+                        .isCloakActive(player.getOffhandItem())) {
+            return STEP_MODE;
+        }
+        return height;
+    }
+
+    /**
+     * One read-only line for {@code /naruto debug state}.
+     *
+     * <p>Step height is the one stance effect with no visual of its own: a body that climbs a lip
+     * without jumping looks the same whether the bonus came from a mode, from a size change, from a
+     * trinket in the pack or from a modifier that never came off. This prints the attribute as it
+     * stands, the part this class owns and the height the current stances ask for, so the source is
+     * visible without guessing.</p>
+     */
+    public static String debugLine(Player player, INinjaData data) {
+        AttributeInstance step = player.getAttribute(ForgeMod.STEP_HEIGHT_ADDITION.get());
+        if (step == null) {
+            return "step: attribute forge:step_height_addition is missing";
+        }
+        AttributeModifier ours = step.getModifier(STEP_MODIFIER_ID);
+        double addition = step.getValue();
+        double total = Math.max(0.0d, STEP_NONE + addition);
+        return String.format(java.util.Locale.ROOT,
+                "step: %.3f total (vanilla %.2f + attribute %.3f, ours %s, stance asks %.2f, lightning mark %s)",
+                total, STEP_NONE, addition,
+                ours == null ? "none" : String.format(java.util.Locale.ROOT, "%.3f", ours.getAmount()),
+                stepHeight(player, data),
+                LightningModeAbility.isActive(player) ? "on" : "off");
     }
 
     /**
@@ -100,7 +167,7 @@ public final class ModeStepAssist {
         // plus everything else already on the attribute; the stance is a ceiling, not a stack.
         double withoutUs = STEP_NONE + step.getValue()
                 - (existing == null ? 0.0d : existing.getAmount());
-        float wanted = (float) Math.max(0.0d, stepHeight(data) - withoutUs);
+        float wanted = (float) Math.max(0.0d, stepHeight(player, data) - withoutUs);
 
         if (wanted < 0.001f) {
             if (existing != null) {

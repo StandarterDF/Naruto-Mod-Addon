@@ -2,6 +2,7 @@ package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.ToggleState;
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -12,12 +13,15 @@ import net.minecraft.world.entity.player.Player;
  */
 public class ProjectileReflectAbility extends Ability implements Ability.Toggled, Ability.HandleEnded {
 
-    public static final long COMBO = 3121L;
 
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "projectile_reflect");
 
     private static final float COST_PER_TICK = 0.4f;
     private static final int CHAKRA_REGEN_DELAY = 10;
+
+    /** Base reflection reach and outgoing speed, before mastery is applied. */
+    private static final float REFLECT_RADIUS = 3.0f;
+    private static final float REFLECT_SPEED = 1.5f;
 
     @Override
     public int noiseRadius() {
@@ -27,11 +31,6 @@ public class ProjectileReflectAbility extends Ability implements Ability.Toggled
     @Override
     public ActivationType activationType() {
         return ActivationType.TOGGLE;
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override
@@ -71,5 +70,15 @@ public class ProjectileReflectAbility extends Ability implements Ability.Toggled
 
     public static boolean isActive(INinjaData ninjaData) {
         return ninjaData != null && ToggleState.isActive(ninjaData, ID);
+    }
+
+    /** The reach checked by the impact event, growing from the base radius with mastery. */
+    public float reflectionRadius(INinjaData ninjaData) {
+        return Mastery.scaledBonus(ninjaData, this, REFLECT_RADIUS);
+    }
+
+    /** The speed given to a reflected projectile, growing from the base multiplier with mastery. */
+    public float reflectionSpeed(INinjaData ninjaData) {
+        return Mastery.scaledBonus(ninjaData, this, REFLECT_SPEED);
     }
 }

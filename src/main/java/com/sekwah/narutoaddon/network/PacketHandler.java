@@ -12,6 +12,7 @@ import com.sekwah.narutoaddon.network.s2c.ClientboundGenjutsuTimerPacket;
 import com.sekwah.narutoaddon.network.s2c.ClientboundBeastCarryPacket;
 import com.sekwah.narutoaddon.network.s2c.ClientboundKamuiFriendsPacket;
 import com.sekwah.narutoaddon.network.s2c.ClientboundPhasingPacket;
+import com.sekwah.narutoaddon.network.s2c.KamuiVortexS2CPacket;
 import com.sekwah.narutoaddon.network.s2c.ClientboundFriendNoticePacket;import com.sekwah.narutoaddon.network.s2c.ClientboundFriendsPacket;
 import com.sekwah.narutoaddon.network.s2c.ClientboundOreSensePacket;
 import com.sekwah.narutoaddon.network.s2c.ClientboundOreVeinPacket;
@@ -56,9 +57,9 @@ public class PacketHandler {
      * SyncSenriganStructuresPacket and ServerKamuiTravelPacket at the end of the list;
      * "3" - ClientboundSizePacket gains a leading entity id and ServerKamuiTravelPacket gains a
      * leading {@code boolean close} (the target UUID follows only when it is a travel pick, not a
-     * close report); "4" - appends ClientboundOrbStatePacket for viewer-side orb halos.</p>
+     * close report); "4" - appends ClientboundOrbStatePacket for viewer-side orb halos; "5" - appends KamuiVortexS2CPacket for the Kamui swirl post effect; "6" - KamuiVortexS2CPacket replaces its trailing {@code boolean emerge} with a {@code varint phase} (absorb / emerge / held); "7" - appends ServerboundTargetLockPacket (combo-start target lock hint).</p>
      */
-    public static final String PROTOCOL_VERSION = "4";
+    public static final String PROTOCOL_VERSION = "7";
 
     public static final SimpleChannel NARUTO_CHANNEL = NetworkRegistry.ChannelBuilder
             .named(new ResourceLocation(NarutoAddonMod.MOD_ID, "naruto_data"))
@@ -112,6 +113,8 @@ public class PacketHandler {
         NARUTO_CHANNEL.registerMessage(getPacketID(), SyncSenriganStructuresPacket.class, SyncSenriganStructuresPacket::encode, SyncSenriganStructuresPacket::decode, SyncSenriganStructuresPacket.Handler::handle);
         NARUTO_CHANNEL.registerMessage(getPacketID(), ServerKamuiTravelPacket.class, ServerKamuiTravelPacket::encode, ServerKamuiTravelPacket::decode, ServerKamuiTravelPacket.Handler::handle);
         NARUTO_CHANNEL.registerMessage(getPacketID(), ClientboundOrbStatePacket.class, ClientboundOrbStatePacket::encode, ClientboundOrbStatePacket::decode, ClientboundOrbStatePacket.Handler::handle);
+        NARUTO_CHANNEL.registerMessage(getPacketID(), KamuiVortexS2CPacket.class, KamuiVortexS2CPacket::encode, KamuiVortexS2CPacket::decode, KamuiVortexS2CPacket.Handler::handle);
+        NARUTO_CHANNEL.registerMessage(getPacketID(), ServerboundTargetLockPacket.class, ServerboundTargetLockPacket::encode, ServerboundTargetLockPacket::decode, ServerboundTargetLockPacket.Handler::handle);
     }
 
     private static int packetId = 0;
@@ -125,7 +128,6 @@ public class PacketHandler {
     private static int getPacketID() {
         return packetId++;
     }
-
 
     public void send(net.minecraftforge.network.PacketDistributor.PacketTarget target, Object msg) {
         NARUTO_CHANNEL.send(target, msg);

@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.abilities.utility;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
@@ -23,9 +24,6 @@ import net.minecraft.world.phys.Vec3;
  */
 public class ChakraDashAbility extends Ability implements Ability.Cooldown {
 
-    /** V C - short, because the flicker is used mid-combo. */
-    public static final long COMBO = 21L;
-
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "chakra_dash");
 
     /** How far one flicker carries. */
@@ -45,11 +43,6 @@ public class ChakraDashAbility extends Ability implements Ability.Cooldown {
     @Override
     public ActivationType activationType() {
         return ActivationType.INSTANT;
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override
@@ -83,7 +76,8 @@ public class ChakraDashAbility extends Ability implements Ability.Cooldown {
         Vec3 start = player.position();
         Vec3 cursor = start;
         double travelled = 0.0d;
-        while (travelled < DISTANCE) {
+        double distance = Mastery.scaledBonus(ninjaData, this, (float) DISTANCE);
+        while (travelled < distance) {
             Vec3 next = cursor.add(flat.scale(STEP));
             AABB box = player.getBoundingBox().move(next.subtract(start));
             if (!level.noCollision(player, box)) {

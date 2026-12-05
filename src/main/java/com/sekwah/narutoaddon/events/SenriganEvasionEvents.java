@@ -124,8 +124,8 @@ public final class SenriganEvasionEvents {
                 return;
             }
             if (ninjaData.getChakra() >= cost) {
-                // Half damage passes through, paid for with chakra.
-                event.setAmount(event.getAmount() * 0.5f);
+                // Reduced damage passes through, paid for with chakra.
+                event.setAmount(event.getAmount() * SenriganEvasionAbility.meleeDamageMultiplier(ninjaData));
                 ninjaData.useChakra(cost, 10);
             } else {
                 // Not enough chakra: the stance ends and this hit lands in full.

@@ -230,14 +230,32 @@ public class NarutoConfig {
     private static final ForgeConfigSpec.DoubleValue CONFIG_MODE_STRAIN_TAU_SCALE;
     public static float modeStrainTauScale;
 
+    private static final ForgeConfigSpec.DoubleValue CONFIG_MODE_MASTERY_DRAIN_FLOOR;
+    public static double modeMasteryDrainFloor;
+
+    private static final ForgeConfigSpec.BooleanValue CONFIG_CLONE_MODE_STRAIN_ENABLED;
+    public static boolean cloneModeStrainEnabled;
+
+    private static final ForgeConfigSpec.DoubleValue CONFIG_CLONE_MODE_STRAIN_MAX_PERCENT;
+    public static float cloneModeStrainMaxPercent;
+
     private static final ForgeConfigSpec.BooleanValue CONFIG_GATE_STRAIN_ENABLED;
     public static boolean gateStrainEnabled;
 
     private static final ForgeConfigSpec.DoubleValue CONFIG_GATE_STRAIN_TAU_SCALE;
     public static float gateStrainTauScale;
 
+    private static final ForgeConfigSpec.BooleanValue CONFIG_COMMON_STRAIN_ENABLED;
+    public static boolean commonStrainEnabled;
+
+    private static final ForgeConfigSpec.DoubleValue CONFIG_COMMON_STRAIN_TAU_SCALE;
+    public static float commonStrainTauScale;
+
     private static final ForgeConfigSpec.BooleanValue CONFIG_SLEEP_RESETS_STRAIN;
     public static boolean sleepResetsStrain;
+
+    private static final ForgeConfigSpec.DoubleValue CONFIG_FOOD_STRAIN_RELIEF_PERCENT;
+    public static double foodStrainReliefPercentPerFoodPoint;
 
     private static final ForgeConfigSpec.DoubleValue CONFIG_RESTED_CHAKRA_REGEN_MULTIPLIER;
     public static float restedChakraRegenMultiplier;
@@ -290,9 +308,55 @@ public class NarutoConfig {
     private static final ForgeConfigSpec.BooleanValue CONFIG_CLONES_PICK_UP_LOOT;
     public static boolean clonesPickUpLoot;
 
+    private static final ForgeConfigSpec.BooleanValue CONFIG_CLONES_WATER_WALK;
+    public static boolean clonesWaterWalk;
+
+    private static final ForgeConfigSpec.BooleanValue CONFIG_WORKER_MODE_HASTE_ENABLED;
+    public static boolean workerModeHasteEnabled;
+
+    private static final ForgeConfigSpec.DoubleValue CONFIG_WORKER_MODE_HASTE_MAX_PERCENT;
+    public static float workerModeHasteMaxPercent;
+
     /** Repeat XP from torn notes after all 388 pages are known; off restores the old "all read" ending. */
     private static final ForgeConfigSpec.BooleanValue CONFIG_NOTE_REPEAT_XP_ENABLED;
     public static boolean noteRepeatXpEnabled = true;
+
+    private static final ForgeConfigSpec.BooleanValue CONFIG_KAMUI_VORTEX_ENABLED;
+    public static boolean kamuiVortexEnabled;
+    private static final ForgeConfigSpec.DoubleValue CONFIG_KAMUI_VORTEX_INTENSITY;
+    public static float kamuiVortexIntensity;
+
+    // ---- Mode damage, as a fraction of the blow (see util/ModePower) ----
+    private static final ForgeConfigSpec.DoubleValue CONFIG_MODE_DAMAGE_SIX_PATHS;
+    public static float modeDamageSixPaths;
+    private static final ForgeConfigSpec.DoubleValue CONFIG_MODE_DAMAGE_OTSUTSUKI_WILL;
+    public static float modeDamageOtsutsukiWill;
+    private static final ForgeConfigSpec.DoubleValue CONFIG_MODE_DAMAGE_PERFECT_CLOAK;
+    public static float modeDamagePerfectCloak;
+    private static final ForgeConfigSpec.DoubleValue CONFIG_MODE_DAMAGE_TAILED_CLOAK;
+    public static float modeDamageTailedCloak;
+    private static final ForgeConfigSpec.DoubleValue CONFIG_MODE_DAMAGE_TENSEIGAN;
+    public static float modeDamageTenseigan;
+    private static final ForgeConfigSpec.DoubleValue CONFIG_MODE_DAMAGE_SAGE;
+    public static float modeDamageSage;
+    private static final ForgeConfigSpec.DoubleValue CONFIG_MODE_DAMAGE_CHAKRA_CLOAK;
+    public static float modeDamageChakraCloak;
+    private static final ForgeConfigSpec.DoubleValue CONFIG_MODE_DAMAGE_DIVIDED_CLOAK;
+    public static float modeDamageDividedCloak;
+    private static final ForgeConfigSpec.DoubleValue CONFIG_MODE_DAMAGE_CURSE_SEAL_TWO;
+    public static float modeDamageCurseSealTwo;
+    private static final ForgeConfigSpec.DoubleValue CONFIG_MODE_DAMAGE_CURSE_SEAL_ONE;
+    public static float modeDamageCurseSealOne;
+    private static final ForgeConfigSpec.DoubleValue CONFIG_MODE_DAMAGE_GUDODAMA;
+    public static float modeDamageGudodama;
+    private static final ForgeConfigSpec.DoubleValue CONFIG_MODE_DAMAGE_DHARMA;
+    public static float modeDamageDharma;
+    private static final ForgeConfigSpec.DoubleValue CONFIG_MODE_DAMAGE_LIGHTNING;
+    public static float modeDamageLightning;
+    private static final ForgeConfigSpec.DoubleValue CONFIG_MODE_DAMAGE_KAGUTSUCHI;
+    public static float modeDamageKagutsuchi;
+    private static final ForgeConfigSpec.DoubleValue CONFIG_MODE_DAMAGE_CAP;
+    public static float modeDamageCap;
 
     //private static final ForgeConfigSpec.BooleanValue CONFIG_STARTS_AS_NINJA;
     //public static boolean startsAsNinja;
@@ -425,6 +489,44 @@ public class NarutoConfig {
 
         configBuilder.pop();
 
+        configBuilder.comment("Mode damage: how much a mode raises the damage its wearer deals, in percent."
+                        + " These replace the old flat Strength/attack bonuses: 180 means +180% to the blow."
+                        + " Applies to the caster's blows and techniques; the Eight Gates keep their own melee"
+                        + " multiplier in EightGatesAbility.").push("mode-damage");
+
+        CONFIG_MODE_DAMAGE_SIX_PATHS = configBuilder.comment("Six Paths Mode: +% damage (the main body mode, kept below its auxiliary orb form)")
+                .defineInRange("sixPaths", 80.0d, 0.0d, 1000.0d);
+        CONFIG_MODE_DAMAGE_OTSUTSUKI_WILL = configBuilder.comment("Otsutsuki Will: +% damage")
+                .defineInRange("otsutsukiWill", 100.0d, 0.0d, 1000.0d);
+        CONFIG_MODE_DAMAGE_PERFECT_CLOAK = configBuilder.comment("Perfect Cloak: +% damage")
+                .defineInRange("perfectCloak", 80.0d, 0.0d, 1000.0d);
+        CONFIG_MODE_DAMAGE_TAILED_CLOAK = configBuilder.comment("Tailed Cloak: +% damage")
+                .defineInRange("tailedCloak", 50.0d, 0.0d, 1000.0d);
+        CONFIG_MODE_DAMAGE_TENSEIGAN = configBuilder.comment("Tenseigan chakra mode: +% damage")
+                .defineInRange("tenseigan", 40.0d, 0.0d, 1000.0d);
+        CONFIG_MODE_DAMAGE_SAGE = configBuilder.comment("Sage Mode: +% damage")
+                .defineInRange("sage", 30.0d, 0.0d, 1000.0d);
+        CONFIG_MODE_DAMAGE_CHAKRA_CLOAK = configBuilder.comment("Chakra Cloak: +% damage")
+                .defineInRange("chakraCloak", 25.0d, 0.0d, 1000.0d);
+        CONFIG_MODE_DAMAGE_DIVIDED_CLOAK = configBuilder.comment("Divided Cloak: +% damage")
+                .defineInRange("dividedCloak", 15.0d, 0.0d, 1000.0d);
+        CONFIG_MODE_DAMAGE_CURSE_SEAL_TWO = configBuilder.comment("Curse Seal, second stage: +% damage (counted instead of the first stage while both are worn)")
+                .defineInRange("curseSealTwo", 20.0d, 0.0d, 1000.0d);
+        CONFIG_MODE_DAMAGE_CURSE_SEAL_ONE = configBuilder.comment("Curse Seal, first stage: +% damage")
+                .defineInRange("curseSealOne", 15.0d, 0.0d, 1000.0d);
+        CONFIG_MODE_DAMAGE_GUDODAMA = configBuilder.comment("Truth-Seeking Orb form: +% damage (auxiliary over Six Paths, so it pays more than the main mode)")
+                .defineInRange("gudodamaForm", 120.0d, 0.0d, 1000.0d);
+        CONFIG_MODE_DAMAGE_DHARMA = configBuilder.comment("Dharma Eye: +% damage")
+                .defineInRange("dharmaEye", 10.0d, 0.0d, 1000.0d);
+        CONFIG_MODE_DAMAGE_LIGHTNING = configBuilder.comment("Lightning Mode: +% damage")
+                .defineInRange("lightningMode", 10.0d, 0.0d, 1000.0d);
+        CONFIG_MODE_DAMAGE_KAGUTSUCHI = configBuilder.comment("Kagutsuchi ribs: +% damage (the ribcage is the initial, defence-first Susanoo stage; Kagutsuchi adds black flames on hit)")
+                .defineInRange("kagutsuchi", 40.0d, 0.0d, 1000.0d);
+        CONFIG_MODE_DAMAGE_CAP = configBuilder.comment("Most the open modes may add together, in percent (250 = +250%)")
+                .defineInRange("cap", 250.0d, 0.0d, 10000.0d);
+
+        configBuilder.pop();
+
         configBuilder.comment("Chakra sensing: the held sense that shows what is around the caster, and the"
                 + " tapped night vision trick").push("sensing");
 
@@ -489,6 +591,28 @@ public class NarutoConfig {
                         + " Turn this off to keep clones out of farms and off the caster's dropped items; worker"
                         + " shifts still hand their own harvest over.")
                 .define("clonesPickUpLoot", true);
+
+        CONFIG_CLONES_WATER_WALK = configBuilder.comment("Do shadow clones walk on water and lava on their own,"
+                        + " without the caster holding Water Walking? A copy of the body is expected to cross the"
+                        + " same liquids the caster can, and the surface keeps it fighting instead of swimming."
+                        + " Turn this off to make clones swim unless the caster's stance is up.")
+                .define("clonesWaterWalk", true);
+
+        CONFIG_WORKER_MODE_HASTE_ENABLED = configBuilder.comment(
+                        "Do the caster's open stances speed up their working clones? A worker is a copy",
+                        "of the body, so the gates, a cloak or Six Paths make it swing faster and walk",
+                        "at the caster's pace instead of toiling at a bare clone's speed. Every stance",
+                        "is priced differently and scaled by its own mastery and by the summoning",
+                        "technique's mastery (a fresh copy carries half of what the caster wears).")
+                .define("workerModeHasteEnabled", true);
+
+        CONFIG_WORKER_MODE_HASTE_MAX_PERCENT = configBuilder.comment(
+                        "Ceiling on the work-speed bonus the stances can give a worker, in percent:",
+                        "300 means at most four times the bare shift. The gates alone reach about +223%",
+                        "at full mastery and eight gates, so a lower ceiling clips them. Movement is",
+                        "capped separately in code (a worker never moves faster than 1.75x its own pace).",
+                        "0 disables the bonus.")
+                .defineInRange("workerModeHasteMaxPercent", 300.0d, 0.0d, 500.0d);
 
         CONFIG_NOTE_REPEAT_XP_ENABLED = configBuilder.comment(
                         "Do torn notes pay experience once every page has already been read?",
@@ -582,10 +706,42 @@ public class NarutoConfig {
                         "90-120 s, late 180 s). Lower values make modes cool down faster.")
                 .defineInRange("modeStrainTauScale", 1.0d, 0.01d, Double.MAX_VALUE);
 
+        CONFIG_MODE_MASTERY_DRAIN_FLOOR = configBuilder.comment(
+                        "How much of a curve mode's starting upkeep remains at 100% mastery.",
+                        "1.0 disables the reduction. The rising ramp is never discounted, so a",
+                        "lower value lengthens every hold and can push it past the 30-minute ceiling.",
+                        "Flat-rate modes and sage mode keep their own pricing rules.")
+                .defineInRange("modeMasteryDrainFloor", 1.0d, 0.05d, 1.0d);
+
+        CONFIG_CLONE_MODE_STRAIN_ENABLED = configBuilder.comment(
+                        "Do the caster's living shadow clones steepen the ramp of their modes? A copy",
+                        "lends its body the same cloak and eye its caster wears, so a squad tires a mode",
+                        "out faster than one body would. The extra price grows with diminishing returns",
+                        "(twenty copies are nothing like twenty times one) and shrinks with the clone",
+                        "technique's own mastery. Short holds are barely affected: only the rising part",
+                        "of the upkeep is scaled, never the flat base price. The very same fraction",
+                        "speeds up the mastery a held mode, eye or channel earns, so the extra fatigue",
+                        "is also extra practice.")
+                .define("cloneModeStrainEnabled", true);
+
+        CONFIG_CLONE_MODE_STRAIN_MAX_PERCENT = configBuilder.comment(
+                        "Hard ceiling on the extra mode fatigue the clones above can add, in percent of",
+                        "the mode's ramp. Fifteen fresh combat clones are worth roughly 20%, twenty are",
+                        "roughly 22%; a mastered multi clone adds under 8%. 0 disables the price.")
+                .defineInRange("cloneModeStrainMaxPercent", 35.0d, 0.0d, 200.0d);
+
         CONFIG_SLEEP_RESETS_STRAIN = configBuilder.comment(
                         "Does a natural morning wake-up clear every mode's strain and grant the",
                         "rested chakra-regeneration window? Being woken by damage or at night never does.")
                 .define("sleepResetsStrain", true);
+
+        CONFIG_FOOD_STRAIN_RELIEF_PERCENT = configBuilder.comment(
+                        "A finished meal takes a small bite out of lingering fatigue: every mode's",
+                        "residual strain, the shared fatigue and the gates' afterglow are reduced by",
+                        "this share per food point (hunger restored). 0.5% means a steak (8 points)",
+                        "clears 4% of what is carried, a bread (5) 2.5%. 0 disables it. Sleep remains",
+                        "the real recovery: a natural wake-up still clears everything at once.")
+                .defineInRange("foodStrainReliefPercentPerFoodPoint", 0.5d, 0.0d, 100.0d);
 
         CONFIG_RESTED_CHAKRA_REGEN_MULTIPLIER = configBuilder.comment(
                         "Chakra regeneration multiplier during the rested window after a natural",
@@ -613,6 +769,21 @@ public class NarutoConfig {
                         "Multiplier on every gate's cooling time (tiers 1-3: 60 s, 4-5: 120 s,",
                         "6-8: 180 s). Lower values make the afterglow fade faster.")
                 .defineInRange("gateStrainTauScale", 1.0d, 0.01d, Double.MAX_VALUE);
+
+        configBuilder.pop();
+
+        configBuilder.comment("Shared fatigue accumulated by every active mode, stance or open gate")
+                .push("commonStrain");
+
+        CONFIG_COMMON_STRAIN_ENABLED = configBuilder.comment(
+                        "Does shared fatigue build while any mode, stance or gate is active? It slowly",
+                        "cools all the time and only slightly steepens non-flat mode upkeep ramps.")
+                .define("commonStrainEnabled", true);
+
+        CONFIG_COMMON_STRAIN_TAU_SCALE = configBuilder.comment(
+                        "Multiplier on shared fatigue cooling time (base 300 s). Lower values make",
+                        "chronic mode switching lose its extra upkeep cost faster.")
+                .defineInRange("commonStrainTauScale", 1.0d, 0.01d, Double.MAX_VALUE);
 
         configBuilder.pop();
 
@@ -716,6 +887,13 @@ public class NarutoConfig {
 
         configBuilder.pop();
 
+        CONFIG_KAMUI_VORTEX_ENABLED = configBuilder
+                .comment("Draw the Kamui space-bending swirl post effect on client screens.")
+                .define("kamuiVortexEnabled", true);
+        CONFIG_KAMUI_VORTEX_INTENSITY = configBuilder
+                .comment("Strength multiplier of the Kamui swirl: 0 disables the distortion, 1 is the default look, 2 doubles it.")
+                .defineInRange("kamuiVortexIntensity", 1.0d, 0.0d, 3.0d);
+
         configBuilder.pop();
 
         MOD_CONFIG = configBuilder.build();
@@ -740,6 +918,21 @@ public class NarutoConfig {
         jutsuKeybindHoldThreshold = CONFIG_JUTSU_KEYBIND_HOLD_THRESHOLD.get();
         chakraBarDesign = CONFIG_CHAKRA_BAR_DESIGN.get();
         modeTimerHudEnabled = CONFIG_MODE_TIMER_HUD_ENABLED.get();
+        modeDamageSixPaths = CONFIG_MODE_DAMAGE_SIX_PATHS.get().floatValue() / 100.0f;
+        modeDamageOtsutsukiWill = CONFIG_MODE_DAMAGE_OTSUTSUKI_WILL.get().floatValue() / 100.0f;
+        modeDamagePerfectCloak = CONFIG_MODE_DAMAGE_PERFECT_CLOAK.get().floatValue() / 100.0f;
+        modeDamageTailedCloak = CONFIG_MODE_DAMAGE_TAILED_CLOAK.get().floatValue() / 100.0f;
+        modeDamageTenseigan = CONFIG_MODE_DAMAGE_TENSEIGAN.get().floatValue() / 100.0f;
+        modeDamageSage = CONFIG_MODE_DAMAGE_SAGE.get().floatValue() / 100.0f;
+        modeDamageChakraCloak = CONFIG_MODE_DAMAGE_CHAKRA_CLOAK.get().floatValue() / 100.0f;
+        modeDamageDividedCloak = CONFIG_MODE_DAMAGE_DIVIDED_CLOAK.get().floatValue() / 100.0f;
+        modeDamageCurseSealTwo = CONFIG_MODE_DAMAGE_CURSE_SEAL_TWO.get().floatValue() / 100.0f;
+        modeDamageCurseSealOne = CONFIG_MODE_DAMAGE_CURSE_SEAL_ONE.get().floatValue() / 100.0f;
+        modeDamageGudodama = CONFIG_MODE_DAMAGE_GUDODAMA.get().floatValue() / 100.0f;
+        modeDamageDharma = CONFIG_MODE_DAMAGE_DHARMA.get().floatValue() / 100.0f;
+        modeDamageLightning = CONFIG_MODE_DAMAGE_LIGHTNING.get().floatValue() / 100.0f;
+        modeDamageKagutsuchi = CONFIG_MODE_DAMAGE_KAGUTSUCHI.get().floatValue() / 100.0f;
+        modeDamageCap = CONFIG_MODE_DAMAGE_CAP.get().floatValue() / 100.0f;
         jutsuCastDelay = CONFIG_JUTSU_CAST_DELAY
                 .get();
         kamuiEnabled = CONFIG_KAMUI_ENABLED.get();
@@ -787,9 +980,15 @@ public class NarutoConfig {
         sleepRestoresChakra = CONFIG_SLEEP_RESTORES_CHAKRA.get();
         modeStrainEnabled = CONFIG_MODE_STRAIN_ENABLED.get();
         modeStrainTauScale = CONFIG_MODE_STRAIN_TAU_SCALE.get().floatValue();
+        modeMasteryDrainFloor = CONFIG_MODE_MASTERY_DRAIN_FLOOR.get();
+        cloneModeStrainEnabled = CONFIG_CLONE_MODE_STRAIN_ENABLED.get();
+        cloneModeStrainMaxPercent = CONFIG_CLONE_MODE_STRAIN_MAX_PERCENT.get().floatValue();
         gateStrainEnabled = CONFIG_GATE_STRAIN_ENABLED.get();
         gateStrainTauScale = CONFIG_GATE_STRAIN_TAU_SCALE.get().floatValue();
+        commonStrainEnabled = CONFIG_COMMON_STRAIN_ENABLED.get();
+        commonStrainTauScale = CONFIG_COMMON_STRAIN_TAU_SCALE.get().floatValue();
         sleepResetsStrain = CONFIG_SLEEP_RESETS_STRAIN.get();
+        foodStrainReliefPercentPerFoodPoint = CONFIG_FOOD_STRAIN_RELIEF_PERCENT.get();
         restedChakraRegenMultiplier = CONFIG_RESTED_CHAKRA_REGEN_MULTIPLIER.get().floatValue();
         restedBuffSeconds = CONFIG_RESTED_BUFF_SECONDS.get();
         chakraFlowEnabled = CONFIG_CHAKRA_FLOW_ENABLED.get();
@@ -807,8 +1006,13 @@ public class NarutoConfig {
         branchNodeGatingEnabled = CONFIG_BRANCH_NODE_GATING_ENABLED.get();
         mobsTargetClones = CONFIG_MOBS_TARGET_CLONES.get();
         clonesPickUpLoot = CONFIG_CLONES_PICK_UP_LOOT.get();
+        clonesWaterWalk = CONFIG_CLONES_WATER_WALK.get();
+        workerModeHasteEnabled = CONFIG_WORKER_MODE_HASTE_ENABLED.get();
+        workerModeHasteMaxPercent = CONFIG_WORKER_MODE_HASTE_MAX_PERCENT.get().floatValue();
         noteRepeatXpEnabled = CONFIG_NOTE_REPEAT_XP_ENABLED.get();
         //startsAsNinja = CONFIG_STARTS_AS_NINJA.get();
+        kamuiVortexEnabled = CONFIG_KAMUI_VORTEX_ENABLED.get();
+        kamuiVortexIntensity = CONFIG_KAMUI_VORTEX_INTENSITY.get().floatValue();
         loaded = true;
         applyBasePool();
     }

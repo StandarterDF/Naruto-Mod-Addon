@@ -3,6 +3,7 @@ package com.sekwah.narutoaddon.abilities.jutsus;
 import com.sekwah.narutoaddon.abilities.ToggleState;
 import com.sekwah.narutoaddon.abilities.Ability;
 import com.sekwah.narutoaddon.abilities.ModeBus;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.config.NarutoConfig;
 import net.minecraft.ChatFormatting;
@@ -18,15 +19,19 @@ import net.minecraft.world.entity.player.Player;
  */
 public class SenriganFreecamAbility extends Ability implements Ability.Toggled, Ability.HandleEnded {
 
-    /** B V B V B ... the far eye sent out of the body. */
-    public static final long COMBO = 3113L;
-
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "senrigan_freecam");
 
     /** Chakra burnt for every tick the eye is out of the body. */
     private static final float PASSIVE_DRAIN = 2.0f;
 
+    /** Chakra burnt for every tick at full mastery. */
+    private static final float PASSIVE_DRAIN_MAX = 1.4f;
+
     private static final int CHAKRA_REGEN_DELAY = 20;
+
+    private float drain(INinjaData ninjaData) {
+        return Mastery.scaled(ninjaData, this, PASSIVE_DRAIN, PASSIVE_DRAIN_MAX);
+    }
 
     @Override
     public int noiseRadius() {
@@ -36,11 +41,6 @@ public class SenriganFreecamAbility extends Ability implements Ability.Toggled, 
     @Override
     public ActivationType activationType() {
         return ActivationType.TOGGLE;
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override
@@ -56,7 +56,7 @@ public class SenriganFreecamAbility extends Ability implements Ability.Toggled, 
                             .withStyle(ChatFormatting.RED), true);
             return false;
         }
-        float cost = this.masteryCost(ninjaData, PASSIVE_DRAIN);
+        float cost = drain(ninjaData);
         if (ninjaData.getChakra() < cost) {
             player.displayClientMessage(Component.translatable("jutsu.fail.notenoughchakra",
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW)), true);
@@ -87,7 +87,7 @@ public class SenriganFreecamAbility extends Ability implements Ability.Toggled, 
                             .withStyle(ChatFormatting.RED), true);
             return false;
         }
-        float cost = this.masteryCost(ninjaData, 2.0f);
+        float cost = drain(ninjaData);
         if (ninjaData.getChakra() < cost) {
             player.displayClientMessage(Component.translatable("jutsu.fail.notenoughchakra",
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW)), true);

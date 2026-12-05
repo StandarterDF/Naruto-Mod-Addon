@@ -25,9 +25,6 @@ public class SenriganWorldDominionAbility extends Ability {
         return 6.0f;
     }
 
-    /** B V B B B - the far eye reaching out over the world. */
-    public static final long COMBO = 3321L;
-
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "senrigan_world");
 
     /** Chakra paid to open the dominion menu. */
@@ -46,11 +43,6 @@ public class SenriganWorldDominionAbility extends Ability {
     @Override
     public ActivationType activationType() {
         return ActivationType.INSTANT;
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override

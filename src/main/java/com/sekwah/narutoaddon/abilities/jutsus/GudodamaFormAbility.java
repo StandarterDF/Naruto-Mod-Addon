@@ -4,6 +4,7 @@ import com.sekwah.narutoaddon.abilities.ToggleState;
 import com.sekwah.narutoaddon.NarutoAddonMod;
 import com.sekwah.narutoaddon.abilities.Ability;
 import com.sekwah.narutoaddon.abilities.ModeResourceCurve;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.config.NarutoConfig;
 import net.minecraft.ChatFormatting;
@@ -29,7 +30,7 @@ import java.util.UUID;
  * through a long fight will run the mode dry.</p>
  *
  * <p>The damage bonus is a transient attribute modifier with a stable id, so re-applying it every
- * tick while the stance is up can never stack it; the twenty-percent damage reduction is applied by
+ * tick while the stance is up can never stack it; the mastery-scaled damage reduction is applied by
  * {@code events/SixPathsEvents}, which sees the hits. The old flat +4 attack speed is now the
  * auxiliary row (+3 at full mastery) of {@link com.sekwah.narutoaddon.abilities.ModeHasteRules},
  * summed with the body and eye rather than replacing them.</p>
@@ -42,16 +43,20 @@ public class GudodamaFormAbility extends Ability implements Ability.Toggled, Abi
         return 0;
     }
 
-    /** C C C C C B - the shaping seal. */
-    public static final long COMBO = 3113L;
-
     public static final ResourceLocation ID = new ResourceLocation(NarutoAddonMod.MOD_ID, "gudodama_form");
 
-    /** Extra melee damage the shape adds while it is held. */
-    private static final double DAMAGE_BONUS = 3.0d;
+    /** Extra melee damage the shape adds while it is held, at no and full mastery. */
+    private static final double DAMAGE_BONUS_BASE = 3.0d;
+    private static final double DAMAGE_BONUS_MAX = 4.5d;
 
-    /** Extra knockback the shape adds while it is held. */
-    private static final double KNOCKBACK_BONUS = 3.0d;
+    /** Extra knockback the shape adds while it is held, at no and full mastery. */
+    private static final double KNOCKBACK_BONUS_BASE = 3.0d;
+    private static final double KNOCKBACK_BONUS_MAX = 4.5d;
+
+    /** Share of incoming damage swallowed by the shape, at no and full mastery. */
+    // The live base is 15%; keep 0% mastery unchanged and raise the cap to the requested 30%.
+    private static final float DAMAGE_ABSORPTION_BASE = 0.15f;
+    private static final float DAMAGE_ABSORPTION_MAX = 0.30f;
 
     /** A stable id, so the same modifier is added and taken off rather than stacking. */
     private static final UUID DAMAGE_MODIFIER_ID = UUID.fromString("4a7c2e91-6b3d-4f58-8e21-9c5d0a7f3b64");
@@ -66,11 +71,6 @@ public class GudodamaFormAbility extends Ability implements Ability.Toggled, Abi
     @Override
     public ActivationType activationType() {
         return ActivationType.TOGGLE;
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override
@@ -106,7 +106,7 @@ public class GudodamaFormAbility extends Ability implements Ability.Toggled, Abi
     @Override
     public void performServer(Player player, INinjaData ninjaData, int ticksActive) {
         this.recordMasteryCredit(player, ninjaData, MASTERY_CREDIT_PER_TICK);
-        applyShape(player);
+        applyShape(player, ninjaData);
         payOrb(player);
         ninjaData.setGudodamaForm(true);
         if (player.tickCount % 4 == 0 && player.level() instanceof ServerLevel level) {
@@ -116,19 +116,41 @@ public class GudodamaFormAbility extends Ability implements Ability.Toggled, Abi
         }
     }
 
-    /** Re-applied every tick, so a modifier lost to a reload or a respawn comes back with the stance. */
-    private static void applyShape(Player player) {
-        AttributeInstance attack = player.getAttribute(Attributes.ATTACK_DAMAGE);
-        if (attack != null && attack.getModifier(DAMAGE_MODIFIER_ID) == null) {
-            attack.addTransientModifier(new AttributeModifier(DAMAGE_MODIFIER_ID,
-                    "narutomod:gudodama_form", DAMAGE_BONUS, AttributeModifier.Operation.ADDITION));
+    /** Re-applied every tick, so mastery growth is applied and a lost modifier comes back. */
+    private static void applyShape(Player player, INinjaData ninjaData) {
+        // Damage is the mode-wide percent in ModePower; the orb form keeps its knockback and shape.
+        setModifier(player.getAttribute(Attributes.ATTACK_KNOCKBACK), KNOCKBACK_MODIFIER_ID,
+                "narutomod:gudodama_form",
+                Mastery.scaled(ninjaData, ID, (float) KNOCKBACK_BONUS_BASE, (float) KNOCKBACK_BONUS_MAX),
+                AttributeModifier.Operation.ADDITION);
+    }
+
+    /** Replaces a mastery-scaled modifier without changing its stable id or stacking it. */
+    private static void setModifier(AttributeInstance attribute, UUID id, String name, double amount,
+                                    AttributeModifier.Operation operation) {
+        if (attribute == null) {
+            return;
         }
-        // Attack speed is the auxiliary slot of ModeHasteRules, not a private modifier here.
-        AttributeInstance knockback = player.getAttribute(Attributes.ATTACK_KNOCKBACK);
-        if (knockback != null && knockback.getModifier(KNOCKBACK_MODIFIER_ID) == null) {
-            knockback.addTransientModifier(new AttributeModifier(KNOCKBACK_MODIFIER_ID,
-                    "narutomod:gudodama_form", KNOCKBACK_BONUS, AttributeModifier.Operation.ADDITION));
+        AttributeModifier existing = attribute.getModifier(id);
+        if (existing != null && Math.abs(existing.getAmount() - amount) < 1.0E-6d) {
+            return;
         }
+        if (existing != null) {
+            attribute.removeModifier(id);
+        }
+        attribute.addTransientModifier(new AttributeModifier(id, name, amount, operation));
+    }
+
+    /** @return the multiplier applied to incoming damage after the shape swallows its share. */
+    public static float incomingDamageFactor(INinjaData ninjaData) {
+        float absorbed = Mastery.scaled(ninjaData, ID, DAMAGE_ABSORPTION_BASE, DAMAGE_ABSORPTION_MAX);
+        return 1.0f - absorbed;
+    }
+
+    /** @return the flat melee damage the worn shape adds, shared by the caster and their clones. */
+    public static double damageBonus(INinjaData ninjaData) {
+        return Mastery.scaled(ninjaData, ID,
+                (float) DAMAGE_BONUS_BASE, (float) DAMAGE_BONUS_MAX);
     }
 
     /**

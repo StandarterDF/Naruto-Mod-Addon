@@ -8,15 +8,7 @@ import net.minecraft.sounds.SoundEvents;
 /** The tap of the water pair: a travelling arc that pushes and extinguishes. */
 public class WaterWaveAbility extends AbstractElementalWaveAbility {
 
-    /** 2 1 1 - the click arm; holding the same keys wears Water Hand. */
-    public static final long COMBO = 211L;
-
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "water_wave");
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
-    }
 
     @Override
     protected int waveKind() {
@@ -31,5 +23,10 @@ public class WaterWaveAbility extends AbstractElementalWaveAbility {
     @Override
     protected ResourceLocation masteryId() {
         return ID;
+    }
+
+    @Override
+    public com.sekwah.narutoaddon.abilities.Nature nature() {
+        return com.sekwah.narutoaddon.abilities.Nature.WATER;
     }
 }

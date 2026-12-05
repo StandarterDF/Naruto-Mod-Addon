@@ -46,9 +46,6 @@ public class ParryAbility extends Ability implements Ability.Toggled, Ability.Ha
         return 0;
     }
 
-    /** The guard has no combo: it is raised with the right mouse button while a mod sword is held. */
-    public static final long COMBO = -1L;
-
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "blade_parry");
 
     /** The mark the hit hook reads: the next blow met by the raised blade. */
@@ -74,17 +71,24 @@ public class ParryAbility extends Ability implements Ability.Toggled, Ability.Ha
     /** What the blade gives back to whoever swung a melee blow into it. */
     public static final float COUNTER_DAMAGE = 4.0f;
 
+    /** @return the counter damage after the caster's mastery. */
+    public static float counterDamage(INinjaData ninjaData) {
+        return Mastery.scaledBonus(ninjaData, ID, COUNTER_DAMAGE);
+    }
+
+    /** @return the counter damage for a player, or the base value when their data is unavailable. */
+    public static float counterDamage(Player player) {
+        INinjaData ninjaData = player == null ? null : player.getCapability(
+                com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler.NINJA_DATA).resolve().orElse(null);
+        return counterDamage(ninjaData);
+    }
+
     /** The regen delay a parry puts on the stamina bar, so blocking cannot be spammed for free. */
     public static final int BLOCK_REGEN_DELAY = 10;
 
     @Override
     public ActivationType activationType() {
         return ActivationType.TOGGLE;
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override
@@ -136,7 +140,8 @@ public class ParryAbility extends Ability implements Ability.Toggled, Ability.Ha
             return false;
         }
         ninjaData.useStamina(cost, STAMINA_REGEN_DELAY);
-        player.getPersistentData().putLong(UNTIL_TAG, now + GUARD_TICKS);
+        player.getPersistentData().putLong(UNTIL_TAG, now
+                + Mastery.scaledTicks(ninjaData, NarutoAbilities.BLADE_PARRY.get(), GUARD_TICKS));
         player.getPersistentData().putLong(READY_TAG, now + GUARD_COOLDOWN);
         player.swing(InteractionHand.MAIN_HAND);
         // The guard is a move, not a packet cast: raising it is the only way this technique is ever
@@ -225,7 +230,8 @@ public class ParryAbility extends Ability implements Ability.Toggled, Ability.Ha
         if (!clone.useCloneStamina(cost)) {
             return false;
         }
-        data.putLong(CLONE_UNTIL_TAG, now + GUARD_TICKS);
+        data.putLong(CLONE_UNTIL_TAG, now
+                + Mastery.scaledTicks(ninjaData, NarutoAbilities.BLADE_PARRY.get(), GUARD_TICKS));
         data.putLong(CLONE_READY_TAG, now + GUARD_COOLDOWN);
         clone.swing(InteractionHand.MAIN_HAND);
         if (clone.level() instanceof ServerLevel level) {

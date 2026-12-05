@@ -36,7 +36,8 @@
 ### `narutoaddon:body_adaptation` — `BodyAdaptationAbility.java` — toggle
 
 - **Вход:** `312`.
-- **Эффект:** тело адаптируется к среде (вода/воздух).
+- **Эффект:** тело адаптируется к среде (вода/воздух); колючие ягоды не наносят урон
+  (`BodyAdaptationEvents`, источник `sweet_berry_bush`), хотя куст всё ещё замедляет.
 - **Апкип:** по действию (см. `handleCost`).
 
 ### `narutoaddon:size_expansion` — `SizeExpansionAbility.java` — toggle
@@ -216,7 +217,8 @@ Divided — сосуд >0; чужие режимы закрываются по M
 - **Эффект:** пространственное зрение; включает семейство toggle-состояний:
   - `narutoaddon:senrigan_deathmark` (`3112` shift, 0) — метка смерти.
   - `narutoaddon:senrigan_evasion` (`3121` click, 0.5/тик + 5/удар) — уклонение.
-  - `narutoaddon:senrigan_flight` (`3121` shift, 0.3/тик) — левитация.
+  - `narutoaddon:senrigan_world` (`3121` shift) — меню власти над миром.
+  - `narutoaddon:senrigan_flight` (`3321` click, 0.3/тик) — левитация.
   - `narutoaddon:senrigan_freecam` (`3113` shift, 2.0/тик) — свободная камера; **тело уязвимо**,
     неуязвимость убрана (P2), major-режимы при включении закрываются.
   - `narutoaddon:senrigan_guidance` (`3321` shift, 0.4/тик) — наведение атак.

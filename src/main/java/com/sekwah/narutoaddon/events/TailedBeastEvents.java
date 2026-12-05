@@ -169,11 +169,9 @@ public final class TailedBeastEvents {
         if (!(player.level() instanceof ServerLevel level)) {
             return;
         }
-        float mastery = player.getCapability(com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler.NINJA_DATA)
-                .map(nd -> com.sekwah.narutoaddon.abilities.mastery.Mastery.level(nd,
-                        com.sekwah.narutoaddon.abilities.NarutoAbilities.SEAL_BREAK.get()))
-                .orElse(0.0f);
-        float damage = SealBreakAbility.SWEEP_DAMAGE * (1.0f + 0.5f * mastery);
+        INinjaData ninjaData = player.getCapability(NinjaCapabilityHandler.NINJA_DATA)
+                .resolve().orElse(null);
+        float damage = SealBreakAbility.sweepDamage(ninjaData);
         List<LivingEntity> caught = level.getEntitiesOfClass(LivingEntity.class,
                 player.getBoundingBox().inflate(SealBreakAbility.SWEEP_RADIUS),
                 target -> target != player && target.isAlive() && !target.isSpectator()
@@ -188,13 +186,18 @@ public final class TailedBeastEvents {
         }
     }
 
-    /** The body is handed back the way it was found: six points of blood and a fifth of the vessel. */
+    /**
+     * The body is handed back the way it was found: six points of blood and a fifth of the vessel at
+     * first, falling to three and ten with mastery.
+     */
     private static void endSealBreak(Player player, CompoundTag data) {
         data.remove(SealBreakAbility.UNTIL_TAG);
-        SealVesselAbility.spendIntegrity(player, SealBreakAbility.INTEGRITY_COST);
+        INinjaData ninjaData = player.getCapability(NinjaCapabilityHandler.NINJA_DATA)
+                .resolve().orElse(null);
+        SealVesselAbility.spendIntegrity(player, SealBreakAbility.integrityCost(ninjaData));
         player.displayClientMessage(Component.translatable("jutsu.seal_break.end")
                 .withStyle(ChatFormatting.RED), true);
-        player.hurt(player.damageSources().magic(), SealBreakAbility.BACKLASH);
+        player.hurt(player.damageSources().magic(), SealBreakAbility.backlash(ninjaData));
     }
 
     /**

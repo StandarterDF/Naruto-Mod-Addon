@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.util.Targeting;
 import net.minecraft.ChatFormatting;
@@ -32,9 +33,6 @@ import net.minecraft.world.phys.BlockHitResult;
  */
 public class MokutonGrowthAbility extends Ability implements Ability.Cooldown {
 
-    /** B A V B A - the wood release seal, simplest of the elemental forms. */
-    public static final long COMBO = 12331L;
-
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "mokuton_growth");
 
     /** How far the hand can be laid on the ground. */
@@ -59,18 +57,13 @@ public class MokutonGrowthAbility extends Ability implements Ability.Cooldown {
     }
 
     @Override
-    public long defaultCombo() {
-        return COMBO;
-    }
-
-    @Override
     public int getCooldown() {
         return COOLDOWN;
     }
 
     @Override
     public boolean handleCost(Player player, INinjaData ninjaData, int chargeAmount) {
-        BlockHitResult hit = Targeting.lookedAtBlock(player, RANGE);
+        BlockHitResult hit = Targeting.lookedAtBlock(player, Mastery.scaledBonus(ninjaData, this, (float) RANGE));
         if (hit == null) {
             player.displayClientMessage(Component.translatable("jutsu.fail.mokuton_growth.noblock",
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
@@ -79,7 +72,7 @@ public class MokutonGrowthAbility extends Ability implements Ability.Cooldown {
         }
         // Nothing in the square would answer: charging for it would teach the caster that the
         // technique is broken rather than that the ground is bare.
-        if (!hasGrowth(player.level(), hit.getBlockPos())) {
+        if (!hasGrowth(ninjaData, player.level(), hit.getBlockPos())) {
             player.displayClientMessage(Component.translatable("jutsu.fail.mokuton_growth.nogrowth",
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
                     .withStyle(ChatFormatting.RED), true);
@@ -101,13 +94,13 @@ public class MokutonGrowthAbility extends Ability implements Ability.Cooldown {
         if (!(player.level() instanceof ServerLevel level)) {
             return;
         }
-        BlockHitResult hit = Targeting.lookedAtBlock(player, RANGE);
+        BlockHitResult hit = Targeting.lookedAtBlock(player, Mastery.scaledBonus(ninjaData, this, (float) RANGE));
         if (hit == null) {
             return;
         }
 
         int grown = 0;
-        for (BlockPos pos : area(hit.getBlockPos())) {
+        for (BlockPos pos : area(ninjaData, hit.getBlockPos())) {
             BlockPos target = pos.immutable();
             BlockState state = level.getBlockState(target);
             if (!(state.getBlock() instanceof BonemealableBlock bonemealable)
@@ -126,15 +119,17 @@ public class MokutonGrowthAbility extends Ability implements Ability.Cooldown {
     }
 
     /** The square the technique reaches, one layer deep at the block that was touched. */
-    private static Iterable<BlockPos> area(BlockPos centre) {
+    private static Iterable<BlockPos> area(INinjaData ninjaData, BlockPos centre) {
+        int halfSize = Mastery.scaledInt(ninjaData, MokutonGrowthAbility.ID, HALF_SIZE,
+                Math.round(HALF_SIZE * (1.0f + Mastery.EFFECT_BONUS)));
         return BlockPos.betweenClosed(
-                centre.offset(-HALF_SIZE, 0, -HALF_SIZE),
-                centre.offset(HALF_SIZE, 0, HALF_SIZE));
+                centre.offset(-halfSize, 0, -halfSize),
+                centre.offset(halfSize, 0, halfSize));
     }
 
     /** Whether anything in the square could grow at all, asked before the caster is charged. */
-    private static boolean hasGrowth(LevelReader level, BlockPos centre) {
-        for (BlockPos pos : area(centre)) {
+    private static boolean hasGrowth(INinjaData ninjaData, LevelReader level, BlockPos centre) {
+        for (BlockPos pos : area(ninjaData, centre)) {
             BlockState state = level.getBlockState(pos);
             if (state.getBlock() instanceof BonemealableBlock bonemealable
                     && bonemealable.isValidBonemealTarget(level, pos, state, false)) {

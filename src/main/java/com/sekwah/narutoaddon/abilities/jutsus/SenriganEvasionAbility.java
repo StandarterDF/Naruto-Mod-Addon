@@ -2,7 +2,7 @@ package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.ToggleState;
 import com.sekwah.narutoaddon.abilities.Ability;
-import com.sekwah.narutoaddon.abilities.NarutoAbilities;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.config.NarutoConfig;
 import com.sekwah.narutoaddon.registries.NarutoRegistries;
@@ -19,15 +19,20 @@ import net.minecraft.world.entity.player.Player;
  */
 public class SenriganEvasionAbility extends Ability implements Ability.Toggled, Ability.HandleEnded {
 
-    public static final long COMBO = 3121L;
 
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "senrigan_evasion");
 
     /** Chakra burnt passively for every tick the stance is held. */
     private static final float PASSIVE_DRAIN = 0.5f;
 
+    /** Passive drain at full mastery. */
+    private static final float PASSIVE_DRAIN_MAX = 0.35f;
+
     /** Chakra burnt for every hit that would have landed. */
     private static final float HIT_COST = 5.0f;
+
+    /** Cost of an evaded hit at full mastery. */
+    private static final float HIT_COST_MAX = 3.0f;
 
     private static final int CHAKRA_REGEN_DELAY = 10;
 
@@ -39,11 +44,6 @@ public class SenriganEvasionAbility extends Ability implements Ability.Toggled, 
     @Override
     public ActivationType activationType() {
         return ActivationType.TOGGLE;
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override
@@ -59,7 +59,7 @@ public class SenriganEvasionAbility extends Ability implements Ability.Toggled, 
                             .withStyle(ChatFormatting.RED), true);
             return false;
         }
-        float cost = this.masteryCost(ninjaData, PASSIVE_DRAIN);
+        float cost = Mastery.scaled(ninjaData, this, PASSIVE_DRAIN, PASSIVE_DRAIN_MAX);
         if (ninjaData.getChakra() < cost) {
             return false;
         }
@@ -99,7 +99,10 @@ public class SenriganEvasionAbility extends Ability implements Ability.Toggled, 
     }
 
     public static float hitCost(INinjaData ninjaData) {
-        SenriganEvasionAbility a = NarutoAbilities.SENRIGAN_EVASION.get();
-        return a != null ? a.masteryCost(ninjaData, HIT_COST) : HIT_COST;
+        return Mastery.scaled(ninjaData, ID, HIT_COST, HIT_COST_MAX);
+    }
+
+    public static float meleeDamageMultiplier(INinjaData ninjaData) {
+        return Mastery.scaled(ninjaData, ID, 0.5f, 0.4f);
     }
 }

@@ -1,16 +1,23 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.ElementalPower;
 import com.sekwah.narutoaddon.abilities.JutsuEffects;
+import com.sekwah.narutoaddon.abilities.NarutoAbilities;
+import com.sekwah.narutoaddon.abilities.Nature;
 import com.sekwah.narutoaddon.abilities.ToggleState;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
+import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.enchantment.ProtectionEnchantment;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -29,9 +36,6 @@ public class FlameFistAbility extends Ability implements Ability.Toggled, Abilit
         return 4;
     }
 
-    /** 1 3 3 - the hold arm of the flame pair; the tap sends Flame Wave. */
-    public static final long COMBO = 133L;
-
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "flame_fist");
 
     /** The mark the melee hook reads: kept a few ticks ahead while the fist is wrapped. */
@@ -46,6 +50,13 @@ public class FlameFistAbility extends Ability implements Ability.Toggled, Abilit
     /** How long a struck target, or a mob that struck the caster, stays alight. */
     public static final int BURN_SECONDS = 3;
 
+    /** Burn at full mastery: twice the base, so the stance grows without becoming a fire lock. */
+    public static final int BURN_SECONDS_MAX = 8;
+
+    /** Extra fire damage a blow carries, before the shared elemental multipliers. */
+    private static final float BONUS_DAMAGE_MIN = 2.0f;
+    private static final float BONUS_DAMAGE_MAX = 12.0f;
+
     /**
      * How far ahead the mark is kept. It only has to outlive the tick it was written on, but the
      * small grace lets a blow resolved a moment after the stance drops still carry fire.
@@ -59,11 +70,6 @@ public class FlameFistAbility extends Ability implements Ability.Toggled, Abilit
     @Override
     public ActivationType activationType() {
         return ActivationType.TOGGLE;
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override
@@ -94,7 +100,39 @@ public class FlameFistAbility extends Ability implements Ability.Toggled, Abilit
 
     /** One blow carrying the stance's fire. */
     public static void onMeleeHit(Player caster, LivingEntity victim) {
-        victim.setSecondsOnFire(BURN_SECONDS);
+        INinjaData data = caster.getCapability(NinjaCapabilityHandler.NINJA_DATA)
+                .resolve().orElse(null);
+        ElementalPower.applyStateEffects(victim, Nature.FIRE);
+        setOnFire(victim, burnTicks(data));
+    }
+
+    /** The burn duration for the caster's current mastery, with the base duration at 0%. */
+    public static int burnTicks(INinjaData ninjaData) {
+        float mastery = ninjaData == null ? 0.0f
+                : Mth.clamp(Mastery.level(ninjaData, NarutoAbilities.FLAME_FIST.get()), 0.0f, 1.0f);
+        return Math.round(Mth.lerp(mastery, BURN_SECONDS * 20.0f, BURN_SECONDS_MAX * 20.0f));
+    }
+
+    /**
+     * Extra fire damage a blow carries while the fist is wrapped, before the same multipliers every
+     * other fire technique reads. It is added to the blow that is already landing rather than dealt
+     * as a second hurt, so it cannot be eaten by the victim's invulnerability window.
+     */
+    public static float bonusDamage(Player caster, LivingEntity victim) {
+        INinjaData data = caster.getCapability(NinjaCapabilityHandler.NINJA_DATA)
+                .resolve().orElse(null);
+        float mastery = data == null ? 0.0f
+                : Mth.clamp(Mastery.level(data, NarutoAbilities.FLAME_FIST.get()), 0.0f, 1.0f);
+        float base = Mth.lerp(mastery, BONUS_DAMAGE_MIN, BONUS_DAMAGE_MAX);
+        return base * ElementalPower.damageFactor(caster, victim, Nature.FIRE);
+    }
+
+    /** Applies the burn while preserving vanilla fire protection and longer burns. */
+    private static void setOnFire(LivingEntity victim, int ticks) {
+        int protectedTicks = ProtectionEnchantment.getFireAfterDampener(victim, ticks);
+        if (victim.getRemainingFireTicks() < protectedTicks) {
+            victim.setRemainingFireTicks(protectedTicks);
+        }
     }
 
     /** @return whether the fist is wrapped right now, asked by the melee hook. */

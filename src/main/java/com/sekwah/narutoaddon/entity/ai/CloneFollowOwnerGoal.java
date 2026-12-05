@@ -60,7 +60,14 @@ public class CloneFollowOwnerGoal extends Goal {
         if (this.clone.isHunter()) {
             return false;
         }
+        // A copy that still has an enemy in front of it finishes that fight first. The melee goal
+        // normally holds the movement flag, but it only re-checks its path every twenty ticks; in
+        // those gaps this goal used to start and teleport the clone away from a mob that was still
+        // standing there. See ShadowCloneEntity#isEngagedInFight.
         if (this.clone.distanceToSqr(owner) < (double) (this.startDistance * this.startDistance)) {
+            return false;
+        }
+        if (this.clone.isEngagedInFight()) {
             return false;
         }
         this.owner = owner;
@@ -79,6 +86,11 @@ public class CloneFollowOwnerGoal extends Goal {
             return false;
         }
         this.owner = current;
+        // A fight picked up while the clone was on its way stops the recall: walk back to the
+        // enemy with the melee goal instead of continuing to the caster.
+        if (this.clone.isEngagedInFight()) {
+            return false;
+        }
         return this.clone.distanceToSqr(current) > (double) (this.stopDistance * this.stopDistance);
     }
 

@@ -1,14 +1,19 @@
 package com.sekwah.narutoaddon.entity.jutsuprojectile;
 
+import com.sekwah.narutoaddon.abilities.ElementalPower;
+import com.sekwah.narutoaddon.abilities.Nature;
 import com.sekwah.narutoaddon.damagetypes.NarutoDamageTypes;
 import com.sekwah.narutoaddon.entity.NarutoEntities;
 import com.sekwah.narutoaddon.entity.projectile.AbstractNonGlowingHurtingProjectile;
 import com.sekwah.narutoaddon.sounds.NarutoSounds;
+import com.sekwah.narutoaddon.util.ElementalStates;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -22,6 +27,17 @@ import net.minecraft.world.phys.Vec3;
 public class WaterBulletJutsuEntity extends AbstractNonGlowingHurtingProjectile {
 
     public int lifeSpan = 30;
+
+    /** Direct-hit and splash damage before the caster's mastery is applied. */
+    private static final float DIRECT_DAMAGE_MIN = 3.0f;
+    private static final float DIRECT_DAMAGE_MAX = 12.0f;
+    private static final float SPLASH_DAMAGE_MIN = 2.0f;
+    private static final float SPLASH_DAMAGE_MAX = 8.0f;
+
+    private static final String MASTERY_TAG = "Mastery";
+
+    /** Mastery supplied by the ability when the projectile is created, from zero to one. */
+    private float mastery;
 
     /**
      * This is roughly the max speed a projectile can have before going sideways or weird, if you go crazily faster it fixes again but that's too fast
@@ -49,6 +65,23 @@ public class WaterBulletJutsuEntity extends AbstractNonGlowingHurtingProjectile 
         this(NarutoEntities.WATER_BULLET_JUTSU.get(), player.getX(), player.getEyeY() - 0.15f, player.getZ(),  xVel, yVel, zVel, player.level());
         this.setOwner(player);
         this.setRot(player.getYRot(), player.getXRot());
+    }
+
+    /** Sets the mastery the ability calculated when the projectile was created. */
+    public void setMastery(float mastery) {
+        this.mastery = Mth.clamp(mastery, 0.0f, 1.0f);
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        this.mastery = tag.contains(MASTERY_TAG) ? tag.getFloat(MASTERY_TAG) : 0.0f;
+    }
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putFloat(MASTERY_TAG, this.mastery);
     }
 
     @Override
@@ -80,8 +113,14 @@ public class WaterBulletJutsuEntity extends AbstractNonGlowingHurtingProjectile 
         if (!this.level().isClientSide) {
             Entity entity = p_37216_.getEntity();
             Entity entity1 = this.getOwner();
-            //entity.hurt(NarutoDamageTypes.WATER_BULLET.causeWaterBullet(this, entity1), 7.0F);
-            entity.hurt(NarutoDamageTypes.getDamageSource(this.level(), NarutoDamageTypes.WATER_BULLET, this, entity1), 7.0F);
+            float factor = entity1 instanceof LivingEntity livingOwner && entity instanceof LivingEntity livingTarget
+                    ? ElementalPower.damageFactor(livingOwner, livingTarget, Nature.WATER) : 1.0f;
+            float damage = Mth.lerp(this.mastery, DIRECT_DAMAGE_MIN, DIRECT_DAMAGE_MAX) * factor;
+            entity.hurt(NarutoDamageTypes.getDamageSource(this.level(), NarutoDamageTypes.WATER_BULLET, this, entity1),
+                    damage);
+            if (entity instanceof LivingEntity living) {
+                ElementalPower.applyStateEffects(living, Nature.WATER);
+            }
             if (entity1 instanceof LivingEntity) {
                 this.doEnchantDamageEffects((LivingEntity)entity1, entity);
             }
@@ -117,14 +156,24 @@ public class WaterBulletJutsuEntity extends AbstractNonGlowingHurtingProjectile 
                     double distance = this.position().distanceToSqr(entity.position());
                     // Remember increasing the division reduces the falloff (I keep accidentally moving it the wrong way)
                     if(entity != this.getOwner()) {
-                        float damage = (float) (5f - (distance / 4f));
+                        Entity owner = this.getOwner();
+                        float factor = owner instanceof LivingEntity livingOwner
+                                && entity instanceof LivingEntity livingTarget
+                                ? ElementalPower.damageFactor(livingOwner, livingTarget, Nature.WATER) : 1.0f;
+                        float damage = (Mth.lerp(this.mastery, SPLASH_DAMAGE_MIN, SPLASH_DAMAGE_MAX)
+                                - (float) (distance / 4f)) * factor;
                         if(damage > 0) {
-                            Entity entity1 = this.getOwner();
-                            entity.hurt(NarutoDamageTypes.getDamageSource(this.level(), NarutoDamageTypes.WATER_BULLET, this, entity1), damage);
-                            if (entity1 instanceof LivingEntity) {
-                                this.doEnchantDamageEffects((LivingEntity)entity1, entity);
+                            entity.hurt(NarutoDamageTypes.getDamageSource(this.level(), NarutoDamageTypes.WATER_BULLET, this, owner), damage);
+                            if (owner instanceof LivingEntity) {
+                                this.doEnchantDamageEffects((LivingEntity)owner, entity);
                             }
                         }
+                    }
+                    if (entity instanceof LivingEntity living
+                            && this.level() instanceof ServerLevel serverLevel) {
+                        ElementalStates.refreshWet(living,
+                                ElementalStates.wetTicksAt(serverLevel, living.blockPosition()));
+                        ElementalPower.applyStateEffects(living, Nature.WATER);
                     }
                     entity.clearFire();
                 }

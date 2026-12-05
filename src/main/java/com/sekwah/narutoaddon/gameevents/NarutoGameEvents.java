@@ -7,7 +7,6 @@ import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.RegistryObject;
 
-
 public class NarutoGameEvents {
 
     public static final DeferredRegister<GameEvent> GAME_EVENTS = DeferredRegister.create(Registries.GAME_EVENT, "narutoaddon");
@@ -27,7 +26,6 @@ public class NarutoGameEvents {
     public static GameEvent wardenAlert(String name) {
         return new GameEvent(name, 16);
     }
-
 
     public static void register(IEventBus eventBus) {
         GAME_EVENTS.register(eventBus);

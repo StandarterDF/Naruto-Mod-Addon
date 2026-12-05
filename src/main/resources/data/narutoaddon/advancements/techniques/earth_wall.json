@@ -1,0 +1,31 @@
+{
+  "display": {
+    "icon": {
+      "item": "minecraft:grass_block"
+    },
+    "title": {
+      "translate": "advancements.narutoaddon.techniques.earth_wall.title"
+    },
+    "description": {
+      "translate": "advancements.narutoaddon.techniques.earth_wall.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "complete": {
+      "trigger": "narutoaddon:jutsu_cast",
+      "conditions": {
+        "ability": "narutoaddon:earth_wall"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "complete"
+    ]
+  ],
+  "parent": "narutoaddon:techniques/root"
+}

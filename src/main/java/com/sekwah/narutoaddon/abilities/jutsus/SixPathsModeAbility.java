@@ -57,9 +57,6 @@ public class SixPathsModeAbility extends Ability
         return 24;
     }
 
-    /** B B B B C C - the Six Paths seal, the branch's last key. */
-    public static final long COMBO = 21333L;
-
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "six_paths_mode");
 
     /**
@@ -82,6 +79,10 @@ public class SixPathsModeAbility extends Ability
     /** The mode's own gift on top of the eye's: a far larger pool to spend while it lasts. */
     private static final float BONUS_CHAKRA = 100.0f;
 
+    /** Ticks between healing beats, at no mastery and at full mastery. */
+    private static final int REGEN_INTERVAL_BASE = 160;
+    private static final int REGEN_INTERVAL_MAX = 100;
+
     /** Base orbs before mastery; the rest grow with mastery. */
     public static final int BASE_ORBS = 2;
 
@@ -92,6 +93,11 @@ public class SixPathsModeAbility extends Ability
     public static int maxOrbs(INinjaData ninjaData) {
         float mastery = Mastery.level(ninjaData, ID);
         return Math.max(BASE_ORBS, BASE_ORBS + Math.round(mastery * (MAX_ORBS - BASE_ORBS)));
+    }
+
+    /** @return the mastery-scaled pause between the mode's healing beats. */
+    public static int regenerationIntervalTicks(INinjaData ninjaData) {
+        return Mastery.scaledInt(ninjaData, ID, REGEN_INTERVAL_BASE, REGEN_INTERVAL_MAX);
     }
 
     /**
@@ -109,11 +115,6 @@ public class SixPathsModeAbility extends Ability
     @Override
     public ActivationType activationType() {
         return ActivationType.TOGGLE;
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override

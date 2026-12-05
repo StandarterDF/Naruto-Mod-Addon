@@ -29,6 +29,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundSetExperiencePacket;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -38,6 +39,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
@@ -172,6 +174,7 @@ public class PlayerEvents {
                 // The gates cool on their own tau while awake; a real night's sleep wipes the
                 // afterglow completely, so the next run starts from a fresh curve.
                 ninjaData.clearGateStrain();
+                ninjaData.clearCommonStrain();
                 ninjaData.setRestedTimer(Math.max(0, NarutoConfig.restedBuffSeconds) * 20);
                 // Both fields are session only, so they reach the client through the sync snapshot
                 // rather than the saved player data.
@@ -193,6 +196,12 @@ public class PlayerEvents {
      * leaves the caster hungry. The effect is applied by the item itself while the food is being
      * finished, which is before this event, so it is simply taken back off - the stance is what
      * makes the meal sit well, not a change to the item.</p>
+     *
+     * <p>Food is a small nudge, not a replacement for rest: a finished meal eases lingering mode
+     * fatigue by {@link NarutoConfig#foodStrainReliefPercentPerFoodPoint} of everything carried per
+     * hunger point. A steak takes 4% off every mode's residual strain, the shared fatigue and the
+     * gates' afterglow; a snack only a percent. Sleep remains the real recovery, and death clears
+     * the lot.</p>
      */
     @SubscribeEvent
     public static void onItemUseFinish(LivingEntityUseItemEvent.Finish event) {
@@ -206,6 +215,18 @@ public class PlayerEvents {
             }
             if (event.getItem().is(CHAKRA_FOOD) && ninjaData.isNinjaModeEnabled()) {
                 ninjaData.addChakra(TAG_CHAKRA);
+            }
+            // A meal also eases the body: held modes leave fatigue in the muscles and the chakra
+            // coils, and food is what a ninja who cannot rely on a bed has to work with. The relief
+            // is a share of what is carried, scaled by the food's own hunger value, so a snack is a
+            // bite and a full meal is a real rest.
+            if (ninjaData.isNinjaModeEnabled() && event.getItem().isEdible()
+                    && NarutoConfig.foodStrainReliefPercentPerFoodPoint > 0.0d) {
+                FoodProperties food = event.getItem().getFoodProperties(player);
+                int points = food == null ? 1 : Math.max(1, food.getNutrition());
+                float fraction = (float) NarutoConfig.foodStrainReliefPercentPerFoodPoint
+                        * points / 100.0f;
+                ninjaData.relieveStrainFraction(Math.min(1.0f, fraction));
             }
         });
     }
@@ -290,6 +311,9 @@ public class PlayerEvents {
             if (ninjaData.getShieldPoints() > 0.0f) {
                 ChakraShieldAbility.applyShield(player, ninjaData.getShieldPoints());
             }
+            // The gate counter is session state and starts at zero, but the buffs it left were saved
+            // with the player and would otherwise linger for a few seconds with no gate open.
+            EightGatesAbility.clearLeftovers(player);
             // One-time migration of old saves to the new progression scheme.
             com.sekwah.narutoaddon.progression.ProgressionRules.migrateIfNeeded(player, ninjaData);
             com.sekwah.narutoaddon.progression.ProgressionRules.tryGrantSixPaths(player);
@@ -297,6 +321,26 @@ public class PlayerEvents {
             // that are not part of the saved data (the ninja flag, states and toggles).
             PacketHandler.sendToPlayer(new ClientboundAddonDataPacket(ninjaData.serializeSyncNBT()), player);
         });
+    }
+
+    /**
+     * Hands the client its experience again after a trip to another world.
+     *
+     * <p>A dimension change builds a brand new client body, so the level, the bar and the total are
+     * zero on the new {@code LocalPlayer}. Vanilla's portal path re-sends them because
+     * {@code ServerPlayer#changeDimension} resets {@code lastSentExp}; the command-style
+     * {@code ServerPlayer#teleportTo(ServerLevel, ...)} the addon's own doors use does <b>not</b>
+     * reset it, so {@code doTick} still believes the client knows the experience and never sends
+     * {@code ClientboundSetExperiencePacket}. The bar then sits empty and the level number is
+     * hidden until the player happens to gain or spend a single point - which reads as "the level is
+     * gone for a couple of minutes" after Kamui, a friend step or the Dharma gate.</p>
+     */
+    @SubscribeEvent
+    public static void onChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            player.connection.send(new ClientboundSetExperiencePacket(
+                    player.experienceProgress, player.totalExperience, player.experienceLevel));
+        }
     }
 
     /**

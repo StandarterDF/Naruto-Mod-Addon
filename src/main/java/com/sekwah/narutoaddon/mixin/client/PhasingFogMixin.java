@@ -35,7 +35,11 @@ public class PhasingFogMixin {
      */
     @Redirect(method = "setupFog",
             at = @At(value = "INVOKE",
-                    target = "Lnet/minecraft/client/Camera;getFluidInCamera()Lnet/minecraft/world/level/material/FogType;"))
+                    target = "Lnet/minecraft/client/Camera;getFluidInCamera()Lnet/minecraft/world/level/material/FogType;"),
+            /* Cosmetic only: if another mod already redirects this call, mixin skips ours and a
+               mandatory check would fail the whole client init. Degrading the fog is acceptable,
+               crashing a modpack is not. */
+            require = 0)
     private static FogType narutoaddon$phaseIgnoresBlindingFluids(Camera camera) {
         FogType fluid = camera.getFluidInCamera();
         if ((ClientPhasing.isLocalPlayerPhasing() || ClientSenriganFreecam.isActive())

@@ -3,7 +3,9 @@ package com.sekwah.narutoaddon.events;
 import com.sekwah.narutoaddon.abilities.ToggleState;
 import com.sekwah.narutoaddon.abilities.jutsus.SenriganFreecamAbility;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
@@ -26,8 +28,17 @@ public final class SenriganFreecamEvents {
     private SenriganFreecamEvents() {
     }
 
+    /**
+     * The world the pinned body belongs to, kept with the coordinates: a bare position would hold
+     * the body at those numbers in whatever world the caster travels to next. Kamui makes that
+     * concrete - a body pinned at the overworld's x/z high above the pocket's pillar field falls
+     * into the void and is rescued only to be pulled straight back down.
+     */
+    private record Anchor(ResourceKey<Level> dimension, Vec3 pos) {
+    }
+
     /** Last known body position for each caster while the eye is out. */
-    private static final Map<UUID, Vec3> ANCHORS = new HashMap<>();
+    private static final Map<UUID, Anchor> ANCHORS = new HashMap<>();
 
     @SubscribeEvent
     public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
@@ -41,19 +52,24 @@ public final class SenriganFreecamEvents {
         serverPlayer.getCapability(NinjaCapabilityHandler.NINJA_DATA).ifPresent(ninjaData -> {
             boolean on = ToggleState.isActive(ninjaData, SenriganFreecamAbility.ID);
             if (on) {
-                Vec3 anchor = ANCHORS.get(serverPlayer.getUUID());
-                if (anchor == null) {
-                    anchor = new Vec3(serverPlayer.getX(), serverPlayer.getY(), serverPlayer.getZ());
+                ResourceKey<Level> dimension = serverPlayer.level().dimension();
+                Anchor anchor = ANCHORS.get(serverPlayer.getUUID());
+                if (anchor == null || !anchor.dimension().equals(dimension)) {
+                    // A technique may move the body to another world while the eye is out (Kamui, a
+                    // step to a friend, a dimension door). The old anchor belongs to the old world:
+                    // re-anchor where the body actually arrived instead of dragging it back to
+                    // coordinates that mean something else here.
+                    anchor = new Anchor(dimension, serverPlayer.position());
                     ANCHORS.put(serverPlayer.getUUID(), anchor);
                 }
                 serverPlayer.setDeltaMovement(Vec3.ZERO);
                 serverPlayer.fallDistance = 0.0F;
                 serverPlayer.hurtMarked = true;
-                double dx = serverPlayer.getX() - anchor.x;
-                double dy = serverPlayer.getY() - anchor.y;
-                double dz = serverPlayer.getZ() - anchor.z;
+                double dx = serverPlayer.getX() - anchor.pos().x;
+                double dy = serverPlayer.getY() - anchor.pos().y;
+                double dz = serverPlayer.getZ() - anchor.pos().z;
                 if (Math.sqrt(dx * dx + dy * dy + dz * dz) > 1.0D) {
-                    serverPlayer.teleportTo(anchor.x, anchor.y, anchor.z);
+                    serverPlayer.teleportTo(anchor.pos().x, anchor.pos().y, anchor.pos().z);
                 }
             } else {
                 ANCHORS.remove(serverPlayer.getUUID());

@@ -98,6 +98,7 @@ import com.sekwah.narutoaddon.abilities.jutsus.MountainCollapseAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.DimensionStepAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.DharmaEyeAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.DimensionBanishAbility;
+import com.sekwah.narutoaddon.abilities.jutsus.DimensionExpelAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.ArmorCollapseAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.SpaceDrillAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.TenseiganAbility;
@@ -128,17 +129,11 @@ import com.sekwah.narutoaddon.abilities.jutsus.SenriganWorldDominionAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.SenriganSightAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.MomoshikiAbsorptionAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.StorageChestAbility;
-import com.sekwah.narutoaddon.abilities.jutsus.DecoyCloneAbility;
-import com.sekwah.narutoaddon.abilities.jutsus.MedicCloneAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.ShurikenShadowAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.ShadowGrabAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.MokutonGrowthAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.WateringAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.BeastCarryAbility;
-import com.sekwah.narutoaddon.abilities.jutsus.CloneSwapAbility;
-import com.sekwah.narutoaddon.abilities.jutsus.WaterCloneAbility;
-import com.sekwah.narutoaddon.abilities.jutsus.MudCloneAbility;
-import com.sekwah.narutoaddon.abilities.jutsus.ClayCloneAbility;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import net.minecraft.world.entity.player.Player;
 import com.sekwah.narutoaddon.abilities.jutsus.ProjectileCutAbility;
@@ -206,7 +201,6 @@ public class NarutoAbilities {
 
     public static final Map<Long, ResourceLocation> COMBO_MAP = new HashMap<>();
 
-
     public static final RegistryObject<LeapAbility> LEAP = ABILITY.register("leap", LeapAbility::new);
 
     /**
@@ -235,9 +229,6 @@ public class NarutoAbilities {
 
     public static final RegistryObject<ShadowCloneJutsuAbility> SHADOW_CLONE = ABILITY.register("shadow_clone",
             () -> new ShadowCloneJutsuAbility(ShadowCloneJutsuAbility.SHADOW_CLONE_SETTINGS));
-
-    public static final RegistryObject<ShadowCloneJutsuAbility> CHIBI_SHADOW_CLONE = ABILITY.register("chibi_shadow_clone",
-            () -> new ShadowCloneJutsuAbility(ShadowCloneJutsuAbility.CHIBI_SHADOW_CLONE_SETTINGS));
 
     public static final RegistryObject<ShadowCloneJutsuAbility> MULTI_SHADOW_CLONE = ABILITY.register("multi_shadow_clone",
             () -> new ShadowCloneJutsuAbility(ShadowCloneJutsuAbility.MULTI_SHADOW_CLONE_SETTINGS));
@@ -804,6 +795,10 @@ public class NarutoAbilities {
     public static final RegistryObject<DimensionBanishAbility> DIMENSION_BANISH =
             ABILITY.register("dimension_banish", DimensionBanishAbility::new);
 
+    /** The reverse of the banish: sends a body held in the cube back out through the gate. */
+    public static final RegistryObject<DimensionExpelAbility> DIMENSION_EXPEL =
+            ABILITY.register("dimension_expel", DimensionExpelAbility::new);
+
     /** The blow that strips a body of its armour. See {@link ArmorCollapseAbility}. */
     public static final RegistryObject<ArmorCollapseAbility> ARMOR_COLLAPSE =
             ABILITY.register("armor_collapse", ArmorCollapseAbility::new);
@@ -902,14 +897,6 @@ public class NarutoAbilities {
     // Clones, tools, wood and water, and the wind footwork.
     // ----------------------------------------------------------------------------------------
 
-    /** Two illusory clones left behind to draw the eye. See {@link DecoyCloneAbility}. */
-    public static final RegistryObject<DecoyCloneAbility> CLONE_DECOY =
-            ABILITY.register("clone_decoy", DecoyCloneAbility::new);
-
-    /** A clone that gives its caster's health back a little at a time. See {@link MedicCloneAbility}. */
-    public static final RegistryObject<MedicCloneAbility> CLONE_MEDIC =
-            ABILITY.register("clone_medic", MedicCloneAbility::new);
-
     /** Two shadow copies of a thrown shuriken. See {@link ShurikenShadowAbility}. */
     public static final RegistryObject<ShurikenShadowAbility> SHURIKEN_SHADOW =
             ABILITY.register("shuriken_shadow", ShurikenShadowAbility::new);
@@ -926,22 +913,6 @@ public class NarutoAbilities {
     /** The shoulder carry stance. See {@link BeastCarryAbility}. */
     public static final RegistryObject<BeastCarryAbility> BEAST_CARRY =
             ABILITY.register("beast_carry", BeastCarryAbility::new);
-
-    /** Trading places with one of your own clones. See {@link CloneSwapAbility}. */
-    public static final RegistryObject<CloneSwapAbility> CLONE_SWAP =
-            ABILITY.register("clone_swap", CloneSwapAbility::new);
-
-    /** A body of water wearing the caster's face. See {@link WaterCloneAbility}. */
-    public static final RegistryObject<WaterCloneAbility> WATER_CLONE =
-            ABILITY.register("water_clone", WaterCloneAbility::new);
-
-    /** Two copies of packed mud that drag at the feet when broken. See {@link MudCloneAbility}. */
-    public static final RegistryObject<MudCloneAbility> MUD_CLONE =
-            ABILITY.register("mud_clone", MudCloneAbility::new);
-
-    /** A clone packed with clay that goes off when it pops. See {@link ClayCloneAbility}. */
-    public static final RegistryObject<ClayCloneAbility> CLAY_CLONE =
-            ABILITY.register("clay_clone", ClayCloneAbility::new);
 
     // ----------------------------------------------------------------------------------------
     // Taijutsu and kenjutsu: the physical techniques traded for stamina.

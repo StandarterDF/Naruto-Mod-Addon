@@ -1,0 +1,28 @@
+{
+  "display": {
+    "icon": {
+      "item": "minecraft:book"
+    },
+    "title": {
+      "translate": "advancements.narutoaddon.techniques.root.title"
+    },
+    "description": {
+      "translate": "advancements.narutoaddon.techniques.root.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false,
+    "background": "minecraft:textures/gui/advancements/backgrounds/stone.png"
+  },
+  "criteria": {
+    "complete": {
+      "trigger": "narutoaddon:ninja_awakened"
+    }
+  },
+  "requirements": [
+    [
+      "complete"
+    ]
+  ]
+}

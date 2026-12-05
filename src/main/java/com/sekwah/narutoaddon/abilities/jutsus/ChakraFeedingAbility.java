@@ -38,9 +38,6 @@ import net.minecraft.world.item.ItemStack;
  */
 public class ChakraFeedingAbility extends Ability implements Ability.Channeled, Ability.HandleEnded {
 
-    /** V C. */
-    public static final long COMBO = 31L;
-
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "chakra_feeding");
 
     /**
@@ -105,10 +102,6 @@ public class ChakraFeedingAbility extends Ability implements Ability.Channeled, 
         return ActivationType.CHANNELED;
     }
 
-    @Override
-    public long defaultCombo() {
-        return COMBO;
-    }
 
     /** A tap is a real cast here: it is what switches the feeding stance, so it must not need the hold. */
     @Override

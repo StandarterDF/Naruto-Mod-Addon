@@ -1,7 +1,5 @@
 package com.sekwah.narutoaddon.events;
 
-import com.sekwah.narutoaddon.abilities.NarutoAbilities;
-import com.sekwah.narutoaddon.abilities.jutsus.ByakuganAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.PalmLanceAbility;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
@@ -84,8 +82,8 @@ public final class PalmLanceEvents {
         tag.putDouble(PalmLanceAbility.DASH_TRAVELLED, travelled + step);
 
         INinjaData data = player.getCapability(NinjaCapabilityHandler.NINJA_DATA).resolve().orElse(null);
-        float damage = ByakuganAbility.masteredDamage(data, NarutoAbilities.PALM_LANCE.get(),
-                PalmLanceAbility.DAMAGE);
+        float damage = PalmLanceAbility.damage(data);
+        int slowTicks = PalmLanceAbility.slowTicks(data);
         // The body crosses several blocks in one tick, so the blow is taken along the whole
         // segment of this tick's flight, not only in the box around the caster.
         net.minecraft.world.phys.AABB sweep = player.getBoundingBox()
@@ -95,7 +93,7 @@ public final class PalmLanceEvents {
                 entity -> canStrike(player, entity))) {
             target.hurt(player.damageSources().playerAttack(player), damage);
             target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,
-                    PalmLanceAbility.SLOW_TICKS, 0, false, true));
+                    slowTicks, 0, false, true));
             target.hurtMarked = true;
         }
 

@@ -1,5 +1,6 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.config.NarutoConfig;
 import com.sekwah.narutoaddon.skills.SkillEffect;
@@ -16,8 +17,8 @@ import net.minecraft.world.entity.player.Player;
  * world around them - a mob behind a wall, a player in a hollow under the floor, a hunt gathering at
  * their back - and the Byakugan simply stops pretending those things are hidden. The picture itself
  * is drawn on the client by the same renderer the chakra sense uses: while the eye is open every
- * living body within {@link #VISION_RADIUS} blocks is shown as its own outline through the terrain,
- * which is exactly the "circular vision" the eye is famous for.</p>
+ * living body within the caster's {@link #visionRadius(INinjaData)} is shown as its own outline
+ * through the terrain, which is exactly the "circular vision" the eye is famous for.</p>
  *
  * <p>It hands out no capacity and no damage. What it buys is information, and information has a
  * price like anything else: a cheap trickle of chakra for as long as the eye is open.</p>
@@ -32,9 +33,6 @@ public class ByakuganAbility extends AbstractDojutsuAbility {
         return 0;
     }
 
-    /** B C B - the base eye, and the root of the Byakugan branch. */
-    public static final long COMBO = 313L;
-
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "byakugan");
 
     /**
@@ -43,7 +41,7 @@ public class ByakuganAbility extends AbstractDojutsuAbility {
      * they have to follow a layout change or they would watch the wrong key.
      */
     public static long combo() {
-        return com.sekwah.narutoaddon.abilities.ComboLayout.comboFor(ID, COMBO);
+        return com.sekwah.narutoaddon.abilities.ComboLayout.comboFor(ID, -1L);
     }
 
     /**
@@ -52,8 +50,9 @@ public class ByakuganAbility extends AbstractDojutsuAbility {
      * map. The tree widens it a step at a time; see {@link #visionRadius(INinjaData)}.
      */
     public static final float VISION_RADIUS = 16.0f;
+    public static final float VISION_RADIUS_MAX = 24.0f;
 
-    /** Chakra burnt for every tick the eye stays open. */
+    /** Base chakra cost identifying the eye; live upkeep follows the shared mode curve. */
     private static final float CHAKRA_PER_TICK = 0.4f;
 
     /**
@@ -80,11 +79,6 @@ public class ByakuganAbility extends AbstractDojutsuAbility {
     }
 
     @Override
-    public long defaultCombo() {
-        return COMBO;
-    }
-
-    @Override
     protected ResourceLocation eyeId() {
         return ID;
     }
@@ -101,6 +95,11 @@ public class ByakuganAbility extends AbstractDojutsuAbility {
 
     @Override
     protected float chakraPerTick() {
+        return CHAKRA_PER_TICK;
+    }
+
+    /** @return the eye's base per-tick price; live upkeep comes from the shared mode curve. */
+    public static float chakraPerTick(INinjaData ninjaData) {
         return CHAKRA_PER_TICK;
     }
 
@@ -127,7 +126,11 @@ public class ByakuganAbility extends AbstractDojutsuAbility {
      * the picture, so the tree widens the view itself rather than only the numbers on a tooltip.
      */
     public static float visionRadius(INinjaData ninjaData) {
-        return VISION_RADIUS + SkillTree.bonus(ninjaData.getSkillData().getUnlocked(),
+        if (ninjaData == null) {
+            return VISION_RADIUS;
+        }
+        float masteryRadius = Mastery.scaled(ninjaData, ID, VISION_RADIUS, VISION_RADIUS_MAX);
+        return masteryRadius + SkillTree.bonus(ninjaData.getSkillData().getUnlocked(),
                 SkillEffect.BYAKUGAN_RANGE);
     }
 

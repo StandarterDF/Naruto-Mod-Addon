@@ -24,16 +24,17 @@ import net.minecraft.world.entity.player.Player;
  *
  * <p>It does not stun, blind or hurt. It simply tells a creature that the person in front of it is
  * on its own side, and a mind told that once does not go looking for a reason to disagree: the
- * creature drops whatever it was fighting and - for ten minutes - refuses to take the caster for an
- * enemy again. The illusion is broken the moment the caster strikes it, which is the whole shape of
- * the technique: it buys a way past a guard rather than a way through one, and the first blow has
- * to be worth the ten minutes it ends.</p>
+ * creature drops whatever it was fighting and - for ten minutes at first, up to fifteen with
+ * mastery - refuses to take the caster for an enemy again. The illusion is broken the moment the
+ * caster strikes it, which is the whole shape of the technique: it buys a way past a guard rather
+ * than a way through one, and the first blow has to be worth the ten minutes it ends.</p>
  *
  * <p>A mind that is too strong cannot be told something it does not already believe, so creatures
- * above two hundred and fifty health are refused outright - whatever the creature is, with no
- * exceptions for named bosses. The mark itself is a timestamp and the caster's UUID in the
- * creature's persistent data: the belief has to survive the creature walking out of the loaded
- * chunks and back, and no reference to a player object should be held for that.
+ * above two hundred and fifty health at first, or three hundred and seventy-five at full mastery,
+ * are refused outright - whatever the creature is, with no exceptions for named bosses. The mark
+ * itself is a timestamp and the caster's UUID in the creature's persistent data: the belief has to
+ * survive the creature walking out of the loaded chunks and back, and no reference to a player
+ * object should be held for that.
  * {@code SharinganIllusionEvents} is what reads it on every target change.</p>
  */
 public class KotoamatsukamiAbility extends Ability implements Ability.Cooldown {
@@ -44,9 +45,6 @@ public class KotoamatsukamiAbility extends Ability implements Ability.Cooldown {
         return 0;
     }
 
-    /** C V V B B B - the Sharingan combo (C V V B), then the deepest suggestion on the branch. */
-    public static final long COMBO = 3121L;
-
     public static final ResourceLocation ID = new ResourceLocation(NarutoAddonMod.MOD_ID, "kotoamatsukami");
 
     /** Game time until which the creature believes the named caster is an ally. */
@@ -55,7 +53,7 @@ public class KotoamatsukamiAbility extends Ability implements Ability.Cooldown {
     /** UUID of the caster the creature was made to trust. */
     public static final String SOURCE_TAG = "narutomod:koto_source";
 
-    /** Above this much health a mind is too set in its ways to be talked around. */
+    /** Health ceiling at zero mastery, growing to three hundred and seventy-five when mastered. */
     private static final float MAX_TARGET_HEALTH = 250.0f;
 
     /** How far down the look ray the suggestion can be planted. Walls stop it, as they stop every eye. */
@@ -65,7 +63,7 @@ public class KotoamatsukamiAbility extends Ability implements Ability.Cooldown {
     private static final float COST = 120.0f;
     private static final int COOLDOWN = 20 * 60 * 10;
 
-    /** Ten minutes of misplaced trust: enough to walk past a guard, not enough to fight beside one. */
+    /** Ten minutes at zero mastery, growing to fifteen minutes at full mastery. */
     private static final int DURATION = 20 * 60 * 10;
 
     @Override
@@ -73,10 +71,6 @@ public class KotoamatsukamiAbility extends Ability implements Ability.Cooldown {
         return ActivationType.INSTANT;
     }
 
-    @Override
-    public long defaultCombo() {
-        return COMBO;
-    }
 
     /**
      * Ten minutes (12000 ticks). Mastery does not shorten it, so the wait is the same at every
@@ -111,7 +105,7 @@ public class KotoamatsukamiAbility extends Ability implements Ability.Cooldown {
                     .withStyle(ChatFormatting.RED), true);
             return false;
         }
-        if (!(Targeting.lookedAtEntity(player, RANGE) instanceof Mob target) || !isValidTarget(player, target)) {
+        if (!(Targeting.softTarget(player, RANGE, e -> e instanceof Mob) instanceof Mob target) || !isValidTarget(player, target)) {
             player.displayClientMessage(Component.translatable("jutsu.fail.kotoamatsukami.notarget",
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
                     .withStyle(ChatFormatting.RED), true);
@@ -119,7 +113,7 @@ public class KotoamatsukamiAbility extends Ability implements Ability.Cooldown {
         }
         // Checked before the chakra is taken: a player looking at a boss should lose nothing for
         // the attempt, and finding out afterwards that it was never possible is the worse surprise.
-        if (isTooStrong(target)) {
+        if (isTooStrong(ninjaData, target)) {
             player.displayClientMessage(Component.translatable("jutsu.fail.kotoamatsukami.boss",
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
                     .withStyle(ChatFormatting.RED), true);
@@ -141,18 +135,20 @@ public class KotoamatsukamiAbility extends Ability implements Ability.Cooldown {
         if (!(player.level() instanceof ServerLevel level)) {
             return;
         }
-        if (!(Targeting.lookedAtEntity(player, RANGE) instanceof Mob target)) {
+        if (!(Targeting.softTarget(player, RANGE, e -> e instanceof Mob) instanceof Mob target)) {
             return;
         }
         // The look was paid for a moment ago; the body can have died or been swapped since.
-        if (!isValidTarget(player, target) || isTooStrong(target)) {
+        if (!isValidTarget(player, target) || isTooStrong(ninjaData, target)) {
             return;
         }
+
+        int duration = Mastery.scaledTicks(ninjaData, this, DURATION);
 
         // The mark is written before the target is dropped: a goal that puts the caster back into
         // the creature's sights later in the same tick then meets the mark and is refused, instead
         // of slipping through the gap between the two lines.
-        target.getPersistentData().putLong(UNTIL_TAG, level.getGameTime() + DURATION);
+        target.getPersistentData().putLong(UNTIL_TAG, level.getGameTime() + duration);
         target.getPersistentData().putString(SOURCE_TAG, player.getStringUUID());
         // The creature does not forget what it was doing, it is persuaded that the caster is not
         // worth doing it to. Clearing the target is what makes that visible at once; the mark is
@@ -161,7 +157,7 @@ public class KotoamatsukamiAbility extends Ability implements Ability.Cooldown {
 
         // Delegate to the shared genjutsu machinery: it clears the piglin brain, points the mob at
         // the caster's enemies, and draws the WITCH particles that mark a mind being worked on.
-        GenjutsuEvents.apply(player, target, DURATION);
+        GenjutsuEvents.apply(player, target, duration);
 
         // Enchantment glyphs are the vanilla language for a mind being worked on, and the chime is
         // the one sound in the mod's register that reads as a thought arriving rather than a blow.
@@ -181,10 +177,11 @@ public class KotoamatsukamiAbility extends Ability implements Ability.Cooldown {
     }
 
     /**
-     * One line, no exceptions: a mind is too set in its ways above {@link #MAX_TARGET_HEALTH}
-     * health, whatever the creature happens to be.
+     * One line, no exceptions: a mind is too set in its ways above its mastery-scaled health limit,
+     * whatever the creature happens to be.
      */
-    private static boolean isTooStrong(LivingEntity target) {
-        return target.getHealth() > MAX_TARGET_HEALTH;
+    private boolean isTooStrong(INinjaData ninjaData, LivingEntity target) {
+        float maxHealth = Mastery.scaled(ninjaData, this, MAX_TARGET_HEALTH, 375.0f);
+        return target.getHealth() > maxHealth;
     }
 }

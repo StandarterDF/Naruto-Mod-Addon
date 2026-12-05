@@ -822,7 +822,9 @@ public class SkillTreeScreen extends Screen {
     }
 
     private Component eyeGate(Skill skill) {
-        if (!skill.isUnlock()) {
+        // The Mangekyo node is a plain node rather than an ability unlock, so it needs its own pass
+        // through the gate; everything else that is not an unlock has no eye-gate text of its own.
+        if (!skill.isUnlock() && !"sharingan_mangekyo".equals(skill.path())) {
             return null;
         }
         AbilityUnlocks.PurchaseBlockReason reason =
@@ -834,7 +836,7 @@ public class SkillTreeScreen extends Screen {
             case BRANCH_TIER_TOO_LOW -> {
                 int currentNodes = (this.ninjaData == null || this.ninjaData.getSkillData() == null)
                         ? 0 : ProgressionRules.branchNodeCount(skill.branch(), this.unlocked);
-                int requiredNodes = SkillBranchTiers.threshold(skill.branch(), skill.requiredBranchTier());
+                int requiredNodes = SkillBranchTiers.requiredNodeCount(skill);
                 yield Component.translatable("naruto.gui.skill.branch_tier",
                         Component.translatable(skill.branch().translationKey()),
                         currentNodes, requiredNodes);
@@ -843,6 +845,7 @@ public class SkillTreeScreen extends Screen {
             case SIX_PATHS_REQUIRES_EYE -> Component.translatable("skill.unlock.reason.six_paths_eye_required");
             case RINNEGAN_REQUIRES_SHARINGAN -> Component.translatable("skill.unlock.reason.sharingan_required");
             case RINNEGAN_REQUIRES_MANGEKYO -> Component.translatable("skill.unlock.reason.mangekyo_required");
+            case MANGEKYO_REQUIRES_LOSS -> Component.translatable("naruto.gui.skill.mangekyo_loss");
             case BOSS_MILESTONE_REQUIRED -> {
                 String milestone = AbilityUnlocks.firstMissingBossMilestone(skill, this.ninjaData);
                 yield Component.translatable("naruto.gui.skill.boss_milestone",

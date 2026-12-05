@@ -10,12 +10,14 @@ import com.sekwah.narutoaddon.item.NarutoItems;
 import com.sekwah.narutoaddon.skills.SkillEffect;
 import com.sekwah.narutoaddon.skills.SkillTree;
 import com.sekwah.narutoaddon.sounds.NarutoSounds;
+import com.sekwah.narutoaddon.triggers.NarutoAdvancements;
 import com.sekwah.narutoaddon.util.ToolKind;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.AxeItem;
@@ -72,13 +74,6 @@ public class ShadowCloneJutsuAbility extends Ability implements Ability.Cooldown
      */
     public static final Settings SHADOW_CLONE_SETTINGS =
             new Settings(1221L, 40f, 1, 1, 4, 20 * 25, false, false, false, 2.0d, 0.3d, 20 * 3, 20 * 2);
-
-    /**
-     * C B V V - cheap, small and weak. Also a single clone at the start, growing into a handful of
-     * little ones as it is practised.
-     */
-    public static final Settings CHIBI_SHADOW_CLONE_SETTINGS =
-            new Settings(1213L, 20f, 1, 1, 5, 20 * 15, true, false, false, 1.0d, 0.35d, 20 * 2, 20);
 
     /**
      * C B B V B C - the expensive one, a small army. It starts as a handful and grows to a full ten
@@ -299,7 +294,11 @@ public class ShadowCloneJutsuAbility extends Ability implements Ability.Cooldown
                 clone.copyWorkerTorches(player);
             }
             this.positionClone(clone, level, player, i, cloneCount);
-            level.addFreshEntity(clone);
+            if (level.addFreshEntity(clone) && player instanceof ServerPlayer serverPlayer
+                    && !serverPlayer.isCreative()) {
+                NarutoAdvancements.fireEvent(serverPlayer, "clone_event",
+                        cloneEventType(this, summoningWorkers));
+            }
             if (rogue) {
                 // The unstable copy turns on the one who summoned it.
                 clone.setTarget(player);
@@ -320,6 +319,23 @@ public class ShadowCloneJutsuAbility extends Ability implements Ability.Cooldown
     protected ShadowCloneEntity createClone(ServerLevel level, Player player, int lifetime,
                                             boolean chibi) {
         return new ShadowCloneEntity(level, player, lifetime, chibi, this.settings.meditating());
+    }
+
+    /** Stable clone kind for advancement criteria, independent of copies spawned by one cast. */
+    private static String cloneEventType(ShadowCloneJutsuAbility ability, boolean worker) {
+        if (worker) {
+            return "worker";
+        }
+        if (SHADOW_CLONE_SETTINGS.equals(ability.settings)) {
+            return "shadow";
+        }
+        if (MULTI_SHADOW_CLONE_SETTINGS.equals(ability.settings)) {
+            return "multi";
+        }
+        if (CHAKRA_MEDITATION_SETTINGS.equals(ability.settings)) {
+            return "meditation";
+        }
+        return "shadow";
     }
 
     /**

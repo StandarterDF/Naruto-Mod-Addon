@@ -148,6 +148,16 @@ public class JutsuScrollItem extends Item {
                         abilityName(revealed))
                         .withStyle(ChatFormatting.LIGHT_PURPLE), false);
             } else {
+                // A copy may only train a technique the caster can actually use. Without this guard
+                // a stack of duplicate scrolls levelled an art whose node had never been bought -
+                // the scroll was read once for knowledge, and every copy after that silently paid
+                // mastery into a technique the tree still showed as locked.
+                if (!AbilityUnlocks.isUnlocked(ninjaData, this.knowledge)) {
+                    player.displayClientMessage(Component.translatable("naruto.scroll.learn_first",
+                                    abilityName(this.knowledge))
+                            .withStyle(ChatFormatting.YELLOW), false);
+                    return InteractionResultHolder.fail(stack);
+                }
                 Ability ability = NarutoAbilities.byId(this.knowledge);
                 float before = Mastery.rawLevel(ninjaData, this.knowledge);
                 if (ability != null) {

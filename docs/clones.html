@@ -60,6 +60,7 @@
         <div class="side__label">Справочник</div>
         <a class="side__link" href="items.html">Предметы и рецепты</a>
         <a class="side__link" href="world.html">Мир и Камуи</a>
+        <a class="side__link" href="structures.html">Постройки</a>
         <a class="side__link" href="config.html">Настройки сервера</a>
       </div>
       <div class="side__group">
@@ -121,28 +122,28 @@
           <tbody>
             <tr>
               <td><strong>Теневой клон</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>B</kbd><kbd>B</kbd><kbd>V</kbd></span></td>
+              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>C</kbd></span></td>
               <td class="num">40</td><td class="num">1 → 4</td><td class="num">25 с</td>
               <td class="num">2</td><td class="num">0,3</td><td class="num">presence</td>
               <td class="muted small">не нужна</td>
             </tr>
             <tr>
               <td><strong>Чиби-клон</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>B</kbd><kbd>V</kbd><kbd>V</kbd></span></td>
+              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>V</kbd><kbd>C</kbd><kbd>B</kbd></span></td>
               <td class="num">20</td><td class="num">1 → 5</td><td class="num">15 с</td>
               <td class="num">1</td><td class="num">0,35</td><td class="num">presence</td>
               <td class="muted small">не нужна</td>
             </tr>
             <tr>
               <td><strong>Мульти-теневой клон</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>B</kbd><kbd>B</kbd><kbd>V</kbd><kbd>B</kbd><kbd>C</kbd></span></td>
+              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>C</kbd><kbd>V</kbd><kbd>C</kbd></span></td>
               <td class="num">80</td><td class="num">4 → 10</td><td class="num">25 с</td>
               <td class="num">2</td><td class="num">0,3</td><td class="num">presence</td>
               <td class="gold">1 на каст</td>
             </tr>
             <tr>
               <td><strong>Медитация чакры</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>B</kbd><kbd>B</kbd><kbd>C</kbd></span></td>
+              <td class="nowrap"><span class="muted">меню J</span></td>
               <td class="num">60</td><td class="num">2</td><td class="num">180 с</td>
               <td class="num">0</td><td class="num">0</td><td class="num">60 с</td>
               <td class="gold">1 на каст</td>
@@ -293,11 +294,12 @@
             <tr><td>Сколько выходит</td><td>Столько, сколько дала бы сама техника: теневой —
               1 → 4 по освоению, чиби — 1 → 5, мульти — 4 → 10</td></tr>
             <tr><td>Жизнь</td><td><strong>90 секунд</strong> у всех рабочих</td></tr>
-            <tr><td>Инструмент</td><td>Обязателен в основной руке: кирка, топор, меч или мотыга.
-              Без него каст отказывается и чакра не тратится</td></tr>
+            <tr><td>Инструмент</td><td>Обязателен в основной руке: кирка, топор, меч, мотыга или
+              удочка. Без него каст отказывается и чакра не тратится</td></tr>
             <tr><td>Узел дерева</td><td>Каждая смена открывается отдельным узлом
               (<code>worker:farm</code>, <code>worker:mine</code>, <code>worker:chop</code>,
-              <code>worker:hunt</code>). Не изучен — сообщение «смена закрыта» и каст отменён</td></tr>
+              <code>worker:hunt</code>, <code>worker:fish</code>). Не изучен — сообщение «смена
+              закрыта» и каст отменён</td></tr>
             <tr><td>КД</td><td>Presence-gate, как у боевых: пока жив хоть один рабочий этого кастера,
               призыв закрыт</td></tr>
             <tr><td>Печати</td><td>Не нужны: медитация — не рабочий, а остальные клоны печати и так не
@@ -313,7 +315,9 @@
 
       <h3 id="jobs">Смены</h3>
       <p>Смена читается по предмету в <strong>основной</strong> руке в момент призыва. Инструмент
-        остаётся у рабочего в руке, а во вторую руку он берёт «витрину» факелов.</p>
+        остаётся у рабочего в руке, а во вторую руку он берёт «витрину» факелов. Удочка — отдельная
+        профессия: узел <code>labour_fish</code> открывает только рыбака, и наоборот, ни одна другая
+        смена удочку не принимает.</p>
       <div class="tbl-wrap">
         <table class="tbl">
           <thead>
@@ -350,6 +354,15 @@
                 сладкую ягоду и арбузы. Пшеницу и прочие культуры не трогает — это работа
                 земледельца.</td>
             </tr>
+            <tr>
+              <td><strong>Рыбак</strong></td>
+              <td>Удочка</td>
+              <td class="mono">worker:fish</td>
+              <td>Ищет открытую воду рядом с постом, забрасывает удочку и тянет улов по обычной
+                таблице рыбалки — вместе с рыбой, снастями и свитками. За каждый улов удочка теряет
+                1 прочность; сломанная удочка завершает смену. Работает только у воды: в поле или
+                под землёй рабочий просто бродит.</td>
+            </tr>
           </tbody>
         </table>
       </div>
@@ -360,7 +373,7 @@
       <ul>
         <li><strong>Ищут вокруг себя</strong>, а не вокруг точки призыва: цель — ближайший подходящий
           блок в своём радиусе поиска (земледелец — 8, шахтёр — 12, лесоруб — 24, охотник — 16,
-          по вертикали ±3).</li>
+          рыбак — 12 по воде, по вертикали ±3).</li>
         <li><strong>Берут по одному блоку за 6 тиков</strong>: ствол падает бревно за бревном, а не
           исчезает целиком за один тик.</li>
         <li><strong>Бронируют цель</strong>: пока рабочий занят деревом или жилой, второй рабочий
@@ -388,7 +401,7 @@
       <h2 id="s-supply">Походный сундук</h2>
       <p>Личное хранилище, которое живёт <strong>в данных игрока</strong>, а не в мире: его нельзя
         потерять, забыть в неразгруженном чанке или «найти» чужой командой. Открывается техникой
-        <span class="combo"><kbd>B</kbd><kbd>V</kbd><kbd>C</kbd></span> (комбо <code>321</code>) —
+        <span class="combo"><kbd>V</kbd><kbd>B</kbd><kbd>C</kbd><kbd>V</kbd><kbd>C</kbd></span> (комбо <code>23121</code>) —
         бесплатно и без каста в чате.</p>
       <div class="tbl-wrap">
         <table class="tbl tbl--compact">

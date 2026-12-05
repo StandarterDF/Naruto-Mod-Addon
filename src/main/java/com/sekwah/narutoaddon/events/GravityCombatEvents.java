@@ -36,10 +36,8 @@ public final class GravityCombatEvents {
         }
 
         Level level = projectile.level();
+        ProjectileReflectAbility reflectAbility = NarutoAbilities.PROJECTILE_REFLECT.get();
         for (Player player : level.players()) {
-            if (player.distanceTo(projectile) > 3.0d) {
-                continue;
-            }
             INinjaData data = player.getCapability(NinjaCapabilityHandler.NINJA_DATA)
                     .resolve().orElse(null);
             boolean stance = ProjectileReflectAbility.isActive(data);
@@ -53,6 +51,9 @@ public final class GravityCombatEvents {
                 ToggleState.deactivate(player, data, NarutoAbilities.PROJECTILE_REFLECT.get());
                 continue;
             }
+            if (player.distanceTo(projectile) > reflectAbility.reflectionRadius(data)) {
+                continue;
+            }
 
             event.setCanceled(true);
 
@@ -60,7 +61,7 @@ public final class GravityCombatEvents {
             Vec3 dir = shooter != null
                     ? shooter.position().subtract(projectile.position()).normalize()
                     : projectile.getDeltaMovement().reverse().normalize();
-            projectile.setDeltaMovement(dir.scale(1.5d));
+            projectile.setDeltaMovement(dir.scale(reflectAbility.reflectionSpeed(data)));
             projectile.hurtMarked = true;
 
             if (!level.isClientSide() && level instanceof ServerLevel serverLevel) {

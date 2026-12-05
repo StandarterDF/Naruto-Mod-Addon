@@ -1,0 +1,32 @@
+{
+  "display": {
+    "icon": {
+      "item": "minecraft:ender_pearl"
+    },
+    "title": {
+      "translate": "advancements.narutoaddon.techniques.telekinesis_loot.title"
+    },
+    "description": {
+      "translate": "advancements.narutoaddon.techniques.telekinesis_loot.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "complete": {
+      "trigger": "narutoaddon:addon_event",
+      "conditions": {
+        "event": "utility_used",
+        "value": "telekinesis_loot"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "complete"
+    ]
+  ],
+  "parent": "narutoaddon:techniques/size_shift"
+}

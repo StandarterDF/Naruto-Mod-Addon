@@ -1,7 +1,6 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
-import com.sekwah.narutoaddon.abilities.NarutoAbilities;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
@@ -40,9 +39,6 @@ public class ChakraTransferAbility extends Ability implements Ability.Channeled,
         return 0;
     }
 
-    /** V V C B B - the Rinnegan stance (V V C V) with the last key changed. */
-    public static final long COMBO = 3321L;
-
     @Override
     public int getCooldown() {
         return 40;
@@ -68,6 +64,11 @@ public class ChakraTransferAbility extends Ability implements Ability.Channeled,
     /** Chakra fed to each sealed ally per second. Pools are not averaged. */
     public static final float ALLY_REGEN_PER_SECOND = 0.5f;
 
+    /** @return chakra fed to each sealed ally per second after this caster's mastery. */
+    public static float allyRegenPerSecond(INinjaData ninjaData) {
+        return Mastery.scaledBonus(ninjaData, ID, ALLY_REGEN_PER_SECOND);
+    }
+
     /** Chakra the caster regains per second while the seal holds. Pools are not averaged. */
     public static final float CASTER_REGEN_PER_SECOND = 0.25f;
 
@@ -77,6 +78,16 @@ public class ChakraTransferAbility extends Ability implements Ability.Channeled,
     /** How long one cast may run before the caster has to start it again. */
     private static final int MAX_TICKS = 240;
 
+    /** @return the base hold limit for callers that do not have caster data. */
+    public static int maxHoldTicks() {
+        return MAX_TICKS;
+    }
+
+    /** @return the hold limit after this caster's mastery is applied. */
+    public static int maxHoldTicks(INinjaData ninjaData) {
+        return Mastery.scaledTicks(ninjaData, ID, MAX_TICKS);
+    }
+
     /** Ticks before the caster's own regeneration resumes. */
     private static final int REGEN_DELAY = 20;
 
@@ -85,14 +96,10 @@ public class ChakraTransferAbility extends Ability implements Ability.Channeled,
         return ActivationType.CHANNELED;
     }
 
-    @Override
-    public long defaultCombo() {
-        return COMBO;
-    }
 
     /** Reach of the seal, widened by mastery. */
     public static double range(INinjaData ninjaData) {
-        return RANGE + 24.0d * Mastery.level(ninjaData, NarutoAbilities.CHAKRA_TRANSFER.get());
+        return Mastery.scaled(ninjaData, ID, (float) RANGE, (float) (RANGE + 24.0d));
     }
 
     @Override
@@ -108,7 +115,7 @@ public class ChakraTransferAbility extends Ability implements Ability.Channeled,
                     .withStyle(ChatFormatting.RED), true);
             return false;
         }
-        if (chargeAmount >= MAX_TICKS) {
+        if (chargeAmount >= maxHoldTicks(ninjaData)) {
             return false;
         }
         if (chargeAmount < 0) {

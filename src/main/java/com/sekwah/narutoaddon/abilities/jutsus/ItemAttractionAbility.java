@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.abilities.JutsuEffects;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.config.NarutoConfig;
@@ -39,9 +40,6 @@ public class ItemAttractionAbility extends Ability implements Ability.Toggled, A
         return 10;
     }
 
-    /** C V V C V V - the Rinnegan (C V V C) and two more keys. */
-    public static final long COMBO = 3121L;
-
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "item_attraction");
 
     /** How far around the caster loose items are gathered. */
@@ -64,11 +62,6 @@ public class ItemAttractionAbility extends Ability implements Ability.Toggled, A
     @Override
     public ActivationType activationType() {
         return ActivationType.TOGGLE;
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override
@@ -103,7 +96,7 @@ public class ItemAttractionAbility extends Ability implements Ability.Toggled, A
         if (!NarutoConfig.rinneganEnabled || !RinneganAbility.isActive(ninjaData)) {
             return false;
         }
-        int items = nearbyItems(player).size();
+        int items = nearbyItems(player, ninjaData).size();
         float cost = this.masteryCost(ninjaData, IDLE_COST + COST_PER_ITEM * items);
         if (ninjaData.getChakra() < cost) {
             if (player.tickCount % 20 == 0) {
@@ -122,12 +115,13 @@ public class ItemAttractionAbility extends Ability implements Ability.Toggled, A
             return;
         }
         Vec3 hand = JutsuEffects.handPosition(player);
-        for (ItemEntity item : nearbyItems(player)) {
+        double pullSpeed = Mastery.scaledBonus(ninjaData, this, (float) PULL_SPEED);
+        for (ItemEntity item : nearbyItems(player, ninjaData)) {
             Vec3 towards = hand.subtract(item.position());
             if (towards.lengthSqr() < 0.01d) {
                 continue;
             }
-            item.setDeltaMovement(towards.normalize().scale(PULL_SPEED));
+            item.setDeltaMovement(towards.normalize().scale(pullSpeed));
             item.setNoPickUpDelay();
             item.hurtMarked = true;
             // The item is travelling to the hand by the technique's will, not falling towards it.
@@ -145,11 +139,12 @@ public class ItemAttractionAbility extends Ability implements Ability.Toggled, A
     }
 
     /** Every loose item close enough to be gathered, with the caster's own drops included. */
-    private static List<ItemEntity> nearbyItems(Player player) {
+    private static List<ItemEntity> nearbyItems(Player player, INinjaData ninjaData) {
+        double range = Mastery.scaledBonus(ninjaData, ItemAttractionAbility.ID, (float) RANGE);
         return player.level().getEntitiesOfClass(ItemEntity.class,
-                player.getBoundingBox().inflate(RANGE),
+                player.getBoundingBox().inflate(range),
                 item -> item.isAlive() && !item.getItem().isEmpty()
-                        && item.distanceToSqr(player) <= RANGE * RANGE);
+                        && item.distanceToSqr(player) <= range * range);
     }
 
     /** A thin line of light from the item to the hand it is travelling towards. */

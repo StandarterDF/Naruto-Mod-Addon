@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.abilities.jutsus.ByakuganAbility;
 import com.sekwah.narutoaddon.bridge.ChannelEnd;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
@@ -43,8 +44,6 @@ public class RotationAbility extends Ability implements Ability.Channeled {
         return 14;
     }
 
-    /** V B V V B - the Byakugan, then one more key. */
-    public static final long COMBO = 3113L;
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "rotation");
 
     /** How far the spin reaches for bodies and projectiles. */
@@ -80,11 +79,6 @@ public class RotationAbility extends Ability implements Ability.Channeled {
     @Override
     public ActivationType activationType() {
         return ActivationType.CHANNELED;
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override
@@ -177,11 +171,13 @@ public class RotationAbility extends Ability implements Ability.Channeled {
             }
         }
 
+        double radius = Mastery.scaledBonus(ninjaData, this, (float) RADIUS);
+
         // Projectile insurance every tick: discard anything hostile that enters the dome.
         if (player.level() instanceof ServerLevel level) {
             for (net.minecraft.world.entity.projectile.Projectile projectile
                     : level.getEntitiesOfClass(net.minecraft.world.entity.projectile.Projectile.class,
-                            player.getBoundingBox().inflate(RADIUS))) {
+                            player.getBoundingBox().inflate(radius))) {
                 if (projectile.getOwner() == player) {
                     continue;
                 }
@@ -196,9 +192,9 @@ public class RotationAbility extends Ability implements Ability.Channeled {
         if (player.level() instanceof ServerLevel level) {
             if (ticksChanneled % 5 == 0) {
                 List<Mob> nearby = level.getEntitiesOfClass(Mob.class,
-                        player.getBoundingBox().inflate(RADIUS), mob -> canPush(player, mob));
+                        player.getBoundingBox().inflate(radius), mob -> canPush(player, mob));
                 for (Mob target : nearby) {
-                    if (target.distanceToSqr(player) > RADIUS * RADIUS) {
+                    if (target.distanceToSqr(player) > radius * radius) {
                         continue;
                     }
                     target.hurt(player.damageSources().playerAttack(player),
@@ -219,15 +215,15 @@ public class RotationAbility extends Ability implements Ability.Channeled {
             if (player.level() instanceof ServerLevel level) {
                 double y = player.getY() + player.getBbHeight() * 0.5d;
                 level.sendParticles(ParticleTypes.SWEEP_ATTACK, player.getX(), y, player.getZ(),
-                        10, RADIUS * 0.4d, 0.4d, RADIUS * 0.4d, 0.0d);
+                        10, radius * 0.4d, 0.4d, radius * 0.4d, 0.0d);
                 level.sendParticles(ParticleTypes.END_ROD, player.getX(), y, player.getZ(),
-                        24, RADIUS * 0.35d, 0.5d, RADIUS * 0.35d, 0.06d);
+                        24, radius * 0.35d, 0.5d, radius * 0.35d, 0.06d);
 
                 double baseY = player.getY();
                 double spin = Math.toRadians((ticksChanneled * 15) % 360);
                 for (int ring = 0; ring < 3; ring++) {
                     double ringY = baseY + 0.3d + ring * 0.7d;
-                    double ringRadius = RADIUS * (ring == 1 ? 1.0d : 0.85d);
+                    double ringRadius = radius * (ring == 1 ? 1.0d : 0.85d);
                     for (int i = 0; i < 8; i++) {
                         double angle = spin + i * Math.PI / 4.0d;
                         level.sendParticles(ParticleTypes.END_ROD,
@@ -237,7 +233,7 @@ public class RotationAbility extends Ability implements Ability.Channeled {
                     }
                 }
                 level.sendParticles(ParticleTypes.SWEEP_ATTACK, player.getX(), baseY + 1.0d, player.getZ(),
-                        8, RADIUS * 0.6d, 0.1d, RADIUS * 0.6d, 0.0d);
+                        8, radius * 0.6d, 0.1d, radius * 0.6d, 0.0d);
             }
         }
     }

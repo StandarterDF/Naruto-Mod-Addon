@@ -8,15 +8,7 @@ import net.minecraft.sounds.SoundEvents;
 /** The tap of the flame pair: a travelling arc that pushes and sets fire. */
 public class FlameWaveAbility extends AbstractElementalWaveAbility {
 
-    /** 1 3 3 - the click arm; holding the same keys wears Flame Fist. */
-    public static final long COMBO = 133L;
-
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "flame_wave");
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
-    }
 
     @Override
     protected int waveKind() {
@@ -31,5 +23,10 @@ public class FlameWaveAbility extends AbstractElementalWaveAbility {
     @Override
     protected ResourceLocation masteryId() {
         return ID;
+    }
+
+    @Override
+    public com.sekwah.narutoaddon.abilities.Nature nature() {
+        return com.sekwah.narutoaddon.abilities.Nature.FIRE;
     }
 }

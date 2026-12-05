@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.config.NarutoConfig;
 import com.sekwah.narutoaddon.friends.Friends;
@@ -40,9 +41,6 @@ public class ChakraTrailAbility extends Ability implements Ability.Cooldown {
         return 8;
     }
 
-    /** C V V B B B - the Sharingan combo (C V V B) and two more keys, next to Amaterasu. */
-    public static final long COMBO = 3112L;
-
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "chakra_trail");
 
     /** Game time at which the mark stops being followed. Read by the trail renderer. */
@@ -70,11 +68,6 @@ public class ChakraTrailAbility extends Ability implements Ability.Cooldown {
     }
 
     @Override
-    public long defaultCombo() {
-        return COMBO;
-    }
-
-    @Override
     public int getCooldown() {
         return COOLDOWN;
     }
@@ -92,7 +85,7 @@ public class ChakraTrailAbility extends Ability implements Ability.Cooldown {
                     .withStyle(ChatFormatting.RED), true);
             return false;
         }
-        if (!(Targeting.lookedAtEntity(player, RANGE) instanceof LivingEntity target)
+        if (!(Targeting.softTarget(player, Mastery.scaledBonus(ninjaData, this, (float) RANGE), e -> e instanceof LivingEntity) instanceof LivingEntity target)
                 || !isValidTarget(player, target)) {
             player.displayClientMessage(Component.translatable("jutsu.fail.chakra_trail.notarget",
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
@@ -115,7 +108,7 @@ public class ChakraTrailAbility extends Ability implements Ability.Cooldown {
         if (!(player.level() instanceof ServerLevel level)) {
             return;
         }
-        if (!(Targeting.lookedAtEntity(player, RANGE) instanceof LivingEntity target)) {
+        if (!(Targeting.softTarget(player, Mastery.scaledBonus(ninjaData, this, (float) RANGE), e -> e instanceof LivingEntity) instanceof LivingEntity target)) {
             return;
         }
         // The look was paid for a moment ago; the body can have moved, died or been swapped since.
@@ -123,12 +116,13 @@ public class ChakraTrailAbility extends Ability implements Ability.Cooldown {
             return;
         }
 
-        target.getPersistentData().putLong(UNTIL_TAG, level.getGameTime() + TRAIL_TICKS);
+        int trailTicks = Mastery.scaledTicks(ninjaData, this, TRAIL_TICKS);
+        target.getPersistentData().putLong(UNTIL_TAG, level.getGameTime() + trailTicks);
         target.getPersistentData().putString(SOURCE_TAG, player.getUUID().toString());
 
         // The glow is the visible half of the mark: it is what the caster sees through the wall that
         // is now between them, and it is the only part of the trail that needs no reader.
-        target.addEffect(new MobEffectInstance(MobEffects.GLOWING, TRAIL_TICKS, 0, false, false));
+        target.addEffect(new MobEffectInstance(MobEffects.GLOWING, trailTicks, 0, false, false));
 
         // A thin line of light drawn from chest to chest, so the moment the mark lands is legible
         // even when the target is about to break line of sight.

@@ -34,7 +34,6 @@ import java.util.UUID;
  */
 public class OrbShotAbility extends Ability implements Ability.Channeled, Ability.Cooldown {
 
-    public static final long COMBO = 3113L;
 
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "orb_shot");
 
@@ -60,11 +59,6 @@ public class OrbShotAbility extends Ability implements Ability.Channeled, Abilit
     @Override
     public boolean canActivateBelowMinCharge() {
         return true;
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override

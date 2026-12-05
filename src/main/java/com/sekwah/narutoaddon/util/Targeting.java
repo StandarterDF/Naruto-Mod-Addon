@@ -10,6 +10,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
+import java.util.function.Predicate;
 
 /**
  * Working out what a player is looking at, which vanilla does not hand you on a plate.
@@ -20,6 +21,9 @@ import javax.annotation.Nullable;
  * server, so the mod casts the ray itself here.</p>
  */
 public final class Targeting {
+
+    /** Half-angle of the forgiving aim cone, in degrees: a target within six degrees of the crosshair. */
+    public static final double SOFT_AIM_DEGREES = 6.0D;
 
     private Targeting() {
     }
@@ -49,6 +53,78 @@ public final class Targeting {
                 player, eye, end, searchBox,
                 entity -> !entity.isSpectator() && entity.isPickable(), limit * limit);
         return hit != null ? hit.getEntity() : null;
+    }
+
+    /**
+     * The entity a player is aiming at, with a little forgiveness: the exact crosshair target first,
+     * then the closest body inside a narrow cone around it.
+     *
+     * <p>Never through walls. A target hiding behind a block is not picked even when it sits inside
+     * the cone. Senrigan Guidance deliberately bypasses this and must not use it.</p>
+     */
+    @Nullable
+    public static Entity softTarget(Player player, double range, Predicate<Entity> filter) {
+        return softTarget(player, range, SOFT_AIM_DEGREES, filter);
+    }
+
+    /**
+     * Same as {@link #softTarget(Player, double, Predicate)} but with an explicit cone half-angle.
+     *
+     * <p>The exact look is taken first, so a well-aimed cast keeps its precision. Otherwise every
+     * living body that passes {@code filter} within {@code range} and inside {@code maxAngleDegrees}
+     * of the view vector is considered, and the one with the smallest angle wins (ties broken by the
+     * shorter distance). Line of sight is traced with a block clip, so a wall between the player and
+     * a candidate disqualifies it: never through walls. Senrigan Guidance deliberately bypasses this
+     * and must not use it.</p>
+     */
+    @Nullable
+    public static Entity softTarget(Player player, double range, double maxAngleDegrees, Predicate<Entity> filter) {
+        Entity locked = TargetingLock.resolveValidated(player, range, filter);
+        if (locked != null) {
+            return locked;
+        }
+
+        Entity exact = lookedAtEntity(player, range);
+        if (exact != null && filter.test(exact)) {
+            return exact;
+        }
+
+        Vec3 eye = player.getEyePosition();
+        Vec3 view = player.getViewVector(1.0F).normalize();
+        AABB box = player.getBoundingBox().inflate(range);
+        double cosLimit = Math.cos(Math.toRadians(maxAngleDegrees));
+
+        Entity best = null;
+        double bestDot = -1.0D;
+        double bestDist = Double.MAX_VALUE;
+        for (Entity candidate : player.level().getEntities(player, box,
+                e -> e != player && e.isAlive() && !e.isSpectator() && filter.test(e))) {
+            Vec3 center = candidate.getBoundingBox().getCenter();
+            double dist = center.distanceTo(eye);
+            if (dist > range) {
+                continue;
+            }
+            Vec3 to = center.subtract(eye);
+            if (to.lengthSqr() < 1.0E-12D) {
+                continue;
+            }
+            double dot = to.normalize().dot(view);
+            if (dot < cosLimit) {
+                continue;
+            }
+            BlockHitResult hit = player.level().clip(new ClipContext(eye, center,
+                    ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+            if (hit.getType() != HitResult.Type.MISS
+                    && hit.getLocation().distanceToSqr(eye) < dist * dist - 0.01D) {
+                continue;
+            }
+            if (dot > bestDot || (dot == bestDot && dist < bestDist)) {
+                bestDot = dot;
+                best = candidate;
+                bestDist = dist;
+            }
+        }
+        return best;
     }
 
     /**

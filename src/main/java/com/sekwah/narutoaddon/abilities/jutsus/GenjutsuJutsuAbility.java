@@ -10,6 +10,7 @@ import com.sekwah.narutoaddon.config.NarutoConfig;
 import com.sekwah.narutoaddon.entity.ShadowCloneEntity;
 import com.sekwah.narutoaddon.events.GenjutsuEvents;
 import com.sekwah.narutoaddon.friends.Friends;
+import com.sekwah.narutoaddon.util.Targeting;
 import com.sekwah.narutoaddon.world.WorldEnvironment;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
@@ -34,6 +35,7 @@ import net.minecraft.world.entity.player.Player;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Predicate;
 
 /**
  * Genjutsu: the illusion that turns a hostile mob into a friend, or at least into somebody else's
@@ -61,9 +63,6 @@ public class GenjutsuJutsuAbility extends Ability implements Ability.Channeled {
         return 0;
     }
 
-
-    /** C B C */
-    public static final long COMBO = 131L;
 
     public static final ResourceLocation ID = new ResourceLocation(NarutoAddonMod.MOD_ID, "genjutsu");
 
@@ -124,11 +123,6 @@ public class GenjutsuJutsuAbility extends Ability implements Ability.Channeled {
     @Override
     public ActivationType activationType() {
         return ActivationType.CHANNELED;
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override
@@ -452,11 +446,23 @@ public class GenjutsuJutsuAbility extends Ability implements Ability.Channeled {
         return hit != null ? hit.getEntity() : null;
     }
 
+    /**
+     * The exact inline ray first, then the forgiving cone from {@link Targeting#softTarget}. The
+     * inline ray is kept so the cast does not lose its precision to the fallback.
+     */
+    private static Entity softLookedAt(Player player, double range, Predicate<Entity> filter) {
+        Entity exact = lookedAtEntity(player, range);
+        if (exact != null && filter.test(exact)) {
+            return exact;
+        }
+        return Targeting.softTarget(player, range, filter);
+    }
+
     /** @return the mob the ninja is looking at, or null when they are looking at anything else. */
     public static Mob findTarget(Player player) {
         // The full moon makes an illusion reach further; by day or on a new moon it is the plain range.
         double range = RANGE * (1.0d + MOON_RANGE_BONUS * WorldEnvironment.moonClarity(player));
-        Entity lookedAt = lookedAtEntity(player, range);
+        Entity lookedAt = softLookedAt(player, range, e -> e instanceof Mob);
         // A ninja does not fool their own shadow clone: it is their own mind in duplicate. A friend's
         // body - or their own pet - is on their side for the same reason and is refused here so that a
         // tap on it is not silently paid for and then wasted.
@@ -477,7 +483,7 @@ public class GenjutsuJutsuAbility extends Ability implements Ability.Channeled {
      */
     private static LivingEntity aimedFriend(Player caster) {
         double range = RANGE * (1.0d + MOON_RANGE_BONUS * WorldEnvironment.moonClarity(caster));
-        Entity lookedAt = lookedAtEntity(caster, range);
+        Entity lookedAt = softLookedAt(caster, range, e -> e instanceof LivingEntity);
         if (lookedAt instanceof LivingEntity living && living != caster && living.isAlive()
                 && (Friends.areFriends(caster, living) || living.isAlliedTo(caster))) {
             return living;
@@ -496,7 +502,7 @@ public class GenjutsuJutsuAbility extends Ability implements Ability.Channeled {
      */
     private static Player aimedPlayer(Player caster) {
         double range = RANGE * (1.0d + MOON_RANGE_BONUS * WorldEnvironment.moonClarity(caster));
-        Entity lookedAt = lookedAtEntity(caster, range);
+        Entity lookedAt = softLookedAt(caster, range, e -> e instanceof Player);
         if (lookedAt instanceof Player other && other != caster
                 && !other.isCreative() && !other.isSpectator()
                 && !other.isAlliedTo(caster) && !Friends.areFriends(caster, other)

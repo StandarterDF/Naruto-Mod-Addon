@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.config.NarutoConfig;
 import com.sekwah.narutoaddon.entity.NarutoEntities;
@@ -24,8 +25,8 @@ import net.minecraft.world.entity.player.Player;
  * ability to see.</p>
  *
  * <p>The cloud is left where it is cast, so the caster has to step out of it; that is the escape. It
- * lasts eight seconds, and hostile players caught inside are darkened unless the server asks for the
- * mob-only version.</p>
+ * lasts eight seconds before mastery and up to twelve seconds at full mastery, and hostile players
+ * caught inside are darkened unless the server asks for the mob-only version.</p>
  */
 public class SmokeScreenAbility extends Ability implements Ability.Cooldown {
     /**
@@ -36,9 +37,6 @@ public class SmokeScreenAbility extends Ability implements Ability.Cooldown {
         return 24;
     }
 
-
-    /** B B B. */
-    public static final long COMBO = 222L;
 
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "smoke_screen");
 
@@ -53,11 +51,6 @@ public class SmokeScreenAbility extends Ability implements Ability.Cooldown {
     @Override
     public ActivationType activationType() {
         return ActivationType.INSTANT;
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override
@@ -91,6 +84,10 @@ public class SmokeScreenAbility extends Ability implements Ability.Cooldown {
         SmokeCloudEntity cloud = new SmokeCloudEntity(NarutoEntities.SMOKE_CLOUD.get(), level);
         cloud.setOwner(player);
         cloud.moveTo(player.getX(), player.getY(), player.getZ());
+        float radius = Mastery.scaledBonus(ninjaData, this, (float) SmokeCloudEntity.RADIUS);
+        int lifetime = Mastery.scaledTicks(ninjaData, this, SmokeCloudEntity.LIFETIME);
+        int blindDuration = Mastery.scaledTicks(ninjaData, this, SmokeCloudEntity.BLIND_DURATION);
+        cloud.setCloudSize(radius, lifetime, blindDuration);
         level.addFreshEntity(cloud);
         level.playSound(null, player.getX(), player.getY(), player.getZ(),
                 SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, 0.8f, 1.2f);

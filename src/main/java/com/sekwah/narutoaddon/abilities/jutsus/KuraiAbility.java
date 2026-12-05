@@ -2,6 +2,7 @@ package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
+import com.sekwah.narutoaddon.capabilities.CooldownTickEvent;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.config.NarutoConfig;
 import com.sekwah.narutoaddon.friends.Friends;
@@ -24,9 +25,14 @@ import net.minecraft.world.phys.Vec3;
  *
  * <p>It is the smallest thing a Sharingan can do to somebody and still be called a technique. There
  * is no illusion to live through and nothing to walk away from: the world simply goes dark and
- * starts turning, and for a few seconds the victim is a body with a broken sense of where anything
- * is. No wound is left, so nothing gives the caster away and nothing marks the victim afterwards -
- * which is exactly why it is used before the strike rather than instead of it.</p>
+ * starts turning, and the victim is a body with a broken sense of where anything is. No wound is
+ * left, so nothing gives the caster away and nothing marks the victim afterwards - which is exactly
+ * why it is used before the strike rather than instead of it.</p>
+ *
+ * <p>What mastery buys here is not a heavier hit but a longer night: half a minute of darkness at
+ * first, two minutes when the eye is lived in. The wait between casts runs the other way and is
+ * gone entirely from half mastery on, so from that point the caster can keep a mind dark for as long
+ * as they keep paying for it - the price, not the timer, is what limits the technique.</p>
  *
  * <p>The mark it leaves is only a timestamp: whoever draws the victim's panel can read
  * {@link #UNTIL_TAG} and blank it, the way the victim's own eyes are blanked, so the caster never
@@ -40,9 +46,6 @@ public class KuraiAbility extends Ability implements Ability.Cooldown {
         return 0;
     }
 
-    /** C V V B B C C C - the Sharingan combo (C V V B), then the quietest of its illusions. */
-    public static final long COMBO = 3112L;
-
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "kurai");
 
     /** Game time at which the darkness lifts. Read by whoever blanks the victim's panel. */
@@ -51,13 +54,27 @@ public class KuraiAbility extends Ability implements Ability.Cooldown {
     /** How far down the look ray the darkness can be laid. Walls stop it, as they stop every eye. */
     private static final double RANGE = 12.0d;
 
-    /** What it costs and how long before the eye can do it again. */
+    /** What it costs. The wait is a curve of its own - see {@link #COOLDOWN_START}. */
     private static final float COST = 45.0f;
-    private static final int COOLDOWN = 600;
 
-    /** Four seconds without sight, three without bearings: the darkness outlasts the spinning. */
-    private static final int BLIND_TICKS = 80;
-    private static final int CONFUSION_TICKS = 60;
+    /**
+     * The wait before the eye can put the lights out again: five seconds at first, then gone. Half
+     * mastery is where the technique stops having a cooldown at all, so the base value here is only
+     * the starting point of the curve and the floor of the display; the cast registers its own wait.
+     */
+    private static final int COOLDOWN_START = 100;
+    private static final float COOLDOWN_GONE_AT_MASTERY = 0.5f;
+
+    /**
+     * How long the darkness stays: thirty seconds at first, two minutes when the eye is lived in.
+     * Mastery is the only thing that stretches it - there is no second multiplier on top.
+     */
+    private static final int BLIND_START = 600;
+    private static final int BLIND_MASTERED = 2400;
+
+    /** The spinning follows the darkness and keeps the old three-to-four ratio to it. */
+    private static final int CONFUSION_START = 450;
+    private static final int CONFUSION_MASTERED = 1800;
 
     @Override
     public ActivationType activationType() {
@@ -65,13 +82,28 @@ public class KuraiAbility extends Ability implements Ability.Cooldown {
     }
 
     @Override
-    public long defaultCombo() {
-        return COMBO;
+    public int getCooldown() {
+        return COOLDOWN_START;
     }
 
+    /**
+     * The wait shrinks to nothing long before the eye is mastered: five seconds at first, then two
+     * and a half at a quarter, and zero from half mastery on. The technique's own share is taken
+     * first, then the Six Paths mode's fifth and only then the tree's discount, so the control
+     * nodes still pay out. The bridge calls this with a null player, hence the guard.
+     */
     @Override
-    public int getCooldown() {
-        return COOLDOWN;
+    public void registerCooldown(Player player, INinjaData ninjaData, String translationKey) {
+        float gone = Math.min(1.0f,
+                Mastery.level(ninjaData, this) / COOLDOWN_GONE_AT_MASTERY);
+        int cooldown = Math.round(COOLDOWN_START * (1.0f - gone));
+        if (player != null && SixPathsModeAbility.isActive(player)) {
+            cooldown = Math.max(1, cooldown / 5);
+        }
+        cooldown = Mastery.applySkillCooldown(ninjaData, cooldown);
+        if (cooldown > 0) {
+            ninjaData.getCooldownEvents().put(translationKey, new CooldownTickEvent(cooldown));
+        }
     }
 
     @Override
@@ -87,7 +119,7 @@ public class KuraiAbility extends Ability implements Ability.Cooldown {
                     .withStyle(ChatFormatting.RED), true);
             return false;
         }
-        if (!(Targeting.lookedAtEntity(player, RANGE) instanceof LivingEntity target)
+        if (!(Targeting.softTarget(player, RANGE, e -> e instanceof LivingEntity) instanceof LivingEntity target)
                 || !isValidTarget(player, target)) {
             player.displayClientMessage(Component.translatable("jutsu.fail.kurai.notarget",
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
@@ -110,7 +142,7 @@ public class KuraiAbility extends Ability implements Ability.Cooldown {
         if (!(player.level() instanceof ServerLevel level)) {
             return;
         }
-        if (!(Targeting.lookedAtEntity(player, RANGE) instanceof LivingEntity target)) {
+        if (!(Targeting.softTarget(player, RANGE, e -> e instanceof LivingEntity) instanceof LivingEntity target)) {
             return;
         }
         // The look was paid for a moment ago; the body can have died or been swapped since.
@@ -118,9 +150,8 @@ public class KuraiAbility extends Ability implements Ability.Cooldown {
             return;
         }
 
-        float factor = Mastery.durationFactor(ninjaData, this);
-        int blind = Math.round(BLIND_TICKS * factor);
-        int confusion = Math.round(CONFUSION_TICKS * factor);
+        int blind = Mastery.scaledInt(ninjaData, ID, BLIND_START, BLIND_MASTERED);
+        int confusion = Mastery.scaledInt(ninjaData, ID, CONFUSION_START, CONFUSION_MASTERED);
         target.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, blind, 0, false, true));
         target.addEffect(new MobEffectInstance(MobEffects.CONFUSION, confusion, 0, false, true));
         // Informational only: the lightness of this technique is that it needs no upkeep at all, and

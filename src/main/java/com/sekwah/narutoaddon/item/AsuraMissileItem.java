@@ -41,7 +41,7 @@ public class AsuraMissileItem extends Item {
         if (player.getMainHandItem() != stack && player.getOffhandItem() != stack) {
             return;
         }
-        if (Targeting.lookedAtEntity(player, AIM_RANGE) instanceof LivingEntity target
+        if (Targeting.softTarget(player, AIM_RANGE, e -> e instanceof LivingEntity) instanceof LivingEntity target
                 && target != player) {
             target.addEffect(new MobEffectInstance(MobEffects.GLOWING, AIM_GLOW_TICKS, 0, false, false));
         }
@@ -56,7 +56,7 @@ public class AsuraMissileItem extends Item {
         if (!(level instanceof ServerLevel serverLevel)) {
             return InteractionResultHolder.pass(stack);
         }
-        LivingEntity target = Targeting.lookedAtEntity(player, AIM_RANGE) instanceof LivingEntity l ? l : null;
+        LivingEntity target = Targeting.softTarget(player, AIM_RANGE, e -> e instanceof LivingEntity) instanceof LivingEntity l ? l : null;
         if (target == null || target == player) {
             player.displayClientMessage(Component.translatable("jutsu.fail.asura_missiles.notarget")
                     .withStyle(ChatFormatting.RED), true);

@@ -93,7 +93,7 @@ public final class MindTransferManager {
         EJECTED
     }
 
-    /** How long the hold lasts against a body of no great strength, in ticks. */
+    /** How long the hold lasts against a body of no great strength, before mastery and resistance. */
     private static final int BASE_TICKS = 400;
 
     /** Even the sturdiest body gives way eventually, so no hold drags on forever. */
@@ -252,17 +252,20 @@ public final class MindTransferManager {
         if (!(caster.level() instanceof ServerLevel level)) {
             return;
         }
+        INinjaData ninjaData = caster.getCapability(NinjaCapabilityHandler.NINJA_DATA)
+                .resolve().orElse(null);
+        int debuffTicks = MindTransferAbility.missDebuffTicks(ninjaData);
         caster.displayClientMessage(Component.translatable("jutsu.fail.mind_transfer.miss",
                 Component.translatable("narutoaddon:mind_transfer").withStyle(ChatFormatting.YELLOW))
                 .withStyle(ChatFormatting.RED), true);
-        caster.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 50, 0, false, true));
-        caster.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 50, 1, false, true));
-        caster.getCapability(NinjaCapabilityHandler.NINJA_DATA).ifPresent(data -> {
+        caster.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, debuffTicks, 0, false, true));
+        caster.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, debuffTicks, 1, false, true));
+        if (ninjaData != null) {
             MindTransferAbility ability = NarutoAbilities.MIND_TRANSFER.get();
-            String key = ability.getTranslationKey(data);
-            data.getCooldownEvents().put(key, new CooldownTickEvent(
-                    Mastery.reduceCooldown(data, key, MISS_COOLDOWN)));
-        });
+            String key = ability.getTranslationKey(ninjaData);
+            ninjaData.getCooldownEvents().put(key, new CooldownTickEvent(
+                    Mastery.reduceCooldown(ninjaData, key, MISS_COOLDOWN)));
+        }
     }
 
     /** @return the lang key of the reason this body cannot be worn, or null when it can. */
@@ -295,7 +298,9 @@ public final class MindTransferManager {
         String morphName = target.hasCustomName() ? target.getCustomName().getString() : "";
         float scale = Mth.clamp(target.getBbHeight() / PLAYER_HEIGHT, MIN_SCALE, MAX_SCALE);
         MindBodyAbilities.BodyAbility ability = MindBodyAbilities.of(target);
-        int duration = controlTicks(target);
+        INinjaData ninjaData = caster.getCapability(NinjaCapabilityHandler.NINJA_DATA)
+                .resolve().orElse(null);
+        int duration = controlTicks(target, ninjaData);
 
         // The body being worn is taken out of the world; its tag is what puts it back.
         CompoundTag victimTag = new CompoundTag();
@@ -382,18 +387,19 @@ public final class MindTransferManager {
                 Component.translatable(target.getType().getDescriptionId()).withStyle(ChatFormatting.YELLOW))
                 .withStyle(ChatFormatting.GREEN), true);
 
-        caster.getCapability(NinjaCapabilityHandler.NINJA_DATA).ifPresent(data -> {
+        if (ninjaData != null) {
             MindTransferAbility ability0 = NarutoAbilities.MIND_TRANSFER.get();
-            ability0.registerCooldown(caster, data, ability0.getTranslationKey(data));
-            ability0.recordMastery(caster, data);
-        });
+            ability0.registerCooldown(caster, ninjaData, ability0.getTranslationKey(ninjaData));
+            ability0.recordMastery(caster, ninjaData);
+        }
     }
 
     /** How long this body can be worn: the sturdier it is, the sooner it pushes the mind out. */
-    private static int controlTicks(LivingEntity target) {
+    private static int controlTicks(LivingEntity target, INinjaData ninjaData) {
         float resistance = Math.min(1.0f, target.getMaxHealth() / RESIST_HEALTH);
-        int ticks = Math.round(BASE_TICKS * (1.0f - RESIST_FACTOR * resistance));
-        return Math.max(MIN_TICKS, ticks);
+        int baseTicks = Math.max(MIN_TICKS,
+                Math.round(BASE_TICKS * (1.0f - RESIST_FACTOR * resistance)));
+        return MindTransferAbility.scaledControlTicks(ninjaData, baseTicks);
     }
 
     /** Puts the worn body on the caster: its size, its strength, its speed and its element. */

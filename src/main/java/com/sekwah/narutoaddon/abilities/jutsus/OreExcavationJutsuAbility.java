@@ -61,8 +61,6 @@ public class OreExcavationJutsuAbility extends Ability {
     }
 
 
-    /** C V V C */
-    public static final long COMBO = 2311L;
 
     /** How far, in blocks, the technique reaches for the first block of a vein. */
     private static final int RADIUS = 5;
@@ -83,11 +81,6 @@ public class OreExcavationJutsuAbility extends Ability {
     @Override
     public ActivationType activationType() {
         return ActivationType.INSTANT;
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override

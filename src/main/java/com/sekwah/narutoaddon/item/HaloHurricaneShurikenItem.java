@@ -8,6 +8,7 @@ import com.sekwah.narutoaddon.events.AmaterasuEvents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -32,14 +33,18 @@ import java.util.List;
  * it lands on alight with Amaterasu, and the throw is the Rasenshuriken itself - the disc carries its
  * catch into the air and comes apart over it - with the black flame added to everything it touches.</p>
  *
- * <p>Eight uses, not eight swings and not eight throws: every blow and every throw spends one, and
- * the weapon is gone when they run out. Only one may exist in a caster's inventory, so the technique
- * cannot be stockpiled - it forges the weapon, not a supply of them.</p>
+ * <p>Eight baseline uses, growing to twelve with mastery, not eight swings and not eight throws: every
+ * blow and every throw spends one, and the weapon is gone when they run out. Only one may exist in a
+ * caster's inventory, so the technique cannot be stockpiled - it forges the weapon, not a supply of
+ * them.</p>
  */
 public class HaloHurricaneShurikenItem extends SwordItem {
 
-    /** How many blows and throws the forged weapon is worth. */
+    /** How many blows and throws the forged weapon is worth before mastery. */
     public static final int USES = 8;
+
+    /** Per-stack durability so old stacks without the tag retain their original eight uses. */
+    private static final String MAX_USES_TAG = "narutoaddon:halo_hurricane_max_uses";
 
     /** The throw is one full-power disc, not a charge-and-release. */
     private static final double THROW_SPEED = 0.95d;
@@ -48,8 +53,9 @@ public class HaloHurricaneShurikenItem extends SwordItem {
     private static final int THROW_COOLDOWN = 10;
 
     /**
-     * A tier that exists only to give the forged weapon its eight uses and a modest edge. It has no
-     * mining level and repairs with nothing: the weapon is chakra, not metal.
+     * A tier that supplies the baseline eight uses and a modest edge. It has no mining level and
+     * repairs with nothing: the weapon is chakra, not metal. A forged stack overrides that baseline
+     * through {@link #getMaxDamage(ItemStack)}.
      */
     private static final Tier TIER = new Tier() {
         @Override
@@ -90,6 +96,19 @@ public class HaloHurricaneShurikenItem extends SwordItem {
         super(TIER, 12, -2.0f, properties.stacksTo(1));
     }
 
+    /** @return the uses baked into this stack when it was forged, or the legacy baseline. */
+    private static int maxUses(ItemStack stack) {
+        CompoundTag tag = stack.getTag();
+        return tag != null && tag.contains(MAX_USES_TAG)
+                ? Math.max(1, tag.getInt(MAX_USES_TAG)) : USES;
+    }
+
+    /** Makes both the durability bar and the remaining-use count use the forged stack's mastery. */
+    @Override
+    public int getMaxDamage(ItemStack stack) {
+        return maxUses(stack);
+    }
+
     /** @return whether this caster already carries the forged weapon, wherever it sits. */
     public static boolean hasShuriken(Player player) {
         ItemStack forged = new ItemStack(NarutoItems.HALO_HURRICANE_SHURIKEN.get());
@@ -108,7 +127,8 @@ public class HaloHurricaneShurikenItem extends SwordItem {
 
     /**
      * Puts one freshly forged shuriken into the caster's hand. Refuses when one is already carried;
-     * a full inventory drops it at the caster's feet rather than eating the technique.
+     * a full inventory drops it at the caster's feet rather than eating the technique. The stack keeps
+     * the use count earned by the caster's mastery so durability and tooltips agree on every side.
      *
      * @return whether the weapon was forged.
      */
@@ -119,7 +139,9 @@ public class HaloHurricaneShurikenItem extends SwordItem {
                     .withStyle(ChatFormatting.RED), true);
             return false;
         }
+        INinjaData ninjaData = player.getCapability(NinjaCapabilityHandler.NINJA_DATA).resolve().orElse(null);
         ItemStack forged = new ItemStack(NarutoItems.HALO_HURRICANE_SHURIKEN.get());
+        forged.getOrCreateTag().putInt(MAX_USES_TAG, HaloHurricaneAbility.shurikenUses(ninjaData));
         if (player.getMainHandItem().isEmpty()) {
             player.setItemInHand(InteractionHand.MAIN_HAND, forged);
         } else if (!player.getInventory().add(forged)) {
@@ -219,7 +241,7 @@ public class HaloHurricaneShurikenItem extends SwordItem {
                 .withStyle(ChatFormatting.DARK_PURPLE));
         tooltip.add(Component.translatable("item.narutoaddon.halo_hurricane_shuriken.throw")
                 .withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.translatable("item.narutoaddon.halo_hurricane_shuriken.uses", USES)
+        tooltip.add(Component.translatable("item.narutoaddon.halo_hurricane_shuriken.uses", maxUses(stack))
                 .withStyle(ChatFormatting.DARK_GRAY));
         tooltip.add(Component.translatable("item.narutoaddon.halo_hurricane_shuriken.bound")
                 .withStyle(ChatFormatting.DARK_GRAY));

@@ -8,6 +8,7 @@ import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutoaddon.item.JutsuScrollItem;
 import com.sekwah.narutoaddon.item.NinjaHandbook;
 import com.sekwah.narutoaddon.network.AddonDataSync;
+import com.sekwah.narutoaddon.triggers.NarutoAdvancements;
 import com.sekwah.narutoaddon.skills.Skill;
 import com.sekwah.narutoaddon.skills.SkillTree;
 import net.minecraft.ChatFormatting;
@@ -73,8 +74,7 @@ public class ServerUnlockSkillPacket {
                                 int currentNodes = (ninjaData.getSkillData() == null) ? 0
                                         : ProgressionRules.branchNodeCount(skill.branch(),
                                                 ninjaData.getSkillData().getUnlocked());
-                                int requiredNodes = SkillBranchTiers.threshold(skill.branch(),
-                                        skill.requiredBranchTier());
+                                int requiredNodes = SkillBranchTiers.requiredNodeCount(skill);
                                 player.displayClientMessage(Component.translatable("naruto.skill.fail.branch_tier",
                                         Component.translatable(skill.branch().translationKey()),
                                         currentNodes, requiredNodes).withStyle(ChatFormatting.RED), true);
@@ -105,6 +105,9 @@ public class ServerUnlockSkillPacket {
                             case RINNEGAN_REQUIRES_MANGEKYO -> player.displayClientMessage(
                                     Component.translatable("skill.unlock.reason.mangekyo_required")
                                             .withStyle(ChatFormatting.RED), true);
+                            case MANGEKYO_REQUIRES_LOSS -> player.displayClientMessage(
+                                    Component.translatable("naruto.skill.fail.mangekyo_loss")
+                                            .withStyle(ChatFormatting.RED), true);
                             case BOSS_MILESTONE_REQUIRED -> {
                                 String milestone = AbilityUnlocks.firstMissingBossMilestone(skill, ninjaData);
                                 player.displayClientMessage(Component.translatable("naruto.skill.fail.boss_milestone",
@@ -134,6 +137,7 @@ public class ServerUnlockSkillPacket {
                 return;
             }
             ninjaData.getSkillData().unlock(skill.id());
+            NarutoAdvancements.fireEvent(player, "skill_unlocked", skill.path());
             player.level().playSound(null, player, SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.6f, 1.4f);
             player.displayClientMessage(Component.translatable("naruto.skill.unlocked",
                     Component.translatable(skill.nameKey()).withStyle(ChatFormatting.GOLD))

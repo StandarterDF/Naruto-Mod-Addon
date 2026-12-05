@@ -173,7 +173,8 @@ public class SixPathsEsotericEvents {
             return;
         }
         com.sekwah.narutoaddon.util.KillCredit.credit(owner, victim);
-        victim.hurt(shadow.damageSources().magic(), LimboAbility.STRIKE_DAMAGE);
+        INinjaData ninjaData = owner.getCapability(NinjaCapabilityHandler.NINJA_DATA).orElse(null);
+        victim.hurt(shadow.damageSources().magic(), LimboAbility.strikeDamage(ninjaData));
         level.sendParticles(ParticleTypes.REVERSE_PORTAL, victim.getX(),
                 victim.getY() + victim.getBbHeight() * 0.5d, victim.getZ(),
                 10, 0.25d, 0.35d, 0.25d, 0.02d);

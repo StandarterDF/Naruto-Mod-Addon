@@ -41,9 +41,6 @@ public class SealVesselAbility extends Ability implements Ability.Cooldown {
         return 16;
     }
 
-    /** C C B B A A - the seal that holds the beast. */
-    public static final long COMBO = 31112L;
-
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "seal_vessel");
 
     @Override
@@ -108,11 +105,6 @@ public class SealVesselAbility extends Ability implements Ability.Cooldown {
     @Override
     public ActivationType activationType() {
         return ActivationType.INSTANT;
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override

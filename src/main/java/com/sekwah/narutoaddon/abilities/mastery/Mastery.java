@@ -5,13 +5,17 @@ import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.mastery.MasteryData;
 import com.sekwah.narutoaddon.config.NarutoConfig;
 import com.sekwah.narutoaddon.registries.NarutoRegistries;
+import com.sekwah.narutoaddon.skills.Skill;
+import com.sekwah.narutoaddon.skills.SkillBranch;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.player.Player;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Technique mastery: the more a technique is cast, the cheaper and quicker it becomes, and the
@@ -63,6 +67,18 @@ public final class Mastery {
      */
     private static volatile float gainMultiplier = 1.0f;
 
+    /**
+     * The design pace of every mastery gain, applied at the one funnel all earning passes through
+     * (see {@link #award(Player, INinjaData, ResourceLocation, float)}).
+     *
+     * <p>Halved after launch so the whole ladder takes twice as long: held modes now need thirty
+     * seconds of active time per cast-equivalent, and a cast of an instant technique is worth half
+     * as much. Kept apart from {@link #gainMultiplier}, which is the unsaved testing speed, because
+     * this one is part of the balance and has to reach existing worlds too. Scrolls are not scaled:
+     * they name a percentage of the bar and keep giving exactly that.</p>
+     */
+    private static final float PACE = 0.5f;
+
     /** The current testing multiplier on mastery gains. */
     public static float gainMultiplier() {
         return gainMultiplier;
@@ -85,14 +101,14 @@ public final class Mastery {
     }
 
     public static float rawLevel(INinjaData ninjaData, ResourceLocation ability) {
-        if (ability == null) {
+        if (ninjaData == null || ability == null) {
             return 0f;
         }
         return level(ninjaData.getMasteryData().getCasts(canonical(ability)));
     }
 
     public static float rawLevel(INinjaData ninjaData, Ability ability) {
-        return rawLevel(ninjaData, idOf(ability));
+        return ninjaData == null ? 0f : rawLevel(ninjaData, idOf(ability));
     }
 
     /**
@@ -102,11 +118,14 @@ public final class Mastery {
      * duration and effect read this effective level.
      */
     public static float level(INinjaData ninjaData, ResourceLocation ability) {
+        if (ninjaData == null || ability == null) {
+            return 0f;
+        }
         return com.sekwah.narutoaddon.abilities.TechniqueDependencies.effective(ninjaData, ability);
     }
 
     public static float level(INinjaData ninjaData, Ability ability) {
-        return level(ninjaData, idOf(ability));
+        return ninjaData == null ? 0f : level(ninjaData, idOf(ability));
     }
 
     public static ResourceLocation idOf(Ability ability) {
@@ -203,6 +222,54 @@ public final class Mastery {
     }
 
     /**
+     * Izanagi burns the Sharingan's memory along with the eye: every practised technique that hangs
+     * off the Sharingan branch of the tree loses a little of what it had learned.
+     *
+     * <p>The loss is a random one to five percentage points per technique, rolled separately for
+     * each, so no two techniques (and no two casts of Izanagi) cost the same. It is deliberately
+     * smaller than a death's decay and has no 90 % floor: the rewrite is supposed to be a real
+     * setback for the eye's whole school, not a scratch. Techniques with no casts on the bar, nodes
+     * without an {@code ability:} unlock and duplicate unlocks are all skipped, so a single run
+     * never charges the same ability twice.</p>
+     *
+     * @return how many techniques actually lost progress
+     */
+    public static int applyIzanagiDecay(INinjaData ninjaData, RandomSource random) {
+        if (!NarutoConfig.masteryEnabled || ninjaData == null || random == null) {
+            return 0;
+        }
+        MasteryData data = ninjaData.getMasteryData();
+        Set<ResourceLocation> seen = new HashSet<>();
+        int changed = 0;
+        for (Skill skill : Skill.all()) {
+            if (skill.branch() != SkillBranch.SHARINGAN) {
+                continue;
+            }
+            String unlock = skill.unlock();
+            if (unlock == null || !unlock.startsWith("ability:")) {
+                continue;
+            }
+            ResourceLocation id = canonical(new ResourceLocation("narutoaddon",
+                    unlock.substring("ability:".length())));
+            if (!seen.add(id)) {
+                continue;
+            }
+            int casts = data.getCasts(id);
+            if (casts <= 0) {
+                continue;
+            }
+            float loss = 0.01f + random.nextFloat() * 0.04f;
+            float target = Math.max(0f, level(casts) - loss);
+            int remaining = Math.min(casts, castsForLevel(target));
+            if (remaining < casts) {
+                data.setCasts(id, remaining);
+                changed++;
+            }
+        }
+        return changed;
+    }
+
+    /**
      * How far chakra meditation reaches before any mastery at all. Fifty blocks is a usable camp
      * radius from the very first cast, because a technique that does nothing until it is half
      * learned is a technique nobody keeps casting.
@@ -251,7 +318,7 @@ public final class Mastery {
         if (!NarutoConfig.masteryEnabled || player.isCreative() || id == null) {
             return;
         }
-        float scaled = credit * gainMultiplier;
+        float scaled = credit * gainMultiplier * PACE;
         if (scaled <= 0f) {
             return;
         }
@@ -276,6 +343,21 @@ public final class Mastery {
         float mastery = masteryReduction(ninjaData, ability, NarutoConfig.masteryCostReduction);
         float skills = ninjaData.getSkillData().costReduction();
         return baseCost * (1.0f - Math.min(MAX_REDUCTION, mastery + skills));
+    }
+
+    /**
+     * The mastery-only price multiplier for a resource id, without skill-node discounts.
+     *
+     * <p>Flat upkeep rows pay through their technique's normal mastery cost path rather than the
+     * percentage curve, so forecasts use this to show the same discounted price.</p>
+     */
+    public static float costMultiplier(INinjaData ninjaData, ResourceLocation id) {
+        if (!NarutoConfig.masteryEnabled || ninjaData == null || id == null) {
+            return 1.0f;
+        }
+        float multiplier = 1.0f - (float) NarutoConfig.masteryCostReduction
+                * level(ninjaData, id);
+        return Math.max(0.0f, Math.min(1.0f, multiplier));
     }
 
     /** The cooldown of a technique after mastery and skill nodes, keyed by the ability's resource id. */
@@ -348,10 +430,74 @@ public final class Mastery {
     /** @see #durationFactor(INinjaData, Ability) */
     public static float durationFactor(INinjaData ninjaData, ResourceLocation id) {
         id = canonical(id);
-        if (!NarutoConfig.masteryEnabled || id == null) {
+        if (!NarutoConfig.masteryEnabled || ninjaData == null || id == null) {
             return 1.0f;
         }
         return 1.0f + DURATION_BONUS * level(ninjaData, id);
+    }
+
+    /**
+     * Maximum effect bonus at full effective mastery: 0% keeps the base and 100% gives base * 1.5.
+     * Effects grow linearly with mastery; disabling it in the config always leaves the base unchanged.
+     */
+    public static final float EFFECT_BONUS = 0.5f;
+
+    /**
+     * Linearly scales an effect from its base at 0% mastery to {@code max} at full mastery.
+     * A {@code max} below {@code base} makes mastery reduce the value, for penalties.
+     */
+    public static float scaled(INinjaData ninjaData, Ability ability, float base, float max) {
+        return scaled(ninjaData, ability == null ? null : idOf(ability), base, max);
+    }
+
+    /**
+     * Id overload for linear effect scaling; missing data or disabled mastery returns {@code base}.
+     */
+    public static float scaled(INinjaData ninjaData, ResourceLocation id, float base, float max) {
+        id = canonical(id);
+        if (!NarutoConfig.masteryEnabled || ninjaData == null || id == null) {
+            return base;
+        }
+        return base + (max - base) * level(ninjaData, id);
+    }
+
+    /**
+     * Applies the shared effect bonus to a base value; 0% mastery keeps it unchanged.
+     */
+    public static float scaledBonus(INinjaData ninjaData, Ability ability, float base) {
+        return scaledBonus(ninjaData, ability == null ? null : idOf(ability), base);
+    }
+
+    /** @see #scaledBonus(INinjaData, Ability, float) */
+    public static float scaledBonus(INinjaData ninjaData, ResourceLocation id, float base) {
+        return scaled(ninjaData, id, base, base * (1f + EFFECT_BONUS));
+    }
+
+    /**
+     * Scales a tick duration from its base at 0% mastery, with a hard floor of one tick.
+     * Other duration multipliers are applied by the caller on top of this factor.
+     */
+    public static int scaledTicks(INinjaData ninjaData, Ability ability, int base) {
+        return scaledTicks(ninjaData, ability == null ? null : idOf(ability), base);
+    }
+
+    /** @see #scaledTicks(INinjaData, Ability, int) */
+    public static int scaledTicks(INinjaData ninjaData, ResourceLocation id, int base) {
+        return Math.max(1, Math.round(base * durationFactor(ninjaData, id)));
+    }
+
+    /**
+     * Rounds a linearly scaled integer effect; 0% mastery returns {@code base}.
+     * The result is clamped so reversed endpoints or out-of-range levels cannot escape them.
+     */
+    public static int scaledInt(INinjaData ninjaData, Ability ability, int base, int max) {
+        return scaledInt(ninjaData, ability == null ? null : idOf(ability), base, max);
+    }
+
+    /** @see #scaledInt(INinjaData, Ability, int, int) */
+    public static int scaledInt(INinjaData ninjaData, ResourceLocation id, int base, int max) {
+        int scaled = Math.round(scaled(ninjaData, id, base, max));
+        return Math.max(Math.min(base, max), Math.min(Math.max(base, max), scaled));
     }
 
     /**

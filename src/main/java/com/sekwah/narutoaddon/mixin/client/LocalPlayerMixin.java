@@ -121,8 +121,9 @@ public class LocalPlayerMixin extends AbstractClientPlayer {
                         Vec3 movement = this.getDeltaMovement();
                         // The endurance branch turns the standard hop into a real leap: the lift is
                         // the same 0.5 by default and grows with every node bought.
-                        float lift = 0.5F * (1.0F + SkillTree.bonus(ninjaData.getSkillData().getUnlocked(),
-                                SkillEffect.DOUBLE_JUMP_POWER));
+                        float lift = DoubleJumpAbility.jumpLift(ninjaData)
+                                * (1.0F + SkillTree.bonus(ninjaData.getSkillData().getUnlocked(),
+                                        SkillEffect.DOUBLE_JUMP_POWER));
                         this.lerpMotion(movement.x, lift, movement.z);
                         NarutoAbilities.triggerAbility(NarutoAbilities.DOUBLE_JUMP.getId());
                     }

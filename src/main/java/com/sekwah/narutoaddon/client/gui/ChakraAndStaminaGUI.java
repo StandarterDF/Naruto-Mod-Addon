@@ -18,7 +18,6 @@ import java.awt.*;
 
 public class ChakraAndStaminaGUI implements PlayerGUI {
 
-
     public static final BarDesigns.BarInfo[] barTypes = BarDesigns.BarInfo.values();
 
     private final Minecraft minecraft;
@@ -125,9 +124,9 @@ public class ChakraAndStaminaGUI implements PlayerGUI {
 
     public void tick(Player player) {
         player.getCapability(NinjaCapabilityHandler.NINJA_DATA).ifPresent(ninjaData -> {
-            this.chakra = ninjaData.getChakra();
+            this.chakra = ninjaData.getChakra() + ninjaData.getBatteryStored();
             this.stamina = ninjaData.getStamina();
-            this.maxChakra = ninjaData.getMaxChakra();
+            this.maxChakra = ninjaData.getMaxChakra() + ninjaData.getBatteryTotal();
             this.maxStamina = ninjaData.getMaxStamina();
         });
     }

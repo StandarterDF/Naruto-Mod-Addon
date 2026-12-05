@@ -1,5 +1,6 @@
 package com.sekwah.narutoaddon.events;
 
+import com.sekwah.narutoaddon.abilities.jutsus.DharmaEyeAbility;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutoaddon.capabilities.dharma.DharmaWheel;
@@ -39,7 +40,7 @@ public final class DharmaWheelEvents {
         if (!SkillTree.hasUnlock(data.getSkillData().getUnlocked(), "mechanic:dharma_wheel")) {
             return;
         }
-        DharmaWheel.recordHit(p, event.getSource());
+        DharmaWheel.recordHit(p, event.getSource(), DharmaEyeAbility.adaptationWindowTicks(data));
         if (DharmaWheel.isAdapted(p, event.getSource())) {
             event.setAmount(event.getAmount() * 0.5f);
             if (p.level() instanceof ServerLevel level) {

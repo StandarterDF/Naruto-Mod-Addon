@@ -24,18 +24,19 @@ public final class TradeEvents {
     public static void onVillagerTrades(VillagerTradesEvent event) {
         if (event.getType() == VillagerProfession.LIBRARIAN) {
             event.getTrades().get(2).add(sell(NarutoItems.SCROLL_RASENGAN.get(), 32, 1, 2, 15));
+            // The two base eyes are the early find: the librarian may sell them, but no earlier
+            // than his second level. They are no longer a fourth-level reward.
+            event.getTrades().get(2).add(sell(NarutoItems.SCROLL_SHARINGAN.get(), 32, 1, 1, 20));
+            event.getTrades().get(2).add(sell(NarutoItems.SCROLL_BYAKUGAN.get(), 32, 1, 1, 20));
 
             event.getTrades().get(3).add(sell(NarutoItems.CHAKRA_COMPASS.get(), 18, 1, 3, 10));
             event.getTrades().get(3).add(sell(NarutoItems.SCROLL_SAGE_MODE.get(), 40, 1, 1, 20));
             event.getTrades().get(4).add(sell(NarutoItems.SCROLL_EIGHT_GATES.get(), 48, 1, 1, 20));
-            event.getTrades().get(4).add(sell(NarutoItems.SCROLL_SHARINGAN.get(), 48, 1, 1, 20));
-            event.getTrades().get(4).add(sell(NarutoItems.SCROLL_BYAKUGAN.get(), 48, 1, 1, 20));
             event.getTrades().get(5).add(sell(NarutoItems.SCROLL_RASENSHURIKEN.get(), 64, 1, 1, 30));
             event.getTrades().get(5).add(sell(NarutoItems.SCROLL_KAMUI.get(), 64, 1, 1, 30));
-            event.getTrades().get(5).add(sell(NarutoItems.SCROLL_RINNEGAN.get(), 80, 1, 1, 40));
-            event.getTrades().get(5).add(sell(NarutoItems.SCROLL_TENSEIGAN.get(), 80, 1, 1, 40));
-            event.getTrades().get(5).add(sell(NarutoItems.SCROLL_DHARMA_EYE.get(), 80, 1, 1, 40));
-            event.getTrades().get(5).add(sell(NarutoItems.SCROLL_CHIBAKU_TENSEI.get(), 80, 1, 1, 40));
+            // The three late eyes are world finds, not shelf stock: a village librarian never sells
+            // the Rinnegan, the Tenseigan or the Dharma eye. Chibaku Tensei is End loot as well, so
+            // it is left to the wandering trader rather than put on a villager's shelf.
         } else if (event.getType() == VillagerProfession.BUTCHER) {
             event.getTrades().get(2).add(sell(NarutoItems.MILITARY_PILLS.get(), 6, 2, 8, 4));
             event.getTrades().get(2).add(sell(NarutoItems.RAMEN.get(), 4, 2, 8, 2));
@@ -47,39 +48,51 @@ public final class TradeEvents {
         } else if (event.getType() == VillagerProfession.CLERIC) {
             event.getTrades().get(2).add(sell(NarutoItems.CHAKRA_SEAL.get(), 8, 4, 8, 4));
             event.getTrades().get(3).add(sell(NarutoItems.MILITARY_PILLS.get(), 5, 3, 6, 5));
-        } else if (event.getType() == VillagerProfession.ARMORER
-                || event.getType() == VillagerProfession.WEAPONSMITH) {
-            event.getTrades().get(3).add(sell(NarutoItems.KUNAI.get(), 4, 4, 8, 3));
-            event.getTrades().get(3).add(sell(NarutoItems.SHURIKEN.get(), 4, 8, 8, 3));
+        } else if (event.getType() == VillagerProfession.WEAPONSMITH) {
+            // A smith stocks what a ninja can make at home: the basic thrown weapons and the
+            // paper-bomb line. Nothing unique or drop-only is sold here, so the shop never skips
+            // the crafting tree, it only saves a trip to the workbench.
+            event.getTrades().get(1).add(sell(NarutoItems.SHURIKEN.get(), 2, 8, 12, 2));
+            event.getTrades().get(1).add(sell(NarutoItems.KUNAI.get(), 3, 4, 12, 2));
+            event.getTrades().get(2).add(sell(NarutoItems.SENBON.get(), 3, 8, 10, 3));
+            event.getTrades().get(2).add(sell(NarutoItems.POISONED_NEEDLES.get(), 6, 4, 8, 4));
+            event.getTrades().get(3).add(sell(com.sekwah.narutoaddon.block.NarutoBlocks.ITEM_PAPER_BOMB.get(),
+                    5, 4, 8, 4));
+            event.getTrades().get(3).add(sell(NarutoItems.EXPLOSIVE_KUNAI.get(), 8, 2, 8, 5));
+            event.getTrades().get(4).add(sell(NarutoItems.KATANA.get(), 22, 1, 3, 10));
             event.getTrades().get(4).add(sell(NarutoItems.TRAINING_WEIGHTS.get(), 12, 1, 2, 8));
+        } else if (event.getType() == VillagerProfession.ARMORER) {
+            // The armorer does the same for protection, again only the craftable base gear.
+            event.getTrades().get(2).add(sell(NarutoItems.FLAK_JACKET.get(), 18, 1, 4, 5));
+            event.getTrades().get(3).add(sell(NarutoItems.FLAK_JACKET_NEW.get(), 26, 1, 3, 8));
+            event.getTrades().get(4).add(sell(NarutoItems.ANBU_ARMOR.get(), 34, 1, 2, 12));
         }
     }
 
     @SubscribeEvent
     public static void onWandererTrades(WandererTradesEvent event) {
-        event.getGenericTrades().add(sell(NarutoItems.CHAKRA_SEAL.get(), 8, 4, 8, 4));
-        event.getGenericTrades().add(sell(NarutoItems.MILITARY_PILLS.get(), 6, 3, 8, 4));
-        event.getGenericTrades().add(sell(NarutoItems.RAMEN.get(), 4, 2, 8, 2));
-        event.getGenericTrades().add(sell(NarutoItems.ONIGIRI.get(), 3, 4, 8, 2));
-        event.getGenericTrades().add(sell(NarutoItems.DANGO.get(), 3, 4, 8, 2));
-        event.getGenericTrades().add(sell(NarutoItems.NINJA_RATION.get(), 4, 2, 8, 2));
-        event.getGenericTrades().add(sell(NarutoItems.SMOKE_BOMB.get(), 5, 4, 8, 3));
-        event.getGenericTrades().add(sell(NarutoItems.TRAINING_WEIGHTS.get(), 10, 1, 2, 6));
-        event.getGenericTrades().add(sell(NarutoItems.CHAKRA_COMPASS.get(), 12, 1, 2, 6));
-        event.getGenericTrades().add(sell(NarutoItems.KUNAI.get(), 4, 8, 8, 3));
-        event.getGenericTrades().add(sell(NarutoItems.SHURIKEN.get(), 4, 12, 8, 3));
-        event.getGenericTrades().add(sell(NarutoItems.SENBON.get(), 3, 8, 8, 2));
-        event.getGenericTrades().add(sell(NarutoItems.SCROLL_WORKBENCH.get(), 16, 1, 2, 8));
-        event.getGenericTrades().add(sell(NarutoItems.SCROLL_CHAKRA.get(), 20, 1, 2, 8));
-        event.getGenericTrades().add(sell(NarutoItems.SCROLL_STAMINA.get(), 20, 1, 2, 8));
-        event.getGenericTrades().add(sell(NarutoItems.SCROLL_VITALITY.get(), 28, 1, 1, 12));
-        event.getGenericTrades().add(sell(NarutoItems.SCROLL_STRENGTH.get(), 28, 1, 1, 12));
-        event.getRareTrades().add(sell(NarutoItems.SCROLL_EIGHT_GATES.get(), 48, 1, 1, 20));
+        // A wandering trader is the one merchant a fresh save meets, and vanilla picks five offers
+        // out of this generic list every time he spawns. So this is where the road into the eye
+        // bloodlines goes: the two base eyes and the Mangekyo secrets, not another stack of kunai
+        // and trail food. The rare slot keeps the late eyes for a world that is already open.
+        // Only ten entries, and seven of them are Mangekyo: vanilla draws five distinct offers from
+        // this list, so a trader can never come up without at least two Mangekyo secrets, and the
+        // Eight Gates show up roughly half the time. No stat scrolls or trail food here - the
+        // wanderer is where a fresh save meets the eye bloodlines.
+        event.getGenericTrades().add(sell(NarutoItems.SCROLL_EIGHT_GATES.get(), 48, 1, 1, 20));
+        event.getGenericTrades().add(sell(NarutoItems.SCROLL_SHARINGAN.get(), 32, 1, 1, 20));
+        event.getGenericTrades().add(sell(NarutoItems.SCROLL_BYAKUGAN.get(), 32, 1, 1, 20));
+        event.getGenericTrades().add(sell(NarutoItems.SCROLL_AMATERASU.get(), 40, 1, 1, 25));
+        event.getGenericTrades().add(sell(NarutoItems.SCROLL_TSUKUYOMI.get(), 40, 1, 1, 25));
+        event.getGenericTrades().add(sell(NarutoItems.SCROLL_SUSANOO.get(), 40, 1, 1, 25));
+        event.getGenericTrades().add(sell(NarutoItems.SCROLL_KOTOAMATSUKAMI.get(), 40, 1, 1, 25));
+        event.getGenericTrades().add(sell(NarutoItems.SCROLL_IZANAGI.get(), 40, 1, 1, 25));
+        event.getGenericTrades().add(sell(NarutoItems.SCROLL_IZANAMI.get(), 40, 1, 1, 25));
+        event.getGenericTrades().add(sell(NarutoItems.SCROLL_KAGUTSUCHI.get(), 40, 1, 1, 25));
         event.getRareTrades().add(sell(NarutoItems.SCROLL_SAGE_MODE.get(), 48, 1, 1, 20));
         event.getRareTrades().add(sell(NarutoItems.SCROLL_KIRIN.get(), 64, 1, 1, 25));
         event.getRareTrades().add(sell(NarutoItems.SCROLL_KAMUI.get(), 64, 1, 1, 20));
         event.getRareTrades().add(sell(NarutoItems.SCROLL_RASENSHURIKEN.get(), 56, 1, 1, 20));
-        event.getRareTrades().add(sell(NarutoItems.SCROLL_RINNEGAN.get(), 96, 1, 1, 40));
         event.getRareTrades().add(sell(NarutoItems.SCROLL_TENSEIGAN.get(), 96, 1, 1, 40));
         event.getRareTrades().add(sell(NarutoItems.SCROLL_DHARMA_EYE.get(), 96, 1, 1, 40));
         event.getRareTrades().add(sell(NarutoItems.SCROLL_CHIBAKU_TENSEI.get(), 96, 1, 1, 40));

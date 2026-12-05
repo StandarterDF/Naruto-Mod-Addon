@@ -1,10 +1,12 @@
 package com.sekwah.narutoaddon.events;
 
 import com.sekwah.narutoaddon.NarutoAddonMod;
+import com.sekwah.narutoaddon.abilities.NarutoAbilities;
 import com.sekwah.narutoaddon.abilities.jutsus.NarakaPathAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.OuterPathArmorAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.OuterPathChainsAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.RinneganPrisonAbility;
+import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutoaddon.entity.ShadowCloneEntity;
 import com.sekwah.narutoaddon.friends.Friends;
@@ -87,33 +89,36 @@ public final class RinneganExtraEvents {
                 zones.remove();
                 continue;
             }
-            double radius = NarakaPathAbility.radiusAt(zone, now);
+            INinjaData ninjaData = caster.getCapability(NinjaCapabilityHandler.NINJA_DATA).orElse(null);
+            double radius = NarakaPathAbility.radiusAt(zone, now, NarakaPathAbility.maxRadius(ninjaData));
             if (now % RING_INTERVAL == 0L) {
                 NarakaPathAbility.drawRing(zone.level(), zone.centre(), radius);
             }
             if (now % NarakaPathAbility.JUDGEMENT_INTERVAL == 0L) {
-                judge(zone.level(), caster, zone.centre(), radius);
+                judge(zone.level(), caster, zone.centre(), radius, ninjaData);
             }
         }
     }
 
     /** One judgement: allies are mended and cleansed, everyone else is weakened. */
-    private static void judge(ServerLevel level, Player caster, Vec3 centre, double radius) {
+    private static void judge(ServerLevel level, Player caster, Vec3 centre, double radius, INinjaData ninjaData) {
         AABB court = new AABB(centre, centre).inflate(radius);
         List<LivingEntity> inside = level.getEntitiesOfClass(LivingEntity.class, court,
                 entity -> entity.isAlive() && !entity.isSpectator()
                         && entity.distanceToSqr(centre) <= radius * radius);
+        float healAmount = NarakaPathAbility.healAmount(ninjaData);
+        int weaknessTicks = NarakaPathAbility.weaknessTicks(ninjaData);
 
         for (LivingEntity target : inside) {
             if (Friends.isOwnSide(caster, target)) {
-                target.heal(NarakaPathAbility.HEAL_AMOUNT);
+                target.heal(healAmount);
                 target.removeEffect(MobEffects.POISON);
                 target.removeEffect(MobEffects.WITHER);
                 target.removeEffect(MobEffects.BLINDNESS);
                 target.removeEffect(MobEffects.CONFUSION);
             } else if (!(target instanceof Player other) || (!other.isCreative() && !other.isSpectator())) {
                 target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS,
-                        NarakaPathAbility.WEAKNESS_DURATION, 0, false, true));
+                        weaknessTicks, 0, false, true));
             }
         }
     }
@@ -223,7 +228,7 @@ public final class RinneganExtraEvents {
         }
     }
 
-    /** The shell turns half of every blow aside and returns the whole blow to the striker. */
+    /** The shell turns part of every blow aside and returns the whole blow to the striker. */
     @SubscribeEvent
     public static void onLivingHurt(LivingHurtEvent event) {
         LivingEntity victim = event.getEntity();
@@ -243,9 +248,11 @@ public final class RinneganExtraEvents {
         }
         long now = victim.level().getGameTime();
         if (victim.getPersistentData().getLong(OuterPathArmorAbility.UNTIL_TAG) > now) {
-            // Half reaches the body in the shell, the whole of it goes back to the hand that struck.
+            // The mastered share reaches the body in the shell, the whole blow goes back to the hand that struck.
             float incoming = event.getAmount();
-            event.setAmount(incoming * OuterPathArmorAbility.DAMAGE_MULTIPLIER);
+            INinjaData ninjaData = victim.getCapability(NinjaCapabilityHandler.NINJA_DATA)
+                    .resolve().orElse(null);
+            event.setAmount(incoming * NarutoAbilities.OUTER_ARMOR.get().damageTaken(ninjaData));
             echoBlow(victim, event.getSource().getEntity(), incoming);
         }
     }

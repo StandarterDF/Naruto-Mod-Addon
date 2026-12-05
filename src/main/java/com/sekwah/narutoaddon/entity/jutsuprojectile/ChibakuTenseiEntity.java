@@ -89,6 +89,10 @@ public class ChibakuTenseiEntity extends Entity {
     private static final EntityDataAccessor<Float> DATA_POWER =
             SynchedEntityData.defineId(ChibakuTenseiEntity.class, EntityDataSerializers.FLOAT);
 
+    /** Final radius and damage multiplier from the caster's mastery when the ball was built. */
+    private static final EntityDataAccessor<Float> DATA_MASTERY_MULTIPLIER =
+            SynchedEntityData.defineId(ChibakuTenseiEntity.class, EntityDataSerializers.FLOAT);
+
     /**
      * The radius the charge makes, synched so the client draws exactly the ball the server is
      * working with even if the two config files disagree.
@@ -132,15 +136,28 @@ public class ChibakuTenseiEntity extends Entity {
      * @param z      the same, on the other axis
      */
     public ChibakuTenseiEntity(Player caster, double x, double y, double z) {
+        this(caster, x, y, z, 1.0f);
+    }
+
+    /**
+     * @param caster            the ninja who cast it
+     * @param x                 the point on the ground the ball is built over
+     * @param y                 that point's height
+     * @param z                 the same, on the other axis
+     * @param masteryMultiplier the final radius and damage multiplier at cast time
+     */
+    public ChibakuTenseiEntity(Player caster, double x, double y, double z, float masteryMultiplier) {
         this(NarutoEntities.CHIBAKU_TENSEI.get(), caster.level());
         this.setPos(x, y, z);
         this.entityData.set(DATA_START_Y, (float) y);
         this.owner = caster.getUUID();
+        this.setMasteryMultiplier(masteryMultiplier);
     }
 
     @Override
     protected void defineSynchedData() {
         this.entityData.define(DATA_POWER, 1.0f);
+        this.entityData.define(DATA_MASTERY_MULTIPLIER, 1.0f);
         this.entityData.define(DATA_RADIUS, MIN_RADIUS);
         this.entityData.define(DATA_AGE, 0);
         this.entityData.define(DATA_START_Y, 0.0f);
@@ -167,12 +184,24 @@ public class ChibakuTenseiEntity extends Entity {
     public void setPower(float power) {
         float clamped = Mth.clamp(power, 0.0f, 1.0f);
         this.entityData.set(DATA_POWER, clamped);
-        this.entityData.set(DATA_RADIUS, radiusFor(clamped));
+        this.entityData.set(DATA_RADIUS, radiusFor(clamped) * this.getMasteryMultiplier());
     }
 
     /** Synched, because the climb is derived from it and both sides have to agree on the height. */
     public float getPower() {
         return this.entityData.get(DATA_POWER);
+    }
+
+    /** Sets the mastery multiplier and recomputes the synced final radius. */
+    public void setMasteryMultiplier(float multiplier) {
+        float clamped = Mth.clamp(multiplier, 0.0f, 1.0f);
+        this.entityData.set(DATA_MASTERY_MULTIPLIER, clamped);
+        this.entityData.set(DATA_RADIUS, radiusFor(this.getPower()) * clamped);
+    }
+
+    /** @return the mastery multiplier applied to the final radius and all damage. */
+    public float getMasteryMultiplier() {
+        return this.entityData.get(DATA_MASTERY_MULTIPLIER);
     }
 
     /** The radius the charge is worth. Synched, so both sides agree on the size of the ball. */
@@ -460,7 +489,7 @@ public class ChibakuTenseiEntity extends Entity {
         // the point on the ground the entity sits on.
         target.invulnerableTime = 0;
         target.hurt(NarutoDamageTypes.getDamageSource(level, NarutoDamageTypes.CHIBAKU_TENSEI,
-                this, caster, this.ballCenter(0.0f)), damage);
+                this, caster, this.ballCenter(0.0f)), damage * this.getMasteryMultiplier());
     }
 
     /**
@@ -482,7 +511,7 @@ public class ChibakuTenseiEntity extends Entity {
             double distance = Math.sqrt(target.distanceToSqr(x, y, z));
             double falloff = Math.max(0.0d, 1.0d - distance / reach);
             float damage = (float) (Mth.lerp(this.getPower(), MIN_IMPACT_DAMAGE, MAX_IMPACT_DAMAGE)
-                    * (0.25d + 0.75d * falloff));
+                    * (0.25d + 0.75d * falloff) * this.getMasteryMultiplier());
             target.hurt(source, damage);
 
             Vec3 push = target.position().subtract(x, y, z);
@@ -585,6 +614,7 @@ public class ChibakuTenseiEntity extends Entity {
         }
         this.entityData.set(DATA_START_Y, tag.getFloat("StartY"));
         this.setPower(tag.getFloat("Power"));
+        this.setMasteryMultiplier(tag.contains("MasteryMultiplier") ? tag.getFloat("MasteryMultiplier") : 1.0f);
         this.setAge(tag.getInt("Age"));
     }
 
@@ -595,6 +625,7 @@ public class ChibakuTenseiEntity extends Entity {
         }
         tag.putFloat("StartY", (float) this.getStartY());
         tag.putFloat("Power", this.getPower());
+        tag.putFloat("MasteryMultiplier", this.getMasteryMultiplier());
         tag.putInt("Age", this.getAge());
     }
 

@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.config.NarutoConfig;
 import net.minecraft.ChatFormatting;
@@ -38,9 +39,6 @@ public class SewingPocketAbility extends Ability implements Ability.Cooldown {
         return 4;
     }
 
-    /** B V V V V V - the last of the dharma sewing branch. */
-    public static final long COMBO = 3121L;
-
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "sewing_pocket");
 
     private static final float COST = 30.0f;
@@ -68,11 +66,6 @@ public class SewingPocketAbility extends Ability implements Ability.Cooldown {
     @Override
     public ActivationType activationType() {
         return ActivationType.INSTANT;
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override
@@ -107,7 +100,8 @@ public class SewingPocketAbility extends Ability implements Ability.Cooldown {
         // The menu id is only known once it is open, so the expiry is written afterwards; the closing
         // pass ignores a menu whose id has changed, which happens the moment the caster opens another.
         CompoundTag data = serverPlayer.getPersistentData();
-        data.putLong(OPEN_UNTIL_TAG, serverPlayer.level().getGameTime() + OPEN_TICKS);
+        data.putLong(OPEN_UNTIL_TAG, serverPlayer.level().getGameTime()
+                + Mastery.scaledTicks(ninjaData, this, OPEN_TICKS));
         data.putInt(OPEN_MENU_TAG, serverPlayer.containerMenu.containerId);
 
         if (serverPlayer.level() instanceof ServerLevel level) {

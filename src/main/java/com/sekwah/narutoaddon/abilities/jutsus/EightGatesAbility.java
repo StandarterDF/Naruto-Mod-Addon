@@ -1,14 +1,15 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
-import com.sekwah.narutoaddon.abilities.ToggleState;
 import com.sekwah.narutoaddon.abilities.NarutoAbilities;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.ModeSynergyRules;
 import com.sekwah.narutoaddon.progression.ProgressionRules;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.bridge.ChannelEnd;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.registries.NarutoRegistries;
+import com.sekwah.narutoaddon.triggers.NarutoAdvancements;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
@@ -18,12 +19,12 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -33,9 +34,10 @@ import java.util.UUID;
 /**
  * The eight inner gates, opened one at a time and sealed again with the same bind.
  *
- * <p>Every tap opens the next gate, adding speed, damage reduction and a melee damage bonus that scales with
- * mastery and the number of open gates (7 gates on full mastery give +24 attack damage, enough to
- * one-shot a zombie or skeleton). Keeping the last key of the combo held instead seals every gate the
+ * <p>Every tap opens the next gate, adding speed, damage reduction and a melee damage multiplier that scales
+ * with mastery and the number of open gates: a fraction of the caster's current attack damage, not a flat
+ * number, so a stronger body gains proportionally more (the eighth gate on full mastery gives +180%, the
+ * fourth +55%). Keeping the last key of the combo held instead seals every gate the
  * caster still can, which is why the two halves share one technique rather than two combos to remember:
  * the bind only ever does the thing the caster means by how long they press it.</p>
  *
@@ -46,7 +48,7 @@ import java.util.UUID;
  * gates-rework.md §3.2). Mastery stretches that whole curve fourfold. Healing is never forbidden
  * by the gates - the rising curve, not a heal ban, is what eventually wins. The eighth gate is
  * slightly weaker overall than Six Paths Mode (no flight, no regen, no spheres) but carries a very
- * high physical damage bonus and a self-drain that clamps the caster at 1 HP and closes the gates
+ * high melee damage multiplier and a self-drain that clamps the caster at 1 HP and closes the gates
  * automatically (P0 safety).</p>
  *
  * <p><b>The eighth gate cannot be sealed by hand.</b> Up to the seventh the caster can still close them with
@@ -67,9 +69,6 @@ public class EightGatesAbility extends Ability implements Ability.Channeled {
         return 48;
     }
 
-
-    /** 1233 - tap to open the next gate, hold the last key to seal them again. */
-    public static final long COMBO = 1233L;
 
     public static final int MAX_GATES = 8;
 
@@ -108,10 +107,6 @@ public class EightGatesAbility extends Ability implements Ability.Channeled {
         return ActivationType.CHANNELED;
     }
 
-    @Override
-    public long defaultCombo() {
-        return COMBO;
-    }
 
     /**
      * The opening and sealing messages are written by hand; the generic channel chatter ("channel
@@ -188,13 +183,16 @@ public class EightGatesAbility extends Ability implements Ability.Channeled {
 
         int gates = ninjaData.getGateCount() + 1;
         ninjaData.setGateCount(gates);
-
-        // The eighth gate is the body burning its own chakra: no chakra cloak survives it. This is
-        // the other half of CloakEntry's rule - a cloak never seals the eighth gate, and the eighth
-        // gate tears every cloak off.
-        if (gates >= MAX_GATES) {
-            com.sekwah.narutoaddon.util.CloakEntry.closeForEighthGate(player, ninjaData);
+        if (player instanceof ServerPlayer serverPlayer) {
+            NarutoAdvancements.onModeActivated(serverPlayer, "eight_gates");
         }
+
+        // The gates own the whole body while they burn: opening one tears off every stance they
+        // cannot share with - body modes, eyes, auxiliary constructs and Sage. The gate count is a
+        // counter rather than a toggle, so the regular one-body rule never saw it; doing this only on
+        // the first gate (eyes) and the eighth (cloaks) let a caster open a gate first and then lay
+        // the rest of the modes on top of it.
+        ModeSynergyRules.closeAllForGates(player, ninjaData);
 
         // Gate of Healing: the body re-energises, so a quarter of the missing stamina comes back.
         if (gates == 2) {
@@ -202,17 +200,6 @@ public class EightGatesAbility extends Ability implements Ability.Channeled {
         }
         // Gate of Pain: muscle tissue tears on opening - but the one-shot damage on opening is
         // dropped; the ongoing drain carries the price instead.
-        // Dojutsu cannot burn alongside the gates: every eye is closed for the duration. The list is
-        // taken from the eye table instead of being written out here, so a late eye (Tenseigan,
-        // Dharma) cannot slip through and stack its attack speed on top of the gates.
-        if (gates == 1) {
-            for (ResourceLocation eyeId : com.sekwah.narutoaddon.abilities.jutsus.AbstractDojutsuAbility.eyes()) {
-                Ability eye = NarutoAbilities.byId(eyeId);
-                if (eye != null && ToggleState.isActive(ninjaData, eyeId)) {
-                    ToggleState.deactivate(player, ninjaData, eye);
-                }
-            }
-        }
 
         // A burst coloured by how far the caster has pushed it.
         level.sendParticles(ParticleTypes.FLAME, player.getX(),
@@ -247,7 +234,6 @@ public class EightGatesAbility extends Ability implements Ability.Channeled {
         }
         return player.swinging || player.getAttackStrengthScale(0.0f) < 0.95f;
     }
-
 
     private static void seal(Player player, INinjaData ninjaData) {
         int gates = ninjaData.getGateCount();
@@ -306,22 +292,27 @@ public class EightGatesAbility extends Ability implements Ability.Channeled {
         return Component.translatable("narutoaddon:gate." + clamped);
     }
 
-    /** Bonus added to the caster's melee attack damage while the gates are open. */
-    public static float meleeBonus(INinjaData ninjaData) {
+    /**
+     * Fraction of the caster's own melee attack damage the open gates add, for use as a
+     * {@link AttributeModifier.Operation#MULTIPLY_TOTAL} modifier (0.55 = +55%). Values by gate:
+     * 15%, 25%, 40%, 55%, 75%, 100%, 140%, 180%, scaled by mastery (55% of the fraction at zero
+     * mastery, the full fraction at full mastery).
+     */
+    public static float meleeDamageFraction(INinjaData ninjaData) {
         int gates = ninjaData.getGateCount();
         if (gates <= 0) {
             return 0.0f;
         }
         float base;
         switch (gates) {
-            case 1: base = 2.0f; break;
-            case 2: base = 3.0f; break;
-            case 3: base = 5.0f; break;
-            case 4: base = 7.0f; break;
-            case 5: base = 10.0f; break;
-            case 6: base = 14.0f; break;
-            case 7: base = 24.0f; break;
-            default: base = 32.0f; break;
+            case 1: base = 0.15f; break;
+            case 2: base = 0.25f; break;
+            case 3: base = 0.40f; break;
+            case 4: base = 0.55f; break;
+            case 5: base = 0.75f; break;
+            case 6: base = 1.00f; break;
+            case 7: base = 1.40f; break;
+            default: base = 1.80f; break;
         }
         float mastery = Mastery.level(ninjaData, NarutoAbilities.EIGHT_GATES.getId());
         return base * (0.55f + 0.45f * mastery);
@@ -591,7 +582,8 @@ public class EightGatesAbility extends Ability implements Ability.Channeled {
                     MASTERY_CREDIT_PER_TICK);
         }
         // Speed rises with every gate; strength is carried by a transient attribute modifier
-        // (ATTACK_DAMAGE) applied below, so technique damage is not doubled by it. Damage from
+        // (ATTACK_DAMAGE) applied below as a percentage of the current attack damage, so technique
+        // damage is not doubled by it. Damage from
         // outside is soaked through vanilla DAMAGE_RESISTANCE, growing with the open gates:
         // 1 gate = I (20%), 2 = II (40%), 3 = III (60%), 4-5 = IV (80%). On gates 6-8 the effect
         // is already capped at 80%, so an extra multiplier (see extraDamageFactor) cuts the
@@ -605,21 +597,27 @@ public class EightGatesAbility extends Ability implements Ability.Channeled {
         keepEffect(player, MobEffects.JUMP, Math.min(gates - 1, 3), shortDuration);
         keepEffect(player, MobEffects.DAMAGE_RESISTANCE, Math.min(3, gates - 1), shortDuration);
 
-        // Constant melee bonus for as long as the gates are open: goes only onto melee attacks, never
-        // onto technique damage. Applied only when the value actually changes, so the attribute is not
-        // dirtied (and re-synced) every tick.
+        // Constant melee multiplier for as long as the gates are open: a fraction of the current
+        // attack damage (MULTIPLY_TOTAL), so it goes only onto melee attacks and never onto technique
+        // damage, and it grows with the body instead of adding a fixed number. The modifier that is
+        // actually on the attribute is compared, not a remembered number: a transient modifier is not
+        // part of the saved player attributes, so a
+        // relog rebuilds the body without it, while a remembered value in the player's persistent
+        // data would survive. Trusting that memory made the gates silently stop adding their damage
+        // bonus for the rest of the session.
         if (player.getAttribute(Attributes.ATTACK_DAMAGE) != null) {
             AttributeInstance attr = player.getAttribute(Attributes.ATTACK_DAMAGE);
-            float bonus = meleeBonus(ninjaData);
-            float applied = player.getPersistentData().getFloat("narutomod:eight_gates_attack_bonus");
-            if (Math.abs(applied - bonus) > 0.01f) {
-                attr.removeModifier(GATE_ATTACK_DAMAGE_MODIFIER_UUID);
-                if (bonus > 0.0f) {
+            float fraction = meleeDamageFraction(ninjaData);
+            AttributeModifier existing = attr.getModifier(GATE_ATTACK_DAMAGE_MODIFIER_UUID);
+            if (existing == null || Math.abs(existing.getAmount() - fraction) > 0.01d) {
+                if (existing != null) {
+                    attr.removeModifier(GATE_ATTACK_DAMAGE_MODIFIER_UUID);
+                }
+                if (fraction > 0.0f) {
                     attr.addTransientModifier(new AttributeModifier(
                             GATE_ATTACK_DAMAGE_MODIFIER_UUID, GATE_ATTACK_DAMAGE_MODIFIER_NAME,
-                            bonus, AttributeModifier.Operation.ADDITION));
+                            fraction, AttributeModifier.Operation.MULTIPLY_TOTAL));
                 }
-                player.getPersistentData().putFloat("narutomod:eight_gates_attack_bonus", bonus);
             }
         }
 
@@ -762,7 +760,36 @@ public class EightGatesAbility extends Ability implements Ability.Channeled {
         if (player.getAttribute(Attributes.ATTACK_DAMAGE) != null) {
             player.getAttribute(Attributes.ATTACK_DAMAGE).removeModifier(GATE_ATTACK_DAMAGE_MODIFIER_UUID);
         }
+        // Legacy key from builds that remembered the applied bonus there; it is not read any more.
         player.getPersistentData().remove("narutomod:eight_gates_attack_bonus");
+    }
+
+    /**
+     * Clears what a hold leaves on the body when the session does not end it cleanly.
+     *
+     * <p>The gate counter is session state and is not saved, so a relog starts with every gate shut.
+     * The buffs, however, are ordinary mob effects and <em>are</em> saved: whatever was left of their
+     * last ten seconds came back with the player, with no gate open to explain it. The attack bonus
+     * is a transient modifier and is gone by then, but its stale remembered value must go too. This
+     * removes only the gate's own buffs - they are applied invisible, while a potion keeps its swirl -
+     * so nothing the player drank is touched.</p>
+     */
+    public static void clearLeftovers(Player player) {
+        if (player.getAttribute(Attributes.ATTACK_DAMAGE) != null) {
+            player.getAttribute(Attributes.ATTACK_DAMAGE).removeModifier(GATE_ATTACK_DAMAGE_MODIFIER_UUID);
+        }
+        player.getPersistentData().remove("narutomod:eight_gates_attack_bonus");
+        clearInvisible(player, MobEffects.MOVEMENT_SPEED);
+        clearInvisible(player, MobEffects.JUMP);
+        clearInvisible(player, MobEffects.DAMAGE_RESISTANCE);
+    }
+
+    /** Removes one effect only if it is the gates' own: invisible, and no longer than one refresh. */
+    private static void clearInvisible(Player player, MobEffect effect) {
+        MobEffectInstance current = player.getEffect(effect);
+        if (current != null && !current.isVisible() && current.getDuration() <= GATE_EFFECT_DURATION) {
+            player.removeEffect(effect);
+        }
     }
 
     /** The ground takes the landing: a ring of force that throws everything nearby and hurts it. */

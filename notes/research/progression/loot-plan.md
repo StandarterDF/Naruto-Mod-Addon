@@ -220,8 +220,8 @@ Chance 0.02. Удалить Врата, Сагу, Расенсюрикен, Из
 | `scroll_gate_peacock` | `eight_gates` | — | Древний страж | `elder_guardian` |
 | `scroll_gate_tiger` | `eight_gates` | — | Визер | `wither` |
 | `scroll_gate_elephant` | `eight_gates` | — | Визер | `wither` |
-| `scroll_kamui` | `sharingan` | — | Только Древний страж | `elder_guardian` |
-| `scroll_kamui_phasing` | `sharingan` | — | Древний страж | `elder_guardian` |
+| `scroll_kamui` | `sharingan` | Nether chests (w3) | Сундуки Нижнего мира; торговля (64) | `elder_guardian` |
+| `scroll_kamui_phasing` | `sharingan` | Nether chests (w2) | Древний страж, сундуки Нижнего мира | `elder_guardian` |
 | `scroll_amaterasu` | `sharingan` | — | Визер/End | `wither` |
 | `scroll_kagutsuchi` | `sharingan` | — | End | `wither` |
 | `scroll_susanoo` | `sharingan` | — | Визер/End | `wither` |
@@ -253,6 +253,11 @@ Chance 0.02. Удалить Врата, Сагу, Расенсюрикен, Из
 | `scroll_chakra`/`stamina`/`vitality`/`strength` | stat | — | Ранний лут | — |
 | `scroll_chakra_regen`/`stamina_regen` | stat | — | Ранний лут | — |
 | `scroll_workbench` | utility | — | Ранние структуры | — |
+
+Стат-свитки (`scroll_chakra`, `scroll_chakra_regen`, `scroll_stamina`, `scroll_stamina_regen`,
+`scroll_strength`, `scroll_vitality`) — **только лут**: их рецепты удалены 29.11.2026, потому что
+`StatScrollItem` задуман как находка, а не покупка/крафт. `scroll_workbench` и `treasure_map`
+остаются крафтящимися утилитами.
 | `technique_scroll` | practice | — | Tier1/fishing | — |
 
 Примечание к исторической таблице: босс-майлстоуны из столбца выше не являются текущим гейтом

@@ -3,6 +3,7 @@ package com.sekwah.narutoaddon.abilities.jutsus;
 import com.sekwah.narutoaddon.abilities.Ability;
 import com.sekwah.narutoaddon.abilities.NarutoAbilities;
 import com.sekwah.narutoaddon.abilities.jutsus.ByakuganAbility;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.config.NarutoConfig;
 import net.minecraft.nbt.CompoundTag;
@@ -29,9 +30,6 @@ public class PalmLanceAbility extends Ability implements Ability.Cooldown {
         return 8;
     }
 
-    /** V B V V B B - the stance's seal, narrowed to a single thrust. */
-    public static final long COMBO = 3321L;
-
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "palm_lance");
 
     /** What the thrust costs and how long the eye needs before it can be made again. */
@@ -55,11 +53,21 @@ public class PalmLanceAbility extends Ability implements Ability.Cooldown {
     /** Radius around the caster that is struck while the dash runs. */
     public static final double STRIKE_RADIUS = 1.0d;
 
-    /** The strike itself. */
+    /** The strike itself: twelve at first, up to eighteen with mastery. */
     public static final float DAMAGE = 12.0f;
 
-    /** How long the struck body is slowed. */
+    /** How long the struck body is slowed: two seconds at first, up to three when mastered. */
     public static final int SLOW_TICKS = 40;
+
+    /** @return the damage one dash segment deals at the caster's current mastery. */
+    public static float damage(INinjaData ninjaData) {
+        return Mastery.scaledBonus(ninjaData, ID, DAMAGE);
+    }
+
+    /** @return the slow applied by one dash segment at the caster's current mastery. */
+    public static int slowTicks(INinjaData ninjaData) {
+        return Mastery.scaledTicks(ninjaData, ID, SLOW_TICKS);
+    }
 
     /** Persistent-data keys of the running dash, read by {@code PalmLanceEvents}. */
     public static final String DASH_DIR_X = "narutoaddon:palm_lance_dir_x";
@@ -80,11 +88,6 @@ public class PalmLanceAbility extends Ability implements Ability.Cooldown {
     @Override
     public ActivationType activationType() {
         return ActivationType.INSTANT;
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override

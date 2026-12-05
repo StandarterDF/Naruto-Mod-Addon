@@ -183,7 +183,8 @@ public final class SenriganThreatOverlay {
             return;
         }
         INinjaData ninjaData = mc.player.getCapability(NinjaCapabilityHandler.NINJA_DATA).resolve().orElse(null);
-        if (ninjaData == null || !SenriganAbility.isActive(ninjaData)) {
+        if (ninjaData == null || !SenriganAbility.isActive(ninjaData)
+                || !com.sekwah.narutoaddon.client.senrigan.SenriganVisionSettings.get().showsThreats()) {
             ClientThreatDrops.clear();
             focusedEntity = null;
             return;

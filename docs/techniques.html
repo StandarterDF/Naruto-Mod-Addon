@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Техники: все комбо, цены и механики — Naruto Mod</title>
-<meta name="description" content="Все 187 техник Naruto Mod для 1.20.1: комбо на клавишах C, V и B, тип, цена чакры, КД и узел дерева для каждой — клоны, стихии, Камуи, додзюцу, Шесть Путей, тайдзюцу и гендзюцу.">
+<meta name="description" content="Все 183 техники Naruto Mod для 1.20.1: комбо на клавишах C, V и B, тип, цена чакры, КД и узел дерева для каждой — клоны, стихии, Камуи, додзюцу, Шесть Путей, тайдзюцу и гендзюцу.">
 <meta name="theme-color" content="#0d0e12">
 <link rel="icon" type="image/png" href="assets/favicon.png">
 <link rel="apple-touch-icon" href="assets/favicon.png">
@@ -52,6 +52,11 @@
         <a class="side__link" href="clones.html">Клоны и рабочие</a>
       </div>
       <div class="side__group">
+        <div class="side__label">Режимы</div>
+        <a class="side__link" href="modes.html">Сравнение режимов</a>
+        <a class="side__link" href="mode-damage.html">Урон режимов</a>
+      </div>
+      <div class="side__group">
         <div class="side__label">Развитие</div>
         <a class="side__link" href="skills.html">Дерево скилов</a>
         <a class="side__link" href="mastery.html">Освоение</a>
@@ -60,6 +65,7 @@
         <div class="side__label">Справочник</div>
         <a class="side__link" href="items.html">Предметы и рецепты</a>
         <a class="side__link" href="world.html">Мир и Камуи</a>
+        <a class="side__link" href="structures.html">Постройки</a>
         <a class="side__link" href="config.html">Настройки сервера</a>
       </div>
       <div class="side__group">
@@ -75,9 +81,12 @@
       <div class="doc__kicker">Игра · справочник техник</div>
       <h1>Техники</h1>
       <p class="doc__lead">
-        <strong>187 техник и стоек</strong> набираются комбинациями трёх клавиш: <kbd>C</kbd>,
+        <strong>183 техники и стойки</strong> набираются комбинациями трёх клавиш: <kbd>C</kbd>,
         <kbd>V</kbd> и <kbd>B</kbd> (в записи — 1, 2, 3). Группы ниже в целом повторяют категории
         меню <kbd>J</kbd>; там каждый глаз вынесен в свою группу, а здесь все додзюцу собраны вместе.
+        Каждое название в таблицах ведёт на отдельную страницу техники: как получить, цена и КД,
+        урон, механики и связи с другими техниками. Точные числа и механики — на странице техники;
+        сводная таблица ниже может отставать от кода.
         Цены даны без скидки освоения: с прокачкой любая техника становится на
         <strong>40 %</strong> дешевле. Тап и удержание последней клавиши — разные режимы у каналов.
         Почти всё, кроме трёх базовых техник, покупается в <a href="skills.html">дереве скилов</a> —
@@ -85,12 +94,12 @@
       </p>
       <div class="doc__meta">
         <span>Основы: 3</span>
-        <span>Клоны: 13</span>
+        <span>Клоны: 14</span>
         <span>Защита: 3</span>
-        <span>Стихии: 16</span>
+        <span>Стихии: 19</span>
         <span>Пространство: 5</span>
-        <span>Тело и сендзюцу: 9</span>
-        <span>Додзюцу: 70</span>
+        <span>Тело и сендзюцу: 8</span>
+        <span>Додзюцу: 62</span>
         <span>Иллюзии: 16</span>
         <span>Тайдзюцу: 29</span>
         <span>Печати: 12</span>
@@ -157,7 +166,7 @@
           </thead>
           <tbody>
             <tr>
-              <td><strong>Заряд чакры</strong></td>
+              <td><strong><a href="techniques/chakra_charge.html">Заряд чакры</a></strong></td>
               <td class="nowrap"><span class="combo"><kbd>C</kbd></span> <span class="muted small">1</span></td>
               <td><span class="tag tag--channel">Канал</span></td>
               <td class="num">бесплатно</td>
@@ -167,16 +176,16 @@
                 техника навсегда даёт <strong>+25 к максимуму чакры</strong>.</td>
             </tr>
             <tr>
-              <td><strong>Хождение по воде</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>V</kbd></span> <span class="muted small">3</span></td>
+              <td><strong><a href="techniques/water_walk.html">Хождение по воде</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>B</kbd></span> <span class="muted small">3</span></td>
               <td><span class="tag tag--toggle">Стойка</span></td>
               <td class="num">0,12/тик</td>
               <td>Держит на поверхности воды: падение гасится, о поверхность можно отталкиваться.
                 Резкий подъём из воды — до <strong>1 чакры</strong> за рывок, на воде — 0,12 за тик.</td>
             </tr>
             <tr>
-              <td><strong>Кулак чакры</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>C</kbd></span> <span class="muted small">11</span></td>
+              <td><strong><a href="techniques/chakra_fist.html">Кулак чакры</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>V</kbd></span> <span class="muted small">2</span></td>
               <td><span class="tag tag--toggle">Стойка</span></td>
               <td class="num">0,02/тик + расход</td>
               <td>Скорость копания <strong>×1,2 → ×2,5</strong> по освоению, ближний удар
@@ -213,87 +222,87 @@
           </thead>
           <tbody>
             <tr>
-              <td><strong>Теневой клон</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>B</kbd><kbd>B</kbd><kbd>V</kbd></span> <span class="muted small">1332</span></td>
+              <td><strong><a href="techniques/shadow_clone.html">Теневой клон</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>C</kbd></span> <span class="muted small">11</span></td>
               <td class="num">40</td><td class="num">1 → 4</td><td class="num">25 с</td><td class="num">3 с*</td>
               <td>Боевой клон: 1 HP, урон 2, копирует экипировку. Печать не нужна.</td>
             </tr>
             <tr>
-              <td><strong>Чиби-клон</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>B</kbd><kbd>V</kbd><kbd>V</kbd></span> <span class="muted small">1322</span></td>
+              <td><strong><a href="techniques/chibi_shadow_clone.html">Чиби-клон</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>V</kbd><kbd>C</kbd><kbd>B</kbd></span> <span class="muted small">1213</span></td>
               <td class="num">20</td><td class="num">1 → 5</td><td class="num">15 с</td><td class="num">2 с*</td>
               <td>Половина роста и хитбокса, урон 1. Печать не нужна.</td>
             </tr>
             <tr>
-              <td><strong>Мульти-теневой клон</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>B</kbd><kbd>B</kbd><kbd>V</kbd><kbd>B</kbd><kbd>C</kbd></span> <span class="muted small">133231</span></td>
+              <td><strong><a href="techniques/multi_shadow_clone.html">Мульти-теневой клон</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>C</kbd><kbd>V</kbd><kbd>C</kbd></span> <span class="muted small">1121</span></td>
               <td class="num">80</td><td class="num">4 → 10</td><td class="num">25 с</td><td class="num">10 с*</td>
               <td>Отряд. Нужна чакра-печать, пока освоение не дойдёт до 90 %.</td>
             </tr>
             <tr>
-              <td><strong>Медитация чакры</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>B</kbd><kbd>B</kbd><kbd>C</kbd></span> <span class="muted small">1331</span></td>
+              <td><strong><a href="techniques/chakra_meditation.html">Медитация чакры</a></strong></td>
+              <td class="nowrap"><span class="muted small">—</span></td>
               <td class="num">60</td><td class="num">2</td><td class="num">3 мин</td><td class="num">60 с</td>
               <td>Клон садится и кормит кастера: +0,2 чакры/тик, +50 к максимуму и ускоренный КД
                 в радиусе линка. Нужна печать.</td>
             </tr>
             <tr>
-              <td><strong>Возврат клонов</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>C</kbd><kbd>C</kbd></span> <span class="muted small">211</span></td>
+              <td><strong><a href="techniques/clone_recall.html">Возврат клонов</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>C</kbd><kbd>B</kbd><kbd>B</kbd></span> <span class="muted small">1133</span></td>
               <td class="num">30</td><td class="num">—</td><td class="num">—</td><td class="num">5 с</td>
               <td>Собирает своих клонов в радиусе 256 блоков к кастеру.</td>
             </tr>
             <tr>
-              <td><strong>Рабочий (режим)</strong></td>
-              <td class="nowrap">любое комбо клонов + <kbd>Shift</kbd></td>
+              <td><strong><a href="techniques/rabochiy-rezhim.html">Рабочий (режим)</a></strong></td>
+              <td class="nowrap"><span class="muted small">—</span></td>
               <td class="num">75</td><td class="num">столько же</td><td class="num">90 с</td><td class="num">presence</td>
               <td>Клон-работник: инструмент в основной руке задаёт смену. Печати не требует.</td>
             </tr>
             <tr>
-              <td><strong>Клон-приманка</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>C</kbd><kbd>C</kbd><kbd>C</kbd></span> <span class="muted small">2111</span></td>
+              <td><strong><a href="techniques/clone_decoy.html">Клон-приманка</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>C</kbd><kbd>B</kbd><kbd>V</kbd></span> <span class="muted small">3132</span></td>
               <td class="num">15</td><td class="num">2</td><td class="num">8 с</td><td class="num">6 с</td>
               <td>Пустые копии без боя: нужны, чтобы сбить прицел. Узел 22.</td>
             </tr>
             <tr>
-              <td><strong>Клон-медик</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>C</kbd><kbd>C</kbd><kbd>B</kbd></span> <span class="muted small">2113</span></td>
+              <td><strong><a href="techniques/clone_medic.html">Клон-медик</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>C</kbd><kbd>B</kbd><kbd>B</kbd></span> <span class="muted small">3133</span></td>
               <td class="num">55</td><td class="num">1</td><td class="num">20 с</td><td class="num">30 с</td>
               <td>Стоит рядом и лечит кастера вместо боя. Узел 30.</td>
             </tr>
             <tr>
-              <td><strong>Обмен с клоном</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>C</kbd><kbd>V</kbd><kbd>C</kbd><kbd>C</kbd><kbd>C</kbd></span> <span class="muted small">212111</span></td>
+              <td><strong><a href="techniques/clone_swap.html">Обмен с клоном</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>V</kbd><kbd>B</kbd><kbd>C</kbd></span> <span class="muted small">1231</span></td>
               <td class="num">20</td><td class="num">—</td><td class="num">—</td><td class="num">8 с</td>
               <td>Меняет местами кастера и ближайшего клона в 32 блоках; оба на полсекунды под защитой. Узел 24.</td>
             </tr>
             <tr>
-              <td><strong>Жертва клоном</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>C</kbd><kbd>V</kbd><kbd>B</kbd></span> <span class="muted small">2123</span></td>
+              <td><strong><a href="techniques/clone_sacrifice.html">Жертва клоном</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>V</kbd><kbd>V</kbd><kbd>B</kbd></span> <span class="muted small">1223</span></td>
               <td class="num">30 + 0,2/тик</td><td class="num">—</td><td class="num">—</td><td class="num">—</td>
               <td>Стойка: смертельный удар забирает ближайшего клона и оставляет кастеру 4 сердца. Держится до 30 с. Узел 34.</td>
             </tr>
             <tr>
-              <td><strong>Спарринг с клоном</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>C</kbd><kbd>V</kbd><kbd>V</kbd></span> <span class="muted small">2122</span></td>
+              <td><strong><a href="techniques/clone_sparring.html">Спарринг с клоном</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>V</kbd><kbd>C</kbd><kbd>C</kbd></span> <span class="muted small">2211</span></td>
               <td class="num">0,4/тик</td><td class="num">1</td><td class="num">20 с</td><td class="num">—</td>
               <td>Клон сдерживает удары, оба участника получают освоение. Узел 30.</td>
             </tr>
             <tr>
-              <td><strong>Водяной клон</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>C</kbd><kbd>V</kbd><kbd>C</kbd><kbd>C</kbd><kbd>V</kbd></span> <span class="muted small">212112</span></td>
+              <td><strong><a href="techniques/water_clone.html">Водяной клон</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>B</kbd><kbd>C</kbd><kbd>C</kbd></span> <span class="muted small">1311</span></td>
               <td class="num">35</td><td class="num">1</td><td class="num">20 с</td><td class="num">8 с</td>
               <td>Бьёт на 40 % силы кастера, получает лишь часть урона и тушит огонь вокруг себя. Узел 34.</td>
             </tr>
             <tr>
-              <td><strong>Грязевой клон</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>C</kbd><kbd>V</kbd><kbd>C</kbd><kbd>C</kbd><kbd>B</kbd></span> <span class="muted small">212113</span></td>
+              <td><strong><a href="techniques/mud_clone.html">Грязевой клон</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>B</kbd><kbd>C</kbd><kbd>V</kbd></span> <span class="muted small">1312</span></td>
               <td class="num">50</td><td class="num">2</td><td class="num">15 с</td><td class="num">15 с</td>
               <td>Четыре удара прочности на копию; разбитая замедляет всё рядом на 3 с. Узел 38.</td>
             </tr>
             <tr>
-              <td><strong>Глиняный клон</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>C</kbd><kbd>V</kbd><kbd>C</kbd><kbd>V</kbd><kbd>C</kbd></span> <span class="muted small">212121</span></td>
+              <td><strong><a href="techniques/clay_clone.html">Глиняный клон</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>B</kbd><kbd>C</kbd><kbd>B</kbd></span> <span class="muted small">1313</span></td>
               <td class="num">65</td><td class="num">1</td><td class="num">30 с</td><td class="num">25 с</td>
               <td>Дерётся как обычный клон, а после смерти взрывается на 2,5 блока в радиусе, не ломая блоков. Узел 46.</td>
             </tr>
@@ -311,24 +320,24 @@
           </thead>
           <tbody>
             <tr>
-              <td><strong>Чакра-щит</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>V</kbd><kbd>B</kbd></span> <span class="muted small">323</span></td>
+              <td><strong><a href="techniques/chakra_shield.html">Чакра-щит</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>V</kbd><kbd>B</kbd></span> <span class="muted small">123</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">вся чакра (мин. 20)</td>
               <td>Превращает чакру в щит — вторую полоску «брони». Урон уходит в щит раньше здоровья.
                 Не стакается; исчезает при смерти и при переходе в другое измерение.</td>
             </tr>
             <tr>
-              <td><strong>Второе дыхание</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>V</kbd><kbd>B</kbd></span> <span class="muted small">223</span></td>
+              <td><strong><a href="techniques/chakra_regeneration.html">Второе дыхание</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>V</kbd><kbd>V</kbd></span> <span class="muted small">222</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">вся чакра (мин. 60)</td>
               <td>Заряжает «вторую жизнь»: следующий смертельный удар не убивает, а оставляет
                 <strong>10 HP</strong> и вешает Darkness на 60 с (30 с на полном освоении). КД 10 минут.</td>
             </tr>
             <tr>
-              <td><strong>Регенерация чакрой</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>B</kbd><kbd>B</kbd><kbd>C</kbd></span> <span class="muted small">2331</span></td>
+              <td><strong><a href="techniques/chakra_regeneration-regeneratsiya.html">Регенерация чакрой</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>V</kbd><kbd>V</kbd></span> <span class="muted small">222</span></td>
               <td><span class="tag tag--toggle">Стойка</span></td>
               <td class="num">6–15 за 1 HP</td>
               <td>Лечит <strong>1 HP раз в 10 тиков</strong> (2 HP/с). С едой: 6 чакры + 1 единица
@@ -355,135 +364,135 @@
           </thead>
           <tbody>
             <tr>
-              <td><strong>Огненный шар</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>V</kbd><kbd>C</kbd></span> <span class="muted small">121</span></td>
+              <td><strong><a href="techniques/fireball.html">Огненный шар</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>C</kbd><kbd>V</kbd></span> <span class="muted small">112</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">30</td>
               <td>Снаряд вперёд; при попадании — ожог по площади (до 12 урона у центра, 8 с горения).</td>
             </tr>
             <tr>
-              <td><strong>Костёр</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>C</kbd><kbd>B</kbd></span> <span class="muted small">313</span></td>
+              <td><strong><a href="techniques/campfire.html">Костёр</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>B</kbd><kbd>V</kbd><kbd>B</kbd></span> <span class="muted small">3323</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">20</td>
               <td>Поджигает бревно под прицелом (до 8 блоков), превращая его в горящий костёр.</td>
             </tr>
             <tr>
-              <td><strong>Рудокоп</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>V</kbd><kbd>V</kbd><kbd>C</kbd></span> <span class="muted small">1221</span></td>
+              <td><strong><a href="techniques/ore_excavation.html">Рудокоп</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>B</kbd><kbd>C</kbd><kbd>C</kbd></span> <span class="muted small">2311 · тап</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">10 + 4/блок</td>
               <td>Вынимает целые жилы руды вокруг прицела. Нужна кирка в руке.</td>
             </tr>
             <tr>
-              <td><strong>Широкий прокоп</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>B</kbd><kbd>B</kbd></span> <span class="muted small">133</span></td>
+              <td><strong><a href="techniques/wide_dig.html">Широкий прокоп</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>C</kbd><kbd>C</kbd></span> <span class="muted small">311</span></td>
               <td><span class="tag tag--toggle">Стойка</span></td>
               <td class="num">2/лишний блок</td>
               <td>Каждый удар копает плоскость 3×3 вместо одного блока.</td>
             </tr>
             <tr>
-              <td><strong>Чутьё руды</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>C</kbd><kbd>V</kbd></span> <span class="muted small">112</span></td>
+              <td><strong><a href="techniques/ore_sense.html">Чутьё руды</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>B</kbd><kbd>C</kbd><kbd>V</kbd></span> <span class="muted small">2312</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">30</td>
               <td>Показывает ближнюю руду сквозь породу на 3–6 секунд (по освоению). КД 30 с.</td>
             </tr>
             <tr>
-              <td><strong>Огненное дыхание</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>V</kbd><kbd>B</kbd><kbd>C</kbd></span> <span class="muted small">1231</span></td>
+              <td><strong><a href="techniques/fire_breath.html">Огненное дыхание</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>B</kbd><kbd>V</kbd><kbd>B</kbd></span> <span class="muted small">1323</span></td>
               <td><span class="tag tag--channel">Канал</span></td>
               <td class="num">0,5/тик</td>
               <td>Конус жгучей чакры: урон 3–6 раз в секунду. Не поджигает.</td>
             </tr>
             <tr>
-              <td><strong>Водяное дыхание</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>V</kbd><kbd>B</kbd><kbd>V</kbd></span> <span class="muted small">1232</span></td>
+              <td><strong><a href="techniques/water_breath.html">Водяное дыхание</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>B</kbd></span> <span class="muted small">13 · удержание</span></td>
               <td><span class="tag tag--channel">Канал</span></td>
               <td class="num">0,5/тик</td>
               <td>Тушит огонь, сбивает пламя с существ, мочит губку, гасит костры.</td>
             </tr>
             <tr>
-              <td><strong>Ветряное дыхание</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>V</kbd><kbd>B</kbd><kbd>B</kbd></span> <span class="muted small">1233</span></td>
+              <td><strong><a href="techniques/wind_breath.html">Ветряное дыхание</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>V</kbd><kbd>V</kbd><kbd>C</kbd></span> <span class="muted small">1221</span></td>
               <td><span class="tag tag--channel">Канал</span></td>
               <td class="num">0,5/тик</td>
               <td>Сдувает живых и сносит паутину, лианы и растяжки. Без урона.</td>
             </tr>
             <tr>
-              <td><strong>Дыхание Роста</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>V</kbd><kbd>C</kbd><kbd>C</kbd></span> <span class="muted small">1211</span></td>
+              <td><strong><a href="techniques/wood_breath.html">Дыхание Роста</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>V</kbd><kbd>C</kbd><kbd>C</kbd></span> <span class="muted small">3211 · удержание</span></td>
               <td><span class="tag tag--channel">Канал</span></td>
               <td class="num">0,5/тик</td>
               <td>Растит растения и саженцы, как костная мука.</td>
             </tr>
             <tr>
-              <td><strong>Расенган</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>B</kbd><kbd>B</kbd><kbd>C</kbd><kbd>B</kbd></span> <span class="muted small">13313</span></td>
+              <td><strong><a href="techniques/rasengan.html">Расенган</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>V</kbd></span> <span class="muted small">22</span></td>
               <td><span class="tag tag--channel">Канал</span></td>
               <td class="num">0,6/тик</td>
               <td>Шар в руке: чем дольше держишь, тем сильнее удар перед собой.</td>
             </tr>
             <tr>
-              <td><strong>Расэнсюрикен</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>B</kbd><kbd>B</kbd><kbd>C</kbd><kbd>B</kbd><kbd>V</kbd></span> <span class="muted small">133132</span></td>
+              <td><strong><a href="techniques/rasenshuriken.html">Расэнсюрикен</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>B</kbd><kbd>C</kbd></span> <span class="muted small">231</span></td>
               <td><span class="tag tag--channel">Канал</span></td>
               <td class="num">1/тик + 25 бросок</td>
               <td>Диск, который подхватывает цель, поднимает её и рвёт серией взрывов.</td>
             </tr>
             <tr>
-              <td><strong>Водяная пуля</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>V</kbd><kbd>B</kbd></span> <span class="muted small">132</span></td>
+              <td><strong><a href="techniques/water_bullet.html">Водяная пуля</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>B</kbd></span> <span class="muted small">13 · тап</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">30</td>
               <td>Три водяных пули веером: 7 урона при попадании, до 5 — брызгами.</td>
             </tr>
             <tr>
-              <td><strong>Стена Земли</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>B</kbd><kbd>V</kbd></span> <span class="muted small">312</span></td>
+              <td><strong><a href="techniques/earth_wall.html">Стена Земли</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>V</kbd><kbd>C</kbd></span> <span class="muted small">221</span></td>
               <td><span class="tag tag--channel">Канал</span></td>
               <td class="num">0,5/тик, тап 5</td>
               <td>Поднимает из земли настоящую стену 5 колонн: блоки вылезают из грунта по одному,
                 держишь — растёт до 5 блоков, через 15 с тонет обратно.</td>
             </tr>
             <tr>
-              <td><strong>Кирин</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>C</kbd><kbd>V</kbd><kbd>V</kbd></span> <span class="muted small">3322</span></td>
+              <td><strong><a href="techniques/kirin.html">Кирин</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>B</kbd><kbd>V</kbd><kbd>V</kbd></span> <span class="muted small">1322</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">80</td>
               <td>Только в грозу: настоящая молния в точку взгляда. Мокрые цели получают больше и проводят разряд дальше.</td>
             </tr>
             <tr>
-              <td><strong>Демонические ледяные зеркала</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>B</kbd><kbd>C</kbd><kbd>C</kbd><kbd>C</kbd><kbd>C</kbd></span> <span class="muted small">231111</span></td>
+              <td><strong><a href="techniques/demonicheskie-ledyanye-zerkala.html">Демонические ледяные зеркала</a></strong></td>
+              <td class="nowrap"><span class="muted small">—</span></td>
               <td><span class="tag tag--channel">Канал</span></td>
               <td class="num">30</td>
               <td>Кольцо из пяти ледяных зеркал вокруг заклинателя. Раз в секунду он переходит к следующему, а первый же удар, попавший по нему, разбивает кольцо. <span class="muted small">Узел 48</span></td>
             </tr>
             <tr>
-              <td><strong>Стихия молнии: режим молнии</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>B</kbd><kbd>V</kbd><kbd>C</kbd><kbd>B</kbd><kbd>C</kbd></span> <span class="muted small">332131</span></td>
+              <td><strong><a href="techniques/lightning_mode.html">Стихия молнии: режим молнии</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>V</kbd><kbd>B</kbd><kbd>C</kbd></span> <span class="muted small">2231</span></td>
               <td><span class="tag tag--toggle">Стойка</span></td>
               <td class="num">0,35/тик</td>
               <td>Тело под напряжением: на треть быстрее, бьёт током каждого, кто ударит в ближнем бою; вода и дождь гасят режим сразу. <span class="muted small">Узел 40</span></td>
             </tr>
             <tr>
-              <td><strong>Стихия Дерева: Рост</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>V</kbd><kbd>C</kbd><kbd>C</kbd><kbd>C</kbd></span> <span class="muted small">12111</span></td>
+              <td><strong><a href="techniques/mokuton_growth.html">Стихия Дерева: Рост</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>V</kbd><kbd>C</kbd><kbd>C</kbd></span> <span class="muted small">3211 · тап</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">25</td>
               <td>Ускорите рост посевов и саженцев на небольшом участке земли. КД 15 с. <span class="muted small">Узел 26</span></td>
             </tr>
             <tr>
-              <td><strong>Стихия Воды: Орошение</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>V</kbd><kbd>B</kbd><kbd>C</kbd><kbd>C</kbd></span> <span class="muted small">12311</span></td>
+              <td><strong><a href="techniques/suiton_watering.html">Стихия Воды: Орошение</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>C</kbd><kbd>V</kbd><kbd>B</kbd><kbd>C</kbd></span> <span class="muted small">21231</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">15</td>
               <td>Пропитайте влагой все вспаханные блоки вокруг без единой капли дождя. КД 20 с. <span class="muted small">Узел 22</span></td>
             </tr>
             <tr>
-              <td><strong>Стихия Ветра: Ветряной шаг</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>B</kbd><kbd>C</kbd><kbd>C</kbd></span> <span class="muted small">3311</span></td>
+              <td><strong><a href="techniques/wind_step.html">Стихия Ветра: Ветряной шаг</a></strong></td>
+              <td class="nowrap"><span class="muted small">—</span></td>
               <td><span class="tag tag--toggle">Стойка</span></td>
               <td class="num">0,2/тик</td>
               <td>Бег на четверть быстрее и подъём на целый блок, пока хватает чакры. <span class="muted small">Узел 26</span></td>
@@ -671,37 +680,37 @@
           </thead>
           <tbody>
             <tr>
-              <td><strong>Замещение</strong></td>
+              <td><strong><a href="techniques/substitution.html">Замещение</a></strong></td>
               <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>V</kbd></span> <span class="muted small">12</span></td>
               <td><span class="tag tag--channel">Канал</span></td>
               <td class="num">1 заряд</td>
               <td>Тап — телепорт к метке или в сторону; удержание — поставить метку.</td>
             </tr>
             <tr>
-              <td><strong>Бревно-метка</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>B</kbd><kbd>B</kbd><kbd>V</kbd><kbd>C</kbd></span> <span class="muted small">13321</span></td>
+              <td><strong><a href="techniques/chakra_marker.html">Бревно-метка</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>C</kbd><kbd>V</kbd><kbd>B</kbd></span> <span class="muted small">1123</span></td>
               <td><span class="tag tag--channel">Канал</span></td>
               <td class="num">15 / 25</td>
               <td>Тап — обмен с бревном, удержание — поставить бревно. Работает на любой дистанции
                 в одном измерении.</td>
             </tr>
             <tr>
-              <td><strong>Камуи</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>V</kbd><kbd>V</kbd><kbd>C</kbd><kbd>C</kbd></span> <span class="muted small">32211</span></td>
+              <td><strong><a href="techniques/kamui.html">Камуи</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>B</kbd><kbd>V</kbd><kbd>V</kbd></span> <span class="muted small">2322 · тап или удержание</span></td>
               <td><span class="tag tag--channel">Канал</span></td>
               <td class="num">40 / 1,5+30</td>
               <td>Тап — шаг в карманное измерение и обратно; удержание — затянуть цель в пустоту.</td>
             </tr>
             <tr>
-              <td><strong>Фазовое тело Камуи</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>C</kbd><kbd>B</kbd></span> <span class="muted small">213</span></td>
+              <td><strong><a href="techniques/kamui_phasing.html">Фазовое тело Камуи</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>C</kbd><kbd>B</kbd><kbd>C</kbd></span> <span class="muted small">1131</span></td>
               <td><span class="tag tag--toggle">Стойка</span></td>
               <td class="num">0,4/тик</td>
               <td>Проходить сквозь стены и летать; урон почти полностью гасится.</td>
             </tr>
             <tr>
-              <td><strong>Чакра-нить</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>B</kbd><kbd>C</kbd></span> <span class="muted small">331</span></td>
+              <td><strong><a href="techniques/chakra_thread.html">Чакра-нить</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>B</kbd></span> <span class="muted small">23 · удержание</span></td>
               <td><span class="tag tag--channel">Канал</span></td>
               <td class="num">0,25/тик</td>
               <td>Граппл на блок или существо до 32 блоков; цепляется один раз за каст.</td>
@@ -798,57 +807,57 @@
           </thead>
           <tbody>
             <tr>
-              <td><strong>Сбор природной энергии</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>B</kbd><kbd>C</kbd></span> <span class="muted small">231</span></td>
+              <td><strong><a href="techniques/senjutsu_charging.html">Сбор природной энергии</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>B</kbd><kbd>C</kbd></span> <span class="muted small">131</span></td>
               <td><span class="tag tag--channel">Канал</span></td>
               <td class="num">бесплатно</td>
               <td>Копит сенин-ману (0,5/тик), но только пока стоишь на месте.</td>
             </tr>
             <tr>
-              <td><strong>Режим Мудреца</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>B</kbd><kbd>V</kbd></span> <span class="muted small">232</span></td>
+              <td><strong><a href="techniques/sage_mode.html">Режим Мудреца</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>B</kbd><kbd>B</kbd><kbd>V</kbd></span> <span class="muted small">2332</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">50 сенина на вход</td>
               <td>Усиление за природную энергию, которое само гаснет на нуле пула.</td>
             </tr>
             <tr>
-              <td><strong>Чувство чакры</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>B</kbd><kbd>C</kbd><kbd>C</kbd></span> <span class="muted small">1311</span></td>
+              <td><strong><a href="techniques/chakra_sensing.html">Чувство чакры</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>B</kbd><kbd>V</kbd></span> <span class="muted small">132</span></td>
               <td><span class="tag tag--channel">Канал</span></td>
               <td class="num">0,3/тик</td>
               <td>Удержание — видеть живое сквозь стены и искать структуры; тап — ночное зрение.</td>
             </tr>
             <tr>
-              <td><strong>Восемь врат</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>B</kbd><kbd>B</kbd><kbd>B</kbd></span> <span class="muted small">2333</span></td>
+              <td><strong><a href="techniques/eight_gates.html">Восемь врат</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>B</kbd><kbd>V</kbd><kbd>B</kbd></span> <span class="muted small">2323</span></td>
               <td><span class="tag tag--channel">Канал</span></td>
               <td class="num">25 + 15/врата</td>
               <td>Открывать врата одно за другим ценой собственной жизни.</td>
             </tr>
             <tr>
-              <td><strong>Походный сундук</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>V</kbd><kbd>C</kbd></span> <span class="muted small">321</span></td>
+              <td><strong><a href="techniques/storage_chest.html">Походный сундук</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>B</kbd><kbd>C</kbd><kbd>V</kbd><kbd>C</kbd></span> <span class="muted small">23121</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">бесплатно</td>
               <td>Открывает личное хранилище: 6 рядов с прокруткой, стаки до 256.</td>
             </tr>
             <tr>
-              <td><strong>Сцепление чакрой</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>C</kbd><kbd>B</kbd></span> <span class="muted small">113</span></td>
+              <td><strong><a href="techniques/chakra_adhesion.html">Сцепление чакрой</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>B</kbd></span> <span class="muted small">23 · тап</span></td>
               <td><span class="tag tag--channel">Канал</span></td>
               <td class="num">0,15/тик</td>
               <td>Лазание по любой стене, к которой прижался. Скорость 0,12 → 0,20.</td>
             </tr>
             <tr>
-              <td><strong>Адаптация тела</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>B</kbd><kbd>B</kbd></span> <span class="muted small">233</span></td>
+              <td><strong><a href="techniques/body_adaptation.html">Адаптация тела</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>C</kbd><kbd>V</kbd></span> <span class="muted small">312</span></td>
               <td><span class="tag tag--toggle">Стойка</span></td>
               <td class="num">0,2/тик</td>
               <td>Дышать под водой, не гореть в лаве, не мёрзнуть в снегу. В лаве — 0,5/тик.</td>
             </tr>
             <tr>
-              <td><strong>Питание чакрой</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>V</kbd><kbd>V</kbd></span> <span class="muted small">122</span></td>
+              <td><strong><a href="techniques/chakra_feeding.html">Питание чакрой</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>C</kbd></span> <span class="muted small">31</span></td>
               <td><span class="tag tag--toggle">Стойка</span></td>
               <td class="num">10 за пункт</td>
               <td>Переводит чакру в сытость: 1 единица еды за 10 чакры раз в 2 секунды.</td>
@@ -861,7 +870,7 @@
       <p>Канал без цены, но с условием: копится только пока <strong>стоишь на месте</strong>
         (на земле и без движения). Стоило пойти — прогресс не растёт и не сбрасывается, просто
         замирает; на экране видно «Природная энергия …/…». Скорость — 0,5 за тик, полный пул 100
-        набирается за 10 секунд неподвижности. Внутри <a href="world.html#sacred-tree">священного
+        набирается за 10 секунд неподвижности. Внутри <a href="structures.html#sacred-tree">священного
         дерева</a> та же медитация идёт <strong>вдвое быстрее</strong>. Освоение растёт от
         накопленного, а не от числа кастов.</p>
 
@@ -962,435 +971,435 @@
           </thead>
           <tbody>
             <tr>
-              <td><strong>Риннеган</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>B</kbd><kbd>B</kbd><kbd>C</kbd></span> <span class="muted small">2332</span></td>
+              <td><strong><a href="techniques/rinnegan.html">Риннеган</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>V</kbd><kbd>C</kbd></span> <span class="muted small">321</span></td>
               <td><span class="tag tag--toggle">Стойка</span></td>
               <td class="num">0,5/тик</td>
               <td>+60 к максимуму чакры и +30 к максимуму сенин-маны, пока глаз открыт.</td>
             </tr>
             <tr>
-              <td><strong>Вселенская сила</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>V</kbd><kbd>B</kbd><kbd>V</kbd></span> <span class="muted small">2121</span></td>
+              <td><strong><a href="techniques/universal_force.html">Вселенская сила</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>C</kbd><kbd>C</kbd><kbd>B</kbd></span> <span class="muted small">3113 · удержание</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">25 / 35</td>
               <td>Тап притягивает цель к кастеру, шифт разбрасывает всех вокруг. КД 5 с.</td>
             </tr>
             <tr>
-              <td><strong>Чибаку Тенсэй</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>B</kbd><kbd>B</kbd><kbd>C</kbd><kbd>V</kbd><kbd>B</kbd><kbd>C</kbd></span> <span class="muted small">2331231</span></td>
+              <td><strong><a href="techniques/chibaku_tensei.html">Чибаку Тенсэй</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>B</kbd><kbd>B</kbd></span> <span class="muted small">233</span></td>
               <td><span class="tag tag--channel">Канал</span></td>
               <td class="num">40 + 2/тик</td>
               <td>Собирает землю и всё на ней в шар в небе (чем дольше держишь, тем больше), затем обрушивает.</td>
             </tr>
             <tr>
-              <td><strong>Поглощение Момошики</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>V</kbd><kbd>B</kbd><kbd>V</kbd></span> <span class="muted small">3232</span></td>
+              <td><strong><a href="techniques/momoshiki_absorption.html">Поглощение Момошики</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>C</kbd><kbd>V</kbd><kbd>C</kbd></span> <span class="muted small">3121 · удержание</span></td>
               <td><span class="tag tag--channel">Канал</span></td>
               <td class="num">0,2/тик</td>
               <td>Ладонь <em>удерживается</em> открытой: глотает чужие техники целиком и возвращает их чакру усилением своей.</td>
             </tr>
             <tr>
-              <td><strong>Путь Животных: Зов Стаи</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>B</kbd><kbd>B</kbd><kbd>V</kbd><kbd>B</kbd><kbd>V</kbd></span> <span class="muted small">233232</span></td>
+              <td><strong><a href="techniques/beast_carry.html">Путь Животных: Зов Стаи</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>B</kbd><kbd>C</kbd><kbd>C</kbd><kbd>V</kbd></span> <span class="muted small">23112</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">70</td>
               <td>Призывает трёх приручённых волков; они сражаются рядом минуту, а затем уходят обратно в землю. КД 30 с. <span class="muted small">Узел 46</span></td>
             </tr>
             <tr>
-              <td><strong>Путь Нарака: Двор Царя Ада</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>B</kbd><kbd>B</kbd><kbd>V</kbd><kbd>B</kbd><kbd>C</kbd></span> <span class="muted small">233231</span></td>
+              <td><strong><a href="techniques/naraka_path.html">Путь Нарака: Двор Царя Ада</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>C</kbd><kbd>C</kbd><kbd>V</kbd></span> <span class="muted small">3112 · Shift</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">60</td>
               <td>Возводит двор на восемь секунд: союзники внутри лечатся и очищаются, враги слабеют. КД 35 с. <span class="muted small">Узел 44</span></td>
             </tr>
             <tr>
-              <td><strong>Путь Асуры: Самонаводящиеся снаряды</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>B</kbd><kbd>B</kbd><kbd>V</kbd><kbd>B</kbd><kbd>B</kbd></span> <span class="muted small">233233</span></td>
+              <td><strong><a href="techniques/asura_missiles.html">Путь Асуры: Самонаводящиеся снаряды</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>C</kbd><kbd>C</kbd><kbd>B</kbd></span> <span class="muted small">3113 · тап</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">55</td>
               <td>Три снаряда срываются с руки и через миг находят ближайших врагов; их не остановить стеной. КД 22 с. <span class="muted small">Узел 40</span></td>
             </tr>
             <tr>
-              <td><strong>Чёрный стержень</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>B</kbd><kbd>B</kbd><kbd>B</kbd><kbd>V</kbd><kbd>C</kbd></span> <span class="muted small">233321</span></td>
+              <td><strong><a href="techniques/black_rod.html">Чёрный стержень</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>C</kbd><kbd>C</kbd><kbd>V</kbd></span> <span class="muted small">3112 · тап</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">25</td>
               <td>Вгоняет стержень Внешнего пути в грань блока. Всякий ниндзя в трёх блоках от него перестаёт восстанавливать чакру и подсвечивается. КД 5 с. <span class="muted small">Узел 32</span></td>
             </tr>
             <tr>
-              <td><strong>Внешний Путь: Цепи Чакры</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>B</kbd><kbd>B</kbd><kbd>B</kbd><kbd>C</kbd><kbd>V</kbd></span> <span class="muted small">233312</span></td>
+              <td><strong><a href="techniques/outer_chains.html">Внешний Путь: Цепи Чакры</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>C</kbd><kbd>C</kbd><kbd>V</kbd></span> <span class="muted small">3112 · удержание</span></td>
               <td><span class="tag tag--channel">Канал</span></td>
               <td class="num">50</td>
               <td>Сковывает до трёх врагов перед вами, пока держится канал; они могут драться, но не двигаться. <span class="muted small">Узел 42</span></td>
             </tr>
             <tr>
-              <td><strong>Внешний Путь: Оболочка Чакры</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>B</kbd><kbd>B</kbd><kbd>B</kbd><kbd>C</kbd><kbd>B</kbd></span> <span class="muted small">233313</span></td>
+              <td><strong><a href="techniques/outer_armor.html">Внешний Путь: Оболочка Чакры</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>C</kbd><kbd>V</kbd><kbd>C</kbd></span> <span class="muted small">3121 · тап</span></td>
               <td><span class="tag tag--toggle">Стойка</span></td>
               <td class="num">0,4/тик</td>
               <td>Оболочка из чакры: больше брони, пятая часть каждого удара мимо, никакого отбрасывания и медленный шаг. <span class="muted small">Узел 38</span></td>
             </tr>
             <tr>
-              <td><strong>Ринбо: Хэнгоку</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>B</kbd><kbd>B</kbd><kbd>B</kbd><kbd>C</kbd><kbd>C</kbd></span> <span class="muted small">233311</span></td>
+              <td><strong><a href="techniques/limbo.html">Ринбо: Хэнгоку</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>B</kbd><kbd>V</kbd><kbd>C</kbd></span> <span class="muted small">3321 · тап</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">85</td>
               <td>Невидимое эхо повторяет каждый ваш удар в ближнем бою вполовину силы через четверть секунды. КД 32 с. <span class="muted small">Узел 52</span></td>
             </tr>
             <tr>
-              <td><strong>Печать передачи</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>B</kbd><kbd>B</kbd><kbd>V</kbd><kbd>C</kbd></span> <span class="muted small">23321</span></td>
+              <td><strong><a href="techniques/chakra_transfer.html">Печать передачи</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>B</kbd><kbd>V</kbd><kbd>C</kbd></span> <span class="muted small">3321 · удержание</span></td>
               <td><span class="tag tag--channel">Канал</span></td>
               <td class="num">8/тик</td>
               <td>Нить чакры к союзнику, оплачиваемая по тику. <span class="muted small">Узел 32</span></td>
             </tr>
             <tr>
-              <td><strong>Тяжесть небес</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>B</kbd><kbd>B</kbd><kbd>V</kbd><kbd>V</kbd></span> <span class="muted small">23322</span></td>
+              <td><strong><a href="techniques/gravity_press.html">Тяжесть небес</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>C</kbd><kbd>V</kbd><kbd>C</kbd></span> <span class="muted small">3121 · Shift</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">45</td>
               <td>Прижимает всё вокруг к земле весом целого неба. КД 16 с. <span class="muted small">Узел 34</span></td>
             </tr>
             <tr>
-              <td><strong>Универсальное притяжение: левитация</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>B</kbd><kbd>B</kbd><kbd>B</kbd><kbd>V</kbd><kbd>B</kbd></span> <span class="muted small">233323</span></td>
+              <td><strong><a href="techniques/gravity_well.html">Универсальное притяжение: левитация</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>C</kbd><kbd>V</kbd><kbd>V</kbd></span> <span class="muted small">3122 · тап</span></td>
               <td><span class="tag tag--channel">Канал</span></td>
               <td class="num">30</td>
               <td>Держит тело под взглядом без гравитации и медленно поднимает его, пока жест удерживается. <span class="muted small">Узел 36</span></td>
             </tr>
             <tr>
-              <td><strong>Сила притяжения</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>B</kbd><kbd>B</kbd><kbd>B</kbd><kbd>V</kbd><kbd>V</kbd></span> <span class="muted small">233322</span></td>
+              <td><strong><a href="techniques/item_attraction.html">Сила притяжения</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>C</kbd><kbd>V</kbd><kbd>C</kbd></span> <span class="muted small">3121 · Shift</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">15</td>
               <td>Притягивает все свободные предметы в двенадцати блоках к руке заклинателя и снимает задержку подбора. КД 3 с. <span class="muted small">Узел 28</span></td>
             </tr>
             <tr>
-              <td><strong>Шаринган</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>V</kbd><kbd>V</kbd><kbd>B</kbd></span> <span class="muted small">1223</span></td>
+              <td><strong><a href="techniques/sharingan.html">Шаринган</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>V</kbd><kbd>V</kbd></span> <span class="muted small">122</span></td>
               <td><span class="tag tag--toggle">Стойка</span></td>
               <td class="num">0,35/тик</td>
               <td>Читает цель под прицелом и снимает слепоту иллюзии с самого кастера.</td>
             </tr>
             <tr>
-              <td><strong>Аматэрасу</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>V</kbd><kbd>V</kbd><kbd>B</kbd><kbd>C</kbd></span> <span class="muted small">12231</span></td>
+              <td><strong><a href="techniques/amaterasu.html">Аматэрасу</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>C</kbd><kbd>C</kbd><kbd>B</kbd></span> <span class="muted small">3113 · удержание</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">150</td>
               <td>Поджигает цель чёрным пламенем на 10 секунд и разгоняет печки вокруг неё. КД 20 с.</td>
             </tr>
             <tr>
-              <td><strong>Цукуёми</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>V</kbd><kbd>V</kbd><kbd>B</kbd><kbd>V</kbd><kbd>C</kbd></span> <span class="muted small">122321</span></td>
+              <td><strong><a href="techniques/tsukuyomi.html">Цукуёми</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>B</kbd><kbd>V</kbd><kbd>C</kbd></span> <span class="muted small">3321 · Shift</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">90</td>
               <td>Держит разум под вашим взглядом в секунде ада: шесть единиц ментального урона и три секунды без зрения, мыслей и движения. КД 40 с. <span class="muted small">Узел 60</span></td>
             </tr>
             <tr>
-              <td><strong>Идзанаги</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>V</kbd><kbd>V</kbd><kbd>B</kbd><kbd>B</kbd><kbd>C</kbd></span> <span class="muted small">122331</span></td>
+              <td><strong><a href="techniques/izanagi.html">Идзанаги</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>C</kbd><kbd>V</kbd><kbd>C</kbd></span> <span class="muted small">3121 · Shift</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">120</td>
               <td>Тратит глаз, чтобы переписать собственную смерть: пять секунд следующий смертельный удар не проходит, оставляя вас с 40% здоровья и слепым на сорок пять секунд. КД 40 с. <span class="muted small">Узел 64</span></td>
             </tr>
             <tr>
-              <td><strong>Идзанами</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>V</kbd><kbd>V</kbd><kbd>B</kbd><kbd>B</kbd><kbd>V</kbd></span> <span class="muted small">122332</span></td>
+              <td><strong><a href="techniques/izanami.html">Идзанами</a></strong></td>
+              <td class="nowrap"><span class="muted small">—</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">100</td>
               <td>Отмечает разум под вашим взглядом на десять секунд; три удара одной рукой замыкают петлю, замораживая жертву на четыре секунды и оставляя её ослабленной. КД 40 с. <span class="muted small">Узел 58</span></td>
             </tr>
             <tr>
-              <td><strong>Котоамацуками</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>V</kbd><kbd>V</kbd><kbd>B</kbd><kbd>B</kbd><kbd>B</kbd></span> <span class="muted small">122333</span></td>
+              <td><strong><a href="techniques/kotoamatsukami.html">Котоамацуками</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>C</kbd><kbd>V</kbd><kbd>C</kbd></span> <span class="muted small">3121 · удержание</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">120</td>
               <td>Убеждает существо под вашим взглядом, что вы его союзник, на шесть секунд: оно не возьмёт вас в цели, пока вы не ударите его сами. КД 40 с. <span class="muted small">Узел 64</span></td>
             </tr>
             <tr>
-              <td><strong>Курай</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>V</kbd><kbd>V</kbd><kbd>B</kbd><kbd>V</kbd><kbd>B</kbd></span> <span class="muted small">122323</span></td>
+              <td><strong><a href="techniques/kurai.html">Курай</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>C</kbd><kbd>C</kbd><kbd>V</kbd></span> <span class="muted small">3112 · тап</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">45</td>
               <td>Гасит свет в одном разуме: четыре секунды слепоты и три секунды помрачения, без единой раны. КД 30 с. <span class="muted small">Узел 42</span></td>
             </tr>
             <tr>
-              <td><strong>Маген: Кёдзин</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>V</kbd><kbd>V</kbd><kbd>B</kbd><kbd>V</kbd><kbd>V</kbd></span> <span class="muted small">122322</span></td>
+              <td><strong><a href="techniques/genjutsu_kyoshi.html">Маген: Кёдзин</a></strong></td>
+              <td class="nowrap"><span class="muted small">—</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">40</td>
               <td>Накладывает иллюзию на конус перед вами: всё пойманное в него замедляется и теряет ориентиры на пять секунд и не получает урона. КД 14 с. <span class="muted small">Узел 36</span></td>
             </tr>
             <tr>
-              <td><strong>Внушение</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>V</kbd><kbd>V</kbd><kbd>B</kbd><kbd>C</kbd><kbd>V</kbd></span> <span class="muted small">122312</span></td>
+              <td><strong><a href="techniques/suggestion.html">Внушение</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>C</kbd><kbd>C</kbd><kbd>V</kbd></span> <span class="muted small">3112 · Shift</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">35</td>
               <td>Заставляет существо перед вами забыть вас на восемь секунд. КД 20 с. <span class="muted small">Узел 34</span></td>
             </tr>
             <tr>
-              <td><strong>След чакры</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>V</kbd><kbd>V</kbd><kbd>B</kbd><kbd>C</kbd><kbd>C</kbd></span> <span class="muted small">122311</span></td>
+              <td><strong><a href="techniques/chakra_trail.html">След чакры</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>C</kbd><kbd>C</kbd><kbd>V</kbd></span> <span class="muted small">3112 · удержание</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">30</td>
               <td>Отмечает тело чакрой, которую Шаринган видит сквозь стены тридцать секунд. КД 15 с. <span class="muted small">Узел 30</span></td>
             </tr>
             <tr>
-              <td><strong>Шаг за спину</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>V</kbd><kbd>V</kbd><kbd>B</kbd><kbd>C</kbd><kbd>B</kbd></span> <span class="muted small">122313</span></td>
+              <td><strong><a href="techniques/step_behind.html">Шаг за спину</a></strong></td>
+              <td class="nowrap"><span class="muted small">—</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">45</td>
               <td>Переносит вас из текущей точки прямо за спину цели в трёх–восьми блоках, не давая ни защиты, ни удара. КД 12 с. <span class="muted small">Узел 38</span></td>
             </tr>
             <tr>
-              <td><strong>Сусано</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>V</kbd><kbd>V</kbd><kbd>B</kbd><kbd>V</kbd><kbd>C</kbd><kbd>C</kbd></span> <span class="muted small">1223211</span></td>
+              <td><strong><a href="techniques/susanoo.html">Сусано</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>B</kbd><kbd>V</kbd><kbd>C</kbd></span> <span class="muted small">3321 · тап</span></td>
               <td><span class="tag tag--toggle">Стойка</span></td>
               <td class="num">60</td>
               <td>Рёбра бога, надетые как стойка: удары приходятся по каркасу, а не по телу, ценой чакры каждый тик — и самого глаза после тридцати секунд непрерывного использования. <span class="muted small">Узел 70</span></td>
             </tr>
             <tr>
-              <td><strong>Иллюзорный двойник</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>V</kbd><kbd>V</kbd><kbd>B</kbd><kbd>C</kbd><kbd>C</kbd><kbd>C</kbd></span> <span class="muted small">1223111</span></td>
+              <td><strong><a href="techniques/illusory_double.html">Иллюзорный двойник</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>C</kbd><kbd>V</kbd><kbd>C</kbd></span> <span class="muted small">3121 · тап</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">40</td>
               <td>Оставить копию себя там, где вас нет. У неё нет снаряжения, и она никому не может навредить, но всё, что охотилось на вас, шесть секунд бросается на неё — и только Шаринган видит, что это такое на самом деле. КД 12 с. <span class="muted small">Узел 44</span></td>
             </tr>
             <tr>
-              <td><strong>Бьякуган</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>B</kbd><kbd>V</kbd><kbd>V</kbd></span> <span class="muted small">2322</span></td>
+              <td><strong><a href="techniques/byakugan.html">Бьякуган</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>C</kbd><kbd>B</kbd></span> <span class="muted small">313</span></td>
               <td><span class="tag tag--toggle">Стойка</span></td>
               <td class="num">0,4/тик</td>
               <td>Круговое зрение: все живые тела в 16 блоках видны сквозь стены.</td>
             </tr>
             <tr>
-              <td><strong>Вращение небес</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>B</kbd><kbd>V</kbd><kbd>V</kbd><kbd>B</kbd></span> <span class="muted small">23223</span></td>
+              <td><strong><a href="techniques/rotation.html">Вращение небес</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>C</kbd><kbd>C</kbd><kbd>B</kbd></span> <span class="muted small">3113 · тап или удержание</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">30</td>
               <td>Рвёт снаряды и отбрасывает всё живое в 5 блоках. КД 8 с.</td>
             </tr>
             <tr>
-              <td><strong>Восемь триграмм: шестьдесят четыре ладони</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>B</kbd><kbd>V</kbd><kbd>B</kbd><kbd>B</kbd><kbd>C</kbd></span> <span class="muted small">232331</span></td>
+              <td><strong><a href="techniques/sixty_four_palms.html">Восемь триграмм: шестьдесят четыре ладони</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>C</kbd><kbd>C</kbd><kbd>V</kbd></span> <span class="muted small">3112 · удержание</span></td>
               <td><span class="tag tag--channel">Канал</span></td>
               <td class="num">30</td>
               <td>Фиксирует тело перед собой и проводит по нему всю кату: ладонь каждые четыре тика, всего шестьдесят четыре, каждая забирает чакру и запечатывает тенкецу, а после последней тело остаётся обессиленным и медленным. КД 12 с. <span class="muted small">Узел 44</span></td>
             </tr>
             <tr>
-              <td><strong>Мягкий кулак: копьё ладони</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>B</kbd><kbd>V</kbd><kbd>V</kbd><kbd>B</kbd><kbd>V</kbd></span> <span class="muted small">232232</span></td>
+              <td><strong><a href="techniques/palm_lance.html">Мягкий кулак: копьё ладони</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>B</kbd><kbd>V</kbd><kbd>C</kbd></span> <span class="muted small">3321 · тап</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">25</td>
               <td>Рывок ладонью по линии взгляда: заклинателя несёт к цели, а цель получает удар, отбрасывается и замедляется. КД 10 с. <span class="muted small">Узел 34</span></td>
             </tr>
             <tr>
-              <td><strong>Восемь триграмм: пустая ладонь</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>B</kbd><kbd>V</kbd><kbd>B</kbd><kbd>B</kbd><kbd>B</kbd></span> <span class="muted small">232333</span></td>
+              <td><strong><a href="techniques/air_palm.html">Восемь триграмм: пустая ладонь</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>C</kbd><kbd>V</kbd><kbd>C</kbd></span> <span class="muted small">3121 · тап</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">35</td>
               <td>Клин чакры, вытолкнутый из ладони: всё в конусе на шесть блоков отбрасывается, теряет чакру и слабеет на три секунды. КД 6 с. <span class="muted small">Узел 34</span></td>
             </tr>
             <tr>
-              <td><strong>Восемь триграмм: иглы тенкецу</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>B</kbd><kbd>V</kbd><kbd>V</kbd><kbd>C</kbd><kbd>C</kbd></span> <span class="muted small">232211</span></td>
+              <td><strong><a href="techniques/tenketsu_needles.html">Восемь триграмм: иглы тенкецу</a></strong></td>
+              <td class="nowrap"><span class="muted small">—</span></td>
               <td><span class="tag tag--channel">Канал</span></td>
               <td class="num">35</td>
               <td>Три иглы чакры, пущенные по линии взгляда: каждая забирает чакру и ненадолго запечатывает тенкецу цели. КД 12 с. <span class="muted small">Узел 30</span></td>
             </tr>
             <tr>
-              <td><strong>Восемь триграмм: слепящая ладонь</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>B</kbd><kbd>V</kbd><kbd>V</kbd><kbd>C</kbd><kbd>V</kbd></span> <span class="muted small">232212</span></td>
+              <td><strong><a href="techniques/blinding_palm.html">Восемь триграмм: слепящая ладонь</a></strong></td>
+              <td class="nowrap"><span class="muted small">—</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">30</td>
               <td>Ладонь в каналы у глаз: цель слепнет и её ведёт от головокружения. КД 15 с. <span class="muted small">Узел 28</span></td>
             </tr>
             <tr>
-              <td><strong>Хватка чакры</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>B</kbd><kbd>V</kbd><kbd>V</kbd><kbd>C</kbd><kbd>B</kbd></span> <span class="muted small">232213</span></td>
+              <td><strong><a href="techniques/chakra_grip.html">Хватка чакры</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>C</kbd><kbd>V</kbd><kbd>C</kbd></span> <span class="muted small">3121 · удержание</span></td>
               <td><span class="tag tag--channel">Канал</span></td>
               <td class="num">30</td>
               <td>Удерживает одно тело на месте и вытягивает из него чакру, пока рука сжата. <span class="muted small">Узел 34</span></td>
             </tr>
             <tr>
-              <td><strong>Разрыв узла</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>B</kbd><kbd>V</kbd><kbd>V</kbd><kbd>V</kbd><kbd>C</kbd></span> <span class="muted small">232221</span></td>
+              <td><strong><a href="techniques/node_break.html">Разрыв узла</a></strong></td>
+              <td class="nowrap"><span class="muted small">—</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">45</td>
               <td>Срывает с цели все благословения и рвёт узел, через который она лечится: восемь секунд ничто не заживает. КД 25 с. <span class="muted small">Узел 40</span></td>
             </tr>
             <tr>
-              <td><strong>Мягкий кулак: кулаки двух львов</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>B</kbd><kbd>V</kbd><kbd>V</kbd><kbd>B</kbd><kbd>C</kbd></span> <span class="muted small">232231</span></td>
+              <td><strong><a href="techniques/two_lion_fists.html">Мягкий кулак: кулаки двух львов</a></strong></td>
+              <td class="nowrap"><span class="muted small">—</span></td>
               <td><span class="tag tag--channel">Канал</span></td>
               <td class="num">40</td>
               <td>Стойка наполненных чакрой ладоней: каждый удар без оружия бьёт сильнее, частью проходит сквозь броню и закрывает задетые тенкецу, но каждая цель стоит чакры. <span class="muted small">Узел 32</span></td>
             </tr>
             <tr>
-              <td><strong>Восемь триграмм: круговой блок</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>B</kbd><kbd>V</kbd><kbd>B</kbd><kbd>V</kbd><kbd>B</kbd></span> <span class="muted small">232323</span></td>
+              <td><strong><a href="techniques/circular_block.html">Восемь триграмм: круговой блок</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>C</kbd><kbd>C</kbd><kbd>B</kbd></span> <span class="muted small">3113 · Shift</span></td>
               <td><span class="tag tag--toggle">Стойка</span></td>
               <td class="num">0,2/тик</td>
               <td>Вращающееся кольцо чакры вокруг тела: два удара из пяти отводятся, а нападающего отбрасывает от круга. <span class="muted small">Узел 32</span></td>
             </tr>
             <tr>
-              <td><strong>Восемь триграмм: поле</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>B</kbd><kbd>V</kbd><kbd>B</kbd><kbd>V</kbd><kbd>C</kbd></span> <span class="muted small">232321</span></td>
+              <td><strong><a href="techniques/juken_stance.html">Восемь триграмм: поле</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>C</kbd><kbd>C</kbd><kbd>V</kbd></span> <span class="muted small">3112 · тап</span></td>
               <td><span class="tag tag--toggle">Стойка</span></td>
               <td class="num">50</td>
               <td>Круг удерживается вокруг тела: блок дополнительной досягаемости, а каждая попавшая ладонь бьёт по тенкецу цели вдвое сильнее, пока глаз открыт. <span class="muted small">Узел 34</span></td>
             </tr>
             <tr>
-              <td><strong>Восемь триграмм: обвал горы</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>B</kbd><kbd>V</kbd><kbd>V</kbd><kbd>B</kbd><kbd>B</kbd></span> <span class="muted small">232233</span></td>
+              <td><strong><a href="techniques/eight_trigrams_collapse.html">Восемь триграмм: обвал горы</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>C</kbd><kbd>V</kbd><kbd>C</kbd></span> <span class="muted small">3121 · Shift</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">40</td>
               <td>Восемь ладоней одним движением: всё в полосе шириной три и глубиной восемь блоков перед заклинателем получает удар, взлетает в воздух и замедляется. КД 18 с. <span class="muted small">Узел 48</span></td>
             </tr>
             <tr>
-              <td><strong>Бьякуган: скрытая печать</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>B</kbd><kbd>V</kbd><kbd>B</kbd><kbd>V</kbd><kbd>V</kbd></span> <span class="muted small">232322</span></td>
+              <td><strong><a href="techniques/byakugan-skrytaya.html">Бьякуган: скрытая печать</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>C</kbd><kbd>B</kbd></span> <span class="muted small">313</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">30</td>
               <td>Прижимает невидимую печать к грани блока перед заклинателем. Она ждёт минуту и срабатывает на первом теле, которое не принадлежит заклинателю. КД 20 с. <span class="muted small">Узел 34</span></td>
             </tr>
             <tr>
-              <td><strong>Бьякуган: зрение лекаря</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>B</kbd><kbd>V</kbd><kbd>B</kbd><kbd>C</kbd><kbd>C</kbd></span> <span class="muted small">232311</span></td>
+              <td><strong><a href="techniques/byakugan-zrenie.html">Бьякуган: зрение лекаря</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>C</kbd><kbd>B</kbd></span> <span class="muted small">313</span></td>
               <td><span class="tag tag--toggle">Стойка</span></td>
               <td class="num">25</td>
               <td>Читает тела так, как читает медик: у всего живого в шестнадцати блоках видны остаток здоровья и число наложенных эффектов, а тела внутри поля восьми триграмм получают полосу здоровья. <span class="muted small">Узел 28</span></td>
             </tr>
             <tr>
-              <td><strong>Бьякуган: зрение механизмов</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>B</kbd><kbd>V</kbd><kbd>B</kbd><kbd>C</kbd><kbd>B</kbd></span> <span class="muted small">232313</span></td>
+              <td><strong><a href="techniques/byakugan-mekhanizmov.html">Бьякуган: зрение механизмов</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>C</kbd><kbd>B</kbd></span> <span class="muted small">313</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">30</td>
               <td>Чтение ловушкарства: нажимные плиты, растяжки, заряды, спавнеры и любая тара в десяти блоках видны сквозь стены десять секунд. КД 15 с. <span class="muted small">Узел 30</span></td>
             </tr>
             <tr>
-              <td><strong>Бьякуган: взгляд в пустоту</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>B</kbd><kbd>V</kbd><kbd>B</kbd><kbd>C</kbd><kbd>V</kbd></span> <span class="muted small">232312</span></td>
+              <td><strong><a href="techniques/byakugan-vzglyad.html">Бьякуган: взгляд в пустоту</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>C</kbd><kbd>B</kbd></span> <span class="muted small">313</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">40</td>
               <td>Взгляд сквозь камень: все полости, жилы воды и карманы лавы в двадцати блоках на восемь секунд обводятся рамками перед глазами заклинателя. КД 20 с. <span class="muted small">Узел 36</span></td>
             </tr>
             <tr>
-              <td><strong>Бьякуган: дальнее зрение</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>B</kbd><kbd>V</kbd><kbd>V</kbd><kbd>V</kbd><kbd>V</kbd></span> <span class="muted small">232222</span></td>
+              <td><strong><a href="techniques/byakugan-dalnee.html">Бьякуган: дальнее зрение</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>C</kbd><kbd>B</kbd></span> <span class="muted small">313</span></td>
               <td><span class="tag tag--toggle">Стойка</span></td>
               <td class="num">0,2/тик</td>
               <td>Сужает взгляд до одной далёкой точки. Больше ничего не даёт, пока удерживается. <span class="muted small">Узел 30</span></td>
             </tr>
             <tr>
-              <td><strong>Бьякуган: зрение сквозь дымку</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>B</kbd><kbd>V</kbd><kbd>V</kbd><kbd>V</kbd><kbd>B</kbd></span> <span class="muted small">232223</span></td>
+              <td><strong><a href="techniques/byakugan-skvoz.html">Бьякуган: зрение сквозь дымку</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>C</kbd><kbd>B</kbd></span> <span class="muted small">313</span></td>
               <td><span class="tag tag--toggle">Стойка</span></td>
               <td class="num">0,1/тик</td>
               <td>Отмечает невидимых и скрытых хенге в пределах досягаемости глаза, чтобы их было видно сквозь стены. <span class="muted small">Узел 28</span></td>
             </tr>
             <tr>
-              <td><strong>Джоуган</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>V</kbd><kbd>V</kbd><kbd>C</kbd></span> <span class="muted small">3221</span></td>
+              <td><strong><a href="techniques/dzhougan.html">Джоуган</a></strong></td>
+              <td class="nowrap"><span class="muted small">—</span></td>
               <td><span class="tag tag--toggle">Стойка</span></td>
               <td class="num">0,45/тик</td>
               <td>+40 чакры и +25 сенин-маны; живые тела в 24 блоках светятся, мобы-агрессоры замедляются, ближний удар по мобу +2.</td>
             </tr>
             <tr>
-              <td><strong>Пространственный шаг</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>V</kbd><kbd>V</kbd><kbd>C</kbd><kbd>B</kbd></span> <span class="muted small">32213</span></td>
+              <td><strong><a href="techniques/dimension_step.html">Пространственный шаг</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>C</kbd><kbd>V</kbd><kbd>C</kbd></span> <span class="muted small">3121 · Shift</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">40</td>
               <td>Шаг до 12 блоков по взгляду сквозь стены. КД 5 с.</td>
             </tr>
             <tr>
-              <td><strong>Разрыв чакры</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>V</kbd><kbd>V</kbd><kbd>C</kbd><kbd>V</kbd></span> <span class="muted small">32212</span></td>
+              <td><strong><a href="techniques/chakra_tear.html">Разрыв чакры</a></strong></td>
+              <td class="nowrap"><span class="muted small">—</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">45</td>
               <td>Снимает баффы, вешает слабость, замедление и свечение, сливает чакру. КД 12 с.</td>
             </tr>
             <tr>
-              <td><strong>Разрез чакры</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>V</kbd><kbd>V</kbd><kbd>B</kbd><kbd>C</kbd><kbd>C</kbd></span> <span class="muted small">322311</span></td>
+              <td><strong><a href="techniques/chakra_cut.html">Разрез чакры</a></strong></td>
+              <td class="nowrap"><span class="muted small">—</span></td>
               <td><span class="tag tag--toggle">Стойка</span></td>
               <td class="num">0,2/тик</td>
               <td>Стойка на кулаках: каждый удар вырезает четыре чакры у ниндзя и бьёт на единицу сильнее. <span class="muted small">Узел 34</span></td>
             </tr>
             <tr>
-              <td><strong>Джоуган: Стазис</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>V</kbd><kbd>V</kbd><kbd>V</kbd><kbd>C</kbd><kbd>C</kbd></span> <span class="muted small">322211</span></td>
+              <td><strong><a href="techniques/jogan_stasis.html">Джоуган: Стазис</a></strong></td>
+              <td class="nowrap"><span class="muted small">—</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">45</td>
               <td>Удерживает в воздухе снаряды, заряды и падающие блоки вокруг вас. КД 25 с. <span class="muted small">Узел 38</span></td>
             </tr>
             <tr>
-              <td><strong>Джоуган: Разоблачение</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>V</kbd><kbd>V</kbd><kbd>V</kbd><kbd>C</kbd><kbd>V</kbd></span> <span class="muted small">322212</span></td>
+              <td><strong><a href="techniques/jogan_expose.html">Джоуган: Разоблачение</a></strong></td>
+              <td class="nowrap"><span class="muted small">—</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">20</td>
               <td>Срывает маскировку с цели и подсвечивает её для всех. КД 12 с. <span class="muted small">Узел 32</span></td>
             </tr>
             <tr>
-              <td><strong>Разрез постройки</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>V</kbd><kbd>V</kbd><kbd>B</kbd><kbd>C</kbd><kbd>V</kbd></span> <span class="muted small">322312</span></td>
+              <td><strong><a href="techniques/build_cut.html">Разрез постройки</a></strong></td>
+              <td class="nowrap"><span class="muted small">—</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">35</td>
               <td>Вырезает панель три на три из постройки под взглядом заклинателя и роняет блоки. КД 10 с. <span class="muted small">Узел 30</span></td>
             </tr>
             <tr>
-              <td><strong>Джоуган: Зашитый портал</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>V</kbd><kbd>V</kbd><kbd>V</kbd><kbd>V</kbd><kbd>C</kbd></span> <span class="muted small">322221</span></td>
+              <td><strong><a href="techniques/dzhougan-zashityy-portal.html">Джоуган: Зашитый портал</a></strong></td>
+              <td class="nowrap"><span class="muted small">—</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">30</td>
               <td>Зашивает все порталы в двенадцати блоках на полминуты: рама остаётся, прохода нет, и эндер-перлы у шва не срабатывают. КД 20 с. <span class="muted small">Узел 34</span></td>
             </tr>
             <tr>
-              <td><strong>Джоуган: Шовный замок</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>V</kbd><kbd>V</kbd><kbd>V</kbd><kbd>V</kbd><kbd>B</kbd></span> <span class="muted small">322223</span></td>
+              <td><strong><a href="techniques/sewing_lock.html">Джоуган: Шовный замок</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>C</kbd><kbd>V</kbd><kbd>C</kbd></span> <span class="muted small">3121 · удержание</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">25</td>
               <td>Пришивает дверь, калитку, люк или бочку к раме на полминуты: открыть её может только сам заклинатель. КД 15 с. <span class="muted small">Узел 28</span></td>
             </tr>
             <tr>
-              <td><strong>Джоуган: Шовный карман</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>V</kbd><kbd>V</kbd><kbd>V</kbd><kbd>V</kbd><kbd>V</kbd></span> <span class="muted small">322222</span></td>
+              <td><strong><a href="techniques/sewing_pocket.html">Джоуган: Шовный карман</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>C</kbd><kbd>V</kbd><kbd>C</kbd></span> <span class="muted small">3121 · тап</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">30</td>
               <td>Вырезает эндер-сундук из шва рядом с вами и держит его открытым десять секунд. КД 30 с. <span class="muted small">Узел 30</span></td>
             </tr>
             <tr>
-              <td><strong>Кагуцути</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>V</kbd><kbd>V</kbd><kbd>B</kbd><kbd>B</kbd></span> <span class="muted small">12232</span></td>
+              <td><strong><a href="techniques/kagutsuchi.html">Кагуцути</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>C</kbd><kbd>C</kbd><kbd>B</kbd></span> <span class="muted small">3113 · тап</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">40 / 20</td>
               <td>Тап стягивает все чёрные огни в округе на цель, шифт — тушит их. КД 6 с.</td>
             </tr>
             <tr>
-              <td><strong>Сенриган</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>V</kbd><kbd>B</kbd><kbd>B</kbd></span> <span class="muted small">3233</span></td>
+              <td><strong><a href="techniques/senrigan.html">Сенриган</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>V</kbd><kbd>B</kbd></span> <span class="muted small">323</span></td>
               <td><span class="tag tag--toggle">Стойка</span></td>
               <td class="num">0,3/тик</td>
               <td>Самый дешёвый глаз: сам силы не даёт, но открывает вселение в клона и полёт.</td>
             </tr>
             <tr>
-              <td><strong>Взор Сенригана</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>V</kbd><kbd>B</kbd><kbd>B</kbd><kbd>C</kbd></span> <span class="muted small">32331</span></td>
+              <td><strong><a href="techniques/senrigan_sight.html">Взор Сенригана</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>C</kbd><kbd>C</kbd><kbd>B</kbd></span> <span class="muted small">3113 · тап</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">40</td>
               <td>Вселяется в своего клона: кастер встаёт на его место и дерётся его телом. Возврат — повторный каст.</td>
             </tr>
             <tr>
-              <td><strong>Полёт Сенригана</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>V</kbd><kbd>B</kbd><kbd>B</kbd><kbd>B</kbd></span> <span class="muted small">32332</span></td>
+              <td><strong><a href="techniques/senrigan_flight.html">Полёт Сенригана</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>C</kbd><kbd>V</kbd><kbd>C</kbd></span> <span class="muted small">3121 · Shift</span></td>
               <td><span class="tag tag--toggle">Стойка</span></td>
               <td class="num">0,3/тик</td>
               <td>Держит кастера в воздухе, пока открыт любой глаз. Полёт возвращается в исходное состояние при выключении.</td>
             </tr>
             <tr>
-              <td><strong>Сенриган: эхо смерти</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>V</kbd><kbd>B</kbd><kbd>B</kbd><kbd>C</kbd><kbd>C</kbd></span> <span class="muted small">323311</span></td>
+              <td><strong><a href="techniques/senrigan-ekho.html">Сенриган: эхо смерти</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>V</kbd><kbd>B</kbd></span> <span class="muted small">323</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">40</td>
               <td>Открывает память глаза смерти: десять секунд каждое павшее рядом тело оставляет горящее имя на месте гибели. КД 30 с. <span class="muted small">Узел 40</span></td>
@@ -1518,7 +1527,7 @@
         <div class="callout__title">Где искать свитки</div>
         <p>Свитки глаз (Риннеган, Чибаку Тенсэй, Шаринган, Бьякуган, Джоуган) — тир 3: они лежат в
           сундуках древних городов, города Края, сокровищницы бастиона и лесного особняка (шанс 30 %),
-          а также в сундуке под <a href="world.html#sacred-tree">священным деревом</a>. Сенриган свитка
+          а также в сундуке под <a href="structures.html#sacred-tree">священным деревом</a>. Сенриган свитка
           не требует: он не боевой, а смотровой, и открывается просто узлом дерева.</p>
       </div>
 
@@ -1713,15 +1722,15 @@
           </thead>
           <tbody>
             <tr>
-              <td><strong>Гендзюцу</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>B</kbd><kbd>C</kbd></span> <span class="muted small">131</span></td>
+              <td><strong><a href="techniques/genjutsu.html">Гендзюцу</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>V</kbd><kbd>C</kbd></span> <span class="muted small">121</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">35</td>
               <td>Моб 30 секунд видит врагами своих же и не может выбрать целью игрока.
-                КД 10 с, дальность 24 блока.</td>
+                Дальность — 24 блока.</td>
             </tr>
             <tr>
-              <td><strong>Хенге</strong></td>
+              <td><strong><a href="techniques/henge.html">Хенге</a></strong></td>
               <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>C</kbd><kbd>V</kbd></span> <span class="muted small">212</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">30</td>
@@ -1730,100 +1739,100 @@
                 жителей и злит железных големов.</td>
             </tr>
             <tr>
-              <td><strong>Дымовая завеса</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>V</kbd><kbd>V</kbd></span> <span class="muted small">222</span></td>
+              <td><strong><a href="techniques/smoke_screen.html">Дымовая завеса</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>C</kbd><kbd>B</kbd></span> <span class="muted small">113</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">25</td>
               <td>Облако на 8 секунд: мобы внутри теряют цель и не могут взять новую. КД 20 с.</td>
             </tr>
             <tr>
-              <td><strong>Подавление звука</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>B</kbd><kbd>B</kbd></span> <span class="muted small">333</span></td>
+              <td><strong><a href="techniques/silence.html">Подавление звука</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>C</kbd><kbd>C</kbd></span> <span class="muted small">111</span></td>
               <td><span class="tag tag--toggle">Стойка</span></td>
               <td class="num">0,2/тик</td>
               <td>Шаги и удары не слышны: скалк, шрикеры и Хранитель молчат, мобы замечают
                 только в упор (8 блоков).</td>
             </tr>
             <tr>
-              <td><strong>Кай</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>B</kbd><kbd>C</kbd><kbd>C</kbd><kbd>C</kbd></span> <span class="muted small">13111</span></td>
+              <td><strong><a href="techniques/kai.html">Кай</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>V</kbd></span> <span class="muted small">32</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">25</td>
               <td>Развеять иллюзию на себе и на всех союзниках рядом. КД 8 с. <span class="muted small">Узел 22</span></td>
             </tr>
             <tr>
-              <td><strong>Нэмури</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>B</kbd><kbd>C</kbd><kbd>C</kbd><kbd>V</kbd></span> <span class="muted small">13112</span></td>
+              <td><strong><a href="techniques/nemuri.html">Нэмури</a></strong></td>
+              <td class="nowrap"><span class="muted small">—</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">30</td>
               <td>Прикосновение, погружающее обычное тело в сон на восемь секунд. КД 20 с. <span class="muted small">Узел 26</span></td>
             </tr>
             <tr>
-              <td><strong>Маген: Наракуми</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>B</kbd><kbd>C</kbd><kbd>C</kbd><kbd>B</kbd></span> <span class="muted small">13113</span></td>
+              <td><strong><a href="techniques/magen-narakumi.html">Маген: Наракуми</a></strong></td>
+              <td class="nowrap"><span class="muted small">—</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">35</td>
               <td>Показывает существу его собственный страх: оно бросает цель и пять секунд бежит от вас. КД 14 с. <span class="muted small">Узел 34</span></td>
             </tr>
             <tr>
-              <td><strong>Маген: Джубаку Сацу</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>B</kbd><kbd>C</kbd><kbd>C</kbd><kbd>4</kbd></span> <span class="muted small">13114</span></td>
+              <td><strong><a href="techniques/magen-dzhubaku-satsu.html">Маген: Джубаку Сацу</a></strong></td>
+              <td class="nowrap"><span class="muted small">—</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">40</td>
               <td>Сковывает живую цель на месте на три секунды; первый удар по ней наносит на пятую часть больше и разрушает путы. КД 16 с. <span class="muted small">Узел 38</span></td>
             </tr>
             <tr>
-              <td><strong>Утаката</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>B</kbd><kbd>C</kbd><kbd>V</kbd><kbd>C</kbd></span> <span class="muted small">13121</span></td>
+              <td><strong><a href="techniques/utakata.html">Утаката</a></strong></td>
+              <td class="nowrap"><span class="muted small">—</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">30</td>
               <td>Указывающий перст на полторы секунды лишает цель возможности действовать и на две секунды ослепляет; поддерживаемая техника срывается. КД 10 с. <span class="muted small">Узел 28</span></td>
             </tr>
             <tr>
-              <td><strong>Маген: Мрак</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>B</kbd><kbd>C</kbd><kbd>B</kbd><kbd>C</kbd></span> <span class="muted small">13131</span></td>
+              <td><strong><a href="techniques/magen-mrak.html">Маген: Мрак</a></strong></td>
+              <td class="nowrap"><span class="muted small">—</span></td>
               <td><span class="tag tag--channel">Канал</span></td>
               <td class="num">40</td>
               <td>Тьма: пока вы удерживаете технику, всё рядом слепнет. Вы, союзники и все с открытым Бьякуганом, Шаринганом или Риннеганом не задеты. КД 90 с. <span class="muted small">Узел 44</span></td>
             </tr>
             <tr>
-              <td><strong>Маген: Кокони Аразу</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>B</kbd><kbd>C</kbd><kbd>V</kbd><kbd>V</kbd></span> <span class="muted small">13122</span></td>
+              <td><strong><a href="techniques/magen-kokoni-arazu.html">Маген: Кокони Аразу</a></strong></td>
+              <td class="nowrap"><span class="muted small">—</span></td>
               <td><span class="tag tag--toggle">Стойка</span></td>
               <td class="num">0,3/тик</td>
               <td>Иллюзия, накрывающая всех рядом: пока она держится, существа забывают, с кем дрались, и больше не могут выделить вас в комнате. <span class="muted small">Узел 34</span></td>
             </tr>
             <tr>
-              <td><strong>Маген: Кагаами</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>B</kbd><kbd>C</kbd><kbd>V</kbd><kbd>B</kbd></span> <span class="muted small">13123</span></td>
+              <td><strong><a href="techniques/magen-kagaami.html">Маген: Кагаами</a></strong></td>
+              <td class="nowrap"><span class="muted small">—</span></td>
               <td><span class="tag tag--toggle">Стойка</span></td>
               <td class="num">0,4/тик</td>
               <td>Два зеркальных образа встают по бокам, и всё, что идёт за вами, находит вместо вас одного из них. <span class="muted small">Узел 40</span></td>
             </tr>
             <tr>
-              <td><strong>Маген: Мираж</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>B</kbd><kbd>C</kbd><kbd>B</kbd><kbd>4</kbd></span> <span class="muted small">13134</span></td>
+              <td><strong><a href="techniques/magen-mirazh.html">Маген: Мираж</a></strong></td>
+              <td class="nowrap"><span class="muted small">—</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">25</td>
               <td>Оставляет образ заклинателя там, где он стоял; простые умы тратят на него следующие секунды. КД 10 с. <span class="muted small">Узел 26</span></td>
             </tr>
             <tr>
-              <td><strong>Гендзюцу: Подмена лица</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>B</kbd><kbd>C</kbd><kbd>B</kbd><kbd>V</kbd></span> <span class="muted small">13132</span></td>
+              <td><strong><a href="techniques/face_swap.html">Гендзюцу: Подмена лица</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>B</kbd><kbd>V</kbd><kbd>C</kbd></span> <span class="muted small">1321</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">80</td>
               <td>Жертва видит ваше лицо на каждом, кто рядом, слепнет и теряет равновесие, а вы остаётесь невидимы шесть секунд. Работает, только если сервер разрешает иллюзии на игроков. КД 30 с. <span class="muted small">Узел 38</span></td>
             </tr>
             <tr>
-              <td><strong>Гендзюцу: чужой разум</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>B</kbd><kbd>C</kbd><kbd>B</kbd><kbd>B</kbd></span> <span class="muted small">13133</span></td>
+              <td><strong><a href="techniques/player_genjutsu.html">Гендзюцу: чужой разум</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>V</kbd><kbd>B</kbd><kbd>B</kbd></span> <span class="muted small">1233</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">40</td>
               <td>Обращает иллюзию на другого ниндзя: тьма, головокружение и сбитый ритм на несколько секунд. Работает только если сервер разрешает иллюзии на игроков. КД 30 с. <span class="muted small">Узел 36</span></td>
             </tr>
             <tr>
-              <td><strong>Перенос разума</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>B</kbd><kbd>V</kbd><kbd>V</kbd><kbd>C</kbd><kbd>C</kbd></span> <span class="muted small">132211</span></td>
+              <td><strong><a href="techniques/mind_transfer.html">Перенос разума</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>V</kbd><kbd>B</kbd></span> <span class="muted small">223</span></td>
               <td><span class="tag tag--channel">Канал</span></td>
               <td class="num">35</td>
               <td>Вселение клана Яманака: разум на двадцать секунд уходит в существо из прицела, а собственное тело остаётся стоять без защиты и получает двойной урон. КД 30 с. <span class="muted small">Узел 46</span></td>
@@ -1873,8 +1882,8 @@
           </thead>
           <tbody>
             <tr>
-              <td><strong>Камаэ</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>B</kbd><kbd>V</kbd><kbd>V</kbd><kbd>V</kbd><kbd>V</kbd></span> <span class="muted small">132222</span></td>
+              <td><strong><a href="techniques/kamae.html">Камаэ</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>B</kbd><kbd>B</kbd></span> <span class="muted small">333</span></td>
               <td><span class="tag tag--toggle">Стойка</span></td>
               <td class="num">10 + 0,05/тик</td>
               <td class="num">—</td>
@@ -1882,8 +1891,8 @@
               <td>Три стойки меча — верхняя, средняя и нижняя. Каждое поднятие клинка переводит на следующую: верхняя даёт десятую часть урона, средняя — сопротивление, нижняя — десятую часть скорости. Тратит выносливость каждый тик и требует меч в руке.</td>
             </tr>
             <tr>
-              <td><strong>Блок клинком</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>B</kbd><kbd>V</kbd><kbd>B</kbd><kbd>C</kbd><kbd>C</kbd></span> <span class="muted small">132311</span></td>
+              <td><strong><a href="techniques/blade_parry.html">Блок клинком</a></strong></td>
+              <td class="nowrap"><span class="muted small">—</span></td>
               <td><span class="tag tag--toggle">Стойка</span></td>
               <td class="num">10</td>
               <td class="num">—</td>
@@ -1891,8 +1900,8 @@
               <td>Меч наготове: больше трети ударов уходят в сторону, а тот, кто замахнулся клинком, получает ответный удар.</td>
             </tr>
             <tr>
-              <td><strong>Разрез кэса</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>B</kbd><kbd>V</kbd><kbd>V</kbd><kbd>B</kbd><kbd>C</kbd></span> <span class="muted small">132231</span></td>
+              <td><strong><a href="techniques/kesa_giri.html">Разрез кэса</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>V</kbd><kbd>B</kbd><kbd>B</kbd></span> <span class="muted small">2233</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">15</td>
               <td class="num">4 с</td>
@@ -1900,8 +1909,8 @@
               <td>Диагональный разрез на сто двадцать градусов на дистанции меча: до трёх тел получают шесть урона, четверть которого проходит сквозь броню.</td>
             </tr>
             <tr>
-              <td><strong>Срезание травы</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>B</kbd><kbd>V</kbd><kbd>V</kbd><kbd>V</kbd><kbd>B</kbd></span> <span class="muted small">132223</span></td>
+              <td><strong><a href="techniques/kusa_giri.html">Срезание травы</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>V</kbd><kbd>B</kbd><kbd>V</kbd></span> <span class="muted small">2232</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">10</td>
               <td class="num">4 с</td>
@@ -1909,8 +1918,8 @@
               <td>Удар косой: срезает все спелые посевы, кусты и листву в поле три на три перед собой, как будто собрано руками. Камень, почва и стволы остаются на месте.</td>
             </tr>
             <tr>
-              <td><strong>Вакуумный клинок</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>B</kbd><kbd>V</kbd><kbd>B</kbd><kbd>C</kbd><kbd>V</kbd></span> <span class="muted small">132312</span></td>
+              <td><strong><a href="techniques/vacuum_blade.html">Вакуумный клинок</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>B</kbd><kbd>V</kbd></span> <span class="muted small">232</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">25</td>
               <td class="num">8 с</td>
@@ -1918,8 +1927,8 @@
               <td>Полумесяц ветра, срезанный с кромки клинка: короткий конус перед собой, четверть разреза проходит сквозь броню, а рана продолжает кровоточить.</td>
             </tr>
             <tr>
-              <td><strong>Кровоточащий клинок</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>B</kbd><kbd>V</kbd><kbd>B</kbd><kbd>B</kbd><kbd>B</kbd></span> <span class="muted small">132333</span></td>
+              <td><strong><a href="techniques/bleeding_blade.html">Кровоточащий клинок</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>B</kbd><kbd>B</kbd><kbd>C</kbd></span> <span class="muted small">2331</span></td>
               <td><span class="tag tag--toggle">Стойка</span></td>
               <td class="num">0,1/тик</td>
               <td class="num">—</td>
@@ -1927,8 +1936,8 @@
               <td>Кромка, оставленная в ране: каждый разрез кровоточит пять секунд после того, как клинок уже ушёл.</td>
             </tr>
             <tr>
-              <td><strong>Стихийная кромка</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>B</kbd><kbd>V</kbd><kbd>B</kbd><kbd>C</kbd><kbd>V</kbd><kbd>C</kbd></span> <span class="muted small">1323121</span></td>
+              <td><strong><a href="techniques/elemental_edge.html">Стихийная кромка</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>C</kbd><kbd>B</kbd></span> <span class="muted small">213</span></td>
               <td><span class="tag tag--toggle">Стойка</span></td>
               <td class="num">0,2/тик</td>
               <td class="num">—</td>
@@ -1936,8 +1945,8 @@
               <td>Собственная стихия заклинателя в стали: каждый удар добавляет два урона этой стихией сквозь броню и оставляет цель горящей, промокшей или высушенной.</td>
             </tr>
             <tr>
-              <td><strong>Точильный камень чакры</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>B</kbd><kbd>V</kbd><kbd>V</kbd><kbd>V</kbd><kbd>C</kbd></span> <span class="muted small">132221</span></td>
+              <td><strong><a href="techniques/chakra_whetstone.html">Точильный камень чакры</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>V</kbd><kbd>C</kbd><kbd>C</kbd></span> <span class="muted small">1211</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">20</td>
               <td class="num">30 с</td>
@@ -1945,8 +1954,8 @@
               <td>Провести чакру по кромке меча в руке и вернуть четверть его прочности. Десять секунд, прежде чем рука сможет повторить.</td>
             </tr>
             <tr>
-              <td><strong>Сибуки</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>B</kbd><kbd>V</kbd><kbd>B</kbd><kbd>B</kbd><kbd>V</kbd></span> <span class="muted small">132332</span></td>
+              <td><strong><a href="techniques/shibuki.html">Сибуки</a></strong></td>
+              <td class="nowrap"><span class="muted small">—</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">30</td>
               <td class="num">15 с</td>
@@ -1954,8 +1963,8 @@
               <td>Взрывной меч: запечатанный заряд срабатывает в воздухе перед заклинателем — восемь урона в радиусе двух с половиной блоков, мир не тронут. Опущенный в землю, он пробивает короткий туннель в камне.</td>
             </tr>
             <tr>
-              <td><strong>Хирамэкарэй</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>B</kbd><kbd>V</kbd><kbd>B</kbd><kbd>V</kbd><kbd>B</kbd></span> <span class="muted small">132323</span></td>
+              <td><strong><a href="techniques/hiramekarei.html">Хирамэкарэй</a></strong></td>
+              <td class="nowrap"><span class="muted small">—</span></td>
               <td><span class="tag tag--channel">Канал</span></td>
               <td class="num">50</td>
               <td class="num">1 с</td>
@@ -1963,8 +1972,8 @@
               <td>Молот-клинок на оба плеча: пока удержание длится, каждый удар бьёт в полтора раза сильнее, а с приседом клинок уходит в камень под целью.</td>
             </tr>
             <tr>
-              <td><strong>Нуибари: швейная игла</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>B</kbd><kbd>V</kbd><kbd>C</kbd><kbd>C</kbd><kbd>B</kbd></span> <span class="muted small">132113</span></td>
+              <td><strong><a href="techniques/nuibari-shveynaya-igla.html">Нуибари: швейная игла</a></strong></td>
+              <td class="nowrap"><span class="muted small">—</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">18</td>
               <td class="num">10 с</td>
@@ -1972,8 +1981,8 @@
               <td>Нанизывает до трёх тел впереди и подтягивает их к себе; если цели нет — притягивает заклинателя к стене.</td>
             </tr>
             <tr>
-              <td><strong>Прыжок с шестом</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>B</kbd><kbd>V</kbd><kbd>C</kbd><kbd>C</kbd><kbd>C</kbd></span> <span class="muted small">132111</span></td>
+              <td><strong><a href="techniques/leap.html">Прыжок с шестом</a></strong></td>
+              <td class="nowrap"><span class="muted small">—</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">15</td>
               <td class="num">8 с</td>
@@ -1981,8 +1990,8 @@
               <td>Прыжок вверх и вперёд через препятствие с опорой на клинок в руке или на твёрдую землю.</td>
             </tr>
             <tr>
-              <td><strong>Динамичный вход</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>B</kbd><kbd>V</kbd><kbd>C</kbd><kbd>V</kbd><kbd>V</kbd></span> <span class="muted small">132122</span></td>
+              <td><strong><a href="techniques/dynamic_entry.html">Динамичный вход</a></strong></td>
+              <td class="nowrap"><span class="muted small">—</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">30</td>
               <td class="num">14 с</td>
@@ -1990,8 +1999,8 @@
               <td>Удар в прыжке. Шесть единиц урона первому телу на посадке, и поднятый щит его не останавливает.</td>
             </tr>
             <tr>
-              <td><strong>Удар плечом</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>B</kbd><kbd>V</kbd><kbd>C</kbd><kbd>V</kbd><kbd>C</kbd></span> <span class="muted small">132121</span></td>
+              <td><strong><a href="techniques/shoulder_bash.html">Удар плечом</a></strong></td>
+              <td class="nowrap"><span class="muted small">—</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">15</td>
               <td class="num">6 с</td>
@@ -1999,8 +2008,8 @@
               <td>Толчок плечом на три блока. Прижатый к стене враг получает больше урона и теряет равновесие.</td>
             </tr>
             <tr>
-              <td><strong>Захват и бросок</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>B</kbd><kbd>V</kbd><kbd>B</kbd><kbd>C</kbd><kbd>B</kbd></span> <span class="muted small">132313</span></td>
+              <td><strong><a href="techniques/grab_throw.html">Захват и бросок</a></strong></td>
+              <td class="nowrap"><span class="muted small">—</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">20</td>
               <td class="num">10 с</td>
@@ -2008,8 +2017,8 @@
               <td>Взять тело на длине руки, вбить в него кулак и бросить на четыре шага по направлению взгляда. Приземление — второй удар через десять тиков.</td>
             </tr>
             <tr>
-              <td><strong>Внутренний удар</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>B</kbd><kbd>V</kbd><kbd>B</kbd><kbd>V</kbd><kbd>V</kbd></span> <span class="muted small">132322</span></td>
+              <td><strong><a href="techniques/inner_strike.html">Внутренний удар</a></strong></td>
+              <td class="nowrap"><span class="muted small">—</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">10</td>
               <td class="num">4 с</td>
@@ -2017,8 +2026,8 @@
               <td>Короткий удар ладонью в корпус, который сбивает удерживаемую технику и на миг оставляет существо без собственного разума.</td>
             </tr>
             <tr>
-              <td><strong>Ладонный блок</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>B</kbd><kbd>V</kbd><kbd>B</kbd><kbd>V</kbd><kbd>C</kbd></span> <span class="muted small">132321</span></td>
+              <td><strong><a href="techniques/palm_block.html">Ладонный блок</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>B</kbd></span> <span class="muted small">33</span></td>
               <td><span class="tag tag--toggle">Стойка</span></td>
               <td class="num">0,15/тик</td>
               <td class="num">—</td>
@@ -2026,8 +2035,8 @@
               <td>Пустые ладони вместо щита: половина ударов принимается на ладони, а нападающий получает ответ.</td>
             </tr>
             <tr>
-              <td><strong>Пьяный кулак</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>B</kbd><kbd>V</kbd><kbd>C</kbd><kbd>B</kbd><kbd>C</kbd></span> <span class="muted small">132131</span></td>
+              <td><strong><a href="techniques/drunken_fist.html">Пьяный кулак</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>B</kbd><kbd>V</kbd></span> <span class="muted small">332</span></td>
               <td><span class="tag tag--toggle">Стойка</span></td>
               <td class="num">0,15/тик</td>
               <td class="num">—</td>
@@ -2035,8 +2044,8 @@
               <td>Нечитаемое покачивание: каждый четвёртый удар проходит мимо заклинателя, а каждый седьмой его удар — мимо цели.</td>
             </tr>
             <tr>
-              <td><strong>Беззвучное убийство</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>B</kbd><kbd>V</kbd><kbd>C</kbd><kbd>C</kbd><kbd>V</kbd></span> <span class="muted small">132112</span></td>
+              <td><strong><a href="techniques/silence-bezzvuchnoe.html">Беззвучное убийство</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>C</kbd><kbd>C</kbd></span> <span class="muted small">111</span></td>
               <td><span class="tag tag--toggle">Стойка</span></td>
               <td class="num">15</td>
               <td class="num">—</td>
@@ -2044,8 +2053,8 @@
               <td>Десять секунд беззвучных шагов и ударов со спины, которые бьют в полтора раза сильнее.</td>
             </tr>
             <tr>
-              <td><strong>Отскок от стены</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>B</kbd><kbd>V</kbd><kbd>C</kbd><kbd>B</kbd><kbd>V</kbd></span> <span class="muted small">132132</span></td>
+              <td><strong><a href="techniques/wall_bounce.html">Отскок от стены</a></strong></td>
+              <td class="nowrap"><span class="muted small">—</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">15</td>
               <td class="num">4 с</td>
@@ -2053,8 +2062,8 @@
               <td>Толчок от стены в воздухе. Три заряда, и секунда на земле возвращает их все.</td>
             </tr>
             <tr>
-              <td><strong>Рассечение снарядов</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>B</kbd><kbd>V</kbd><kbd>C</kbd><kbd>V</kbd><kbd>B</kbd></span> <span class="muted small">132123</span></td>
+              <td><strong><a href="techniques/projectile_cut.html">Рассечение снарядов</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>V</kbd><kbd>C</kbd><kbd>V</kbd></span> <span class="muted small">3212</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">18</td>
               <td class="num">6 с</td>
@@ -2062,8 +2071,8 @@
               <td>Серп ветра разрубает стрелы, огненные шары и метательные снаряды, задевая всех в дуге.</td>
             </tr>
             <tr>
-              <td><strong>Огненный кулак</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>B</kbd><kbd>V</kbd><kbd>V</kbd><kbd>B</kbd><kbd>V</kbd></span> <span class="muted small">132232</span></td>
+              <td><strong><a href="techniques/flame_fist.html">Огненный кулак</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>B</kbd><kbd>B</kbd></span> <span class="muted small">133 · удержание</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">20</td>
               <td class="num">9 с</td>
@@ -2071,8 +2080,8 @@
               <td>Три горящих удара на длине руки, через четыре тика. Последний поджигает цель.</td>
             </tr>
             <tr>
-              <td><strong>Водяная рука</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>B</kbd><kbd>V</kbd><kbd>V</kbd><kbd>B</kbd><kbd>B</kbd></span> <span class="muted small">132233</span></td>
+              <td><strong><a href="techniques/water_hand.html">Водяная рука</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>C</kbd><kbd>C</kbd></span> <span class="muted small">211 · удержание</span></td>
               <td><span class="tag tag--toggle">Стойка</span></td>
               <td class="num">15</td>
               <td class="num">—</td>
@@ -2080,8 +2089,8 @@
               <td>Плёнка воды на руке: два блока дополнительной досягаемости, толчок каждым ударом и собственный огонь гасится каждый тик.</td>
             </tr>
             <tr>
-              <td><strong>Частичное увеличение</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>B</kbd><kbd>V</kbd><kbd>V</kbd><kbd>C</kbd><kbd>V</kbd></span> <span class="muted small">132212</span></td>
+              <td><strong><a href="techniques/size_expansion.html">Частичное увеличение</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>C</kbd><kbd>B</kbd><kbd>C</kbd></span> <span class="muted small">3131</span></td>
               <td><span class="tag tag--toggle">Стойка</span></td>
               <td class="num">—</td>
               <td class="num">—</td>
@@ -2089,8 +2098,8 @@
               <td>Частичное изменение размера: рука достаёт на два блока дальше, но каждый шаг даётся на треть медленнее.</td>
             </tr>
             <tr>
-              <td><strong>Костяные пули</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>B</kbd><kbd>V</kbd><kbd>V</kbd><kbd>C</kbd><kbd>4</kbd></span> <span class="muted small">132214</span></td>
+              <td><strong><a href="techniques/bone_bullets.html">Костяные пули</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>V</kbd><kbd>B</kbd><kbd>B</kbd></span> <span class="muted small">3233</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">15</td>
               <td class="num">8 с</td>
@@ -2098,8 +2107,8 @@
               <td>Пять костяных осколков веером: каждый, кто попал в узкий конус длиной двадцать четыре блока, получает пять урона.</td>
             </tr>
             <tr>
-              <td><strong>Танец камелии</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>B</kbd><kbd>V</kbd><kbd>V</kbd><kbd>C</kbd><kbd>B</kbd></span> <span class="muted small">132213</span></td>
+              <td><strong><a href="techniques/camellia_dance.html">Танец камелии</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>V</kbd><kbd>B</kbd><kbd>V</kbd></span> <span class="muted small">3232</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">20</td>
               <td class="num">15 с</td>
@@ -2107,8 +2116,8 @@
               <td>Костяной клинок Кагуя: десять секунд удары наносят на два больше, четверть всего урона проходит сквозь броню, а рана продолжает кровоточить.</td>
             </tr>
             <tr>
-              <td><strong>Восемь врат: Утренний павлин</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>B</kbd><kbd>B</kbd><kbd>B</kbd><kbd>B</kbd><kbd>C</kbd></span> <span class="muted small">233331</span></td>
+              <td><strong><a href="techniques/gate_peacock.html">Восемь врат: Утренний павлин</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>B</kbd><kbd>B</kbd><kbd>V</kbd></span> <span class="muted small">1332</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">40</td>
               <td class="num">20 с</td>
@@ -2116,8 +2125,8 @@
               <td>Восемь огненных ладоней за один вдох — ценой собственных сил заклинателя.</td>
             </tr>
             <tr>
-              <td><strong>Восемь врат: Дневной тигр</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>B</kbd><kbd>B</kbd><kbd>B</kbd><kbd>B</kbd><kbd>V</kbd></span> <span class="muted small">233332</span></td>
+              <td><strong><a href="techniques/gate_tiger.html">Восемь врат: Дневной тигр</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>C</kbd><kbd>C</kbd><kbd>B</kbd></span> <span class="muted small">2113</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">35</td>
               <td class="num">15 с</td>
@@ -2125,8 +2134,8 @@
               <td>Кулак сжатого воздуха: взрыв на пять блоков отбрасывает тела, не трогая землю.</td>
             </tr>
             <tr>
-              <td><strong>Восемь врат: Вечерний слон</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>B</kbd><kbd>B</kbd><kbd>B</kbd><kbd>B</kbd><kbd>B</kbd></span> <span class="muted small">233333</span></td>
+              <td><strong><a href="techniques/gate_elephant.html">Восемь врат: Вечерний слон</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>B</kbd><kbd>B</kbd><kbd>C</kbd></span> <span class="muted small">1331</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">50</td>
               <td class="num">25 с</td>
@@ -2150,8 +2159,8 @@
           </thead>
           <tbody>
             <tr>
-              <td><strong>Плащ чакры</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>B</kbd><kbd>V</kbd><kbd>C</kbd><kbd>V</kbd><kbd>C</kbd></span> <span class="muted small">332121</span></td>
+              <td><strong><a href="techniques/chakra_cloak.html">Плащ чакры</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>C</kbd><kbd>V</kbd><kbd>C</kbd></span> <span class="muted small">2121</span></td>
               <td><span class="tag tag--toggle">Стойка</span></td>
               <td class="num">20</td>
               <td class="num">—</td>
@@ -2159,8 +2168,8 @@
               <td>Слой чакры поверх кожи: четыре брони и два урона, свечение вас не выдаёт, но другую технику начать нельзя.</td>
             </tr>
             <tr>
-              <td><strong>Печать проклятия: первая стадия</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>B</kbd><kbd>V</kbd><kbd>C</kbd><kbd>C</kbd><kbd>C</kbd></span> <span class="muted small">332111</span></td>
+              <td><strong><a href="techniques/curse_seal_one.html">Печать проклятия: первая стадия</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>V</kbd><kbd>V</kbd><kbd>B</kbd></span> <span class="muted small">3223</span></td>
               <td><span class="tag tag--toggle">Стойка</span></td>
               <td class="num">30</td>
               <td class="num">—</td>
@@ -2168,8 +2177,8 @@
               <td>Первая стадия печати проклятия: сила, скорость и стойкость, пока хватает чакры, — за здоровье при открытии и половину любого лечения, пока печать держится.</td>
             </tr>
             <tr>
-              <td><strong>Печать проклятия: вторая стадия</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>B</kbd><kbd>V</kbd><kbd>C</kbd><kbd>C</kbd><kbd>V</kbd></span> <span class="muted small">332112</span></td>
+              <td><strong><a href="techniques/curse_seal_two.html">Печать проклятия: вторая стадия</a></strong></td>
+              <td class="nowrap"><span class="muted small">—</span></td>
               <td><span class="tag tag--toggle">Стойка</span></td>
               <td class="num">0,5/тик</td>
               <td class="num">—</td>
@@ -2177,8 +2186,8 @@
               <td>Носится поверх первой стадии: тяжелее удары, выше прыжок и мягче падение — за голод и четверть любого лечения.</td>
             </tr>
             <tr>
-              <td><strong>Разделённый плащ</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>B</kbd><kbd>V</kbd><kbd>V</kbd><kbd>C</kbd><kbd>V</kbd></span> <span class="muted small">332212</span></td>
+              <td><strong><a href="techniques/divided_cloak.html">Разделённый плащ</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>C</kbd><kbd>B</kbd><kbd>C</kbd></span> <span class="muted small">2131</span></td>
               <td><span class="tag tag--toggle">Стойка</span></td>
               <td class="num">20</td>
               <td class="num">—</td>
@@ -2186,8 +2195,8 @@
               <td>Делит чакру сосуда со всеми своими в шести блоках: две брони, единица урона и немного скорости за ручеёк чакры и медленный износ сосуда.</td>
             </tr>
             <tr>
-              <td><strong>Совершенный плащ</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>B</kbd><kbd>V</kbd><kbd>V</kbd><kbd>V</kbd><kbd>V</kbd></span> <span class="muted small">332222</span></td>
+              <td><strong><a href="techniques/perfect_cloak.html">Совершенный плащ</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>C</kbd><kbd>B</kbd><kbd>B</kbd></span> <span class="muted small">2133</span></td>
               <td><span class="tag tag--toggle">Стойка</span></td>
               <td class="num">80</td>
               <td class="num">—</td>
@@ -2195,8 +2204,8 @@
               <td>Носить чакру зверя по его согласию: скорость, сопротивление и шесть урона, а две руки чакры бьют ближайшего врага каждую секунду.</td>
             </tr>
             <tr>
-              <td><strong>Плащ хвостатого зверя</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>B</kbd><kbd>V</kbd><kbd>C</kbd><kbd>V</kbd><kbd>V</kbd></span> <span class="muted small">332122</span></td>
+              <td><strong><a href="techniques/tailed_cloak.html">Плащ хвостатого зверя</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>V</kbd><kbd>B</kbd><kbd>C</kbd></span> <span class="muted small">3231</span></td>
               <td><span class="tag tag--toggle">Стойка</span></td>
               <td class="num">40</td>
               <td class="num">—</td>
@@ -2204,8 +2213,8 @@
               <td>Плащ, вытянутый в хвост: восемь брони, удар хвостом по всему враждебному в четырёх блоках и рёв, выдающий врагов рядом.</td>
             </tr>
             <tr>
-              <td><strong>Шар хвостатого зверя</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>B</kbd><kbd>V</kbd><kbd>V</kbd><kbd>B</kbd><kbd>C</kbd></span> <span class="muted small">332231</span></td>
+              <td><strong><a href="techniques/tailed_ball.html">Шар хвостатого зверя</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>V</kbd><kbd>C</kbd><kbd>B</kbd></span> <span class="muted small">3213</span></td>
               <td><span class="tag tag--channel">Канал</span></td>
               <td class="num">80</td>
               <td class="num">—</td>
@@ -2213,8 +2222,8 @@
               <td>Соберите чёрную чакру за три секунды и бросьте её: тридцать урона в сердце взрыва радиусом четыре блока, который не ломает блоки.</td>
             </tr>
             <tr>
-              <td><strong>Печать Восьми Триграмм</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>B</kbd><kbd>V</kbd><kbd>V</kbd><kbd>C</kbd><kbd>C</kbd></span> <span class="muted small">332211</span></td>
+              <td><strong><a href="techniques/seal_vessel.html">Печать Восьми Триграмм</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>C</kbd><kbd>V</kbd><kbd>V</kbd></span> <span class="muted small">2122</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">100</td>
               <td class="num">5 мин</td>
@@ -2222,8 +2231,8 @@
               <td>Начертите клетку, в которую записывается хвостатый зверь: пять секунд неподвижности оставляют сосуд на три хвоста и сто единиц целостности, и всякая форма чакры зверя читается через него.</td>
             </tr>
             <tr>
-              <td><strong>Разрыв печати</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>B</kbd><kbd>V</kbd><kbd>V</kbd><kbd>V</kbd><kbd>C</kbd></span> <span class="muted small">332221</span></td>
+              <td><strong><a href="techniques/seal_break.html">Разрыв печати</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>C</kbd><kbd>B</kbd><kbd>V</kbd></span> <span class="muted small">2132</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">—</td>
               <td class="num">1 мин</td>
@@ -2231,8 +2240,8 @@
               <td>Сорвать печать на восемь секунд: скорость, сила и шкура зверя, удар по площади каждую секунду и никакой пощады союзникам - затем шесть здоровья и пятая часть сосуда.</td>
             </tr>
             <tr>
-              <td><strong>Замена тела Орочимару</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>B</kbd><kbd>V</kbd><kbd>C</kbd><kbd>B</kbd><kbd>V</kbd></span> <span class="muted small">332132</span></td>
+              <td><strong><a href="techniques/orochimaru_body.html">Замена тела Орочимару</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>B</kbd><kbd>V</kbd><kbd>C</kbd></span> <span class="muted small">2321</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">6</td>
               <td class="num">2 мин</td>
@@ -2240,8 +2249,8 @@
               <td>Сбросить израненное тело: огонь, яд, иссушение и замедление сходят, а новое на три секунды укрывает панцирь стойкости за часть чакры и шесть единиц здоровья.</td>
             </tr>
             <tr>
-              <td><strong>Призыв железного стража</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>C</kbd><kbd>V</kbd><kbd>C</kbd><kbd>B</kbd><kbd>C</kbd></span> <span class="muted small">212131</span></td>
+              <td><strong><a href="techniques/iron_guardian.html">Призыв железного стража</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>C</kbd><kbd>V</kbd><kbd>B</kbd></span> <span class="muted small">2123</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">80</td>
               <td class="num">4 мин</td>
@@ -2249,8 +2258,8 @@
               <td>Поднимите железного стража там, куда смотрите: он удерживает место минуту и охотится только на враждебных.</td>
             </tr>
             <tr>
-              <td><strong>Лечебная сеть Кацую</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>C</kbd><kbd>V</kbd><kbd>B</kbd><kbd>C</kbd><kbd>V</kbd></span> <span class="muted small">212312</span></td>
+              <td><strong><a href="techniques/katsuyu_network.html">Лечебная сеть Кацую</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>V</kbd><kbd>C</kbd><kbd>B</kbd></span> <span class="muted small">2213</span></td>
               <td><span class="tag tag--channel">Канал</span></td>
               <td class="num">40</td>
               <td class="num">—</td>
@@ -2282,8 +2291,8 @@
           </thead>
           <tbody>
             <tr>
-              <td><strong>Режим Шести Путей</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>B</kbd><kbd>B</kbd><kbd>B</kbd><kbd>C</kbd><kbd>C</kbd></span> <span class="muted small">333311</span></td>
+              <td><strong><a href="techniques/six_paths_mode.html">Режим Шести Путей</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>B</kbd><kbd>C</kbd><kbd>V</kbd></span> <span class="muted small">3312</span></td>
               <td><span class="tag tag--toggle">Стойка</span></td>
               <td class="num">1/тик</td>
               <td class="num">5 мин</td>
@@ -2291,8 +2300,8 @@
               <td>Выплёскивает весь собранный ритуал разом: минута полёта, тело, закрывающее собственные раны, и девять сфер Истины. Нужны открытый Риннеган и сотня природной энергии.</td>
             </tr>
             <tr>
-              <td><strong>Сфера Истины: бросок</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>B</kbd><kbd>B</kbd><kbd>B</kbd><kbd>C</kbd><kbd>V</kbd></span> <span class="muted small">333312</span></td>
+              <td><strong><a href="techniques/gudodama_launch.html">Сфера Истины: бросок</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>C</kbd><kbd>C</kbd><kbd>B</kbd></span> <span class="muted small">3113 · тап или удержание</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">40</td>
               <td class="num">1 с</td>
@@ -2300,8 +2309,8 @@
               <td>Бросает чёрную сферу по направлению взгляда. Она останавливается на первой стене или теле и снимает двадцать урона со всего в четырёх блоках, не трогая землю.</td>
             </tr>
             <tr>
-              <td><strong>Сфера Истины: защита</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>B</kbd><kbd>B</kbd><kbd>B</kbd><kbd>C</kbd><kbd>B</kbd></span> <span class="muted small">333313</span></td>
+              <td><strong><a href="techniques/gudodama_guard.html">Сфера Истины: защита</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>B</kbd><kbd>C</kbd><kbd>B</kbd></span> <span class="muted small">2313</span></td>
               <td><span class="tag tag--toggle">Стойка</span></td>
               <td class="num">—</td>
               <td class="num">—</td>
@@ -2309,8 +2318,8 @@
               <td>Обращает сферы в кольцо, поглощающее каждый снаряд в трёх блоках, тратя по сфере на снаряд.</td>
             </tr>
             <tr>
-              <td><strong>Сфера Истины: форма</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>B</kbd><kbd>B</kbd><kbd>B</kbd><kbd>V</kbd><kbd>C</kbd></span> <span class="muted small">333321</span></td>
+              <td><strong><a href="techniques/gudodama_form.html">Сфера Истины: форма</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>C</kbd><kbd>C</kbd><kbd>B</kbd></span> <span class="muted small">3113 · Shift</span></td>
               <td><span class="tag tag--toggle">Стойка</span></td>
               <td class="num">0,2/тик</td>
               <td class="num">—</td>
@@ -2318,8 +2327,8 @@
               <td>Обращает сферу в оружие: +6 к урону и поглощение пятой части получаемого урона. Тратит сферу каждые пять секунд.</td>
             </tr>
             <tr>
-              <td><strong>Лимб: Пограничная тюрьма</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>B</kbd><kbd>B</kbd><kbd>B</kbd><kbd>B</kbd><kbd>C</kbd></span> <span class="muted small">333331</span></td>
+              <td><strong><a href="techniques/limbo-limb.html">Лимб: Пограничная тюрьма</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>B</kbd><kbd>V</kbd><kbd>C</kbd></span> <span class="muted small">3321 · тап</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">60</td>
               <td class="num">8 с</td>
@@ -2327,8 +2336,8 @@
               <td>Невидимая копия носителя удерживает место, куда он смотрит, и бьёт из-за грани мира.</td>
             </tr>
             <tr>
-              <td><strong>Амэноминака</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>B</kbd><kbd>B</kbd><kbd>B</kbd><kbd>B</kbd><kbd>V</kbd></span> <span class="muted small">333332</span></td>
+              <td><strong><a href="techniques/amenominaka.html">Амэноминака</a></strong></td>
+              <td class="nowrap"><span class="muted small">—</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">80</td>
               <td class="num">1 мин</td>
@@ -2336,8 +2345,8 @@
               <td>Утаскивает всё живое вокруг вместе с носителем в пустоту и через восемь секунд возвращает обратно.</td>
             </tr>
             <tr>
-              <td><strong>Ринне Шаринган</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>B</kbd><kbd>B</kbd><kbd>B</kbd><kbd>V</kbd><kbd>V</kbd></span> <span class="muted small">333322</span></td>
+              <td><strong><a href="techniques/sharingan-rinne.html">Ринне Шаринган</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>V</kbd><kbd>V</kbd></span> <span class="muted small">122</span></td>
               <td><span class="tag tag--toggle">Стойка</span></td>
               <td class="num">—</td>
               <td class="num">—</td>
@@ -2345,8 +2354,8 @@
               <td>Третий глаз на лбу. Видит в темноте и удешевляет удержание иллюзий и чёрного пламени. Нужен режим Шести Путей.</td>
             </tr>
             <tr>
-              <td><strong>Высвобождение Инь-Ян: Восстановление</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>B</kbd><kbd>B</kbd><kbd>B</kbd><kbd>B</kbd><kbd>B</kbd></span> <span class="muted small">333333</span></td>
+              <td><strong><a href="techniques/yin_yang_heal.html">Высвобождение Инь-Ян: Восстановление</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>V</kbd><kbd>V</kbd><kbd>C</kbd></span> <span class="muted small">3221</span></td>
               <td><span class="tag tag--channel">Канал</span></td>
               <td class="num">40 + 0,5/тик</td>
               <td class="num">—</td>
@@ -2369,29 +2378,29 @@
           </thead>
           <tbody>
             <tr>
-              <td><strong>Мгновенный рывок</strong></td>
+              <td><strong><a href="techniques/chakra_dash.html">Мгновенный рывок</a></strong></td>
               <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>C</kbd></span> <span class="muted small">21</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">20</td>
               <td>Короткий шаг по линии взгляда, который останавливается у первой стены. КД 3 с. <span class="muted small">Узел 22</span></td>
             </tr>
             <tr>
-              <td><strong>Техника теневого сюрикена</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>C</kbd><kbd>C</kbd><kbd>V</kbd></span> <span class="muted small">2112</span></td>
+              <td><strong><a href="techniques/shuriken_shadow.html">Техника теневого сюрикена</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>C</kbd><kbd>V</kbd><kbd>B</kbd></span> <span class="muted small">3123</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">12</td>
               <td>Бросьте один сюрикен — за ним полетят две теневые копии. КД 4 с. <span class="muted small">Узел 20</span></td>
             </tr>
             <tr>
-              <td><strong>Дождь клинков</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>C</kbd><kbd>V</kbd><kbd>C</kbd><kbd>B</kbd><kbd>V</kbd></span> <span class="muted small">212132</span></td>
+              <td><strong><a href="techniques/blade_rain.html">Дождь клинков</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>C</kbd><kbd>V</kbd><kbd>V</kbd></span> <span class="muted small">1122</span></td>
               <td><span class="tag tag--instant">Мгновенный</span></td>
               <td class="num">40</td>
               <td>Разверните свиток клинков: шестнадцать сюрикенов разлетаются веером по направлению взгляда. КД 20 с. <span class="muted small">Узел 30</span></td>
             </tr>
             <tr>
-              <td><strong>Переноска зверя</strong></td>
-              <td class="nowrap"><span class="combo"><kbd>B</kbd><kbd>B</kbd><kbd>C</kbd><kbd>V</kbd></span> <span class="muted small">3312</span></td>
+              <td><strong><a href="techniques/beast_carry-perenoska.html">Переноска зверя</a></strong></td>
+              <td class="nowrap"><span class="combo"><kbd>V</kbd><kbd>B</kbd><kbd>C</kbd><kbd>C</kbd><kbd>V</kbd></span> <span class="muted small">23112</span></td>
               <td><span class="tag tag--toggle">Стойка</span></td>
               <td class="num">0,15/тик</td>
               <td>Взвалите небольшое существо на плечи и удерживайте его там. <span class="muted small">Узел 24</span></td>

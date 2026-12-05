@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.ElementalPower;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.entity.jutsuprojectile.FireballJutsuEntity;
 import com.sekwah.narutoaddon.sounds.NarutoSounds;
@@ -22,7 +23,6 @@ public class FireballJutsuAbility extends Ability implements Ability.Cooldown {
         return 24;
     }
 
-
     @Override
     public ActivationType activationType() {
         return ActivationType.INSTANT;
@@ -30,12 +30,13 @@ public class FireballJutsuAbility extends Ability implements Ability.Cooldown {
 
     @Override
     public long defaultCombo() {
-        return 121;
+        // Same value as the "112 fireball" row in ComboLayout; kept so the two never drift.
+        return 112;
     }
 
     @Override
     public boolean handleCost(Player player, INinjaData ninjaData, int chargeAmount) {
-        float cost = this.masteryCost(ninjaData, 30f);
+        float cost = ElementalPower.chakraCost(ninjaData, this);
         if(ninjaData.getChakra() < cost) {
             player.displayClientMessage(Component.translatable("jutsu.fail.notenoughchakra", Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW)), true);
             return false;
@@ -49,6 +50,7 @@ public class FireballJutsuAbility extends Ability implements Ability.Cooldown {
         ninjaData.scheduleDelayedTickEvent((delayedPlayer) -> {
             Vec3 shootSpeed = player.getLookAngle();
             FireballJutsuEntity fireball = new FireballJutsuEntity(player, shootSpeed.x, shootSpeed.y, shootSpeed.z);
+            fireball.setMastery(this.masteryLevel(ninjaData));
             player.level().addFreshEntity(fireball);
             player.level().playSound(null, player, com.sekwah.narutomod.sounds.NarutoSounds.FIREBALL_SHOOT.get(), SoundSource.PLAYERS, 1f, 1.0f);
         }, 10);

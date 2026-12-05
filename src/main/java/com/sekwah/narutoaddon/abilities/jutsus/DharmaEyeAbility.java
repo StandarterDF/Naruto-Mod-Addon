@@ -3,6 +3,7 @@ package com.sekwah.narutoaddon.abilities.jutsus;
 import com.sekwah.narutoaddon.abilities.Ability;
 import com.sekwah.narutoaddon.abilities.EyeRequirement;
 import com.sekwah.narutoaddon.abilities.NarutoAbilities;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.bridge.ChannelEnd;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.size.EntitySize;
@@ -27,17 +28,19 @@ public class DharmaEyeAbility extends AbstractDojutsuAbility {
      * 3222): the eye is the stance the other twelve keys stand on, so it must be reachable without
      * spending a slot of their own.
      */
-    public static final long COMBO = 3223L;
 
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "dharma_eye");
 
     /** Chakra burnt for every tick the eye stays open. */
     private static final float CHAKRA_PER_TICK = 0.4f;
 
-    @Override
-    public long defaultCombo() {
-        return COMBO;
-    }
+    /** How long a learned damage type stays adapted, at no mastery and at full mastery. */
+    private static final int ADAPTATION_WINDOW_TICKS_BASE = 15 * 20;
+    private static final int ADAPTATION_WINDOW_TICKS_MAX = 22 * 20;
+
+    /** Attack damage added per scale step, at no mastery and at full mastery. */
+    private static final double SIZE_ATTACK_DAMAGE_PER_SCALE_BASE = 2.0d;
+    private static final double SIZE_ATTACK_DAMAGE_PER_SCALE_MAX = 3.0d;
 
     @Override
     protected ResourceLocation eyeId() {
@@ -57,6 +60,18 @@ public class DharmaEyeAbility extends AbstractDojutsuAbility {
     @Override
     protected float chakraPerTick() {
         return CHAKRA_PER_TICK;
+    }
+
+    /** @return how long the Wheel of Dharma remembers a damage type at this mastery. */
+    public static int adaptationWindowTicks(INinjaData ninjaData) {
+        return Mastery.scaledInt(ninjaData, ID, ADAPTATION_WINDOW_TICKS_BASE, ADAPTATION_WINDOW_TICKS_MAX);
+    }
+
+    /** @return the size-based attack bonus, growing with Dharma Eye mastery. */
+    public static double sizeAttackBonus(INinjaData ninjaData, float scale) {
+        double perScale = Mastery.scaled(ninjaData, ID,
+                (float) SIZE_ATTACK_DAMAGE_PER_SCALE_BASE, (float) SIZE_ATTACK_DAMAGE_PER_SCALE_MAX);
+        return (scale - 1.0d) * perScale;
     }
 
     @Override

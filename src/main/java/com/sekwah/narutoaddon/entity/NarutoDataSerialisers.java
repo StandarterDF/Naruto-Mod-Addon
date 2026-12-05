@@ -12,7 +12,6 @@ import net.minecraftforge.registries.RegistryObject;
 
 public class NarutoDataSerialisers {
 
-
     public static final EntityDataSerializer<AttachFace> ATTACH_FACE = new EntityDataSerializer<>() {
         public void write(FriendlyByteBuf buf, AttachFace value) {
             buf.writeByte(StateUtils.faceToByte(value));
@@ -47,7 +46,6 @@ public class NarutoDataSerialisers {
     public static final RegistryObject<EntityDataSerializer> ATTACH_FACE_ENTRY = DATA_SERIALIZERS.register("attach_face", () -> ATTACH_FACE);
 
     public static final RegistryObject<EntityDataSerializer> BLOCK_DIRECTION_ENTRY = DATA_SERIALIZERS.register("block_direction", () -> BLOCK_DIRECTION);
-
 
     public static void register(IEventBus eventBus) {
         DATA_SERIALIZERS.register(eventBus);

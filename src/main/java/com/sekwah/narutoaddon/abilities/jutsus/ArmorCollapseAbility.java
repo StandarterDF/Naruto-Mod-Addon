@@ -1,7 +1,9 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
+import com.sekwah.narutoaddon.util.ScalingDamage;
 import com.sekwah.narutoaddon.util.Targeting;
 
 import net.minecraft.ChatFormatting;
@@ -22,23 +24,24 @@ import net.minecraft.world.item.ItemStack;
  */
 public class ArmorCollapseAbility extends Ability implements Ability.Cooldown {
 
-    public static final long COMBO = 3112L;
 
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "armor_collapse");
 
     private static final float COST = 45.0f;
     private static final int COOLDOWN = 200;
     private static final int CHAKRA_REGEN_DELAY = 20;
-    private static final float DAMAGE = 10.0f;
+    /** Base hit on top of the armour strip; mastery raises it to twenty-seven. */
+    private static final float DAMAGE = 18.0f;
+
+    /** Share of the target's max health, and the ceilings that keep the scaled part sane. */
+    private static final float SHARE_BASE = 0.04f;
+    private static final float SHARE_MAX = 0.06f;
+    private static final float PVE_CAP = 150.0f;
+    private static final float PVP_CAP = 10.0f;
 
     @Override
     public ActivationType activationType() {
         return ActivationType.INSTANT;
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override
@@ -57,9 +60,10 @@ public class ArmorCollapseAbility extends Ability implements Ability.Cooldown {
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW)), true);
             return false;
         }
-        Entity looked = Targeting.lookedAtEntity(player, 4.0d);
+        Entity looked = Targeting.softTarget(player, 4.0d, e -> e instanceof LivingEntity);
         if (!(looked instanceof LivingEntity)) {
-            player.displayClientMessage(Component.translatable("jutsu.fail.armor_collapse.notarget"), true);
+            player.displayClientMessage(Component.translatable("jutsu.fail.armor_collapse.notarget",
+                    Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW)), true);
             return false;
         }
         ninjaData.useChakra(cost, CHAKRA_REGEN_DELAY);
@@ -71,14 +75,19 @@ public class ArmorCollapseAbility extends Ability implements Ability.Cooldown {
         if (!(player.level() instanceof ServerLevel level)) {
             return;
         }
-        Entity looked = Targeting.lookedAtEntity(player, 4.0d);
+        Entity looked = Targeting.softTarget(player, 4.0d, e -> e instanceof LivingEntity);
         if (!(looked instanceof LivingEntity target)) {
             return;
         }
         if (com.sekwah.narutoaddon.friends.Friends.isOwnSide(player, target)) {
-            player.displayClientMessage(net.minecraft.network.chat.Component.translatable("jutsu.fail.armor_collapse.notarget"), true);
+            player.displayClientMessage(net.minecraft.network.chat.Component.translatable(
+                    "jutsu.fail.armor_collapse.notarget",
+                    net.minecraft.network.chat.Component.translatable(this.getTranslationKey(ninjaData))
+                            .withStyle(ChatFormatting.YELLOW)), true);
             return;
         }
+        float damage = Mastery.scaledBonus(ninjaData, this, DAMAGE);
+        float share = Mastery.scaled(ninjaData, this, SHARE_BASE, SHARE_MAX);
         for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST,
                 EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
             ItemStack stack = target.getItemBySlot(slot);
@@ -87,7 +96,8 @@ public class ArmorCollapseAbility extends Ability implements Ability.Cooldown {
                 target.setItemSlot(slot, ItemStack.EMPTY);
             }
         }
-        target.hurt(level.damageSources().playerAttack(player), DAMAGE);
+        target.hurt(level.damageSources().playerAttack(player),
+                ScalingDamage.percentOrFlat(target, damage, share, PVE_CAP, PVP_CAP));
         target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 300, 1));
         level.sendParticles(ParticleTypes.CRIT, target.getX(),
                 target.getY() + target.getBbHeight() * 0.5d, target.getZ(),

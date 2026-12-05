@@ -30,9 +30,6 @@ public class OreVeinMiningAbility extends Ability implements Ability.Toggled, Ab
         return 0;
     }
 
-    /** C V V C C - the ore excavation seal and one more key. */
-    public static final long COMBO = 2313L;
-
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "ore_vein_mining");
 
     /** Chakra burnt per tick to keep the stance up. */
@@ -43,11 +40,6 @@ public class OreVeinMiningAbility extends Ability implements Ability.Toggled, Ab
     @Override
     public ActivationType activationType() {
         return ActivationType.TOGGLE;
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override

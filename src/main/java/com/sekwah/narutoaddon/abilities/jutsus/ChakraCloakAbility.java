@@ -4,6 +4,7 @@ import com.sekwah.narutoaddon.abilities.Ability;
 import com.sekwah.narutoaddon.abilities.ModeResourceCurve;
 import com.sekwah.narutoaddon.abilities.ModeSynergyRules;
 import com.sekwah.narutoaddon.abilities.ToggleState;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutoaddon.progression.ProgressionRules;
@@ -49,9 +50,6 @@ public class ChakraCloakAbility extends Ability implements Ability.Toggled, Abil
         return 0;
     }
 
-    /** C C B B A A - the cloak seal. */
-    public static final long COMBO = 1212L;
-
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "chakra_cloak");
 
     @Override
@@ -69,9 +67,11 @@ public class ChakraCloakAbility extends Ability implements Ability.Toggled, Abil
     private static final UUID ARMOUR_MODIFIER_ID = UUID.fromString("3f6c2a71-5d84-4b19-8e07-2a9c4f6b1d58");
     private static final UUID DAMAGE_MODIFIER_ID = UUID.fromString("b7e4d190-8c26-4f53-a1b9-6e3d7c0a9254");
 
-    /** Four points of armour - two pieces' worth - and two points of bare-handed force. */
+    /** Armour and bare-handed force at no mastery and once the cloak is fully practised. */
     private static final double ARMOUR_BONUS = 8.0d;
+    private static final double ARMOUR_BONUS_MAX = 12.0d;
     private static final double DAMAGE_BONUS = 4.0d;
+    private static final double DAMAGE_BONUS_MAX = 6.0d;
 
     /** Chakra paid once to pull the cloak on; holding it is priced by {@link ModeResourceCurve}. */
     private static final float OPEN_COST = 25.0f;
@@ -94,11 +94,6 @@ public class ChakraCloakAbility extends Ability implements Ability.Toggled, Abil
     @Override
     public ActivationType activationType() {
         return ActivationType.TOGGLE;
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override
@@ -153,13 +148,13 @@ public class ChakraCloakAbility extends Ability implements Ability.Toggled, Abil
             com.sekwah.narutoaddon.util.CloakEntry.opened(player,
                     com.sekwah.narutoaddon.util.CloakEntry.STAGE_CHAKRA);
         }
-        applyModifiers(player); // armour and damage only; speed comes from ModeHasteRules
+        applyModifiers(player, ninjaData); // armour only; damage is the mode-wide percent, speed is ModeHasteRules
         // The chakra burning over the body hides it from anything that would mark it out.
         player.removeEffect(MobEffects.GLOWING);
         if (opening || player.tickCount % EFFECT_REFRESH == 0) {
             // Ambient off and visible, so the boons show on the HUD with an honest timer instead of
-            // being invisible and endlessly re-created.
-            player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, EFFECT_DURATION, 1, false, false, true));
+            // being invisible and endlessly re-created. Damage is not a Strength effect any more: the
+            // whole blow is scaled by ModePower.
             player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, EFFECT_DURATION, 1, false, false, true));
             player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, EFFECT_DURATION, 0, false, false, true));
             player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, EFFECT_DURATION, 0, false, false, true));
@@ -180,17 +175,27 @@ public class ChakraCloakAbility extends Ability implements Ability.Toggled, Abil
         }
     }
 
-    /** Re-applied every tick so a lost modifier comes back with the stance. */
-    private static void applyModifiers(Player player) {
+    /** Re-applied every tick so a lost modifier comes back and mastery keeps both amounts current. */
+    private void applyModifiers(Player player, INinjaData ninjaData) {
+        double armourBonus = Mastery.scaled(ninjaData, this,
+                (float) ARMOUR_BONUS, (float) ARMOUR_BONUS_MAX);
+
         AttributeInstance armour = player.getAttribute(Attributes.ARMOR);
-        if (armour != null && armour.getModifier(ARMOUR_MODIFIER_ID) == null) {
-            armour.addTransientModifier(new AttributeModifier(ARMOUR_MODIFIER_ID, "narutomod:chakra_cloak",
-                    ARMOUR_BONUS, AttributeModifier.Operation.ADDITION));
+        if (armour != null) {
+            applyModifier(armour, ARMOUR_MODIFIER_ID, "narutomod:chakra_cloak",
+                    armourBonus, AttributeModifier.Operation.ADDITION);
         }
-        AttributeInstance damage = player.getAttribute(Attributes.ATTACK_DAMAGE);
-        if (damage != null && damage.getModifier(DAMAGE_MODIFIER_ID) == null) {
-            damage.addTransientModifier(new AttributeModifier(DAMAGE_MODIFIER_ID, "narutomod:chakra_cloak_damage",
-                    DAMAGE_BONUS, AttributeModifier.Operation.ADDITION));
+    }
+
+    /** Keeps the stable modifier current as mastery grows while the cloak is worn. */
+    private static void applyModifier(AttributeInstance attribute, UUID id, String name,
+                                      double amount, AttributeModifier.Operation operation) {
+        AttributeModifier existing = attribute.getModifier(id);
+        if (existing == null || existing.getAmount() != amount) {
+            if (existing != null) {
+                attribute.removeModifier(id);
+            }
+            attribute.addTransientModifier(new AttributeModifier(id, name, amount, operation));
         }
     }
 
@@ -270,7 +275,6 @@ public class ChakraCloakAbility extends Ability implements Ability.Toggled, Abil
         // Closing the stance ends this hold; the next opening starts at the cheap base of the curve.
         player.getPersistentData().remove(UNTIL_TAG);
         removeModifiers(player);
-        player.removeEffect(MobEffects.DAMAGE_BOOST);
         player.removeEffect(MobEffects.MOVEMENT_SPEED);
         player.removeEffect(MobEffects.DAMAGE_RESISTANCE);
         player.removeEffect(MobEffects.REGENERATION);

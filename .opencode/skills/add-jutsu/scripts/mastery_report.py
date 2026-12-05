@@ -29,6 +29,9 @@ REGISTRY = ABILITIES / "NarutoAbilities.java"
 SKILL = ROOT / "src/main/java/com/sekwah/narutoaddon/skills/Skill.java"
 OUT = ROOT / "tmp/mastery_report.md"
 
+# Mastery#PACE: every gain is halved, so the whole ladder takes twice as long.
+PACE = 0.5
+
 CLASS_RE = re.compile(r"\bclass\s+(\w+)")
 CONST_RE = re.compile(
     r"\bstatic\s+final\s+(?:float|int|long|double)\s+(\w+)\s*=\s*([^;]+);"
@@ -148,8 +151,11 @@ def main():
         cd = row["cooldown"]
         gain = 1.0 if cd is None or cd <= 190 else cd / 190.0
         if row["activation"] in ("TOGGLE", "CHANNELED"):
-            seconds_per_cast = 15.0  # MASTERY_CREDIT_PER_TICK = 1/(15*20)
+            # Mastery#PACE halves the per-tick credit: one cast per 30 s of active time.
+            seconds_per_cast = 30.0
         else:
+            # The same pace halves a cast's worth, so an instant technique needs twice the uses.
+            gain *= PACE
             seconds_per_cast = (cd or 20) / 20.0
         casts90 = casts_for(0.9, args.halfway, args.exponent, gain)
         minutes90 = casts90 * seconds_per_cast / 60.0

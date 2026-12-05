@@ -11,7 +11,9 @@ This check reads the real declarations, not a copy:
 * ``Skill.SCROLL_GATED`` - which techniques ask for a scroll;
 * ``NarutoItems.createScroll`` - which scroll teaches what, and what its base technique is;
 * ``data/narutoaddon/{loot_modifiers,loot_tables,recipes,advancements}`` - which scrolls can be
-  found, crafted or granted.
+  found, crafted or granted. A file under ``loot_modifiers/`` only counts when its id is listed in
+  ``data/forge/loot_modifiers/global_loot_modifiers.json``; an unlisted one is dead weight that
+  Forge never loads, which is reported instead of silently passing.
 
 A technique's knowledge counts as reachable when its node is not scroll-gated (it can simply be
 bought) or when its scroll is obtainable and the scroll's base knowledge is reachable in the same
@@ -22,6 +24,7 @@ Exits 0 only when every scroll-gated node is reachable.
 """
 
 import collections
+import json
 import re
 import sys
 from pathlib import Path
@@ -29,6 +32,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "src/main/java/com/sekwah/narutoaddon"
 DATA = ROOT / "src/main/resources/data/narutoaddon"
+GLOBAL_LOOT_MODIFIERS = (
+    ROOT / "src/main/resources/data/forge/loot_modifiers/global_loot_modifiers.json"
+)
 SOURCE_DIRS = ("loot_modifiers", "loot_tables", "recipes", "advancements")
 
 errors = []
@@ -67,13 +73,65 @@ for line in items_text.splitlines():
         None if base is None or base == "null" else base.strip('"')
     )
 
+
+# ---------- which loot modifiers Forge actually loads ----------
+# A definition under data/<namespace>/loot_modifiers/ is inert until its id is listed in
+# data/forge/loot_modifiers/global_loot_modifiers.json. Counting the file alone hid the
+# Senrigan scrolls once: the JSON existed, the registry entry did not, so nothing dropped.
+def active_loot_modifiers():
+    text = read(GLOBAL_LOOT_MODIFIERS)
+    if not text:
+        return set()
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as exc:
+        errors.append(
+            f"ERROR: cannot parse {GLOBAL_LOOT_MODIFIERS.relative_to(ROOT)}: {exc}"
+        )
+        return set()
+    entries = data.get("entries", [])
+    if not isinstance(entries, list):
+        errors.append(
+            f"ERROR: {GLOBAL_LOOT_MODIFIERS.relative_to(ROOT)} has no entries array"
+        )
+        return set()
+    return {entry for entry in entries if isinstance(entry, str)}
+
+
+ACTIVE_MODIFIERS = active_loot_modifiers()
+
+
+def modifier_id(path):
+    """Registry id of a file under data/narutoaddon/loot_modifiers, e.g. narutoaddon:notes."""
+    relative = path.relative_to(DATA / "loot_modifiers").with_suffix("")
+    return f"{DATA.name}:{relative.as_posix()}"
+
+
 # ---------- where scrolls can be found ----------
+def mentions_scroll(text, knowledge):
+    """Exact item id: ``scroll_kamui`` must not be satisfied by ``scroll_kamui_phasing``."""
+    return (
+        re.search(rf"narutoaddon:scroll_{re.escape(knowledge)}(?![a-z0-9_])", text)
+        is not None
+    )
+
+
 mentions = collections.defaultdict(set)
+dead_mentions = collections.defaultdict(set)
 for directory in SOURCE_DIRS:
     for path in (DATA / directory).rglob("*.json"):
+        if directory == "loot_modifiers" and modifier_id(path) not in ACTIVE_MODIFIERS:
+            # Keep the file in the report: it explains why a scroll looks present but never drops.
+            text = read(path)
+            for knowledge in scrolls:
+                if mentions_scroll(text, knowledge):
+                    dead_mentions[knowledge].add(
+                        str(path.relative_to(DATA)).replace("\\", "/")
+                    )
+            continue
         text = read(path)
         for knowledge in scrolls:
-            if f"narutoaddon:scroll_{knowledge}" in text:
+            if mentions_scroll(text, knowledge):
                 mentions[knowledge].add(str(path.relative_to(DATA)).replace("\\", "/"))
 
 
@@ -99,10 +157,18 @@ for knowledge in sorted(gated):
         errors.append(f"ERROR: {knowledge} is scroll-gated but has no scroll item")
         continue
     if not mentions.get(knowledge):
-        errors.append(
+        message = (
             f"ERROR: {knowledge} is scroll-gated but scroll_{knowledge} drops nowhere "
             "(loot, recipe or advancement reward)"
         )
+        dead = dead_mentions.get(knowledge)
+        if dead:
+            message += (
+                "; its loot modifier is not registered in "
+                "data/forge/loot_modifiers/global_loot_modifiers.json: "
+                + ", ".join(sorted(dead))
+            )
+        errors.append(message)
     elif not knowledge_reachable(knowledge):
         errors.append(
             f"ERROR: {knowledge} is scroll-gated and its scroll_{knowledge} needs "

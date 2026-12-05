@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.ResourceLocation;
@@ -14,13 +15,14 @@ import net.minecraft.world.phys.Vec3;
 
 public class ZeroGravityAbility extends Ability implements Ability.Channeled {
 
-    public static final long COMBO = 3112L;
 
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "zero_gravity");
 
     private static final float COST_PER_TICK = 0.5f;
     private static final int CHAKRA_REGEN_DELAY = 20;
     private static final double RANGE = 8.0d;
+    private static final int LEVITATION_TICKS = 20;
+    private static final float VERTICAL_SPEED = 0.35f;
 
     @Override
     public int noiseRadius() {
@@ -30,11 +32,6 @@ public class ZeroGravityAbility extends Ability implements Ability.Channeled {
     @Override
     public ActivationType activationType() {
         return ActivationType.CHANNELED;
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override
@@ -70,17 +67,21 @@ public class ZeroGravityAbility extends Ability implements Ability.Channeled {
             return;
         }
 
+        double range = Mastery.scaledBonus(ninjaData, this, (float) RANGE);
+        int levitationTicks = Mastery.scaledTicks(ninjaData, this, LEVITATION_TICKS);
+        double verticalSpeed = Mastery.scaled(ninjaData, this, VERTICAL_SPEED, 0.5f);
+
         AABB box = new AABB(
-                player.getX() - RANGE, player.getY() - RANGE, player.getZ() - RANGE,
-                player.getX() + RANGE, player.getY() + RANGE, player.getZ() + RANGE);
+                player.getX() - range, player.getY() - range, player.getZ() - range,
+                player.getX() + range, player.getY() + range, player.getZ() + range);
 
         for (LivingEntity entity : level.getEntitiesOfClass(LivingEntity.class, box,
                 e -> e != player && e.isAlive() && !e.isRemoved() && !e.isSpectator()
                         && !(e instanceof Player other && (other.isCreative() || other.isSpectator()))
                         && !com.sekwah.narutoaddon.friends.Friends.isOwnSide(player, e))) {
-            entity.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 20, 0));
+            entity.addEffect(new MobEffectInstance(MobEffects.LEVITATION, levitationTicks, 0));
             Vec3 motion = entity.getDeltaMovement();
-            entity.setDeltaMovement(motion.x, 0.35d, motion.z);
+            entity.setDeltaMovement(motion.x, verticalSpeed, motion.z);
             entity.hurtMarked = true;
             level.sendParticles(ParticleTypes.END_ROD, entity.getX(), entity.getY(), entity.getZ(),
                     4, 0.2d, 0.1d, 0.2d, 0.01d);

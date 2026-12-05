@@ -21,26 +21,23 @@ import net.minecraft.world.item.ItemStack;
 import java.util.List;
 
 /**
- * Shadow shuriken: one thrown blade becomes two.
+ * Shadow shuriken: one thrown blade becomes two, or three with mastery.
  *
  * <p>The caster never lets go of anything - the copies are chakra shaped like a shuriken, thrown
  * along the same line their hand would have taken. Each one lands for a little less than a real
  * blade, so the technique is not a way to throw twice as hard; it is a way to make a single opening
- * count, because a target cannot see which of the two is worth blocking.</p>
+ * count, because a target cannot see which of them is worth blocking.</p>
  *
- * <p>The copies follow the crosshair: two real spinning blades leave the caster's hand along the
- * same line, so a target sees steel coming rather than an instant wound. The first blade carries the
- * real trick - wherever it lands, it vanishes and leaves a pair of one-health shadow clones standing
- * in its place, armed with whatever the caster is holding at that moment. The second blade is only
- * steel: it hurts what it meets and leaves nothing behind. The copies fight like any combat clone,
- * except that they are not escorts - they hold the ground the blade landed on and look for hostile
- * mobs of their own accord instead of following the caster around; they are not workers either and
- * do not run off to a job.</p>
+ * <p>The copies follow the crosshair: two real spinning blades leave the caster's hand before
+ * mastery, and a fully practised cast adds a third along the same line, so a target sees steel coming
+ * rather than an instant wound. The first blade carries the real trick - wherever it lands, it
+ * vanishes and leaves a pair of one-health shadow clones standing in its place, armed with whatever
+ * the caster is holding at that moment. The remaining blades are only steel: they hurt what they meet
+ * and leave nothing behind. The copies fight like any combat clone, except that they are not escorts -
+ * they hold the ground the blade landed on and look for hostile mobs of their own accord instead of
+ * following the caster around; they are not workers either and do not run off to a job.</p>
  */
 public class ShurikenShadowAbility extends Ability implements Ability.Cooldown {
-
-    /** B A A V - the throwing branch's blend of the clone and weapon seals. */
-    public static final long COMBO = 3123L;
 
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "shuriken_shadow");
 
@@ -53,8 +50,11 @@ public class ShurikenShadowAbility extends Ability implements Ability.Cooldown {
     /** A shadow blade is thinner than the steel it copies, hence a fraction of the damage. */
     private static final double DAMAGE_FRACTION = 0.6d;
 
-    /** One blade in the hand, two in the air. */
+    /** Two blades in the air before mastery, three at full mastery. */
     private static final int COPIES = 2;
+
+    /** How many blades a fully mastered cast sends out. */
+    private static final int MASTERED_COPIES = 3;
 
     /**
      * The steel the copies are shaped around: two real kunai, taken from the pouch or the Curios
@@ -94,11 +94,6 @@ public class ShurikenShadowAbility extends Ability implements Ability.Cooldown {
     @Override
     public ActivationType activationType() {
         return ActivationType.INSTANT;
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override
@@ -206,19 +201,21 @@ public class ShurikenShadowAbility extends Ability implements Ability.Cooldown {
             return;
         }
 
-        // The two real blades are what the shadows are cast from, so they leave the pouch here.
+        // The kunai are consumed once per cast; mastery may add another chakra-shaped blade.
         consumeKunai(player);
         level.playSound(null, player, SoundEvents.ARROW_SHOOT, SoundSource.PLAYERS, 0.9f, 1.2f);
 
+        int copies = Mastery.scaledInt(ninjaData, this, COPIES, MASTERED_COPIES);
+        float damageMultiplier = Mastery.scaled(ninjaData, this, 1.0f, 1.4f);
         // The copies are real flying blades, so they use the mod's own shuriken entity and its
-        // spinning renderer rather than an instant hit. The second one is thrown a hair to the side
-        // so the two are visibly separate in the air.
-        for (int i = 0; i < COPIES; i++) {
+        // spinning renderer rather than an instant hit. Extra blades are spread evenly through
+        // the same narrow fan.
+        for (int i = 0; i < copies; i++) {
             ShurikenEntity blade = new ShurikenEntity(level, player);
             blade.getPersistentData().putBoolean(ShadowShurikenEvents.BLADE_TAG, true);
-            // Only the first blade carries the trick. Both blades fly the same line and land on the
-            // same body in the same tick, so a pair left by the first one is exactly what the second
-            // one would meet: had each blade left a copy of its own, the second would spend itself
+            // Only the first blade carries the trick. The blades fly the same line and land on the
+            // same body in the same tick, so a pair left by the first one is exactly what another
+            // one would meet: had each blade left a copy of its own, the next would spend itself
             // on the first one's copy and the cast would come out as a single clone.
             if (i == 0) {
                 blade.getPersistentData().putBoolean(ShadowShurikenEvents.CLONE_TAG, true);
@@ -226,10 +223,10 @@ public class ShurikenShadowAbility extends Ability implements Ability.Cooldown {
             blade.getPersistentData().putString(ShadowShurikenEvents.OWNER_TAG, player.getStringUUID());
             // A blade of a technique never comes back at the one who threw it.
             blade.markTechniqueBlade();
-            float spread = i == 0 ? -1.2f : 1.2f;
+            float spread = copies == 1 ? 0.0f : -1.2f + (2.4f * i / (copies - 1));
             blade.shootFromRotation(player, player.getXRot(), player.getYRot() + spread,
                     0.0f, 3.0f, 0.6f);
-            blade.setBaseDamage(SHURIKEN_DAMAGE * DAMAGE_FRACTION);
+            blade.setBaseDamage(SHURIKEN_DAMAGE * DAMAGE_FRACTION * damageMultiplier);
             blade.pickup = AbstractArrow.Pickup.CREATIVE_ONLY;
             level.addFreshEntity(blade);
         }

@@ -1,0 +1,32 @@
+{
+  "display": {
+    "icon": {
+      "item": "minecraft:ender_pearl"
+    },
+    "title": {
+      "translate": "advancements.narutoaddon.modes.kamui_phasing.title"
+    },
+    "description": {
+      "translate": "advancements.narutoaddon.modes.kamui_phasing.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "complete": {
+      "trigger": "narutoaddon:addon_event",
+      "conditions": {
+        "event": "mode_activated",
+        "value": "kamui_phasing"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "complete"
+    ]
+  ],
+  "parent": "narutoaddon:modes/root"
+}

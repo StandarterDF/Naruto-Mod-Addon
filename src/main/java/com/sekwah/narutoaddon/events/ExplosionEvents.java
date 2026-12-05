@@ -2,6 +2,7 @@ package com.sekwah.narutoaddon.events;
 
 import com.sekwah.narutoaddon.abilities.jutsus.FleshRuptureAbility;
 import com.sekwah.narutoaddon.entity.ShadowCloneEntity;
+import com.sekwah.narutoaddon.entity.jutsuprojectile.ChakraOrbEntity;
 import com.sekwah.narutoaddon.entity.jutsuprojectile.RasenshurikenJutsuEntity;
 import com.sekwah.narutoaddon.entity.jutsuprojectile.TailedBallEntity;
 import com.sekwah.narutoaddon.friends.Friends;
@@ -23,6 +24,10 @@ import net.minecraftforge.fml.common.Mod;
  * for the same reason: it is thrown into a fight the caster is standing next to, and the disc is a
  * bigger explosion than anything else in the mod. Only the caster's own side is spared - whoever is
  * being held in the middle of it very much is not.</p>
+ *
+ * <p>A chakra orb (Tenseigan Orb Shot, Six Paths orb launch) spawns at arm's length and detonates
+ * where it lands, so a shot at something standing next to the caster used to hurt the caster with
+ * the same blast they had just created.</p>
  */
 @Mod.EventBusSubscriber(modid = "narutoaddon", bus = Mod.EventBusSubscriber.Bus.FORGE)
 public class ExplosionEvents {
@@ -39,6 +44,14 @@ public class ExplosionEvents {
             }
         } else if (source instanceof TailedBallEntity bomb) {
             Entity owner = bomb.getOwner();
+            if (owner != null) {
+                event.getAffectedEntities().removeIf(entity -> Friends.isOwnSide(owner, entity));
+            }
+        } else if (source instanceof ChakraOrbEntity orb) {
+            // A Truth-Seeking sphere (Tenseigan Orb Shot, Six Paths orb launch) is thrown from arm's
+            // length: any blast close to the caster used to put them inside the vanilla explosion
+            // they had just created, on top of the manual damage sphere that already skips friends.
+            Entity owner = orb.getOwner();
             if (owner != null) {
                 event.getAffectedEntities().removeIf(entity -> Friends.isOwnSide(owner, entity));
             }

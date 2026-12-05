@@ -28,9 +28,6 @@ import net.minecraft.world.entity.player.Player;
  */
 public class PlayerGenjutsuAbility extends Ability implements Ability.Cooldown {
 
-    /** C B C C B - one key off the other illusions. */
-    public static final long COMBO = 12312L;
-
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "player_genjutsu");
 
     private static final double RANGE = 12.0d;
@@ -45,11 +42,6 @@ public class PlayerGenjutsuAbility extends Ability implements Ability.Cooldown {
     @Override
     public ActivationType activationType() {
         return ActivationType.INSTANT;
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override
@@ -110,7 +102,7 @@ public class PlayerGenjutsuAbility extends Ability implements Ability.Cooldown {
 
     /** A player under the gaze who is neither a friend nor on the caster's team. */
     private Player target(Player caster) {
-        return Targeting.lookedAtEntity(caster, RANGE) instanceof Player other
+        return Targeting.softTarget(caster, RANGE, e -> e instanceof Player) instanceof Player other
                 && other != caster
                 && !other.isCreative()
                 && !other.isSpectator()
@@ -121,7 +113,7 @@ public class PlayerGenjutsuAbility extends Ability implements Ability.Cooldown {
 
     /** @return the player under the gaze who is on the caster's side, or null. */
     private Player aimedFriend(Player caster) {
-        return Targeting.lookedAtEntity(caster, RANGE) instanceof Player other
+        return Targeting.softTarget(caster, RANGE, e -> e instanceof Player) instanceof Player other
                 && other != caster
                 && other.isAlive()
                 && !other.isSpectator()

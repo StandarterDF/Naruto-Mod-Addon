@@ -69,6 +69,33 @@ public class NarutoArmorEvents {
         enchantmentsResolved = true;
     }
 
+    /**
+     * What the worn set pours back into the chakra pool on its own, in points per second: the sum of
+     * the pieces' {@code chakraRegenPerSecond} bonuses plus one point per level of the chakra regen
+     * enchantment. This is the same number {@link #onLivingTick} pays in once a second; the mode
+     * timer asks for it without waiting for that tick, so its forecast counts the inflow the caster
+     * will actually receive.
+     *
+     * <p>Server side and read-only: it only looks at the four armour slots, so it is cheap enough to
+     * call from the once-a-second forecast.</p>
+     */
+    public static float passiveChakraRegenPerSecond(Player player) {
+        resolveEnchantments(player.level());
+        float regen = 0.0f;
+        for (ItemStack piece : player.getInventory().armor) {
+            NarutoArmorItem.Bonus bonus = piece.getItem() instanceof NarutoArmorItem armor
+                    ? armor.getBonus()
+                    : com.sekwah.narutoaddon.item.armor.ArmorBonuses.bonusFor(piece);
+            if (bonus != null && !bonus.isEmpty()) {
+                regen += bonus.chakraRegenPerSecond();
+            }
+            if (CACHED_CHAKRA_REGEN != null) {
+                regen += EnchantmentHelper.getItemEnchantmentLevel(CACHED_CHAKRA_REGEN, piece);
+            }
+        }
+        return regen;
+    }
+
     @SubscribeEvent
     public static void onLivingTick(LivingEvent.LivingTickEvent event) {
         if (!(event.getEntity() instanceof Player player) || player.level().isClientSide) {

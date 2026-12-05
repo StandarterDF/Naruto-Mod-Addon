@@ -1,6 +1,9 @@
 package com.sekwah.narutoaddon.mixin.common;
 
 import com.sekwah.narutoaddon.abilities.mindtransfer.MindTransferManager;
+import com.sekwah.narutoaddon.abilities.utility.WaterWalkAbility;
+import com.sekwah.narutoaddon.capabilities.INinjaData;
+import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -61,6 +64,29 @@ public abstract class MobBodyTraitsMixin {
             return;
         }
         if (MindTransferManager.wearsLavaWalker(player)) {
+            cir.setReturnValue(true);
+        }
+    }
+
+    /**
+     * Water Walking holds the caster on lava as well as on water.
+     *
+     * <p>Lava is the one surface the water stance could not fake with movement alone: the vanilla
+     * lava branch of {@code travel} is slow and pulls the body down, so pinning the height every
+     * tick read as wading. Giving the fluid a standable top - the same hook a strider uses - lets
+     * the ordinary walking code do the work. Water itself keeps the stance's own surface logic, so
+     * its feel does not change.</p>
+     */
+    @Inject(method = "canStandOnFluid", at = @At("HEAD"), cancellable = true)
+    private void narutoaddon$walkOnLavaWithWaterWalking(FluidState fluid, CallbackInfoReturnable<Boolean> cir) {
+        if (!fluid.is(FluidTags.LAVA)) {
+            return;
+        }
+        if (!((Object) this instanceof Player player) || player.level().isClientSide) {
+            return;
+        }
+        INinjaData data = player.getCapability(NinjaCapabilityHandler.NINJA_DATA).resolve().orElse(null);
+        if (WaterWalkAbility.isActive(data)) {
             cir.setReturnValue(true);
         }
     }

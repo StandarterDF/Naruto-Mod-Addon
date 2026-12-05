@@ -1,6 +1,9 @@
 package com.sekwah.narutoaddon.mixin.client;
 
 import com.sekwah.narutoaddon.abilities.mindtransfer.MindBodyAbilities;
+import com.sekwah.narutoaddon.abilities.utility.WaterWalkAbility;
+import com.sekwah.narutoaddon.capabilities.INinjaData;
+import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutoaddon.client.ClientMorphData;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.LivingEntity;
@@ -47,6 +50,27 @@ public abstract class MobBodyTraitsClientMixin {
             return;
         }
         if (MindBodyAbilities.walksOnLava(ClientMorphData.type(player.getId()))) {
+            cir.setReturnValue(true);
+        }
+    }
+
+    /**
+     * The client half of Water Walking on lava (see {@code MobBodyTraitsMixin}).
+     *
+     * <p>The local player predicts their own move, so the standable top has to be answered here as
+     * well; otherwise the client slides through the lava while the server holds the body up and the
+     * two positions fight every tick.</p>
+     */
+    @Inject(method = "canStandOnFluid", at = @At("HEAD"), cancellable = true)
+    private void narutoaddon$walkOnLavaWithWaterWalkingClient(FluidState fluid, CallbackInfoReturnable<Boolean> cir) {
+        if (!fluid.is(FluidTags.LAVA)) {
+            return;
+        }
+        if (!((Object) this instanceof Player player) || !player.level().isClientSide) {
+            return;
+        }
+        INinjaData data = player.getCapability(NinjaCapabilityHandler.NINJA_DATA).resolve().orElse(null);
+        if (WaterWalkAbility.isActive(data)) {
             cir.setReturnValue(true);
         }
     }

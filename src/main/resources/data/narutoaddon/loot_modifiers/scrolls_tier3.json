@@ -20,13 +20,12 @@
     { "item": "narutoaddon:scroll_space_drill", "weight": 2 },
     { "item": "narutoaddon:scroll_black_rod_throw", "weight": 2 },
     { "item": "narutoaddon:scroll_cube_summon", "weight": 2 },
-    { "item": "narutoaddon:scroll_tailed_ball", "weight": 1 },
-    { "item": "narutoaddon:scroll_seal_break", "weight": 1 },
-    { "item": "narutoaddon:scroll_izanagi", "weight": 1 },
-    { "item": "narutoaddon:scroll_izanami", "weight": 1 },
-    { "item": "narutoaddon:scroll_kotoamatsukami", "weight": 2 }
+    { "item": "narutoaddon:scroll_seal_vessel", "weight": 2 },
+    { "item": "narutoaddon:scroll_divided_cloak", "weight": 2 },
+    { "item": "narutoaddon:scroll_tailed_ball", "weight": 2 },
+    { "item": "narutoaddon:scroll_seal_break", "weight": 2 }
   ],
-  "chance": 0.3,
+  "chance": 0.55,
   "luck_bonus": 0.08,
   "min": 1,
   "max": 1

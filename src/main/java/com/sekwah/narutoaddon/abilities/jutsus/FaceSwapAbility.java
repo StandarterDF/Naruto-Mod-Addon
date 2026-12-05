@@ -39,9 +39,6 @@ public class FaceSwapAbility extends Ability implements Ability.Cooldown {
         return 0;
     }
 
-    /** C B C C A B - the genjutsu combination (C B C), then the branch's fourth step. */
-    public static final long COMBO = 12311L;
-
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "face_swap");
 
     /**
@@ -69,11 +66,6 @@ public class FaceSwapAbility extends Ability implements Ability.Cooldown {
     @Override
     public ActivationType activationType() {
         return ActivationType.INSTANT;
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override
@@ -140,7 +132,7 @@ public class FaceSwapAbility extends Ability implements Ability.Cooldown {
      *         not somebody who cannot be touched - or null when the look lands anywhere else.
      */
     private static Player target(Player caster) {
-        return Targeting.lookedAtEntity(caster, RANGE) instanceof Player other
+        return Targeting.softTarget(caster, RANGE, e -> e instanceof Player) instanceof Player other
                 && other != caster
                 && !other.isCreative()
                 && !other.isSpectator()

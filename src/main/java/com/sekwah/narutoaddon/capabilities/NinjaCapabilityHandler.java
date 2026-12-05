@@ -24,6 +24,8 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.UUID;
 
 @Mod.EventBusSubscriber(modid = "narutoaddon")
@@ -144,11 +146,27 @@ public class NinjaCapabilityHandler {
                         if(channeled || !data.getToggleAbilityData().getAbilitiesHashSet().isEmpty()) {
                             ChakraBatteryItem.fuelUpkeep(player, data);
                         }
+                        // The base tick loop charges its own toggles through AbilityProxy. Canonicalise
+                        // both sets with the forecast's key so an addon-namespace duplicate is left to
+                        // that loop instead of paying the same upkeep twice in one tick.
+                        Set<ResourceLocation> baseToggleKeys = new HashSet<>();
+                        if (data instanceof AddonNinjaData adapter) {
+                            for (ResourceLocation baseToggle : adapter.getBase().getToggleAbilityData().getAbilitiesHashSet()) {
+                                ResourceLocation key = NinjaData.canonicalModeId(baseToggle);
+                                if (key != null) {
+                                    baseToggleKeys.add(key);
+                                }
+                            }
+                        }
                         // Walk a snapshot: an ability that can no longer pay is removed right here, and
                         // removing from the live set while walking it would throw
                         // ConcurrentModificationException. Anything that has gone missing from the
                         // registry is dropped from the set rather than crashing on a null.
                         for (ResourceLocation abilityName : new ArrayList<>(data.getToggleAbilityData().getAbilitiesHashSet())) {
+                            ResourceLocation toggleKey = NinjaData.canonicalModeId(abilityName);
+                            if (toggleKey != null && baseToggleKeys.contains(toggleKey)) {
+                                continue;
+                            }
                             Ability ability = NarutoAbilities.byId(abilityName);
                             if (ability == null) {
                                 data.getToggleAbilityData().removeAbility(abilityName);
@@ -189,6 +207,12 @@ public class NinjaCapabilityHandler {
             event.getEntity().getCapability(NINJA_DATA).ifPresent(future -> {
                 future.deserializeNBT(original.serializeNBT());
                 if (event.isWasDeath()) {
+                    // Fatigue is session state and serializeNBT does not carry it, so the new body
+                    // starts clean anyway; clear it explicitly so a future saved field cannot quietly
+                    // let death inherit the last hold's strain.
+                    future.clearModeStrain();
+                    future.clearGateStrain();
+                    future.clearCommonStrain();
                     // Death takes a small random slice of every technique's mastery. With
                     // keepInventory on, the practice comes back with the items.
                     if (!event.getOriginal().level().getGameRules().getBoolean(GameRules.RULE_KEEPINVENTORY)) {

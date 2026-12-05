@@ -46,7 +46,6 @@ public class KirinAbility extends Ability implements Ability.Cooldown {
      * and hits everything in thirty blocks, so it can afford the keys; the cut of the vacuum blade
      * is swung mid-melee and was moved to the short bind for exactly that reason.
      */
-    public static final long COMBO = 1322L;
 
     public static final ResourceLocation ID = new ResourceLocation(NarutoAddonMod.MOD_ID, "kirin");
 
@@ -97,11 +96,6 @@ public class KirinAbility extends Ability implements Ability.Cooldown {
     @Override
     public ActivationType activationType() {
         return ActivationType.INSTANT;
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override

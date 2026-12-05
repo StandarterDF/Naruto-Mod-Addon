@@ -1,9 +1,12 @@
 package com.sekwah.narutoaddon.entity.jutsuprojectile;
 
+import com.sekwah.narutoaddon.abilities.ElementalPower;
+import com.sekwah.narutoaddon.abilities.Nature;
 import com.sekwah.narutoaddon.abilities.jutsus.CamelliaDanceAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.WaterHandAbility;
 import com.sekwah.narutoaddon.entity.NarutoEntities;
 import com.sekwah.narutoaddon.friends.Friends;
+import com.sekwah.narutoaddon.util.ElementalStates;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -95,6 +98,11 @@ public class TravellingArcEntity extends Entity {
 
     /** Bodies already struck on the way through, so a slow front never bills twice. */
     private final Set<Integer> hitIds = new HashSet<>();
+
+    /** The caster of the wave, used by the Kagutsuchi coating; null before the constructor finishes. */
+    public LivingEntity caster() {
+        return this.caster;
+    }
 
     /**
      * A body the caster's own hand struck this swing. The wave carries the same blow outward, so
@@ -330,11 +338,17 @@ public class TravellingArcEntity extends Entity {
         int kind = this.entityData.get(DATA_KIND);
         if (kind == KIND_WATER || kind == KIND_FIRE) {
             float total = damage;
-            if (kind == KIND_WATER && WaterHandAbility.isNetherMob(target)) {
-                total *= 1.25f;
+            if (kind == KIND_WATER) {
+                if (WaterHandAbility.isNetherMob(target)) {
+                    total *= 1.25f;
+                }
+                total *= ElementalPower.damageFactor(caster, target, Nature.WATER);
+            } else {
+                total *= ElementalPower.damageFactor(caster, target, Nature.FIRE);
             }
             Vec3 momentum = target.getDeltaMovement();
             waveBlow(target, strikeSource(caster), total);
+            ElementalPower.applyStateEffects(target, kind == KIND_WATER ? Nature.WATER : Nature.FIRE);
 
             Vec3 away = new Vec3(target.getX() - caster.getX(), 0.0d, target.getZ() - caster.getZ());
             if (away.lengthSqr() < 1.0e-4d) {
@@ -348,6 +362,7 @@ public class TravellingArcEntity extends Entity {
             if (kind == KIND_WATER) {
                 target.clearFire();
                 target.setRemainingFireTicks(0);
+                ElementalStates.setWet(target, ElementalStates.wetTicksAt(level, target.blockPosition()));
                 level.sendParticles(ParticleTypes.SPLASH, target.getX(), y, target.getZ(),
                         12, 0.25d, 0.3d, 0.25d, 0.03d);
                 level.sendParticles(ParticleTypes.SWEEP_ATTACK, target.getX(), y, target.getZ(),

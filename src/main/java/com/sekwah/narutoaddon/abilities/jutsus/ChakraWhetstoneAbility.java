@@ -42,9 +42,6 @@ public class ChakraWhetstoneAbility extends Ability implements Ability.Cooldown 
         return 0;
     }
 
-    /** 1 3 2 2 2 1 - the kenjutsu seals and the two keys of the whetstone. */
-    public static final long COMBO = 1211L;
-
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "chakra_whetstone");
 
     /** What the pass over the edge costs, and how long the arm needs before another. */
@@ -63,11 +60,6 @@ public class ChakraWhetstoneAbility extends Ability implements Ability.Cooldown 
     @Override
     public ActivationType activationType() {
         return ActivationType.INSTANT;
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override

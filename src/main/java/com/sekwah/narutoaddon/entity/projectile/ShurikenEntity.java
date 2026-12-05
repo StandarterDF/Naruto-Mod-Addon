@@ -105,12 +105,10 @@ public class ShurikenEntity extends NoArrowAbstractArrow {
         return com.sekwah.narutomod.sounds.NarutoSounds.KUNAI_THUD.get();
     }
 
-
     @Override
     public Packet<ClientGamePacketListener> getAddEntityPacket() {
         return NetworkHooks.getEntitySpawningPacket(this);
     }
-
 
     @Override
     protected ItemStack getPickupItem() {

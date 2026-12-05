@@ -10,6 +10,7 @@ import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -62,6 +63,12 @@ public class TailedBallEntity extends AbstractNonGlowingHurtingProjectile {
     private static final EntityDataAccessor<Float> DATA_POWER =
             SynchedEntityData.defineId(TailedBallEntity.class, EntityDataSerializers.FLOAT);
 
+    private static final String MASTERY_MULTIPLIER_TAG = "MasteryMultiplier";
+
+    /** Final damage and blast-radius multiplier supplied by the casting ability. */
+    private static final EntityDataAccessor<Float> DATA_MASTERY_MULTIPLIER =
+            SynchedEntityData.defineId(TailedBallEntity.class, EntityDataSerializers.FLOAT);
+
     private int life = MAX_LIFE;
 
     public TailedBallEntity(EntityType<TailedBallEntity> entityType, Level level) {
@@ -89,22 +96,57 @@ public class TailedBallEntity extends AbstractNonGlowingHurtingProjectile {
      * @param power  the charge behind it, 0 to 1
      */
     public TailedBallEntity(LivingEntity caster, double speed, float power) {
+        this(caster, speed, power, 1.0f);
+    }
+
+    /**
+     * @param caster            the ninja throwing it
+     * @param speed             how fast the bomb leaves the hand
+     * @param power             the charge behind it, 0 to 1
+     * @param masteryMultiplier the final damage and blast-radius multiplier at throw time
+     */
+    public TailedBallEntity(LivingEntity caster, double speed, float power, float masteryMultiplier) {
         this(NarutoEntities.TAILED_BALL.get(), caster.getX(), caster.getEyeY() - 0.2d, caster.getZ(),
                 caster.getLookAngle().x * speed, caster.getLookAngle().y * speed, caster.getLookAngle().z * speed,
                 caster.level(), power);
         this.setOwner(caster);
         this.setRot(caster.getYRot(), caster.getXRot());
+        this.setMasteryMultiplier(masteryMultiplier);
     }
 
     @Override
     protected void defineSynchedData() {
         super.defineSynchedData();
         this.entityData.define(DATA_POWER, 1.0f);
+        this.entityData.define(DATA_MASTERY_MULTIPLIER, 1.0f);
     }
 
     /** @return the charge behind this bomb, 0 to 1. */
     public float getPower() {
         return this.entityData.get(DATA_POWER);
+    }
+
+    /** Sets the final damage and blast-radius multiplier calculated by the casting ability. */
+    public void setMasteryMultiplier(float multiplier) {
+        this.entityData.set(DATA_MASTERY_MULTIPLIER, multiplier);
+    }
+
+    /** @return the mastery multiplier applied to direct damage and the blast radius. */
+    public float getMasteryMultiplier() {
+        return this.entityData.get(DATA_MASTERY_MULTIPLIER);
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        this.entityData.set(DATA_MASTERY_MULTIPLIER, tag.contains(MASTERY_MULTIPLIER_TAG)
+                ? tag.getFloat(MASTERY_MULTIPLIER_TAG) : 1.0f);
+    }
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putFloat(MASTERY_MULTIPLIER_TAG, this.getMasteryMultiplier());
     }
 
     /** @return the black sphere's radius for the current charge, with a quick swell on the throw. */
@@ -141,7 +183,8 @@ public class TailedBallEntity extends AbstractNonGlowingHurtingProjectile {
         Entity target = hitResult.getEntity();
         Entity owner = this.getOwner();
         if (target != owner && (owner == null || !Friends.isOwnSide(owner, target))) {
-            float damage = Mth.lerp(this.getPower(), MIN_DIRECT, MAX_DIRECT);
+            float damage = Mth.lerp(this.getPower(), MIN_DIRECT, MAX_DIRECT)
+                    * this.getMasteryMultiplier();
             target.hurt(NarutoDamageTypes.getDamageSource(level, NarutoDamageTypes.TAILED_BALL, this, owner), damage);
             if (owner instanceof LivingEntity living) {
                 this.doEnchantDamageEffects(living, target);
@@ -165,7 +208,8 @@ public class TailedBallEntity extends AbstractNonGlowingHurtingProjectile {
      * of the direct hit above.
      */
     private void explode(ServerLevel level) {
-        float radius = Mth.lerp(this.getPower(), MIN_BLAST, MAX_BLAST);
+        float radius = Mth.lerp(this.getPower(), MIN_BLAST, MAX_BLAST)
+                * this.getMasteryMultiplier();
         level.sendParticles(ParticleTypes.SQUID_INK, this.getX(), this.getY(), this.getZ(),
                 80, radius * 0.4d, radius * 0.4d, radius * 0.4d, 0.06d);
         level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, this.getX(), this.getY(), this.getZ(),

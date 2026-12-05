@@ -20,7 +20,7 @@
 | --- | --- | --- | --- |
 | `narutoaddon:jutsu_cast` | `triggers/JutsuCastTrigger.java` | `ability` (необяз., ResourceLocation техники) — без него засчитывается любой каст | `NarutoAdvancements.onTechniqueCast(player, ninjaData, ability)` → `NarutoTriggers.JUTSU_CAST.trigger(serverPlayer, id)`; id = `Mastery.idOf(ability)`. Не срабатывает в креативе и на клиенте; не срабатывает, если `Mastery.idOf` вернул null. |
 | `narutoaddon:scroll_found` | `triggers/ScrollFoundTrigger.java` | `scroll` (необяз., id техники свитка) — без него любой свиток | `NarutoAdvancements.onScrollRead(serverPlayer, knowledge)` → `SCROLL_FOUND.trigger(player, knowledge)`. Вызывается при первом чтении свитка и при раскрытии техники из пула дубликата (`JutsuScrollItem`). Не зависит от того, научилась ли техника (срабатывает и на дубликат). |
-| `narutoaddon:mastery` | `triggers/MasteryTrigger.java` | `ability` (необяз.), `level` (0–100, процент; матч по `actualLevel >= level`) | Тот же `onTechniqueCast`: после каста вычисляется `Math.round(Mastery.rawLevel(ninjaData, ability) * 100f)`; триггер шлётся только если `level > 0`. Срабатывает при каждом касте, как только порог пройден ( advancement засчитывается один раз). |
+| `narutoaddon:mastery` | `triggers/MasteryTrigger.java` | `ability` (необяз.), `level` (0–100, процент; матч по `actualLevel >= level`), `while_mode` (необяз., режим/«восьмые врата», который должен быть активен в момент каста) | Тот же `onTechniqueCast`: после каста вычисляется `Math.round(Mastery.rawLevel(ninjaData, ability) * 100f)`; триггер шлётся только если `level > 0`. Срабатывает при каждом касте, как только порог пройден ( advancement засчитывается один раз). `while_mode` добавлен, чтобы достижения вида «95 % на пути Восьми врат» не открывались чужим кастом: без него критерий ловил любую технику. |
 | `narutoaddon:ninja_awakened` | `triggers/NinjaAwakenedTrigger.java` | нет | `NarutoTriggers.NINJA_AWAKENED.trigger(player)` из `NinjaRanks.onAwakened`, вызываемого `ServerToggleNinjaPacket` при первом включении режима ниндзя (если не был ниндзя и handbook не выдан). |
 | `narutoaddon:ninja_rank` | `triggers/NinjaRankTrigger.java` | `rank` (строка: `genin`, `chunin`, `jonin`, `s_rank`; пустая строка матчит любой) | `NinjaRanks`: при пробуждении — `genin`; при тике — каждый ранг, который игрок «перепрыгнул» (от текущего до целевого), чтобы открыть всю цепочку. Ранг считается по `skillNodes` (число открытых узлов дерева) и `bossMilestones` (claimed boss milestones). |
 
@@ -100,6 +100,7 @@
 
 ## 7. Замечания по проверке
 
+- `tools/check_advancements.py` (входит в `verify_all.py`) проверяет: зарегистрирован ли `trigger`, существуют ли `ability`/`while_mode`/`parent`, и что `mastery`-критерий внутри `modes/` сужен через `ability` или `while_mode`. Без сужения любой каст техники закрывал достижение режима — так «Тренировка врат» и «За пределом» выдавались без Восьми врат.
 - `verify_all.py` / `check_data_refs.ps1` проверяют, что trigger ids в JSON зарегистрированы; несоответствие сломает загрузку всего advancement.
 - Достижения `mastery` срабатывают только при `level > 0`; при `Mastery.rawLevel == 0` (например, после смерти/сброса) каст не продвигает mastery-achievement.
 - Ранговые достижения открываются «пачкой» при пропуске рангов, поэтому grinded/cheat-повышение может открыть несколько toast подряд.

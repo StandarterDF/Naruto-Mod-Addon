@@ -2,6 +2,7 @@ package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.ToggleState;
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutoaddon.config.NarutoConfig;
@@ -35,9 +36,6 @@ public class SilenceAbility extends Ability implements Ability.Toggled, Ability.
     }
 
 
-    /** V V V. */
-    public static final long COMBO = 12133L;
-
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "silence");
 
     /** Chakra burnt for every tick the shell is held. */
@@ -58,15 +56,21 @@ public class SilenceAbility extends Ability implements Ability.Toggled, Ability.
      */
     public static final double CULL_RANGE = 48.0d;
 
+    /** @return the notice range after this caster's mastery. */
+    public static double detectionRange(INinjaData ninjaData) {
+        return Mastery.scaledBonus(ninjaData, ID, (float) DETECTION_RANGE);
+    }
+
+    /** @return the existing-target cull range after this caster's mastery. */
+    public static double cullRange(INinjaData ninjaData) {
+        return Mastery.scaledBonus(ninjaData, ID, (float) CULL_RANGE);
+    }
+
     @Override
     public ActivationType activationType() {
         return ActivationType.TOGGLE;
     }
 
-    @Override
-    public long defaultCombo() {
-        return COMBO;
-    }
 
     /**
      * A stance the caster can run out of: when the chakra is gone the next tick ends it, which is a

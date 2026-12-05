@@ -29,9 +29,6 @@ import net.minecraft.world.entity.player.Player;
  */
 public class SizeShiftAbility extends Ability implements Ability.Channeled {
 
-    /** V B V V - the size slot of the Dharma branch. */
-    public static final long COMBO = 3321L;
-
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "size_shift");
 
     /** Chakra burnt for every tick the dial stays open. */
@@ -55,10 +52,6 @@ public class SizeShiftAbility extends Ability implements Ability.Channeled {
         return ActivationType.CHANNELED;
     }
 
-    @Override
-    public long defaultCombo() {
-        return COMBO;
-    }
 
     /** A tap is a reset, not a cast: it still has to reach the server. */
     @Override

@@ -4,6 +4,9 @@ import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import com.sekwah.narutoaddon.abilities.jutsus.DharmaEyeAbility;
+import com.sekwah.narutoaddon.capabilities.INinjaData;
+import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutoaddon.network.PacketHandler;
 import com.sekwah.narutoaddon.network.s2c.ClientboundSizePacket;
 import com.sekwah.narutoaddon.util.MorphScale;
@@ -147,6 +150,7 @@ public final class EntitySize {
         }
         float scale = get(player);
         double s = scale;
+        INinjaData ninjaData = player.getCapability(NinjaCapabilityHandler.NINJA_DATA).resolve().orElse(null);
 
         // Movement speed: a small body is quick and a grown one is heavy. Below normal size the
         // factor is the inverse square root (half size moves at about 141%), above it the size
@@ -169,15 +173,14 @@ public final class EntitySize {
                     s - 1.0d, AttributeModifier.Operation.MULTIPLY_TOTAL));
         }
 
-        // Attack damage: (scale - 1) * 2. A grown body hits harder and a shrunk one barely at all;
-        // the Dharma eye's size dial and the Akimichi expansion share this one rule. Growth to 5x
-        // adds 8 damage, keeping full Dharma DPS (~57.6/s) between Tenseigan (~33.6/s) and Six Paths
-        // (~63.4/s without Gudodama), as requested by the owner.
+        // Attack damage: (scale - 1) * 2 at no Dharma mastery, growing to * 3 at full mastery.
+        // A grown body hits harder and a shrunk one barely at all; growth to 5x therefore adds
+        // 8 damage before mastery and 12 once the eye is fully practised.
         AttributeInstance attackDamage = player.getAttribute(Attributes.ATTACK_DAMAGE);
         if (attackDamage != null) {
             attackDamage.removeModifier(ATTACK_DAMAGE_MODIFIER);
             attackDamage.addTransientModifier(new AttributeModifier(ATTACK_DAMAGE_MODIFIER, "narutoaddon:size_attack_damage",
-                    (s - 1.0d) * 2.0d, AttributeModifier.Operation.ADDITION));
+                    DharmaEyeAbility.sizeAttackBonus(ninjaData, scale), AttributeModifier.Operation.ADDITION));
         }
 
         // Attack knockback: (scale - 1) * 0.5
@@ -197,22 +200,25 @@ public final class EntitySize {
                     (s - 1.0d) * 0.6d, AttributeModifier.Operation.ADDITION));
         }
 
-        // Entity reach: (scale - 1) * 1.5
+        // Entity reach: (scale - 1) * 2.5. The eye climbs with the whole body (8.1 blocks at 5x),
+        // so reach has to grow faster than the eye or a giant aims over every mob at its feet: 13
+        // blocks still cover a mob on the ground about 10.9 blocks out. The old 1.5 gave 9 blocks,
+        // barely more than the giant's own height, which is why the eye was once lowered to sqrt(s).
         Attribute entityReachAttr = ForgeMod.ENTITY_REACH.get();
         AttributeInstance entityReach = player.getAttribute(entityReachAttr);
         if (entityReach != null) {
             entityReach.removeModifier(ENTITY_REACH_MODIFIER);
             entityReach.addTransientModifier(new AttributeModifier(ENTITY_REACH_MODIFIER, "narutoaddon:size_entity_reach",
-                    (s - 1.0d) * 1.5d, AttributeModifier.Operation.ADDITION));
+                    (s - 1.0d) * 2.5d, AttributeModifier.Operation.ADDITION));
         }
 
-        // Block reach: (scale - 1) * 1.5
+        // Block reach: the same growth, so a giant can still see and touch what its hands are near.
         Attribute blockReachAttr = ForgeMod.BLOCK_REACH.get();
         AttributeInstance blockReach = player.getAttribute(blockReachAttr);
         if (blockReach != null) {
             blockReach.removeModifier(BLOCK_REACH_MODIFIER);
             blockReach.addTransientModifier(new AttributeModifier(BLOCK_REACH_MODIFIER, "narutoaddon:size_block_reach",
-                    (s - 1.0d) * 1.5d, AttributeModifier.Operation.ADDITION));
+                    (s - 1.0d) * 2.5d, AttributeModifier.Operation.ADDITION));
         }
     }
 }

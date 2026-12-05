@@ -2,6 +2,7 @@ package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
 import com.sekwah.narutoaddon.abilities.jutsus.ByakuganAbility;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.bridge.ChannelEnd;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
@@ -32,13 +33,15 @@ public class ChakraGripAbility extends Ability implements Ability.Channeled, Abi
         return 6;
     }
 
-    public static final long COMBO = 3121L;
 
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "chakra_grip");
 
     private static final double RANGE = 12.0d;
 
     private static final float COST_PER_TICK = 0.4f;
+
+    /** Damage dealt every ten ticks while the grip holds a body. */
+    private static final float DAMAGE_PER_PULSE = 1.0f;
 
     private static final int CHAKRA_REGEN_DELAY = 20;
 
@@ -47,11 +50,6 @@ public class ChakraGripAbility extends Ability implements Ability.Channeled, Abi
     @Override
     public ActivationType activationType() {
         return ActivationType.CHANNELED;
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override
@@ -77,7 +75,7 @@ public class ChakraGripAbility extends Ability implements Ability.Channeled, Abi
         }
 
         if (chargeAmount == 0) {
-            LivingEntity target = resolve(player);
+            LivingEntity target = resolve(player, ninjaData);
             if (target == null) {
                 player.displayClientMessage(Component.translatable("jutsu.fail.chakra_grip.notarget",
                         Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
@@ -102,7 +100,7 @@ public class ChakraGripAbility extends Ability implements Ability.Channeled, Abi
         if (!(player.level() instanceof ServerLevel level)) {
             return;
         }
-        LivingEntity target = this.heldTarget(player, level);
+        LivingEntity target = this.heldTarget(player, level, ninjaData);
         if (target == null) {
             UUID targetId = this.grips.get(player.getUUID());
             if (targetId != null) {
@@ -125,7 +123,8 @@ public class ChakraGripAbility extends Ability implements Ability.Channeled, Abi
         target.fallDistance = 0.0f;
 
         if (ticksChanneled > 0 && ticksChanneled % 10 == 0) {
-            target.hurt(player.damageSources().playerAttack(player), 1.0f);
+            target.hurt(player.damageSources().playerAttack(player),
+                    Mastery.scaledBonus(ninjaData, this, DAMAGE_PER_PULSE));
         }
 
         Vec3 start = player.getEyePosition();
@@ -175,29 +174,34 @@ public class ChakraGripAbility extends Ability implements Ability.Channeled, Abi
     }
 
     @Nullable
-    private LivingEntity resolve(Player player) {
-        if (!(Targeting.lookedAtEntity(player, RANGE) instanceof LivingEntity target)) {
+    private LivingEntity resolve(Player player, INinjaData ninjaData) {
+        if (!(Targeting.lookedAtEntity(player, range(ninjaData)) instanceof LivingEntity target)) {
             return null;
         }
         return canHold(player, target) ? target : null;
     }
 
     @Nullable
-    private LivingEntity heldTarget(Player caster, ServerLevel level) {
+    private LivingEntity heldTarget(Player caster, ServerLevel level, INinjaData ninjaData) {
         UUID targetId = this.grips.get(caster.getUUID());
         if (targetId == null) {
             return null;
         }
         Entity entity = level.getEntity(targetId);
+        double range = range(ninjaData);
         if (!(entity instanceof LivingEntity target)
                 || target.isRemoved()
                 || target.isSpectator()
                 || !target.isAlive()
                 || target.level() != caster.level()
-                || target.distanceToSqr(caster) > RANGE * RANGE) {
+                || target.distanceToSqr(caster) > range * range) {
             return null;
         }
         return target;
+    }
+
+    private double range(INinjaData ninjaData) {
+        return Mastery.scaledBonus(ninjaData, this, (float) RANGE);
     }
 
     private void release(Player player, INinjaData ninjaData) {

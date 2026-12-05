@@ -1,6 +1,8 @@
 package com.sekwah.narutoaddon.events;
 
 import com.sekwah.narutoaddon.abilities.jutsus.SilenceAbility;
+import com.sekwah.narutoaddon.capabilities.INinjaData;
+import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
@@ -34,10 +36,14 @@ public final class SilenceEvents {
             return;
         }
         LivingEntity target = event.getNewTarget();
-        if (!(target instanceof Player player) || !SilenceAbility.isSilenced(player)) {
+        if (!(target instanceof Player player)) {
             return;
         }
-        double range = SilenceAbility.DETECTION_RANGE;
+        INinjaData ninjaData = player.getCapability(NinjaCapabilityHandler.NINJA_DATA).resolve().orElse(null);
+        if (ninjaData == null || !SilenceAbility.isSilenced(ninjaData)) {
+            return;
+        }
+        double range = SilenceAbility.detectionRange(ninjaData);
         if (mob.distanceToSqr(player) > range * range) {
             event.setCanceled(true);
         }
@@ -52,11 +58,15 @@ public final class SilenceEvents {
         if (!(event.getEntity() instanceof Player player) || player.level().isClientSide) {
             return;
         }
-        if (player.tickCount % CULL_INTERVAL != 0 || !SilenceAbility.isSilenced(player)) {
+        if (player.tickCount % CULL_INTERVAL != 0) {
             return;
         }
-        double cull = SilenceAbility.CULL_RANGE;
-        double notice = SilenceAbility.DETECTION_RANGE;
+        INinjaData ninjaData = player.getCapability(NinjaCapabilityHandler.NINJA_DATA).resolve().orElse(null);
+        if (ninjaData == null || !SilenceAbility.isSilenced(ninjaData)) {
+            return;
+        }
+        double cull = SilenceAbility.cullRange(ninjaData);
+        double notice = SilenceAbility.detectionRange(ninjaData);
         double noticeSqr = notice * notice;
         for (Mob mob : player.level().getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(cull))) {
             if (mob.getTarget() == player && mob.distanceToSqr(player) > noticeSqr) {

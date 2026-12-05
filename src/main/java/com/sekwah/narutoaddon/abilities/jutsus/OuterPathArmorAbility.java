@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.config.NarutoConfig;
 import net.minecraft.ChatFormatting;
@@ -35,9 +36,6 @@ public class OuterPathArmorAbility extends Ability implements Ability.Toggled, A
         return 0;
     }
 
-    /** 2 3 3 3 1 3 - the last key of the outer run. */
-    public static final long COMBO = 3121L;
-
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "outer_armor");
 
     /** What the shell costs for every tick it is worn. */
@@ -57,7 +55,7 @@ public class OuterPathArmorAbility extends Ability implements Ability.Toggled, A
      * returned to the striker in full, so a five-point hit costs the shell two and a half and the
      * striker five.
      */
-    public static final float DAMAGE_MULTIPLIER = 0.5f;
+    public static final float DAMAGE_MULTIPLIER = 0.50f;
 
     /**
      * How far ahead the mark is kept. It only has to outlive the tick it was written on; if the
@@ -75,11 +73,6 @@ public class OuterPathArmorAbility extends Ability implements Ability.Toggled, A
     @Override
     public ActivationType activationType() {
         return ActivationType.TOGGLE;
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override
@@ -109,22 +102,43 @@ public class OuterPathArmorAbility extends Ability implements Ability.Toggled, A
     public void performServer(Player player, INinjaData ninjaData, int ticksActive) {
         // A stance is mastered by the time it is worn, not by switching it on.
         this.recordMasteryCredit(player, ninjaData, MASTERY_CREDIT_PER_TICK);
-        applyModifiers(player);
+        applyModifiers(player, ninjaData);
         player.getPersistentData().putLong(UNTIL_TAG,
                 player.level().getGameTime() + MARK_TICKS);
     }
 
     /** Re-applied every tick so a modifier lost to a reload or a respawn comes back with the shell. */
-    private static void applyModifiers(Player player) {
+    private void applyModifiers(Player player, INinjaData ninjaData) {
+        double armourBonus = Mastery.scaledBonus(ninjaData, this, (float) ARMOUR_BONUS);
+        double speedPenalty = Mastery.scaled(ninjaData, this, (float) SPEED_PENALTY,
+                (float) (SPEED_PENALTY * 0.5d));
+
         AttributeInstance armour = player.getAttribute(Attributes.ARMOR);
-        if (armour != null && armour.getModifier(ARMOUR_MODIFIER_ID) == null) {
-            armour.addTransientModifier(new AttributeModifier(ARMOUR_MODIFIER_ID, "narutomod:outer_armor",
-                    ARMOUR_BONUS, AttributeModifier.Operation.ADDITION));
+        if (armour != null) {
+            applyModifier(armour, ARMOUR_MODIFIER_ID, "narutomod:outer_armor",
+                    armourBonus, AttributeModifier.Operation.ADDITION);
         }
         AttributeInstance speed = player.getAttribute(Attributes.MOVEMENT_SPEED);
-        if (speed != null && speed.getModifier(SPEED_MODIFIER_ID) == null) {
-            speed.addTransientModifier(new AttributeModifier(SPEED_MODIFIER_ID, "narutomod:outer_armor_speed",
-                    SPEED_PENALTY, AttributeModifier.Operation.MULTIPLY_TOTAL));
+        if (speed != null) {
+            applyModifier(speed, SPEED_MODIFIER_ID, "narutomod:outer_armor_speed",
+                    speedPenalty, AttributeModifier.Operation.MULTIPLY_TOTAL);
+        }
+    }
+
+    /** The share of an incoming blow that reaches the body, improving from one half to two fifths. */
+    public float damageTaken(INinjaData ninjaData) {
+        return Mastery.scaled(ninjaData, this, 0.50f, 0.40f);
+    }
+
+    /** Keeps the stable modifier current as mastery grows while the shell is worn. */
+    private static void applyModifier(AttributeInstance attribute, UUID id, String name,
+                                      double amount, AttributeModifier.Operation operation) {
+        AttributeModifier existing = attribute.getModifier(id);
+        if (existing == null || existing.getAmount() != amount) {
+            if (existing != null) {
+                attribute.removeModifier(id);
+            }
+            attribute.addTransientModifier(new AttributeModifier(id, name, amount, operation));
         }
     }
 

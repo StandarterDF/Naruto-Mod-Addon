@@ -2,6 +2,7 @@ package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.ToggleState;
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -27,9 +28,10 @@ import java.util.UUID;
  * think.</p>
  *
  * <p>The stance is not a spell that is thrown: it is held while the sword is in the hand, paid for
- * out of stamina every tick, and given up the moment the blade is sheathed. Its gifts are written as
- * transient modifiers and a short effect refreshed every tick, so dropping the guard takes all of
- * them with it instead of leaving a body quietly faster than it should be.</p>
+ * out of stamina every tick. Sheathing the blade does not drop the guard - it suspends its gifts
+ * until the blade is drawn again. Its gifts are written as transient modifiers and a short effect
+ * refreshed every tick, so suspending the guard takes all of them with it instead of leaving a body
+ * quietly faster than it should be.</p>
  */
 public class KamaeAbility extends Ability implements Ability.Toggled, Ability.HandleEnded {
 
@@ -39,16 +41,18 @@ public class KamaeAbility extends Ability implements Ability.Toggled, Ability.Ha
         return 0;
     }
 
-    /** 1 3 2 2 2 2 - the kenjutsu seals and the two keys of the guard. */
-    public static final long COMBO = 221L;
-
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "kamae");
 
     /** The stance the caster is in: 0 high, 1 middle, 2 low. It outlives a relog on purpose. */
     public static final String STANCE_TAG = "narutomod:kamae";
 
-    /** The mark that says the guard is up right now, read by anything that leans on it. */
+    /** The mark that says the guard's gift is acting right now, read by anything that leans on it. */
     public static final String UNTIL_TAG = "narutomod:kamae_until";
+
+    /** Persistent mark that the guard has actually been raised at least once. Distinguishes an
+     *  opening raise from a resumed one after the blade was sheathed, so resuming does not step
+     *  the stance or charge the opening price. */
+    public static final String OPEN_TAG = "narutomod:kamae_open";
 
     /** The three stances, in the order the guard steps through them. */
     public static final int UPPER = 0;
@@ -92,22 +96,23 @@ public class KamaeAbility extends Ability implements Ability.Toggled, Ability.Ha
     }
 
     @Override
-    public long defaultCombo() {
-        return COMBO;
-    }
-
-    @Override
     public boolean handleCost(Player player, INinjaData ninjaData, int chargeAmount) {
-        if (!(player.getMainHandItem().getItem() instanceof SwordItem)) {
-            player.displayClientMessage(Component.translatable("jutsu.fail.kamae.sword",
-                    Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
-                    .withStyle(ChatFormatting.RED), true);
-            return false;
+        boolean hasSword = player.getMainHandItem().getItem() instanceof SwordItem;
+        // The tick that raises the guard pays for raising it as well as its own upkeep. The open
+        // mark tells the two apart: a resumed guard only ever pays upkeep.
+        boolean opening = !isOpen(player);
+        if (!hasSword) {
+            if (opening) {
+                // Starting the guard without a blade is refused outright; canStartToggle usually
+                // catches this first, but guard the tick path too.
+                player.displayClientMessage(Component.translatable("jutsu.fail.kamae.sword",
+                        Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
+                        .withStyle(ChatFormatting.RED), true);
+                return false;
+            }
+            // Suspended: the guard stays in the toggle set, but costs nothing and grants nothing.
+            return true;
         }
-        // The tick that raises the guard pays for raising it as well as its own upkeep. The mark
-        // tells the two apart, because the toggle set already holds the stance by the time this is
-        // first called.
-        boolean opening = !isUp(player);
         float cost = this.masteryCost(ninjaData, opening ? OPEN_COST + UPKEEP : UPKEEP);
         if (ninjaData.getStamina() < cost) {
             player.displayClientMessage(Component.translatable("jutsu.fail.notenoughstamina",
@@ -119,38 +124,67 @@ public class KamaeAbility extends Ability implements Ability.Toggled, Ability.Ha
     }
 
     @Override
+    public boolean canStartToggle(Player player, INinjaData ninjaData) {
+        if (!(player.getMainHandItem().getItem() instanceof SwordItem)) {
+            player.displayClientMessage(Component.translatable("jutsu.fail.kamae.sword",
+                    Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
+                    .withStyle(ChatFormatting.RED), true);
+            return false;
+        }
+        // A fresh switch-on means any flag left from a previous session is stale: the toggle set is
+        // not saved, only this tag was, and it would otherwise swallow the opening step and its price.
+        // canStartToggle is only called on a real start, so a suspended guard resuming later is not
+        // affected here and keeps its open mark.
+        if (!ToggleState.isActive(ninjaData, ID)) {
+            player.getPersistentData().remove(OPEN_TAG);
+        }
+        return true;
+    }
+
+    @Override
     public void performServer(Player player, INinjaData ninjaData, int ticksActive) {
+        if (!(player.getMainHandItem().getItem() instanceof SwordItem)) {
+            // Suspended: take the gifts away and clear the "acting now" mark, but keep the toggle
+            // and the stance. The resistance effect is left to expire on its own.
+            stripModifiers(player);
+            player.getPersistentData().remove(UNTIL_TAG);
+            return;
+        }
         // A guard is mastered by the time it is held, not by switching it on.
         this.recordMasteryCredit(player, ninjaData, MASTERY_CREDIT_PER_TICK);
 
-        boolean opening = !isUp(player);
+        boolean opening = !isOpen(player);
         int stance = stance(player);
         if (opening) {
             // Each raising steps on to the next guard, so all three are reached by raising and
             // lowering the blade in turn.
             stance = (lastStance(player) + 1) % STANCE_COUNT;
             player.getPersistentData().putInt(STANCE_TAG, stance);
+            player.getPersistentData().putBoolean(OPEN_TAG, true);
             player.displayClientMessage(Component.translatable(stanceKey(stance))
                     .withStyle(ChatFormatting.YELLOW), true);
         }
-        applyStance(player, stance);
+        applyStance(player, stance, ninjaData);
         player.getPersistentData().putLong(UNTIL_TAG, player.level().getGameTime() + MARK_GRACE);
     }
 
     /** Gives the gift of the stance the caster is in and takes the other two away. */
-    private static void applyStance(Player player, int stance) {
+    private void applyStance(Player player, int stance, INinjaData ninjaData) {
+        double damageBonus = Mastery.scaledBonus(ninjaData, this, (float) DAMAGE_BONUS);
+        double speedBonus = Mastery.scaledBonus(ninjaData, this, (float) SPEED_BONUS);
+
         AttributeInstance damage = player.getAttribute(Attributes.ATTACK_DAMAGE);
         AttributeInstance speed = player.getAttribute(Attributes.MOVEMENT_SPEED);
-        if (stance == UPPER && damage != null && damage.getModifier(DAMAGE_MODIFIER_ID) == null) {
-            damage.addTransientModifier(new AttributeModifier(DAMAGE_MODIFIER_ID, "narutomod:kamae_upper",
-                    DAMAGE_BONUS, AttributeModifier.Operation.MULTIPLY_BASE));
+        if (stance == UPPER && damage != null) {
+            applyModifier(damage, DAMAGE_MODIFIER_ID, "narutomod:kamae_upper",
+                    damageBonus, AttributeModifier.Operation.MULTIPLY_BASE);
         } else if (stance != UPPER && damage != null) {
             damage.removeModifier(DAMAGE_MODIFIER_ID);
         }
 
-        if (stance == LOWER && speed != null && speed.getModifier(SPEED_MODIFIER_ID) == null) {
-            speed.addTransientModifier(new AttributeModifier(SPEED_MODIFIER_ID, "narutomod:kamae_lower",
-                    SPEED_BONUS, AttributeModifier.Operation.MULTIPLY_BASE));
+        if (stance == LOWER && speed != null) {
+            applyModifier(speed, SPEED_MODIFIER_ID, "narutomod:kamae_lower",
+                    speedBonus, AttributeModifier.Operation.MULTIPLY_BASE);
         } else if (stance != LOWER && speed != null) {
             speed.removeModifier(SPEED_MODIFIER_ID);
         }
@@ -160,6 +194,18 @@ public class KamaeAbility extends Ability implements Ability.Toggled, Ability.Ha
         if (stance == MIDDLE && player.tickCount % EFFECT_REFRESH == 0) {
             player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE,
                     EFFECT_DURATION, 0, false, false, true));
+        }
+    }
+
+    /** Keeps the stable modifier current as mastery grows while the guard is held. */
+    private static void applyModifier(AttributeInstance attribute, UUID id, String name,
+                                      double amount, AttributeModifier.Operation operation) {
+        AttributeModifier existing = attribute.getModifier(id);
+        if (existing == null || existing.getAmount() != amount) {
+            if (existing != null) {
+                attribute.removeModifier(id);
+            }
+            attribute.addTransientModifier(new AttributeModifier(id, name, amount, operation));
         }
     }
 
@@ -185,9 +231,15 @@ public class KamaeAbility extends Ability implements Ability.Toggled, Ability.Ha
                 : STANCE_COUNT - 1;
     }
 
-    /** @return whether the guard is up right now, asked by the hit hook. */
+    /** @return whether the guard's gift is acting right now, asked by the hit hook. */
     public static boolean isUp(Player player) {
         return player.getPersistentData().getLong(UNTIL_TAG) > player.level().getGameTime();
+    }
+
+    /** @return whether the guard has been raised at least once, so a resumed guard is not mistaken
+     *  for a fresh opening. */
+    private static boolean isOpen(Player player) {
+        return player.getPersistentData().getBoolean(OPEN_TAG);
     }
 
     /** @return whether the stance is in the synced toggle set, for anything that asks the data. */
@@ -205,9 +257,8 @@ public class KamaeAbility extends Ability implements Ability.Toggled, Ability.Ha
         // The modifiers and the effect are synced from the server.
     }
 
-    /** Lowering the blade takes the guard, its gift and its mark with it. */
-    @Override
-    public void handleAbilityEnded(Player player, INinjaData ninjaData, int ticksActive) {
+    /** Strips both transient modifiers; used on suspension and on ending alike. */
+    private static void stripModifiers(Player player) {
         AttributeInstance damage = player.getAttribute(Attributes.ATTACK_DAMAGE);
         if (damage != null) {
             damage.removeModifier(DAMAGE_MODIFIER_ID);
@@ -216,8 +267,15 @@ public class KamaeAbility extends Ability implements Ability.Toggled, Ability.Ha
         if (speed != null) {
             speed.removeModifier(SPEED_MODIFIER_ID);
         }
+    }
+
+    /** Lowering the guard takes its gifts, its mark and its open mark with it. */
+    @Override
+    public void handleAbilityEnded(Player player, INinjaData ninjaData, int ticksActive) {
+        stripModifiers(player);
         // The middle guard's resistance was given a second of life rather than stripped here, so a
         // potion the caster has drunk is not taken with it.
         player.getPersistentData().remove(UNTIL_TAG);
+        player.getPersistentData().remove(OPEN_TAG);
     }
 }

@@ -22,8 +22,9 @@ import net.minecraft.world.phys.Vec3;
  *
  * <p>Their blood lets them grow bone out of their own body, and the dance is the simplest use of it -
  * a blade where there was an arm, and a cut that keeps working after the blade is gone. For ten
- * seconds every blow the caster lands carries a little more than the swing, and a quarter of it cuts
- * straight through armour, because no plate stops a shard of bone that grew inside the wound.</p>
+ * seconds before mastery, up to fifteen at full mastery, every blow the caster lands carries a little
+ * more than the swing, and a quarter of it cuts straight through armour, because no plate stops a
+ * shard of bone that grew inside the wound.</p>
  *
  * <p>The technique is a mark rather than a state: nothing about it runs, and the blows are
  * ordinary blows. It is the hit itself that reads {@link #UNTIL_TAG} and does the extra cutting, so
@@ -36,9 +37,6 @@ public class CamelliaDanceAbility extends Ability implements Ability.Cooldown {
     public int noiseRadius() {
         return 12;
     }
-
-    /** B C B B A C - the Kaguya seal, then the two keys of the dance. */
-    public static final long COMBO = 211L;
 
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "camellia_dance");
 
@@ -69,10 +67,15 @@ public class CamelliaDanceAbility extends Ability implements Ability.Cooldown {
         return BONUS_DAMAGE + MASTERED_BONUS * Mastery.level(ninjaData, ID);
     }
 
-    /** How long a cut keeps bleeding, in ticks. */
+    /** How long a cut keeps bleeding before mastery, in ticks. */
     public static final int BLEED_TICKS = 60;
 
-    /** Ten seconds with the blade out. */
+    /** @return the bleed duration for this caster, from sixty to ninety ticks at full mastery. */
+    public static int bleedTicks(INinjaData ninjaData) {
+        return Mastery.scaledTicks(ninjaData, ID, BLEED_TICKS);
+    }
+
+    /** Ten seconds with the blade out before mastery. */
     private static final int DURATION = 200;
 
     private static final float COST = 20.0f;
@@ -86,11 +89,6 @@ public class CamelliaDanceAbility extends Ability implements Ability.Cooldown {
     @Override
     public ActivationType activationType() {
         return ActivationType.INSTANT;
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override
@@ -116,7 +114,8 @@ public class CamelliaDanceAbility extends Ability implements Ability.Cooldown {
         if (!(player.level() instanceof ServerLevel level)) {
             return;
         }
-        player.getPersistentData().putLong(UNTIL_TAG, level.getGameTime() + DURATION);
+        player.getPersistentData().putLong(UNTIL_TAG,
+                level.getGameTime() + Mastery.scaledTicks(ninjaData, this, DURATION));
         growBlade(player, ninjaData);
 
         Vec3 hand = JutsuEffects.handPosition(player);

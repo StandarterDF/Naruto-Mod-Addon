@@ -82,6 +82,7 @@
     var input = document.getElementById("search-input");
     var panel = document.getElementById("search-panel");
     var index = null;
+    var indexBase = "search-index.js";
     var loading = false;
     var cursor = -1;
     var hits = [];
@@ -92,7 +93,8 @@
       loading = true;
       var script = document.createElement("script");
       var base = document.querySelector("script[data-search-index]");
-      script.src = base ? base.getAttribute("data-search-index") : "search-index.js";
+      indexBase = base ? base.getAttribute("data-search-index") : "search-index.js";
+      script.src = indexBase;
       script.onload = function () {
         index = window.NARUTO_INDEX || { pages: [], items: [] };
         done();
@@ -180,7 +182,8 @@
         (hits.length === 24 ? " (первые 24)" : "") + "</div>";
       hits.forEach(function (hit, i) {
         var item = hit.item;
-        var url = item[0] + (item[1] ? "#" + item[1] : "");
+        var dir = indexBase.replace(/[^/]*$/, "");
+        var url = dir + item[0] + (item[1] ? "#" + item[1] : "");
         var page = index.pages[item[4]];
         html += '<a class="search__hit' + (i === cursor ? " is-cursor" : "") + '" href="' + url + '">' +
           '<span class="search__hit-title">' + titleHtml(item[2], tokens) + "</span>" +

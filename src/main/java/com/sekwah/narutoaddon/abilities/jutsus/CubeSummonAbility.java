@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.entity.jutsuprojectile.DharmaCubeEntity;
 import com.sekwah.narutoaddon.util.Targeting;
@@ -39,7 +40,6 @@ public class CubeSummonAbility extends Ability implements Ability.Cooldown {
         return 24;
     }
 
-    public static final long COMBO = 3321L;
 
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "cube_summon");
 
@@ -52,14 +52,18 @@ public class CubeSummonAbility extends Ability implements Ability.Cooldown {
     /** How high above the landing spot the cube appears, in blocks. */
     private static final double DROP_HEIGHT = 12.0d;
 
+    /** Base landing damage; mastery increases it to thirty-nine. */
+    private static final float DAMAGE = 26.0f;
+
+    /** Share of the target's max health the cube takes, and the ceilings that keep it sane. */
+    private static final float SHARE_BASE = 0.07f;
+    private static final float SHARE_MAX = 0.10f;
+    private static final float PVE_CAP = 250.0f;
+    private static final float PVP_CAP = 14.0f;
+
     @Override
     public ActivationType activationType() {
         return ActivationType.INSTANT;
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override
@@ -90,8 +94,10 @@ public class CubeSummonAbility extends Ability implements Ability.Cooldown {
         }
         Landing landing = aim(level, player);
         drawBeam(level, player.getEyePosition(), landing.beamPoint());
+        float damage = Mastery.scaledBonus(ninjaData, this, DAMAGE);
+        float share = Mastery.scaled(ninjaData, this, SHARE_BASE, SHARE_MAX);
         DharmaCubeEntity cube = new DharmaCubeEntity(player, level,
-                landing.x(), landing.spawnY(), landing.z());
+                landing.x(), landing.spawnY(), landing.z(), damage, share, PVE_CAP, PVP_CAP);
         level.addFreshEntity(cube);
         level.sendParticles(ParticleTypes.SMOKE, landing.x(), landing.spawnY(), landing.z(),
                 8, 0.4d, 0.2d, 0.4d, 0.02d);
@@ -110,7 +116,7 @@ public class CubeSummonAbility extends Ability implements Ability.Cooldown {
         Vec3 eye = player.getEyePosition();
         Vec3 look = player.getViewVector(1.0f);
 
-        Entity looked = Targeting.lookedAtEntity(player, RANGE);
+        Entity looked = Targeting.softTarget(player, RANGE, e -> e instanceof LivingEntity);
         if (looked instanceof LivingEntity target) {
             // Straight onto the head: the cube has to come down on the body, not on the feet, or
             // the hitbox misses it while the target is jumping.

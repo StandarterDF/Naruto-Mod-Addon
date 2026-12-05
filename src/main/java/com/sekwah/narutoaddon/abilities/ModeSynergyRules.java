@@ -2,6 +2,8 @@ package com.sekwah.narutoaddon.abilities;
 
 import com.sekwah.narutoaddon.abilities.jutsus.AbstractDojutsuAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.GudodamaFormAbility;
+import com.sekwah.narutoaddon.abilities.jutsus.OtsutsukiWillAbility;
+import com.sekwah.narutoaddon.abilities.jutsus.OuterPathArmorAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.RasenganJutsuAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.RasenshurikenJutsuAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.SageModeAbility;
@@ -24,7 +26,9 @@ import java.util.Set;
  * {@link AbstractDojutsuAbility#eyes()}; this class only points at them instead of copying the ids, so
  * adding a major mode or an eye cannot make the two tables disagree. The auxiliary and state tables are
  * declared here. Sage and the gates are states - a flag or a counter paid per tick, not a toggle on the
- * body - so they never take a body slot and are never closed by {@link ModeBus#closeOthers}.</p>
+ * body - so they never take a body slot and are never closed by {@link ModeBus#closeOthers}. The gates
+ * are the exception that owns the body while they burn: {@link #closeAllForGates} tears off every
+ * stance when a gate opens and {@link #gatesAllowToggle} refuses new ones until they close.</p>
  *
  * <p>Only one auxiliary line may stand at a time. The Truth-Seeking form is its own line and can be
  * worn over any body mode (it is paid out of that body's orbs), but it cannot stand beside Susanoo.
@@ -57,6 +61,15 @@ public final class ModeSynergyRules {
             GudodamaFormAbility.ID,
             SusanooAbility.ID,
             SusanooKagutsuchiAbility.ID);
+
+    /**
+     * Whole-body stances that are not part of {@link ModeBus}: the outer-path shell and the Otsutsuki
+     * god form are worn over the body without taking the body-mode slot. The open gates cannot share
+     * the body with them either, so the gate rule arbitrates them on its own.
+     */
+    private static final List<ResourceLocation> GATE_RIVALS = List.of(
+            OuterPathArmorAbility.ID,
+            OtsutsukiWillAbility.ID);
 
     /** States are flags/counters, not toggle entries: Sage and the eight gates. */
     private static final ResourceLocation EIGHT_GATES = new ResourceLocation("narutoaddon", "eight_gates");
@@ -136,6 +149,57 @@ public final class ModeSynergyRules {
     /** @return every state id; these do not occupy a body, eye or auxiliary slot. */
     public static List<ResourceLocation> stateModes() {
         return STATES;
+    }
+
+    /**
+     * Whether the open gates leave room for a stance. The gates are a counter rather than a toggle,
+     * so {@link ModeBus} never arbitrates between them and the body modes: without this check a
+     * caster can open a gate first and then lay a cloak, a seal, an eye or Sage on top of it. The
+     * gates own the whole body and the sight while they burn, so only stances outside every slot
+     * (that is, plain utility toggles) are allowed through.
+     *
+     * @return false when the open gates leave no room for this stance
+     */
+    public static boolean gatesAllowToggle(INinjaData ninjaData, ResourceLocation abilityId) {
+        if (ninjaData == null || abilityId == null || ninjaData.getGateCount() <= 0) {
+            return true;
+        }
+        return slotOf(abilityId) == Slot.NONE && !containsId(GATE_RIVALS, abilityId);
+    }
+
+    /**
+     * Tears off every stance the open gates leave no room for: body modes, eyes, auxiliary lines and
+     * Sage. Called on the tick a gate opens, so a body that was already wearing a shell cannot burn
+     * it from the inside. The ending goes through {@link ToggleState#deactivate} so each stance hands
+     * back what it borrowed, exactly as it would when switched off by hand.
+     */
+    public static void closeAllForGates(Player player, INinjaData ninjaData) {
+        if (player == null || ninjaData == null || ninjaData.getGateCount() <= 0) {
+            return;
+        }
+        closeStancesForGates(player, ninjaData, ModeBus.majorModes());
+        closeStancesForGates(player, ninjaData, AbstractDojutsuAbility.eyes());
+        closeStancesForGates(player, ninjaData, AUXILIARY);
+        closeStancesForGates(player, ninjaData, GATE_RIVALS);
+        // Sage is a flag rather than a toggle entry: removing it from the set would leave the flag
+        // up and the mode running with no way to switch it off, so it is released through its own
+        // clean ending (no frog, no dry-pool lock - the gates already block every re-entry).
+        SageModeAbility.endForGates(player, ninjaData);
+    }
+
+    private static void closeStancesForGates(Player player, INinjaData ninjaData,
+                                             List<ResourceLocation> ids) {
+        for (ResourceLocation id : ids) {
+            if (!ToggleState.isActive(ninjaData, id)) {
+                continue;
+            }
+            Ability ability = NarutoAbilities.byId(id);
+            if (ability != null) {
+                ToggleState.deactivate(player, ninjaData, ability);
+            } else {
+                ToggleState.clear(ninjaData, id);
+            }
+        }
     }
 
     /**

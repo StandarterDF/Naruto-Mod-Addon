@@ -30,6 +30,7 @@ __pycache__/
 
 # Local tooling / assistant state
 /.opencode-web.env
+/.playwright-mcp/
 
 # Stray scratch notes at the repository root (version.txt is the real one)
 /*.txt

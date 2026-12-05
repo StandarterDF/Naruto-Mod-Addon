@@ -33,9 +33,6 @@ public class SusanooKagutsuchiAbility extends Ability implements Ability.Toggled
         return 0;
     }
 
-    /** The stage has no key of its own; the Susanoo combo deepens into it. */
-    public static final long COMBO = 0L;
-
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "susanoo_kagutsuchi");
 
     /** Game time at which the black cage stops burning; refreshed every active tick. */
@@ -55,10 +52,6 @@ public class SusanooKagutsuchiAbility extends Ability implements Ability.Toggled
         return ActivationType.TOGGLE;
     }
 
-    @Override
-    public long defaultCombo() {
-        return COMBO;
-    }
 
     /**
      * Refuses the start before the stage joins the set when the bare ribs are not up. Without this

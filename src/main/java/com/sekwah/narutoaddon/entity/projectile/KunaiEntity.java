@@ -49,7 +49,6 @@ public class KunaiEntity extends NoArrowAbstractArrow {
         return NetworkHooks.getEntitySpawningPacket(this);
     }
 
-
     @Override
     protected ItemStack getPickupItem() {
         return new ItemStack(NarutoItems.KUNAI.get());

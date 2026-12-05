@@ -73,6 +73,14 @@ public class NarutoDamageTypes {
     public static final ResourceKey<DamageType> KIRIN = create("kirin");
 
     /**
+     * What the Tenseigan's Golden Wheel cuts with. Its own type for two reasons: the death message
+     * can name the wheel, and the type is tagged {@code minecraft:bypasses_cooldown} so a channeled
+     * beam can land every tick instead of being throttled to one hurt per second. Like every other
+     * custom type it needs its JSON in {@code data/narutoaddon/damage_type/}.
+     */
+    public static final ResourceKey<DamageType> GOLDEN_WHEEL = create("golden_wheel");
+
+    /**
      * What the Jashin rite strikes with: the scythe's right-click sacrifice, on the victim and on
      * the caster's own heart. Its own type so the rite goes through armour, resistance, absorption
      * and protection while the caster always pays the same one heart, see {@code HidanScytheItem}
@@ -125,5 +133,6 @@ public class NarutoDamageTypes {
         register(context, SENJUTSU);
         register(context, KIRIN);
         register(context, JASHIN_RITE);
+        register(context, GOLDEN_WHEEL);
     }
 }

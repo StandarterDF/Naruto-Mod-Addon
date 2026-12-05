@@ -1,10 +1,12 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.ElementalPower;
+import com.sekwah.narutoaddon.abilities.Nature;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.damagetypes.NarutoDamageTypes;
 import com.sekwah.narutoaddon.util.ElementalStates;
-import com.sekwah.narutoaddon.mixin.common.AbstractFurnaceAccessor;
+import com.sekwah.narutoaddon.util.FurnaceHeat;
 import com.sekwah.narutoaddon.mixin.common.CampfireAccessor;
 import com.sekwah.narutoaddon.world.WorldEnvironment;
 import net.minecraft.ChatFormatting;
@@ -51,14 +53,9 @@ import java.util.Optional;
  */
 public class FireBreathJutsuAbility extends Ability implements Ability.Channeled {
 
-    /** C V B C */
-    public static final long COMBO = 1323L;
 
-    /** Chakra burned for every tick the flame is held. */
-    private static final float CHAKRA_PER_TICK = 0.5f;
-
-    /** A tap that never held costs a flat puff instead of a tick. */
-    private static final float TAP_COST = 10.0f;
+    /** A breath is paid by the second; a tick is a twentieth of that share. */
+    private static final int COST_SHARE_TICKS = 20;
 
     private static final int CHAKRA_REGEN_DELAY = 20;
 
@@ -68,16 +65,27 @@ public class FireBreathJutsuAbility extends Ability implements Ability.Channeled
     private static final double CONE_COS = 0.55d;
 
     /** Damage every {@link #DAMAGE_INTERVAL} ticks to anything caught in the cone, by mastery. */
-    private static final float DAMAGE_MIN = 3.0f;
-    private static final float DAMAGE_MAX = 6.0f;
+    private static final float DAMAGE_MIN = 2.0f;
+    private static final float DAMAGE_MAX = 18.0f;
     private static final int DAMAGE_INTERVAL = 20;
 
     /** How long a struck, not-soaked creature keeps burning. */
     private static final int BURN_SECONDS = 4;
 
-    /** How hard a breath tick drives a furnace along, and how long it keeps it lit. */
-    private static final int FURNACE_COOK_BOOST = 2;
-    private static final int FURNACE_LIT_BOOST = 40;
+    /**
+     * How hard one breath pulse drives a furnace along, and how long it keeps it lit when the furnace
+     * has no fuel of its own. Both grow with mastery: a ninja who has lived in the technique can run
+     * a furnace at more than twice vanilla speed, which is the reason the breath is worth practising
+     * even without a fight.
+     *
+     * <p>{@link #FURNACE_COOK_BOOST_MIN}/{@link #FURNACE_COOK_BOOST_MAX} are the no-fuel amounts.
+     * A furnace with real fuel waiting is bellows-driven instead: the cook gets twice this much and
+     * the fuel is spent twice as fast, so the coal buys speed rather than being saved.</p>
+     */
+    private static final int FURNACE_COOK_BOOST_MIN = 2;
+    private static final int FURNACE_COOK_BOOST_MAX = 6;
+    private static final int FURNACE_LIT_BOOST_MIN = 40;
+    private static final int FURNACE_LIT_BOOST_MAX = 100;
 
     /** How often the world in the cone is touched, and how many blocks one touch may change. */
     private static final int HEAT_INTERVAL = 5;
@@ -89,13 +97,9 @@ public class FireBreathJutsuAbility extends Ability implements Ability.Channeled
     }
 
     @Override
-    public long defaultCombo() {
-        return COMBO;
-    }
-
-    @Override
     public boolean handleCost(Player player, INinjaData ninjaData, int chargeAmount) {
-        float cost = chargeAmount < 0 ? TAP_COST : this.masteryCost(ninjaData, CHAKRA_PER_TICK);
+        float perSecond = ElementalPower.chakraCost(ninjaData, this);
+        float cost = chargeAmount < 0 ? perSecond : perSecond / COST_SHARE_TICKS;
         if (ninjaData.getChakra() < cost) {
             player.displayClientMessage(Component.translatable("jutsu.fail.notenoughchakra",
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
@@ -124,7 +128,9 @@ public class FireBreathJutsuAbility extends Ability implements Ability.Channeled
             cookDroppedFood(level, player, mastery);
         }
         // Fire breath is lived in, not cast: its mastery comes from the time the flame is actually on.
-        this.recordMasteryCredit(player, ninjaData, MASTERY_CREDIT_PER_TICK);
+        // The breath rate is faster than the general channel credit because the caster has to hold
+        // and aim it, see Ability#BREATH_MASTERY_CREDIT_PER_TICK.
+        this.recordMasteryCredit(player, ninjaData, BREATH_MASTERY_CREDIT_PER_TICK);
     }
 
     @Override
@@ -175,30 +181,24 @@ public class FireBreathJutsuAbility extends Ability implements Ability.Channeled
      */
     private static void scorch(ServerLevel level, Player player, float mastery) {
         double range = range(player, mastery);
-        float damage = Mth.lerp(mastery, DAMAGE_MIN, DAMAGE_MAX)
-                * WorldEnvironment.damageMultiplier(player, WorldEnvironment.Element.FIRE);
+        float baseDamage = Mth.lerp(mastery, DAMAGE_MIN, DAMAGE_MAX);
+        int burnSeconds = Math.round(Mth.lerp(mastery, BURN_SECONDS, BURN_SECONDS * 2.0f));
         for (LivingEntity target : BreathCone.entities(level, player, range, CONE_COS)) {
             if (target.fireImmune()) {
                 continue;
             }
             // Fire and water are rock-paper-scissors: a soaked target takes less of the burn and is
-            // dried by it, while a chilled one is warmed through and takes extra.
-            float dealt = damage;
+            // dried by it, while a chilled one is warmed through and takes extra. The shared helper
+            // also folds in the caster's leaning, an open Sharingan, the weather and the burning
+            // target bonus, so every fire technique reads the same numbers.
             boolean soaked = ElementalStates.isWet(target);
-            if (soaked) {
-                dealt *= ElementalStates.WET_FIRE_DAMAGE_FACTOR;
-                ElementalStates.dry(target);
-            }
-            if (ElementalStates.isChilled(target)) {
-                dealt *= ElementalStates.CHILLED_FIRE_DAMAGE_FACTOR;
-                ElementalStates.warm(target);
-            }
+            float dealt = baseDamage * ElementalPower.damageFactor(player, target, Nature.FIRE);
             target.hurt(NarutoDamageTypes.getDamageSource(level, NarutoDamageTypes.FIRE_BREATH, player),
                     dealt);
+            ElementalPower.applyStateEffects(target, Nature.FIRE);
             if (target.isAlive() && !soaked) {
-                // The breath is flame, so it clings: four seconds is long enough to matter and short
-                // enough that the caster can see who is burning.
-                target.setSecondsOnFire(BURN_SECONDS);
+                // The breath is flame, so it clings: longer as the technique is mastered.
+                target.setSecondsOnFire(burnSeconds);
             }
         }
     }
@@ -242,12 +242,15 @@ public class FireBreathJutsuAbility extends Ability implements Ability.Channeled
      * and campfires are lit, snow and ice are melted, a cauldron is dried out, and a furnace or a
      * campfire is driven along as if the flame itself were stoking it - the cook is nudged forward and
      * a furnace is kept lit, so a furnace with no fuel can still be worked with nothing but the breath.
+     * A furnace that does have fuel is bellows-driven instead: twice the cook and twice the fuel burn.
      *
      * <p>Blocks are touched in small batches ({@link #MAX_BLOCK_CHANGES} per pulse) so a single breath
      * warms the things in front of the caster instead of rewriting the whole hillside at once.</p>
      */
     private static void applyBlockHeat(ServerLevel level, Player player, float mastery) {
         double range = range(player, mastery);
+        int cookBoost = Math.round(Mth.lerp(mastery, FURNACE_COOK_BOOST_MIN, FURNACE_COOK_BOOST_MAX));
+        int litBoost = Math.round(Mth.lerp(mastery, FURNACE_LIT_BOOST_MIN, FURNACE_LIT_BOOST_MAX));
         int[] remaining = {MAX_BLOCK_CHANGES};
         // A world with fire spread turned off does not want its candles and campfires lit either;
         // melting snow and driving furnaces is still allowed, those are not fire spread.
@@ -302,18 +305,9 @@ public class FireBreathJutsuAbility extends Ability implements Ability.Channeled
                 return;
             }
             if (level.getBlockEntity(pos) instanceof AbstractFurnaceBlockEntity furnace) {
-                AbstractFurnaceAccessor accessor = (AbstractFurnaceAccessor) furnace;
-                int total = accessor.naruto$cookingTotalTime();
-                // Nudge the current cook along without overshooting: the furnace only completes a
-                // cook when its own tick lands exactly on cookingTotalTime, so we stop one short.
-                if (total > 1 && !furnace.getItem(0).isEmpty()) {
-                    accessor.naruto$setCookingProgress(Math.min(total - 1,
-                            accessor.naruto$cookingProgress() + FURNACE_COOK_BOOST));
-                }
-                int lit = Math.max(accessor.naruto$litTime(), FURNACE_LIT_BOOST);
-                accessor.naruto$setLitTime(lit);
-                accessor.naruto$setLitDuration(Math.max(accessor.naruto$litDuration(), lit));
-                furnace.setChanged();
+                // HEAT_INTERVAL is the span the breath was applied over, so the bellows know how many
+                // burn ticks vanilla has already taken from real fuel since the previous pulse.
+                FurnaceHeat.stoke(furnace, cookBoost, litBoost, HEAT_INTERVAL);
                 remaining[0]--;
             }
             if (level.getBlockEntity(pos) instanceof CampfireBlockEntity campfire) {
@@ -325,7 +319,7 @@ public class FireBreathJutsuAbility extends Ability implements Ability.Channeled
                     // A slot with nothing cooking has a total of zero, and the campfire only
                     // completes when its own tick reaches the total, so we stop one short of it.
                     if (time[slot] > 1 && progress[slot] < time[slot]) {
-                        progress[slot] = Math.min(time[slot] - 1, progress[slot] + FURNACE_COOK_BOOST);
+                        progress[slot] = Math.min(time[slot] - 1, progress[slot] + cookBoost);
                         changed = true;
                     }
                 }

@@ -4,20 +4,14 @@ import com.sekwah.narutoaddon.abilities.Ability;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.entity.jutsuprojectile.TravellingArcEntity;
+import com.sekwah.narutoaddon.util.BladePower;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.entity.ai.attributes.AttributeModifier;
-import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.SwordItem;
-import net.minecraft.world.item.enchantment.EnchantmentHelper;
-import net.minecraft.world.item.enchantment.Enchantments;
 
 /**
  * A crescent of wind thrown off the edge of the blade - and it carries.
@@ -45,7 +39,6 @@ public class VacuumBladeAbility extends Ability implements Ability.Cooldown {
      * 2 3 2 - the short bind. The blade is drawn in the middle of a swing, so it has to be the three
      * keys a hand already knows; the long bind it used to share now belongs to Kirin.
      */
-    public static final long COMBO = 232L;
 
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "vacuum_blade");
 
@@ -67,15 +60,6 @@ public class VacuumBladeAbility extends Ability implements Ability.Cooldown {
     private static final float MAGIC_SHARE = 0.25f;
 
     /**
-     * The wooden sword's share of the edge: three points of attack on the stack. A wooden blade
-     * throws the cut as written; anything sharper throws it harder, in proportion.
-     */
-    private static final float WOOD_REFERENCE = 3.0f;
-
-    /** What each level of Sharpness on the blade adds to its share, in the same points. */
-    private static final float SHARPNESS_PER_LEVEL = 0.5f;
-
-    /**
      * How long the wound keeps bleeding, on the same mark the bone blade leaves. The crescent is a
      * single cut, so it leaves no bleeding mark of its own: a delayed tick read as a second hit.
      */
@@ -95,18 +79,13 @@ public class VacuumBladeAbility extends Ability implements Ability.Cooldown {
     }
 
     @Override
-    public long defaultCombo() {
-        return COMBO;
-    }
-
-    @Override
     public int getCooldown() {
         return COOLDOWN;
     }
 
     @Override
     public boolean handleCost(Player player, INinjaData ninjaData, int chargeAmount) {
-        if (!(player.getMainHandItem().getItem() instanceof SwordItem)) {
+        if (!BladePower.isSword(player.getMainHandItem())) {
             player.displayClientMessage(Component.translatable("jutsu.fail.vacuum_blade.sword",
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
                     .withStyle(ChatFormatting.RED), true);
@@ -130,7 +109,7 @@ public class VacuumBladeAbility extends Ability implements Ability.Cooldown {
         float mastery = Mastery.level(ninjaData, this);
         double range = BASE_RANGE + RANGE_PER_MASTERY * mastery;
         TravellingArcEntity wave = new TravellingArcEntity(level, player, range, CONE_DOT,
-                DAMAGE * swordPower(player) / WOOD_REFERENCE * (1.0f + 0.5f * mastery),
+                DAMAGE * BladePower.shareOf(player.getMainHandItem()) * (1.0f + 0.5f * mastery),
                 TravellingArcEntity.KIND_VACUUM, false, BLEED_TICKS, MAGIC_SHARE);
         // The same swing that opened the combo may already have cut the body in front of the caster:
         // the crescent carries that cut outward, so it must not bill the same body a second time.
@@ -144,26 +123,5 @@ public class VacuumBladeAbility extends Ability implements Ability.Cooldown {
         level.addFreshEntity(wave);
         level.playSound(null, player, SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 1.0f, 1.2f);
         this.registerCooldown(player, ninjaData, this.getTranslationKey(ninjaData));
-    }
-
-    /**
-     * How much edge the held blade lends the cut: its attack attribute in the hand, plus a share
-     * per level of Sharpness. Read off the stack, so any sword works - vanilla tiers, the mod's own
-     * blades, and whatever another mod adds. A wooden blade reads 3 and throws the cut as written;
-     * diamond reads 6 and throws it twice as hard.
-     */
-    private static float swordPower(Player player) {
-        ItemStack held = player.getMainHandItem();
-        if (!(held.getItem() instanceof SwordItem)) {
-            return WOOD_REFERENCE;
-        }
-        double attack = 0.0d;
-        for (AttributeModifier modifier : held.getAttributeModifiers(EquipmentSlot.MAINHAND)
-                .get(Attributes.ATTACK_DAMAGE)) {
-            attack += modifier.getAmount();
-        }
-        attack += SHARPNESS_PER_LEVEL
-                * EnchantmentHelper.getItemEnchantmentLevel(Enchantments.SHARPNESS, held);
-        return (float) Math.max(1.0d, attack);
     }
 }

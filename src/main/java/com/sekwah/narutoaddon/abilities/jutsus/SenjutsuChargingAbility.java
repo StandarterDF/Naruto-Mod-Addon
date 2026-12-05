@@ -60,9 +60,6 @@ public class SenjutsuChargingAbility extends Ability implements Ability.Channele
     }
 
 
-    /** V B C */
-    public static final long COMBO = 3122L;
-
     public static final ResourceLocation ID =
             new ResourceLocation("narutoaddon", "senjutsu_charging");
 
@@ -139,10 +136,6 @@ public class SenjutsuChargingAbility extends Ability implements Ability.Channele
         return ActivationType.CHANNELED;
     }
 
-    @Override
-    public long defaultCombo() {
-        return COMBO;
-    }
 
     /**
      * The menu shows the other half of the keys: tapping this combo raises the pair that draws

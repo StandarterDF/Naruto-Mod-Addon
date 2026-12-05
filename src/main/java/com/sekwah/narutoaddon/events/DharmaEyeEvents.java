@@ -20,9 +20,8 @@ import net.minecraftforge.fml.common.Mod;
  * that moves and hits like an Ōtsutsuki. This class gives the stance that body:</p>
  *
  * <ul>
- *   <li>{@link MobEffects#DAMAGE_BOOST} I and {@link MobEffects#MOVEMENT_SPEED} I, re-applied while
- *       the eye is open (Isshiki's physicality, and the flat +3 that keeps the stance from being a
- *       4-DPS body at normal size);</li>
+ *   <li>{@link MobEffects#MOVEMENT_SPEED} I, re-applied while the eye is open; the eye's damage is
+ *       the configured percent in {@code ModePower}, not a flat Strength effect;</li>
  *   <li>incoming damage ×0.90, or ×0.85 once the caster has grown past 3× - Sukunahikona shrinks
  *       part of the blow as it arrives;</li>
  *   <li>one health every four seconds at 3× or larger: a body of that mass simply closes small
@@ -60,7 +59,6 @@ public final class DharmaEyeEvents {
             return;
         }
         if (player.tickCount % 10 == 0) {
-            player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 200, 0, false, false, false));
             player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 200, 0, false, false, false));
         }
         if (player.tickCount % REGEN_INTERVAL == 0

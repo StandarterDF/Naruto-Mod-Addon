@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.config.NarutoConfig;
 import com.sekwah.narutoaddon.entity.ShadowCloneEntity;
@@ -39,9 +40,6 @@ import java.util.List;
  */
 public class KatsuyuNetworkAbility extends Ability implements Ability.Channeled {
 
-    /** V C V B C V - the silencing seal with the last key turned, so the two seals sit side by side. */
-    public static final long COMBO = 11321L;
-
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "katsuyu_network");
 
     /** How far the network reaches from the caster. */
@@ -71,6 +69,18 @@ public class KatsuyuNetworkAbility extends Ability implements Ability.Channeled 
     /** How often the network is drawn so the caster can see its reach. */
     private static final int PARTICLE_INTERVAL = 4;
 
+    private double range(INinjaData ninjaData) {
+        return Mastery.scaledBonus(ninjaData, this, (float) RANGE);
+    }
+
+    private float healShare(INinjaData ninjaData) {
+        return Mastery.scaledBonus(ninjaData, this, HEAL_SHARE);
+    }
+
+    private float directShare(INinjaData ninjaData) {
+        return Mastery.scaledBonus(ninjaData, this, DIRECT_SHARE);
+    }
+
     /** Healing is quiet work. */
     @Override
     public int noiseRadius() {
@@ -82,10 +92,6 @@ public class KatsuyuNetworkAbility extends Ability implements Ability.Channeled 
         return ActivationType.CHANNELED;
     }
 
-    @Override
-    public long defaultCombo() {
-        return COMBO;
-    }
 
     /**
      * A tap is the narrow reading of the seal: aim at one ally and the network pours into them
@@ -111,7 +117,7 @@ public class KatsuyuNetworkAbility extends Ability implements Ability.Channeled 
                     .withStyle(ChatFormatting.RED), true);
             return false;
         }
-        if (chargeAmount < 0 && aimedAlly(player) == null) {
+        if (chargeAmount < 0 && aimedAlly(player, ninjaData) == null) {
             player.displayClientMessage(Component.translatable("jutsu.fail.katsuyu.notarget",
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
                     .withStyle(ChatFormatting.RED), true);
@@ -139,10 +145,10 @@ public class KatsuyuNetworkAbility extends Ability implements Ability.Channeled 
         this.recordMasteryCredit(player, ninjaData, MASTERY_CREDIT_PER_TICK);
 
         if (ticksChanneled % PARTICLE_INTERVAL == 0) {
-            drawField(level, player, ticksChanneled);
+            drawField(level, player, ninjaData, ticksChanneled);
         }
         if (ticksChanneled % HEAL_INTERVAL == 0) {
-            healAllies(level, player);
+            healAllies(level, player, ninjaData);
         }
     }
 
@@ -155,9 +161,9 @@ public class KatsuyuNetworkAbility extends Ability implements Ability.Channeled 
         if (ticksActive >= 0 || !(player.level() instanceof ServerLevel level)) {
             return;
         }
-        LivingEntity ally = aimedAlly(player);
+        LivingEntity ally = aimedAlly(player, ninjaData);
         if (ally != null) {
-            mend(level, ally, DIRECT_SHARE, DIRECT_FLOOR);
+            mend(level, ally, directShare(ninjaData), DIRECT_FLOOR);
         }
     }
 
@@ -171,17 +177,17 @@ public class KatsuyuNetworkAbility extends Ability implements Ability.Channeled 
      * under the crosshair is treated as a single patient and gains the directed share instead of
      * the field share, so aiming turns the network from a wide trickle into a focused mend.
      */
-    private void healAllies(ServerLevel level, Player caster) {
+    private void healAllies(ServerLevel level, Player caster, INinjaData ninjaData) {
         List<LivingEntity> allies = level.getEntitiesOfClass(LivingEntity.class,
-                caster.getBoundingBox().inflate(RANGE),
+                caster.getBoundingBox().inflate(range(ninjaData)),
                 entity -> entity.isAlive() && !entity.isSpectator() && isAlly(caster, entity));
-        LivingEntity aimed = aimedAlly(caster);
+        LivingEntity aimed = aimedAlly(caster, ninjaData);
 
         for (LivingEntity ally : allies) {
             if (ally == aimed) {
-                mend(level, ally, DIRECT_SHARE, DIRECT_FLOOR);
+                mend(level, ally, directShare(ninjaData), DIRECT_FLOOR);
             } else {
-                mend(level, ally, HEAL_SHARE, HEAL_FLOOR);
+                mend(level, ally, healShare(ninjaData), HEAL_FLOOR);
             }
         }
     }
@@ -201,8 +207,8 @@ public class KatsuyuNetworkAbility extends Ability implements Ability.Channeled 
      * every other aimed technique, so nobody is mended through a wall.
      */
     @Nullable
-    private static LivingEntity aimedAlly(Player caster) {
-        if (Targeting.lookedAtEntity(caster, RANGE) instanceof LivingEntity aimed
+    private LivingEntity aimedAlly(Player caster, INinjaData ninjaData) {
+        if (Targeting.lookedAtEntity(caster, range(ninjaData)) instanceof LivingEntity aimed
                 && aimed != caster && aimed.isAlive() && !aimed.isSpectator()
                 && isAlly(caster, aimed)) {
             return aimed;
@@ -234,13 +240,14 @@ public class KatsuyuNetworkAbility extends Ability implements Ability.Channeled 
      * A ring of light at the edge of the field and a thread of it towards each body it is working
      * on, so the reach of the technique is visible rather than guessed at.
      */
-    private static void drawField(ServerLevel level, Player caster, int ticks) {
+    private void drawField(ServerLevel level, Player caster, INinjaData ninjaData, int ticks) {
         double step = Math.PI / 8.0d;
         double phase = ticks * 0.15d;
+        double range = range(ninjaData);
         for (int i = 0; i < 16; i++) {
             double angle = i * step + phase;
-            double x = caster.getX() + Math.cos(angle) * RANGE;
-            double z = caster.getZ() + Math.sin(angle) * RANGE;
+            double x = caster.getX() + Math.cos(angle) * range;
+            double z = caster.getZ() + Math.sin(angle) * range;
             level.sendParticles(ParticleTypes.END_ROD, x, caster.getY() + 0.15d, z,
                     1, 0.0d, 0.05d, 0.0d, 0.0d);
         }

@@ -110,8 +110,8 @@ public abstract class AbstractDojutsuAbility extends Ability implements Ability.
     /**
      * What holding the eye open costs this tick. {@link #chakraPerTick()} is kept as each eye's
      * identity and for menus, but the paid price now comes from the shared rising curve: mastery only
-     * slows the ramp, so regeneration can work under the eye until the ramp passes it. An eye can
-     * still shape the result further - a mastered Byakugan fades its own share of it.
+     * slows the ramp, so regeneration can work under the eye until the ramp passes it. The ramp is
+     * never capped, which is what guarantees the eye ends instead of being worn forever.
      */
     protected float upkeepCost(INinjaData ninjaData) {
         // The Six Paths body is held by the Rinnegan, so charging the eye again on top of the mode

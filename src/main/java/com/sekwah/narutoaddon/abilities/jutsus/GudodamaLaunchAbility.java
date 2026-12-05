@@ -42,9 +42,6 @@ public class GudodamaLaunchAbility extends Ability implements Ability.Channeled,
         return 20;
     }
 
-    /** B C C B - the orb seal. */
-    public static final long COMBO = 3113L;
-
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "gudodama_launch");
 
     /** What one orb costs to pull out of the halo and throw. */
@@ -68,11 +65,6 @@ public class GudodamaLaunchAbility extends Ability implements Ability.Channeled,
     @Override
     public boolean canActivateBelowMinCharge() {
         return true;
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override

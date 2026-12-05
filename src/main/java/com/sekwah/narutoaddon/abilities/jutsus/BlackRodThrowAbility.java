@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.enemychakra.EnemyChakra;
 import com.sekwah.narutoaddon.util.Targeting;
@@ -31,11 +32,10 @@ public class BlackRodThrowAbility extends Ability implements Ability.Cooldown {
         return 12;
     }
 
-    public static final long COMBO = 3113L;
 
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "black_rod_throw");
 
-    /** How long the rod holds a body to the ground, in ticks (30 seconds). */
+    /** How long the rod holds a body to the ground at no mastery, in ticks (30 seconds). */
     public static final int PIN_TICKS = 20 * 30;
 
     /** Persistent keys shared with the pin/death handler. */
@@ -49,15 +49,11 @@ public class BlackRodThrowAbility extends Ability implements Ability.Cooldown {
     private static final float COST = 25.0f;
     private static final int COOLDOWN = 120;
     private static final double RANGE = 20.0d;
+    private static final float DAMAGE = 8.0f;
 
     @Override
     public ActivationType activationType() {
         return ActivationType.INSTANT;
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override
@@ -70,7 +66,7 @@ public class BlackRodThrowAbility extends Ability implements Ability.Cooldown {
         if (this.checkCooldown(player, ninjaData, this.getTranslationKey(ninjaData))) {
             return false;
         }
-        Entity looked = Targeting.lookedAtEntity(player, RANGE);
+        Entity looked = Targeting.softTarget(player, RANGE, e -> e instanceof LivingEntity);
         if (!(looked instanceof LivingEntity)) {
             player.displayClientMessage(Component.translatable("jutsu.fail.black_rod_throw.notarget",
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
@@ -92,25 +88,30 @@ public class BlackRodThrowAbility extends Ability implements Ability.Cooldown {
         if (!(player.level() instanceof ServerLevel level)) {
             return;
         }
-        Entity looked = Targeting.lookedAtEntity(player, RANGE);
+        Entity looked = Targeting.softTarget(player, RANGE, e -> e instanceof LivingEntity);
         if (!(looked instanceof LivingEntity target) || target == player) {
             return;
         }
         if (com.sekwah.narutoaddon.friends.Friends.isOwnSide(player, target)) {
-            player.displayClientMessage(net.minecraft.network.chat.Component.translatable("jutsu.fail.black_rod_throw.notarget"), true);
+            player.displayClientMessage(net.minecraft.network.chat.Component.translatable(
+                    "jutsu.fail.black_rod_throw.notarget",
+                    net.minecraft.network.chat.Component.translatable(this.getTranslationKey(ninjaData))
+                            .withStyle(ChatFormatting.YELLOW)), true);
             return;
         }
-        target.hurt(level.damageSources().playerAttack(player), 8.0f);
+        float damage = Mastery.scaledBonus(ninjaData, this, DAMAGE);
+        int pinTicks = Mastery.scaledTicks(ninjaData, this, PIN_TICKS);
+        target.hurt(level.damageSources().playerAttack(player), damage);
         // The rod strikes the inner pool only for a caster who has learned to read it.
         if (EnemyChakra.canReach(ninjaData)) {
             EnemyChakra.drain(target, 20.0f);
             EnemyChakra.silence(target, 100);
         }
-        target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, PIN_TICKS, 5));
+        target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, pinTicks, 5));
         // The rod itself is the pin: the mixin cancels AI and keeps the body on this ground anchor,
         // while the death handler waits for it to be killed while nailed down.
         CompoundTag pin = target.getPersistentData();
-        pin.putLong(PIN_UNTIL_KEY, level.getGameTime() + PIN_TICKS);
+        pin.putLong(PIN_UNTIL_KEY, level.getGameTime() + pinTicks);
         pin.putUUID(PIN_OWNER_KEY, player.getUUID());
         pin.putDouble(PIN_X_KEY, target.getX());
         pin.putDouble(PIN_Y_KEY, groundY(level, target));

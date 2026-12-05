@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.config.NarutoConfig;
 import com.sekwah.narutoaddon.util.Targeting;
@@ -41,9 +42,6 @@ public class NarakaPathAbility extends Ability implements Ability.Cooldown {
         return 12;
     }
 
-    /** 2 3 3 2 3 1 - the Rinnegan stance (2 3 3 2) with two more keys on the end. */
-    public static final long COMBO = 3112L;
-
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "naraka_path");
 
     /** What the court costs to raise, and how long it takes before it can be raised again. */
@@ -61,11 +59,26 @@ public class NarakaPathAbility extends Ability implements Ability.Cooldown {
     /** How often the court judges whoever is standing in it. */
     public static final long JUDGEMENT_INTERVAL = 20L;
 
-    /** Health restored to each ally on every judgement. */
+    /** Health restored to each ally on every judgement at zero mastery. */
     public static final float HEAL_AMOUNT = 4.0f;
 
-    /** How long the weakness laid on an enemy lasts; it is refreshed by every judgement. */
+    /** How long the weakness laid on an enemy lasts at zero mastery; every judgement refreshes it. */
     public static final int WEAKNESS_DURATION = 40;
+
+    /** @return the radius the court grows to at the caster's current mastery. */
+    public static float maxRadius(INinjaData ninjaData) {
+        return Mastery.scaledBonus(ninjaData, ID, (float) RADIUS_MAX);
+    }
+
+    /** @return the health restored to each ally at the caster's current mastery. */
+    public static float healAmount(INinjaData ninjaData) {
+        return Mastery.scaledBonus(ninjaData, ID, HEAL_AMOUNT);
+    }
+
+    /** @return the weakness duration at the caster's current mastery. */
+    public static int weaknessTicks(INinjaData ninjaData) {
+        return Mastery.scaledTicks(ninjaData, ID, WEAKNESS_DURATION);
+    }
 
     /** Ticks before the caster's own regeneration resumes after paying for the court. */
     private static final int CHAKRA_REGEN_DELAY = 20;
@@ -92,11 +105,6 @@ public class NarakaPathAbility extends Ability implements Ability.Cooldown {
     @Override
     public ActivationType activationType() {
         return ActivationType.INSTANT;
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override
@@ -175,12 +183,12 @@ public class NarakaPathAbility extends Ability implements Ability.Cooldown {
                 4, radius * 0.4d, 0.3d, radius * 0.4d, 0.01d);
     }
 
-    /** Radius that grows over the court's lifetime. */
-    public static double radiusAt(NarakaZone zone, long now) {
+    /** Radius that grows over the court's lifetime, up to the supplied mastery-scaled maximum. */
+    public static double radiusAt(NarakaZone zone, long now, float maxRadius) {
         double progress = (double) (now - zone.startedAt()) / (double) DURATION;
         if (progress < 0.0d) progress = 0.0d;
         if (progress > 1.0d) progress = 1.0d;
-        return RADIUS + (RADIUS_MAX - RADIUS) * progress;
+        return RADIUS + (maxRadius - RADIUS) * progress;
     }
 
     /**

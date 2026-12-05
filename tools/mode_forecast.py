@@ -8,6 +8,11 @@ Model per mode:
   drain(t) = B + K * (s0 + t / (1 + mastery))
 where B is the starting drain (resource/s), K is the ramp (resource/s^2),
 s0 is the residual strain in equivalent active seconds, mastery slows growth.
+There is no cap on the ramp and no through-the-pool clamp: the drain keeps
+rising and passes any finite regeneration, which is what makes every curve row
+end. The calibrated ramp table keeps the strongest passive build (1200 chakra,
+23.6/s) under a 30-minute hold at full mastery - see hold_seconds() and
+tools/check_mode_ceiling.py.
 
 Chakra rows are percentages of the chosen chakra pool; the sage row is a
 percentage of the senin pool and keeps its old beginner burn (12x at mastery 0,
@@ -34,25 +39,48 @@ import math
 MODES = {
     # name: (base_pct, ramp_pct_raw, tau_rest_s, resource, note)
     # ramp_pct_raw is RAW before mastery; effective ramp is raw/(1+mastery).
-    "utility": (0.020, 0.00040, 30.0, "chakra", "utility stance"),
-    # Fixed-point utility rows: base/ramp are unused, FLAT_RATES below supplies the rate.
+    "utility": (
+        0.020,
+        0.00040,
+        30.0,
+        "chakra",
+        "utility stance",
+    ),  # Fixed-point utility rows: base/ramp are unused, FLAT_RATES below supplies the rate.
     "chakra_fist": (0.0, 0.0, 30.0, "chakra", "flat 0.4/s, regen held down"),
-    "water_walk": (0.0, 0.0, 30.0, "chakra", "flat 1.333/s, one-off cast amortised"),
-    "sharingan": (0.100, 0.00328, 60.0, "chakra", "simple eye 15-25 min"),
-    "byakugan": (0.080, 0.00260, 60.0, "chakra", "simple eye"),
-    "senrigan": (0.080, 0.00260, 60.0, "chakra", "simple eye"),
+    "water_walk": (
+        0.0,
+        0.0,
+        30.0,
+        "chakra",
+        "live 2.4/s steady, 20/s fast push-up, 0 dry",
+    ),
+    "sharingan": (0.100, 0.00380, 60.0, "chakra", "simple eye 15-25 min"),
+    "byakugan": (0.080, 0.00380, 60.0, "chakra", "simple eye"),
+    "senrigan": (0.080, 0.00380, 60.0, "chakra", "simple eye"),
     "rinnegan": (0.120, 0.00400, 90.0, "chakra", "key of six paths"),
     "dharma": (0.100, 0.00400, 90.0, "chakra", "control eye"),
-    "curse_one": (0.080, 0.00300, 60.0, "chakra", "seal I"),
+    "curse_one": (0.080, 0.00380, 60.0, "chakra", "seal I"),
     "curse_two": (0.100, 0.00400, 90.0, "chakra", "seal II replaces seal I"),
     "lightning": (0.100, 0.00500, 60.0, "chakra", "lightning mode"),
     "chakra_cloak": (0.150, 0.00600, 90.0, "chakra", "cloak"),
     "tailed_cloak": (0.200, 0.00800, 120.0, "chakra", "replaces chakra cloak"),
     "susanoo": (0.180, 0.00800, 120.0, "chakra", "auxiliary"),
     "kamui_phase": (0.250, 0.01600, 120.0, "chakra", "hard cap 120 s"),
-    "six_paths": (0.280, 0.05550, 180.0, "chakra", "late 5-7.5 min"),
-    "tenseigan": (0.280, 0.05550, 180.0, "chakra", "late 5-7.5 min"),
-    "perfect_cloak": (0.280, 0.02800, 180.0, "chakra", "late ~7 min"),
+    "six_paths": (1.23100, 0.00394, 180.0, "chakra", "late 7-12 min"),
+    "tenseigan": (
+        0.280,
+        0.00550,
+        180.0,
+        "chakra",
+        "late eye: steep start, ramp ends it; no mastery floor",
+    ),
+    "perfect_cloak": (
+        1.48880,
+        0.00468,
+        180.0,
+        "chakra",
+        "late 5-15 min, base fades to half at full mastery",
+    ),
     # Additive parts worn on top of a senior mode.
     "gudodama": (0.020, 0.01000, 180.0, "chakra", "additive over six paths"),
     "otsutsuki": (0.015, 0.00800, 180.0, "chakra", "additive over tenseigan"),
@@ -68,7 +96,7 @@ MODES = {
         0.0,
         30.0,
         "chakra",
-        "flat 16/s, double debit, regen pinned",
+        "flat 8/s, regen pinned",
     ),
     "senrigan_evasion": (0.0, 0.0, 30.0, "chakra", "flat 10/s, regen pinned"),
     "senrigan_flight": (0.0, 0.0, 30.0, "chakra", "flat 6/s in air, regen pinned"),
@@ -113,6 +141,13 @@ MODES = {
     "yin_yang_heal": (0.0, 0.0, 30.0, "chakra", "flat 10/s channel, regen pinned"),
     "chakra_grip": (0.0, 0.0, 30.0, "chakra", "flat 8/s channel, regen pinned"),
     "gravity_drill": (0.0, 0.0, 30.0, "chakra", "flat 8/s channel, regen pinned"),
+    "space_drill": (
+        0.0,
+        0.0,
+        30.0,
+        "chakra",
+        "flat 10/s base, drop 24/s, regen pinned",
+    ),
     "katsuyu_network": (0.0, 0.0, 30.0, "chakra", "flat 8/s channel, regen pinned"),
     "chakra_sensing": (0.0, 0.0, 30.0, "chakra", "flat 6/s channel, regen pinned"),
     "telekinesis_loot": (0.0, 0.0, 30.0, "chakra", "flat 6/s channel, regen pinned"),
@@ -146,22 +181,29 @@ MODES = {
     ),
 }
 
+# Share of the *starting price* still paid at full mastery. Only the base is scaled; the ramp is
+# never discounted, so a value below 1.0 widens the mastery window without making a hold endless.
+# Mirrors Curve.baseMasteryFloor in ModeResourceCurve.
+BASE_MASTERY_FLOORS = {
+    "perfect_cloak": 0.5,
+}
+
 # Absolute chakra per second, mirroring ModeResourceCurve's flat rows. These are
 # prices in points, not percentages of the pool, so they stay the same at 25 or
 # 500 max chakra.
 FLAT_RATES = {
     # ChakraFistAbility.DRAIN_PER_TICK = 0.02/tick, paid every tick while held.
     "chakra_fist": 0.02 * 20.0,
-    # Heaviest one-off water-walk cast is 1.0 chakra (push-up-fast), followed by
-    # a 15-tick regen pause in WaterWalkAbility: 1.0 * 20 / 15 per second.
-    "water_walk": 1.0 * 20.0 / 15.0,
+    # Water walk is priced live by NinjaData#updateModeForecast from the fuel actually being
+    # spent: 1.0/tick (20/s) on a fast push-up, 0.12/tick (2.4/s) on a steady surface and
+    # nothing on dry ground. This row models the steady walk.
+    "water_walk": 0.12 * 20.0,
     # Constant-drain techniques: the per-tick price in the ability * 20 ticks, matching
     # ModeResourceCurve. Reactive/one-off costs (hits, blocks, STEP_COST, stamina) are not rows.
     # Toggles.
     "senrigan_freecam": 2.0 * 20.0,
-    # Current behaviour: guidance's handleCost and performServer both debit 0.4/tick, so
-    # the forecast uses twice the single source constant. The double charge is not fixed here.
-    "senrigan_guidance": 0.4 * 20.0 * 2.0,
+    # Guidance costs 0.4/tick, matching ModeResourceCurve: 0.4 * 20 = 8/s.
+    "senrigan_guidance": 0.4 * 20.0,
     "senrigan_evasion": 0.5 * 20.0,
     "senrigan_flight": 0.3 * 20.0,
     "silence": 0.2 * 20.0,
@@ -199,6 +241,8 @@ FLAT_RATES = {
     "yin_yang_heal": 0.5 * 20.0,
     "chakra_grip": 0.4 * 20.0,
     "gravity_drill": 0.4 * 20.0,
+    # Normal-size base; drop mode costs 1.2/tick (24/s) and is not a separate row.
+    "space_drill": 0.5 * 20.0,
     "katsuyu_network": 0.4 * 20.0,
     "chakra_sensing": 0.3 * 20.0,
     "telekinesis_loot": 0.3 * 20.0,
@@ -246,7 +290,10 @@ def mode_abs_values(name, max_pool, mastery):
         # ramp is what eventually makes a long practice session expensive.
         m = max(0.0, min(1.0, mastery))
         return base_pct * factor * (12.0 - 11.0 * m), ramp_pct * factor, tau, resource
-    return base_pct * factor, ramp_pct * factor, tau, resource
+    base_scale = 1.0 + (BASE_MASTERY_FLOORS.get(name, 1.0) - 1.0) * max(
+        0.0, min(1.0, mastery)
+    )
+    return base_pct * factor * base_scale, ramp_pct * factor, tau, resource
 
 
 def forecast(names, max_pool, current, regen, mastery, strains, hard_cap=None):
@@ -288,6 +335,66 @@ def decayed_strain(s_before, rest_s, tau):
     return s_before * math.exp(-rest_s / tau) if tau > 0 else 0.0
 
 
+# ---------------------------------------------------------------------------
+# Exact hold simulation
+# ---------------------------------------------------------------------------
+# forecast() above uses the closed form, which assumes a constant ramp slope. The live
+# charge also multiplies that slope by the growing shared-fatigue factor
+# (NinjaData.accumulateCommonStrain). The hold-time report and the 30-minute ceiling gate
+# therefore walk the real per-tick balance instead of trusting the quadratic root.
+TICK_SECONDS = 0.05
+COMMON_ACCUM_PER_SECOND = 0.05  # NinjaData.COMMON_ACCUM_PER_SECOND
+COMMON_RAMP_COEF = 0.005  # ModeResourceCurve.COMMON_DRAIN_COEF
+COMMON_RAMP_CAP = 200.0  # ModeResourceCurve.COMMON_CAP_SECONDS
+
+# The strongest passive regeneration build the ceiling is measured against: armour
+# 13.2/s (chakra_regen III x4 + Mist headband + Akatsuki cloak) + passive 1.0/s +
+# full tree 6.35/s + stat scrolls 3.0/s. 19 fully mastered clones add +10.14% ramp.
+CEILING_SECONDS = 1800.0
+CEILING_POOL = 1200.0
+CEILING_REGEN = 23.6
+CEILING_CLONE_LOAD = 0.1014
+# Owner decision (01.12): the utility fallback / divided cloak stays outside the ceiling.
+EXEMPT_FROM_CEILING = {"utility"}
+
+# The older audit build kept in the report for comparison: armour + passive only.
+AUDIT_POOL = 1200.0
+AUDIT_REGEN = 14.2
+
+
+def hold_seconds(
+    name,
+    mastery,
+    pool=CEILING_POOL,
+    regen=CEILING_REGEN,
+    clone_load=CEILING_CLONE_LOAD,
+    horizon=7200.0,
+    tick=TICK_SECONDS,
+):
+    """Seconds until the pool empties, walking the live drain tick by tick.
+
+    Mirrors ModeResourceCurve.currentDrainPerSecond plus NinjaData.tickModeStrain and
+    accumulateCommonStrain: the per-mode strain grows by t / (1 + mastery), the shared
+    fatigue by 0.05/s capped at 200, and the ramp is multiplied by (1 + 0.005 * common).
+    A constant-price row is charged its flat rate with regeneration pinned, as the server
+    does while it is up.
+    """
+    b, k_raw, _tau, _resource = mode_abs_values(name, pool, mastery)
+    if name in FLAT_RATES:
+        net = FLAT_RATES[name] - regen
+        return pool / net if net > 0 else float("inf")
+    m = max(0.0, min(1.0, mastery))
+    slope = k_raw * (1.0 + clone_load) / (1.0 + m)
+    energy = pool
+    t = 0.0
+    while energy > 0.0 and t < horizon:
+        common = min(COMMON_ACCUM_PER_SECOND * t, COMMON_RAMP_CAP)
+        drain = b + slope * t * (1.0 + COMMON_RAMP_COEF * common)
+        energy += (regen - drain) * tick
+        t += tick
+    return t
+
+
 def fmt_mmss(seconds):
     if seconds != seconds or seconds == float("inf"):
         return "inf"
@@ -307,13 +414,12 @@ def validate_resource(names, resource):
 
 def run_check():
     """Published control windows, so a calibration edit cannot silently move them."""
+    ok = True
+    # Closed-form rows: still priced by forecast() exactly as the HUD does it.
     controls = [
-        ("six_paths", 500.0, 25.0, "chakra", 360.0),
-        ("sharingan", 500.0, 5.0, "chakra", 1199.0),
-        ("perfect_cloak", 500.0, 15.0, "chakra", 422.0),
+        ("sharingan", 500.0, 5.0, "chakra", 1048.0),
         ("sage", 100.0, 0.0, "senin", 135.4),
     ]
-    ok = True
     for name, pool, regen, resource, expected in controls:
         seconds, now, end, _ = forecast([name], pool, pool, regen, 1.0, [0.0])
         tolerance = 5.0
@@ -323,6 +429,23 @@ def run_check():
             f"{'OK  ' if passed else 'FAIL'} {name:14s} {resource:6s} "
             f"pool {pool:.0f} regen {regen:.0f}: {seconds:.1f}s "
             f"({fmt_mmss(seconds)}) expected {expected:.1f}s +/- {tolerance:.0f}s"
+        )
+    # The two late modes are calibrated on the ceiling build and verified by the tick walk.
+    owner_targets = [
+        ("six_paths", 0.0, 420.0),
+        ("six_paths", 1.0, 720.0),
+        ("perfect_cloak", 0.0, 300.0),
+        ("perfect_cloak", 1.0, 900.0),
+    ]
+    for name, mastery, expected in owner_targets:
+        seconds = hold_seconds(name, mastery)
+        tolerance = 15.0
+        passed = abs(seconds - expected) <= tolerance
+        ok &= passed
+        print(
+            f"{'OK  ' if passed else 'FAIL'} {name:14s} m={mastery:.0%} "
+            f"ceiling build: {seconds:.0f}s ({fmt_mmss(seconds)}) expected "
+            f"{expected:.0f}s +/- {tolerance:.0f}s"
         )
     if not ok:
         raise SystemExit(
@@ -334,13 +457,14 @@ def run_check():
 def run_check_flat():
     """Fixed-price rows: pool size must not change the rate, seconds stay finite."""
     # (mode, pool, regen, expected seconds). Every constant-drain row pins regeneration
-    # down while held, so it is priced with regen 0; water walk is the old one-off cast
-    # amortised over its pause and still uses the steady forecast regen.
+    # down while held, so it is priced with regen 0. Water walk is priced live in Java and
+    # this row models the steady-surface case, which also pins regeneration.
     cases = [
         ("chakra_fist", 71.0, 0.0, 177.5),  # 71 / 0.4
-        ("water_walk", 71.0, 1.0, 213.0),  # 71 / (1.3333 - 1.0)
+        ("water_walk", 71.0, 0.0, 29.6),  # 71 / 2.4 (steady surface)
         ("senrigan_freecam", 71.0, 0.0, 1.8),  # 71 / 40
-        ("senrigan_guidance", 71.0, 0.0, 4.4),  # 71 / 16 (double debit)
+        ("senrigan_guidance", 71.0, 0.0, 8.9),  # 71 / 8
+        ("space_drill", 71.0, 0.0, 7.1),  # 71 / 10 (normal-size base)
         ("senrigan_evasion", 71.0, 0.0, 7.1),  # 71 / 10
         ("silence", 71.0, 0.0, 17.8),  # 71 / 4
         ("genjutsu", 71.0, 0.0, 4.4),  # 71 / 16

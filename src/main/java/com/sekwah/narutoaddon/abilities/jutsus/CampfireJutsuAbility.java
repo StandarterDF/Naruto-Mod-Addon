@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.util.Targeting;
 import net.minecraft.ChatFormatting;
@@ -50,8 +51,6 @@ public class CampfireJutsuAbility extends Ability {
     }
 
 
-    /** B C B */
-    public static final long COMBO = 13221L;
 
     /** How far the caster reaches for a log, in blocks. */
     private static final double REACH = 8.0d;
@@ -68,11 +67,6 @@ public class CampfireJutsuAbility extends Ability {
     }
 
     @Override
-    public long defaultCombo() {
-        return COMBO;
-    }
-
-    @Override
     public boolean handleCost(Player player, INinjaData ninjaData, int chargeAmount) {
         float cost = this.masteryCost(ninjaData, CHAKRA_COST);
         if (ninjaData.getChakra() < cost) {
@@ -80,12 +74,12 @@ public class CampfireJutsuAbility extends Ability {
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW)), true);
             return false;
         }
-        if (this.lookedAtLog(player) == null) {
+        if (this.lookedAtLog(player, ninjaData) == null) {
             player.displayClientMessage(Component.translatable("jutsu.fail.campfire.notlog",
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW)).withStyle(ChatFormatting.RED), true);
             return false;
         }
-        if (this.covered(player)) {
+        if (this.covered(player, ninjaData)) {
             player.displayClientMessage(Component.translatable("jutsu.fail.campfire.covered",
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW)).withStyle(ChatFormatting.RED), true);
             return false;
@@ -98,8 +92,8 @@ public class CampfireJutsuAbility extends Ability {
     public void performServer(Player player, INinjaData ninjaData, int ticksActive) {
         // Looked up again rather than remembered between the two calls: the cost and the effect are
         // separate steps, and the caster may have turned away or the log may be gone in between.
-        BlockHitResult hit = this.lookedAtLog(player);
-        if (hit == null || this.covered(player) || !(player.level() instanceof ServerLevel level)) {
+        BlockHitResult hit = this.lookedAtLog(player, ninjaData);
+        if (hit == null || this.covered(player, ninjaData) || !(player.level() instanceof ServerLevel level)) {
             return;
         }
         BlockPos pos = hit.getBlockPos();
@@ -121,8 +115,9 @@ public class CampfireJutsuAbility extends Ability {
      * wood that fire can actually eat.</p>
      */
     @Nullable
-    private BlockHitResult lookedAtLog(Player player) {
-        BlockHitResult hit = Targeting.lookedAtBlock(player, REACH);
+    private BlockHitResult lookedAtLog(Player player, INinjaData ninjaData) {
+        BlockHitResult hit = Targeting.lookedAtBlock(player,
+                Mastery.scaledBonus(ninjaData, this, (float) REACH));
         if (hit == null || !player.level().getBlockState(hit.getBlockPos()).is(BlockTags.LOGS_THAT_BURN)) {
             return null;
         }
@@ -133,8 +128,9 @@ public class CampfireJutsuAbility extends Ability {
      * Whether the log has something solid sitting on it. A fire cannot be lit under a roof of stone:
      * the block above has to be air or something replaceable, or the log is left alone.
      */
-    private boolean covered(Player player) {
-        BlockHitResult hit = Targeting.lookedAtBlock(player, REACH);
+    private boolean covered(Player player, INinjaData ninjaData) {
+        BlockHitResult hit = Targeting.lookedAtBlock(player,
+                Mastery.scaledBonus(ninjaData, this, (float) REACH));
         return hit != null && !player.level().getBlockState(hit.getBlockPos().above()).canBeReplaced();
     }
 

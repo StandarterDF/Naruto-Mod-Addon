@@ -4,7 +4,6 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 
-
 public class GuiUtils {
 
     public static void centeredTextOutlined(GuiGraphics guiGraphics, Font font, String text, int x, int y, int color, int backgroundColor) {

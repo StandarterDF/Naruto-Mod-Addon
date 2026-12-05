@@ -150,7 +150,8 @@ public class AbsorptionEvents {
                 if (!MomoshikiAbsorptionAbility.isActive(ninjaData)) {
                     return;
                 }
-                if (player.distanceToSqr(center) > 10.0d * 10.0d) {
+                double radius = MomoshikiAbsorptionAbility.absorbRadius(ninjaData);
+                if (player.distanceToSqr(center) > radius * radius) {
                     return;
                 }
                 // Swallow the blast: nothing around the caster is touched.
@@ -161,8 +162,8 @@ public class AbsorptionEvents {
                 // Show the absorbed radius.
                 for (int i = 0; i < 32; i++) {
                     double angle = (Math.PI * 2.0d / 32.0d) * i;
-                    double x = center.x + Math.cos(angle) * 10.0d;
-                    double z = center.z + Math.sin(angle) * 10.0d;
+                    double x = center.x + Math.cos(angle) * radius;
+                    double z = center.z + Math.sin(angle) * radius;
                     level.sendParticles(ParticleTypes.ENCHANT, x, center.y + 0.5d, z,
                             1, 0.1d, 0.1d, 0.1d, 0.0d);
                 }

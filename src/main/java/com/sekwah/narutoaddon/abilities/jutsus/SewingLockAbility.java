@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.events.SewingEvents;
 import com.sekwah.narutoaddon.util.Targeting;
@@ -53,9 +54,6 @@ public class SewingLockAbility extends Ability implements Ability.Channeled, Abi
         return 4;
     }
 
-    /** B V V V V V V. */
-    public static final long COMBO = 3121L;
-
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "sewing_lock");
 
     /** How far down the look ray a door or a lid can be sewn. */
@@ -77,11 +75,6 @@ public class SewingLockAbility extends Ability implements Ability.Channeled, Abi
     @Override
     public ActivationType activationType() {
         return ActivationType.CHANNELED;
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override
@@ -116,7 +109,7 @@ public class SewingLockAbility extends Ability implements Ability.Channeled, Abi
             }
             return false;
         }
-        if (!hasLockableTarget(player)) {
+        if (!hasLockableTarget(player, ninjaData)) {
             // Only on the first tick: a refused channel keeps asking every tick while the keys are
             // down, and a message per tick is unreadable.
             if (chargeAmount == 0) {
@@ -155,7 +148,7 @@ public class SewingLockAbility extends Ability implements Ability.Channeled, Abi
         if (!(player.level() instanceof ServerLevel level)) {
             return;
         }
-        BlockHitResult hit = Targeting.lookedAtBlock(player, RANGE);
+        BlockHitResult hit = Targeting.lookedAtBlock(player, Mastery.scaledBonus(ninjaData, this, (float) RANGE));
         if (ticksActive == -1) {
             this.cutSeam(level, player, hit);
             return;
@@ -171,7 +164,7 @@ public class SewingLockAbility extends Ability implements Ability.Channeled, Abi
         if (!SewingEvents.isLockable(state) || !SewingEvents.hasLock(level, pos, state)) {
             return;
         }
-        SewingEvents.lock(level, pos, state, player.getUUID(), level.getGameTime() + LOCK_TICKS);
+        SewingEvents.lock(level, pos, state, player.getUUID(), level.getGameTime() + Mastery.scaledTicks(ninjaData, SewingLockAbility.ID, LOCK_TICKS));
         this.registerCooldown(player, ninjaData, this.getTranslationKey(ninjaData));
     }
 
@@ -185,7 +178,7 @@ public class SewingLockAbility extends Ability implements Ability.Channeled, Abi
         if (!(player.level() instanceof ServerLevel level)) {
             return;
         }
-        BlockHitResult hit = Targeting.lookedAtBlock(player, RANGE);
+        BlockHitResult hit = Targeting.lookedAtBlock(player, Mastery.scaledBonus(ninjaData, this, (float) RANGE));
         if (hit == null) {
             return;
         }
@@ -194,7 +187,7 @@ public class SewingLockAbility extends Ability implements Ability.Channeled, Abi
         if (!SewingEvents.isLockable(state)) {
             return;
         }
-        SewingEvents.lock(level, pos, state, player.getUUID(), level.getGameTime() + LOCK_TICKS);
+        SewingEvents.lock(level, pos, state, player.getUUID(), level.getGameTime() + Mastery.scaledTicks(ninjaData, SewingLockAbility.ID, LOCK_TICKS));
         if (ticksChanneled % 4 == 0) {
             Vec3 centre = Vec3.atCenterOf(pos);
             level.sendParticles(ParticleTypes.ENCHANT, centre.x, centre.y, centre.z,
@@ -269,8 +262,9 @@ public class SewingLockAbility extends Ability implements Ability.Channeled, Abi
     }
 
     /** @return whether the crosshair is on something a seam can hold shut. */
-    private static boolean hasLockableTarget(Player player) {
-        BlockHitResult hit = Targeting.lookedAtBlock(player, RANGE);
+    private static boolean hasLockableTarget(Player player, INinjaData ninjaData) {
+        BlockHitResult hit = Targeting.lookedAtBlock(player,
+                Mastery.scaledBonus(ninjaData, SewingLockAbility.ID, (float) RANGE));
         return hit != null && SewingEvents.isLockable(player.level().getBlockState(hit.getBlockPos()));
     }
 }

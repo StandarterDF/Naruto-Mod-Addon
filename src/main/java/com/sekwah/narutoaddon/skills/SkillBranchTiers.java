@@ -37,20 +37,14 @@ public final class SkillBranchTiers {
         NODE_TIERS.put("juken_stance", 2);
         // CLONES
         NODE_TIERS.put("agility_shuriken_shadow", 1);
-        NODE_TIERS.put("clone_chibi", 3);
-        NODE_TIERS.put("clone_clay", 3);
-        NODE_TIERS.put("clone_decoy", 1);
         NODE_TIERS.put("clone_medic", 2);
         NODE_TIERS.put("clone_meditation", 0);
-        NODE_TIERS.put("clone_mud", 2);
         NODE_TIERS.put("clone_multi", 3);
         NODE_TIERS.put("clone_recall", 0);
         NODE_TIERS.put("clone_sacrifice", 3);
         NODE_TIERS.put("clone_shadow", 0);
         NODE_TIERS.put("clone_sparring", 2);
         NODE_TIERS.put("clone_storage", 4);
-        NODE_TIERS.put("clone_swap", 2);
-        NODE_TIERS.put("clone_water", 2);
         NODE_TIERS.put("labour_chop", 3);
         NODE_TIERS.put("labour_fish", 3);
         NODE_TIERS.put("labour_hunt", 0);
@@ -183,9 +177,12 @@ public final class SkillBranchTiers {
         NODE_TIERS.put("six_paths_yin_yang", 2);
         // SPACE
         NODE_TIERS.put("space_adaptation", 0);
-        NODE_TIERS.put("space_kamui", 3);
+        // Kamui and its phasing are the reason the SPACE branch exists as a theme, not a tax on the
+        // technique: the eye, the Elder Guardian and the scroll are their real gates, so neither
+        // unlock charges SPACE branch nodes.
+        NODE_TIERS.put("space_kamui", 0);
         NODE_TIERS.put("space_marker", 1);
-        NODE_TIERS.put("space_phasing", 4);
+        NODE_TIERS.put("space_phasing", 0);
         NODE_TIERS.put("space_silencer", 1);
         NODE_TIERS.put("space_thread", 2);
         // TAIJUTSU
@@ -230,26 +227,31 @@ public final class SkillBranchTiers {
 
     private static final Map<SkillBranch, int[]> THRESHOLDS = new HashMap<>();
     static {
-        THRESHOLDS.put(SkillBranch.CORE, new int[] {0, 6, 11, 16, 21, 26});
-        THRESHOLDS.put(SkillBranch.ATHLETICS, new int[] {0, 3, 14, 21, 28, 35});
+        THRESHOLDS.put(SkillBranch.CORE, new int[] {0, 6, 11, 15, 21, 26});
+        THRESHOLDS.put(SkillBranch.ATHLETICS, new int[] {0, 3, 4, 6, 7, 7});
+        // The eight gates are a separate ladder in ProgressionRules#taijutsuCap and still ask for the
+        // whole branch: 16 nodes opened, all of them.
         THRESHOLDS.put(SkillBranch.TAIJUTSU, new int[] {0, 3, 6, 8, 10, 13, 16});
-        THRESHOLDS.put(SkillBranch.KENJUTSU, new int[] {0, 4, 6, 11, 14, 21});
+        THRESHOLDS.put(SkillBranch.KENJUTSU, new int[] {0, 2, 4, 8, 10, 10});
         THRESHOLDS.put(SkillBranch.MEDICINE, new int[] {0, 1, 2, 3, 4, 5});
         THRESHOLDS.put(SkillBranch.FIRE, new int[] {0, 1, 2, 3, 4, 5});
         THRESHOLDS.put(SkillBranch.WATER, new int[] {0, 1, 2, 3, 4, 5});
         THRESHOLDS.put(SkillBranch.EARTH, new int[] {0, 2, 4, 5, 7, 8});
         THRESHOLDS.put(SkillBranch.WIND, new int[] {0, 2, 4, 5, 7, 8});
         THRESHOLDS.put(SkillBranch.WOOD, new int[] {0, 1, 2, 3, 4, 5});
-        THRESHOLDS.put(SkillBranch.CLONES, new int[] {0, 7, 14, 20, 27, 33});
+        THRESHOLDS.put(SkillBranch.CLONES, new int[] {0, 5, 8, 12, 15, 20});
         THRESHOLDS.put(SkillBranch.SPACE, new int[] {0, 2, 4, 6, 8, 10});
         THRESHOLDS.put(SkillBranch.MIND, new int[] {0, 4, 7, 11, 14, 17});
-        THRESHOLDS.put(SkillBranch.SAGE, new int[] {0, 4, 8, 11, 13, 19});
+        // Tier 2 opens one node early (7 instead of the formula's 8): the sage branch is short
+        // and the cursed seal line, the Katsuyu pact and Orochimaru's body all sit there, so
+        // asking for eight nodes pushed the second stage past the whole early chain.
+        THRESHOLDS.put(SkillBranch.SAGE, new int[] {0, 4, 7, 11, 13, 19});
         THRESHOLDS.put(SkillBranch.GATES, new int[] {0, 2, 4, 5, 7, 8});
-        THRESHOLDS.put(SkillBranch.SHARINGAN, new int[] {0, 5, 9, 12, 16, 22});
+        THRESHOLDS.put(SkillBranch.SHARINGAN, new int[] {0, 5, 9, 12, 15, 22});
         THRESHOLDS.put(SkillBranch.RINNEGAN, new int[] {0, 5, 9, 12, 15, 21});
         THRESHOLDS.put(SkillBranch.BYAKUGAN, new int[] {0, 5, 10, 14, 18, 23});
         THRESHOLDS.put(SkillBranch.DHARMA, new int[] {0, 5, 9, 12, 18, 22});
-        THRESHOLDS.put(SkillBranch.TENSEIGAN, new int[] {0, 5, 10, 12, 16, 25});
+        THRESHOLDS.put(SkillBranch.TENSEIGAN, new int[] {0, 5, 10, 12, 15, 25});
         THRESHOLDS.put(SkillBranch.SENRIGAN, new int[] {0, 3, 6, 8, 11, 15});
         THRESHOLDS.put(SkillBranch.SIX_PATHS, new int[] {0, 3, 5, 8, 10, 12});
     }
@@ -290,6 +292,54 @@ public final class SkillBranchTiers {
             return 0;
         }
         return value[tier];
+    }
+
+    /**
+     * Per-node overrides of the node count, for the rare node that should open a step earlier than
+     * its tier's ladder asks. The tier itself stays where it is - only this node's price is lowered,
+     * so neighbours on the same tier are not dragged along.
+     */
+    private static final Map<String, Integer> NODE_COUNT_OVERRIDES = new HashMap<>();
+    static {
+        // The Six Paths mode is the branch's own gate: the Yin-Yang heal and all three Truth-Seeking
+        // arms require it as a base technique, so before it is bought only seven branch nodes exist
+        // (base, flight, regen, immunity, gate, void, orbs). The ladder's eight asked for the eighth
+        // node while every eighth node was locked behind the mode itself - a permanent 7/8.
+        NODE_COUNT_OVERRIDES.put("six_paths_mode", 7);
+        // The first two cloaks must not hide the Warden behind the branch ladder. Without Sage Mode
+        // (Warden) and the scroll-only nodes, SAGE offers exactly eight buyable nodes; the chakra
+        // cloak's tier-3 price of 11 therefore required Sage Mode, making the beginner cloak harder
+        // than the mode it grows into. Seven leaves one optional node out and keeps it in the
+        // Overworld/Ocean Monument stage.
+        NODE_COUNT_OVERRIDES.put("sage_chakra_cloak", 7);
+        // The tailed cloak is documented as "chakra cloak + Wither". After the cloak the branch can
+        // offer nine nodes without a scroll or the Warden; the tier-4 price of 13 instead forced the
+        // Curse Seal II scroll (the only non-circular 13th node) on top of the Warden, so the price
+        // is the nine nodes the documented route actually has.
+        NODE_COUNT_OVERRIDES.put("sage_tailed_cloak", 9);
+        // The Senrigan's pulse is the branch's first real technique and should not wait for the
+        // whole third-tier ladder: seven nodes opened, not eight.
+        NODE_COUNT_OVERRIDES.put("senrigan_pulse", 7);
+        // Tsukuyomi sits on the branch's third tier, where the ladder asks for 12 nodes. The owner
+        // wants it to open together with the Mangekyo techniques of the fourth tier instead, so it
+        // carries its own price of fifteen nodes whatever the ladder says.
+        NODE_COUNT_OVERRIDES.put("sharingan_tsukuyomi", 15);
+    }
+
+    /**
+     * Node count this specific skill asks for: its branch tier's threshold, or its own override.
+     * This is what every purchase gate and the menu's "need N more nodes" line must read, so a node
+     * with a lower price is cheap everywhere instead of only in the packet that checks it.
+     */
+    public static int requiredNodeCount(Skill skill) {
+        if (skill == null) {
+            return 0;
+        }
+        Integer override = NODE_COUNT_OVERRIDES.get(skill.path());
+        if (override != null) {
+            return override;
+        }
+        return threshold(skill.branch(), skill.requiredBranchTier());
     }
 
     /** Highest tier defined for a branch. */

@@ -41,9 +41,6 @@ public class ShadowGrabAbility extends Ability implements Ability.Channeled {
         return 0;
     }
 
-    /** B A B A C C - the Nara seal. */
-    public static final long COMBO = 22L;
-
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "shadow_grab");
 
     /** Game time until which the victim is held. Refreshed every active tick. */
@@ -76,10 +73,6 @@ public class ShadowGrabAbility extends Ability implements Ability.Channeled {
         return ActivationType.CHANNELED;
     }
 
-    @Override
-    public long defaultCombo() {
-        return COMBO;
-    }
 
     /** A tap has nothing to hold: the seal has to be kept. */
     @Override
@@ -150,7 +143,7 @@ public class ShadowGrabAbility extends Ability implements Ability.Channeled {
 
     /** The looked-at mob, if it is alive and not on the caster's side. */
     private static Mob findTarget(Player player) {
-        if (Targeting.lookedAtEntity(player, RANGE) instanceof Mob mob
+        if (Targeting.softTarget(player, RANGE, e -> e instanceof Mob) instanceof Mob mob
                 && mob.isAlive() && !mob.isSpectator() && !mob.isRemoved()
                 && !mob.isAlliedTo(player) && !Friends.areFriends(player, mob)) {
             return mob;

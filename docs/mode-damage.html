@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Урон режимов: проценты и конфиг — Naruto Mod</title>
+<meta name="description" content="Сколько процентов урона даёт каждый режим Naruto Mod, как это меняется в narutoaddon-common.toml и почему плоская Сила больше не используется.">
+<meta name="theme-color" content="#0d0e12">
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="apple-touch-icon" href="assets/favicon.png">
+<link rel="stylesheet" href="style.css?v=784d5948">
+<script src="app.js" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#main">К содержимому</a>
+
+<header class="site-head">
+  <div class="site-head__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__mark" aria-hidden="true">忍</span>
+      <span>Naruto Mod<span class="brand__sub">1.20.1 / Forge · вики форка</span></span>
+    </a>
+    <span class="site-head__spacer"></span>
+    <a class="head-link" href="techniques.html">Техники</a>
+    <a class="head-link" href="skills.html">Скилы</a>
+    <a class="head-link" href="faq.html">FAQ</a>
+    <div class="search" id="search">
+      <div class="search__field">
+        <span class="search__glyph" aria-hidden="true">⌕</span>
+        <input class="search__input" id="search-input" type="search" placeholder="Поиск: клоны, камуи, рецепт…" autocomplete="off" spellcheck="false" aria-label="Поиск по вики">
+        <span class="search__hint">Ctrl K</span>
+      </div>
+      <div class="search__panel" id="search-panel" role="listbox" aria-label="Результаты поиска"></div>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="side" aria-label="Разделы вики">
+    <nav>
+      <div class="side__group">
+        <div class="side__label">Начало</div>
+        <a class="side__link" href="index.html">Обзор</a>
+        <a class="side__link" href="install.html">Установка</a>
+      </div>
+      <div class="side__group">
+        <div class="side__label">Игра</div>
+        <a class="side__link" href="basics.html">Основы</a>
+        <a class="side__link" href="techniques.html">Техники</a>
+        <a class="side__link" href="clones.html">Клоны и рабочие</a>
+      </div>
+      <div class="side__group">
+        <div class="side__label">Режимы</div>
+        <a class="side__link" href="modes.html">Сравнение режимов</a>
+        <a class="side__link" href="mode-damage.html">Урон режимов</a>
+      </div>
+      <div class="side__group">
+        <div class="side__label">Развитие</div>
+        <a class="side__link" href="skills.html">Дерево скилов</a>
+        <a class="side__link" href="mastery.html">Освоение</a>
+      </div>
+      <div class="side__group">
+        <div class="side__label">Справочник</div>
+        <a class="side__link" href="items.html">Предметы и рецепты</a>
+        <a class="side__link" href="world.html">Мир и Камуи</a>
+        <a class="side__link" href="structures.html">Постройки</a>
+        <a class="side__link" href="config.html">Настройки сервера</a>
+      </div>
+      <div class="side__group">
+        <div class="side__label">Ещё</div>
+        <a class="side__link" href="faq.html">Вопросы</a>
+      </div>
+    </nav>
+    <p class="side__note">Версия мода <strong>1.9.0</strong> · Minecraft 1.20.1 · Forge 47.1.62.<br>Числа на страницах — из кода, а не из старых версий.</p>
+  </aside>
+
+  <main class="doc" id="main">
+    <header class="doc__head">
+      <div class="doc__kicker">Игра · режимы</div>
+      <h1>Урон режимов</h1>
+      <p class="doc__lead">
+        Каждый режим повышает урон на процент от самого удара, а не добавляет плоские очки «Силы».
+        Так бонус растёт вместе с оружием и техниками и не устаревает к концу игры. Все проценты —
+        значения по умолчанию из <code>config/narutoaddon-common.toml</code>, секция
+        <code>[mode-damage]</code>; их можно менять без пересборки мода.
+      </p>
+      <div class="doc__meta">
+        <span>Кап по умолчанию: +250%</span>
+        <span>Считается: удары и техники</span>
+        <span>Клоны наследуют</span>
+      </div>
+    </header>
+
+    <nav class="page-toc" aria-label="На этой странице">
+      <div class="page-toc__title">На этой странице</div>
+      <ol>
+        <li class="toc-l2"><a href="#table">Таблица процентов</a></li>
+        <li class="toc-l2"><a href="#config">Как менять в конфиге</a></li>
+        <li class="toc-l2"><a href="#examples">Примеры расчёта</a></li>
+        <li class="toc-l2"><a href="#what">Что считается и что нет</a></li>
+        <li class="toc-l2"><a href="#why">Почему проценты</a></li>
+      </ol>
+    </nav>
+
+    <section id="table">
+      <h2 id="s-table">Таблица процентов</h2>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr><th>Режим</th><th>Ключ в конфиге</th><th>По умолчанию</th><th>Примечание</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Гудодама-форма</strong></td><td><code>gudodamaForm</code></td><td><strong>+120%</strong></td><td>Вспомогательная форма поверх Шести Путей</td></tr>
+            <tr><td><strong>Воля Ооцуцуки</strong></td><td><code>otsutsukiWill</code></td><td><strong>+100%</strong></td><td>Ниже Шести Путей по канону и по дизайну</td></tr>
+            <tr><td><strong>Шесть Путей</strong></td><td><code>sixPaths</code></td><td><strong>+80%</strong></td><td>Основная часть сильнейшего устойчивого режима</td></tr>
+            <tr><td><strong>Совершенный плащ</strong></td><td><code>perfectCloak</code></td><td><strong>+80%</strong></td><td>Полный Курама</td></tr>
+            <tr><td><strong>Плащ хвостатого</strong></td><td><code>tailedCloak</code></td><td><strong>+50%</strong></td><td>Ниже совершенного</td></tr>
+            <tr><td><strong>Тенсейган</strong> (чакра-режим)</td><td><code>tenseigan</code></td><td><strong>+40%</strong></td><td>Глазной режим</td></tr>
+            <tr><td><strong>Режим Мудреца</strong></td><td><code>sage</code></td><td><strong>+30%</strong></td><td>Ниже курама-плащей</td></tr>
+            <tr><td><strong>Плащ чакры</strong></td><td><code>chakraCloak</code></td><td><strong>+25%</strong></td><td>Базовый плащ</td></tr>
+            <tr><td><strong>Печать II</strong></td><td><code>curseSealTwo</code></td><td><strong>+20%</strong></td><td>Заменяет Печать I, пока надета</td></tr>
+            <tr><td><strong>Рёбра Кагуцути</strong></td><td><code>kagutsuchi</code></td><td><strong>+40%</strong></td><td>Рёбра — начальная, защитная стадия Сусаноо; Кагуцути добавляет чёрное пламя при ударе</td></tr>
+            <tr><td><strong>Разделённый плащ</strong></td><td><code>dividedCloak</code></td><td><strong>+15%</strong></td><td>Плюс бафы союзникам</td></tr>
+            <tr><td><strong>Режим молнии</strong></td><td><code>lightningMode</code></td><td><strong>+10%</strong></td><td>Плюс ответный разряд</td></tr>
+            <tr><td><strong>Печать I</strong></td><td><code>curseSealOne</code></td><td><strong>+15%</strong></td><td>Младшая печать</td></tr>
+            <tr><td><strong>Глаз Дхармы</strong></td><td><code>dharmaEye</code></td><td><strong>+10%</strong></td><td>Пассив глаза</td></tr>
+            <tr><td><strong>Кап</strong></td><td><code>cap</code></td><td><strong>+250%</strong></td><td>Предел суммы всех открытых режимов</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="small muted">
+        <strong>Восемь Врат</strong> в эту таблицу не входят: у них свой множитель 15…180% только по
+        ближнему бою, оплаченный здоровьем (см. <a href="modes.html">Сравнение режимов</a>).
+        Печать II не складывается с Печатью I: пока надета вторая, считается только она.
+      </p>
+    </section>
+
+    <section id="config">
+      <h2 id="s-config">Как менять в конфиге</h2>
+      <p>Откройте <code>config/narutoaddon-common.toml</code> и найдите секцию <code>[mode-damage]</code>:</p>
+      <pre><code>[mode-damage]
+  sixPaths = 80.0
+  gudodamaForm = 120.0
+  otsutsukiWill = 100.0
+  perfectCloak = 80.0
+  tailedCloak = 50.0
+  tenseigan = 40.0
+  sage = 30.0
+  chakraCloak = 25.0
+  dividedCloak = 15.0
+  curseSealTwo = 20.0
+  curseSealOne = 15.0
+  dharmaEye = 10.0
+  lightningMode = 10.0
+  kagutsuchi = 40.0
+  cap = 250.0</code></pre>
+      <p>
+        Числа заданы в процентах: <code>80.0</code> — это <strong>+80%</strong>.
+        Сохраните файл — Forge перечитает конфиг; отдельная пересборка мода не нужна. Значения
+        применяются к ударам и техникам всех, кто носит режим, включая клонов: клон бьёт с процентами
+        своего кастера.
+      </p>
+    </section>
+
+    <section id="examples">
+      <h2 id="s-examples">Примеры расчёта</h2>
+      <ul>
+        <li>Удар на <strong>10</strong> урона в Шести Путях (+80%): <code>10 × 1.8 = 18</code>.</li>
+        <li>Тот же удар в Шести Путях с Гудодамой (+80% +120% = +200%): <code>10 × 3.0 = 30</code>.</li>
+        <li>Плащ чакры (+20%) и Печать II (+15%) — телесные режимы, вместе не включатся; если бы
+        сложились, было бы <code>10 × 1.35 = 13.5</code>.</li>
+        <li>Сумма выше капа (+250%) обрезается: <code>10 × 3.5 = 35</code> — максимум.</li>
+      </ul>
+    </section>
+
+    <section id="what">
+      <h2 id="s-what">Что считается и что нет</h2>
+      <p><strong>Считается:</strong> всё, что наносит сам носитель режима — рука, оружие, техника, удар клона
+      этого кастера.</p>
+      <p><strong>Не считается:</strong> автоматические площадные вспышки режимов (Гудодама-шок, метеор
+      Тенсейгана, брызги Дхармы) — у них свои числа. Не считаются и не-режимы: зелья и еда Акимичи,
+      Samehada, тренировочные грузы, свитки статов, дерево скилов, размер тела и оружие — у них плоский
+      бонус остаётся.</p>
+    </section>
+
+    <section id="why">
+      <h2 id="s-why">Почему проценты</h2>
+      <p>
+        Плоская «Сила» прибавляет фиксированные очки к удару: на раннем оружии это удваивает урон, а на
+        позднем — незаметно. Процент растёт вместе с телом и техниками, поэтому режим не устаревает, а
+        таблица сравнения режимов становится честной: видно, сколько каждый режим добавляет, а не сколько
+        очков он когда-то давал на конкретном мече. Раньше в моде было два множителя сразу (процент
+        `ModePower` и отдельные множители в обработчике урона) — теперь источник один, и он настраивается.
+      </p>
+    </section>
+  </main>
+</div>
+
+<footer class="site-foot">
+  <div class="site-foot__inner">
+    <div class="site-foot__col">
+      <div class="site-foot__title">Вики</div>
+      <a href="index.html">Обзор</a>
+      <a href="install.html">Установка</a>
+      <a href="basics.html">Основы</a>
+      <a href="techniques.html">Техники</a>
+    </div>
+    <div class="site-foot__col">
+      <div class="site-foot__title">Режимы</div>
+      <a href="modes.html">Сравнение режимов</a>
+      <a href="mode-damage.html">Урон режимов</a>
+    </div>
+    <div class="site-foot__col">
+      <div class="site-foot__title">Справочник</div>
+      <a href="items.html">Предметы и рецепты</a>
+      <a href="world.html">Мир и Камуи</a>
+      <a href="config.html">Настройки</a>
+      <a href="faq.html">Вопросы</a>
+    </div>
+    <div class="site-foot__col">
+      <div class="site-foot__title">Ссылки</div>
+      <a href="https://github.com/StandarterDF/Naruto-Mod" rel="noopener">Исходники форка</a>
+      <a href="https://github.com/sekwah41/Naruto-Mod" rel="noopener">Оригинал Sekwah</a>
+    </div>
+  </div>
+  <div class="site-foot__tail">
+    Naruto Mod 1.9.0 · Minecraft 1.20.1 · Forge 47.1.62. Вики собрана по коду мода; на серверах
+    с изменённым конфигом числа могут отличаться.
+  </div>
+</footer>
+</body>
+</html>

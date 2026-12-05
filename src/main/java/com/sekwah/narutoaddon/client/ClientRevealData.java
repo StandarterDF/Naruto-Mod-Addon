@@ -1,8 +1,12 @@
 package com.sekwah.narutoaddon.client;
 
+import com.sekwah.narutoaddon.client.senrigan.SenriganOreRegistry;
+import com.sekwah.narutoaddon.client.senrigan.SenriganVisionSettings;
 import com.sekwah.narutoaddon.network.s2c.ClientboundRevealPacket;
+import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -28,6 +32,9 @@ public final class ClientRevealData {
     private static List<ClientboundRevealPacket.ContainerInfo> containers = List.of();
     private static float remaining;
     private static float total = 1f;
+    /** The pulse markers the caster's own switches still allow, cached until they change. */
+    private static List<ClientboundRevealPacket.Marker> visible = List.of();
+    private static int visibleRevision = -1;
 
     private ClientRevealData() {
     }
@@ -52,6 +59,7 @@ public final class ClientRevealData {
         containers = List.copyOf(incomingContainers);
         remaining = duration;
         total = Math.max(1f, duration);
+        visibleRevision = -1;
     }
 
     /**
@@ -64,6 +72,8 @@ public final class ClientRevealData {
         containers = List.of();
         remaining = 0f;
         total = 1f;
+        visible = List.of();
+        visibleRevision = -1;
     }
 
     /** Ticked by the client; the list clears itself when the glance is over. */
@@ -78,13 +88,51 @@ public final class ClientRevealData {
             if (!containers.isEmpty()) {
                 containers = List.of();
             }
+            visible = List.of();
+            visibleRevision = -1;
             return;
         }
         remaining -= 1f;
     }
 
+    /**
+     * The pulse markers the caster's Senrigan switches still allow. Filtering happens on read so a
+     * switch flipped while a pulse is still on screen takes effect immediately; the result is cached
+     * until the settings or the pulse change, so the renderer does not sort a fresh list every frame.
+     */
     public static List<ClientboundRevealPacket.Marker> markers() {
-        return markers;
+        int revision = SenriganVisionSettings.revision() * 31 + SenriganOreRegistry.revision();
+        if (revision == visibleRevision) {
+            return visible;
+        }
+        List<ClientboundRevealPacket.Marker> filtered = new ArrayList<>(markers.size());
+        for (ClientboundRevealPacket.Marker marker : markers) {
+            if (markerVisible(marker)) {
+                filtered.add(marker);
+            }
+        }
+        visible = filtered;
+        visibleRevision = revision;
+        return visible;
+    }
+
+    /**
+     * Ores are filtered by the block that actually sits at the marker, not by the coarse kind byte:
+     * that byte only knows the vanilla families, while the registry knows every modded ore and which
+     * switch it belongs to. Non-ore markers keep the layer switches.
+     */
+    private static boolean markerVisible(ClientboundRevealPacket.Marker marker) {
+        boolean ore = marker.kind() >= ClientboundRevealPacket.KIND_ORE_COAL
+                && marker.kind() <= ClientboundRevealPacket.KIND_ORE_OTHER;
+        if (!ore) {
+            return SenriganVisionSettings.get().showsMarker(marker.kind());
+        }
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.level == null) {
+            return true;
+        }
+        Block block = minecraft.level.getBlockState(marker.pos()).getBlock();
+        return SenriganOreRegistry.isEnabled(block);
     }
 
     /** The representative stack for a marker kind, or EMPTY when the server did not send one. */
@@ -100,7 +148,7 @@ public final class ClientRevealData {
 
     /** Every container found by the pulse with its most valuable stacks. */
     public static List<ClientboundRevealPacket.ContainerInfo> containers() {
-        return containers;
+        return SenriganVisionSettings.get().containers ? containers : List.of();
     }
 
     /** How solid the picture is, 1 at the moment of the cast and 0 when it is gone. */
@@ -113,7 +161,7 @@ public final class ClientRevealData {
 
     /** Whether a block position is currently part of the picture. Used by the field's HP overlay. */
     public static boolean holds(BlockPos pos) {
-        for (ClientboundRevealPacket.Marker marker : markers) {
+        for (ClientboundRevealPacket.Marker marker : markers()) {
             if (marker.pos().equals(pos)) {
                 return true;
             }

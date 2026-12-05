@@ -43,9 +43,6 @@ public class AsuraMissilesAbility extends Ability implements Ability.Cooldown {
         return 16;
     }
 
-    /** 2 3 3 2 3 3 - one key past the previous run. */
-    public static final long COMBO = 3113L;
-
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "asura_missiles");
 
     /** What the volley costs, and how long the arm needs before it can fire another. */
@@ -76,11 +73,6 @@ public class AsuraMissilesAbility extends Ability implements Ability.Cooldown {
     @Override
     public ActivationType activationType() {
         return ActivationType.INSTANT;
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override
@@ -134,13 +126,13 @@ public class AsuraMissilesAbility extends Ability implements Ability.Cooldown {
      * creative players are skipped everywhere in the mod for the same reason: they are not part of
      * the fight.
      */
-    private static List<LivingEntity> targets(Player caster) {
+    private List<LivingEntity> targets(Player caster, INinjaData ninjaData) {
         return caster.level().getEntitiesOfClass(LivingEntity.class,
                         caster.getBoundingBox().inflate(RANGE), entity -> canStrike(caster, entity))
                 .stream()
                 .filter(entity -> entity.distanceToSqr(caster) <= RANGE * RANGE)
                 .sorted(Comparator.comparingDouble(entity -> entity.distanceToSqr(caster)))
-                .limit(MAX_TARGETS)
+                .limit(Mastery.scaledInt(ninjaData, this, MAX_TARGETS, 4))
                 .toList();
     }
 

@@ -2,6 +2,7 @@ package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.NarutoAddonMod;
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.config.NarutoConfig;
 import com.sekwah.narutoaddon.events.SixPathsEsotericEvents;
@@ -54,9 +55,6 @@ public class YinYangHealingAbility extends Ability implements Ability.Channeled 
         return 0;
     }
 
-    /** C C C C C C with the last key turned again - the seal that closes the Six Paths block. */
-    public static final long COMBO = 32131L;
-
     public static final ResourceLocation ID = new ResourceLocation(NarutoAddonMod.MOD_ID, "yin_yang_heal");
 
     /** How far the seal reaches. */
@@ -100,15 +98,15 @@ public class YinYangHealingAbility extends Ability implements Ability.Channeled 
             MobEffects.MOVEMENT_SLOWDOWN,
             MobEffects.DIG_SLOWDOWN);
 
+    private float healingScale(INinjaData ninjaData) {
+        return Mastery.scaled(ninjaData, this, 1f, 1.5f);
+    }
+
     @Override
     public ActivationType activationType() {
         return ActivationType.CHANNELED;
     }
 
-    @Override
-    public long defaultCombo() {
-        return COMBO;
-    }
 
     /** A tap is allowed: it grants a burst of regeneration and saturation. */
     @Override
@@ -163,7 +161,7 @@ public class YinYangHealingAbility extends Ability implements Ability.Channeled 
         LivingEntity aimed = player.isShiftKeyDown() ? null : aimedAlly(player);
         if (aimed != null) {
             if (player.level() instanceof ServerLevel level) {
-                directedBurst(level, player, aimed);
+                directedBurst(level, player, ninjaData, aimed);
             }
             return;
         }
@@ -177,6 +175,8 @@ public class YinYangHealingAbility extends Ability implements Ability.Channeled 
         if (!(player.level() instanceof ServerLevel level)) {
             return;
         }
+        float healingScale = healingScale(ninjaData);
+        float healShare = HEAL_SHARE * healingScale;
         LivingEntity ally = patient(player);
         if (ally == null) {
             return;
@@ -186,11 +186,11 @@ public class YinYangHealingAbility extends Ability implements Ability.Channeled 
             ally.removeEffect(effect);
         }
         if (ticksChanneled % HEAL_INTERVAL == 0) {
-            ally.heal(shareHeal(ally, HEAL_SHARE, HEAL_FLOOR));
+            ally.heal(shareHeal(ally, healShare, HEAL_FLOOR));
             // The seal runs through the caster as well: mending somebody else no longer leaves the
             // healer bleeding beside them.
             if (ally != player) {
-                player.heal(shareHeal(player, HEAL_SHARE, HEAL_FLOOR) * SELF_SHARE);
+                player.heal(shareHeal(player, healShare, HEAL_FLOOR) * SELF_SHARE);
             }
             level.playSound(null, ally.getX(), ally.getY(), ally.getZ(),
                     SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.4f, 1.4f);
@@ -222,7 +222,7 @@ public class YinYangHealingAbility extends Ability implements Ability.Channeled 
                     player.getBoundingBox().inflate(radius));
             float mastery = this.masteryLevel(ninjaData);
             float perEnemy = 2.0f + 4.0f * mastery;
-            float fieldShare = FIELD_SHARE + FIELD_MASTERY_SHARE * mastery;
+            float fieldShare = (FIELD_SHARE + FIELD_MASTERY_SHARE * mastery) * healingScale;
             float drained = 0.0f;
             int enemies = 0;
             for (LivingEntity e : nearby) {
@@ -313,14 +313,15 @@ public class YinYangHealingAbility extends Ability implements Ability.Channeled 
      * The directed reading of the seal: one body takes the whole burst. A tap with an ally under
      * the crosshair is the aimed version, so the same chakra is not spread thin over a field.
      */
-    private static void directedBurst(ServerLevel level, Player caster, LivingEntity ally) {
-        ally.heal(shareHeal(ally, DIRECT_SHARE, DIRECT_FLOOR));
+    private void directedBurst(ServerLevel level, Player caster, INinjaData ninjaData, LivingEntity ally) {
+        float directShare = DIRECT_SHARE * healingScale(ninjaData);
+        ally.heal(shareHeal(ally, directShare, DIRECT_FLOOR));
         for (MobEffect effect : CURED) {
             ally.removeEffect(effect);
         }
         ally.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 20 * 10, 2, false, true));
         if (ally != caster) {
-            caster.heal(shareHeal(caster, DIRECT_SHARE, DIRECT_FLOOR) * SELF_SHARE);
+            caster.heal(shareHeal(caster, directShare, DIRECT_FLOOR) * SELF_SHARE);
         }
         level.playSound(null, ally.getX(), ally.getY(), ally.getZ(),
                 SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.7f, 1.6f);

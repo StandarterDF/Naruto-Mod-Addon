@@ -35,9 +35,6 @@ import java.util.UUID;
  */
 public class CloneSparringAbility extends Ability implements Ability.Toggled, Ability.HandleEnded {
 
-    /** V C V V - the shadow clone seal (C B B V) bent towards the training branch. */
-    public static final long COMBO = 1222L;
-
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "clone_sparring");
 
     /**
@@ -89,10 +86,6 @@ public class CloneSparringAbility extends Ability implements Ability.Toggled, Ab
         return ActivationType.TOGGLE;
     }
 
-    @Override
-    public long defaultCombo() {
-        return COMBO;
-    }
 
     /**
      * The partner is caught before the stance joins the toggle set, so a caster with no copy gets the

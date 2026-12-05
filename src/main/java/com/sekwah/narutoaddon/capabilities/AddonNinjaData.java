@@ -374,6 +374,16 @@ public class AddonNinjaData implements INinjaData, net.minecraftforge.common.cap
     @Override
     public void clearModeStrain() { addon.clearModeStrain(); }
     @Override
+    public void relieveStrainFraction(float fraction) { addon.relieveStrainFraction(fraction); }
+    @Override
+    public float getCommonStrainSeconds() { return addon.getCommonStrainSeconds(); }
+    @Override
+    public void setCommonStrainSeconds(float seconds) { addon.setCommonStrainSeconds(seconds); }
+    @Override
+    public void clearCommonStrain() { addon.clearCommonStrain(); }
+    @Override
+    public float getCloneModeLoad() { return addon.getCloneModeLoad(); }
+    @Override
     public int getRestedTimer() { return addon.getRestedTimer(); }
     @Override
     public void setRestedTimer(int ticks) { addon.setRestedTimer(ticks); }
@@ -418,6 +428,10 @@ public class AddonNinjaData implements INinjaData, net.minecraftforge.common.cap
     public boolean isHandbookGiven() { return addon.isHandbookGiven(); }
     @Override
     public void setHandbookGiven(boolean given) { addon.setHandbookGiven(given); }
+    @Override
+    public boolean hasMangekyoAwakening() { return addon.hasMangekyoAwakening(); }
+    @Override
+    public void setMangekyoAwakening(boolean awakened) { addon.setMangekyoAwakening(awakened); }
     @Override
     public com.sekwah.narutoaddon.capabilities.guidebook.GuidebookData getGuidebookData() { return addon.getGuidebookData(); }
     @Override

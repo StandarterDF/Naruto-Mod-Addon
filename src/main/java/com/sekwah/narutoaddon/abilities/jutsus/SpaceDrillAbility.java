@@ -1,14 +1,17 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.size.EntitySize;
+import com.sekwah.narutoaddon.config.NarutoConfig;
 import com.sekwah.narutoaddon.util.Targeting;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
@@ -30,7 +33,6 @@ import net.minecraft.world.phys.Vec3;
  */
 public class SpaceDrillAbility extends Ability implements Ability.Channeled {
 
-    public static final long COMBO = 3112L;
 
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "space_drill");
 
@@ -48,15 +50,17 @@ public class SpaceDrillAbility extends Ability implements Ability.Channeled {
     /** Persistent flag: true when the drill keeps what it breaks. */
     private static final String DROP_MODE_KEY = "narutoaddon:space_drill_drop";
 
+    /** Fractional cube work carried between ticks so mastery can make drilling thirty percent faster. */
+    private static final String DRILL_PROGRESS_KEY = "narutoaddon:space_drill_progress";
+
+    /** Extra drilling speed at full mastery. */
+    private static final float MASTERY_SPEED_BONUS = 0.3f;
+
     @Override
     public ActivationType activationType() {
         return ActivationType.CHANNELED;
     }
 
-    @Override
-    public long defaultCombo() {
-        return COMBO;
-    }
 
     /** A tap switches the mode, so the press has to reach the server. */
     @Override
@@ -71,8 +75,11 @@ public class SpaceDrillAbility extends Ability implements Ability.Channeled {
             return true;
         }
         // A bigger body cuts a bigger hole, and the hole is paid for by the block.
+        if (chargeAmount == 0) {
+            player.getPersistentData().remove(DRILL_PROGRESS_KEY);
+        }
         float cost = this.masteryCost(ninjaData,
-                (dropMode(player) ? COST_DROP : COST_VANISH) * costFactor(player));
+                (dropMode(player) ? COST_DROP : COST_VANISH) * costFactor(player, ninjaData));
         if (ninjaData.getChakra() < cost) {
             player.displayClientMessage(Component.translatable("jutsu.fail.notenoughchakra",
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
@@ -86,6 +93,7 @@ public class SpaceDrillAbility extends Ability implements Ability.Channeled {
     /** {@code ticksActive == -1} is the tap: flip between vanishing and dropping. */
     @Override
     public void performServer(Player player, INinjaData ninjaData, int ticksActive) {
+        player.getPersistentData().remove(DRILL_PROGRESS_KEY);
         if (ticksActive != -1) {
             return;
         }
@@ -107,13 +115,34 @@ public class SpaceDrillAbility extends Ability implements Ability.Channeled {
         // visible cut through space, not blocks quietly vanishing somewhere ahead.
         Vec3 eye = player.getEyePosition();
         Vec3 impact = hit == null ? eye.add(player.getLookAngle().scale(RANGE)) : hit.getLocation();
-        drawBeam(level, eye, impact, cutRadius(player));
+        int radius = cutRadius(player, ninjaData);
+        drawBeam(level, eye, impact, radius);
         if (hit == null) {
+            player.getPersistentData().remove(DRILL_PROGRESS_KEY);
             return;
         }
         boolean drop = dropMode(player);
         BlockPos center = hit.getBlockPos();
-        int radius = cutRadius(player);
+        CompoundTag data = player.getPersistentData();
+        float progress = data.getFloat(DRILL_PROGRESS_KEY);
+        if (progress < 0.0f || progress >= 1.0f) {
+            progress = 0.0f;
+        }
+        progress += drillSpeed(ninjaData);
+        int cuts = 0;
+        while (progress >= 1.0f) {
+            // Advance behind the hit face so an extra cut removes new blocks instead of repeating
+            // the cube that was already cleared earlier in this tick.
+            BlockPos cutCenter = center.relative(hit.getDirection().getOpposite(), cuts);
+            cutCube(level, player, cutCenter, radius, drop);
+            progress -= 1.0f;
+            cuts++;
+        }
+        data.putFloat(DRILL_PROGRESS_KEY, progress);
+    }
+
+    /** Removes one cube around the current impact point. */
+    private static void cutCube(ServerLevel level, Player player, BlockPos center, int radius, boolean drop) {
         for (BlockPos pos : BlockPos.betweenClosed(center.offset(-radius, -radius, -radius),
                 center.offset(radius, radius, radius))) {
             BlockState state = level.getBlockState(pos);
@@ -158,16 +187,25 @@ public class SpaceDrillAbility extends Ability implements Ability.Channeled {
     /**
      * Radius of the hole, in blocks: one block at normal size, one more for every two sizes of
      * growth. A five-times-tall caster cuts a seven-by-seven hole, not the same three-by-three a
-     * normal body does.
+     * normal body does. Full mastery adds one further block to that size-based radius.
      */
-    private static int cutRadius(Player player) {
+    private static int cutRadius(Player player, INinjaData ninjaData) {
         float scale = EntitySize.get(player);
-        return Math.max(0, 1 + (int) Math.floor((scale - 1.0f) * 0.5f));
+        int base = Math.max(0, 1 + (int) Math.floor((scale - 1.0f) * 0.5f));
+        boolean masteryBonus = NarutoConfig.masteryEnabled
+                && Mastery.level(ninjaData, ID) >= Mastery.FULL_LEVEL;
+        return Mastery.scaledInt(ninjaData, ID, base, base + (masteryBonus ? 1 : 0));
+    }
+
+    /** How many cube cuts each active tick is worth after mastery. */
+    private static float drillSpeed(INinjaData ninjaData) {
+        float mastery = NarutoConfig.masteryEnabled ? Mastery.level(ninjaData, ID) : 0.0f;
+        return 1.0f + MASTERY_SPEED_BONUS * mastery;
     }
 
     /** @return how much more the cut costs than a normal-sized one. */
-    private static float costFactor(Player player) {
-        return 1.0f + (cutRadius(player) - 1) * 0.5f;
+    private static float costFactor(Player player, INinjaData ninjaData) {
+        return 1.0f + (cutRadius(player, ninjaData) - 1) * 0.5f;
     }
 
     /** @return whether the drill keeps its blocks as drops. */

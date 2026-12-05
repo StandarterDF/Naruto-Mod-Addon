@@ -7,6 +7,7 @@ import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.config.NarutoConfig;
 import com.sekwah.narutoaddon.entity.NarutoEntities;
 import com.sekwah.narutoaddon.entity.ShadowCloneEntity;
+import com.sekwah.narutoaddon.triggers.NarutoAdvancements;
 import com.sekwah.narutoaddon.util.Targeting;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -16,10 +17,12 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -49,9 +52,6 @@ public class LimboAbility extends Ability implements Ability.Cooldown {
         return 0;
     }
 
-    /** C C C C C B - the last key of the Six Paths block. */
-    public static final long COMBO = 3321L;
-
     public static final ResourceLocation ID = new ResourceLocation(NarutoAddonMod.MOD_ID, "limbo");
 
     /**
@@ -76,8 +76,13 @@ public class LimboAbility extends Ability implements Ability.Cooldown {
     /** How close a body has to stand to be struck. */
     public static final double STRIKE_RANGE = 2.0d;
 
-    /** What one blow of the shadow takes off, dealt as plain magic damage. */
+    /** What one blow of the shadow takes off at zero mastery, dealt as plain magic damage. */
     public static final float STRIKE_DAMAGE = 6.0f;
+
+    /** @return the damage one shadow strike deals at the caster's current mastery. */
+    public static float strikeDamage(INinjaData ninjaData) {
+        return Mastery.scaledBonus(ninjaData, ID, STRIKE_DAMAGE);
+    }
 
     /** How far down the look ray the shadow can be placed. */
     private static final double RANGE = 8.0d;
@@ -94,11 +99,6 @@ public class LimboAbility extends Ability implements Ability.Cooldown {
     @Override
     public ActivationType activationType() {
         return ActivationType.INSTANT;
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override
@@ -137,7 +137,10 @@ public class LimboAbility extends Ability implements Ability.Cooldown {
         Vec3 at = spawnPoint(player);
         int duration = Math.round(DURATION * Mastery.durationFactor(ninjaData, this));
         ShadowCloneEntity shadow = this.spawnShadow(level, player, at, duration);
-        level.addFreshEntity(shadow);
+        if (level.addFreshEntity(shadow) && player instanceof ServerPlayer serverPlayer
+                && !serverPlayer.isCreative()) {
+            NarutoAdvancements.fireEvent(serverPlayer, "clone_event", "limbo");
+        }
 
         level.sendParticles(ParticleTypes.REVERSE_PORTAL, at.x, at.y + shadow.getBbHeight() * 0.5d, at.z,
                 30, 0.3d, 0.7d, 0.3d, 0.08d);
@@ -155,7 +158,7 @@ public class LimboAbility extends Ability implements Ability.Cooldown {
         if (block != null) {
             return block.getLocation();
         }
-        Entity looked = Targeting.lookedAtEntity(player, RANGE);
+        Entity looked = Targeting.softTarget(player, RANGE, e -> e instanceof LivingEntity);
         if (looked != null) {
             return looked.position();
         }

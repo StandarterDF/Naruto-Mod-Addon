@@ -2,6 +2,7 @@ package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
 import com.sekwah.narutoaddon.abilities.AbilityUnlocks;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.config.NarutoConfig;
 import net.minecraft.ChatFormatting;
@@ -26,13 +27,13 @@ public class ByakuganFarsightAbility extends Ability implements Ability.Channele
         return 0;
     }
 
-    /** V B V V B B B - the far sight, channeled. */
-    public static final long COMBO = -1L;
-
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "byakugan_farsight");
 
     /** Chakra burnt for every tick the view is pulled in. */
     private static final float CHAKRA_PER_TICK = 0.1f;
+
+    /** Chakra burnt for every tick at full mastery. */
+    private static final float CHAKRA_PER_TICK_MAX = 0.07f;
 
     private static final int CHAKRA_REGEN_DELAY = 20;
 
@@ -42,11 +43,6 @@ public class ByakuganFarsightAbility extends Ability implements Ability.Channele
     @Override
     public ActivationType activationType() {
         return ActivationType.CHANNELED;
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override
@@ -64,7 +60,7 @@ public class ByakuganFarsightAbility extends Ability implements Ability.Channele
                     .withStyle(ChatFormatting.RED), true);
             return false;
         }
-        float cost = this.masteryCost(ninjaData, CHAKRA_PER_TICK);
+        float cost = Mastery.scaled(ninjaData, this, CHAKRA_PER_TICK, CHAKRA_PER_TICK_MAX);
         if (ninjaData.getChakra() < cost) {
             player.displayClientMessage(Component.translatable("jutsu.fail.notenoughchakra",
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))

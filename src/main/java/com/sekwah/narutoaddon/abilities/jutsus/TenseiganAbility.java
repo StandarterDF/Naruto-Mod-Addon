@@ -3,6 +3,7 @@ package com.sekwah.narutoaddon.abilities.jutsus;
 import com.sekwah.narutoaddon.abilities.Ability;
 import com.sekwah.narutoaddon.abilities.NarutoAbilities;
 import com.sekwah.narutoaddon.abilities.ToggleState;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.config.NarutoConfig;
 import net.minecraft.ChatFormatting;
@@ -21,9 +22,6 @@ import net.minecraft.world.entity.player.Player;
  */
 public class TenseiganAbility extends AbstractDojutsuAbility {
 
-    /** The combo that opens the Tenseigan. */
-    public static final long COMBO = 3311L;
-
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "tenseigan");
 
     /**
@@ -35,6 +33,11 @@ public class TenseiganAbility extends AbstractDojutsuAbility {
 
     /** Ticks it takes the halo to regrow one spent orb. */
     public static final int ORB_REGEN_TICKS = 75;
+
+    /** @return ticks between orb regrows at the caster's current mastery. */
+    public static int orbRegenTicks(INinjaData ninjaData) {
+        return Mastery.scaledInt(ninjaData, ID, 75, 50);
+    }
 
     /** @return orbs left in the halo, clamped to the ring's size. */
     public static int orbs(INinjaData ninjaData) {
@@ -89,11 +92,6 @@ public class TenseiganAbility extends AbstractDojutsuAbility {
         private static final java.util.List<ResourceLocation> ALL = java.util.List.of(
                 ProjectileReflectAbility.ID,
                 OtsutsukiWillAbility.ID);
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override

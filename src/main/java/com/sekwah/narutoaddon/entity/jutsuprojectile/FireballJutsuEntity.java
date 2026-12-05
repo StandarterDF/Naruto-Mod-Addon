@@ -1,5 +1,7 @@
 package com.sekwah.narutoaddon.entity.jutsuprojectile;
 
+import com.sekwah.narutoaddon.abilities.ElementalPower;
+import com.sekwah.narutoaddon.abilities.Nature;
 import com.sekwah.narutoaddon.damagetypes.NarutoDamageTypes;
 import com.sekwah.narutoaddon.entity.NarutoEntities;
 import com.sekwah.narutoaddon.sounds.NarutoSounds;
@@ -7,8 +9,10 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.projectile.AbstractHurtingProjectile;
@@ -28,6 +32,17 @@ public class FireballJutsuEntity extends AbstractHurtingProjectile {
     public static final float GROW_SCALE = 1 - INITIAL_SCALE;
     public static final float GROW_TIME = 2 * 20;
     public static final float ENTITY_SIZE = 1.5f;
+
+    /** Base burn duration and damage before the caster's mastery is applied. */
+    private static final float BURN_SECONDS_MIN = 4.0f;
+    private static final float BURN_SECONDS_MAX = 12.0f;
+    private static final float DAMAGE_MIN = 8.0f;
+    private static final float DAMAGE_MAX = 60.0f;
+
+    private static final String MASTERY_TAG = "Mastery";
+
+    /** Mastery supplied by the ability when the fireball is created, from zero to one. */
+    private float mastery;
 
     public FireballJutsuEntity(EntityType<FireballJutsuEntity> entityConstructor, Level level) {
         super(entityConstructor, level);
@@ -51,6 +66,23 @@ public class FireballJutsuEntity extends AbstractHurtingProjectile {
         this(NarutoEntities.FIREBALL_JUTSU.get(), player.getX(), player.getEyeY() - 0.2f, player.getZ(),  xVel, yVel, zVel, player.level());
         this.setOwner(player);
         this.setRot(player.getYRot(), player.getXRot());
+    }
+
+    /** Sets the mastery the ability calculated when the fireball was created. */
+    public void setMastery(float mastery) {
+        this.mastery = Mth.clamp(mastery, 0.0f, 1.0f);
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        this.mastery = tag.contains(MASTERY_TAG) ? tag.getFloat(MASTERY_TAG) : 0.0f;
+    }
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putFloat(MASTERY_TAG, this.mastery);
     }
 
     public EntityDimensions getDimensions(Pose p_19721_) {
@@ -109,21 +141,26 @@ public class FireballJutsuEntity extends AbstractHurtingProjectile {
                     distance += 16;
                 }
                 // Remember increasing the division reduces the falloff (I keep accidentally moving it the wrong way)
-                float fireSecs = (float) (8f - (distance / 6f)) * 20;
-                float fireDamage = (float) (12f - (distance / 4f));
+                Entity owner = this.getOwner();
+                LivingEntity livingOwner = owner instanceof LivingEntity living ? living : null;
+                float factor = livingOwner != null && entity instanceof LivingEntity livingTarget
+                        ? ElementalPower.damageFactor(livingOwner, livingTarget, Nature.FIRE)
+                        : 1.0f;
+                float burnSeconds = Mth.lerp(this.mastery, BURN_SECONDS_MIN, BURN_SECONDS_MAX)
+                        - (float) (distance / 30f);
+                float fireDamage = (Mth.lerp(this.mastery, DAMAGE_MIN, DAMAGE_MAX)
+                        - (float) (distance / 4f)) * factor;
 
-                if(entity.getRemainingFireTicks() < fireSecs) {
-                    entity.setRemainingFireTicks(Math.round(fireSecs));
+                if(burnSeconds > 0 && entity.getRemainingFireTicks() < burnSeconds * 20.0f) {
+                    entity.setRemainingFireTicks(Math.round(burnSeconds * 20.0f));
                 }
 
-                if(fireDamage > 0) {
-                    Entity entity1 = this.getOwner();
-                    if(entity1 instanceof LivingEntity) {
-                        entity.hurt(NarutoDamageTypes.getDamageSource(this.level(), NarutoDamageTypes.FIREBALL, this, entity1), fireDamage);
+                if(fireDamage > 0 && livingOwner != null) {
+                    if (entity instanceof LivingEntity livingTarget) {
+                        ElementalPower.applyStateEffects(livingTarget, Nature.FIRE);
                     }
-                    if (entity1 instanceof LivingEntity) {
-                        this.doEnchantDamageEffects((LivingEntity)entity1, entity);
-                    }
+                    entity.hurt(NarutoDamageTypes.getDamageSource(this.level(), NarutoDamageTypes.FIREBALL, this, livingOwner), fireDamage);
+                    this.doEnchantDamageEffects(livingOwner, entity);
                 }
             });
 

@@ -4,6 +4,7 @@ import com.sekwah.narutoaddon.abilities.Ability;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.friends.Friends;
+import com.sekwah.narutoaddon.util.BladePower;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -31,6 +32,10 @@ import java.util.List;
  * <p>Only three bodies are opened by one pass. A blade that cut everyone standing in the arc would
  * make the sweep pointless; the stroke is a line through a crowd, and a crowd is what the fight is
  * for.</p>
+ *
+ * <p>The cut is thrown with the weapon in the hand: a wooden blade gives it as written and a sharper
+ * one deepens it in proportion, Sharpness included. Without a sword there is no edge to open a body
+ * with, so the stroke is refused rather than faked with a bare palm.</p>
  */
 public class KesaGiriAbility extends Ability implements Ability.Cooldown {
 
@@ -40,12 +45,9 @@ public class KesaGiriAbility extends Ability implements Ability.Cooldown {
         return 12;
     }
 
-    /** 1 3 2 2 3 1 - the kenjutsu seals and the two keys of the kesa cut. */
-    public static final long COMBO = 213L;
-
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "kesa_giri");
 
-    /** How far the stroke reaches, and how wide the arc in front of the caster is. */
+    /** How far the stroke reaches before mastery, and how wide the arc in front of the caster is. */
     private static final double RANGE = 3.0d;
     private static final double ARC_DEGREES = 120.0d;
 
@@ -73,17 +75,18 @@ public class KesaGiriAbility extends Ability implements Ability.Cooldown {
     }
 
     @Override
-    public long defaultCombo() {
-        return COMBO;
-    }
-
-    @Override
     public int getCooldown() {
         return COOLDOWN;
     }
 
     @Override
     public boolean handleCost(Player player, INinjaData ninjaData, int chargeAmount) {
+        if (!BladePower.isSword(player.getMainHandItem())) {
+            player.displayClientMessage(Component.translatable("jutsu.fail.kesa_giri.sword",
+                    Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
+                    .withStyle(ChatFormatting.RED), true);
+            return false;
+        }
         float cost = this.masteryCost(ninjaData, COST);
         if (ninjaData.getStamina() < cost) {
             player.displayClientMessage(Component.translatable("jutsu.fail.notenoughstamina",
@@ -101,15 +104,20 @@ public class KesaGiriAbility extends Ability implements Ability.Cooldown {
         }
         Vec3 eye = player.getEyePosition();
         Vec3 look = player.getViewVector(1.0f).normalize();
+        double range = Mastery.scaledBonus(ninjaData, this, (float) RANGE);
+        float mastery = Mastery.level(ninjaData, this);
+        // What the blade in the hand adds: a wooden sword keeps the cut as written, anything sharper
+        // deepens it in proportion.
+        float blade = BladePower.shareOf(player.getMainHandItem());
 
         List<LivingEntity> inArc = new ArrayList<>(MAX_TARGETS);
-        for (Entity entity : level.getEntities(player, player.getBoundingBox().inflate(RANGE))) {
+        for (Entity entity : level.getEntities(player, player.getBoundingBox().inflate(range))) {
             if (!(entity instanceof LivingEntity target) || !canHit(player, target)) {
                 continue;
             }
             Vec3 to = target.position().add(0.0d, target.getBbHeight() * 0.5d, 0.0d).subtract(eye);
             double lengthSqr = to.lengthSqr();
-            if (lengthSqr > RANGE * RANGE || lengthSqr < 1.0E-4d) {
+            if (lengthSqr > range * range || lengthSqr < 1.0E-4d) {
                 continue;
             }
             if (to.normalize().dot(look) < ARC_DOT) {
@@ -120,20 +128,19 @@ public class KesaGiriAbility extends Ability implements Ability.Cooldown {
         // The nearest bodies are the ones the stroke actually meets first.
         inArc.sort(Comparator.comparingDouble(target -> target.distanceToSqr(player)));
         for (int i = 0; i < Math.min(MAX_TARGETS, inArc.size()); i++) {
-            cut(level, player, inArc.get(i));
+            cut(level, player, inArc.get(i), mastery, blade);
         }
 
-        drawArc(level, eye, look);
+        drawArc(level, eye, look, range);
         level.playSound(null, player.getX(), player.getY(), player.getZ(),
                 SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 1.0f, 1.1f);
     }
 
     /** One body in the arc: the steel first, then the chakra edge that no plate stops. */
-    private static void cut(ServerLevel level, Player caster, LivingEntity target) {
-        float mastery = caster.getCapability(com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler.NINJA_DATA)
-                .map(nd -> Mastery.level(nd, ID)).orElse(0.0f);
-        float physical = DAMAGE * (1.0f - MAGIC_SHARE) * (1.0f + 0.5f * mastery);
-        float magic = DAMAGE * MAGIC_SHARE * (1.0f + 0.5f * mastery);
+    private static void cut(ServerLevel level, Player caster, LivingEntity target, float mastery, float blade) {
+        float edge = DAMAGE * blade * (1.0f + 0.5f * mastery);
+        float physical = edge * (1.0f - MAGIC_SHARE);
+        float magic = edge * MAGIC_SHARE;
 
         com.sekwah.narutoaddon.util.KillCredit.credit(caster, target);
         target.hurt(caster.damageSources().playerAttack(caster), physical);
@@ -151,7 +158,7 @@ public class KesaGiriAbility extends Ability implements Ability.Cooldown {
     }
 
     /** A shallow fan of sweep motes, so the arc the stroke took is visible. */
-    private static void drawArc(ServerLevel level, Vec3 eye, Vec3 look) {
+    private static void drawArc(ServerLevel level, Vec3 eye, Vec3 look, double range) {
         Vec3 flat = new Vec3(look.x, 0.0d, look.z);
         if (flat.lengthSqr() < 1.0E-4d) {
             return;
@@ -163,7 +170,7 @@ public class KesaGiriAbility extends Ability implements Ability.Cooldown {
             double cos = Math.cos(angle);
             double sin = Math.sin(angle);
             Vec3 direction = new Vec3(flat.x * cos - flat.z * sin, 0.0d, flat.x * sin + flat.z * cos);
-            Vec3 at = eye.add(direction.scale(RANGE * 0.7d)).add(0.0d, -0.4d, 0.0d);
+            Vec3 at = eye.add(direction.scale(range * 0.7d)).add(0.0d, -0.4d, 0.0d);
             level.sendParticles(ParticleTypes.SWEEP_ATTACK, at.x, at.y, at.z,
                     1, 0.0d, 0.0d, 0.0d, 0.0d);
         }

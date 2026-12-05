@@ -4,6 +4,7 @@ import com.sekwah.narutoaddon.NarutoAddonMod;
 import com.sekwah.narutoaddon.abilities.Ability;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.friends.Friends;
+import com.sekwah.narutoaddon.util.ScalingDamage;
 import com.sekwah.narutoaddon.util.Targeting;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
@@ -41,9 +42,6 @@ public class GateTigerAbility extends Ability implements Ability.Cooldown {
         return 32;
     }
 
-    /** 2 3 3 3 3 2 - the gates' seal with the tiger's claw. */
-    public static final long COMBO = 1333L;
-
     public static final ResourceLocation ID = new ResourceLocation(NarutoAddonMod.MOD_ID, "gate_tiger");
 
     /** How many of the inner gates have to be open before the air can be punched. */
@@ -60,14 +58,14 @@ public class GateTigerAbility extends Ability implements Ability.Cooldown {
     private static final float DAMAGE = 30.0f;
     private static final double KNOCKBACK = 2.6d;
 
+    /** Share of the target's max health per point of gate/mastery scale, and its ceilings. */
+    private static final float SHARE_PER_SCALE = 0.05f;
+    private static final float PVE_CAP = 180.0f;
+    private static final float PVP_CAP = 12.0f;
+
     @Override
     public ActivationType activationType() {
         return ActivationType.INSTANT;
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override
@@ -83,7 +81,7 @@ public class GateTigerAbility extends Ability implements Ability.Cooldown {
                     .withStyle(ChatFormatting.RED), true);
             return false;
         }
-        if (!(Targeting.lookedAtEntity(player, RANGE) instanceof LivingEntity aimed) || !canStrike(player, aimed)) {
+        if (!(Targeting.softTarget(player, RANGE, e -> e instanceof LivingEntity) instanceof LivingEntity aimed) || !canStrike(player, aimed)) {
             player.displayClientMessage(Component.translatable("jutsu.fail.gate_tiger.notarget")
                     .withStyle(ChatFormatting.RED), true);
             return false;
@@ -103,7 +101,7 @@ public class GateTigerAbility extends Ability implements Ability.Cooldown {
         if (!(player.level() instanceof ServerLevel level)) {
             return;
         }
-        if (!(Targeting.lookedAtEntity(player, RANGE) instanceof LivingEntity aimed) || !canStrike(player, aimed)) {
+        if (!(Targeting.softTarget(player, RANGE, e -> e instanceof LivingEntity) instanceof LivingEntity aimed) || !canStrike(player, aimed)) {
             return;
         }
         // The air is packed into the chest of the body that was aimed at, not into the caster's
@@ -137,7 +135,11 @@ public class GateTigerAbility extends Ability implements Ability.Cooldown {
     private static void blast(ServerLevel level, Player caster, LivingEntity target, float scale,
                               boolean primary) {
         float damage = primary ? DAMAGE * scale : DAMAGE * scale * 0.5f;
-        target.hurt(caster.damageSources().playerAttack(caster), damage);
+        // The bodies packed against the aimed one take half of the hit, and half of its share of
+        // health as well: otherwise the percentage alone made them take the full hit.
+        float share = SHARE_PER_SCALE * scale * (primary ? 1.0f : 0.5f);
+        target.hurt(caster.damageSources().playerAttack(caster),
+                ScalingDamage.percentOrFlat(target, damage, share, PVE_CAP, PVP_CAP));
         target.knockback(KNOCKBACK, target.getX() - caster.getX(), target.getZ() - caster.getZ());
         target.hurtMarked = true;
         level.sendParticles(ParticleTypes.CLOUD, target.getX(),

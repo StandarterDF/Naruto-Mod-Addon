@@ -1,12 +1,14 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.bridge.ChannelEnd;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.entity.NarutoEntities;
 import com.sekwah.narutoaddon.entity.ShadowCloneEntity;
 import com.sekwah.narutoaddon.menu.SupplyChestContainer;
 import com.sekwah.narutoaddon.menu.SupplyChestMenu;
+import com.sekwah.narutoaddon.triggers.NarutoAdvancements;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -41,8 +43,6 @@ public class StorageChestAbility extends Ability implements Ability.Channeled, A
         return 0;
     }
 
-    /** B B - tap to open the chest, hold to summon an item-collector clone. */
-    public static final long COMBO = 33L;
 
     /** Persistent-data mark written on a collector clone. */
     public static final String COLLECTOR_KEY = "narutomod:item_collector_clone";
@@ -55,10 +55,6 @@ public class StorageChestAbility extends Ability implements Ability.Channeled, A
         return ActivationType.CHANNELED;
     }
 
-    @Override
-    public long defaultCombo() {
-        return COMBO;
-    }
 
     /**
      * The chest is offered in the jutsu menu as a button: a tap in the menu is the same thing as a
@@ -151,7 +147,7 @@ public class StorageChestAbility extends Ability implements Ability.Channeled, A
 
         ShadowCloneEntity clone = new ShadowCloneEntity(NarutoEntities.SHADOW_CLONE.get(), level);
         clone.setOwner(player);
-        clone.setLifetime(COLLECTOR_LIFETIME);
+        clone.setLifetime(Mastery.scaledTicks(ninjaData, this, COLLECTOR_LIFETIME));
         clone.setHealth(1.0f);
 
         // No fight, no wandering: the collector just stands where it was summoned.
@@ -161,7 +157,10 @@ public class StorageChestAbility extends Ability implements Ability.Channeled, A
         clone.getPersistentData().putBoolean(COLLECTOR_KEY, true);
 
         clone.moveTo(player.getX(), player.getY(), player.getZ(), player.getYRot(), 0.0f);
-        level.addFreshEntity(clone);
+        if (level.addFreshEntity(clone) && player instanceof ServerPlayer serverPlayer
+                && !serverPlayer.isCreative()) {
+            NarutoAdvancements.fireEvent(serverPlayer, "clone_event", "collector");
+        }
 
         level.sendParticles(ParticleTypes.CLOUD, clone.getX(),
                 clone.getY() + clone.getBbHeight() / 2.0d, clone.getZ(),

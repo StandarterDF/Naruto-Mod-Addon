@@ -1,11 +1,11 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
-import com.sekwah.narutoaddon.abilities.ToggleState;
 import com.sekwah.narutoaddon.abilities.Ability;
-import com.sekwah.narutoaddon.abilities.Nature;
 import com.sekwah.narutoaddon.abilities.JutsuEffects;
-import com.sekwah.narutoaddon.capabilities.INinjaData;
-import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
+import com.sekwah.narutoaddon.abilities.NarutoAbilities;
+import com.sekwah.narutoaddon.abilities.Nature;
+import com.sekwah.narutoaddon.abilities.ToggleState;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutoaddon.util.ElementalStates;
@@ -23,6 +23,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.SwordItem;
+import net.minecraft.world.item.enchantment.ProtectionEnchantment;
 import java.util.UUID;
 
 /**
@@ -44,9 +45,6 @@ public class ElementalEdgeAbility extends Ability implements Ability.Toggled, Ab
     public int noiseRadius() {
         return 0;
     }
-
-    /** 1 3 2 2 5 2 in the brief; 1 3 2 3 1 2 1 here, because a combo has only three keys. */
-    public static final long COMBO = 231L;
 
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "elemental_edge");
 
@@ -79,11 +77,6 @@ public class ElementalEdgeAbility extends Ability implements Ability.Toggled, Ab
     @Override
     public ActivationType activationType() {
         return ActivationType.TOGGLE;
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override
@@ -156,7 +149,7 @@ public class ElementalEdgeAbility extends Ability implements Ability.Toggled, Ab
 
         // While the lightning edge is up, the caster moves faster.
         Nature nature = Nature.byId(ninjaData.getNatureAffinity());
-        applyLightningSpeed(player, nature == Nature.WOOD);
+        applyLightningSpeed(player, nature == Nature.WOOD, ninjaData);
 
         if (player.level() instanceof ServerLevel level && player.tickCount % PARTICLE_INTERVAL == 0) {
             if (nature != null) {
@@ -182,10 +175,12 @@ public class ElementalEdgeAbility extends Ability implements Ability.Toggled, Ab
         // so an elemental finish still drops experience.
         com.sekwah.narutoaddon.util.KillCredit.credit(caster, victim);
         victim.invulnerableTime = 0;
-        victim.hurt(caster.damageSources().magic(), ELEMENT_DAMAGE);
+        float elementDamage = Mastery.scaledBonus(data, NarutoAbilities.ELEMENTAL_EDGE.get(), ELEMENT_DAMAGE);
+        victim.hurt(caster.damageSources().magic(), elementDamage);
 
         switch (nature) {
-            case FIRE -> victim.setSecondsOnFire(BURN_SECONDS);
+            case FIRE -> setOnFire(victim,
+                    Mastery.scaledBonus(data, NarutoAbilities.ELEMENTAL_EDGE.get(), BURN_SECONDS));
             case WATER -> {
                 ElementalStates.refreshWet(victim, ElementalStates.WET_TICKS);
                 ElementalStates.setChilled(victim, ElementalStates.CHILLED_TICKS);
@@ -225,6 +220,14 @@ public class ElementalEdgeAbility extends Ability implements Ability.Toggled, Ab
         };
     }
 
+    /** Applies fractional fire seconds while preserving vanilla fire protection and longer burns. */
+    private static void setOnFire(LivingEntity victim, float seconds) {
+        int ticks = ProtectionEnchantment.getFireAfterDampener(victim, Math.round(seconds * 20.0f));
+        if (victim.getRemainingFireTicks() < ticks) {
+            victim.setRemainingFireTicks(ticks);
+        }
+    }
+
     /** @return whether the stance is up right now, asked by the melee hook. */
     public static boolean isUp(Player player) {
         return player.getPersistentData().getLong(UNTIL_TAG) > player.level().getGameTime();
@@ -245,16 +248,20 @@ public class ElementalEdgeAbility extends Ability implements Ability.Toggled, Ab
         // The element is read on the server and drawn from there.
     }
 
-    private static void applyLightningSpeed(Player player, boolean on) {
+    private void applyLightningSpeed(Player player, boolean on, INinjaData ninjaData) {
         AttributeInstance instance = player.getAttribute(Attributes.MOVEMENT_SPEED);
         if (instance == null) {
             return;
         }
         AttributeModifier existing = instance.getModifier(LIGHTNING_SPEED_ID);
         if (on) {
-            if (existing == null) {
+            double speedBonus = Mastery.scaledBonus(ninjaData, this, (float) LIGHTNING_SPEED_BONUS);
+            if (existing == null || existing.getAmount() != speedBonus) {
+                if (existing != null) {
+                    instance.removeModifier(LIGHTNING_SPEED_ID);
+                }
                 instance.addTransientModifier(new AttributeModifier(LIGHTNING_SPEED_ID,
-                        "narutomod.elemental_edge.lightning_speed", LIGHTNING_SPEED_BONUS,
+                        "narutomod.elemental_edge.lightning_speed", speedBonus,
                         AttributeModifier.Operation.ADDITION));
             }
         } else if (existing != null) {
@@ -266,6 +273,6 @@ public class ElementalEdgeAbility extends Ability implements Ability.Toggled, Ab
     @Override
     public void handleAbilityEnded(Player player, INinjaData ninjaData, int ticksActive) {
         player.getPersistentData().remove(UNTIL_TAG);
-        applyLightningSpeed(player, false);
+        applyLightningSpeed(player, false, ninjaData);
     }
 }

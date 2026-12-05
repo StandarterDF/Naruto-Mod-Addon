@@ -1,6 +1,5 @@
 package com.sekwah.narutoaddon.events;
 
-import com.sekwah.narutoaddon.entity.ShadowCloneEntity;
 import com.sekwah.narutoaddon.events.GenjutsuEvents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
@@ -16,8 +15,6 @@ import net.minecraftforge.event.entity.player.AttackEntityEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-
-import java.util.List;
 
 /**
  * The timed marks the newer techniques leave on bodies.
@@ -41,15 +38,6 @@ public final class TechniqueMarkEvents {
     /** A body put to sleep by the Nemu palm, and the mark that says when it wakes on its own. */
     private static final String SLEEP = "narutomod:nemuri_until";
 
-    /** A clone that exists to be hit instead of the caster. */
-    private static final String DECOY = "narutomod:decoy_clone";
-    private static final String DECOY_UNTIL = "narutomod:decoy_until";
-
-    /** A clone that feeds its caster back a little of what it borrowed. */
-    private static final String MEDIC = "narutomod:medic_clone";
-    private static final String MEDIC_UNTIL = "narutomod:medic_until";
-    private static final String MEDIC_HEALED = "narutomod:medic_healed";
-
     /** An entity frozen by the stasis. */
     private static final String STASIS = "narutomod:stasis_until";
 
@@ -64,12 +52,6 @@ public final class TechniqueMarkEvents {
 
     /** The last technique still sitting in the caster's hand. */
     private static final String RESIDUAL_FORCE = "narutomod:residual_force_until";
-
-    /** How far a decoy pulls a mob's attention away from its owner. */
-    private static final double DECOY_RANGE = 16.0d;
-
-    /** How much health a medic clone can give back before it pops. */
-    private static final float MEDIC_BUDGET = 8.0f;
 
     private TechniqueMarkEvents() {
     }
@@ -104,6 +86,27 @@ public final class TechniqueMarkEvents {
         if (data.contains(STASIS) && now >= data.getLong(STASIS)) {
             data.remove(STASIS);
             restoreGravity(entity, data);
+        }
+    }
+
+    /**
+     * A mind held by the moon cannot knit a body back together.
+     *
+     * <p>The ban is on the heal itself rather than on one source: natural regeneration, the
+     * Regeneration effect, a golden apple, a healing technique feeding its caster - everything that goes
+     * through {@code LivingEntity#heal} is refused while the Tsukuyomi mark still runs. A direct
+     * {@code setHealth} (a respawn, a command) is not a heal and is left alone, because the point is
+     * to stop the victim recovering in the fight, not to make them unkillable-and-unrescuable.</p>
+     */
+    @SubscribeEvent
+    public static void onLivingHeal(LivingHealEvent event) {
+        LivingEntity entity = event.getEntity();
+        if (entity.level().isClientSide) {
+            return;
+        }
+        CompoundTag data = entity.getPersistentData();
+        if (data.contains(TSUKUYOMI) && data.getLong(TSUKUYOMI) > entity.level().getGameTime()) {
+            event.setCanceled(true);
         }
     }
 
@@ -187,8 +190,7 @@ public final class TechniqueMarkEvents {
     }
 
     /**
-     * Two marks keep a mob from choosing a target: a suggestion that names the caster, and a decoy
-     * standing between the two. A decoy is the better target of the two, so it is offered first.
+     * A suggestion keeps a mob from picking the caster back up as its target.
      */
     @SubscribeEvent
     public static void onTargetChange(LivingChangeTargetEvent event) {
@@ -200,75 +202,11 @@ public final class TechniqueMarkEvents {
             return;
         }
 
-        ShadowCloneEntity decoy = nearestDecoy(mob, chosen);
-        if (decoy != null) {
-            event.setNewTarget(decoy);
-            return;
-        }
-
         CompoundTag data = mob.getPersistentData();
         if (data.getLong(SUGGESTION) > mob.level().getGameTime()
                 && data.getString(SUGGESTION_SOURCE).equals(chosen.getStringUUID())) {
             event.setNewTarget(null);
         }
-    }
-
-    /**
-     * Runs the marks that belong to a player: the carried body above the shoulders, the medic clone
-     * feeding health back, and the decoy's countdown.
-     */
-    @SubscribeEvent
-    public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || event.player.level().isClientSide) {
-            return;
-        }
-        Player player = event.player;
-        // The body on the shoulders is no longer pinned here: it is stored as NBT and drawn on the
-        // client, see BeastCarryAbility and BeastCarryRenderEvents.
-        if (player.tickCount % 20 != 0) {
-            return;
-        }
-        tickMedicClones(player);
-    }
-
-    /** Each medic clone pays its caster one heart's worth of health every two seconds. */
-    private static void tickMedicClones(Player player) {
-        if (!(player.level() instanceof ServerLevel level)) {
-            return;
-        }
-        List<ShadowCloneEntity> clones = level.getEntitiesOfClass(ShadowCloneEntity.class,
-                player.getBoundingBox().inflate(24.0d), clone -> clone.getPersistentData().getBoolean(MEDIC));
-        for (ShadowCloneEntity clone : clones) {
-            if (!clone.isAlive() || clone.getOwnerUUID().map(id -> !id.equals(player.getUUID())).orElse(true)) {
-                continue;
-            }
-            CompoundTag data = clone.getPersistentData();
-            if (level.getGameTime() >= data.getLong(MEDIC_UNTIL)) {
-                clone.discard();
-                continue;
-            }
-            float healed = data.getFloat(MEDIC_HEALED);
-            if (healed >= MEDIC_BUDGET || player.getHealth() >= player.getMaxHealth()) {
-                continue;
-            }
-            float amount = Math.min(1.0f, MEDIC_BUDGET - healed);
-            player.heal(amount);
-            data.putFloat(MEDIC_HEALED, healed + amount);
-        }
-    }
-
-    /** The closest decoy of the chosen target's owner, if one is close enough to matter. */
-    private static ShadowCloneEntity nearestDecoy(Mob mob, LivingEntity chosen) {
-        if (!(chosen instanceof Player owner) || !(mob.level() instanceof ServerLevel level)) {
-            return null;
-        }
-        List<ShadowCloneEntity> decoys = level.getEntitiesOfClass(ShadowCloneEntity.class,
-                mob.getBoundingBox().inflate(DECOY_RANGE), clone ->
-                        clone.isAlive()
-                                && clone.getPersistentData().getBoolean(DECOY)
-                                && clone.getPersistentData().getLong(DECOY_UNTIL) > level.getGameTime()
-                                && clone.getOwnerUUID().map(id -> id.equals(owner.getUUID())).orElse(false));
-        return decoys.isEmpty() ? null : decoys.get(0);
     }
 
     /** @return whether the attacker stands behind the victim's facing. */
@@ -324,12 +262,6 @@ public final class TechniqueMarkEvents {
         }
         for (Entity entity : level.getEntities().getAll()) {
             CompoundTag data = entity.getPersistentData();
-            if (entity instanceof ShadowCloneEntity clone
-                    && data.getBoolean(DECOY)
-                    && now >= data.getLong(DECOY_UNTIL)) {
-                clone.discard();
-                continue;
-            }
             if (!data.contains(STASIS)) {
                 continue;
             }

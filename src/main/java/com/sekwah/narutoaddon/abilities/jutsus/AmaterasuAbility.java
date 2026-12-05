@@ -34,9 +34,11 @@ import net.minecraft.world.phys.Vec3;
  * part of the bar at once. The breath is different: it is held, paid per tick, and has no cooldown
  * of its own, because a breath is a stance, not a shot. Only the tap that fixes the flame on a single
  * body from afar spends the eye for a while. While channelling it heats only the furnace the caster
- * is looking at: that single furnace is stoked to ten times its normal speed for thirty seconds, the
- * same kind of heat the fire breath pours into a furnace. Like every power built on an eye it refuses
- * to cast without the eye open.</p>
+ * is looking at: that single furnace is stoked far past vanilla speed, and with real fuel it is
+ * bellows-driven at twice that pace, burning the fuel twice as fast. A modded furnace with a block
+ * entity of its own is driven by ticking it several times per level tick instead, so its progress
+ * and its own fuel burn both run faster. Like every power built on an eye it refuses to cast
+ * without the eye open.</p>
  */
 public class AmaterasuAbility extends Ability implements Ability.Cooldown, Ability.Channeled {
 
@@ -45,9 +47,6 @@ public class AmaterasuAbility extends Ability implements Ability.Cooldown, Abili
     public int noiseRadius() {
         return 12;
     }
-
-    /** C V V B C - the Sharingan, then one more key. */
-    public static final long COMBO = 3113L;
 
     public static final ResourceLocation ID = new ResourceLocation(NarutoAddonMod.MOD_ID, "amaterasu");
 
@@ -62,11 +61,6 @@ public class AmaterasuAbility extends Ability implements Ability.Cooldown, Abili
     @Override
     public ActivationType activationType() {
         return ActivationType.CHANNELED;
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override
@@ -103,9 +97,20 @@ public class AmaterasuAbility extends Ability implements Ability.Cooldown, Abili
             return false;
         }
         // A tap (chargeAmount < 0) needs a target; a held breath does not.
-        if (chargeAmount < 0 && !(Targeting.lookedAtEntity(player, RANGE) instanceof LivingEntity)) {
+        LivingEntity aimed = null;
+        if (chargeAmount < 0 && Targeting.softTarget(player, RANGE, e -> e instanceof LivingEntity) instanceof LivingEntity living) {
+            aimed = living;
+        }
+        if (chargeAmount < 0 && aimed == null) {
             player.displayClientMessage(Component.translatable("jutsu.fail.amaterasu.notarget",
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
+                    .withStyle(ChatFormatting.RED), true);
+            return false;
+        }
+        // A friend is not a target, and the eye must not spend its chakra finding that out on the
+        // next tick. The same rule is repeated in performServer as the server-side net.
+        if (aimed != null && Friends.areFriends(player, aimed)) {
+            player.displayClientMessage(Component.translatable("jutsu.fail.friend")
                     .withStyle(ChatFormatting.RED), true);
             return false;
         }
@@ -175,10 +180,7 @@ public class AmaterasuAbility extends Ability implements Ability.Cooldown, Abili
             }
             net.minecraft.world.phys.BlockHitResult hit1 = Targeting.lookedAtBlock(player, 8.0d);
             if (hit1 != null) {
-                net.minecraft.core.BlockPos pos = hit1.getBlockPos();
-                if (level.getBlockEntity(pos) instanceof net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity) {
-                    AmaterasuEvents.heatFurnace(level, pos, Mastery.level(ninjaData, this));
-                }
+                AmaterasuEvents.heatFurnace(level, hit1.getBlockPos(), Mastery.level(ninjaData, this));
             }
         }
         this.recordMasteryCredit(player, ninjaData, MASTERY_CREDIT_PER_TICK);
@@ -207,17 +209,15 @@ public class AmaterasuAbility extends Ability implements Ability.Cooldown, Abili
         if (!(player.level() instanceof ServerLevel level)) {
             return;
         }
-        // The black flame is a furnace's worth of heat: only the furnace under the caster's crosshair
-        // is driven at ten times its speed for half a minute, the way the fire breath stokes a furnace.
-        // This is done before the entity check so a tap aimed at a furnace works without a victim.
+        // The black flame is a furnace's worth of heat: only the machine under the caster's crosshair
+        // is driven far past its usual speed for half a minute, the way the fire breath stokes a
+        // furnace. This is done before the entity check so a tap aimed at a furnace works without a
+        // victim.
         net.minecraft.world.phys.BlockHitResult hit2 = Targeting.lookedAtBlock(player, 8.0d);
         if (hit2 != null) {
-            net.minecraft.core.BlockPos pos = hit2.getBlockPos();
-            if (level.getBlockEntity(pos) instanceof net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity) {
-                AmaterasuEvents.heatFurnace(level, pos, Mastery.level(ninjaData, this));
-            }
+            AmaterasuEvents.heatFurnace(level, hit2.getBlockPos(), Mastery.level(ninjaData, this));
         }
-        if (!(Targeting.lookedAtEntity(player, RANGE) instanceof LivingEntity target)) {
+        if (!(Targeting.softTarget(player, RANGE, e -> e instanceof LivingEntity) instanceof LivingEntity target)) {
             return;
         }
         if (target == player || target.isSpectator() || !target.isAlive()) {

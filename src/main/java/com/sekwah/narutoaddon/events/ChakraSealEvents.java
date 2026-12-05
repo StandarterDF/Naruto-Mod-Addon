@@ -93,7 +93,7 @@ public final class ChakraSealEvents {
         // caster is the one doing the work.
         if (caster.tickCount % 20 == 0) {
             for (INinjaData ally : allies) {
-                ally.addChakra(ChakraTransferAbility.ALLY_REGEN_PER_SECOND);
+                ally.addChakra(ChakraTransferAbility.allyRegenPerSecond(data));
             }
             data.addChakra(ChakraTransferAbility.CASTER_REGEN_PER_SECOND);
         }

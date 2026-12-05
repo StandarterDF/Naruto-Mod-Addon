@@ -193,7 +193,7 @@ public class WorkerHuntGoal extends WorkerBlockGoal {
             this.attackCooldown--;
             return;
         }
-        this.attackCooldown = ATTACK_COOLDOWN;
+        this.attackCooldown = this.worker.hasteTicks(ATTACK_COOLDOWN);
         this.worker.swing(InteractionHand.MAIN_HAND);
         this.worker.doHurtTarget(this.prey);
     }

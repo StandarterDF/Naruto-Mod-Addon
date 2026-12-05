@@ -94,13 +94,7 @@ public final class SixPathsEvents {
     /** How much of a technique's damage the mode swallows. */
     private static final float TECHNIQUE_DAMAGE_FACTOR = 0.7f;
 
-    /** How much of any damage a shaped Truth-Seeking Orb swallows. */
-    private static final float FORM_DAMAGE_FACTOR = 0.85f;
-
-    /** The mode closes its wounds on a slow, steady beat rather than every tick. */
-    private static final int REGEN_INTERVAL = 160;
-
-    /** Health the mode gives back on every regeneration beat: 5 HP over eight seconds. */
+    /** Health the mode gives back on every regeneration beat. */
     private static final float REGEN_PER_BEAT = 5.0f;
 
     /** How often the body is also washed clean of everything that is eating it, in ticks. */
@@ -204,7 +198,7 @@ public final class SixPathsEvents {
         }
         applyModifiers(player, ninjaData);
 
-        if (player.tickCount % REGEN_INTERVAL == 0) {
+        if (player.tickCount % SixPathsModeAbility.regenerationIntervalTicks(ninjaData) == 0) {
             regenerate(player);
         }
         if (player.tickCount % CLEANSE_INTERVAL == 0) {
@@ -334,8 +328,6 @@ public final class SixPathsEvents {
         float mastery = Mastery.level(ninjaData, SixPathsModeAbility.ID);
         setModifier(player, Attributes.ARMOR, ARMOUR_MODIFIER_ID, "narutomod:six_paths_mode",
                 ARMOUR_MIN + (ARMOUR_MAX - ARMOUR_MIN) * mastery, AttributeModifier.Operation.ADDITION);
-        setModifier(player, Attributes.ATTACK_DAMAGE, DAMAGE_MODIFIER_ID, "narutomod:six_paths_mode_damage",
-                DAMAGE_MIN + (DAMAGE_MAX - DAMAGE_MIN) * mastery, AttributeModifier.Operation.ADDITION);
         setModifier(player, Attributes.MOVEMENT_SPEED, SPEED_MODIFIER_ID, "narutomod:six_paths_mode",
                 SPEED_MIN + (SPEED_MAX - SPEED_MIN) * mastery, AttributeModifier.Operation.MULTIPLY_TOTAL);
         setModifier(player, Attributes.KNOCKBACK_RESISTANCE, KNOCKBACK_MODIFIER_ID,
@@ -371,9 +363,9 @@ public final class SixPathsEvents {
     }
 
     /**
-     * A sage's body closes on its own, but only on a slow beat: five health every eight seconds.
-     * The slow, the poison, the withering and the fire are all just
-     * damage that has not finished arriving, so the mode refuses to let them finish; a chill is the
+     * A sage's body closes on its own, but only on a slow beat: five health every eight seconds at
+     * no mastery and every five seconds at full mastery. The slow, the poison, the withering and the
+     * fire are all just damage that has not finished arriving, so the mode refuses to let them finish; a chill is the
      * same idea in the mod's own elemental state, and is warmed away rather than left to slow the
      * caster. Darkness and blindness are cleared here as well, which covers anything that was already
      * on the body when the mode opened.
@@ -437,7 +429,7 @@ public final class SixPathsEvents {
             amount *= TECHNIQUE_DAMAGE_FACTOR;
         }
         if (GudodamaFormAbility.isActive(ninjaData)) {
-            amount *= FORM_DAMAGE_FACTOR;
+            amount *= GudodamaFormAbility.incomingDamageFactor(ninjaData);
             // Consume chakra on hit.
             float cost = 2.0f;
             if (ninjaData.getChakra() >= cost) {

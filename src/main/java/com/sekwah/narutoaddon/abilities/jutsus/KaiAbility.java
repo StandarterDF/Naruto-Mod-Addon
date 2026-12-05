@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.events.GenjutsuEvents;
 import com.sekwah.narutoaddon.friends.Friends;
@@ -39,19 +40,16 @@ public class KaiAbility extends Ability implements Ability.Cooldown {
         return 12;
     }
 
-    /** C B C C C - the genjutsu combination (C B C) and two more keys. */
-    public static final long COMBO = 2213L;
-
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "kai");
 
     /** What breaking an illusion costs, and how long before it can be done again. */
     private static final float COST = 25.0f;
     private static final int COOLDOWN = 160;
 
-    /** Who is close enough to be woken with the caster. */
+    /** Who is close enough to be woken with the caster: eight blocks at first, up to twelve. */
     private static final double RANGE = 8.0d;
 
-    /** Two seconds in which a freed mind cannot be taken again. */
+    /** Two seconds in which a freed mind cannot be taken again, up to three when mastered. */
     public static final int IMMUNITY_TICKS = 40;
 
     /**
@@ -67,11 +65,6 @@ public class KaiAbility extends Ability implements Ability.Cooldown {
     @Override
     public ActivationType activationType() {
         return ActivationType.INSTANT;
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override
@@ -99,7 +92,9 @@ public class KaiAbility extends Ability implements Ability.Cooldown {
         if (!(player.level() instanceof ServerLevel level)) {
             return;
         }
-        long immunityUntil = level.getGameTime() + IMMUNITY_TICKS;
+        int immunityTicks = Mastery.scaledTicks(ninjaData, this, IMMUNITY_TICKS);
+        long immunityUntil = level.getGameTime() + immunityTicks;
+        double range = Mastery.scaledBonus(ninjaData, this, (float) RANGE);
 
         // The caster is their own first patient: whether or not anything tracked them as under an
         // illusion, their own sight is cleared and their own mind is closed to the next one.
@@ -109,7 +104,7 @@ public class KaiAbility extends Ability implements Ability.Cooldown {
         clearSenses(player, immunityUntil);
 
         for (LivingEntity living : level.getEntitiesOfClass(LivingEntity.class,
-                player.getBoundingBox().inflate(RANGE))) {
+                player.getBoundingBox().inflate(range))) {
             if (!isOnCastersSide(player, living)) {
                 continue;
             }

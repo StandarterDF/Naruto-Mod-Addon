@@ -4,13 +4,22 @@ import com.mojang.logging.LogUtils;
 import com.sekwah.narutoaddon.abilities.Ability;
 import com.sekwah.narutoaddon.abilities.NarutoAbilities;
 import com.sekwah.narutoaddon.abilities.AbilityUnlocks;
+import com.sekwah.narutoaddon.abilities.CloneModeStrain;
 import com.sekwah.narutoaddon.abilities.ModeResourceCurve;
 import com.sekwah.narutoaddon.abilities.ModeSynergyRules;
 import com.sekwah.narutoaddon.abilities.ToggleState;
+import com.sekwah.narutoaddon.abilities.jutsus.ChakraMeditationJutsuAbility;
+import com.sekwah.narutoaddon.abilities.jutsus.ChakraSensingAbility;
+import com.sekwah.narutoaddon.abilities.jutsus.ChakraTransferAbility;
+import com.sekwah.narutoaddon.abilities.jutsus.CloneSacrificeAbility;
+import com.sekwah.narutoaddon.abilities.jutsus.KamuiPhaseAbility;
+import com.sekwah.narutoaddon.abilities.jutsus.OuterPathChainsAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.SageModeAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.SixPathsModeAbility;
+import com.sekwah.narutoaddon.abilities.jutsus.SusanooAbility;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.abilities.utility.ChakraChargeAbility;
+import com.sekwah.narutoaddon.abilities.utility.WaterWalkAbility;
 import com.sekwah.narutoaddon.bridge.ChannelEnd;
 import com.sekwah.narutoaddon.capabilities.absorption.AbsorptionData;
 import com.sekwah.narutoaddon.capabilities.disabledabilitydata.DisabledAbilityData;
@@ -22,6 +31,7 @@ import com.sekwah.narutoaddon.capabilities.toggleabilitydata.ToggleAbilityData;
 import com.sekwah.narutoaddon.config.NarutoConfig;
 import com.sekwah.narutoaddon.effect.NarutoEffects;
 import com.sekwah.narutoaddon.events.GenjutsuEvents;
+import com.sekwah.narutoaddon.events.NarutoArmorEvents;
 import com.sekwah.narutoaddon.gameevents.NarutoGameEvents;
 import com.sekwah.narutoaddon.item.ChakraBatteryItem;
 import com.sekwah.narutoaddon.menu.SupplyChestContainer;
@@ -51,6 +61,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
@@ -310,9 +321,11 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
     private float foodReserve;
 
     /**
-     * Chakra funded night vision left, in ticks. Not written to disk, like {@link #sageMode}; it is
-     * synced at a slow cadence so the jutsu menu can show the sensing row as active while the tap is
-     * running, even though the effect itself is a vanilla one the client already sees.
+     * Chakra funded night vision on/off flag: above zero while the trick is lit, zero when it is
+     * off. Not written to disk, like {@link #sageMode}: it is session only and reaches the client
+     * through the sync snapshot, so the jutsu menu shows the sensing row as active while the tap is
+     * running. The trick no longer has a lifetime - the upkeep in {@code ChakraSensingAbility#maintain}
+     * keeps it lit until it is tapped off or the pool runs dry.
      */
     private int nightVisionTicks;
 
@@ -429,6 +442,13 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
     private boolean handbookGiven;
 
     /**
+     * Whether the Mangekyo has been awakened by a personal loss: killing a friend from the caster's
+     * own list, or an animal the caster tamed. Saved because the eye cannot be un-awakened, and sent
+     * to the client so the skill tree can explain why the node is still locked.
+     */
+    private boolean mangekyoAwakening;
+
+    /**
      * Notes the ninja has read and the handbook chapters those notes opened. Saved with the player
      * and carried in the sync snapshot, so a rebuilt book and the HUD counter both come from one
      * source of truth instead of from the pages left in an item stack.
@@ -450,7 +470,6 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
     private boolean isInvisible = false;
 
     private int invisibleTicks = 0;
-
 
     private ArrayList<DelayedPlayerTickEvent> delayedTickEvents = new ArrayList<>();
     // CooldownTickEvent to follow the same style you have for DelayedPlayerTickEvent
@@ -525,6 +544,28 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
     /** Canonical modes held on the previous server tick, used to spot a fresh entry. */
     private final Set<ResourceLocation> modesActiveLastTick = new HashSet<>();
 
+    /**
+     * Shared residual fatigue from every held mode, stance or open gate. It is independent of the
+     * per-mode strain maps and only makes the ramp of non-flat upkeep curves slightly steeper.
+     */
+    private float commonStrainSeconds;
+
+    /** Shared fatigue earned per second while any mode, stance or gate is active. */
+    private static final float COMMON_ACCUM_PER_SECOND = 0.05f;
+
+    /** Five-minute exponential cooling constant for shared fatigue, before the config scale. */
+    private static final float COMMON_TAU_SECONDS = 300.0f;
+
+    /**
+     * Extra ramp share the caster's living copies add to every curved mode, refreshed from
+     * {@code CloneModeStrain} every {@link #CLONE_LOAD_INTERVAL_TICKS} ticks. Session only: the copies
+     * are entities and are re-counted after a reload, so nothing about it belongs in the save file.
+     */
+    private float cloneModeLoad;
+
+    /** Ticks between two scans of the caster's own copies. Ten ticks is smooth enough for a ramp. */
+    private static final int CLONE_LOAD_INTERVAL_TICKS = 10;
+
     /** One tick below {@link #STRAIN_EPSILON} is not worth keeping in the map. */
     private static final float STRAIN_EPSILON = 0.001f;
 
@@ -565,6 +606,26 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
 
     /** How often the forecast snapshot is rebuilt. Twenty ticks is one second at 20 TPS. */
     private static final int MODE_FORECAST_INTERVAL_TICKS = 20;
+
+    /**
+     * The longest countdown the HUD is allowed to print, in seconds. The mode curve guarantees that
+     * every lasting stance ends within the 30-minute ceiling, but the closed-form forecast ignores
+     * the growing shared-fatigue factor, so a 25-minute hold can show up as ~35 minutes. The horizon
+     * therefore sits above that overestimate: a legal hold always prints its countdown, while an
+     * absurd figure (the exempt utility row or a curve that broke the rule) still gets no number.
+     */
+    private static final int MODE_FORECAST_HORIZON_SECONDS = 2400;
+
+    /**
+     * Flat rows whose abilities already apply their own mastery scaling when they charge chakra.
+     * Applying the generic cost multiplier here as well would discount these prices a second time.
+     */
+    private static final Set<String> ALREADY_MASTERY_PRICED_FLAT_MODES = Set.of(
+            "senrigan_flight",
+            "senrigan_freecam",
+            "senrigan_guidance",
+            "senrigan_evasion",
+            "byakugan_farsight");
 
     private static final String CHAKRA_TAG = "chakra";
     private static final String STAMINA_TAG = "stamina";
@@ -610,6 +671,9 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
     private static final String STRENGTH_BONUS_TAG = "strengthBonus";
     private static final String NATURE_AFFINITY_TAG = "natureAffinity";
     private static final String HANDBOOK_GIVEN_TAG = "handbookGiven";
+
+    /** Saved flag for the Mangekyo's awakening; see {@link #mangekyoAwakening}. */
+    private static final String MANGEKYO_AWAKENING_TAG = "mangekyoAwakening";
     private static final String GUIDEBOOK_TAG = GuidebookData.DATA_TAG;
     private static final String DISABLED_ABILITIES_TAG = "disabledAbilities";
     private static final String MENU_CLICK_ALL_TAG = "menuClickAll";
@@ -640,6 +704,7 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
     /** Residual strain and the rested window: snapshot only, never part of the saved player data. */
     private static final String MODE_STRAIN_TAG = "modeStrain";
     private static final String MODE_STRAIN_BASELINE_TAG = "modeStrainBaseline";
+    private static final String COMMON_STRAIN_TAG = "commonStrain";
     private static final String RESTED_TIMER_TAG = "restedTimer";
     /** Battery reserve in the sync snapshot only; never part of the saved player data. */
     private static final String BATTERY_STORED_TAG = "batteryStored";
@@ -932,6 +997,9 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
                 }
             }
         }
+        // Shared fatigue is independent of the gates' own residual strain: opening any gate earns
+        // it even when gate strain is disabled, and switching between gates and modes cannot hide it.
+        this.accumulateCommonStrain(gates > 0, dt);
         this.gateActiveLastTick = gates > 0;
     }
 
@@ -1041,7 +1109,7 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
      * {@code ToggleState.activeToggles} deliberately reports both spellings of the same stance.
      * Without this a stance held through one toggle set would be counted twice.
      */
-    private static ResourceLocation canonicalModeId(ResourceLocation id) {
+    static ResourceLocation canonicalModeId(ResourceLocation id) {
         if (id == null) {
             return null;
         }
@@ -1064,17 +1132,6 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
      * hold ramps once, while the live counter still carries the whole hold into the next entry.</p>
      */
     public void tickModeStrain(Set<ResourceLocation> activeToggles) {
-        if (!NarutoConfig.modeStrainEnabled) {
-            // With the rule switched off there is no strain to carry: dropping it here also keeps a
-            // later re-enable from suddenly charging a stale value from before the switch.
-            if (!this.modeStrain.isEmpty() || !this.modeStrainBaseline.isEmpty()
-                    || !this.modesActiveLastTick.isEmpty()) {
-                this.modeStrain.clear();
-                this.modeStrainBaseline.clear();
-                this.modesActiveLastTick.clear();
-            }
-            return;
-        }
         float dt = 1.0f / 20.0f;
         Set<ResourceLocation> active = new HashSet<>();
         if (activeToggles != null) {
@@ -1090,32 +1147,75 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
         if (this.isSageMode()) {
             active.add(SageModeAbility.ID);
         }
-        for (ResourceLocation key : active) {
-            if (!this.modesActiveLastTick.contains(key)) {
-                // Stance just came on: what earlier holds left behind is this hold's starting cost.
-                this.modeStrainBaseline.put(key, this.modeStrain.getOrDefault(key, 0.0f));
+        if (!NarutoConfig.modeStrainEnabled) {
+            // With the rule switched off there is no strain to carry: dropping it here also keeps a
+            // later re-enable from suddenly charging a stale value from before the switch.
+            if (!this.modeStrain.isEmpty() || !this.modeStrainBaseline.isEmpty()
+                    || !this.modesActiveLastTick.isEmpty()) {
+                this.modeStrain.clear();
+                this.modeStrainBaseline.clear();
+                this.modesActiveLastTick.clear();
             }
-            float mastery = Math.max(0.0f, Mastery.level(this, key));
-            this.modeStrain.merge(key, dt / (1.0f + mastery), Float::sum);
+        } else {
+            for (ResourceLocation key : active) {
+                if (!this.modesActiveLastTick.contains(key)) {
+                    // Stance just came on: what earlier holds left behind is this hold's starting cost.
+                    this.modeStrainBaseline.put(key, this.modeStrain.getOrDefault(key, 0.0f));
+                }
+                float mastery = Math.max(0.0f, Mastery.level(this, key));
+                this.modeStrain.merge(key, dt / (1.0f + mastery), Float::sum);
+            }
+            this.modesActiveLastTick.clear();
+            this.modesActiveLastTick.addAll(active);
+            float tauScale = Math.max(0.01f, NarutoConfig.modeStrainTauScale);
+            Iterator<Map.Entry<ResourceLocation, Float>> iterator = this.modeStrain.entrySet().iterator();
+            while (iterator.hasNext()) {
+                Map.Entry<ResourceLocation, Float> entry = iterator.next();
+                if (active.contains(entry.getKey())) {
+                    continue;
+                }
+                float tau = ModeResourceCurve.restTauSeconds(entry.getKey()) * tauScale;
+                float left = tau > 0.0f
+                        ? entry.getValue() * (float) Math.exp(-dt / tau)
+                        : 0.0f;
+                if (left < STRAIN_EPSILON) {
+                    iterator.remove();
+                } else {
+                    entry.setValue(left);
+                }
+            }
         }
-        this.modesActiveLastTick.clear();
-        this.modesActiveLastTick.addAll(active);
-        float tauScale = Math.max(0.01f, NarutoConfig.modeStrainTauScale);
-        Iterator<Map.Entry<ResourceLocation, Float>> iterator = this.modeStrain.entrySet().iterator();
-        while (iterator.hasNext()) {
-            Map.Entry<ResourceLocation, Float> entry = iterator.next();
-            if (active.contains(entry.getKey())) {
-                continue;
-            }
-            float tau = ModeResourceCurve.restTauSeconds(entry.getKey()) * tauScale;
-            float left = tau > 0.0f
-                    ? entry.getValue() * (float) Math.exp(-dt / tau)
-                    : 0.0f;
-            if (left < STRAIN_EPSILON) {
-                iterator.remove();
-            } else {
-                entry.setValue(left);
-            }
+        // The shared pool has its own switch and must keep working when per-mode strain is off.
+        this.accumulateCommonStrain(!active.isEmpty(), dt);
+    }
+
+    /** @return the extra ramp share the caster's living copies add right now, as a fraction. */
+    @Override
+    public float getCloneModeLoad() {
+        return this.cloneModeLoad;
+    }
+
+    /** Adds one shared-fatigue tick when any mode or stance is active. */
+    private void accumulateCommonStrain(boolean active, float dt) {
+        if (!NarutoConfig.commonStrainEnabled) {
+            this.clearCommonStrain();
+            return;
+        }
+        if (active) {
+            this.commonStrainSeconds += dt * COMMON_ACCUM_PER_SECOND;
+        }
+    }
+
+    /** Cools shared fatigue once per server tick, after both mode and gate accumulation paths. */
+    private void decayCommonStrain(float dt) {
+        if (!NarutoConfig.commonStrainEnabled) {
+            this.clearCommonStrain();
+            return;
+        }
+        float tau = COMMON_TAU_SECONDS * Math.max(0.01f, NarutoConfig.commonStrainTauScale);
+        this.commonStrainSeconds *= (float) Math.exp(-dt / tau);
+        if (this.commonStrainSeconds < STRAIN_EPSILON) {
+            this.commonStrainSeconds = 0.0f;
         }
     }
 
@@ -1153,6 +1253,67 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
         this.modeStrain.clear();
         this.modeStrainBaseline.clear();
         this.modesActiveLastTick.clear();
+    }
+
+    /**
+     * Takes a share of every lingering fatigue at once: each mode's residual strain and its hold
+     * baseline, the shared fatigue from all modes and the gates' afterglow are scaled by
+     * {@code 1 - fraction}. The maps are pruned rather than kept as near-zero dust, so the next hold
+     * looks exactly like a fresh one after a full meal. Used by food; death and a natural wake-up
+     * clear everything instead.
+     */
+    @Override
+    public void relieveStrainFraction(float fraction) {
+        if (fraction <= 0.0f) {
+            return;
+        }
+        float keep = 1.0f - Math.min(1.0f, fraction);
+        this.commonStrainSeconds *= keep;
+        if (this.commonStrainSeconds < STRAIN_EPSILON) {
+            this.commonStrainSeconds = 0.0f;
+        }
+        scaleStrainMap(this.modeStrain, keep);
+        scaleStrainMap(this.modeStrainBaseline, keep);
+        this.gateStrainSeconds *= keep;
+        this.gateStrainBaseline *= keep;
+        if (this.gateStrainSeconds < STRAIN_EPSILON) {
+            this.gateStrainSeconds = 0.0f;
+        }
+        if (this.gateStrainBaseline < STRAIN_EPSILON) {
+            this.gateStrainBaseline = 0.0f;
+        }
+    }
+
+    /** Multiplies every entry of a strain map by {@code keep}, dropping entries that fade to dust. */
+    private static void scaleStrainMap(Map<ResourceLocation, Float> map, float keep) {
+        if (map.isEmpty()) {
+            return;
+        }
+        Iterator<Map.Entry<ResourceLocation, Float>> iterator = map.entrySet().iterator();
+        while (iterator.hasNext()) {
+            Map.Entry<ResourceLocation, Float> entry = iterator.next();
+            float left = entry.getValue() * keep;
+            if (left < STRAIN_EPSILON) {
+                iterator.remove();
+            } else {
+                entry.setValue(left);
+            }
+        }
+    }
+
+    @Override
+    public float getCommonStrainSeconds() {
+        return this.commonStrainSeconds;
+    }
+
+    @Override
+    public void setCommonStrainSeconds(float seconds) {
+        this.commonStrainSeconds = Math.max(0.0f, seconds);
+    }
+
+    @Override
+    public void clearCommonStrain() {
+        this.commonStrainSeconds = 0.0f;
     }
 
     /**
@@ -1777,6 +1938,16 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
     }
 
     @Override
+    public boolean hasMangekyoAwakening() {
+        return this.mangekyoAwakening;
+    }
+
+    @Override
+    public void setMangekyoAwakening(boolean awakened) {
+        this.mangekyoAwakening = awakened;
+    }
+
+    @Override
     public GuidebookData getGuidebookData() {
         return this.guidebookData;
     }
@@ -1853,9 +2024,21 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
         INinjaData adapter = player.getCapability(NinjaCapabilityHandler.NINJA_DATA).orElse(this);
         Set<ResourceLocation> activeToggles = ToggleState.activeToggles(adapter);
         this.tickModeStrain(activeToggles);
+        // A squad of copies wears the same cloak and eye the caster does, so it also climbs the ramp
+        // faster and, through the same fraction, shares the practice of holding it. The scan is the
+        // only expensive part and runs on its own slower beat; the drain readers and the mastery
+        // funnel just take the cached fraction. With no stance, eye or channel up there is nothing
+        // to tire and nothing extra to learn, so the load is dropped to zero.
+        if (this.sessionTick % CLONE_LOAD_INTERVAL_TICKS == 0) {
+            boolean modeUp = !activeToggles.isEmpty() || this.isSageMode()
+                    || adapter.getCurrentlyChanneledAbility() != null;
+            this.cloneModeLoad = modeUp ? CloneModeStrain.load(player, this) : 0.0f;
+        }
         // The gates' afterglow is ticked here rather than inside the technique's maintain(), which
         // returns early when no gate is open: a closed caster still has to cool down.
         this.tickGateStrain(player);
+        // Both paths above may add shared fatigue, but it cools only once per server tick.
+        this.decayCommonStrain(1.0f / 20.0f);
         // Loans from a divided cloak run their own clocks: an ally who steps out of reach stops being
         // carried even if the caster logs out, and nothing has to be taken back by hand.
         if (this.sharedChakraCapacityTicks > 0 && --this.sharedChakraCapacityTicks == 0) {
@@ -2026,13 +2209,13 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
      * single source of the rate: the payment above and the mode forecast both call it, so a chakra
      * flow or rested bonus that speeds up recovery also lengthens the mode's remaining time. The
      * method is pure apart from reading state - the post-spend cooldown is consumed by the caller
-     * through {@link RegenInfo#canRegen()} exactly once per server tick. The forecast passes
-     * {@code true} for ordinary stances so a short spend cannot twitch its number, and passes
-     * {@code false} while a row with {@link ModeResourceCurve#pinsRegen(ResourceLocation)} is held,
-     * because that payment keeps the pause raised for the whole hold.
+     * through {@link RegenInfo#canRegen()} exactly once per server tick. The forecast always passes
+     * {@code true} so a short spend cannot twitch its number; a row that keeps the pause raised for
+     * the whole hold is handled by the caller, which drops this trickle instead of pricing one
+     * refresh with a momentary zero.
      *
-     * @param chakraReady whether the post-spend pause is over; the forecast clears it only for rows
-     *                    that pin regeneration
+     * @param chakraReady whether the post-spend pause is over; the tick passes the real answer and
+     *                    the forecast always passes {@code true}
      */
     private float currentChakraRegenPerTick(Player player,
             com.sekwah.narutomod.capabilities.INinjaData base, boolean chakraReady) {
@@ -2068,31 +2251,30 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
     /**
      * Rebuilds the snapshot the mode timer HUD reads, once a second. Drain and its quadratic ramp
      * come from every stance that is actually up; the reserve is the live chakra pool plus whatever
-     * charge the batteries hold; regeneration is the stance's steady rate. The forecast is the
-     * positive root of {@code E - net*t - a*t*t = 0}, and is rounded up to whole seconds so the
-     * client never shows a time the server has already passed. Sage is a state, not a toggle, so it
-     * is deliberately absent from that sum and gets its own countdown against the nature pool: no
-     * regeneration, the SAGE curve and the Six Paths multiplier the server actually drains with.
+     * charge the batteries hold; the inflow is every steady source that refills the pool. The
+     * forecast is the positive root of {@code E - net*t - a*t*t = 0}, where {@code net} is the drain
+     * minus that inflow and {@code a} is half the combined ramp, and is rounded up to whole seconds
+     * so the client never shows a time the server has already passed. A positive {@code net} only
+     * means the pool is falling right now: as long as the ramp is non-zero it eventually wins, and
+     * only a flat price or a clamped ramp can leave the pool unemptiable. Sage is a state, not a
+     * toggle, so it is deliberately absent from that sum and gets its own countdown against the
+     * nature pool: no regeneration, the SAGE curve and the Six Paths multiplier the server actually
+     * drains with.
      *
-     * <p>The regeneration fed to the forecast ignores the short post-spend pause: a jump, a dash or
-     * a step charges chakra and stops the real refill for a few ticks, but pricing the whole stance
+     * <p>The inflow fed to the forecast ignores the short post-spend pause: a jump, a dash or a
+     * step charges chakra and stops the real refill for a few ticks, but pricing the whole stance
      * with that momentary zero flips {@code net} positive and makes the quadratic root collapse for
      * one refresh. Rows carrying {@link ModeResourceCurve#pinsRegen(ResourceLocation)} are the
      * exception: their fixed upkeep re-arms the pause for the whole hold, so the forecast charges
-     * them with regeneration switched off. {@code creditBonusRegen} still reads
-     * {@link RegenInfo#canRegen()}, so the actual pool keeps losing those ticks.</p>
+     * them with the passive trickle switched off. {@code creditBonusRegen} still reads
+     * {@link RegenInfo#canRegen()}, so the actual pool keeps losing those ticks. The direct top-ups
+     * (armour, enchantments, meditating clones) never look at that pause, so they keep counting even
+     * while a flat row is up.</p>
      */
     public void updateModeForecast(Player player,
             com.sekwah.narutomod.capabilities.INinjaData base,
             INinjaData adapter,
             Set<ResourceLocation> activeToggles) {
-        // A one-off spend (double jump, dash, a step) pauses the real refill for a few ticks. The
-        // timer prices the stance by its steady rate instead: feeding it that momentary zero makes
-        // net flip sign and the quadratic root drop from minutes to seconds for a single refresh.
-        // A row with pinsRegen is the exception - its fixed upkeep re-arms the pause for the whole
-        // hold, so the pause is the price and must stay in the forecast. The payment path still reads
-        // canRegen(), so nothing is actually given back during the pause.
-        boolean regenPinned = false;
         boolean sixPathsModeActive = false;
         if (activeToggles != null) {
             for (ResourceLocation id : activeToggles) {
@@ -2100,27 +2282,13 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
                 if (key == null) {
                     continue;
                 }
-                if (ModeResourceCurve.pinsRegen(key)) {
-                    regenPinned = true;
-                }
                 if ("six_paths_mode".equals(key.getPath())) {
                     sixPathsModeActive = true;
                 }
             }
         }
-        // Channeled techniques never land in activeToggles; their row can pin regen too.
-        ResourceLocation channeled = adapter == null
-                ? null : canonicalModeId(adapter.getCurrentlyChanneledAbility());
-        if (!regenPinned && channeled != null && ModeResourceCurve.pinsRegen(channeled)) {
-            regenPinned = true;
-        }
-        boolean regenReady = !regenPinned;
-        float regen = Math.max(0.0f,
-                this.currentChakraRegenPerTick(player, base, regenReady)) * 20.0f;
-        float drain = 0.0f;
-        float quadratic = 0.0f;
-        // ToggleState reports both namespaces of the same stance; canonicalising and keeping a
-        // seen set stops a single mode being charged twice in the sum.
+        // Collect the modes that are actually draining the chakra pool, canonicalised and deduped.
+        List<ResourceLocation> forecastModes = new ArrayList<>();
         Set<ResourceLocation> seen = new HashSet<>();
         if (activeToggles != null) {
             for (ResourceLocation id : activeToggles) {
@@ -2132,32 +2300,99 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
                 if ("rinnegan".equals(key.getPath()) && sixPathsModeActive) {
                     continue;
                 }
-                drain += ModeResourceCurve.currentDrainPerSecond(key,
-                        this.getModeElapsedSeconds(key), this.getModeStrainSeconds(key), this);
-                quadratic += ModeResourceCurve.forecastQuadratic(key, this);
+                forecastModes.add(key);
                 // A sage's body is more expensive to hold together: the server charges a second
-                // curve on top of Six Paths (SixPathsModeAbility#handleCost), so the forecast has to
-                // add the same row or the HUD promises time the caster does not have.
+                // curve on top of Six Paths, so the forecast has to add the same row.
                 if ("six_paths_mode".equals(key.getPath()) && this.isSageMode()) {
-                    ResourceLocation extra = SixPathsModeAbility.SAGE_EXTRA_ID;
-                    drain += ModeResourceCurve.currentDrainPerSecond(extra,
-                            this.getModeElapsedSeconds(extra), 0.0f, this);
-                    quadratic += ModeResourceCurve.forecastQuadratic(extra, this);
+                    forecastModes.add(SixPathsModeAbility.SAGE_EXTRA_ID);
                 }
             }
         }
+        ResourceLocation channeled = adapter == null
+                ? null : canonicalModeId(adapter.getCurrentlyChanneledAbility());
         if (channeled != null && seen.add(channeled) && ModeResourceCurve.hasRow(channeled)) {
-            drain += ModeResourceCurve.currentDrainPerSecond(channeled,
-                    this.getModeElapsedSeconds(channeled), this.getModeStrainSeconds(channeled), this);
-            quadratic += ModeResourceCurve.forecastQuadratic(channeled, this);
+            forecastModes.add(channeled);
         }
-        float net = Math.max(0.0f, drain) - regen;
+        boolean nightVision = this.getNightVisionTicks() > 0;
+
+        // The reserve the countdown is measured against: the live pool plus the charge the batteries
+        // can still pour into it. A battery only tops the pool up once it falls under its reserve,
+        // so the sum is the honestly usable total rather than a second bar.
         float current = Math.max(0.0f, base == null ? 0.0f : base.getChakra())
                 + Math.max(0.0f, this.batteryStored);
-        float seconds = ModeResourceCurve.forecastRemainingSeconds(quadratic, net, current);
-        this.modeRemainingSeconds = Float.isFinite(seconds)
-                ? (int) Math.ceil(seconds)
-                : Integer.MAX_VALUE;
+
+        // One combined curve for every held row: what it burns this very second and how much
+        // steeper it gets every second. That second number is the "a" of E - net*t - a*t*t.
+        float drainPerSecond = 0.0f;
+        float rampPerSecondSquared = 0.0f;
+        boolean regenPinned = false;
+        for (ResourceLocation modeId : forecastModes) {
+            // Regeneration has no healing work at full health, so its periodic upkeep and the
+            // regeneration pause it would cause are both absent from the forecast.
+            if ("chakra_regeneration".equals(modeId.getPath())
+                    && player.getHealth() >= player.getMaxHealth()) {
+                continue;
+            }
+            // Water walk is priced from its live upkeep, not the stored average: it only charges
+            // while the film is actually carrying the caster over a liquid, 1.0/tick on a fast
+            // push-up and 0.12/tick on a steady surface, and nothing on dry ground. Every paid tick
+            // also re-arms the regeneration pause, so a paid row pins the trickle.
+            if ("water_walk".equals(modeId.getPath())) {
+                float upkeep = WaterWalkAbility.chargedUpkeepPerTick(this, player);
+                if (upkeep > 0.0f) {
+                    drainPerSecond += upkeep * 20.0f;
+                    regenPinned = true;
+                }
+                continue;
+            }
+            // Read the clocks, never move them: the payment path already advanced its own clock on
+            // this tick. Calling tickModeElapsed here used to add a second tick every refresh and
+            // made the ramp climb slightly faster than the server actually charged.
+            float drainPerSecondForMode = ModeResourceCurve.currentDrainPerSecond(
+                    modeId, this.getModeElapsedSeconds(modeId),
+                    this.getModeStrainSeconds(modeId), this);
+            if (ModeResourceCurve.isFlat(modeId)
+                    && !ALREADY_MASTERY_PRICED_FLAT_MODES.contains(modeId.getPath())) {
+                // Most flat techniques pay through masteryCost/Mastery.cost, so the forecast applies
+                // that discount here. Excluded abilities scale their price in their own payment path
+                // and must not receive the generic multiplier a second time.
+                drainPerSecondForMode *= Mastery.costMultiplier(this, modeId);
+            }
+            drainPerSecond += drainPerSecondForMode;
+            rampPerSecondSquared += ModeResourceCurve.forecastQuadratic(modeId, this);
+            regenPinned |= ModeResourceCurve.pinsRegen(modeId);
+        }
+        if (nightVision) {
+            // Match ChakraSensingAbility#maintain: the tap pays a flat cost with a mastery discount,
+            // and every tick's payment keeps passive regeneration paused for the whole hold.
+            drainPerSecond += (float) NarutoConfig.sensingNightVisionChakraPerSecond
+                    * (1.0f - 0.9f * Mastery.level(this, ChakraSensingAbility.ID));
+            regenPinned = true;
+        }
+
+        if (forecastModes.isEmpty() && !nightVision) {
+            this.modeRemainingSeconds = Integer.MAX_VALUE;
+        } else {
+            // The inflow is what makes a stance last: a strong trickle holds a cheap mode far longer
+            // than current / drain suggests, and a mode whose ramp never catches the trickle can be
+            // held forever. Flat-price rows keep the passive trickle pinned for the whole hold, but
+            // the direct top-ups on top of it keep feeding the pool, exactly as they do on the
+            // server.
+            float inflowPerSecond = this.steadyChakraInflowPerSecond(player, base, regenPinned);
+            float seconds = ModeResourceCurve.forecastRemainingSeconds(
+                    rampPerSecondSquared, drainPerSecond - inflowPerSecond, current);
+            seconds = Math.min(seconds, this.hardModeCapSeconds(player, adapter, forecastModes));
+            // Anything past the horizon is not a countdown but a slowly drifting estimate: with the
+            // inflow close to the drain the root is huge and unstable, and a full master's very flat
+            // ramp can print hundreds of thousands of seconds. Such a stance is unlimited for the
+            // player, so it takes the same "no suffix" path.
+            int rounded = Float.isFinite(seconds)
+                    ? Math.max(0, (int) Math.ceil(seconds))
+                    : Integer.MAX_VALUE;
+            this.modeRemainingSeconds = rounded < MODE_FORECAST_HORIZON_SECONDS
+                    ? rounded
+                    : Integer.MAX_VALUE;
+        }
 
         // Sage's reserve is nature energy alone, with no trickle to offset the burn. Both the drain
         // and the ramp are scaled by the same Six Paths multiplier SageModeAbility#currentDrain uses
@@ -2179,6 +2414,99 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
         } else {
             this.seninRemainingSeconds = 0;
         }
+    }
+
+    /**
+     * Everything the chakra pool receives on its own, in points per second: the passive trickle the
+     * tick pays in ({@link #currentChakraRegenPerTick}, plus the base mod's own rate while the pool
+     * override is off), the armour and enchantment top-ups added once a second by
+     * {@code NarutoArmorEvents}, and the chakra a linked chakra-meditation pair pours in every tick.
+     * Manual transfers - a chakra charge channel, a crystal, a battery used by hand, Samehada on a
+     * hit or an absorbed technique - are one-off actions and are deliberately left out, exactly like
+     * a technique cast in the middle of a hold.
+     *
+     * <p>The post-spend pause is passed as ready on purpose: the forecast must not consume a tick of
+     * the real pause (see {@link RegenInfo#canRegen()}), and pricing a whole stance with a few
+     * momentary zeroes made the number flicker. A flat row that re-arms the pause for the whole hold
+     * is handled by {@code passivePinned}: it silences only the trickle, because the direct top-ups
+     * never check that pause.</p>
+     *
+     * @param passivePinned whether a held flat-price row is keeping the passive trickle switched off
+     */
+    private float steadyChakraInflowPerSecond(Player player,
+            com.sekwah.narutomod.capabilities.INinjaData base, boolean passivePinned) {
+        float passivePerTick = passivePinned ? 0.0f
+                : this.currentChakraRegenPerTick(player, base, true);
+        if (!passivePinned && !NarutoConfig.overrideBasePool) {
+            // With the pool override off the base mod still runs its own trickle; this layer's
+            // helper deliberately reports only its own half then, so add the base's rate here.
+            passivePerTick += com.sekwah.narutomod.config.NarutoConfig.chakraRegen;
+        }
+        // A clone pair feeds the bar every tick regardless of the pause, gates or the mode's price.
+        float meditationPerTick = ChakraMeditationJutsuAbility.chakraRefillPerTick(player, this);
+        float armourPerSecond = NarutoArmorEvents.passiveChakraRegenPerSecond(player);
+        return (Math.max(0.0f, passivePerTick) + Math.max(0.0f, meditationPerTick)) * 20.0f
+                + Math.max(0.0f, armourPerSecond);
+    }
+
+    /**
+     * The wall-clock lifetime some modes carry on top of their chakra price. A stance with its own
+     * expiry ends while the pool may still be full, so promising a longer hold from chakra alone
+     * would be a lie. Kamui closes itself after {@link NarutoConfig#kamuiPhaseMaxSeconds}, the
+     * Susanoo ribs burn the eye out after their hold window, the clone sacrifice runs out with its
+     * copy, and the two long channels stop themselves after their own tick budget; every other row
+     * ends only when the pool does.
+     *
+     * @return seconds the stance can still stay up, or positive infinity when chakra is the only limit
+     */
+    private float hardModeCapSeconds(Player player, INinjaData adapter,
+            List<ResourceLocation> forecastModes) {
+        float cap = Float.POSITIVE_INFINITY;
+        for (ResourceLocation modeId : forecastModes) {
+            String path = modeId.getPath();
+            if ("kamui_phase".equals(path)) {
+                cap = Math.min(cap, this.kamuiPhaseRemainingSeconds(player));
+            } else if ("susanoo".equals(path) || "susanoo_kagutsuchi".equals(path)) {
+                cap = Math.min(cap, SusanooAbility.remainingHoldSeconds(player, this));
+            } else if ("clone_sacrifice".equals(path)) {
+                cap = Math.min(cap, CloneSacrificeAbility.remainingHoldSeconds(player, this));
+            } else if ("chakra_transfer".equals(path)) {
+                int maxTicks = adapter == null
+                        ? ChakraTransferAbility.maxHoldTicks()
+                        : ChakraTransferAbility.maxHoldTicks(adapter);
+                cap = Math.min(cap, remainingChannelSeconds(adapter, maxTicks));
+            } else if ("outer_chains".equals(path)) {
+                int maxTicks = adapter == null
+                        ? OuterPathChainsAbility.maxHoldTicks()
+                        : OuterPathChainsAbility.maxHoldTicks(adapter);
+                cap = Math.min(cap, remainingChannelSeconds(adapter, maxTicks));
+            }
+        }
+        return cap;
+    }
+
+    /** The ticks left in a channel that is already counting itself up, in seconds. */
+    private static float remainingChannelSeconds(INinjaData adapter, int maxTicks) {
+        if (adapter == null || maxTicks <= 0) {
+            return Float.POSITIVE_INFINITY;
+        }
+        int held = Math.max(0, adapter.getCurrentlyChanneledTicks());
+        return Math.max(0.0f, (maxTicks - held) / 20.0f);
+    }
+
+    /** The Kamui phase's own window, counted from the tick it started. */
+    private float kamuiPhaseRemainingSeconds(Player player) {
+        int maxSeconds = NarutoConfig.kamuiPhaseMaxSeconds;
+        if (maxSeconds <= 0) {
+            return Float.POSITIVE_INFINITY;
+        }
+        long startedAt = player.getPersistentData().getLong(KamuiPhaseAbility.START_TAG);
+        if (startedAt <= 0L) {
+            // The stance tick has not stamped its start yet; the whole window is still ahead.
+            return maxSeconds;
+        }
+        float heldSeconds = Math.max(0L, player.level().getGameTime() - startedAt) / 20.0f;
+        return Math.max(0.0f, maxSeconds - heldSeconds);
     }
 
     private void getConfigData() {
@@ -2292,6 +2620,7 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
         nbt.putString(NINJA_RANK_TAG, this.ninjaRank);
         nbt.putString(NATURE_AFFINITY_TAG, this.natureAffinity);
         nbt.putBoolean(HANDBOOK_GIVEN_TAG, this.handbookGiven);
+        nbt.putBoolean(MANGEKYO_AWAKENING_TAG, this.mangekyoAwakening);
         nbt.put(GUIDEBOOK_TAG, this.guidebookData.serializeNBT());
         CompoundTag disabledTag = new CompoundTag();
         for (ResourceLocation id : this.disabledAbilityData.getAbilities()) {
@@ -2366,6 +2695,7 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
             modeStrainBaselineTag.putFloat(entry.getKey().toString(), entry.getValue());
         }
         tag.put(MODE_STRAIN_BASELINE_TAG, modeStrainBaselineTag);
+        tag.putFloat(COMMON_STRAIN_TAG, this.commonStrainSeconds);
         tag.putInt(RESTED_TIMER_TAG, this.restedTimer);
         tag.putFloat(EYE_SENIN_BONUS_TAG, this.eyeSeninBonus);
         tag.putFloat(ENCHANT_SENIN_BONUS_TAG, this.enchantSeninBonus);
@@ -2502,6 +2832,7 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
             this.ninjaRank = compoundTag.getString(NINJA_RANK_TAG);
             this.natureAffinity = compoundTag.getString(NATURE_AFFINITY_TAG);
             this.handbookGiven = compoundTag.getBoolean(HANDBOOK_GIVEN_TAG);
+            this.mangekyoAwakening = compoundTag.getBoolean(MANGEKYO_AWAKENING_TAG);
             // The sync snapshot is built from serializeNBT(), so the journal reaches the HUD for
             // free; a save from before the handbook had chapters simply yields an empty journal.
             this.guidebookData.deserializeNBT(compoundTag.get(GUIDEBOOK_TAG));
@@ -2603,6 +2934,7 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
                     this.modeStrainBaseline.put(canonicalModeId(id), modeStrainBaselineTag.getFloat(key));
                 }
             }
+            this.setCommonStrainSeconds(compoundTag.getFloat(COMMON_STRAIN_TAG));
             this.modesActiveLastTick.clear();
             this.restedTimer = compoundTag.getInt(RESTED_TIMER_TAG);
             this.batteryStored = compoundTag.getFloat(BATTERY_STORED_TAG);

@@ -27,6 +27,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
@@ -35,6 +36,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingChangeTargetEvent;
+import net.minecraftforge.event.entity.living.LivingDamageEvent;
 import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -193,7 +195,13 @@ public final class SharinganAdvancedEvents {
                 event.setAmount(event.getAmount() * (1.0f + 0.5f * forgedMastery));
             }
         }
-        if (blowCaster != null && blowCaster != victim && blowDirect == blowSource
+        // The black cage answers for the caster: the second stage of the Susanoo sets alight what the
+        // caster strikes with a weapon or with a technique. Ordinary thrown sharen weapons are still
+        // not a hand blow, but a fireball, a bone shard or a Rasengan is: see
+        // {@link AmaterasuEvents#isTechniqueDamage(DamageSource)}.
+        boolean coatedBlow = blowDirect == blowSource
+                || AmaterasuEvents.isTechniqueDamage(event.getSource());
+        if (blowCaster != null && blowCaster != victim && coatedBlow
                 && blowCaster.level() instanceof ServerLevel attackerLevel
                 && !AmaterasuEvents.isBurning(victim)) {
             INinjaData attackerData = com.sekwah.narutoaddon.util.CloneModes.dataOf(blowSource);
@@ -220,12 +228,6 @@ public final class SharinganAdvancedEvents {
 
         INinjaData ninjaData = player.getCapability(NinjaCapabilityHandler.NINJA_DATA).resolve().orElse(null);
 
-        // The ribs of the Susanoo stand between the caster and whatever is coming: the blow lands on
-        // the shell of chakra, and only what is left after the shell has been spent reaches the body.
-        if (data.getLong(SusanooAbility.UNTIL_TAG) > now) {
-            event.setAmount(SusanooAbility.absorb(player, ninjaData, event.getAmount()));
-        }
-
         // The black cage answers for the caster: whoever lands a blow on the body inside it catches
         // Amaterasu. Thrown weapons do not count - the fire is the cage's arm, not an archer's.
         if (ninjaData != null && SusanooKagutsuchiAbility.isActive(ninjaData)) {
@@ -242,6 +244,44 @@ public final class SharinganAdvancedEvents {
             return;
         }
         adapt(event, player, data, now);
+    }
+
+    /**
+     * The Susanoo shell takes a blow at the point where the body would actually lose health.
+     *
+     * <p>{@link LivingHurtEvent} is fired <b>before</b> armour and enchantments do their work, so a
+     * shell fed from there spent its points on the raw number while the body behind it would only
+     * ever have lost a fraction of it: with full armour a twenty-point blow arrives as twelve, and a
+     * ten-point blow as four, so the shell could burn two or three points for every point of health
+     * it actually saved. The pool is meant to stand in for health, so it is spent here, on the damage
+     * that survived armour, absorption and every other reduction - the exact number the caster's bar
+     * would have lost.</p>
+     */
+    @SubscribeEvent
+    public static void onLivingDamage(LivingDamageEvent event) {
+        LivingEntity victim = event.getEntity();
+        if (!(victim instanceof Player player) || player.level().isClientSide || player.isSpectator()) {
+            return;
+        }
+        if (event.getAmount() <= 0.0f) {
+            return;
+        }
+        long now = player.level().getGameTime();
+        CompoundTag data = player.getPersistentData();
+        if (data.getLong(SusanooAbility.UNTIL_TAG) <= now) {
+            return;
+        }
+        INinjaData ninjaData = player.getCapability(NinjaCapabilityHandler.NINJA_DATA).resolve().orElse(null);
+        float left = SusanooAbility.absorb(player, ninjaData, event.getAmount());
+        // The ribs are the one thing the construct is for: no single blow may carry more than a
+        // quarter of the caster's health past the bare ribs, or a tenth past the black cage, even
+        // once the pool is spent. The ways out of the world (the void, /kill) are exempt - a guard
+        // must not turn them into a hundred small steps.
+        if (!event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            boolean blackCage = ninjaData != null && SusanooKagutsuchiAbility.isActive(ninjaData);
+            left = Math.min(left, SusanooAbility.maxHitDamage(player, blackCage));
+        }
+        event.setAmount(left);
     }
 
     /**
@@ -467,6 +507,23 @@ public final class SharinganAdvancedEvents {
         closeStance(player, ninjaData, SharinganAbility.ID);
     }
 
+    /**
+     * Wipes the eye's strain ledger outright: the number on the books and every "last seen cast"
+     * counter, so the next pass neither bills old casts nor starts from a half-burnt eye. Used by a
+     * body replacement that hands the caster a fresh body, and by anything else that means "rest
+     * the eye completely" rather than "let it cool for a while".
+     */
+    public static void resetStrain(Player player) {
+        CompoundTag data = player.getPersistentData();
+        data.remove(STRAIN_TAG);
+        data.remove(STRAIN_USED_TAG);
+        for (String key : new ArrayList<>(data.getAllKeys())) {
+            if (key.startsWith(STRAIN_SEEN_PREFIX)) {
+                data.remove(key);
+            }
+        }
+    }
+
     /** Shuts one stance on the caster's data, whichever system is asking. */
     private static void closeStance(Player player, INinjaData ninjaData, ResourceLocation abilityId) {
         if (!ToggleState.isActive(ninjaData, abilityId)) {
@@ -532,9 +589,10 @@ public final class SharinganAdvancedEvents {
             return null;
         }
         UUID caster = owner.getUUID();
+        INinjaData ownerData = owner.getCapability(NinjaCapabilityHandler.NINJA_DATA).resolve().orElse(null);
         long now = level.getGameTime();
         List<ShadowCloneEntity> copies = level.getEntitiesOfClass(ShadowCloneEntity.class,
-                mob.getBoundingBox().inflate(ILLUSORY_TAUNT_RANGE), copy ->
+                mob.getBoundingBox().inflate(SharinganAbility.illusoryTauntRange(ownerData)), copy ->
                         copy.isAlive()
                                 && copy.getPersistentData().getBoolean(IllusoryDoubleAbility.MARK_TAG)
                                 && copy.getPersistentData().getLong(IllusoryDoubleAbility.UNTIL_TAG) > now

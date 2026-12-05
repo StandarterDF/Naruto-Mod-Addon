@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -12,8 +13,9 @@ import net.minecraft.world.entity.player.Player;
  *
  * <p>There is nothing to parry with, so the body is taught to meet the blow instead: a palm takes
  * the force, the arm gives with it and the striker's own momentum is turned into an opening. Half of
- * the blows that land are caught that way, and each one that is caught is paid for out of the
- * caster's stamina and answered with a short palm of their own.</p>
+ * the blows that land are caught that way at first, rising to three quarters with mastery, and each
+ * one that is caught is paid for out of the caster's stamina and answered with a short palm of their
+ * own.</p>
  *
  * <p>The hands have to stay empty. A sword or a tool in either hand means the guard is not the palm
  * guard any more, and the stance drops on the next tick rather than pretending. The rolls and the
@@ -28,9 +30,6 @@ public class PalmBlockAbility extends Ability implements Ability.Toggled, Abilit
         return 0;
     }
 
-    /** 1 3 2 3 2 1 - the taijutsu branch's palm seal. */
-    public static final long COMBO = 122L;
-
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "palm_block");
 
     /** The mark the hit hook reads: kept a few ticks ahead while the guard is up. */
@@ -41,15 +40,29 @@ public class PalmBlockAbility extends Ability implements Ability.Toggled, Abilit
 
     private static final int STAMINA_REGEN_DELAY = 10;
 
-    /** How far ahead the mark is kept, so a blow landing just as the guard drops still finds it. */
+    /** How far ahead the mark is kept, from five ticks at first to seven when mastered. */
     private static final int MARK_GRACE = 5;
 
-    /** Half of the melee blows that land are caught, at this price in stamina each. */
+    /** Half of the melee blows that land are caught at first, up to three quarters when mastered. */
     public static final float BLOCK_CHANCE = 0.5f;
     public static final float BLOCK_STAMINA = 5.0f;
 
     /** What the palm gives back to whoever threw the blow. */
     public static final float COUNTER_DAMAGE = 3.0f;
+
+    /** @return the current chance for the hit hook to catch a melee blow. */
+    public static float blockChance(INinjaData ninjaData) {
+        return Mastery.scaledBonus(ninjaData, ID, BLOCK_CHANCE);
+    }
+
+    /** @return the damage returned to an attacker when the guard catches their blow. */
+    public static float counterDamage(INinjaData ninjaData) {
+        return Mastery.scaledBonus(ninjaData, ID, COUNTER_DAMAGE);
+    }
+
+    private static int markGrace(INinjaData ninjaData) {
+        return Mastery.scaledInt(ninjaData, ID, MARK_GRACE, 7);
+    }
 
     /** The regen delay a caught blow puts on the stamina bar. */
     public static final int BLOCK_REGEN_DELAY = 10;
@@ -57,11 +70,6 @@ public class PalmBlockAbility extends Ability implements Ability.Toggled, Abilit
     @Override
     public ActivationType activationType() {
         return ActivationType.TOGGLE;
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override
@@ -86,7 +94,7 @@ public class PalmBlockAbility extends Ability implements Ability.Toggled, Abilit
     public void performServer(Player player, INinjaData ninjaData, int ticksActive) {
         // A guard is mastered by the time it is held, not by switching it on.
         this.recordMasteryCredit(player, ninjaData, MASTERY_CREDIT_PER_TICK);
-        player.getPersistentData().putLong(UNTIL_TAG, player.level().getGameTime() + MARK_GRACE);
+        player.getPersistentData().putLong(UNTIL_TAG, player.level().getGameTime() + markGrace(ninjaData));
     }
 
     /** The guard is mastered by holding it, so casting it on and off records nothing. */

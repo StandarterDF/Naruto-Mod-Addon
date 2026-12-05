@@ -1,72 +1,163 @@
 package com.sekwah.narutoaddon.client.gui;
 
+import com.sekwah.narutoaddon.client.gui.flat.FlatCardButton;
+import com.sekwah.narutoaddon.client.gui.flat.FlatSlider;
+import com.sekwah.narutoaddon.client.gui.flat.FlatTheme;
 import com.sekwah.narutoaddon.network.PacketHandler;
 import com.sekwah.narutoaddon.network.c2s.ServerWorldDominionPacket;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.AbstractSliderButton;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 
+import java.util.Locale;
+
 /**
- * Client screen opened by the Dominion of the World technique: a slider for the time of day and
- * buttons for the three weather states, each sent to the server on interaction.
+ * Dominion of the World, rebuilt as a flat centred panel.
+ *
+ * <p>A time slider with four preset cards, then three weather cards. The slider only sends when it
+ * is released; a preset moves the slider and sends at once. The packet format is unchanged, so the
+ * server-side validation and the existing keys keep working.</p>
  */
 public class WorldDominionScreen extends Screen {
 
-    private TimeSlider timeSlider;
+    private static final int MAX_WIDTH = 320;
+    private static final int GAP = 8;
+    private static final int CARD_HEIGHT = 20;
+    private static final int TICKS_PER_DAY = 23999;
+
+    private FlatSlider timeSlider;
+    /** The weather the caster last picked, so the active frame follows the click immediately. */
+    private int weather;
 
     public WorldDominionScreen() {
         super(Component.translatable("naruto.gui.senrigan.world"));
     }
 
+    private int contentWidth() {
+        return Math.min(MAX_WIDTH, this.width - 40);
+    }
+
+    private int contentLeft() {
+        return (this.width - contentWidth()) / 2;
+    }
+
     @Override
     protected void init() {
-        int buttonWidth = 120;
-        int buttonHeight = 20;
-        int gap = 10;
-        int rowWidth = 4 * buttonWidth + 3 * gap;
-        int startX = (this.width - rowWidth) / 2;
-        int firstY = this.height / 2 - 30;
-        int secondY = firstY + buttonHeight + 8;
+        int left = contentLeft();
+        int width = contentWidth();
 
         int initialTime = 6000;
         if (Minecraft.getInstance().level != null) {
             initialTime = (int) (Minecraft.getInstance().level.getDayTime() % 24000L);
+            this.weather = currentWeather();
         }
-
-        this.timeSlider = new TimeSlider(this, startX, firstY, rowWidth, buttonHeight, initialTime);
+        this.timeSlider = new FlatSlider(left, 74, width, 26, initialTime / (double) TICKS_PER_DAY,
+                Component.empty());
+        this.timeSlider.onChange(value -> this.updateTimeMessage());
+        this.timeSlider.onCommit(this::sendTime);
+        this.updateTimeMessage();
         this.addRenderableWidget(this.timeSlider);
 
-        int weatherRowWidth = 3 * buttonWidth + 2 * gap;
-        int weatherStartX = (this.width - weatherRowWidth) / 2;
-        this.addRenderableWidget(Button.builder(Component.translatable("naruto.gui.senrigan.world.clear"),
-                        b -> this.send((byte) 4, 0))
-                .bounds(weatherStartX, secondY, buttonWidth, buttonHeight).build());
-        this.addRenderableWidget(Button.builder(Component.translatable("naruto.gui.senrigan.world.rain"),
-                        b -> this.send((byte) 5, 0))
-                .bounds(weatherStartX + buttonWidth + gap, secondY, buttonWidth, buttonHeight).build());
-        this.addRenderableWidget(Button.builder(Component.translatable("naruto.gui.senrigan.world.thunder"),
-                        b -> this.send((byte) 6, 0))
-                .bounds(weatherStartX + 2 * (buttonWidth + gap), secondY, buttonWidth, buttonHeight).build());
+        int presetWidth = (width - GAP * 3) / 4;
+        String[] presets = {"morning", "day", "sunset", "night"};
+        int[] presetTicks = {1000, 6000, 12000, 18000};
+        for (int i = 0; i < presets.length; i++) {
+            int ticks = presetTicks[i];
+            this.addRenderableWidget(new FlatCardButton(left + i * (presetWidth + GAP), 108,
+                    presetWidth, CARD_HEIGHT,
+                    Component.translatable("naruto.gui.senrigan.world." + presets[i]),
+                    () -> this.applyPreset(ticks)));
+        }
 
-        this.addRenderableWidget(Button.builder(Component.translatable("gui.done"),
-                        b -> this.onClose())
-                .bounds((this.width - 120) / 2, secondY + buttonHeight + 12, 120, buttonHeight).build());
+        int weatherWidth = (width - GAP * 2) / 3;
+        this.addRenderableWidget(weatherCard((byte) 4, left, 156, weatherWidth,
+                "naruto.gui.senrigan.world.clear"));
+        this.addRenderableWidget(weatherCard((byte) 5, left + weatherWidth + GAP, 156, weatherWidth,
+                "naruto.gui.senrigan.world.rain"));
+        this.addRenderableWidget(weatherCard((byte) 6, left + (weatherWidth + GAP) * 2, 156, weatherWidth,
+                "naruto.gui.senrigan.world.thunder"));
+
+        this.addRenderableWidget(new FlatCardButton((this.width - 120) / 2, this.height - 44, 120, 20,
+                Component.translatable("gui.done"), this::onClose));
     }
 
-    private void send(byte action, int value) {
-        PacketHandler.sendToServer(new ServerWorldDominionPacket(action, value));
-        this.onClose();
+    private FlatCardButton weatherCard(byte action, int x, int y, int width, String key) {
+        return new FlatCardButton(x, y, width, CARD_HEIGHT, Component.translatable(key), () -> {
+            this.weather = action;
+            PacketHandler.sendToServer(new ServerWorldDominionPacket(action, 0));
+        }) {
+            @Override
+            protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+                setSelected(WorldDominionScreen.this.weather == action);
+                super.renderWidget(graphics, mouseX, mouseY, partialTick);
+            }
+        };
+    }
+
+    private void applyPreset(int ticks) {
+        this.timeSlider.setValue(ticks / (double) TICKS_PER_DAY);
+        this.updateTimeMessage();
+        this.sendTime();
+    }
+
+    /** The number of ticks the slider currently stands for, rounded to whole in-game minutes. */
+    private int timeTicks() {
+        int ticks = (int) Math.round(this.timeSlider.value() * TICKS_PER_DAY);
+        return Mth.clamp((ticks / 1000) * 1000, 0, 23000);
+    }
+
+    private void updateTimeMessage() {
+        int tick = this.timeTicks();
+        int hour = ((tick / 1000) + 6) % 24;
+        int minute = ((tick % 1000) * 60) / 1000;
+        String clock = String.format(Locale.ROOT, "%02d:%02d", hour, minute);
+        this.timeSlider.setMessage(Component.translatable("naruto.gui.senrigan.world.timeline",
+                clock, Component.translatable(this.phaseKey(tick))));
+    }
+
+    private String phaseKey(int tick) {
+        if (tick >= 23000 || tick < 1000) {
+            return "naruto.gui.senrigan.world.phase.dawn";
+        }
+        if (tick < 12000) {
+            return "naruto.gui.senrigan.world.phase.day";
+        }
+        if (tick < 13000) {
+            return "naruto.gui.senrigan.world.phase.dusk";
+        }
+        return "naruto.gui.senrigan.world.phase.night";
+    }
+
+    private void sendTime() {
+        PacketHandler.sendToServer(new ServerWorldDominionPacket((byte) 0, this.timeTicks()));
+    }
+
+    private static int currentWeather() {
+        if (Minecraft.getInstance().level == null) {
+            return 4;
+        }
+        if (Minecraft.getInstance().level.isThundering()) {
+            return 6;
+        }
+        return Minecraft.getInstance().level.isRaining() ? 5 : 4;
     }
 
     @Override
-    public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-        this.renderBackground(guiGraphics);
-        super.render(guiGraphics, mouseX, mouseY, partialTick);
-        guiGraphics.drawCenteredString(this.font, this.title, this.width / 2, 20, 0xFFFFFF);
+    public void renderBackground(GuiGraphics graphics) {
+        FlatTheme.overlay(graphics);
+    }
+
+    @Override
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        this.renderBackground(graphics);
+        super.render(graphics, mouseX, mouseY, partialTick);
+        FlatTheme.title(graphics, this.font, this.width, 16, this.title);
+        FlatTheme.subtitle(graphics, this.font, this.width, 34,
+                Component.translatable("naruto.gui.senrigan.world.subtitle"));
+        graphics.drawString(this.font, Component.translatable("naruto.gui.senrigan.world.weather"),
+                contentLeft(), 142, FlatTheme.TEXT_MUTED, false);
     }
 
     @Override
@@ -78,59 +169,6 @@ public class WorldDominionScreen extends Screen {
     public void onClose() {
         if (this.minecraft != null) {
             this.minecraft.setScreen(null);
-        }
-    }
-
-    private static int quantize(double value) {
-        int ticks = (int) Math.round(value * 23999.0);
-        ticks = (ticks / 1000) * 1000;
-        return Mth.clamp(ticks, 0, 23000);
-    }
-
-    private static class TimeSlider extends AbstractSliderButton {
-        private final WorldDominionScreen screen;
-        private int timeTicks;
-
-        TimeSlider(WorldDominionScreen screen, int x, int y, int width, int height, int initialTicks) {
-            super(x, y, width, height, Component.empty(), initialTicks / 23999.0);
-            this.screen = screen;
-            this.timeTicks = quantize(initialTicks / 23999.0);
-            this.value = this.timeTicks / 23999.0;
-            this.updateMessage();
-        }
-
-        @Override
-        protected void updateMessage() {
-            int tick = this.timeTicks;
-            int hour = ((tick / 1000) + 6) % 24;
-            int minute = ((tick % 1000) * 60) / 1000;
-            String timeStr = String.format(java.util.Locale.ROOT, "%02d:%02d", hour, minute);
-            String phaseKey;
-            if (tick >= 23000 || tick < 1000) {
-                phaseKey = "naruto.gui.senrigan.world.phase.dawn";
-            } else if (tick < 12000) {
-                phaseKey = "naruto.gui.senrigan.world.phase.day";
-            } else if (tick < 13000) {
-                phaseKey = "naruto.gui.senrigan.world.phase.dusk";
-            } else {
-                phaseKey = "naruto.gui.senrigan.world.phase.night";
-            }
-            this.setMessage(Component.translatable("naruto.gui.senrigan.world.time")
-                    .append(": ")
-                    .append(Component.translatable("naruto.gui.senrigan.world.timevalue", timeStr,
-                            Component.translatable(phaseKey))));
-        }
-
-        @Override
-        protected void applyValue() {
-            this.timeTicks = quantize(this.value);
-            this.value = this.timeTicks / 23999.0;
-        }
-
-        @Override
-        public void onRelease(double mouseX, double mouseY) {
-            super.onRelease(mouseX, mouseY);
-            this.screen.send((byte) 0, this.timeTicks);
         }
     }
 }

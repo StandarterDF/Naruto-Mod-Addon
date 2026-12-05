@@ -41,9 +41,6 @@ public class RasenshurikenJutsuAbility extends Ability implements Ability.Channe
     }
 
 
-    /** C B B C B V - the rasengan's seals, then one more to shape it. */
-    public static final long COMBO = 31233L;
-
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "rasenshuriken");
 
     /** Ticks of channelling before the disc is worth throwing. */
@@ -84,11 +81,6 @@ public class RasenshurikenJutsuAbility extends Ability implements Ability.Channe
     @Override
     public ActivationType activationType() {
         return ActivationType.CHANNELED;
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override

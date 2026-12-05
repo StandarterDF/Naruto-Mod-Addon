@@ -56,9 +56,6 @@ public class HiramekareiAbility extends Ability {
         return 14;
     }
 
-    /** No combo: the move lives on the sword's right-click. */
-    public static final long COMBO = -1L;
-
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "hiramekarei");
 
     /** The mark the melee hook reads: kept a few ticks ahead for as long as the hammer is up. */
@@ -132,11 +129,6 @@ public class HiramekareiAbility extends Ability {
     @Override
     public ActivationType activationType() {
         return ActivationType.INSTANT;
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override

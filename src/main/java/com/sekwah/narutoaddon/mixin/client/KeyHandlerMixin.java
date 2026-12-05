@@ -1,14 +1,20 @@
 package com.sekwah.narutoaddon.mixin.client;
 
 import com.sekwah.narutoaddon.abilities.jutsus.ByakuganAbility;
+import com.sekwah.narutoaddon.abilities.jutsus.SenriganAbility;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutoaddon.client.gui.JutsuScreen;
+import com.sekwah.narutoaddon.client.senrigan.SenriganMenuInput;
+import com.sekwah.narutoaddon.network.PacketHandler;
+import com.sekwah.narutoaddon.network.c2s.ServerboundTargetLockPacket;
+import com.sekwah.narutoaddon.util.Targeting;
 import com.sekwah.narutomod.client.keybinds.KeyBindingTickHeld;
 import com.sekwah.narutomod.client.keybinds.NarutoKeyHandler;
 import com.sekwah.narutomod.config.NarutoConfig;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -34,6 +40,28 @@ public class KeyHandlerMixin {
     @Shadow(remap = false)
     private static void resetJutsuCasting() {
         throw new AssertionError();
+    }
+
+    /**
+     * Remember what the player was aiming at when a combo begins.
+     *
+     * <p>The crosshair pick {@code Minecraft#crosshairPickEntity} only reaches a couple of blocks,
+     * which is useless for a technique cast at a distant mob, so the same client-side ray the
+     * server uses elsewhere ({@code Targeting#lookedAtEntity}, 48 blocks) is cast here instead. The
+     * UUID is only a hint: the server stores it for about two seconds and re-validates it fully
+     * before using it as a target.</p>
+     */
+    @Inject(method = "handleJustuKey", at = @At("HEAD"), remap = false)
+    private static void narutoaddon$lockTargetAtComboStart(int i, CallbackInfo ci) {
+        if (currentJutsuCombo != 0L) {
+            return;
+        }
+        Player player = Minecraft.getInstance().player;
+        if (player == null) {
+            return;
+        }
+        Entity target = Targeting.lookedAtEntity(player, 48.0D);
+        PacketHandler.sendToServer(new ServerboundTargetLockPacket(target != null ? target.getUUID() : null));
     }
 
     @Inject(method = "registerKeyBinds", at = @At("TAIL"), remap = false)
@@ -108,6 +136,42 @@ public class KeyHandlerMixin {
         ci.cancel();
     }
 
+    /**
+     * The same gesture as the far sight, for the far eye's own settings: the Senrigan's combo held
+     * past the cast delay does not toggle the eye off, it arms the settings screen, which opens on
+     * release. Arm only while the eye is actually open, so the menu can never be reached without it.
+     */
+    @Inject(method = "checkNonCharging", at = @At("HEAD"), cancellable = true, remap = false)
+    private static void narutoaddon$holdSenriganForMenu(CallbackInfo ci) {
+        if (ticksSinceLastKey <= NarutoConfig.jutsuCastDelay) {
+            return;
+        }
+        if (currentJutsuCombo != SenriganAbility.combo()) {
+            return;
+        }
+        if (!narutoaddon$senriganOpen() || !narutoaddon$comboKeyHeld(SenriganAbility.combo())) {
+            return;
+        }
+        resetJutsuCasting();
+        SenriganMenuInput.arm();
+        ci.cancel();
+    }
+
+    private static boolean narutoaddon$senriganOpen() {
+        Player player = Minecraft.getInstance().player;
+        if (player == null) {
+            return false;
+        }
+        INinjaData data = player.getCapability(NinjaCapabilityHandler.NINJA_DATA).resolve().orElse(null);
+        return data != null && SenriganAbility.isActive(data);
+    }
+
+    private static boolean narutoaddon$comboKeyHeld(long combo) {
+        KeyMapping key = com.sekwah.narutoaddon.client.keybinds.NarutoKeyHandler
+                .getJutsuKey((int) (combo % 10L));
+        return key != null && key.isDown();
+    }
+
     private static boolean narutoaddon$eyeOpen() {
         Player player = Minecraft.getInstance().player;
         if (player == null) {
@@ -118,8 +182,6 @@ public class KeyHandlerMixin {
     }
 
     private static boolean narutoaddon$comboKeyHeld() {
-        KeyMapping key = com.sekwah.narutoaddon.client.keybinds.NarutoKeyHandler
-                .getJutsuKey((int) (ByakuganAbility.combo() % 10L));
-        return key != null && key.isDown();
+        return narutoaddon$comboKeyHeld(ByakuganAbility.combo());
     }
 }

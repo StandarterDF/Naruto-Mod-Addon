@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 
@@ -22,7 +23,6 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid = "narutoaddon", bus = Mod.EventBusSubscriber.Bus.FORGE)
 public class OrbCocoonAbility extends Ability implements Ability.Cooldown {
 
-    public static final long COMBO = 3113L;
 
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "orb_cocoon");
 
@@ -36,11 +36,6 @@ public class OrbCocoonAbility extends Ability implements Ability.Cooldown {
     @Override
     public ActivationType activationType() {
         return ActivationType.INSTANT;
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override
@@ -71,7 +66,8 @@ public class OrbCocoonAbility extends Ability implements Ability.Cooldown {
         if (!(player.level() instanceof ServerLevel level)) {
             return;
         }
-        player.getPersistentData().putLong(COCOON_UNTIL_KEY, level.getGameTime() + DURATION);
+        player.getPersistentData().putLong(COCOON_UNTIL_KEY,
+                level.getGameTime() + Mastery.scaledTicks(ninjaData, this, DURATION));
 
         this.registerCooldown(player, ninjaData, this.getTranslationKey(ninjaData));
     }

@@ -52,7 +52,7 @@ public class PoisonedNeedleItem extends Item {
                 SoundEvents.SNOWBALL_THROW, SoundSource.PLAYERS, 0.5f, 1.4f);
 
         if (level instanceof ServerLevel serverLevel) {
-            Entity looked = Targeting.lookedAtEntity(player, RANGE);
+            Entity looked = Targeting.softTarget(player, RANGE, e -> e instanceof LivingEntity);
             if (looked instanceof LivingEntity target && target != player) {
                 strike(serverLevel, player, target);
             }

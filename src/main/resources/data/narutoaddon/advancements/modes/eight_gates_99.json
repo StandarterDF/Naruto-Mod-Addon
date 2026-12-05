@@ -1,0 +1,32 @@
+{
+  "display": {
+    "icon": {
+      "item": "minecraft:nether_star"
+    },
+    "title": {
+      "translate": "advancements.narutoaddon.modes.eight_gates_99.title"
+    },
+    "description": {
+      "translate": "advancements.narutoaddon.modes.eight_gates_99.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "complete": {
+      "trigger": "narutoaddon:mastery",
+      "conditions": {
+        "while_mode": "eight_gates",
+        "level": 99
+      }
+    }
+  },
+  "requirements": [
+    [
+      "complete"
+    ]
+  ],
+  "parent": "narutoaddon:modes/eight_gates_95"
+}
