@@ -1627,7 +1627,7 @@
   "narutoaddon:gudodama_guard": "Truth-Seeking Orb: Guard",
   "narutoaddon:gudodama_guard.desc": "A guard stance on a combo of its own: every 5 ticks it swallows hostile projectiles within three blocks, spending one Truth-Seeking Orb per shot. The orbs are the mode's shared stock - it opens empty and regains one every 10 seconds (with a 30-second pause after the orb that cancels a killing blow), so guarding and attacking draw on the same supply. Your own projectiles are ignored. Costs 0.2 chakra a tick (less with mastery): with no orbs it swallows nothing but still charges. Requires the Six Paths mode and is listed in the jutsu menu only while that mode is up.",
   "narutoaddon:gudodama_form": "Truth-Seeking Orb: Form",
-  "narutoaddon:gudodama_form.desc": "Shapes an orb into a weapon: six more damage on every blow and a fifth of all damage taken swallowed. Costs one orb every five seconds.",
+  "narutoaddon:gudodama_form.desc": "Shapes an orb into a weapon: six more damage on every blow and a fifth of all damage taken swallowed. Costs one orb every three and a half seconds without mastery, stretching to twelve and a half at full mastery. Requires the Six Paths mode.",
   "narutoaddon:sewing_pocket": "Dharma: Sewing Pocket",
   "narutoaddon:sewing_pocket.desc": "Cut an ender chest out of the seam beside you and hold it open for ten seconds.",
   "narutoaddon:sewing_lock": "Dharma: Sewing Lock",

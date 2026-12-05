@@ -26,8 +26,9 @@ import java.util.UUID;
  * <p>The black matter of an orb is shaped around the caster's arms: every blow lands with the weight
  * of it, and a share of whatever comes back is swallowed before it reaches the body. It is the
  * aggressive half of the three orb techniques - the throw is range, the guard is defence, this is
- * the brawl - and it is paid for in orbs every 70 ticks it is held, so a caster who keeps it on
- * through a long fight will run the mode dry.</p>
+ * the brawl - and it is paid for in orbs on a mastery-scaled interval (three and a half seconds a
+ * orb at no mastery, twelve and a half at full), so a caster who keeps it on through a long fight
+ * will run the mode dry.</p>
  *
  * <p>The damage bonus is a transient attribute modifier with a stable id, so re-applying it every
  * tick while the stance is up can never stack it; the mastery-scaled damage reduction is applied by
@@ -62,8 +63,15 @@ public class GudodamaFormAbility extends Ability implements Ability.Toggled, Abi
     private static final UUID DAMAGE_MODIFIER_ID = UUID.fromString("4a7c2e91-6b3d-4f58-8e21-9c5d0a7f3b64");
     private static final UUID KNOCKBACK_MODIFIER_ID = UUID.fromString("4a7c2e91-6b3d-4f58-8e21-9c5d0a7f3b66");
 
-    /** One orb is consumed for every three and a half seconds the shape is worn. */
-    private static final int ORB_INTERVAL = 70;
+    /**
+     * Ticks one orb lasts while the shape is worn, at no mastery and at full mastery.
+     *
+     * <p>An unmastered caster gets three and a half seconds out of an orb; a mastered one holds the
+     * same orb for twelve and a half seconds. The stock itself is not touched, so the whole halo
+     * lasts roughly three and a half times longer once the shape is practised.</p>
+     */
+    private static final int ORB_INTERVAL_BASE = 70;
+    private static final int ORB_INTERVAL_MAX = 250;
 
     /** Tick the next orb is due. Written on the caster so the cost follows the stance, not the tick count. */
     public static final String NEXT_ORB_TAG = "narutomod:gudodama_form_next";
@@ -107,7 +115,7 @@ public class GudodamaFormAbility extends Ability implements Ability.Toggled, Abi
     public void performServer(Player player, INinjaData ninjaData, int ticksActive) {
         this.recordMasteryCredit(player, ninjaData, MASTERY_CREDIT_PER_TICK);
         applyShape(player, ninjaData);
-        payOrb(player);
+        payOrb(player, ninjaData);
         ninjaData.setGudodamaForm(true);
         if (player.tickCount % 4 == 0 && player.level() instanceof ServerLevel level) {
             level.sendParticles(ParticleTypes.SQUID_INK, player.getX(),
@@ -154,21 +162,29 @@ public class GudodamaFormAbility extends Ability implements Ability.Toggled, Abi
     }
 
     /**
-     * Takes an orb every seventy ticks. The due tick lives on the caster, so the first orb is paid
-     * after three and a half seconds of holding the shape and the next is never paid early.
+     * Takes an orb once the worn ticks run out. The due tick lives on the caster, so the first orb
+     * is paid only after a full interval of holding the shape and the next is never paid early.
+     *
+     * <p>The interval is mastery-scaled, so a caster who improves the shape gets more wear out of
+     * the same orb without any change to the orb stock or the chakra upkeep.</p>
      */
-    private static void payOrb(Player player) {
+    public static int orbIntervalTicks(INinjaData ninjaData) {
+        return Mastery.scaledInt(ninjaData, ID, ORB_INTERVAL_BASE, ORB_INTERVAL_MAX);
+    }
+
+    private static void payOrb(Player player, INinjaData ninjaData) {
         CompoundTag data = player.getPersistentData();
         long now = player.level().getGameTime();
+        int interval = orbIntervalTicks(ninjaData);
         if (!data.contains(NEXT_ORB_TAG)) {
-            data.putLong(NEXT_ORB_TAG, now + ORB_INTERVAL);
+            data.putLong(NEXT_ORB_TAG, now + interval);
             return;
         }
         if (now < data.getLong(NEXT_ORB_TAG)) {
             return;
         }
         SixPathsModeAbility.spendOrb(player);
-        data.putLong(NEXT_ORB_TAG, now + ORB_INTERVAL);
+        data.putLong(NEXT_ORB_TAG, now + interval);
     }
 
     /** The shape is mastered by the time it is worn, so the tick credit is paid from the upkeep. */
