@@ -2,14 +2,21 @@ package com.sekwah.narutoaddon.util;
 
 import com.sekwah.narutoaddon.abilities.ToggleState;
 import com.sekwah.narutoaddon.abilities.jutsus.ChakraCloakAbility;
+import com.sekwah.narutoaddon.abilities.jutsus.CurseSealOneAbility;
+import com.sekwah.narutoaddon.abilities.jutsus.CurseSealTwoAbility;
+import com.sekwah.narutoaddon.abilities.jutsus.DharmaEyeAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.DividedCloakAbility;
+import com.sekwah.narutoaddon.abilities.jutsus.GudodamaFormAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.LightningModeAbility;
+import com.sekwah.narutoaddon.abilities.jutsus.OtsutsukiWillAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.PerfectCloakAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.SageModeAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.SixPathsModeAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.SusanooKagutsuchiAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.TailedCloakAbility;
+import com.sekwah.narutoaddon.abilities.jutsus.TenseiganAbility;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
+import com.sekwah.narutoaddon.config.NarutoConfig;
 import net.minecraft.world.entity.player.Player;
 
 /**
@@ -22,23 +29,11 @@ import net.minecraft.world.entity.player.Player;
  *
  * <p>This is the missing link: a multiplier on everything the caster's own hand deals while a mode is
  * open. It is additive per mode and capped, so a full set of cloaks is strong without turning a
- * technique into a one-shot; the values are deliberately small next to the raw numbers of the
- * techniques themselves. Gates are not here - they already scale their own blows.</p>
+ * technique into a one-shot. Every value is a percentage configured in {@code mode-damage} in
+ * {@code narutoaddon-common.toml}; the defaults live there and can be tuned without a rebuild. The
+ * Eight Gates are not here - they already scale their own blows as a melee multiplier.</p>
  */
 public final class ModePower {
-
-    /** What each open mode is worth, added together and then capped. */
-    private static final float SAGE = 0.15f;
-    private static final float CHAKRA_CLOAK = 0.10f;
-    private static final float TAILED_CLOAK = 0.15f;
-    private static final float DIVIDED_CLOAK = 0.10f;
-    private static final float PERFECT_CLOAK = 0.25f;
-    private static final float SIX_PATHS = 0.20f;
-    private static final float LIGHTNING_MODE = 0.10f;
-    private static final float BLACK_FLAME_RIBS = 0.15f;
-
-    /** The most the modes may add: a technique at 1.6x is still a technique, not a death sentence. */
-    private static final float MAX_BONUS = 0.60f;
 
     private ModePower() {
     }
@@ -54,30 +49,50 @@ public final class ModePower {
         }
         float bonus = 0.0f;
         if (data.isSageMode()) {
-            bonus += SAGE;
+            bonus += NarutoConfig.modeDamageSage;
         }
+        // Six Paths is the top sustainable mode: by default it matches the 8th Gate's melee
+        // multiplier while also scaling techniques.
         if (SixPathsModeAbility.isActive(caster)) {
-            bonus += SIX_PATHS;
+            bonus += NarutoConfig.modeDamageSixPaths;
+        }
+        if (OtsutsukiWillAbility.isActive(data)) {
+            bonus += NarutoConfig.modeDamageOtsutsukiWill;
         }
         if (PerfectCloakAbility.isActive(caster)) {
-            bonus += PERFECT_CLOAK;
+            bonus += NarutoConfig.modeDamagePerfectCloak;
         }
         if (TailedCloakAbility.isActive(caster)) {
-            bonus += TAILED_CLOAK;
+            bonus += NarutoConfig.modeDamageTailedCloak;
         }
         if (DividedCloakAbility.isActive(caster)) {
-            bonus += DIVIDED_CLOAK;
+            bonus += NarutoConfig.modeDamageDividedCloak;
         }
         if (ChakraCloakAbility.isActive(caster)) {
-            bonus += CHAKRA_CLOAK;
+            bonus += NarutoConfig.modeDamageChakraCloak;
         }
         if (LightningModeAbility.isActive(caster)) {
-            bonus += LIGHTNING_MODE;
+            bonus += NarutoConfig.modeDamageLightning;
         }
         if (SusanooKagutsuchiAbility.isActive(data)) {
-            bonus += BLACK_FLAME_RIBS;
+            bonus += NarutoConfig.modeDamageKagutsuchi;
         }
-        return Math.min(bonus, MAX_BONUS);
+        if (TenseiganAbility.isActive(data)) {
+            bonus += NarutoConfig.modeDamageTenseigan;
+        }
+        if (DharmaEyeAbility.isActive(data)) {
+            bonus += NarutoConfig.modeDamageDharma;
+        }
+        if (GudodamaFormAbility.isActive(data)) {
+            bonus += NarutoConfig.modeDamageGudodama;
+        }
+        // The second stage deepens the first, so only the deeper one counts while both are worn.
+        if (ToggleState.isActive(data, CurseSealTwoAbility.ID)) {
+            bonus += NarutoConfig.modeDamageCurseSealTwo;
+        } else if (ToggleState.isActive(data, CurseSealOneAbility.ID)) {
+            bonus += NarutoConfig.modeDamageCurseSealOne;
+        }
+        return Math.min(bonus, NarutoConfig.modeDamageCap);
     }
 
     /** The same bonus as a multiplier (1.0 = unchanged). */

@@ -17,19 +17,11 @@ import net.minecraft.world.entity.player.Player;
  */
 public class FieldRepairAbility extends Ability {
 
-    /** V B V V - shared with Sharingan Kamui and Rinnegan mass genjutsu. */
-    public static final long COMBO = 2322L;
-
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "field_repair");
 
     @Override
     public ActivationType activationType() {
         return ActivationType.INSTANT;
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override

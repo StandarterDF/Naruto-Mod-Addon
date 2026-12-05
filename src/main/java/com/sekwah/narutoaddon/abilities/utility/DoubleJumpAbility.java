@@ -20,6 +20,11 @@ public class DoubleJumpAbility extends Ability {
     public static final float CHAKRA_COST = 2f;
     public static final float STAMINA_COST = 5f;
 
+    /** @return the second-jump lift after mastery, before skill-tree bonuses. */
+    public static float jumpLift(INinjaData ninjaData) {
+        return Mastery.scaledBonus(ninjaData, NarutoAbilities.DOUBLE_JUMP.getId(), 0.5f);
+    }
+
     @Override
     public ActivationType activationType() {
         return ActivationType.INSTANT;

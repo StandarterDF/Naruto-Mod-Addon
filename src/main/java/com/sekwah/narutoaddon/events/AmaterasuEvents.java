@@ -2,10 +2,17 @@ package com.sekwah.narutoaddon.events;
 
 import com.sekwah.narutoaddon.abilities.NarutoAbilities;
 import com.sekwah.narutoaddon.abilities.jutsus.SixPathsModeAbility;
+import com.sekwah.narutoaddon.abilities.jutsus.SusanooKagutsuchiAbility;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
+import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutoaddon.damagetypes.NarutoDamageTypes;
-import com.sekwah.narutoaddon.mixin.common.AbstractFurnaceAccessor;
+import com.sekwah.narutoaddon.entity.jutsuprojectile.ChibakuTenseiEntity;
+import com.sekwah.narutoaddon.entity.jutsuprojectile.DharmaCubeEntity;
+import com.sekwah.narutoaddon.entity.jutsuprojectile.TravellingArcEntity;
+import com.sekwah.narutoaddon.friends.Friends;
+import com.sekwah.narutoaddon.util.CloneModes;
+import com.sekwah.narutoaddon.util.FurnaceHeat;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -14,12 +21,17 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.event.level.LevelEvent;
@@ -37,12 +49,18 @@ import java.util.WeakHashMap;
  * <p>The flame is deliberately not vanilla fire. Vanilla fire is put out by water, by rain and by a
  * fire resistance potion, and the whole point of the black flame is that none of those help. So the
  * burn is a timer of its own, written into the victim's persistent data and worked through here:
- * every second it eats a few points of health with its own damage type, and after ten seconds it
- * goes out, leaving only smoke. A victim that dies or is unloaded takes the tag with it, so nothing
- * has to be cleaned up on the way out.</p>
+ * every second it takes a flat bite (5–10 by mastery) plus one percent of the victim's current
+ * health, with its own damage type, and after ten seconds it goes out, leaving only smoke. A victim
+ * that dies or is unloaded takes the tag with it, so nothing has to be cleaned up on the way out.</p>
  *
  * <p>The caster is remembered by UUID so kills are credited to them. If they log out mid-burn the
  * flame keeps working, simply without a name to hang the death message on.</p>
+ *
+ * <p>The caster's friends are never a target of the black flame. Amaterasu and every passive that
+ * borrows its ignition (the second Susanoo stage, the forged shuriken, the disc it becomes, a
+ * scattered Kagutsuchi flame) all go through {@link #ignite}, so the friend rule lives here rather
+ * than in each caller: a friend who is somehow already carrying the flame is put out the moment the
+ * rule sees it, and a new one is never lit.</p>
  */
 @Mod.EventBusSubscriber(modid = "narutoaddon", bus = Mod.EventBusSubscriber.Bus.FORGE)
 public class AmaterasuEvents {
@@ -57,33 +75,39 @@ public class AmaterasuEvents {
     private static final int MIN_DURATION = 20 * 60 * 6;
     private static final int MAX_DURATION = 20 * 60 * 14;
 
-    /** How often it bites, and how hard, at the weakest and strongest mastery. */
+    /** How often it bites, and the flat part of the bite at the weakest and strongest mastery. */
     private static final int DAMAGE_INTERVAL = 20;
-    private static final float MIN_BURN_DAMAGE = 3.0f;
-    private static final float MAX_BURN_DAMAGE = 5.0f;
+    private static final float MIN_BURN_DAMAGE = 5.0f;
+    private static final float MAX_BURN_DAMAGE = 10.0f;
 
-    /** What the stored burn is currently worth per bite; absent on saves lit before mastery scaling. */
+    /** Every bite also takes this share of the victim's CURRENT health, before the bite lands. */
+    private static final float CURRENT_HEALTH_SHARE = 0.01f;
+
+    /** Package marker for the addon's technique projectiles (fireballs, discs, orbs, arcs...). */
+    private static final String JUTSU_PACKAGE = "com.sekwah.narutoaddon.entity.jutsuprojectile.";
+
+    /** Flat part of the bite stored on the victim; absent on saves lit before mastery scaling. */
     private static final String DAMAGE_TAG = "narutomod:amaterasu_damage";
-
-    /** The bite that lands with the cast itself, at the weakest and strongest mastery. */
-    private static final float MIN_IGNITION_DAMAGE = 4.0f;
-    private static final float MAX_IGNITION_DAMAGE = 8.0f;
 
     /**
      * How long a furnace touched by the black flame keeps cooking fast, at the weakest and strongest
-     * mastery. The upper end is a full minute at ten times the speed or better.
+     * mastery. The upper end is a full minute at more than ten times the speed.
      */
     private static final int MIN_FURNACE_TICKS = 20 * 20;
     private static final int MAX_FURNACE_TICKS = 60 * 20;
 
     /**
-     * Extra cooking progress per tick at the weakest and strongest mastery. Vanilla adds one of its
-     * own, so nine more makes the furnace run at ten times its normal speed.
+     * Extra cooking progress per tick at the weakest and strongest mastery, on a furnace with no
+     * fuel. Vanilla adds one of its own, so the black flame alone runs a furnace at seven to
+     * thirteen times its normal speed.
+     *
+     * <p>With real fuel waiting in the fuel slot the flame bellows it instead: twice this boost per
+     * tick, and the fuel is spent twice as fast. See {@link FurnaceHeat}.</p>
      */
     private static final int MIN_COOK_BOOST = 6;
     private static final int MAX_COOK_BOOST = 12;
 
-    /** A furnace is kept lit while the flame is on it, or the boost would have nothing to burn. */
+    /** Burn ticks lent to a furnace that has no fuel of its own, or the boost would have nothing to burn. */
     private static final int FURNACE_LIT_BOOST = 40;
 
     /**
@@ -105,10 +129,25 @@ public class AmaterasuEvents {
     }
 
     /**
+     * Technique projectiles currently trailing the black flame. Weak keys: an entity that is gone
+     * takes its entry with it. The tick pass only visits this small set, so the coating costs nothing
+     * when no Kagutsuchi caster has a technique in the air.
+     */
+    private static final Map<Entity, Boolean> COATED = new WeakHashMap<>();
+
+    /**
      * Fixes the black flame onto a creature. Server side only; callers check that the target is a
      * living, sensible one.
      */
     public static void ignite(ServerLevel level, LivingEntity target, Player caster) {
+        // The caster's friends are not fuel. Every ignition path (the eye, the black shuriken, the
+        // disc, the second Susanoo stage, a scattered Kagutsuchi flame) ends here, so a stray melee
+        // blow between two friends can no longer turn one of them into a bonfire. A flame that is
+        // already there is put out instead of being refreshed.
+        if (caster != null && Friends.areFriends(caster, target)) {
+            extinguish(target);
+            return;
+        }
         // Six Paths: a bearer with an orb to spare shrugs the black flame off instead of burning.
         if (target instanceof Player player
                 && SixPathsModeAbility.isActive(player)
@@ -123,18 +162,20 @@ public class AmaterasuEvents {
         }
         float mastery = masteryOf(caster);
         float stretch = stretch(mastery);
-        float damage = Mth.lerp(stretch, MIN_BURN_DAMAGE, MAX_BURN_DAMAGE);
+        float flat = Mth.lerp(stretch, MIN_BURN_DAMAGE, MAX_BURN_DAMAGE);
         CompoundTag data = target.getPersistentData();
         data.putLong(UNTIL_TAG, level.getGameTime()
                 + Math.round(Mth.lerp(stretch, MIN_DURATION, MAX_DURATION)));
-        data.putFloat(DAMAGE_TAG, damage);
+        data.putFloat(DAMAGE_TAG, flat);
         data.putString(CASTER_TAG, caster.getUUID().toString());
         // Whatever was already burning is irrelevant next to the black flame; clearing it also
         // stops vanilla fire from ticking alongside and doubling the visuals.
         target.clearFire();
 
+        // The ignition bite uses the same reading as every later bite: the flat part at this
+        // mastery plus one percent of the health the victim has right now.
         target.hurt(damageSource(level, caster),
-                Mth.lerp(stretch, MIN_IGNITION_DAMAGE, MAX_IGNITION_DAMAGE));
+                flat + target.getHealth() * CURRENT_HEALTH_SHARE);
         level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, target.getX(),
                 target.getY() + target.getBbHeight() * 0.5d, target.getZ(),
                 24, 0.45d, 0.45d, 0.45d, 0.02d);
@@ -148,6 +189,37 @@ public class AmaterasuEvents {
     /** @return whether the creature is currently burning with the black flame. */
     public static boolean isBurning(LivingEntity entity) {
         return entity.getPersistentData().contains(UNTIL_TAG);
+    }
+
+    /**
+     * Whether a damage source comes from an addon technique rather than from a swung weapon. Used by
+     * the Kagutsuchi stage: the black cage is supposed to cover the caster's jutsu, but not ordinary
+     * thrown kunai or arrows.
+     *
+     * <p>Technique projectiles live in {@code entity/jutsuprojectile}; a few techniques carry the
+     * caster without a projectile (the bone shards use magic with the caster as the causing entity),
+     * and the custom damage types catch the rest.</p>
+     */
+    public static boolean isTechniqueDamage(DamageSource source) {
+        if (source == null || source.is(NarutoDamageTypes.AMATERASU)) {
+            return false;
+        }
+        Entity direct = source.getDirectEntity();
+        if (direct != null
+                && direct.getClass().getName().startsWith(JUTSU_PACKAGE)) {
+            return true;
+        }
+        if (source.is(NarutoDamageTypes.FIREBALL) || source.is(NarutoDamageTypes.WATER_BULLET)
+                || source.is(NarutoDamageTypes.WIND_RELEASE) || source.is(NarutoDamageTypes.FIRE_BREATH)
+                || source.is(NarutoDamageTypes.CHIBAKU_TENSEI) || source.is(NarutoDamageTypes.TAILED_BALL)
+                || source.is(NarutoDamageTypes.SENJUTSU) || source.is(NarutoDamageTypes.KIRIN)
+                || source.is(NarutoDamageTypes.GOLDEN_WHEEL)) {
+            return true;
+        }
+        // A caster-named magic blow with no direct entity (bone shards): it is a technique, not a
+        // weapon, so the cage can light it up.
+        return direct == null && source.getEntity() instanceof LivingEntity
+                && source.is(DamageTypes.MAGIC);
     }
 
     /** @return ticks of black flame left on the creature, or 0 when it is not burning. */
@@ -165,14 +237,21 @@ public class AmaterasuEvents {
      * wins, so shaping a fire does not put it out.
      */
     public static void refresh(ServerLevel level, LivingEntity target, Player caster, int extraTicks) {
+        // Shaping a fire never hands it to a friend of the caster either.
+        if (caster != null && Friends.areFriends(caster, target)) {
+            extinguish(target);
+            return;
+        }
         float stretch = stretch(masteryOf(caster));
         long duration = Math.round(Mth.lerp(stretch, MIN_DURATION, MAX_DURATION));
         CompoundTag data = target.getPersistentData();
         long until = data.contains(UNTIL_TAG) ? data.getLong(UNTIL_TAG) : level.getGameTime();
         data.putLong(UNTIL_TAG, Math.max(until, level.getGameTime() + duration) + extraTicks);
         if (!data.contains(DAMAGE_TAG)) {
-            // A flame lit before mastery scaling keeps the old, fixed bite.
-            data.putFloat(DAMAGE_TAG, 4.0f);
+            // A flame lit before the flat-value tag keeps a sensible flat part for its remaining
+            // bites; the current-health share is added on top every tick regardless.
+            data.putFloat(DAMAGE_TAG,
+                    Mth.lerp(stretch, MIN_BURN_DAMAGE, MAX_BURN_DAMAGE));
         }
         data.putString(CASTER_TAG, caster.getUUID().toString());
         level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, target.getX(),
@@ -212,16 +291,21 @@ public class AmaterasuEvents {
     }
 
     /**
-     * Stakes the black flame's heat onto the single furnace under the caster's crosshair. That
-     * furnace then cooks at ten times its speed for a while that grows with the caster's mastery of
-     * Amaterasu, and is kept lit so the boost has fuel to work with. The position is remembered
-     * rather than the block entity: a chunk may unload and come back inside the boost.
+     * Stakes the black flame's heat onto the single machine under the caster's crosshair. That
+     * machine then cooks much faster for a while that grows with the caster's mastery of Amaterasu.
+     * A vanilla furnace is driven directly: without fuel the flame keeps it lit and works it at its
+     * own pace, with fuel it bellows it, at twice the pace and twice the fuel burn. A modded furnace
+     * with a block entity of its own keeps its own fuel rules, so the flame only runs that machine's
+     * own ticker several times per level tick - progress and its own fuel burn both scale with that.
+     * Either way the position is remembered rather than the block entity: a chunk may unload and come
+     * back inside the boost.
      */
     public static void heatFurnace(ServerLevel level, BlockPos pos, float mastery) {
         if (!level.hasChunkAt(pos)) {
             return;
         }
-        if (!(level.getBlockEntity(pos) instanceof AbstractFurnaceBlockEntity)) {
+        BlockEntity blockEntity = level.getBlockEntity(pos);
+        if (blockEntity == null) {
             return;
         }
         float stretch = stretch(mastery);
@@ -229,17 +313,119 @@ public class AmaterasuEvents {
         int ticks = Math.round(MIN_FURNACE_TICKS
                 + (MAX_FURNACE_TICKS - MIN_FURNACE_TICKS) * stretch * stretch);
         int cook = Math.round(Mth.lerp(stretch, MIN_COOK_BOOST, MAX_COOK_BOOST));
-        Map<BlockPos, FurnaceBoost> boosts = FURNACE_BOOSTS.computeIfAbsent(level,
-                key -> new HashMap<>());
-        boosts.put(pos.immutable(), new FurnaceBoost(level.getGameTime() + ticks, cook));
+        if (blockEntity instanceof AbstractFurnaceBlockEntity) {
+            Map<BlockPos, FurnaceBoost> boosts = FURNACE_BOOSTS.computeIfAbsent(level,
+                    key -> new HashMap<>());
+            boosts.put(pos.immutable(), new FurnaceBoost(level.getGameTime() + ticks, cook));
+        } else if (FurnaceHeat.isSmeltingMachine(level, blockEntity)) {
+            // No counters to reach, so time itself is sped up. Half the cooking boost is used because
+            // every extra tick is a whole machine tick, which is heavier than a counter nudge, and
+            // because the machine also burns its own fuel once per extra tick.
+            FurnaceHeat.overheat(level, pos, ticks, Math.max(1, cook / 2));
+        } else {
+            // Aimed at a block entity the flame cannot read as a furnace. Said once per type, so a
+            // report of "it does not speed up" can be checked against the log instead of guessed at.
+            FurnaceHeat.noteSkipped(blockEntity);
+        }
     }
 
-    /** Drives the boosted furnaces while their heat lasts, and forgets them afterwards. */
+    /**
+     * A technique fired while the black cage is worn is coated as it leaves the hand. Only technique
+     * projectiles are remembered; a thrown kunai is not a jutsu and keeps its ordinary trail.
+     */
+    @SubscribeEvent
+    public static void onEntityJoinLevel(EntityJoinLevelEvent event) {
+        if (event.getLevel().isClientSide()) {
+            return;
+        }
+        Entity entity = event.getEntity();
+        if (!entity.getClass().getName().startsWith(JUTSU_PACKAGE)) {
+            return;
+        }
+        LivingEntity caster = techniqueCaster(entity);
+        if (caster == null) {
+            return;
+        }
+        INinjaData data = CloneModes.dataOf(caster);
+        if (data != null && SusanooKagutsuchiAbility.isActive(data)) {
+            COATED.put(entity, Boolean.TRUE);
+        }
+    }
+
+    /** The player or clone behind a technique projectile, or null for a non-technique entity. */
+    private static LivingEntity techniqueCaster(Entity entity) {
+        if (entity instanceof Projectile projectile
+                && projectile.getOwner() instanceof LivingEntity owner) {
+            return owner;
+        }
+        if (entity instanceof ChibakuTenseiEntity chibaku
+                && chibaku.getOwner() instanceof LivingEntity chibakuOwner) {
+            return chibakuOwner;
+        }
+        if (entity instanceof DharmaCubeEntity cube) {
+            return cube.caster();
+        }
+        if (entity instanceof TravellingArcEntity arc) {
+            return arc.caster();
+        }
+        return null;
+    }
+
+    /**
+     * Keeps the black trail on every coated technique and forgets it when the projectile dies or the
+     * caster's Kagutsuchi stage ends. Client players see the same particles the black-flame shuriken
+     * already drags, so no packet or renderer is involved.
+     */
+    private static void tickCoated(ServerLevel level) {
+        if (COATED.isEmpty()) {
+            return;
+        }
+        Iterator<Map.Entry<Entity, Boolean>> iterator = COATED.entrySet().iterator();
+        while (iterator.hasNext()) {
+            Entity entity = iterator.next().getKey();
+            if (entity == null || entity.isRemoved()) {
+                iterator.remove();
+                continue;
+            }
+            // Do not drop the entry on a dimension change: the new level re-joins it, and an old
+            // level ticking afterwards must not empty the shared set.
+            if (!(entity.level() instanceof ServerLevel entityLevel) || entityLevel != level) {
+                continue;
+            }
+            LivingEntity caster = techniqueCaster(entity);
+            INinjaData data = caster == null ? null : CloneModes.dataOf(caster);
+            if (data == null || !SusanooKagutsuchiAbility.isActive(data)) {
+                iterator.remove();
+                continue;
+            }
+            if (!level.isLoaded(entity.blockPosition()) || entity.tickCount % 2 != 0) {
+                continue;
+            }
+            level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME,
+                    entity.getX(), entity.getY() + entity.getBbHeight() * 0.5d, entity.getZ(),
+                    2, 0.18d, 0.18d, 0.18d, 0.01d);
+            level.sendParticles(ParticleTypes.SQUID_INK,
+                    entity.getX(), entity.getY() + entity.getBbHeight() * 0.5d, entity.getZ(),
+                    1, 0.12d, 0.12d, 0.12d, 0.0d);
+        }
+    }
+
+    /** Drives the heated furnaces while their heat lasts, and forgets them afterwards. */
     @SubscribeEvent
     public static void onLevelTick(TickEvent.LevelTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.level instanceof ServerLevel level)) {
             return;
         }
+        tickCoated(level);
+        stokeFurnaces(level);
+        // Machines of other mods have no counters to nudge, so they are run a few extra times per
+        // level tick. This runs after the level's own block entity pass, so a heated machine gets
+        // its normal tick first and the extra passes on top of it.
+        FurnaceHeat.driveHeatedMachines(level);
+    }
+
+    /** Pokes the vanilla furnace family along while the black flame's heat lasts. */
+    private static void stokeFurnaces(ServerLevel level) {
         Map<BlockPos, FurnaceBoost> boosts = FURNACE_BOOSTS.get(level);
         if (boosts == null || boosts.isEmpty()) {
             return;
@@ -268,25 +454,18 @@ public class AmaterasuEvents {
     public static void onLevelUnload(LevelEvent.Unload event) {
         if (event.getLevel() instanceof ServerLevel level) {
             FURNACE_BOOSTS.remove(level);
+            FurnaceHeat.forget(level);
         }
     }
 
     /**
-     * Nudges one furnace along by {@code cook} extra ticks. The furnace only finishes a cook when
-     * its own tick lands exactly on the total, so this stops one short of it - the vanilla tick that
-     * follows completes the item.
+     * Nudges one furnace along by {@code cook} extra ticks. The shared heat code decides what the
+     * waiting fuel does: with none the black flame keeps the furnace lit and works it at this pace,
+     * with real fuel it bellows it - twice the cook and twice the fuel burnt. One level tick is the
+     * span since the previous call, so that is what the bellows take back from the fuel.
      */
     private static void stoke(AbstractFurnaceBlockEntity furnace, int cook) {
-        AbstractFurnaceAccessor accessor = (AbstractFurnaceAccessor) furnace;
-        int total = accessor.naruto$cookingTotalTime();
-        if (total > 1 && !furnace.getItem(0).isEmpty()) {
-            accessor.naruto$setCookingProgress(Math.min(total - 1,
-                    accessor.naruto$cookingProgress() + cook));
-        }
-        int lit = Math.max(accessor.naruto$litTime(), FURNACE_LIT_BOOST);
-        accessor.naruto$setLitTime(lit);
-        accessor.naruto$setLitDuration(Math.max(accessor.naruto$litDuration(), lit));
-        furnace.setChanged();
+        FurnaceHeat.stoke(furnace, cook, FURNACE_LIT_BOOST, 1);
     }
 
     @SubscribeEvent
@@ -302,9 +481,19 @@ public class AmaterasuEvents {
             extinguish(entity);
             return;
         }
+        // A flame whose caster has become a friend goes out at once, even when it was lit before
+        // the friendship or by a path that predates the guard in ignite(). The tag holds the caster,
+        // so this keeps working for a caster who is offline.
+        if (castByFriend(level, entity, data)) {
+            extinguish(entity);
+            return;
+        }
 
         if (now % DAMAGE_INTERVAL == 0) {
-            float damage = data.contains(DAMAGE_TAG) ? data.getFloat(DAMAGE_TAG) : 4.0f;
+            // The flat part was fixed at ignition; the share is read from the health the victim has
+            // right now, so a 1000 HP body takes ~10+10 first and ~10+9.9 on the next bite.
+            float flat = data.contains(DAMAGE_TAG) ? data.getFloat(DAMAGE_TAG) : MIN_BURN_DAMAGE;
+            float damage = flat + entity.getHealth() * CURRENT_HEALTH_SHARE;
             entity.hurt(damageSource(level, casterOf(level, data)), damage);
         }
 
@@ -314,7 +503,6 @@ public class AmaterasuEvents {
                     3, 0.3d, 0.35d, 0.3d, 0.01d);
         }
     }
-
     /** The caster's effective mastery of Amaterasu, or the middle of the curve when it cannot be read. */
     private static float masteryOf(Player caster) {
         if (caster == null) {
@@ -328,6 +516,27 @@ public class AmaterasuEvents {
     /** 0 at the weakest mastery, 1 at the strongest: the black flame has no useful range below 0.5. */
     private static float stretch(float mastery) {
         return Mth.clamp((mastery - 0.5f) / 0.5f, 0f, 1f);
+    }
+
+    /**
+     * Whether the flame on this body was lit by one of its own friends. Read from the stored caster
+     * UUID rather than from an online player, so a flame lit before a friendship or by a caster who
+     * has since logged out is still recognized. Server side only.
+     */
+    private static boolean castByFriend(Level level, LivingEntity entity, CompoundTag data) {
+        if (!(level instanceof ServerLevel serverLevel)) {
+            return false;
+        }
+        UUID victim = Friends.playerId(entity);
+        if (victim == null || !data.contains(CASTER_TAG)) {
+            return false;
+        }
+        try {
+            UUID caster = UUID.fromString(data.getString(CASTER_TAG));
+            return Friends.areFriends(serverLevel.getServer(), caster, victim);
+        } catch (IllegalArgumentException ignored) {
+            return false;
+        }
     }
 
     /** The caster, if they are still online, so the kill is credited and the death message names them. */

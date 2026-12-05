@@ -5,7 +5,11 @@ Parses:
 - notes/research/progression/branch-gating.md section 5 (unlock node -> branch, tier)
 - notes/research/progression/branch-gating.md section 4.3 (per-branch thresholds)
 - src/.../skills/Skill.java (all nodes, branches, requires)
-- src/.../skills/SkillBranchTiers.java (required tier table + thresholds)
+- src/.../skills/SkillBranchTiers.java (required tier table, thresholds, per-node count overrides)
+- src/.../abilities/TechniqueDependencies.java (same-branch base-technique requirements)
+
+Reachability honours both the per-node count overrides and same-branch base-technique edges, so a
+node that needs N branch nodes while every remaining node needs it back is reported as unreachable.
 
 Exits 0 only when all checks pass.
 """
@@ -19,6 +23,9 @@ ROOT = Path(__file__).resolve().parent.parent
 DOC = ROOT / "notes/research/progression/branch-gating.md"
 SKILL_JAVA = ROOT / "src/main/java/com/sekwah/narutoaddon/skills/Skill.java"
 TIERS_JAVA = ROOT / "src/main/java/com/sekwah/narutoaddon/skills/SkillBranchTiers.java"
+DEPS_JAVA = (
+    ROOT / "src/main/java/com/sekwah/narutoaddon/abilities/TechniqueDependencies.java"
+)
 
 errors = []
 
@@ -150,10 +157,89 @@ for m in re.finditer(
     vals = [int(x.strip()) for x in m.group(2).split(",") if x.strip()]
     thresholds_java[branch] = vals
 
+count_overrides = {}
+for m in re.finditer(r'NODE_COUNT_OVERRIDES\.put\("([^"]+)",\s*(\d+)\)', tiers_text):
+    count_overrides[m.group(1)] = int(m.group(2))
+
+# ---------- parse same-branch base-technique dependencies ----------
+# AbilityUnlocks#purchaseBlockReason also refuses a node whose base technique is not learned
+# (BASE_REQUIREMENT_MISSING). When that base lives in the same branch, the base node counts as a
+# prerequisite too - and a base node behind the same count creates a circle the plain tier formula
+# cannot see. Only same-branch edges are collected: bases in other branches can be trained first.
+deps_text = DEPS_JAVA.read_text(encoding="utf-8")
+ability_deps = {}
+for m in re.finditer(r'\b(require|weight)\("([a-z0-9_]+)"(.*?)\);', deps_text, re.S):
+    kind, path, rest = m.group(1), m.group(2), m.group(3)
+    names = re.findall(r'"([a-z0-9_]+)"', rest)
+    if kind == "weight":
+        names = [n for n in names if n != path]
+    ability_deps[path] = names
+for m in re.finditer(r'\b(independent|ownOnly)\("([a-z0-9_]+)"\)', deps_text):
+    ability_deps[m.group(2)] = []
+
+
+def family_default(path):
+    """Java twin of TechniqueDependencies#defaultUnlock."""
+    if path.startswith("senrigan_"):
+        return ["senrigan"]
+    if path.startswith("gudodama_") or path == "yin_yang_heal":
+        return ["six_paths_mode"]
+    if (
+        path.startswith("orb_")
+        or path.startswith("gravity_")
+        or path
+        in {
+            "golden_wheel",
+            "telekinesis_loot",
+            "projectile_reflect",
+            "flesh_rupture",
+            "otsutsuki_will",
+            "zero_gravity",
+        }
+    ):
+        return ["tenseigan"]
+    if (
+        path.startswith("sewing_")
+        or path.startswith("dimension_")
+        or path.startswith("size_")
+        or path in {"space_drill", "cube_summon", "armor_collapse", "black_rod_throw"}
+    ):
+        return ["dharma_eye"]
+    if path.startswith("gate_"):
+        return ["eight_gates"]
+    if path.startswith("curse_seal_") and path != "curse_seal_one":
+        return ["curse_seal_one"]
+    if path.endswith("_cloak") and path != "chakra_cloak":
+        return ["chakra_cloak"]
+    if path.startswith("clone_") and path != "shadow_clone":
+        return ["shadow_clone"]
+    return ["chakra_charge"]
+
+
+# Skill node path -> ability path for every ability unlock node.
+unlock_node_by_ability = {}
+node_ability = {}
+for m in re.finditer(r"(node|unlock)\((.*?)\);", skill_text, re.S):
+    kind = m.group(1)
+    if kind != "unlock":
+        continue
+    body = m.group(2)
+    bm = re.search(r"SkillBranch\.([A-Z_]+)", body)
+    quotes = re.findall(r'"([^"]+)"', body)
+    if not bm or not quotes:
+        continue
+    path = quotes[0]
+    for q in quotes[1:]:
+        if q.startswith("ability:"):
+            ability = q[len("ability:") :]
+            unlock_node_by_ability[ability] = path
+            node_ability[path] = ability
+            break
+
 # ---------- checks ----------
 # 1. count
-if len(doc_entries) != 193:
-    fail(f"doc unlock count is {len(doc_entries)}, expected 193")
+if len(doc_entries) != 187:
+    fail(f"doc unlock count is {len(doc_entries)}, expected 187")
 
 # 2. doc set == Skill.java unlock set
 doc_set = set(doc_entries)
@@ -214,16 +300,33 @@ for path, info in skill_nodes.items():
     }
 
 
-def branch_tier(branch, purchased):
-    cnt = sum(1 for p in purchased if all_nodes[p]["branch"] == branch)
-    thr = thresholds_java.get(branch, [0])
-    t = 0
-    for i in range(1, len(thr)):
-        if cnt >= thr[i]:
-            t = i
-        else:
-            break
-    return t
+def branch_count(branch, purchased):
+    return sum(1 for p in purchased if all_nodes[p]["branch"] == branch)
+
+
+def required_node_count(path):
+    info = all_nodes[path]
+    if not info["unlock"]:
+        return 0
+    if path in count_overrides:
+        return count_overrides[path]
+    thr = thresholds_java.get(info["branch"], [0])
+    return thr[info["tier"]] if info["tier"] < len(thr) else 0
+
+
+def same_branch_base_deps(path):
+    """Base-technique requirements that point at another node of the same branch."""
+    info = all_nodes[path]
+    ability = node_ability.get(path)
+    if not info["unlock"] or not ability:
+        return []
+    deps = ability_deps.get(ability, family_default(ability))
+    result = []
+    for dep in deps:
+        target = unlock_node_by_ability.get(dep)
+        if target and target != path and all_nodes[target]["branch"] == info["branch"]:
+            result.append(target)
+    return result
 
 
 def simulate():
@@ -236,9 +339,12 @@ def simulate():
                 continue
             if not all(r in purchased for r in info["requires"]):
                 continue
-            if info["unlock"] and info["tier"] > 0:
-                if branch_tier(info["branch"], purchased) < info["tier"]:
-                    continue
+            if not all(r in purchased for r in same_branch_base_deps(path)):
+                continue
+            if info["unlock"] and branch_count(
+                info["branch"], purchased
+            ) < required_node_count(path):
+                continue
             purchased.add(path)
             progress = True
     return purchased

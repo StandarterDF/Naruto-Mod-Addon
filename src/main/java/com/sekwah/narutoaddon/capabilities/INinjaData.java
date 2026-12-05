@@ -270,8 +270,10 @@ public interface INinjaData extends INBTSerializable<Tag> {
     void setSensingRadius(float radius);
 
     /**
-     * Ticks of chakra funded night vision left, or zero when it is off. Server side only: the client
-     * sees the ordinary vanilla effect. See {@code ChakraSensingAbility#maintain}.
+     * Chakra funded night vision state: above zero while the trick is on, zero while it is off. The
+     * name is historical - the trick is no longer a timed buff, it stays lit (and keeps paying its
+     * upkeep) until it is tapped off or the pool runs dry. See
+     * {@code ChakraSensingAbility#maintain}.
      */
     int getNightVisionTicks();
     void setNightVisionTicks(int ticks);
@@ -389,6 +391,31 @@ public interface INinjaData extends INBTSerializable<Tag> {
     /** Clears every mode's residual strain, e.g. on a natural morning wake-up. */
     void clearModeStrain();
 
+    /**
+     * Eases lingering fatigue by taking {@code fraction} of it away: every mode's residual strain,
+     * the shared fatigue and the gates' afterglow are multiplied by {@code 1 - fraction}. A meal is
+     * not a night's sleep, so it only takes a bite; a fraction of 1 clears everything, exactly like
+     * a natural wake-up. Death clears it outright.
+     */
+    void relieveStrainFraction(float fraction);
+
+    /** Shared residual fatigue from every held mode, stance or open gate. Session only. */
+    float getCommonStrainSeconds();
+
+    /** Writes shared residual fatigue in seconds. Negative values are clamped to zero. */
+    void setCommonStrainSeconds(float seconds);
+
+    /** Clears shared residual fatigue, e.g. on a natural morning wake-up. */
+    void clearCommonStrain();
+
+    /**
+     * Extra ramp share the caster's living shadow clones add to every curved mode right now, as a
+     * fraction: {@code 0.22} means a mode's ramp climbs 22% faster. Session only - refreshed from the
+     * live copies a few times a second and never written to the save. Flat-rate rows ignore it, and
+     * the flat base price of a curve is never scaled, only its rising part.
+     */
+    float getCloneModeLoad();
+
     /** Ticks of the rested chakra-regeneration window left after a natural wake-up. */
     int getRestedTimer();
 
@@ -458,6 +485,15 @@ public interface INinjaData extends INBTSerializable<Tag> {
     boolean isHandbookGiven();
 
     void setHandbookGiven(boolean given);
+
+    /**
+     * Whether this ninja has awakened the Mangekyo by taking a life that mattered to them: a friend
+     * from their own list, or an animal they tamed. Saved and sent to the client so the skill tree
+     * can show the node as blocked or ready.
+     */
+    boolean hasMangekyoAwakening();
+
+    void setMangekyoAwakening(boolean awakened);
 
     /**
      * Notes already read and handbook chapters already opened by this ninja. Saved and synced: the

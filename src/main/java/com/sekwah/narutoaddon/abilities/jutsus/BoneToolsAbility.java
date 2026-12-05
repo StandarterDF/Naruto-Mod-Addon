@@ -25,9 +25,6 @@ public class BoneToolsAbility extends Ability implements Ability.Cooldown {
         return 8;
     }
 
-    /** B C B - a short seal, then the two keys of the growth. */
-    public static final long COMBO = 312L;
-
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "bone_tools");
 
     private static final float COST = 25.0f;
@@ -49,11 +46,6 @@ public class BoneToolsAbility extends Ability implements Ability.Cooldown {
     @Override
     public float masteryGain() {
         return 0.1f * super.masteryGain();
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override

@@ -2,7 +2,9 @@ package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
 import com.sekwah.narutoaddon.abilities.ModeResourceCurve;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
+import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -44,9 +46,6 @@ public class PerfectCloakAbility extends Ability implements Ability.Toggled, Abi
         return 0;
     }
 
-    /** C C B B B B - the seal, then the whole tail. */
-    public static final long COMBO = 32111L;
-
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "perfect_cloak");
 
     @Override
@@ -60,8 +59,9 @@ public class PerfectCloakAbility extends Ability implements Ability.Toggled, Abi
     /** A stable id, so the same modifier is re-applied rather than stacked. */
     private static final UUID DAMAGE_MODIFIER_ID = UUID.fromString("c4e07a83-59b1-42df-8a6e-0d73f2b41c96");
 
-    /** Ten points of force, on top of whatever the body already carries. */
+    /** Force on top of the body's own damage, at no mastery and at full mastery. */
     private static final double DAMAGE_BONUS = 10.0d;
+    private static final double DAMAGE_BONUS_MAX = 15.0d;
 
     /** The vessel has to be at least this whole for the beast to agree to the cloak. */
     public static final int MIN_INTEGRITY = 40;
@@ -102,10 +102,6 @@ public class PerfectCloakAbility extends Ability implements Ability.Toggled, Abi
         return ActivationType.TOGGLE;
     }
 
-    @Override
-    public long defaultCombo() {
-        return COMBO;
-    }
 
     /**
      * Refuses the switch-on before the stance joins the set when the vessel is too weak for the
@@ -158,7 +154,7 @@ public class PerfectCloakAbility extends Ability implements Ability.Toggled, Abi
             com.sekwah.narutoaddon.util.CloakEntry.opened(player,
                     com.sekwah.narutoaddon.util.CloakEntry.STAGE_PERFECT);
         }
-        applyModifier(player);
+        // Damage is the mode-wide percent in ModePower; the cloak no longer adds flat attack points.
         if (opening || player.tickCount % EFFECT_REFRESH == 0) {
             // Visible and not ambient, refreshed every half second: the same fix the chakra cloak
             // needed, so the HUD shows an honest timer instead of a flickering one.
@@ -204,8 +200,14 @@ public class PerfectCloakAbility extends Ability implements Ability.Toggled, Abi
         return damage;
     }
 
-    /** How hard the shockwave throws the struck body. */
+    /** How hard the shockwave throws the struck body at no mastery and at full mastery. */
     public static final double KNOCKBACK = 1.6d;
+    public static final double KNOCKBACK_MAX = 2.4d;
+
+    /** @return the shockwave strength at the caster's current mastery. */
+    public static double knockback(INinjaData ninjaData) {
+        return Mastery.scaled(ninjaData, ID, (float) KNOCKBACK, (float) KNOCKBACK_MAX);
+    }
 
     /** Extra damage dealt when the thrown body hits a wall, as a fraction of the blow. */
     private static final float WALL_DAMAGE = 0.5f;
@@ -244,7 +246,9 @@ public class PerfectCloakAbility extends Ability implements Ability.Toggled, Abi
         if (push.lengthSqr() < 0.0001d) {
             push = new Vec3(0.0d, 0.0d, 1.0d);
         }
-        push = push.normalize().scale(KNOCKBACK);
+        INinjaData casterData = caster.getCapability(NinjaCapabilityHandler.NINJA_DATA)
+                .resolve().orElse(null);
+        push = push.normalize().scale(knockback(casterData));
         target.push(push.x, 0.6d, push.z);
         target.hurtMarked = true;
         extraDamageOnWall(level, caster, target, push);
@@ -272,12 +276,21 @@ public class PerfectCloakAbility extends Ability implements Ability.Toggled, Abi
                 SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 0.6f, 0.7f);
     }
 
-    /** Re-applied every tick so a lost modifier comes back with the stance. */
-    private static void applyModifier(Player player) {
+    /** Re-applied every tick so a lost modifier comes back and mastery keeps its amount current. */
+    private void applyModifier(Player player, INinjaData ninjaData) {
         AttributeInstance damage = player.getAttribute(Attributes.ATTACK_DAMAGE);
-        if (damage != null && damage.getModifier(DAMAGE_MODIFIER_ID) == null) {
+        if (damage == null) {
+            return;
+        }
+        double damageBonus = Mastery.scaled(ninjaData, this,
+                (float) DAMAGE_BONUS, (float) DAMAGE_BONUS_MAX);
+        AttributeModifier existing = damage.getModifier(DAMAGE_MODIFIER_ID);
+        if (existing == null || existing.getAmount() != damageBonus) {
+            if (existing != null) {
+                damage.removeModifier(DAMAGE_MODIFIER_ID);
+            }
             damage.addTransientModifier(new AttributeModifier(DAMAGE_MODIFIER_ID,
-                    "narutomod:perfect_cloak", DAMAGE_BONUS, AttributeModifier.Operation.ADDITION));
+                    "narutomod:perfect_cloak", damageBonus, AttributeModifier.Operation.ADDITION));
         }
     }
 

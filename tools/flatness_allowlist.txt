@@ -1,0 +1,145 @@
+# Intentional flat numeric constants.
+# Format: path::CONSTANT_NAME  # reason
+# Reasons: identity, QoL, stamina, HP-mode, kills-progression, anti-cheat, regen,
+#          config, entity, no-mastery-design
+#
+# Keep this list conservative: a constant that may have been left flat by accident stays
+# outside the allow-list so the advisory report continues to show it.
+
+# Shared mastery bookkeeping and global tuning parameters.
+src/main/java/com/sekwah/narutoaddon/abilities/mastery/Mastery.java::MEDITATION_BASE_RADIUS  # config
+src/main/java/com/sekwah/narutoaddon/abilities/mastery/Mastery.java::DURATION_BONUS  # config
+src/main/java/com/sekwah/narutoaddon/abilities/mastery/Mastery.java::EFFECT_BONUS  # config
+src/main/java/com/sekwah/narutoaddon/abilities/ModeSynergyRules.java::SIX_PATHS_SAGE_SENIN_FACTOR  # config
+src/main/java/com/sekwah/narutoaddon/abilities/ModeResourceCurve.java::COMMON_DRAIN_COEF  # config
+src/main/java/com/sekwah/narutoaddon/abilities/ModeResourceCurve.java::YIN_YANG_HEAL_FLAT  # config
+
+# Mathematical identities and deliberately disabled effects.
+src/main/java/com/sekwah/narutoaddon/abilities/jutsus/BeastCarryAbility.java::COST_WEIGHT_FACTOR  # identity
+src/main/java/com/sekwah/narutoaddon/abilities/jutsus/VacuumBladeAbility.java::BLEED_TICKS  # identity
+
+# Size Shift is a direct manipulation dial; its base channel price is not an effect curve.
+src/main/java/com/sekwah/narutoaddon/abilities/jutsus/SizeShiftAbility.java::COST_PER_TICK  # no-mastery-design
+
+# Eight Gates uses fixed safety/input timers around its separately mastery-scaled body curve.
+# Its per-gate melee/damage-reduction tables are switch/array literals, not scalar declarations.
+src/main/java/com/sekwah/narutoaddon/abilities/jutsus/EightGatesAbility.java::GATE_SAFETY_HP  # HP-mode
+src/main/java/com/sekwah/narutoaddon/abilities/jutsus/EightGatesAbility.java::GATE_EFFECT_DURATION  # HP-mode
+src/main/java/com/sekwah/narutoaddon/abilities/jutsus/EightGatesAbility.java::RELEASE_HOLD_TICKS  # HP-mode
+
+# Orochimaru's body replacement is paid and timed in fixed health/shell units by design.
+src/main/java/com/sekwah/narutoaddon/abilities/jutsus/OrochimaruBodyAbility.java::HEALTH_COST  # HP-mode
+src/main/java/com/sekwah/narutoaddon/abilities/jutsus/OrochimaruBodyAbility.java::SHELL_TICKS  # HP-mode
+
+# Shibuki's damage and blast radius grow from the sword's kill count rather than ability mastery.
+src/main/java/com/sekwah/narutoaddon/abilities/jutsus/ShibukiAbility.java::BURST_RADIUS  # kills-progression
+src/main/java/com/sekwah/narutoaddon/abilities/jutsus/ShibukiAbility.java::MAX_BURST_RADIUS  # kills-progression
+src/main/java/com/sekwah/narutoaddon/abilities/jutsus/ShibukiAbility.java::DAMAGE  # kills-progression
+src/main/java/com/sekwah/narutoaddon/abilities/jutsus/ShibukiAbility.java::MAX_DAMAGE  # kills-progression
+src/main/java/com/sekwah/narutoaddon/abilities/jutsus/ShibukiAbility.java::KNOCKBACK  # no-mastery-design
+
+# Hiramekarei stores killed/landed charge in the blade; the blast curve is charge progression.
+src/main/java/com/sekwah/narutoaddon/abilities/jutsus/HiramekareiAbility.java::MAX_CHAKRA_BONUS  # kills-progression
+src/main/java/com/sekwah/narutoaddon/abilities/jutsus/HiramekareiAbility.java::BLAST_DAMAGE_BASE  # kills-progression
+src/main/java/com/sekwah/narutoaddon/abilities/jutsus/HiramekareiAbility.java::BLAST_DAMAGE_RANGE  # kills-progression
+src/main/java/com/sekwah/narutoaddon/abilities/jutsus/HiramekareiAbility.java::BLAST_RADIUS_BASE  # kills-progression
+src/main/java/com/sekwah/narutoaddon/abilities/jutsus/HiramekareiAbility.java::BLAST_RADIUS_RANGE  # kills-progression
+src/main/java/com/sekwah/narutoaddon/abilities/jutsus/HiramekareiAbility.java::BLAST_FACTOR_BASE  # kills-progression
+src/main/java/com/sekwah/narutoaddon/abilities/jutsus/HiramekareiAbility.java::BLAST_FACTOR_RANGE  # kills-progression
+src/main/java/com/sekwah/narutoaddon/abilities/jutsus/HiramekareiAbility.java::DAMAGE_PER_CHARGE  # kills-progression
+
+# Samehada's feeding/chakra-store progression is in item/weapons/SamehadaItem.java, outside this
+# report's abilities/events scope, so it intentionally has no entries in this scan allow-list.
+
+# Fixed target-health ceilings prevent utility controls from becoming boss deleteres.
+src/main/java/com/sekwah/narutoaddon/abilities/jutsus/BeastCarryAbility.java::BEAST_MAX_HEALTH  # anti-cheat
+
+# Mind-transfer resistance and lifetime belong to the summoned body, not caster damage scaling.
+src/main/java/com/sekwah/narutoaddon/abilities/mindtransfer/MindTransferManager.java::BASE_TICKS  # entity
+src/main/java/com/sekwah/narutoaddon/abilities/mindtransfer/MindTransferManager.java::MIN_TICKS  # entity
+src/main/java/com/sekwah/narutoaddon/abilities/mindtransfer/MindTransferManager.java::RESIST_HEALTH  # entity
+src/main/java/com/sekwah/narutoaddon/abilities/mindtransfer/MindTransferManager.java::RESIST_FACTOR  # entity
+
+# Base resource prices. Mastery/skill discounts are applied by the shared cost pipeline.
+src/main/java/com/sekwah/narutoaddon/abilities/jutsus/BeastCarryAbility.java::COST_PER_TICK  # config
+src/main/java/com/sekwah/narutoaddon/abilities/jutsus/BleedingBladeAbility.java::COST_PER_TICK  # config
+src/main/java/com/sekwah/narutoaddon/abilities/jutsus/ChakraAdhesionAbility.java::CHAKRA_PER_TICK  # config
+src/main/java/com/sekwah/narutoaddon/abilities/jutsus/ChakraSensingAbility.java::SENSE_PER_TICK  # config
+src/main/java/com/sekwah/narutoaddon/abilities/jutsus/ChakraThreadAbility.java::CHAKRA_PER_TICK  # config
+src/main/java/com/sekwah/narutoaddon/abilities/jutsus/GudodamaGuardAbility.java::COST_PER_TICK  # config
+src/main/java/com/sekwah/narutoaddon/abilities/jutsus/JukenStanceAbility.java::CHAKRA_PER_TICK  # config
+src/main/java/com/sekwah/narutoaddon/abilities/jutsus/OrbShotAbility.java::UPKEEP  # config
+src/main/java/com/sekwah/narutoaddon/abilities/jutsus/OreVeinMiningAbility.java::UPKEEP  # config
+src/main/java/com/sekwah/narutoaddon/abilities/jutsus/RasenshurikenJutsuAbility.java::CHAKRA_PER_TICK  # config
+src/main/java/com/sekwah/narutoaddon/abilities/jutsus/RasenshurikenJutsuAbility.java::SAGE_EXTRA_PER_TICK  # config
+src/main/java/com/sekwah/narutoaddon/abilities/jutsus/ShadowGrabAbility.java::BASE_UPKEEP  # config
+src/main/java/com/sekwah/narutoaddon/abilities/jutsus/ShadowGrabAbility.java::UPKEEP_PER_HEALTH  # config
+src/main/java/com/sekwah/narutoaddon/abilities/jutsus/SusanooKagutsuchiAbility.java::UPKEEP  # config
+src/main/java/com/sekwah/narutoaddon/events/ByakuganEvents.java::CHAKRA_DRAIN  # config
+src/main/java/com/sekwah/narutoaddon/events/TailedBeastEvents.java::CLOAK_DRAIN_INTERVAL  # config
+
+# Stamina-only utility payments stay fixed so the stamina bar remains meaningful.
+src/main/java/com/sekwah/narutoaddon/abilities/jutsus/ChakraAdhesionAbility.java::STAMINA_PER_TICK  # stamina
+src/main/java/com/sekwah/narutoaddon/abilities/jutsus/DrunkenFistAbility.java::COST_PER_TICK  # stamina
+src/main/java/com/sekwah/narutoaddon/events/PlayerEvents.java::SOFT_LANDING_STAMINA_PER_DAMAGE  # stamina
+
+# World/interaction tuning rather than technique effect curves.
+src/main/java/com/sekwah/narutoaddon/abilities/jutsus/BeastCarryAbility.java::MASTERY_SLOW_RELIEF  # config
+src/main/java/com/sekwah/narutoaddon/abilities/jutsus/ChakraSensingAbility.java::MOON_RADIUS_BONUS  # config
+src/main/java/com/sekwah/narutoaddon/abilities/jutsus/SenjutsuChargingAbility.java::SACRED_TREE_BONUS  # config
+src/main/java/com/sekwah/narutoaddon/abilities/jutsus/SenjutsuChargingAbility.java::SACRED_TREE_RADIUS  # config
+src/main/java/com/sekwah/narutoaddon/abilities/jutsus/WaterBreathAbility.java::COPPER_WEATHER_CHANCE  # config
+src/main/java/com/sekwah/narutoaddon/abilities/jutsus/WaterBreathAbility.java::NUGGET_BONUS_MAX  # config
+src/main/java/com/sekwah/narutoaddon/events/GreatSwordDrops.java::DROP_CHANCE  # config
+src/main/java/com/sekwah/narutoaddon/events/LightningEvents.java::CHARGE_RADIUS  # config
+src/main/java/com/sekwah/narutoaddon/events/SageModeEvents.java::RADIUS_UP_AT  # config
+src/main/java/com/sekwah/narutoaddon/events/SenriganStructureEvents.java::CHUNK_RADIUS  # config
+
+# Input, visual-refresh, targeting and anti-stuck timers/ranges.
+src/main/java/com/sekwah/narutoaddon/abilities/utility/ChakraChargeAbility.java::TAP_TICKS  # QoL
+src/main/java/com/sekwah/narutoaddon/abilities/utility/ChakraChargeAbility.java::FLOW_TICKS  # QoL
+src/main/java/com/sekwah/narutoaddon/abilities/jutsus/BeastCarryAbility.java::RANGE  # QoL
+src/main/java/com/sekwah/narutoaddon/abilities/jutsus/BeastCarryAbility.java::LEASE_TICKS  # QoL
+src/main/java/com/sekwah/narutoaddon/abilities/jutsus/ChakraFeedingAbility.java::SATURATION_EFFECT_TICKS  # QoL
+src/main/java/com/sekwah/narutoaddon/abilities/jutsus/ChakraFeedingAbility.java::SATURATION_REFRESH_TICKS  # QoL
+src/main/java/com/sekwah/narutoaddon/abilities/jutsus/ChakraSensingAbility.java::NIGHT_VISION_MAX_TICKS  # QoL
+src/main/java/com/sekwah/narutoaddon/abilities/jutsus/ChakraSensingAbility.java::NIGHT_VISION_EFFECT_TICKS  # QoL
+src/main/java/com/sekwah/narutoaddon/abilities/jutsus/ChakraThreadAbility.java::RANGE  # QoL
+src/main/java/com/sekwah/narutoaddon/abilities/jutsus/ChakraThreadAbility.java::UPGRADED_RANGE  # QoL
+src/main/java/com/sekwah/narutoaddon/abilities/jutsus/ChakraThreadAbility.java::UPGRADED_LEASH_RANGE  # QoL
+src/main/java/com/sekwah/narutoaddon/abilities/jutsus/ChakraThreadAbility.java::ARRIVE_RANGE  # QoL
+src/main/java/com/sekwah/narutoaddon/abilities/jutsus/ChakraThreadAbility.java::ENTITY_ARRIVE_RANGE  # QoL
+src/main/java/com/sekwah/narutoaddon/abilities/jutsus/ChakraThreadAbility.java::LEASH_RANGE  # QoL
+src/main/java/com/sekwah/narutoaddon/abilities/jutsus/DrunkenFistAbility.java::EFFECT_DURATION  # QoL
+src/main/java/com/sekwah/narutoaddon/abilities/jutsus/HiramekareiAbility.java::HOLD_TICKS  # QoL
+src/main/java/com/sekwah/narutoaddon/abilities/jutsus/KamuiPhaseAbility.java::LOCKOUT_TICKS  # QoL
+src/main/java/com/sekwah/narutoaddon/abilities/jutsus/KirinAbility.java::STORM_GRACE_TICKS  # QoL
+src/main/java/com/sekwah/narutoaddon/abilities/jutsus/OreExcavationJutsuAbility.java::RADIUS  # QoL
+src/main/java/com/sekwah/narutoaddon/abilities/jutsus/SenjutsuChargingAbility.java::TAP_TICKS  # QoL
+src/main/java/com/sekwah/narutoaddon/abilities/jutsus/SenriganDeathstepAbility.java::SEARCH_RADIUS  # QoL
+src/main/java/com/sekwah/narutoaddon/abilities/jutsus/SenriganSightAbility.java::RANGE  # QoL
+src/main/java/com/sekwah/narutoaddon/abilities/jutsus/ShibukiAbility.java::RANGE  # QoL
+src/main/java/com/sekwah/narutoaddon/events/DojutsuLeftoverEvents.java::ROD_GLOW_TICKS  # QoL
+src/main/java/com/sekwah/narutoaddon/events/ElementalStateEvents.java::CHILL_EFFECT_TICKS  # QoL
+src/main/java/com/sekwah/narutoaddon/events/GenjutsuEvents.java::SEARCH_RANGE  # QoL
+src/main/java/com/sekwah/narutoaddon/events/HengeReactions.java::SCARE_RANGE  # QoL
+src/main/java/com/sekwah/narutoaddon/events/HengeReactions.java::GOLEM_RANGE  # QoL
+src/main/java/com/sekwah/narutoaddon/events/HidanScytheEvents.java::EFFECT_DURATION  # QoL
+src/main/java/com/sekwah/narutoaddon/events/RaidEvents.java::RAID_RANGE_SQR  # QoL
+src/main/java/com/sekwah/narutoaddon/events/RinneganExtraEvents.java::CHAIN_EFFECT_DURATION  # QoL
+src/main/java/com/sekwah/narutoaddon/events/SageModeEvents.java::RADIUS_BASE  # QoL
+src/main/java/com/sekwah/narutoaddon/events/SageModeEvents.java::RADIUS_WIDE  # QoL
+src/main/java/com/sekwah/narutoaddon/events/SenriganThreatEvents.java::RANGE  # QoL
+src/main/java/com/sekwah/narutoaddon/events/SenriganThreatEvents.java::FATE_TICKS  # QoL
+src/main/java/com/sekwah/narutoaddon/events/SenriganTradeEvents.java::OPEN_GRACE_TICKS  # QoL
+src/main/java/com/sekwah/narutoaddon/events/SewingEvents.java::PEARL_REFUSAL_RADIUS  # QoL
+src/main/java/com/sekwah/narutoaddon/events/SharinganAdvancedEvents.java::ADAPT_SWEEP_TICKS  # QoL
+src/main/java/com/sekwah/narutoaddon/events/SharinganAdvancedEvents.java::ILLUSORY_TAUNT_RANGE  # QoL
+src/main/java/com/sekwah/narutoaddon/events/SharinganAdvancedEvents.java::STRAIN_PASS_TICKS  # QoL
+src/main/java/com/sekwah/narutoaddon/events/SixPathsEsotericEvents.java::LIMBO_GLOW_TICKS  # QoL
+src/main/java/com/sekwah/narutoaddon/events/SixPathsEsotericEvents.java::LIMBO_SIGHT_RANGE  # QoL
+src/main/java/com/sekwah/narutoaddon/events/TechniqueMarkEvents.java::DECOY_RANGE  # QoL
+
+# The taijutsu finisher's control package is fixed martial-arts feel, not a mastery damage curve.
+src/main/java/com/sekwah/narutoaddon/events/TaijutsuComboEvents.java::FINISHER_KNOCKBACK  # no-mastery-design
+src/main/java/com/sekwah/narutoaddon/events/TaijutsuComboEvents.java::FINISHER_SLOW_TICKS  # no-mastery-design

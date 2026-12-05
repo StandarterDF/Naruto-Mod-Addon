@@ -3,6 +3,7 @@ package com.sekwah.narutoaddon.client;
 import com.sekwah.narutoaddon.block.NarutoBlocks;
 import com.sekwah.narutoaddon.client.renderer.SkyBlockRenderer;
 import com.sekwah.narutoaddon.client.sky.SkyBlockSky;
+import com.sekwah.narutoaddon.client.vortex.KamuiVortexRenderer;
 
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
@@ -30,5 +31,6 @@ public final class NarutoClientRenderers {
     @SubscribeEvent
     public static void registerShaders(RegisterShadersEvent event) {
         SkyBlockSky.onRegisterShaders(event);
+        KamuiVortexRenderer.onRegisterShaders(event);
     }
 }

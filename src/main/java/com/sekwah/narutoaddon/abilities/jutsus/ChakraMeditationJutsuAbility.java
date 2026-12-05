@@ -176,12 +176,15 @@ public class ChakraMeditationJutsuAbility extends ShadowCloneJutsuAbility {
     }
 
     /**
-     * The pair stretches further than an ordinary copy: five minutes at the start and ten at full
-     * mastery with the clone branch's lifetime node. The floor is what makes the battery worth the
-     * seal; the ceiling is what makes practising the meditation worth the time.
+     * The pair is a little longer-lived than ordinary copies: five minutes at the start and ten at
+     * full mastery with the clone branch's lifetime node. The floor makes the battery worth the
+     * seal; the slightly steeper ceiling rewards practising the meditation itself.
      */
     @Override
     protected float masteryDurationFactor(INinjaData ninjaData) {
+        if (!NarutoConfig.masteryEnabled || ninjaData == null) {
+            return 1.0f;
+        }
         return 1.0f + 0.54f * Mastery.level(ninjaData, this);
     }
 
@@ -234,33 +237,7 @@ public class ChakraMeditationJutsuAbility extends ShadowCloneJutsuAbility {
      */
     public static void tickAura(Player player) {
         player.getCapability(NinjaCapabilityHandler.NINJA_DATA).ifPresent(ninjaData -> {
-            MeditationData links = ninjaData.getMeditationData();
-            // Drop the clones whose time has run out, so a chunk that unloaded cannot feed forever.
-            links.prune(player.level().getGameTime());
-
-            Ability meditation = NarutoAbilities.CHAKRA_MEDITATION.get();
-            double range = Mastery.meditationRadius(ninjaData, meditation);
-            ResourceLocation here = player.level().dimension().location();
-
-            int alive = 0;
-            int linked = 0;
-            List<Vec3> glowing = new ArrayList<>();
-            for (MeditationData.Link link : links.getLinks().values()) {
-                // The senin pair has its own aura, see SenjutsuChargingAbility#tickMeditationAura.
-                if (link.kind() != MeditationData.Kind.CHAKRA) {
-                    continue;
-                }
-                // The capacity is paid for every clone that is still alive, wherever it stands.
-                alive++;
-                if (!here.equals(link.dimension())) {
-                    continue;
-                }
-                if (player.position().distanceTo(link.position()) <= range) {
-                    linked++;
-                    glowing.add(link.position());
-                }
-            }
-
+            LinkedClones clones = linkedChakraClones(player, ninjaData);
             // The pair is a battery first: its whole point is the maximum it opens up while it lasts.
             // The battery grows with Chakra Charge and with the meditation itself.
             float pairMastery = pairMastery(ninjaData, NarutoAbilities.CHAKRA_CHARGE.get());
@@ -268,19 +245,15 @@ public class ChakraMeditationJutsuAbility extends ShadowCloneJutsuAbility {
             // The pair is a battery, not an infinite bar: even a long-lived, fully mastered pair
             // stops at the configured cap and leaves the rest of the pool to the tree and gear.
             ninjaData.setChakraCapacityBonus(
-                    Math.min(NarutoConfig.cloneChakraCapacityCap, capacity * alive));
-            ambience(player, glowing);
-            if (linked <= 0) {
+                    Math.min(NarutoConfig.cloneChakraCapacityCap, capacity * clones.alive()));
+            ambience(player, clones.glowing());
+            if (clones.linked() <= 0) {
                 return;
             }
             // Sage mode runs on nature energy, but it cannot be refuelled while it is open - the
             // mode has to run down (see SageModeAbility), so a meditation held under it tops up the
             // ordinary chakra bar instead of feeding a pool that would otherwise never empty.
-            float rate = Mth.lerp(pairMastery, CHAKRA_MIN_PER_CLONE, CHAKRA_MAX_PER_CLONE);
-            // One clone gives its full rate; each extra clone adds only a share of it. Two clones
-            // used to give twice the recovery, which made the pair a faster battery than the tree.
-            float refill = rate * (1.0f
-                    + NarutoConfig.cloneRecoveryFalloff * (linked - 1));
+            float refill = chakraRefillPerTick(clones.linked(), pairMastery);
             // Mastery is earned by the chakra the clones actually put back into the bar, so a
             // meditation that keeps feeding counts for more than a single cast.
             float before = ninjaData.getChakra();
@@ -293,6 +266,65 @@ public class ChakraMeditationJutsuAbility extends ShadowCloneJutsuAbility {
             creditMeditationMastery(player, ninjaData, credit);
             fastForwardCooldowns(ninjaData);
         });
+    }
+
+    /**
+     * @return chakra per tick the linked chakra-meditation clones pour into the caster right now,
+     *         or zero when none is in range. The mode timer reads it so a meditating caster sees the
+     *         extra inflow instead of a countdown that ignores the pair feeding the bar.
+     */
+    public static float chakraRefillPerTick(Player player, INinjaData ninjaData) {
+        int linked = linkedChakraClones(player, ninjaData).linked();
+        return chakraRefillPerTick(linked,
+                pairMastery(ninjaData, NarutoAbilities.CHAKRA_CHARGE.get()));
+    }
+
+    /** The shared rate for an already counted number of linked clones and a known pair mastery. */
+    private static float chakraRefillPerTick(int linked, float pairMastery) {
+        if (linked <= 0) {
+            return 0.0f;
+        }
+        float rate = Mth.lerp(pairMastery, CHAKRA_MIN_PER_CLONE, CHAKRA_MAX_PER_CLONE);
+        // One clone gives its full rate; each extra clone adds only a share of it. Two clones used
+        // to give twice the recovery, which made the pair a faster battery than the tree.
+        return rate * (1.0f + NarutoConfig.cloneRecoveryFalloff * (linked - 1));
+    }
+
+    /** The standing chakra pair: how many links are alive, how many are in reach, and where. */
+    private record LinkedClones(int alive, int linked, List<Vec3> glowing) {
+    }
+
+    /**
+     * Counts the chakra-meditation clones that are still alive and the ones close enough to feed.
+     * Expired links are pruned first, so an unloaded clone can neither feed nor hold capacity.
+     */
+    private static LinkedClones linkedChakraClones(Player player, INinjaData ninjaData) {
+        MeditationData links = ninjaData.getMeditationData();
+        links.prune(player.level().getGameTime());
+
+        Ability meditation = NarutoAbilities.CHAKRA_MEDITATION.get();
+        double range = Mastery.meditationRadius(ninjaData, meditation);
+        ResourceLocation here = player.level().dimension().location();
+
+        int alive = 0;
+        int linked = 0;
+        List<Vec3> glowing = new ArrayList<>();
+        for (MeditationData.Link link : links.getLinks().values()) {
+            // The senin pair has its own aura, see SenjutsuChargingAbility#tickMeditationAura.
+            if (link.kind() != MeditationData.Kind.CHAKRA) {
+                continue;
+            }
+            // The capacity is paid for every clone that is still alive, wherever it stands.
+            alive++;
+            if (!here.equals(link.dimension())) {
+                continue;
+            }
+            if (player.position().distanceTo(link.position()) <= range) {
+                linked++;
+                glowing.add(link.position());
+            }
+        }
+        return new LinkedClones(alive, linked, glowing);
     }
 
     /**

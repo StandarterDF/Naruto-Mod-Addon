@@ -43,9 +43,6 @@ public class HengeJutsuAbility extends Ability implements Ability.Cooldown {
     }
 
 
-    /** V C V */
-    public static final long COMBO = 2121L;
-
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "henge");
 
     /** Chakra for one cast. */
@@ -62,11 +59,6 @@ public class HengeJutsuAbility extends Ability implements Ability.Cooldown {
     @Override
     public ActivationType activationType() {
         return ActivationType.INSTANT;
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override
@@ -181,7 +173,7 @@ public class HengeJutsuAbility extends Ability implements Ability.Cooldown {
      */
     @Nullable
     public static Entity findTargetEntity(Player player) {
-        Entity lookedAt = Targeting.lookedAtEntity(player, RANGE);
+        Entity lookedAt = Targeting.softTarget(player, RANGE, e -> e instanceof LivingEntity);
         if (lookedAt == null || lookedAt == player || !lookedAt.isAlive()) {
             return null;
         }

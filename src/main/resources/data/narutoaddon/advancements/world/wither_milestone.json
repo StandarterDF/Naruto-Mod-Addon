@@ -1,0 +1,32 @@
+{
+  "display": {
+    "icon": {
+      "item": "minecraft:nether_star"
+    },
+    "title": {
+      "translate": "advancements.narutoaddon.world.wither_milestone.title"
+    },
+    "description": {
+      "translate": "advancements.narutoaddon.world.wither_milestone.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "complete": {
+      "trigger": "narutoaddon:addon_event",
+      "conditions": {
+        "event": "boss_milestone",
+        "value": "wither"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "complete"
+    ]
+  ],
+  "parent": "narutoaddon:world/root"
+}

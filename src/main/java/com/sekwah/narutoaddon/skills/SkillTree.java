@@ -50,6 +50,11 @@ public final class SkillTree {
         return BY_PATH.get(path);
     }
 
+    /** Whether a node with this path still exists, e.g. when an old save names a removed node. */
+    public static boolean hasPath(String path) {
+        return path != null && BY_PATH.containsKey(path);
+    }
+
     public static Skill byId(ResourceLocation id) {
         return id == null ? null : BY_PATH.get(id.getPath());    }
 

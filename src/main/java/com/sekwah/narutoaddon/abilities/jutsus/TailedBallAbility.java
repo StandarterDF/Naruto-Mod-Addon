@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.bridge.ChannelEnd;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.entity.jutsuprojectile.TailedBallEntity;
@@ -38,10 +39,12 @@ public class TailedBallAbility extends Ability implements Ability.Channeled {
         return 48;
     }
 
-    /** C C B B C A - the seal, then the three keys that gather it. */
-    public static final long COMBO = 3213L;
-
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "tailed_ball");
+
+    /** @return the final damage and blast-radius multiplier at the caster's current mastery. */
+    public static float masteryMultiplier(INinjaData ninjaData) {
+        return Mastery.scaled(ninjaData, ID, 1.0f, 1.25f);
+    }
 
     @Override
     protected float sageModeCostMultiplier() {
@@ -78,10 +81,6 @@ public class TailedBallAbility extends Ability implements Ability.Channeled {
         return ActivationType.CHANNELED;
     }
 
-    @Override
-    public long defaultCombo() {
-        return COMBO;
-    }
 
     /** A tap never gathers anything: the sphere has no instant form. */
     @Override
@@ -125,7 +124,7 @@ public class TailedBallAbility extends Ability implements Ability.Channeled {
         drawGrowingSphere(level, player, ticksChanneled);
 
         if (ticksChanneled >= CHARGE_TICKS) {
-            this.fire(player, level, ticksChanneled);
+            this.fire(player, level, ticksChanneled, ninjaData);
             ChannelEnd.end(player, ninjaData);
         }
     }
@@ -178,9 +177,9 @@ public class TailedBallAbility extends Ability implements Ability.Channeled {
      * Throws whatever grew: a full charge at full size, a shorter hold smaller. The size, the
      * direct hit and the blast all ride in the entity, scaled by the charge.
      */
-    private void fire(Player player, ServerLevel level, int ticksChanneled) {
+    private void fire(Player player, ServerLevel level, int ticksChanneled, INinjaData ninjaData) {
         float power = Mth.clamp(ticksChanneled / (float) CHARGE_TICKS, 0.0f, 1.0f);
-        TailedBallEntity bomb = new TailedBallEntity(player, 1.0d, power);
+        TailedBallEntity bomb = new TailedBallEntity(player, 1.0d, power, masteryMultiplier(ninjaData));
         Vec3 center = chargeCenter(player, power);
         bomb.setPos(center.x, center.y, center.z);
         level.addFreshEntity(bomb);
@@ -229,6 +228,6 @@ public class TailedBallAbility extends Ability implements Ability.Channeled {
             level.playSound(null, player, SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, 0.5f, 1.4f);
             return;
         }
-        this.fire(player, level, ticksActive);
+        this.fire(player, level, ticksActive, ninjaData);
     }
 }

@@ -27,8 +27,9 @@ import net.minecraft.world.phys.Vec3;
  *
  * <p>The Rinnegan's black rods are receivers before they are weapons: a body pierced by one stops
  * being its own. A rod standing in the ground is the same idea stretched over an area - every ninja
- * who comes within three blocks of it loses the flow that would refill their pool, and the eye that
- * planted it can see them through the wall they are standing behind.</p>
+ * who comes within three blocks of it at first, and four and a half once mastered, loses the flow
+ * that would refill their pool, and the eye that planted it can see them through the wall they are
+ * standing behind.</p>
  *
  * <p>The rod is a display entity rather than a block, so it leaves the world's construction and
  * collision untouched and can be placed on any face without a block update. It is permanent until
@@ -41,9 +42,6 @@ public class BlackRodAbility extends Ability implements Ability.Cooldown {
     public int noiseRadius() {
         return 8;
     }
-
-    /** C V V C V B - the Rinnegan (C V V C) and two more keys. */
-    public static final long COMBO = 3112L;
 
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "black_rod");
 
@@ -58,17 +56,20 @@ public class BlackRodAbility extends Ability implements Ability.Cooldown {
     private static final float COST = 25.0f;
     private static final int COOLDOWN = 100;
 
-    /** How close a ninja has to stand to a rod to lose their regeneration. */
+    /** How close a ninja has to stand to a rod to lose their regeneration at zero mastery. */
     public static final double SUPPRESSION_RADIUS = 3.0d;
+
+    /** Broad-phase limit for rod searches; the applied radius still comes from the caster's mastery. */
+    public static final double SUPPRESSION_RADIUS_MAX = SUPPRESSION_RADIUS * (1.0d + Mastery.EFFECT_BONUS);
+
+    /** @return the suppression radius at the rod caster's current mastery. */
+    public static double suppressionRadius(INinjaData ninjaData) {
+        return Mastery.scaledBonus(ninjaData, ID, (float) SUPPRESSION_RADIUS);
+    }
 
     @Override
     public ActivationType activationType() {
         return ActivationType.INSTANT;
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override
@@ -90,7 +91,7 @@ public class BlackRodAbility extends Ability implements Ability.Cooldown {
                     .withStyle(ChatFormatting.RED), true);
             return false;
         }
-        Entity looked = Targeting.lookedAtEntity(player, RANGE);
+        Entity looked = Targeting.softTarget(player, RANGE, e -> e instanceof LivingEntity);
         boolean hasPiercingTarget = false;
         if (looked instanceof LivingEntity target && target != player && target.isAlive()
                 && !Friends.areFriends(player, target)) {
@@ -119,7 +120,7 @@ public class BlackRodAbility extends Ability implements Ability.Cooldown {
         }
         // A rod driven into a body marks it: weakness and a slow drain of its chakra, for half a
         // minute at the first cast and a full minute once the technique is mastered.
-        Entity lookedAt = Targeting.lookedAtEntity(player, RANGE);
+        Entity lookedAt = Targeting.softTarget(player, RANGE, e -> e instanceof LivingEntity);
         if (lookedAt instanceof LivingEntity target && target != player && target.isAlive()
                 && !Friends.areFriends(player, target)) {
             int ticks = (int) (20 * (30 + 30 * Mastery.level(ninjaData, this)));

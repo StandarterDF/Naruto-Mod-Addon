@@ -41,9 +41,6 @@ import net.minecraft.world.phys.Vec3;
  */
 public class WindBreathAbility extends AbstractBreathAbility {
 
-    /** C V B B */
-    public static final long COMBO = 32122L;
-
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "wind_breath");
 
     /**
@@ -73,11 +70,6 @@ public class WindBreathAbility extends AbstractBreathAbility {
     /** The shove the caster gets while gliding (elytra), so the breath can be used as a jet. */
     private static final double GLIDE_PUSH = 0.35d;
     private static final double GLIDE_LIFT = 0.18d;
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
-    }
 
     @Override
     protected int affectInterval() {

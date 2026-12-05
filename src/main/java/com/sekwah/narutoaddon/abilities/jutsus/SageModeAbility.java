@@ -60,7 +60,7 @@ public class SageModeAbility extends Ability {
      * V B V B C V - sage mode is the deep end of the branch, so it asks for a longer seal than the
      * gathering that feeds it. The old three-key combination now belongs to the chakra shield.
      */
-    public static final long COMBO = 331L;
+
 
     /** The registry id of this technique, which is also the key its mastery is stored under. */
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "sage_mode");
@@ -101,8 +101,9 @@ public class SageModeAbility extends Ability {
     private static final float CHAKRA_PER_TICK_MIN = 0.15f;
     private static final float CHAKRA_PER_TICK_MAX = 0.5f;
 
-    /** Stamina the mode gives back every second, five times the base trickle. */
-    private static final float STAMINA_REGEN_PER_SECOND = 2.0f;
+    /** Stamina the mode gives back every second, at no mastery and at full mastery. */
+    private static final float STAMINA_REGEN_PER_SECOND_BASE = 2.0f;
+    private static final float STAMINA_REGEN_PER_SECOND_MAX = 3.0f;
 
     /** How long the effects are handed out for; refreshed every tick, so this is just a hold time. */
     private static final int EFFECT_DURATION = 200;
@@ -136,8 +137,9 @@ public class SageModeAbility extends Ability {
     /** How often the mode gives back {@link #REGENERATION_PER_BEAT} health, in ticks. */
     private static final int REGENERATION_INTERVAL = 4;
 
-    /** How much further a sage's arm reaches while the mode is up. */
-    private static final double REACH_BONUS = 1.0d;
+    /** How much further a sage's arm reaches while the mode is up, at no and full mastery. */
+    private static final double REACH_BONUS_BASE = 1.0d;
+    private static final double REACH_BONUS_MAX = 1.5d;
 
     /** Stable id, so the same reach modifier is added and taken off rather than stacking. */
     private static final UUID REACH_MODIFIER_ID = UUID.fromString("7a3f1c2e-9b4d-4e6a-8c5f-1a2b3c4d5e6f");
@@ -186,11 +188,6 @@ public class SageModeAbility extends Ability {
     @Override
     public boolean isMenuControllable() {
         return true;
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override
@@ -328,6 +325,36 @@ public class SageModeAbility extends Ability {
     }
 
     /**
+     * Ends the mode because the open gates are burning the body from the inside. This is a clean
+     * release, not the dry-pool collapse: no frog transformation and no re-entry lock. The gates
+     * themselves already refuse every stance while they are open, so a lock would only outlive the
+     * cause.
+     */
+    public static void endForGates(Player player, INinjaData ninjaData) {
+        if (ninjaData != null && ninjaData.isSageMode()) {
+            end(player, ninjaData);
+            // The mode has a flag and a toggle entry; ending it by hand removes both. Clearing the
+            // entry here keeps the next press a fresh start instead of a no-op close of a stance that
+            // is no longer running.
+            ToggleState.clear(ninjaData, ID);
+        }
+    }
+
+    /**
+     * Empties the nature pool for a caster who is trading the body in wholesale, as Orochimaru's body
+     * shedding does. The mode is closed first and cleanly: leaving the pool to hit zero on its own
+     * would count as running dry and turn the caster into a frog, which is the penalty for holding on
+     * too long, not for starting over. With no senin left, the entry threshold cannot be met anyway,
+     * so no re-entry lock is needed.
+     */
+    public static void shedForNewBody(Player player, INinjaData ninjaData) {
+        if (ninjaData.isSageMode()) {
+            end(player, ninjaData);
+        }
+        ninjaData.setSeninMana(0.0f);
+    }
+
+    /**
      * Drops every stance the caster is holding in one sweep. A body that has just turned into a frog
      * cannot keep a single one of them up - no dojutsu, no flight, no shell, no open gate - so the
      * whole toggle set is walked on a copy: ending one stance may end another, and walking the live
@@ -438,11 +465,12 @@ public class SageModeAbility extends Ability {
         if (NarutoConfig.sageBuffsEnabled) {
             applyBody(player, ninjaData, mastery);
             if (player.tickCount % 20 == 0) {
-                ninjaData.addStamina(STAMINA_REGEN_PER_SECOND);
+                ninjaData.addStamina(Mastery.scaled(ninjaData, ID,
+                        STAMINA_REGEN_PER_SECOND_BASE, STAMINA_REGEN_PER_SECOND_MAX));
             }
         }
         if (NarutoConfig.sageKataEnabled) {
-            applyReach(player);
+            applyReach(player, ninjaData);
         } else {
             removeReach(player);
         }
@@ -502,10 +530,7 @@ public class SageModeAbility extends Ability {
     private static void applyPerks(Player player, float mastery) {
         int speed = mastery >= SPEED_UP_AT ? 1 : 0;
         player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, EFFECT_DURATION, speed, false, false, true));
-        if (mastery >= STRENGTH_AT) {
-            int strength = mastery >= STRENGTH_UP_AT ? 1 : 0;
-            player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, EFFECT_DURATION, strength, false, false, true));
-        }
+        // Damage is the mode-wide percent in ModePower now, not a Strength effect.
         if (mastery >= RESISTANCE_AT) {
             player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, EFFECT_DURATION, 0, false, false, true));
         }
@@ -524,22 +549,31 @@ public class SageModeAbility extends Ability {
     /** Takes every buff of the mode back off when it ends. */
     private static void clearPerks(Player player) {
         player.removeEffect(MobEffects.MOVEMENT_SPEED);
-        player.removeEffect(MobEffects.DAMAGE_BOOST);
         player.removeEffect(MobEffects.DAMAGE_RESISTANCE);
         player.removeEffect(MobEffects.JUMP);
         removeReach(player);
     }
 
     /**
-     * A sage's arm is a block longer than it should be. A transient attribute, re-applied every
-     * tick so a lost modifier comes back, and taken off with everything else when the mode ends.
+     * A sage's arm is one to one and a half blocks longer than it should be. A transient attribute,
+     * refreshed every tick so mastery growth is applied and a lost modifier comes back, and taken
+     * off with everything else when the mode ends.
      */
-    private static void applyReach(Player player) {
+    private static void applyReach(Player player, INinjaData ninjaData) {
         AttributeInstance reach = player.getAttribute(ForgeMod.ENTITY_REACH.get());
-        if (reach != null && reach.getModifier(REACH_MODIFIER_ID) == null) {
-            reach.addTransientModifier(new AttributeModifier(REACH_MODIFIER_ID,
-                    "narutomod:sage_reach", REACH_BONUS, AttributeModifier.Operation.ADDITION));
+        if (reach == null) {
+            return;
         }
+        double bonus = Mastery.scaled(ninjaData, ID, (float) REACH_BONUS_BASE, (float) REACH_BONUS_MAX);
+        AttributeModifier existing = reach.getModifier(REACH_MODIFIER_ID);
+        if (existing != null && Math.abs(existing.getAmount() - bonus) < 1.0E-6d) {
+            return;
+        }
+        if (existing != null) {
+            reach.removeModifier(REACH_MODIFIER_ID);
+        }
+        reach.addTransientModifier(new AttributeModifier(REACH_MODIFIER_ID,
+                "narutomod:sage_reach", bonus, AttributeModifier.Operation.ADDITION));
     }
 
     /** Takes the longer arm back off when the mode ends or is switched off in the config. */

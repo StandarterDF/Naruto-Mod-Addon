@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.abilities.mindtransfer.MindTransferManager;
 import com.sekwah.narutoaddon.bridge.ChannelEnd;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
@@ -26,14 +27,28 @@ import net.minecraft.world.entity.player.Player;
  */
 public class MindTransferAbility extends Ability implements Ability.Channeled, Ability.Cooldown {
 
-    /** C C B V B - the Yamanaka seal, then the keys that carry the mind out. */
-    public static final long COMBO = 11323L;
-
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "mind_transfer");
 
     private static final float COST = 35.0f;
 
     private static final int COOLDOWN = 600;
+
+    /** Debuff left by a missed shot, shortening from fifty ticks to thirty with mastery. */
+    private static final int MISS_DEBUFF_TICKS = 50;
+
+    /** Mastery may stretch a successful control to thirty per cent longer, not the usual fifty. */
+    private static final float CONTROL_MASTERY_BONUS = 0.3f;
+
+    /** @return a body-resistant control duration stretched by this caster's mastery. */
+    public static int scaledControlTicks(INinjaData ninjaData, int baseTicks) {
+        return Math.round(Mastery.scaled(ninjaData, ID, baseTicks,
+                baseTicks * (1.0f + CONTROL_MASTERY_BONUS)));
+    }
+
+    /** @return the blindness and slow left by a missed shot. */
+    public static int missDebuffTicks(INinjaData ninjaData) {
+        return Mastery.scaledInt(ninjaData, ID, MISS_DEBUFF_TICKS, 30);
+    }
 
     /** A mind leaving its body is a quiet thing; only the body it leaves behind is worth noticing. */
     @Override
@@ -44,11 +59,6 @@ public class MindTransferAbility extends Ability implements Ability.Channeled, A
     @Override
     public ActivationType activationType() {
         return ActivationType.CHANNELED;
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override

@@ -294,6 +294,9 @@ dependencies {
     runtimeOnly fg.deobf("maven.modrinth:oculus:1.20.1-1.8.0")
     runtimeOnly fg.deobf("maven.modrinth:embeddium:0.3.31+mc1.20.1")
     runtimeOnly fg.deobf("maven.modrinth:euphoria-patches:1.10.5-r5.9.3-forge")
+    runtimeOnly fg.deobf("maven.modrinth:better-combat:1.9.0+1.20.1-forge")
+    runtimeOnly fg.deobf("maven.modrinth:playeranimator:1.0.2-rc1+1.20-forge")
+    runtimeOnly fg.deobf("maven.modrinth:cloth-config:11.1.136+forge")
     // --- end dev mods ---
     // Trick intellij to allow for better editing in here for the discord task
     // compile "org.apache.httpcomponents:httpmime:4.5.13"

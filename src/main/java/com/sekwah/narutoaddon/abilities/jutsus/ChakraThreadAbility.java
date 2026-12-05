@@ -52,8 +52,6 @@ public class ChakraThreadAbility extends Ability implements Ability.Channeled {
     }
 
 
-    /** V V C */
-    public static final long COMBO = 23L;
 
     /** How far the thread can be thrown, in blocks. */
     private static final double RANGE = 32.0d;
@@ -122,10 +120,6 @@ public class ChakraThreadAbility extends Ability implements Ability.Channeled {
         return ActivationType.CHANNELED;
     }
 
-    @Override
-    public long defaultCombo() {
-        return COMBO;
-    }
 
     /** The thread has to be held: a tap never has the time to catch anything. */
     @Override
@@ -228,7 +222,7 @@ public class ChakraThreadAbility extends Ability implements Ability.Channeled {
     @Nullable
     private Pull resolve(Player player, INinjaData ninjaData) {
         double range = enhanced(ninjaData) ? UPGRADED_RANGE : RANGE;
-        Entity looked = Targeting.lookedAtEntity(player, range);
+        Entity looked = Targeting.softTarget(player, range, e -> e instanceof LivingEntity);
         if (looked instanceof LivingEntity living && canCatch(player, living)) {
             return new Pull(living, null);
         }

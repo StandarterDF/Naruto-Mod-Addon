@@ -1,0 +1,19 @@
+{
+  "type": "narutoaddon:add_loot",
+  "conditions": [
+    {
+      "condition": "minecraft:all_of",
+      "terms": [
+        { "condition": "narutoaddon:table_path", "contains": ["chests/"] },
+        { "condition": "narutoaddon:player_milestone", "milestone": "warden" }
+      ]
+    }
+  ],
+  "entries": [
+    { "item": "narutoaddon:scroll_perfect_cloak", "weight": 1 }
+  ],
+  "chance": 0.12,
+  "luck_bonus": 0.02,
+  "min": 1,
+  "max": 1
+}

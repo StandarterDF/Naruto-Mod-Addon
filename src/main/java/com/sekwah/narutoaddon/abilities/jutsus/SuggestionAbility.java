@@ -38,9 +38,6 @@ public class SuggestionAbility extends Ability implements Ability.Cooldown {
         return 6;
     }
 
-    /** C V V B B C - the Sharingan combo (C V V B) and two more keys. */
-    public static final long COMBO = 3112L;
-
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "suggestion");
 
     /** Game time at which the creature starts seeing the caster again. Read by the upkeep hook. */
@@ -92,11 +89,6 @@ public class SuggestionAbility extends Ability implements Ability.Cooldown {
     }
 
     @Override
-    public long defaultCombo() {
-        return COMBO;
-    }
-
-    @Override
     public int getCooldown() {
         return COOLDOWN;
     }
@@ -114,7 +106,7 @@ public class SuggestionAbility extends Ability implements Ability.Cooldown {
                     .withStyle(ChatFormatting.RED), true);
             return false;
         }
-        if (!(Targeting.lookedAtEntity(player, RANGE) instanceof Mob mob) || !isValidTarget(mob)) {
+        if (!(Targeting.softTarget(player, RANGE, e -> e instanceof Mob) instanceof Mob mob) || !isValidTarget(mob)) {
             player.displayClientMessage(Component.translatable("jutsu.fail.suggestion.notarget",
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
                     .withStyle(ChatFormatting.RED), true);
@@ -142,7 +134,7 @@ public class SuggestionAbility extends Ability implements Ability.Cooldown {
         if (!(player.level() instanceof ServerLevel level)) {
             return;
         }
-        if (!(Targeting.lookedAtEntity(player, RANGE) instanceof Mob mob)) {
+        if (!(Targeting.softTarget(player, RANGE, e -> e instanceof Mob) instanceof Mob mob)) {
             return;
         }
         // The look was paid for a moment ago; the mob can have died or wandered out of reach since.

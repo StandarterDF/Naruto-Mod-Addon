@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.entity.ChakraMarkerEntity;
 import com.sekwah.narutoaddon.sounds.NarutoSounds;
@@ -49,8 +50,6 @@ public class ChakraMarkerJutsuAbility extends Ability implements Ability.Channel
     }
 
 
-    /** C B B V C - a deliberately long string of seals for a two way trip between two places. */
-    public static final long COMBO = 11223L;
 
     /** Chakra spent leaving a log behind. */
     private static final float PLANT_COST = 25.0f;
@@ -66,11 +65,6 @@ public class ChakraMarkerJutsuAbility extends Ability implements Ability.Channel
     @Override
     public ActivationType activationType() {
         return ActivationType.CHANNELED;
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override
@@ -125,7 +119,7 @@ public class ChakraMarkerJutsuAbility extends Ability implements Ability.Channel
 
         ninjaData.addChakra(-swapCost);
         Vec3 from = player.position();
-        this.removeMarker(player, dimension, marker);
+        this.removeMarker(player, ninjaData, dimension, marker);
         this.spawnLog(player, from);
         player.teleportTo(marker.x, marker.y, marker.z);
         // The log stands where the caster stood, so the same trick brings them back here.
@@ -147,7 +141,7 @@ public class ChakraMarkerJutsuAbility extends Ability implements Ability.Channel
         ResourceLocation dimension = player.level().dimension().location();
         Vec3 marker = ninjaData.getMarkerLoc();
         if (marker != null) {
-            this.removeMarker(player, ninjaData.getMarkerDimension(), marker);
+            this.removeMarker(player, ninjaData, ninjaData.getMarkerDimension(), marker);
         }
 
         Vec3 position = player.position();
@@ -172,13 +166,14 @@ public class ChakraMarkerJutsuAbility extends Ability implements Ability.Channel
      * Erases the recorded log. The chunk it stands in has to be loaded for this to find it, which
      * it is whenever the caster is swapping with it and normally is when planting a new one too.
      */
-    private void removeMarker(Player player, ResourceLocation dimension, Vec3 position) {
+    private void removeMarker(Player player, INinjaData ninjaData, ResourceLocation dimension, Vec3 position) {
         ServerLevel level = this.markerLevel(player, dimension);
         if (level == null || position == null) {
             return;
         }
+        double searchRadius = Mastery.scaledBonus(ninjaData, this, (float) SEARCH_RADIUS);
         for (ChakraMarkerEntity marker : level.getEntitiesOfClass(ChakraMarkerEntity.class,
-                new AABB(position, position).inflate(SEARCH_RADIUS), entity -> entity.isOwnedBy(player))) {
+                new AABB(position, position).inflate(searchRadius), entity -> entity.isOwnedBy(player))) {
             marker.discard();
         }
     }

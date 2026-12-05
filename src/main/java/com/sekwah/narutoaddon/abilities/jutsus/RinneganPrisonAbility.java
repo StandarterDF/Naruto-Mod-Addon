@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.bridge.ChannelEnd;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.config.NarutoConfig;
@@ -32,7 +33,8 @@ public class RinneganPrisonAbility extends Ability implements Ability.Channeled,
 
     private static final double RANGE = 8.0d;
     private static final float COST = 80.0f;
-    public static final int LIFETIME = 12000; // 10 minutes
+    /** Base prison lifetime in ticks; mastery extends it to eighteen thousand ticks. */
+    public static final int LIFETIME = 12000;
     public static final String PRISON_TAG = "narutomod:prison_summon";
     public static final String UNTIL_TAG = "narutomod:prison_until";
     public static final String OWNER_TAG = "narutomod:prison_owner";
@@ -53,12 +55,6 @@ public class RinneganPrisonAbility extends Ability implements Ability.Channeled,
 
     @Override
     public ActivationType activationType() { return ActivationType.CHANNELED; }
-
-    /** Unique seal: the old 2332 collided with another seal. */
-    public static final long COMBO = 23322L;
-
-    @Override
-    public long defaultCombo() { return COMBO; }
 
     @Override
     public int getCooldown() { return 600; }
@@ -101,9 +97,11 @@ public class RinneganPrisonAbility extends Ability implements Ability.Channeled,
             // Capture mode: a tap always imprisons every valid mob in range, even when the cell
             // already holds prisoners - new bodies are simply added to the list.
             int count = 0;
+            double range = Mastery.scaled(ninjaData, this, (float) RANGE, 11.0f);
+            float maxHealth = Mastery.scaled(ninjaData, this, 125.0f, 187.0f);
             for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class,
-                    player.getBoundingBox().inflate(RANGE),
-                    e -> e != player && e.isAlive() && !(e instanceof Player) && e.getMaxHealth() <= 125.0f
+                    player.getBoundingBox().inflate(range),
+                    e -> e != player && e.isAlive() && !(e instanceof Player) && e.getMaxHealth() <= maxHealth
                             && !Friends.areFriends(player, e))) {
                 ResourceLocation typeId = ForgeRegistries.ENTITY_TYPES.getKey(target.getType());
                 prisoners.add(StringTag.valueOf((typeId == null ? "minecraft:pig" : typeId.toString()) + "|" + target.getMaxHealth()));
@@ -117,7 +115,8 @@ public class RinneganPrisonAbility extends Ability implements Ability.Channeled,
             this.registerCooldown(player, ninjaData, this.getTranslationKey(ninjaData));
         } else {
             // Release mode: free every prisoner at once, all of them now under genjutsu.
-            long until = level.getGameTime() + LIFETIME;
+            int lifetime = Mastery.scaledTicks(ninjaData, this, LIFETIME);
+            long until = level.getGameTime() + lifetime;
             int released = 0;
             int total = prisoners.size();
             ListTag releasedList = pdata.getList(RELEASED_LIST_TAG, 8); // 8 = string
@@ -157,14 +156,14 @@ public class RinneganPrisonAbility extends Ability implements Ability.Channeled,
                 data.putFloat(MAXHP_TAG, maxHp);
                 // Genjutsu control marks: the existing Koto handlers refuse to let these mobs
                 // take the caster (or any ally of his) for a target, or strike him.
-                data.putLong(KotoamatsukamiAbility.UNTIL_TAG, level.getGameTime() + LIFETIME);
+                data.putLong(KotoamatsukamiAbility.UNTIL_TAG, level.getGameTime() + lifetime);
                 data.putString(KotoamatsukamiAbility.SOURCE_TAG, player.getStringUUID());
                 level.addFreshEntity(mob);
                 releasedList.add(StringTag.valueOf(mob.getUUID().toString()));
                 // The freed body is under the same illusion the ordinary genjutsu plants: it fights for its
                 // new master, never takes him (or another charmed body) for an enemy, and wears the illusion's
                 // witch-light while it lasts.
-                GenjutsuEvents.apply(player, mob, LIFETIME);
+                GenjutsuEvents.apply(player, mob, lifetime);
                 // Visual: enchantment glyphs + soul particles read as a mind being taken.
                 level.sendParticles(ParticleTypes.ENCHANT, mob.getX(),
                         mob.getY() + mob.getBbHeight() * 0.8d, mob.getZ(),

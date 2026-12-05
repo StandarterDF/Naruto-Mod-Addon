@@ -2,6 +2,7 @@ package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
 import com.sekwah.narutoaddon.abilities.ModeResourceCurve;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutoaddon.friends.Friends;
@@ -31,8 +32,9 @@ import java.util.UUID;
  *
  * <p>It is the chakra cloak taken one step further and therefore only exists on top of it - the
  * first cloak has to be up before this one can be pulled over it. What it adds is bulk rather than
- * finesse: twelve points of armour, harder hits, faster feet, a higher leap and a quicker arm for
- * the dig, a tail that answers whoever is hunting the caster every second, and, once every five
+ * finesse: sixteen points of armour growing to twenty-four with mastery, harder hits, faster feet,
+ * a higher leap and a quicker arm for the dig, a tail that answers whoever is hunting the caster
+ * every second, and, once every five
  * seconds, a roar that marks out every mob nearby so nothing can hide from the caster in a
  * crowd.</p>
  *
@@ -48,9 +50,6 @@ public class TailedCloakAbility extends Ability implements Ability.Toggled, Abil
         return 0;
     }
 
-    /** C C B B C A - the tailed cloak seal. */
-    public static final long COMBO = 31213L;
-
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "tailed_cloak");
 
     @Override
@@ -64,8 +63,9 @@ public class TailedCloakAbility extends Ability implements Ability.Toggled, Abil
     /** A stable id, so the same modifier is added and taken off rather than stacking. */
     private static final UUID ARMOUR_MODIFIER_ID = UUID.fromString("d2a8f4c6-1b73-49e5-8c0d-7f5a3b9e2c81");
 
-    /** Twelve points of armour - six pieces' worth of chakra over the whole body. */
+    /** Armour at no mastery and once the tailed cloak is fully practised. */
     private static final double ARMOUR_BONUS = 16.0d;
+    private static final double ARMOUR_BONUS_MAX = 24.0d;
 
     /** Chakra paid once to draw the tail out; holding it is priced by {@link ModeResourceCurve}. */
     private static final float OPEN_COST = 40.0f;
@@ -79,10 +79,12 @@ public class TailedCloakAbility extends Ability implements Ability.Toggled, Abil
     private static final float SWEEP_DAMAGE_MIN = 8.0f;
     private static final float SWEEP_DAMAGE_MAX = 16.0f;
 
-    /** How often the cloak roars, and how far the roar is heard by the mobs it marks. */
+    /** How often the cloak roars, and the reach and glow duration at no and full mastery. */
     private static final int ROAR_INTERVAL = 100;
     private static final double ROAR_RADIUS = 8.0d;
+    private static final double ROAR_RADIUS_MAX = 12.0d;
     private static final int ROAR_GLOW_TICKS = 40;
+    private static final int ROAR_GLOW_TICKS_MAX = 60;
 
     /** How far ahead the mark is kept while the cloak is worn. */
     private static final int MARK_GRACE = 10;
@@ -98,10 +100,6 @@ public class TailedCloakAbility extends Ability implements Ability.Toggled, Abil
         return ActivationType.TOGGLE;
     }
 
-    @Override
-    public long defaultCombo() {
-        return COMBO;
-    }
 
     /**
      * Refuses the switch-on before the stance joins the set when the cloak it is pulled over is
@@ -156,7 +154,7 @@ public class TailedCloakAbility extends Ability implements Ability.Toggled, Abil
             com.sekwah.narutoaddon.util.CloakEntry.opened(player,
                     com.sekwah.narutoaddon.util.CloakEntry.STAGE_TAILED);
         }
-        applyArmour(player);
+        applyArmour(player, ninjaData);
         if (opening || player.tickCount % EFFECT_REFRESH == 0) {
             applyBoons(player);
         }
@@ -181,7 +179,7 @@ public class TailedCloakAbility extends Ability implements Ability.Toggled, Abil
             sweep(player, level);
         }
         if (player.tickCount % ROAR_INTERVAL == 0) {
-            roar(player, level);
+            roar(player, level, ninjaData);
         }
     }
 
@@ -223,13 +221,16 @@ public class TailedCloakAbility extends Ability implements Ability.Toggled, Abil
      * A roar once every five seconds. It does no harm; it marks every mob that hears it, so nothing
      * hostile can slip out of sight while the cloak is up.
      */
-    private static void roar(Player player, ServerLevel level) {
+    private static void roar(Player player, ServerLevel level, INinjaData ninjaData) {
+        double radius = Mastery.scaled(ninjaData, ID,
+                (float) ROAR_RADIUS, (float) ROAR_RADIUS_MAX);
+        int glowTicks = Mastery.scaledInt(ninjaData, ID, ROAR_GLOW_TICKS, ROAR_GLOW_TICKS_MAX);
         level.playSound(null, player, SoundEvents.RAVAGER_ROAR, SoundSource.PLAYERS, 1.0f, 0.85f);
         List<LivingEntity> heard = level.getEntitiesOfClass(LivingEntity.class,
-                player.getBoundingBox().inflate(ROAR_RADIUS),
+                player.getBoundingBox().inflate(radius),
                 target -> target instanceof Mob && target.isAlive() && !Friends.isOwnSide(player, target));
         for (LivingEntity target : heard) {
-            target.addEffect(new MobEffectInstance(MobEffects.GLOWING, ROAR_GLOW_TICKS, 0, true, false));
+            target.addEffect(new MobEffectInstance(MobEffects.GLOWING, glowTicks, 0, true, false));
         }
         level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, player.getX(),
                 player.getY() + 1.2d, player.getZ(), 12, 0.8d, 0.3d, 0.8d, 0.02d);
@@ -242,9 +243,10 @@ public class TailedCloakAbility extends Ability implements Ability.Toggled, Abil
      * and made the icons flicker.
      */
     private static void applyBoons(Player player) {
-        player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, EFFECT_DURATION, 1, false, false, true));
         player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, EFFECT_DURATION, 1, false, false, true));
         player.addEffect(new MobEffectInstance(MobEffects.JUMP, EFFECT_DURATION, 0, false, false, true));
+        // Damage is the mode-wide percent in ModePower, not a Strength effect: flat attack points
+        // aged badly next to a good weapon and could not be tuned per mode.
         // Digging is the tailed body's +2 haste points in ModeHasteRules, not a vanilla effect any
         // more: an effect would multiply the same break speed a second time.
     }
@@ -304,12 +306,21 @@ public class TailedCloakAbility extends Ability implements Ability.Toggled, Abil
                 SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 0.6f, 0.7f);
     }
 
-    /** Re-applied every tick so a lost modifier comes back with the stance. */
-    private static void applyArmour(Player player) {
+    /** Re-applied every tick so a lost modifier comes back and mastery keeps its amount current. */
+    private void applyArmour(Player player, INinjaData ninjaData) {
         AttributeInstance armour = player.getAttribute(Attributes.ARMOR);
-        if (armour != null && armour.getModifier(ARMOUR_MODIFIER_ID) == null) {
+        if (armour == null) {
+            return;
+        }
+        double armourBonus = Mastery.scaled(ninjaData, this,
+                (float) ARMOUR_BONUS, (float) ARMOUR_BONUS_MAX);
+        AttributeModifier existing = armour.getModifier(ARMOUR_MODIFIER_ID);
+        if (existing == null || existing.getAmount() != armourBonus) {
+            if (existing != null) {
+                armour.removeModifier(ARMOUR_MODIFIER_ID);
+            }
             armour.addTransientModifier(new AttributeModifier(ARMOUR_MODIFIER_ID, "narutomod:tailed_cloak",
-                    ARMOUR_BONUS, AttributeModifier.Operation.ADDITION));
+                    armourBonus, AttributeModifier.Operation.ADDITION));
         }
     }
 
@@ -346,7 +357,6 @@ public class TailedCloakAbility extends Ability implements Ability.Toggled, Abil
     public static void clear(Player player) {
         player.getPersistentData().remove(UNTIL_TAG);
         removeModifiers(player);
-        player.removeEffect(MobEffects.DAMAGE_BOOST);
         player.removeEffect(MobEffects.MOVEMENT_SPEED);
         player.removeEffect(MobEffects.DAMAGE_RESISTANCE);
         player.removeEffect(MobEffects.JUMP);

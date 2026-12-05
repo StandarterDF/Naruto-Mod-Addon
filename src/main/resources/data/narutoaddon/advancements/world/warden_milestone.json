@@ -1,0 +1,32 @@
+{
+  "display": {
+    "icon": {
+      "item": "minecraft:echo_shard"
+    },
+    "title": {
+      "translate": "advancements.narutoaddon.world.warden_milestone.title"
+    },
+    "description": {
+      "translate": "advancements.narutoaddon.world.warden_milestone.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "complete": {
+      "trigger": "narutoaddon:addon_event",
+      "conditions": {
+        "event": "boss_milestone",
+        "value": "warden"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "complete"
+    ]
+  ],
+  "parent": "narutoaddon:world/root"
+}

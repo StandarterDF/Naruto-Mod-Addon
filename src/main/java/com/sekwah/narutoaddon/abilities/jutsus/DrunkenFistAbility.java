@@ -41,9 +41,6 @@ public class DrunkenFistAbility extends Ability implements Ability.Toggled, Abil
     /** The mark the parent's dodge and miss hooks read: kept a few ticks ahead while the stance is up. */
     public static final String UNTIL_TAG = "narutomod:drunken_fist_until";
 
-    /** B C B C A A - the taijutsu branch's sway seal. */
-    public static final long COMBO = 112L;
-
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "drunken_fist");
 
     /** Stamina paid for each tick of the stance. */
@@ -72,10 +69,6 @@ public class DrunkenFistAbility extends Ability implements Ability.Toggled, Abil
         return ActivationType.TOGGLE;
     }
 
-    @Override
-    public long defaultCombo() {
-        return COMBO;
-    }
 
     /**
      * The style is lived, not studied: a caster has to have had a drink recently. A bottle of sake

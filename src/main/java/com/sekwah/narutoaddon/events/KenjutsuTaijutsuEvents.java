@@ -128,7 +128,7 @@ public final class KenjutsuTaijutsuEvents {
             guardSparks(p, true);
             if (attacker != null && attacker.isAlive()) {
                 // The counter is the caster's own cut, so it carries their name rather than nobody's.
-                attacker.hurt(p.damageSources().thrown(p, p), ParryAbility.COUNTER_DAMAGE);
+                attacker.hurt(p.damageSources().thrown(p, p), ParryAbility.counterDamage(p));
             }
             return;
         }
@@ -142,7 +142,8 @@ public final class KenjutsuTaijutsuEvents {
             guardSparks(clone, true);
             if (attacker != null && attacker.isAlive()) {
                 // The cut belongs to the copy that made it, not to nobody.
-                attacker.hurt(clone.damageSources().thrown(clone, clone), ParryAbility.COUNTER_DAMAGE);
+                attacker.hurt(clone.damageSources().thrown(clone, clone),
+                        ParryAbility.counterDamage(clone.getOwner()));
             }
             return;
         }
@@ -172,8 +173,11 @@ public final class KenjutsuTaijutsuEvents {
             }
         }
 
-        if (!(victim instanceof Player p) || attacker == null || !PalmBlockAbility.isActive(p) || !PalmBlockAbility.hasEmptyHands(p)
-                || p.getRandom().nextFloat() >= PalmBlockAbility.BLOCK_CHANCE
+        if (!(victim instanceof Player p) || attacker == null || !PalmBlockAbility.isActive(p) || !PalmBlockAbility.hasEmptyHands(p)) {
+            return;
+        }
+        INinjaData ninjaData = p.getCapability(NinjaCapabilityHandler.NINJA_DATA).resolve().orElse(null);
+        if (p.getRandom().nextFloat() >= PalmBlockAbility.blockChance(ninjaData)
                 || !payBlock(p, PalmBlockAbility.ID, PalmBlockAbility.BLOCK_STAMINA,
                 PalmBlockAbility.BLOCK_REGEN_DELAY)) {
             return;
@@ -181,7 +185,7 @@ public final class KenjutsuTaijutsuEvents {
         event.setCanceled(true);
         guardSparks(p, false);
         if (attacker.isAlive()) {
-            attacker.hurt(p.damageSources().thrown(p, p), PalmBlockAbility.COUNTER_DAMAGE);
+            attacker.hurt(p.damageSources().thrown(p, p), PalmBlockAbility.counterDamage(ninjaData));
         }
     }
 

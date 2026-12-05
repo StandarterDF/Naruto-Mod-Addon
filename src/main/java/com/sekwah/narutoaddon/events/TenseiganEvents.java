@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.events;
 
 import com.sekwah.narutoaddon.abilities.jutsus.KamuiPhaseAbility;
+import com.sekwah.narutoaddon.abilities.jutsus.OtsutsukiWillAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.SixPathsModeAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.TenseiganAbility;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
@@ -39,9 +40,9 @@ public class TenseiganEvents {
         if (!TenseiganAbility.isActive(ninjaData)) {
             return;
         }
-        // The halo regrows one orb every 75 ticks (3.75 s): fast enough to keep shooting, slow
-        // enough that a six-orb charged shot is a decision rather than a free action.
-        if (player.tickCount % TenseiganAbility.ORB_REGEN_TICKS == 0
+        // The halo regrows one orb every 75 ticks (3.75 s) at zero mastery and every 50 ticks
+        // (2.5 s) at full mastery: fast enough to keep shooting without making a charged shot free.
+        if (player.tickCount % TenseiganAbility.orbRegenTicks(ninjaData) == 0
                 && TenseiganAbility.orbs(ninjaData) < TenseiganAbility.MAX_ORBS) {
             TenseiganAbility.setOrbs(ninjaData, TenseiganAbility.orbs(ninjaData) + 1);
         }
@@ -61,7 +62,6 @@ public class TenseiganEvents {
         // Mode is both strong and fast, so the mode also lends Speed I; a cloak or another mode with
         // a higher amplifier simply keeps its own.
         if (player.tickCount % 10 == 0) {
-            player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 200, 1, false, false, false));
             player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 200, 0, false, false, false));
         }
     }
@@ -78,10 +78,20 @@ public class TenseiganEvents {
         if (ninjaData == null) {
             return;
         }
-        if (!TenseiganAbility.isActive(ninjaData)) {
+        if (!TenseiganAbility.isActive(ninjaData)
+                && !OtsutsukiWillAbility.isActive(ninjaData)) {
             return;
         }
-        event.setAmount(event.getAmount() * 0.75f);
+        float factor = 1.0f;
+        if (TenseiganAbility.isActive(ninjaData)) {
+            factor *= 0.75f;
+        }
+        // The will is worn on top of the eye: its own refusal stacks with the eye's, which is what
+        // makes the form feel like a god's body rather than a second Strength effect.
+        if (OtsutsukiWillAbility.isActive(ninjaData)) {
+            factor *= OtsutsukiWillAbility.incomingDamageFactor(ninjaData);
+        }
+        event.setAmount(event.getAmount() * factor);
     }
 
     @SubscribeEvent

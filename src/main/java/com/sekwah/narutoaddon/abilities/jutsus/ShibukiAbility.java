@@ -48,9 +48,6 @@ public class ShibukiAbility extends Ability {
         return 20;
     }
 
-    /** No combo: the blast lives on the sword's right-click. */
-    public static final long COMBO = -1L;
-
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "shibuki");
 
     /** Game time before which the scroll cannot be set off again. */
@@ -113,11 +110,6 @@ public class ShibukiAbility extends Ability {
     @Override
     public ActivationType activationType() {
         return ActivationType.INSTANT;
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override

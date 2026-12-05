@@ -23,6 +23,7 @@ import com.sekwah.narutoaddon.progression.ProgressionRules;
 import com.sekwah.narutoaddon.registries.NarutoRegistries;
 import com.sekwah.narutoaddon.skills.Skill;
 import com.sekwah.narutoaddon.skills.SkillTree;
+import com.sekwah.narutoaddon.util.ModeStepAssist;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
@@ -387,6 +388,7 @@ public final class NarutoDebugCommand {
         ResourceLocation channel = data.getCurrentlyChanneledAbility();
         lines.add(Component.literal("channel: " + (channel == null ? "none" : channel.toString())));
         lines.add(Component.literal("windows: " + windows(player)));
+        lines.add(Component.literal(ModeStepAssist.debugLine(player, data)));
         lines.add(Component.literal("hands: main=" + player.getMainHandItem().getItem()
                 + " using=" + player.isUsingItem()));
         for (Component line : lines) {

@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.config.NarutoConfig;
 import net.minecraft.ChatFormatting;
@@ -28,9 +29,6 @@ import net.minecraft.world.phys.Vec3;
  */
 public class MomoshikiAbsorptionAbility extends Ability implements Ability.Channeled {
 
-    /** B V B V - one key off the eye itself, and easy to reach in a fight. */
-    public static final long COMBO = 3121L;
-
     public static final ResourceLocation ID =
             new ResourceLocation("narutoaddon", "momoshiki_absorption");
 
@@ -39,8 +37,13 @@ public class MomoshikiAbsorptionAbility extends Ability implements Ability.Chann
 
     private static final int CHAKRA_REGEN_DELAY = 10;
 
-    /** How far the open palm reaches: a technique that lands inside this is eaten. */
+    /** How far the open palm reaches at zero mastery: a technique inside this is eaten. */
     public static final double ABSORB_RADIUS = 10.0d;
+
+    /** @return the absorption radius at the caster's current mastery. */
+    public static double absorbRadius(INinjaData ninjaData) {
+        return Mastery.scaledBonus(ninjaData, ID, (float) ABSORB_RADIUS);
+    }
 
     /** How often the edge of that reach is shown while the palm is held open. */
     private static final int RING_INTERVAL = 10;
@@ -59,10 +62,6 @@ public class MomoshikiAbsorptionAbility extends Ability implements Ability.Chann
         return ActivationType.CHANNELED;
     }
 
-    @Override
-    public long defaultCombo() {
-        return COMBO;
-    }
 
     /**
      * The palm is a hold, not a switch: a tap produces nothing at all rather than opening and
@@ -105,7 +104,7 @@ public class MomoshikiAbsorptionAbility extends Ability implements Ability.Chann
     public void handleChannelling(Player player, INinjaData ninjaData, int ticksChanneled) {
         this.recordMasteryCredit(player, ninjaData, MASTERY_CREDIT_PER_TICK);
         this.aura(player);
-        this.ring(player);
+        this.ring(player, ninjaData);
     }
 
     /**
@@ -141,14 +140,15 @@ public class MomoshikiAbsorptionAbility extends Ability implements Ability.Chann
      * The edge of what the palm covers, redrawn while it is held open, so the caster can see which
      * techniques are already inside the reach and which are about to be.
      */
-    private void ring(Player player) {
+    private void ring(Player player, INinjaData ninjaData) {
         if (!(player.level() instanceof ServerLevel level) || player.tickCount % RING_INTERVAL != 0) {
             return;
         }
+        double radius = absorbRadius(ninjaData);
         for (int i = 0; i < RING_POINTS; i++) {
             double angle = (Math.PI * 2.0d / RING_POINTS) * i;
-            double x = player.getX() + Math.cos(angle) * ABSORB_RADIUS;
-            double z = player.getZ() + Math.sin(angle) * ABSORB_RADIUS;
+            double x = player.getX() + Math.cos(angle) * radius;
+            double z = player.getZ() + Math.sin(angle) * radius;
             level.sendParticles(ParticleTypes.END_ROD, x, player.getY() + 1.0d, z,
                     1, 0.0d, 0.0d, 0.0d, 0.0d);
         }

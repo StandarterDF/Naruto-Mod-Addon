@@ -62,46 +62,56 @@ public final class ComboGroup {
     private static final Map<ResourceLocation, ResourceLocation> REQUIRED = new HashMap<>();
 
     static {
-        // Branch 1 - Byakugan.
-        group(3112L, "juken_stance", "juken_purge", "sixty_four_palms");
+        // Branch 1 - Byakugan. The eye keeps at most two abilities per combo: the channels stay on
+        // hold, and its purges moved to the contextual donors at the bottom of this block.
+        group(3112L, "juken_stance", null, "sixty_four_palms");
         group(3113L, "rotation", "circular_block", "rotation");
-        group(3121L, "air_palm", "eight_trigrams_collapse", "chakra_grip");
+        group(3121L, "air_palm", null, "chakra_grip");
         group(3321L, "palm_lance", "byakugan_sonar", null);
 
         // Branch 2 - Dharma.
-        group(3112L, "armor_collapse", null, "space_drill");
-        group(3113L, "black_rod_throw", "dimension_banish", null);
-        group(3121L, "sewing_pocket", "dimension_step", "sewing_lock");
+        // The drill owns both the shift and the hold slot of this combo: a tap with shift is its
+        // mode switch, a held press cuts. The plain tap stays the armour collapse.
+        group(3112L, "armor_collapse", "space_drill", "space_drill");
+        group(3113L, "black_rod_throw", null, null);
+        group(3121L, "sewing_pocket", null, "sewing_lock");
         group(3321L, "size_shift", "cube_summon", "size_shift");
 
         // Branch 3 - Tenseigan.
-        // Truth-Seeking Orbs are the same idea in both modes, so the slot is shared: the Six Paths
-        // mode is listed first and wins while it is up. Tap throws one orb, holding gathers more and
-        // throws them all at once, shift folds an orb into the brawling shape. The guard is a
-        // technique of its own now (see its own combo), so the held arm belongs to the throw again.
-        group(3113L, "gudodama_launch", "gudodama_form", "gudodama_launch");
+        // The orb form is a Six Paths toggle now and keeps its own combo first, so it wins while the
+        // mode is up; the throw moved to the shared 333 combo at the bottom of this block. Tap throws
+        // one orb, holding gathers the whole ring and throws it, shift wraps up in the cocoon.
+        group(3113L, "gudodama_form", null, null);
         group(3112L, "flesh_rupture", null, "zero_gravity");
-        // The cocoon is the shift arm, the held arm is the gathering: tap to throw one orb, hold to
-        // pull the whole ring into one sphere and throw it, shift to wrap up in the cocoon.
         group(3113L, "orb_shot", "orb_cocoon", "orb_shot");
-        group(3121L, "projectile_reflect", "gravity_press", "telekinesis_loot");
-        group(3321L, "otsutsuki_will", "gravity_well", "golden_wheel");
-        // Branch 4 - Sharingan.
-        group(3112L, "kurai", "suggestion", "chakra_trail");
+        group(3121L, "projectile_reflect", null, "telekinesis_loot");
+        group(3321L, "otsutsuki_will", null, "golden_wheel");
+        // The well and the drill are two halves of one grip: a tap drops the well, holding the key
+        // grinds the tunnel.
+        group(3122L, "gravity_well", null, "gravity_drill");
+
+        // Branch 4 - Sharingan. The single-target genjutsu and the ocular purges no longer crowd the
+        // eye's base combos: they are contextual donors below, cast on a tap only while the eye is
+        // open and no stronger technique claims the combo.
+        group(3112L, "kurai", null, "chakra_trail");
         group(3113L, "kagutsuchi", null, "amaterasu");
-        group(3121L, "illusory_double", "izanagi", "kotoamatsukami");
-        group(3321L, "susanoo", "tsukuyomi", null);
+        group(3121L, "illusory_double", "izanagi", null);
+        group(3321L, "susanoo", "kotoamatsukami", null);
+
         // Branch 5 - Rinnegan. Two channeled techniques keep their own combos: the grid has only
-        // four hold slots and the branch has six channels.
-        group(3112L, "black_rod", "naraka_path", "outer_chains");
+        // four hold slots and the branch has six channels; the taps moved to the contextual donors.
+        group(3112L, "black_rod", null, "outer_chains");
         group(3113L, "asura_missiles", null, "universal_force");
-        group(3121L, "outer_armor", "item_attraction", "momoshiki_absorption");
+        group(3121L, "outer_armor", null, "momoshiki_absorption");
         group(3321L, "limbo", null, "chakra_transfer");
-        // Branch 6 - Senrigan.
-        group(3112L, "senrigan_pulse", "senrigan_deathmark", "senrigan_deathstep");
-        group(3113L, "senrigan_sight", "senrigan_freecam", null);
-        group(3121L, "senrigan_evasion", "senrigan_flight", null);
-        group(3321L, "senrigan_world", "senrigan_guidance", null);
+
+        // Branch 6 - Senrigan. Every toggle sits on the click arm of its own combo; the sight and
+        // world overlays take the shift arm beside them, and the pulse moved to the contextual
+        // donors.
+        group(3112L, "senrigan_deathmark", null, "senrigan_deathstep");
+        group(3113L, "senrigan_freecam", "senrigan_sight", null);
+        group(3121L, "senrigan_evasion", "senrigan_world", null);
+        group(3321L, "senrigan_flight", null, null);
         // The grip under the feet and the line thrown from the hand are two halves of one cast:
         // a tap holds, a held press throws.
         group(23L, "chakra_adhesion", null, "chakra_thread");
@@ -112,6 +122,36 @@ public final class ComboGroup {
         group(2322L, "kamui", null, "kamui");
         group(2322L, "mass_genjutsu", null, null);
         group(2322L, "field_repair", null, null);
+        // The Dharma eye's own VBVV form: the gate on a tap and the way back out of the cube on
+        // shift. VBVV is exclusive per eye, so a caster without the Dharma eye gets none of these
+        // arms - and the no-eye repair form steps aside for it.
+        group(2322L, "dimension_step", "dimension_expel", null);
+
+        // CCBC - the Sharingan phase and the Senrigan guidance share one combo: both are taps, one
+        // per eye, and only the running eye's arm is offered.
+        group(1131L, "kamui_phasing", null, null);
+        group(1131L, "senrigan_guidance", null, null);
+
+        // Contextual donors. These combos also carry a mode technique above; the donor is always the
+        // last group of its combo, so it only answers while no mode group claims the press. With the
+        // matching eye closed the donor is what casts and what the menu offers.
+        group(2312L, "suggestion", null, null);
+        group(2312L, "item_attraction", null, null);
+        group(2312L, "dimension_banish", null, null);
+        group(2312L, "senrigan_pulse", null, null);
+        group(2312L, "ore_sense", null, null);
+        group(221L, "tsukuyomi", null, null);
+        group(221L, "naraka_path", null, null);
+        group(221L, "juken_purge", null, null);
+        group(221L, "earth_wall", null, "earth_wall");
+        group(2232L, "eight_trigrams_collapse", null, null);
+        group(2232L, "kusa_giri", null, "kusa_giri");
+        // The Six Paths orb throw shares the guard's old combo: the launch takes the tap and the
+        // hold, and the guard itself is the tap-only donor that answers with the mode closed.
+        group(333L, "gudodama_launch", null, "gudodama_launch");
+        group(333L, "kamae", null, null);
+        group(3131L, "gravity_press", null, null);
+        group(3131L, "size_expansion", null, null);
 
         // Elemental techniques that are one idea worked two ways: a tap does the small, instant
         // form and holding the last key does the sustained one. They used to be two combos each,
@@ -188,6 +228,7 @@ public final class ComboGroup {
         require("space_drill", "dharma_eye");
         require("black_rod_throw", "dharma_eye");
         require("dimension_banish", "dharma_eye");
+        require("dimension_expel", "dharma_eye");
         require("sewing_pocket", "dharma_eye");
         require("dimension_step", "dharma_eye");
         require("sewing_lock", "dharma_eye");
@@ -324,7 +365,10 @@ public final class ComboGroup {
      */
     public static final ResourceLocation BEAST_CHAKRA = id("beast_chakra");
 
-    /** The VBVV repair form is available only when neither Sharingan nor Rinnegan is open. */
+    /**
+     * The VBVV repair form is available only when no eye with its own VBVV arms is open: neither
+     * Sharingan, Rinnegan nor the Dharma eye.
+     */
     public static final ResourceLocation NO_EYE = id("no_eye");
 
     /** Six Paths accepts either late eye: Rinnegan or Tenseigan. */
@@ -363,7 +407,10 @@ public final class ComboGroup {
             return data != null
                     && !SharinganAbility.isActive(data)
                     && !RinneganAbility.isActive(data)
-                    && !ToggleState.isActive(data, SixPathsModeAbility.ID);
+                    && !ToggleState.isActive(data, SixPathsModeAbility.ID)
+                    // The Dharma eye has its own VBVV arms now, so the repair form is not the
+                    // "no eye" answer for it either.
+                    && !ToggleState.isActive(data, id("dharma_eye"));
         }
         return ToggleState.isActive(data, required);
     }
@@ -374,17 +421,19 @@ public final class ComboGroup {
 
     /**
      * Picks the technique of a shared combo whose eye or mode is running right now. Groups are
-     * tried in registration order; a group whose slot is empty or whose mode is closed is skipped.
+     * tried in registration order. A running mode claims the combo even when its slot for this
+     * press is empty: an empty arm returns {@code null} and the contextual donor is not reached.
+     * The donor is only considered when no mode group claims the combo.
      */
     public static ResourceLocation resolve(long combo, Modifier modifier, @Nullable INinjaData data) {
         for (Group group : groupsFor(combo)) {
-            ResourceLocation member = switch (modifier) {
-                case CLICK -> group.click();
-                case SHIFT -> group.shift();
-                case HOLD -> group.hold();
-            };
-            if (member == null) {
+            if (!isRunning(requiredFor(group.click()), data)) {
                 continue;
+            }
+            ResourceLocation member = armOf(group, modifier);
+            if (member == null) {
+                // A running mode owns the combo; an empty arm stays empty, the donor must not fill it.
+                return null;
             }
             if (!isRunning(requiredFor(member), data)) {
                 continue;
@@ -402,29 +451,28 @@ public final class ComboGroup {
      * casting, but wrong for feedback: with every eye closed, or with a slot the running eye leaves
      * empty, the press used to do nothing and say nothing.</p>
      *
-     * <p>Order: a running mode's arm wins even when it is not learned yet, so the server can name
-     * the exact technique to unlock; if the running mode has no arm for this press, {@code null} is
-     * returned and the caller says the slot does not use it; with no mode running, a learned arm is
-     * preferred (the server then asks for its eye), then any arm. VBVV is exclusive and has no such
-     * fallback: an unsupported eye state leaves the combo empty instead of selecting Kamui.</p>
+     * <p>Order: a running mode claims the combo. Its arm wins even when it is not learned yet, so
+     * the server can name the exact technique to unlock; if the running mode has no arm for this
+     * press, {@code null} is returned and the caller says the slot does not use it - the contextual
+     * donor is never reached while a mode claims the combo. Only with no mode running does a learned
+     * arm get preferred (the server then asks for its eye), then any arm. VBVV is exclusive and has
+     * no such fallback: an unsupported eye state leaves the combo empty instead of selecting
+     * Kamui.</p>
      */
     public static ResourceLocation resolveForCast(long combo, Modifier modifier, @Nullable INinjaData data) {
         List<Group> groups = groupsFor(combo);
         boolean runningGroup = false;
-        boolean runningModeWithoutThisArm = false;
         for (Group group : groups) {
             if (!isRunning(requiredFor(group.click()), data)) {
                 continue;
             }
             runningGroup = true;
             ResourceLocation member = armOf(group, modifier);
-            if (member != null) {
-                return member;
+            if (member == null) {
+                // A running mode claims the combo; an empty arm returns null, the donor must not fill it.
+                return null;
             }
-            runningModeWithoutThisArm = true;
-        }
-        if (runningModeWithoutThisArm) {
-            return null;
+            return member;
         }
         // VBVV has no generic fallback: under Six Paths or any unsupported eye state it must stay
         // empty rather than pretending to be Kamui and asking the server to activate it.

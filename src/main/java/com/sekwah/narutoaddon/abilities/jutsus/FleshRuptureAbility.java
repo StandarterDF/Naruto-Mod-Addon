@@ -1,7 +1,9 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
+import com.sekwah.narutoaddon.util.ScalingDamage;
 import com.sekwah.narutoaddon.util.Targeting;
 
 import net.minecraft.ChatFormatting;
@@ -17,7 +19,6 @@ import net.minecraft.world.level.Level;
 
 public class FleshRuptureAbility extends Ability implements Ability.Cooldown {
 
-    public static final long COMBO = 3112L;
 
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "flesh_rupture");
 
@@ -25,14 +26,21 @@ public class FleshRuptureAbility extends Ability implements Ability.Cooldown {
     private static final int COOLDOWN = 240;
     private static final double RANGE = 15.0d;
 
-    /** Flat share of the target's current health torn out by the normal hit. */
-    public static final float SHARE = 0.25f;
+    /**
+     * Share of the target's maximum health torn out by the normal hit: 12% at no mastery, 20% at
+     * full mastery. Working from maximum rather than current health keeps the hit readable on a
+     * wounded body and lets it scale with a modpack's inflated health bars.
+     */
+    public static final float SHARE = 0.12f;
 
-    /** Cap on normal damage against non-player entities. */
-    public static final float CAP_PVE = 25.0f;
+    /** Damage never drops below this, so a low-health body still takes a real hit. */
+    public static final float FLAT_FLOOR = 8.0f;
 
-    /** Cap on normal damage against players. */
-    public static final float CAP_PVP = 8.0f;
+    /** Ceiling on normal damage against non-player entities: a raid boss is chipped, not deleted. */
+    public static final float CAP_PVE = 300.0f;
+
+    /** Ceiling on normal damage against players: percentage damage in duels is decided by one cast. */
+    public static final float CAP_PVP = 12.0f;
 
     /** Below this fraction of its maximum health a body is torn apart outright. */
     public static final double EXECUTE_THRESHOLD = 0.10d;
@@ -46,11 +54,6 @@ public class FleshRuptureAbility extends Ability implements Ability.Cooldown {
     @Override
     public ActivationType activationType() {
         return ActivationType.INSTANT;
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override
@@ -72,13 +75,15 @@ public class FleshRuptureAbility extends Ability implements Ability.Cooldown {
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW)), true);
             return false;
         }
-        Entity looked = Targeting.lookedAtEntity(player, RANGE);
+        Entity looked = Targeting.softTarget(player, RANGE, e -> e instanceof LivingEntity);
         if (!(looked instanceof LivingEntity)) {
-            player.displayClientMessage(Component.translatable("jutsu.fail.flesh_rupture.notarget"), true);
+            player.displayClientMessage(Component.translatable("jutsu.fail.flesh_rupture.notarget",
+                    Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW)), true);
             return false;
         }
         if (com.sekwah.narutoaddon.friends.Friends.isOwnSide(player, (LivingEntity) looked)) {
-            player.displayClientMessage(Component.translatable("jutsu.fail.flesh_rupture.notarget"), true);
+            player.displayClientMessage(Component.translatable("jutsu.fail.flesh_rupture.notarget",
+                    Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW)), true);
             return false;
         }
         ninjaData.useChakra(cost, 20);
@@ -90,7 +95,7 @@ public class FleshRuptureAbility extends Ability implements Ability.Cooldown {
         if (!(player.level() instanceof ServerLevel level)) {
             return;
         }
-        Entity looked = Targeting.lookedAtEntity(player, RANGE);
+        Entity looked = Targeting.softTarget(player, RANGE, e -> e instanceof LivingEntity);
         if (!(looked instanceof LivingEntity target)) {
             return;
         }
@@ -99,12 +104,14 @@ public class FleshRuptureAbility extends Ability implements Ability.Cooldown {
             Vec3 at = target.position().add(0.0d, target.getBbHeight() * 0.5d, 0.0d);
             // The tag lets ExplosionEvents drop the caster and their friends from the blast.
             player.getPersistentData().putLong(BLAST_UNTIL, level.getGameTime() + 2L);
-            level.explode(player, at.x, at.y, at.z, EXPLOSION_RADIUS, Level.ExplosionInteraction.NONE);
+            float explosionRadius = Mastery.scaled(ninjaData, this, EXPLOSION_RADIUS, 12.0f);
+            level.explode(player, at.x, at.y, at.z, explosionRadius, Level.ExplosionInteraction.NONE);
             target.kill();
         } else {
-            // Flat 25% of current health, never above the PvE/PvP cap. Mastery does not scale the share.
-            float cap = target instanceof Player ? CAP_PVP : CAP_PVE;
-            float damage = Math.min((float) (target.getHealth() * SHARE), cap);
+            // A tenth of maximum health before mastery, up to 18%, never below the flat floor and
+            // never above the PvE/PvP ceiling.
+            float share = Mastery.scaled(ninjaData, this, SHARE, 0.20f);
+            float damage = ScalingDamage.percentOrFlat(target, FLAT_FLOOR, share, CAP_PVE, CAP_PVP);
             target.invulnerableTime = 0;
             target.hurt(level.damageSources().indirectMagic(player, player), damage);
         }

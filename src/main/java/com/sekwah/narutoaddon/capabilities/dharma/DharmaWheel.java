@@ -9,7 +9,8 @@ import java.util.ArrayList;
 
 /**
  * Tracks per-damage-type adaptation ("Wheel of Dharma" passive). After the first hit of a given
- * damage type, every subsequent hit of the same type within the next 15 seconds deals half damage.
+ * damage type, every subsequent hit of the same type within the mastery-scaled window deals half
+ * damage.
  *
  * <p>The ledger lives in the persistent data of the body it belongs to, so a shadow clone can carry
  * its own copy of the caster's wheel without a second implementation: the player's methods are the
@@ -44,7 +45,7 @@ public final class DharmaWheel {
         return hits >= 2 && until > entity.level().getGameTime();
     }
 
-    public static void recordHit(Entity entity, DamageSource source) {
+    public static void recordHit(Entity entity, DamageSource source, int windowTicks) {
         if (entity == null || source == null) {
             return;
         }
@@ -60,7 +61,7 @@ public final class DharmaWheel {
         String id = typeId(source);
         CompoundTag entry = root.contains(id) ? root.getCompound(id) : new CompoundTag();
         entry.putInt("hits", entry.getInt("hits") + 1);
-        entry.putLong("until", now + 300L);
+        entry.putLong("until", now + windowTicks);
         root.put(id, entry);
         entity.getPersistentData().put(ROOT_KEY, root);
     }
@@ -73,8 +74,8 @@ public final class DharmaWheel {
         return isAdapted((Entity) p, source);
     }
 
-    public static void recordHit(Player p, DamageSource source) {
-        recordHit((Entity) p, source);
+    public static void recordHit(Player p, DamageSource source, int windowTicks) {
+        recordHit((Entity) p, source, windowTicks);
     }
 
     public static float multiplier(Player p, DamageSource source) {

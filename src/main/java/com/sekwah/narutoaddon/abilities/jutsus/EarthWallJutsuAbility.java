@@ -49,8 +49,6 @@ import java.util.UUID;
  */
 public class EarthWallJutsuAbility extends Ability implements Ability.Cooldown, Ability.Channeled {
 
-    /** B C V. */
-    public static final long COMBO = 11132L;
 
     /** How wide the wall is, in blocks. */
     private static final int WIDTH = 5;
@@ -100,11 +98,6 @@ public class EarthWallJutsuAbility extends Ability implements Ability.Cooldown, 
     @Override
     public ActivationType activationType() {
         return ActivationType.CHANNELED;
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override

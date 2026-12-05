@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.CooldownTickEvent;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import net.minecraft.ChatFormatting;
@@ -26,8 +27,12 @@ import java.util.Iterator;
 import java.util.List;
 
 /**
- * Dharma: Gate: opens a portal into the caster's personal bedrock cube. Casting it again while standing
- * inside the cube steps back out onto the point the portal was opened from.
+ * Dharma: Gate: opens a personal portal into the caster's bedrock cube. Casting it again while
+ * standing inside the cube steps back out onto the point the portal was opened from.
+ *
+ * <p>The gate is the caster's alone: only the player who opened it can step through, and only that
+ * player is shown its particles. It is a door into a personal space, not a public portal, so a
+ * friend walking into it is simply not taken.
  */
 @Mod.EventBusSubscriber(modid = "narutoaddon", bus = Mod.EventBusSubscriber.Bus.FORGE)
 public class DimensionStepAbility extends Ability {
@@ -49,29 +54,26 @@ public class DimensionStepAbility extends Ability {
     /** Persistent-data key holding the way back out of the cube. */
     public static final String RETURN_KEY = "narutoaddon:dharma_return";
 
-    /** B V V C B - the dharma eye, then one more key. */
-    public static final long COMBO = 3121L;
-
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "dimension_step");
 
     private static final float COST = 60.0f;
     private static final int COOLDOWN = 1200;
     private static final int PORTAL_LIFETIME_TICKS = 300;
 
-    /** Open portals waiting for someone to walk through them. */
+    /** Open portals waiting for their owner to walk through them. */
     public static final List<Portal> PORTALS = new ArrayList<>();
 
-    public record Portal(ResourceKey<Level> dim, Vec3 pos, long expiresAt) {
+    /**
+     * One gate, owned by the caster who opened it. The gate is a world door, but it is not a public
+     * one: only the owner may step through it, and only the owner is shown its particles. A friend
+     * standing next to the caster sees him disappear into a door only he can use.
+     */
+    public record Portal(ResourceKey<Level> dim, Vec3 pos, long expiresAt, java.util.UUID owner) {
     }
 
     @Override
     public ActivationType activationType() {
         return ActivationType.INSTANT;
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override
@@ -150,9 +152,11 @@ public class DimensionStepAbility extends Ability {
         Vec3 base = player.position().add(look.scale(3.0d));
         Vec3 portalPos = findFreePlace(level, base, player);
 
-        // A portal opened on top of another portal is just a way to lose the way back.
+        // A portal opened on top of another portal is just a way to lose the way back. Another
+        // caster's gate does not count: every gate is its own door.
         for (Portal existing : PORTALS) {
-            if (existing.dim().equals(level.dimension())
+            if (existing.owner().equals(player.getUUID())
+                    && existing.dim().equals(level.dimension())
                     && existing.pos().distanceToSqr(portalPos) < 4.0d
                     && existing.expiresAt() > level.getGameTime()) {
                 player.displayClientMessage(net.minecraft.network.chat.Component.translatable(
@@ -160,7 +164,9 @@ public class DimensionStepAbility extends Ability {
                 return;
             }
         }
-        PORTALS.add(new Portal(level.dimension(), portalPos, level.getGameTime() + PORTAL_LIFETIME_TICKS));
+        PORTALS.add(new Portal(level.dimension(), portalPos,
+                level.getGameTime() + Mastery.scaledTicks(ninjaData, this, PORTAL_LIFETIME_TICKS),
+                player.getUUID()));
         startCooldown(player, ninjaData);
         level.sendParticles(ParticleTypes.PORTAL, portalPos.x, portalPos.y + 1.0d, portalPos.z,
                 32, 0.3d, 0.5d, 0.3d, 0.4d);
@@ -252,7 +258,20 @@ public class DimensionStepAbility extends Ability {
 
         long now = level.getGameTime();
 
-        // Particles for open portals in this dimension.
+        // The cube admits only a caster who opened their own gate, plus a spectator looking in. A
+        // Kamui step, a command or another mod can drop a body here with no gate of its own, and the
+        // shell is unbreakable: such a body would be sealed in. It is put back out instead, to the
+        // point it came from when that is known and to the overworld spawn otherwise.
+        if (level.dimension().equals(DHARMA_DIMENSION)
+                && !sp.isSpectator()
+                && !sp.getPersistentData().contains(RETURN_KEY)) {
+            leaveDharmaCube(sp);
+            sp.displayClientMessage(Component.translatable("jutsu.fail.dharma_cube.notyours")
+                    .withStyle(ChatFormatting.RED), true);
+            return;
+        }
+
+        // Particles for open portals in this dimension, and to their owner only.
         Iterator<Portal> pit = PORTALS.iterator();
         while (pit.hasNext()) {
             Portal portal = pit.next();
@@ -260,14 +279,16 @@ public class DimensionStepAbility extends Ability {
                 pit.remove();
                 continue;
             }
-            if (!portal.dim().equals(level.dimension())) {
+            if (!portal.dim().equals(level.dimension()) || !portal.owner().equals(sp.getUUID())) {
                 continue;
             }
             if (now % 2 == 0) {
                 for (double dy = 0.0d; dy <= 2.0d; dy += 0.5d) {
-                    level.sendParticles(ParticleTypes.PORTAL, portal.pos().x, portal.pos().y + dy, portal.pos().z,
+                    level.sendParticles(sp, ParticleTypes.PORTAL, true,
+                            portal.pos().x, portal.pos().y + dy, portal.pos().z,
                             2, 0.25d, 0.05d, 0.25d, 0.02d);
-                    level.sendParticles(ParticleTypes.REVERSE_PORTAL, portal.pos().x, portal.pos().y + dy, portal.pos().z,
+                    level.sendParticles(sp, ParticleTypes.REVERSE_PORTAL, true,
+                            portal.pos().x, portal.pos().y + dy, portal.pos().z,
                             1, 0.25d, 0.05d, 0.25d, 0.02d);
                 }
             }
@@ -280,7 +301,9 @@ public class DimensionStepAbility extends Ability {
         Iterator<Portal> eit = PORTALS.iterator();
         while (eit.hasNext()) {
             Portal portal = eit.next();
-            if (!portal.dim().equals(level.dimension())) {
+            if (!portal.dim().equals(level.dimension())
+                    || !portal.owner().equals(sp.getUUID())) {
+                // The gate is personal: a friend (or a stranger) standing in it stays where he is.
                 continue;
             }
             if (portal.expiresAt() <= now) {

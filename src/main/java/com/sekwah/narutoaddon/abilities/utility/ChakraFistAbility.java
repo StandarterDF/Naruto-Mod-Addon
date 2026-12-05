@@ -37,9 +37,6 @@ public class ChakraFistAbility extends Ability implements Ability.Toggled, Abili
     }
 
 
-    /** C C - one key past chakra charge, the stance it builds on. */
-    public static final long COMBO = 11L;
-
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "chakra_fist");
 
     /** Mining speed multiplier while the stance is fully mastered. */
@@ -70,6 +67,11 @@ public class ChakraFistAbility extends Ability implements Ability.Toggled, Abili
     /** Chakra charged for each melee hit, and what that extra buys in damage. */
     public static final float CHAKRA_PER_HIT = 3.0f;
     public static final float BONUS_MELEE_DAMAGE = 3.0f;
+
+    /** @return the melee damage bonus after this caster's mastery. */
+    public static float bonusMeleeDamage(INinjaData ninjaData) {
+        return Mastery.scaledBonus(ninjaData, ID, BONUS_MELEE_DAMAGE);
+    }
 
     /**
      * Chakra per tick just for holding the stance. Public so the mode-timer forecast can price the
@@ -109,10 +111,6 @@ public class ChakraFistAbility extends Ability implements Ability.Toggled, Abili
         return ActivationType.TOGGLE;
     }
 
-    @Override
-    public long defaultCombo() {
-        return COMBO;
-    }
 
     /**
      * A stance the caster can end up unable to pay for: run dry and the next tick ends it, which is

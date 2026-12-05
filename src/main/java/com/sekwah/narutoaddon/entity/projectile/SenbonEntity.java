@@ -35,7 +35,6 @@ public class SenbonEntity extends NoArrowAbstractArrow {
         return com.sekwah.narutomod.sounds.NarutoSounds.NEEDLE_HIT.get();
     }
 
-
     @Override
     public Packet<ClientGamePacketListener> getAddEntityPacket() {
         return NetworkHooks.getEntitySpawningPacket(this);
@@ -45,7 +44,6 @@ public class SenbonEntity extends NoArrowAbstractArrow {
     public void setSoundEvent(SoundEvent pSound) {
         super.setSoundEvent(this.getDefaultHitGroundSoundEvent());
     }
-
 
     @Override
     protected ItemStack getPickupItem() {

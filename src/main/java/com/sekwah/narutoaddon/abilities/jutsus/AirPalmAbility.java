@@ -2,6 +2,7 @@ package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
 import com.sekwah.narutoaddon.abilities.jutsus.ByakuganAbility;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.config.NarutoConfig;
 import net.minecraft.ChatFormatting;
@@ -26,12 +27,9 @@ public class AirPalmAbility extends Ability implements Ability.Cooldown {
         return 12;
     }
 
-    /** Combo for the empty palm. */
-    public static final long COMBO = 3121L;
-
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "air_palm");
 
-    /** How far the palm reaches, in blocks. */
+    /** How far the palm reaches, from twenty blocks at first to thirty when mastered. */
     private static final double RANGE = 20.0d;
 
     /** What it costs and how long before it can be cast again. */
@@ -43,17 +41,23 @@ public class AirPalmAbility extends Ability implements Ability.Cooldown {
     /** The strike itself. */
     private static final float DAMAGE = 4.0f;
 
+    /** How hard a caught body is thrown, from 1.5 at first to 2.25 when mastered. */
+    private static final double KNOCKBACK = 1.5d;
+
     /** Hit radius around a point on the line. */
     private static final double HIT_RADIUS = 1.5d;
+
+    private double range(INinjaData ninjaData) {
+        return Mastery.scaledBonus(ninjaData, this, (float) RANGE);
+    }
+
+    private double knockback(INinjaData ninjaData) {
+        return Mastery.scaledBonus(ninjaData, this, (float) KNOCKBACK);
+    }
 
     @Override
     public ActivationType activationType() {
         return ActivationType.INSTANT;
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override
@@ -94,11 +98,12 @@ public class AirPalmAbility extends Ability implements Ability.Cooldown {
 
         Vec3 eye = player.getEyePosition();
         Vec3 look = player.getLookAngle();
+        double range = range(ninjaData);
 
         // Find the nearest living body standing on the line of the palm.
         LivingEntity target = null;
         outer:
-        for (double d = 0.0d; d <= RANGE; d += 0.5d) {
+        for (double d = 0.0d; d <= range; d += 0.5d) {
             Vec3 pos = eye.add(look.scale(d));
             AABB box = new AABB(pos, pos).inflate(HIT_RADIUS);
             for (LivingEntity entity : level.getEntitiesOfClass(LivingEntity.class, box)) {
@@ -121,7 +126,7 @@ public class AirPalmAbility extends Ability implements Ability.Cooldown {
         if (target != null) {
             target.hurt(player.damageSources().playerAttack(player),
                     ByakuganAbility.masteredDamage(ninjaData, this, DAMAGE));
-            target.knockback(1.5d, player.getX() - target.getX(), player.getZ() - target.getZ());
+            target.knockback(knockback(ninjaData), player.getX() - target.getX(), player.getZ() - target.getZ());
             target.hurtMarked = true;
             if (target instanceof Mob mob) {
                 mob.setTarget(null);
@@ -129,7 +134,7 @@ public class AirPalmAbility extends Ability implements Ability.Cooldown {
         }
 
         // Particles along the line.
-        for (double d = 0.0d; d <= RANGE; d += 1.0d) {
+        for (double d = 0.0d; d <= range; d += 1.0d) {
             Vec3 at = eye.add(look.scale(d));
             level.sendParticles(ParticleTypes.CLOUD, at.x, at.y, at.z,
                     2, 0.2d, 0.2d, 0.2d, 0.01d);

@@ -20,7 +20,11 @@ public class PhasingScreenEffectMixin {
 
     @Redirect(method = "renderScreenEffect",
             at = @At(value = "INVOKE",
-                    target = "Lnet/minecraft/client/player/LocalPlayer;isSpectator()Z"))
+                    target = "Lnet/minecraft/client/player/LocalPlayer;isSpectator()Z"),
+            /* Cosmetic only: if another mod already redirects this call, mixin skips ours and a
+               mandatory check would fail the whole client init. Degrading the overlay is acceptable,
+               crashing a modpack is not. */
+            require = 0)
     private static boolean narutoaddon$phaseSkipsFluidOverlays(LocalPlayer player) {
         return player.isSpectator() || ClientPhasing.isPhasing(player.getId());
     }

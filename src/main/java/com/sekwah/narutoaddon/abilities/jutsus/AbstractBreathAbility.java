@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.ElementalPower;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.world.WorldEnvironment;
 import net.minecraft.ChatFormatting;
@@ -37,11 +38,8 @@ import java.util.function.Consumer;
  */
 public abstract class AbstractBreathAbility extends Ability implements Ability.Channeled {
 
-    /** Chakra burned for every tick a breath is held. */
-    protected static final float CHAKRA_PER_TICK = 0.5f;
-
-    /** A tap that never held costs a flat puff instead of a tick. */
-    protected static final float TAP_COST = 10.0f;
+    /** Chakra burned for every tick a breath is held, as a share of the pool rather than a flat number. */
+    protected static final int COST_SHARE_TICKS = 20;
 
     protected static final int CHAKRA_REGEN_DELAY = 20;
 
@@ -61,7 +59,11 @@ public abstract class AbstractBreathAbility extends Ability implements Ability.C
 
     @Override
     public boolean handleCost(Player player, INinjaData ninjaData, int chargeAmount) {
-        float cost = chargeAmount < 0 ? TAP_COST : this.masteryCost(ninjaData, CHAKRA_PER_TICK);
+        // A breath is paid by the second: the same share a one-shot technique pays per cast, so a
+        // second of flame costs what a fireball costs. A tap is one second's worth, a long hold is
+        // however many seconds it is kept open.
+        float perSecond = ElementalPower.chakraCost(ninjaData, this);
+        float cost = chargeAmount < 0 ? perSecond : perSecond / COST_SHARE_TICKS;
         if (ninjaData.getChakra() < cost) {
             player.displayClientMessage(Component.translatable("jutsu.fail.notenoughchakra",
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
@@ -90,8 +92,8 @@ public abstract class AbstractBreathAbility extends Ability implements Ability.C
         if (ticksChanneled % blockInterval() == 0) {
             affectBlocks(level, player, mastery);
         }
-        // A breath is lived in, not cast: its mastery comes from the time it is actually on.
-        this.recordMasteryCredit(player, ninjaData, MASTERY_CREDIT_PER_TICK);
+        // A breath is lived in, not cast: its mastery comes from the time the flame is actually on.
+        this.recordMasteryCredit(player, ninjaData, BREATH_MASTERY_CREDIT_PER_TICK);
     }
 
     @Override

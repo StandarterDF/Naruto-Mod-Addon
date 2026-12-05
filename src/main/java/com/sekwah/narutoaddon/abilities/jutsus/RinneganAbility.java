@@ -1,5 +1,6 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.config.NarutoConfig;
 import net.minecraft.core.particles.ParticleTypes;
@@ -31,22 +32,16 @@ public class RinneganAbility extends AbstractDojutsuAbility {
         return 0;
     }
 
-    /** V B B V - free, and not a prefix of any technique that builds on the eye. */
-    public static final long COMBO = 321L;
-
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "rinnegan");
 
-    /** Chakra burnt for every tick the eye stays open. */
+    /** Base chakra cost identifying the eye; live upkeep follows the shared mode curve. */
     private static final float CHAKRA_PER_TICK = 0.5f;
 
-    /** Extra chakra and nature energy the open eye adds to the caster's pools. */
+    /** Extra chakra and nature energy at no mastery and at full mastery. */
     private static final float CHAKRA_BONUS = 60.0f;
+    private static final float CHAKRA_BONUS_MAX = 90.0f;
     private static final float SENIN_BONUS = 30.0f;
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
-    }
+    private static final float SENIN_BONUS_MAX = 45.0f;
 
     @Override
     protected ResourceLocation eyeId() {
@@ -68,10 +63,17 @@ public class RinneganAbility extends AbstractDojutsuAbility {
         return CHAKRA_PER_TICK;
     }
 
+    /** @return the eye's base per-tick price; live upkeep comes from the shared mode curve. */
+    public static float chakraPerTick(INinjaData ninjaData) {
+        return CHAKRA_PER_TICK;
+    }
+
     @Override
     protected void applyEyeBonus(INinjaData ninjaData) {
-        ninjaData.setEyeChakraBonus(CHAKRA_BONUS);
-        ninjaData.setEyeSeninBonus(SENIN_BONUS);
+        ninjaData.setEyeChakraBonus(Mastery.scaled(ninjaData, this,
+                CHAKRA_BONUS, CHAKRA_BONUS_MAX));
+        ninjaData.setEyeSeninBonus(Mastery.scaled(ninjaData, this,
+                SENIN_BONUS, SENIN_BONUS_MAX));
     }
 
     @Override

@@ -24,7 +24,9 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraftforge.common.Tags;
 import net.minecraftforge.common.ToolAction;
 import net.minecraftforge.common.ToolActions;
 import org.jetbrains.annotations.Nullable;
@@ -33,14 +35,18 @@ import java.util.List;
 
 /**
  * The bone multitool grown by the Bone Tools technique: one implement that digs like a pickaxe,
- * an axe and a shovel, fights like a sword, and tills, strips and flattens on right-click like a
- * hoe and an axe.
+ * an axe, a shovel and a hoe, fights like a sword, and tills, strips and flattens on right-click
+ * like a hoe and an axe.
  *
- * <p>Left-click breaks whatever is in front of it at stone-tier-plus speed; right-click on a block
- * first tries the hoe actions (till, then flatten path) and then the axe action (strip), the same
- * order a ninja would reach for them in the field. Like the bone blade it is not a durable item:
- * it carries a number of uses in its own tag and crumbles on the last one, so it stays a
- * technique rather than a free tool to keep and upgrade.</p>
+ * <p>Left-click breaks whatever is in front of it at its grown tier's speed: stone, wood and dirt as
+ * before, and now also the blocks a hoe is meant for - leaves, hay, moss, sculk and sponge - without
+ * needing a second tool in the pack. There is no new tilling behaviour; the existing right-click
+ * actions stay exactly as they were.</p>
+ *
+ * <p>Right-click on a block first tries the hoe actions (till, then flatten path) and then the axe
+ * action (strip), the same order a ninja would reach for them in the field. Like the bone blade it
+ * is not a durable item: it carries a number of uses in its own tag and crumbles on the last one,
+ * so it stays a technique rather than a free tool to keep and upgrade.</p>
  */
 public class BoneMultitoolItem extends DiggerItem {
 
@@ -73,6 +79,35 @@ public class BoneMultitoolItem extends DiggerItem {
 
     /** Uses per tier: a practised hand grows a tool that lasts. */
     private static final int[] USES = {32, 48, 64, 96, 256};
+
+    /**
+     * Practice credited for breaking one block of ordinary ground: stone, dirt, wood, leaves. One
+     * block is a tenth of a cast-equivalent, so digging through a hillside teaches slowly - it is
+     * repetition, not skill.
+     */
+    private static final float CREDIT_PLAIN = 0.1f;
+
+    /**
+     * Practice credited for one broken ore, in cast-equivalents, ordered by how hard the ore is to
+     * find rather than how hard it is to break: a seam of diamonds is worth sixty times a block of
+     * stone, ancient debris more still, a lump of coal barely more than dirt. The point is that a
+     * miner is rewarded for hunting rare ore instead of strip-mining stone, so the technique grows
+     * where the work is actually demanding. With the mastery pace applied these land at roughly
+     * 0.4 to 4 casts per block.
+     */
+    private static final float CREDIT_ANCIENT_DEBRIS = 8.0f;
+    private static final float CREDIT_DIAMOND = 6.0f;
+    private static final float CREDIT_EMERALD = 5.0f;
+    private static final float CREDIT_LAPIS = 3.0f;
+    private static final float CREDIT_GOLD = 2.5f;
+    private static final float CREDIT_REDSTONE = 2.0f;
+    private static final float CREDIT_AMETHYST = 1.5f;
+    private static final float CREDIT_IRON = 1.5f;
+    /** Any ore another mod adds without a material tag: still worth noticing, unlike plain stone. */
+    private static final float CREDIT_OTHER_ORE = 1.2f;
+    private static final float CREDIT_COPPER = 1.0f;
+    private static final float CREDIT_QUARTZ = 0.8f;
+    private static final float CREDIT_COAL = 0.8f;
 
     /**
      * Mastery gates at which the tool starts carrying a level of Fortune, as the Kaguya learns where
@@ -180,6 +215,9 @@ public class BoneMultitoolItem extends DiggerItem {
         if (state.is(BlockTags.MINEABLE_WITH_PICKAXE)
                 || state.is(BlockTags.MINEABLE_WITH_AXE)
                 || state.is(BlockTags.MINEABLE_WITH_SHOVEL)
+                // Leaves, hay, moss, sculk and the sponge family are hoe blocks: the bone cuts them
+                // as readily as it digs, without needing a second implement.
+                || state.is(BlockTags.MINEABLE_WITH_HOE)
                 || state.is(BlockTags.SWORD_EFFICIENT)) {
             return speedFor(tierOf(stack));
         }
@@ -191,6 +229,7 @@ public class BoneMultitoolItem extends DiggerItem {
         return state.is(BlockTags.MINEABLE_WITH_PICKAXE)
                 || state.is(BlockTags.MINEABLE_WITH_AXE)
                 || state.is(BlockTags.MINEABLE_WITH_SHOVEL)
+                || state.is(BlockTags.MINEABLE_WITH_HOE)
                 || state.is(BlockTags.NEEDS_STONE_TOOL);
     }
 
@@ -255,14 +294,60 @@ public class BoneMultitoolItem extends DiggerItem {
         if (!level.isClientSide && this.getDestroySpeed(stack, state) > 1.0f) {
             spendUse(stack, miner instanceof Player player ? player : null);
             if (miner instanceof Player player) {
-                // The work is where the practice is, but the hand learns slowly: one broken block is
-                // a tenth of a cast-equivalent, so reaching the top tier takes ten times the mining
-                // it used to. A cast of the technique itself is scaled the same way in
+                // The work is where the practice is, but the hand learns slowly: ordinary ground is
+                // worth a tenth of a cast-equivalent per block, while an ore pays by how hard it is
+                // to find. A cast of the technique itself is scaled the same way in
                 // BoneToolsAbility#masteryGain.
-                practice(player, stack, 0.1f);
+                practice(player, stack, creditFor(state));
             }
         }
         return true;
+    }
+
+    /**
+     * What one broken block teaches the Bone Tools technique, in cast-equivalents. Rarity, not
+     * hardness, decides: diamond and ancient debris are a real lesson, coal is barely above dirt.
+     * The Forge material tags are checked as well as the vanilla ones so ores added by other mods
+     * pay the right rate, and any untagged ore still beats plain stone.
+     */
+    private static float creditFor(BlockState state) {
+        if (state.is(Tags.Blocks.ORES_NETHERITE_SCRAP)) {
+            return CREDIT_ANCIENT_DEBRIS;
+        }
+        if (state.is(Tags.Blocks.ORES_DIAMOND)) {
+            return CREDIT_DIAMOND;
+        }
+        if (state.is(Tags.Blocks.ORES_EMERALD)) {
+            return CREDIT_EMERALD;
+        }
+        if (state.is(Tags.Blocks.ORES_LAPIS)) {
+            return CREDIT_LAPIS;
+        }
+        if (state.is(Tags.Blocks.ORES_GOLD)) {
+            return CREDIT_GOLD;
+        }
+        if (state.is(Tags.Blocks.ORES_REDSTONE)) {
+            return CREDIT_REDSTONE;
+        }
+        if (state.is(Tags.Blocks.ORES_IRON)) {
+            return CREDIT_IRON;
+        }
+        if (state.is(Tags.Blocks.ORES_COPPER)) {
+            return CREDIT_COPPER;
+        }
+        if (state.is(Tags.Blocks.ORES_QUARTZ)) {
+            return CREDIT_QUARTZ;
+        }
+        if (state.is(Tags.Blocks.ORES_COAL)) {
+            return CREDIT_COAL;
+        }
+        if (state.is(Blocks.AMETHYST_CLUSTER)) {
+            return CREDIT_AMETHYST;
+        }
+        if (state.is(Tags.Blocks.ORES)) {
+            return CREDIT_OTHER_ORE;
+        }
+        return CREDIT_PLAIN;
     }
 
     /**
@@ -402,6 +487,8 @@ public class BoneMultitoolItem extends DiggerItem {
                 Component.literal(String.valueOf(luckOf(stack))).withStyle(ChatFormatting.YELLOW))
                 .withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("item.narutoaddon.bone_multitool.hint")
+                .withStyle(ChatFormatting.DARK_GRAY));
+        tooltip.add(Component.translatable("item.narutoaddon.bone_multitool.ore_hint")
                 .withStyle(ChatFormatting.DARK_GRAY));
     }
 

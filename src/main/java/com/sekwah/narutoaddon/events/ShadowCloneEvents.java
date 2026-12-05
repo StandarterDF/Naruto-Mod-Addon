@@ -153,4 +153,44 @@ public class ShadowCloneEvents {
         }
         event.getDrops().clear();
     }
+
+    /**
+     * Pops copies whose world-clock deadline has passed, even when they are not being ticked.
+     *
+     * <p>A clone ages by the world clock (see {@code ShadowCloneEntity#expiresAtGameTime}), so a copy
+     * outside every player's entity-ticking range stops counting ticks but not time. Without this
+     * sweep such a copy would stand frozen until its chunk happened to be ticked again, which is
+     * exactly how a squad summoned in one breath came apart over a stretch of minutes - the ones near
+     * the caster popped on time, the ones left at a distant worksite did not. Once a second is enough:
+     * the deadline is whole ticks and the difference is invisible at twenty times that rate.</p>
+     *
+     * <p>Only loaded entities are reached from here - an entity in an unloaded chunk does not exist in
+     * memory to be popped. When its chunk comes back it ticks once and expires there, which is the
+     * same deadline, just witnessed later.</p>
+     */
+    @SubscribeEvent
+    public static void onServerTick(net.minecraftforge.event.TickEvent.ServerTickEvent event) {
+        if (event.phase != net.minecraftforge.event.TickEvent.Phase.END
+                || event.getServer().getTickCount() % 20 != 0) {
+            return;
+        }
+        for (net.minecraft.server.level.ServerLevel level : event.getServer().getAllLevels()) {
+            List<ShadowCloneEntity> expired = null;
+            for (Entity entity : level.getAllEntities()) {
+                if (entity instanceof ShadowCloneEntity clone && clone.isAlive()
+                        && clone.isExpiredByClock()) {
+                    if (expired == null) {
+                        expired = new ArrayList<>();
+                    }
+                    expired.add(clone);
+                }
+            }
+            if (expired == null) {
+                continue;
+            }
+            for (ShadowCloneEntity clone : expired) {
+                clone.dispel();
+            }
+        }
+    }
 }

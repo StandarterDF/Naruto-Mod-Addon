@@ -200,7 +200,10 @@ public class WorkerFishGoal extends Goal {
     }
 
     private int rollCast() {
-        return CAST_MIN_TICKS + this.worker.getRandom().nextInt(CAST_MAX_TICKS - CAST_MIN_TICKS + 1);
+        int base = CAST_MIN_TICKS + this.worker.getRandom().nextInt(CAST_MAX_TICKS - CAST_MIN_TICKS + 1);
+        // A worker under the caster's stances fishes the same water faster; the catch itself is not
+        // improved, only how often the cast comes back.
+        return this.worker.hasteTicks(base);
     }
 
     private boolean hasRod() {

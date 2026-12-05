@@ -30,10 +30,13 @@ import java.util.concurrent.Executor;
  *
  * <p>Obito's void is a field of grey blocks of about the same height, and this is that field told in
  * the smallest way possible: every {@link #PLATFORM_PITCH} blocks a {@link #PLATFORM_SIZE} by
- * {@link #PLATFORM_SIZE} square pillar is raised, all of them tall enough to stand on and read as
- * pillars rather than as plates, their tops one block apart so the whole field can be walked across.
- * The very bottom row is bedrock, so the field cannot be mined out from underneath the casters, and
- * everything above it is plain stone.</p>
+ * {@link #PLATFORM_SIZE} square pillar is raised. The first pillar is the low field the caster steps
+ * into. From there the average height climbs smoothly with distance while a random difference is
+ * added between neighbours, growing as the field is left behind: near the entrance the steps are a
+ * single block and the field can be walked, far out they are five to eight blocks and the field is a
+ * broken range. Nothing grows above {@link #PILLAR_HEIGHT_MAX}. The very bottom row is bedrock, so
+ * the field cannot be mined out from underneath the casters, and everything above it is plain
+ * stone.</p>
  *
  * <p>Nothing else is generated - no ore, no caves, no creatures, and deliberately no biome
  * features either ({@link #applyBiomeDecoration} does nothing). Vanilla would otherwise decorate the
@@ -58,13 +61,26 @@ public class KamuiChunkGenerator extends ChunkGenerator {
     /** Distance between the starts of two pillars; the gap is the difference. */
     public static final int PLATFORM_PITCH = 7;
 
-    /**
-     * Height of a pillar, counting its blocks. The two values are one apart on purpose: neighbouring
-     * pillars differ by a single step, so the field looks like a field of pillars of roughly equal
-     * height (as in the anime) and every gap can still be jumped.
-     */
+    /** Height of the pillar at the origin, counting its blocks: the start is the low field it always was. */
     public static final int PILLAR_HEIGHT_LOW = 7;
-    public static final int PILLAR_HEIGHT_HIGH = 8;
+
+    /** Nothing in the field ever grows above this, however far out it stands. */
+    public static final int PILLAR_HEIGHT_MAX = 64;
+
+    /** The average climb: one block every ten blocks of distance from the origin. */
+    private static final double RISE_PER_BLOCK = 0.1d;
+
+    /** Inside this distance the field is smooth: neighbours differ by at most one block. */
+    private static final double CALM_RADIUS = 72.0d;
+
+    /** From this distance out the random part between neighbours has its full range. */
+    private static final double ROUGH_RADIUS = 220.0d;
+
+    /**
+     * How far the random part can lift or drop one pillar. Two neighbours can therefore differ by
+     * twice this, so a far step is five to eight blocks: a wall, not a staircase.
+     */
+    private static final double MAX_JITTER = 3.5d;
 
     private static final int GEN_DEPTH = 256;
     private static final int MIN_Y = 0;
@@ -79,11 +95,45 @@ public class KamuiChunkGenerator extends ChunkGenerator {
                 && Math.floorMod(z, PLATFORM_PITCH) < PLATFORM_SIZE;
     }
 
-    /** @return how many blocks tall the pillar at (x, z) is; only meaningful on a pillar. */
+    /**
+     * @return how many blocks tall the pillar at (x, z) is; only meaningful on a pillar.
+     *
+     * <p>The field is a smooth average plus a random difference between neighbours. The average
+     * rises with distance from the first pillar - one block every ten blocks of the way out - and
+     * the random part is zero near the entrance and grows with distance. The start therefore stays
+     * a field a body can walk across (neighbours differ by at most one block), while the far field
+     * is a broken range with five-to-eight block steps. Nothing grows above
+     * {@link #PILLAR_HEIGHT_MAX}.</p>
+     *
+     * <p>The random value is a hash of the pillar's own indices, not a seeded RNG: it is the same
+     * in every chunk, in every session and whatever order the chunks are generated in, so the
+     * field never changes under a save.</p>
+     */
     public static int pillarHeight(int x, int z) {
         int pillarX = Math.floorDiv(x, PLATFORM_PITCH);
         int pillarZ = Math.floorDiv(z, PLATFORM_PITCH);
-        return Math.floorMod(pillarX + pillarZ, 2) == 0 ? PILLAR_HEIGHT_LOW : PILLAR_HEIGHT_HIGH;
+        double distance = Math.hypot(pillarX, pillarZ) * PLATFORM_PITCH;
+        double average = PILLAR_HEIGHT_LOW + distance * RISE_PER_BLOCK;
+        double roughness = Math.max(0.0d, Math.min(1.0d,
+                (distance - CALM_RADIUS) / (ROUGH_RADIUS - CALM_RADIUS)));
+        double jitter = (unitHash(pillarX, pillarZ) * 2.0d - 1.0d) * MAX_JITTER * roughness;
+        long height = Math.round(average + jitter);
+        return (int) Math.max(PILLAR_HEIGHT_LOW, Math.min(PILLAR_HEIGHT_MAX, height));
+    }
+
+    /**
+     * A stable random value in {@code [0, 1)} for one pillar: a 64-bit mix of its two indices
+     * (splitmix64 finalizer). Pure arithmetic, so the field does not depend on the world seed, on
+     * the order chunks load, or on the session.
+     */
+    private static double unitHash(int pillarX, int pillarZ) {
+        long h = pillarX * 0x9E3779B97F4A7C15L ^ pillarZ * 0xC2B2AE3D27D4EB4FL;
+        h ^= h >>> 33;
+        h *= 0xFF51AFD7ED558CCDL;
+        h ^= h >>> 33;
+        h *= 0xC4CEB9FE1A85EC53L;
+        h ^= h >>> 33;
+        return (h >>> 11) * 0x1.0p-53;
     }
 
     /**
@@ -200,8 +250,9 @@ public class KamuiChunkGenerator extends ChunkGenerator {
 
     @Override
     public void addDebugScreenInfo(List<String> info, RandomState random, BlockPos pos) {
+        boolean pillar = isPlatform(pos.getX(), pos.getZ());
         info.add("Kamui pillars: " + PLATFORM_SIZE + "x" + PLATFORM_SIZE + " every " + PLATFORM_PITCH
-                + ", " + PILLAR_HEIGHT_LOW + "-" + PILLAR_HEIGHT_HIGH + " tall"
-                + (isPlatform(pos.getX(), pos.getZ()) ? " (pillar)" : " (void)"));
+                + ", rising " + PILLAR_HEIGHT_LOW + ".." + PILLAR_HEIGHT_MAX + " with distance ("
+                + (pillar ? "top " + pillarHeight(pos.getX(), pos.getZ()) : "void") + ")");
     }
 }

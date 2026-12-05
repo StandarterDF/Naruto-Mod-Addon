@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
@@ -14,13 +15,14 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.player.Player;
 
 /**
- * The seal cracked open on purpose: eight seconds of the beast driving instead of the ninja.
+ * The seal cracked open on purpose: eight seconds of the beast driving instead of the ninja at
+ * first, up to twelve when mastered.
  *
  * <p>It costs nothing to let go, because it is not a technique that is paid for - it is a debt. The
  * caster is faster, stronger and harder to hurt while it lasts, and is no longer careful about who is
  * standing next to them: every second the frenzy throws a sweep out from the body, and the caster's own
- * blows stop sparing allies. When it ends the body pays for the eight seconds with its own blood and
- * the vessel loses a fifth of itself.</p>
+ * blows stop sparing allies. When it ends the body pays six health and the vessel twenty integrity at
+ * first, falling to three and ten with mastery.</p>
  *
  * <p>The technique only writes the mark and the boons; the sweep, the missing friendly fire and the
  * price at the end are consequences of the mark and live in {@code events/TailedBeastEvents}. Unlike
@@ -35,15 +37,12 @@ public class SealBreakAbility extends Ability implements Ability.Cooldown {
         return 24;
     }
 
-    /** C C B B B A - the seal, then the three keys that break it. */
-    public static final long COMBO = 31111L;
-
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "seal_break");
 
     /** Tick the frenzy lets go. */
     public static final String UNTIL_TAG = "narutomod:seal_break_until";
 
-    /** Eight seconds is long enough to win a fight or lose one. */
+    /** Eight seconds at zero mastery, growing to twelve seconds at full mastery. */
     public static final int DURATION = 160;
 
     /** A minute before the cracked seal can be forced again. */
@@ -58,6 +57,26 @@ public class SealBreakAbility extends Ability implements Ability.Cooldown {
     public static final float BACKLASH = 6.0f;
     public static final int INTEGRITY_COST = 20;
 
+    /** @return the frenzy's length at the caster's current mastery. */
+    private static int duration(INinjaData ninjaData) {
+        return Mastery.scaledTicks(ninjaData, ID, DURATION);
+    }
+
+    /** @return the damage dealt by each frenzy sweep. */
+    public static float sweepDamage(INinjaData ninjaData) {
+        return Mastery.scaledBonus(ninjaData, ID, SWEEP_DAMAGE);
+    }
+
+    /** @return the health paid when the frenzy ends. */
+    public static float backlash(INinjaData ninjaData) {
+        return Mastery.scaled(ninjaData, ID, BACKLASH, BACKLASH * 0.5f);
+    }
+
+    /** @return the vessel integrity paid when the frenzy ends. */
+    public static int integrityCost(INinjaData ninjaData) {
+        return Mastery.scaledInt(ninjaData, ID, INTEGRITY_COST, INTEGRITY_COST / 2);
+    }
+
     /** The boons of the frenzy: speed II, force II, and the hide of a beast. */
     private static final int SPEED_AMPLIFIER = 1;
     private static final int STRENGTH_AMPLIFIER = 1;
@@ -66,11 +85,6 @@ public class SealBreakAbility extends Ability implements Ability.Cooldown {
     @Override
     public ActivationType activationType() {
         return ActivationType.INSTANT;
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override
@@ -92,11 +106,12 @@ public class SealBreakAbility extends Ability implements Ability.Cooldown {
 
     @Override
     public void performServer(Player player, INinjaData ninjaData, int ticksActive) {
+        int duration = duration(ninjaData);
         long now = player.level().getGameTime();
-        player.getPersistentData().putLong(UNTIL_TAG, now + DURATION);
-        player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, DURATION, SPEED_AMPLIFIER, true, false));
-        player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, DURATION, STRENGTH_AMPLIFIER, true, false));
-        player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, DURATION, RESISTANCE_AMPLIFIER, true, false));
+        player.getPersistentData().putLong(UNTIL_TAG, now + duration);
+        player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, duration, SPEED_AMPLIFIER, true, false));
+        player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, duration, STRENGTH_AMPLIFIER, true, false));
+        player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, duration, RESISTANCE_AMPLIFIER, true, false));
 
         player.displayClientMessage(Component.translatable("jutsu.seal_break.start")
                 .withStyle(ChatFormatting.RED), true);

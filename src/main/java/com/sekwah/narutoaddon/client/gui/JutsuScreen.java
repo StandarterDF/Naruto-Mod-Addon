@@ -177,7 +177,6 @@ public class JutsuScreen extends Screen {
             Map.entry("blade_rain", Category.TAIJUTSU),
 
             Map.entry("shadow_clone", Category.CLONES),
-            Map.entry("chibi_shadow_clone", Category.CLONES),
             Map.entry("multi_shadow_clone", Category.CLONES),
             Map.entry("clone_recall", Category.CLONES),
             Map.entry("shuriken_shadow", Category.CLONES),
@@ -716,7 +715,22 @@ public class JutsuScreen extends Screen {
             groupsByCombo.computeIfAbsent(group.combo(), key -> new ArrayList<>()).add(group);
         }
         for (List<ComboGroup.Group> groups : groupsByCombo.values()) {
+            // A combo may carry both a mode technique and a contextual donor. While the mode group is
+            // up the donor row steps aside so the list does not offer two casts for the same keys.
+            boolean modeClaimsCombo = false;
             for (ComboGroup.Group group : groups) {
+                ResourceLocation required = ComboGroup.requiredFor(group.click());
+                if (required != null && ComboGroup.isRunning(required, this.ninjaData)) {
+                    modeClaimsCombo = true;
+                    break;
+                }
+            }
+            for (ComboGroup.Group group : groups) {
+                // The donor (no requirement of its own) hides under the running mode; with the mode
+                // closed it shows again as the only cast on that combo.
+                if (modeClaimsCombo && ComboGroup.requiredFor(group.click()) == null) {
+                    continue;
+                }
                 if (!requirementActive(group.click())) {
                     continue;
                 }
@@ -1164,21 +1178,48 @@ public class JutsuScreen extends Screen {
     }
 
     /**
-     * The arm a combo-group row is titled by: the tap arm when it is learned, otherwise the first
-     * learned arm. A caster who bought only the hold arm of a group used to see the locked tap
-     * technique's name and description above the one they could actually cast.
+     * The arm a combo-group row is titled by.
+     *
+     * <p>When the tap arm is a one-shot and the row's click controls a stance instead (the ore
+     * pickaxe, the flame and water hands), the row is titled by that stance: the button on the row
+     * switches it on, so its name belongs on top. Otherwise the learned arm with the most practice
+     * behind it wins, so a caster who trained a shift or hold arm does not stare at an untouched tap
+     * name. Ties keep the tap arm, and an arm that has not been learned is never chosen.</p>
      */
     private ResourceLocation groupDisplay(ComboGroup.Group group) {
-        if (AbilityUnlocks.isUnlocked(this.ninjaData, group.click())) {
-            return group.click();
+        // Only a tap arm that is not a stance leaves the row without a stance name of its own; the
+        // rows whose tap already is a stance keep it, even when a hold arm is a stance as well.
+        Ability tap = NarutoAbilities.byId(group.click());
+        if (tap != null && !tap.isMenuControllable()) {
+            ResourceLocation controllable = this.controllableArm(group);
+            if (controllable != null && this.armLearned(controllable)) {
+                return controllable;
+            }
         }
-        if (this.armLearned(group.shift())) {
-            return group.shift();
+        ResourceLocation best = null;
+        float bestMastery = -1f;
+        for (ResourceLocation arm : new ResourceLocation[]{group.click(), group.shift(), group.hold()}) {
+            if (!this.armLearned(arm)) {
+                continue;
+            }
+            float mastery = this.masteryOfId(arm);
+            if (mastery > bestMastery) {
+                best = arm;
+                bestMastery = mastery;
+            }
         }
-        if (this.armLearned(group.hold())) {
-            return group.hold();
+        return best == null ? group.click() : best;
+    }
+
+    /** @return the stance arm the row's click would switch on, or null when a group has none. */
+    private ResourceLocation controllableArm(ComboGroup.Group group) {
+        for (ResourceLocation arm : new ResourceLocation[]{group.hold(), group.shift()}) {
+            Ability ability = arm == null ? null : NarutoAbilities.byId(arm);
+            if (ability != null && ability.isMenuControllable()) {
+                return arm;
+            }
         }
-        return group.click();
+        return null;
     }
 
     /** Pushes the state into the widgets: which are lit, where they sit and whether they show. */
@@ -1502,7 +1543,11 @@ public class JutsuScreen extends Screen {
         // Every other way the same combo can be pressed, so a row titled by one arm still explains
         // what the other two do.
         appendGroupVariant(lines, "naruto.gui.jutsu.hover.click", group.click(), id);
-        appendGroupVariant(lines, "naruto.gui.jutsu.hover.shift", group.shift(), id);
+        // When the shift tap answers with the same technique as the hold (the space drill's mode
+        // switch), one line describes both gestures instead of printing the name twice.
+        if (!ComboGroup.sameId(group.shift(), group.hold())) {
+            appendGroupVariant(lines, "naruto.gui.jutsu.hover.shift", group.shift(), id);
+        }
         appendGroupVariant(lines, "naruto.gui.jutsu.hover.hold", group.hold(), id);
     }
 
@@ -1517,9 +1562,12 @@ public class JutsuScreen extends Screen {
             return;
         }
         lines.add(Component.empty());
-        lines.add(Component.translatable(labelKey,
-                Component.translatable(variant.toString()).withStyle(ChatFormatting.WHITE))
-                .withStyle(ChatFormatting.GOLD));
+        // Each arm is trained on its own, so the tooltip carries its own percentage: the row's
+        // single bar cannot show the stance's progress and the wave's at once.
+        MutableComponent label = Component.translatable(variant.toString()).withStyle(ChatFormatting.WHITE);
+        label.append(Component.literal(" " + Math.round(this.masteryOfId(variant) * 100f) + "%")
+                .withStyle(ChatFormatting.GRAY));
+        lines.add(Component.translatable(labelKey, label).withStyle(ChatFormatting.GOLD));
         Component description = this.descriptionOf(variant);
         if (description != null) {
             lines.addAll(this.font.getSplitter().splitLines(description.getString(), TOOLTIP_WIDTH,
@@ -1702,6 +1750,24 @@ public class JutsuScreen extends Screen {
     /** How far the technique on a row is mastered, including the techniques it grows from. */
     private float masteryOf(Entry entry) {
         ResourceLocation id = ResourceLocation.tryParse(entry.nameKey());
+        if (id == null) {
+            return 0f;
+        }
+        // A combo-group row stands for several techniques that are trained separately: the tap
+        // wave and the held stance have their own mastery. Reading only the arm the row is titled
+        // by left a caster who practised the stance looking at the untouched wave's 0%, as if the
+        // technique they levelled were not in the menu at all. The row shows the best arm.
+        ComboGroup.Group group = ComboGroup.groupOf(id);
+        if (group != null) {
+            return Math.max(masteryOfId(id),
+                    Math.max(masteryOfId(group.click()),
+                            Math.max(masteryOfId(group.shift()), masteryOfId(group.hold()))));
+        }
+        return masteryOfId(id);
+    }
+
+    /** Mastery of one technique id, from the synced data or from the cast counts in the snapshot. */
+    private float masteryOfId(ResourceLocation id) {
         if (id == null) {
             return 0f;
         }

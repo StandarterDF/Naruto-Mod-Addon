@@ -1,0 +1,32 @@
+{
+  "display": {
+    "icon": {
+      "item": "minecraft:redstone"
+    },
+    "title": {
+      "translate": "advancements.narutoaddon.techniques.chakra_charge.title"
+    },
+    "description": {
+      "translate": "advancements.narutoaddon.techniques.chakra_charge.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "complete": {
+      "trigger": "narutoaddon:addon_event",
+      "conditions": {
+        "event": "utility_used",
+        "value": "chakra_charge"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "complete"
+    ]
+  ],
+  "parent": "narutoaddon:techniques/root"
+}

@@ -54,9 +54,6 @@ public class SenriganSightAbility extends Ability {
         return 4.0f;
     }
 
-    /** B V B B C - the eye, then one more key. */
-    public static final long COMBO = 3113L;
-
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "senrigan_sight");
 
     /** How far away a clone can be and still be entered. Loaded chunks only, as always. */
@@ -101,11 +98,6 @@ public class SenriganSightAbility extends Ability {
     @Override
     public ActivationType activationType() {
         return ActivationType.INSTANT;
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override

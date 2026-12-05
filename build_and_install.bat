@@ -3,8 +3,9 @@ rem ---------------------------------------------------------------------------
 rem  Naruto-Mod - build and install
 rem
 rem  Builds the universal addon jar and copies it into the modpack, keeping the
-rem  previously installed jar as *.bak. The dev client/server scripts are not
-rem  touched.
+rem  previously installed jar as *.bak. If the target modpack does not have the
+rem  base mod (NarutoMod) or SekCLib yet, they are taken from LEGACY_MODS.
+rem  The dev client/server scripts are not touched.
 rem
 rem  Usage:
 rem      build_and_install.bat              build offline, install, pause
@@ -18,7 +19,11 @@ setlocal
 title Naruto-Mod build ^& install
 cd /d "%~dp0"
 
-set "MODS=E:\Games\Minecraft\versions\Beyond Depth Ver13.0.0\mods"
+set "MODS=K:\Games\Minecraft\versions\Cisco's Fantasy Medieval RPG [Dragonfyre] 3C Beta(1)\mods"
+
+rem Source pack that already has the base mod and SekCLib. Used only when the
+rem target pack does not have them yet; nothing is ever overwritten from here.
+set "LEGACY_MODS=E:\Games\Minecraft\versions\Beyond Depth Ver13.0.0\mods"
 
 rem --- locate a JDK 17 -------------------------------------------------------
 set "JDK17="
@@ -69,7 +74,7 @@ rem --- build -----------------------------------------------------------------
 echo Using JDK: %JDK17%
 echo Build mode : %OFFLINE%
 echo.
-echo [1/2] Building the addon ...
+echo [1/3] Building the addon ...
 call gradlew.bat build %OFFLINE%
 if errorlevel 1 goto :build_failed
 
@@ -90,13 +95,18 @@ for %%F in ("%JAR%") do set "JARNAME=%%~nxF"
 if not exist "%MODS%" (
 	echo.
 	echo [ERROR] Modpack mods folder not found:
-	echo         %MODS%
+	echo         "%MODS%"
 	echo.
 	goto :fail
 )
 
 echo.
-echo [2/2] Installing %JARNAME%
+echo [2/3] Checking the base mod and SekCLib ...
+call :ensure_dependency "NarutoMod-1.20-1.8.1-universal.jar" "NarutoMod-*-universal*.jar"
+call :ensure_dependency "SekCLib-1.20-1.0.2-universal.jar" "SekCLib-*-universal*.jar"
+
+echo.
+echo [3/3] Installing %JARNAME%
 echo         -^> %MODS%
 
 if exist "%MODS%\%JARNAME%" (
@@ -143,6 +153,39 @@ if /i not "%~1"=="--no-pause" pause
 exit /b 0
 
 rem --- helpers ---------------------------------------------------------------
+:ensure_dependency
+rem %~1 = file name the modpack needs, %~2 = wildcard mask used to find it.
+rem Never overwrites: an already installed (possibly newer) jar wins, and a
+rem missing jar only produces a warning instead of failing the whole install.
+set "DEPFOUND="
+for /f "delims=" %%F in ('dir /b /a-d /o-d "%MODS%\%~2" 2^>nul') do (
+	if not defined DEPFOUND set "DEPFOUND=%MODS%\%%F"
+)
+if defined DEPFOUND (
+	echo         OK: "%DEPFOUND%"
+	exit /b 0
+)
+set "DEPSRC="
+for /f "delims=" %%F in ('dir /b /a-d /o-d "%LEGACY_MODS%\%~2" 2^>nul') do (
+	if not defined DEPSRC set "DEPSRC=%LEGACY_MODS%\%%F"
+)
+if not defined DEPSRC (
+	echo         [WARN] %~1 is missing in:
+	echo                "%MODS%"
+	echo                and was not found in:
+	echo                "%LEGACY_MODS%"
+	echo                Copy it there manually, the addon will not load without it.
+	exit /b 0
+)
+copy /y "%DEPSRC%" "%MODS%\%~1" >nul
+if exist "%MODS%\%~1" (
+	echo         Copied: %~1
+	exit /b 0
+)
+echo         [WARN] Could not copy %~1 from:
+echo                "%DEPSRC%"
+exit /b 0
+
 :is17
 rem Returns 0 when %~1 looks like a JDK 17 (checks the "release" file, so no JVM
 rem has to be spawned). The pattern is a regex on purpose: writing the literal

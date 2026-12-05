@@ -22,6 +22,10 @@ import net.minecraft.world.item.SwordItem;
  * <p>The stance itself does nothing but leave a mark and a mark on the weapon arm; the wound it
  * leaves is the same {@code narutomod:bleed_until} the bone blade of the Kaguya leaves, and the
  * upkeep that bleeds it dry lives in {@code KenjutsuTaijutsuEvents} rather than here.</p>
+ *
+ * <p>Like the sword guard of {@code KamaeAbility}, the stance is held while a blade is in the
+ * hand: sheathing the blade suspends its mark instead of switching the stance off, and drawing
+ * the blade again resumes it.</p>
  */
 public class BleedingBladeAbility extends Ability implements Ability.Toggled, Ability.HandleEnded {
 
@@ -31,13 +35,15 @@ public class BleedingBladeAbility extends Ability implements Ability.Toggled, Ab
         return 0;
     }
 
-    /** 1 3 2 2 5 1 in the brief; 1 3 2 3 3 3 here, because a combo has only three keys. */
-    public static final long COMBO = 223L;
-
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "bleeding_blade");
 
     /** The mark the melee hook reads: kept a few ticks ahead while the stance is held. */
     public static final String UNTIL_TAG = "narutomod:bleeding_blade_until";
+
+    /** Persistent mark that the stance has actually been raised at least once. Distinguishes an
+     *  opening raise from a resumed one after the blade was sheathed, so a suspended stance is not
+     *  mistaken for a fresh one. */
+    public static final String OPEN_TAG = "narutomod:bleeding_blade_open";
 
     /** How long a cut from this blade keeps bleeding, in ticks. */
     public static final int BLEED_TICKS = 100;
@@ -58,17 +64,22 @@ public class BleedingBladeAbility extends Ability implements Ability.Toggled, Ab
     }
 
     @Override
-    public long defaultCombo() {
-        return COMBO;
-    }
-
-    @Override
     public boolean handleCost(Player player, INinjaData ninjaData, int chargeAmount) {
-        if (!(player.getMainHandItem().getItem() instanceof SwordItem)) {
-            player.displayClientMessage(Component.translatable("jutsu.fail.bleeding_blade.sword",
-                    Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
-                    .withStyle(ChatFormatting.RED), true);
-            return false;
+        boolean hasSword = player.getMainHandItem().getItem() instanceof SwordItem;
+        // The tick that raises the stance is told apart from a resumed one by the open mark: a
+        // stance that has already been raised once is only suspended while the blade is away.
+        boolean opening = !isOpen(player);
+        if (!hasSword) {
+            if (opening) {
+                // Starting the stance without a blade is refused outright; canStartToggle usually
+                // catches this first, but guard the tick path too.
+                player.displayClientMessage(Component.translatable("jutsu.fail.bleeding_blade.sword",
+                        Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
+                        .withStyle(ChatFormatting.RED), true);
+                return false;
+            }
+            // Suspended: the stance stays in the toggle set, but costs nothing and opens no wound.
+            return true;
         }
         float cost = this.masteryCost(ninjaData, COST_PER_TICK);
         if (ninjaData.getStamina() < cost) {
@@ -81,10 +92,34 @@ public class BleedingBladeAbility extends Ability implements Ability.Toggled, Ab
     }
 
     @Override
+    public boolean canStartToggle(Player player, INinjaData ninjaData) {
+        if (!(player.getMainHandItem().getItem() instanceof SwordItem)) {
+            player.displayClientMessage(Component.translatable("jutsu.fail.bleeding_blade.sword",
+                    Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
+                    .withStyle(ChatFormatting.RED), true);
+            return false;
+        }
+        // A fresh switch-on means any open mark left from a previous session is stale: the toggle
+        // set is not saved, only this tag was. canStartToggle is only called on a real start, so a
+        // suspended stance resuming later keeps its mark.
+        if (!ToggleState.isActive(ninjaData, ID)) {
+            player.getPersistentData().remove(OPEN_TAG);
+        }
+        return true;
+    }
+
+    @Override
     public void performServer(Player player, INinjaData ninjaData, int ticksActive) {
+        if (!(player.getMainHandItem().getItem() instanceof SwordItem)) {
+            // Suspended: take the "acting now" mark away, but keep the toggle. Wounds already open
+            // keep bleeding; this stance simply stops opening new ones.
+            player.getPersistentData().remove(UNTIL_TAG);
+            return;
+        }
         // A stance is mastered by the time it is held, not by switching it on.
         this.recordMasteryCredit(player, ninjaData, MASTERY_CREDIT_PER_TICK);
         player.getPersistentData().putLong(UNTIL_TAG, player.level().getGameTime() + MARK_GRACE);
+        player.getPersistentData().putBoolean(OPEN_TAG, true);
     }
 
     /** Opens the wound the sword just made, on the same mark the bone blade uses. */
@@ -97,6 +132,12 @@ public class BleedingBladeAbility extends Ability implements Ability.Toggled, Ab
     /** @return whether the stance is up right now, asked by the melee hook. */
     public static boolean isUp(Player player) {
         return player.getPersistentData().getLong(UNTIL_TAG) > player.level().getGameTime();
+    }
+
+    /** @return whether the stance has been raised at least once, so a resumed stance is not
+     *  mistaken for a fresh opening. */
+    private static boolean isOpen(Player player) {
+        return player.getPersistentData().getBoolean(OPEN_TAG);
     }
 
     /** @return whether the stance is in the synced toggle set, for anything that asks the data. */
@@ -114,9 +155,10 @@ public class BleedingBladeAbility extends Ability implements Ability.Toggled, Ab
         // Nothing about this stance is drawn on the client.
     }
 
-    /** Sheathing the blade closes the stance; the wounds already open keep bleeding. */
+    /** Lowering the stance takes its mark and its open mark with it; wounds already open keep bleeding. */
     @Override
     public void handleAbilityEnded(Player player, INinjaData ninjaData, int ticksActive) {
         player.getPersistentData().remove(UNTIL_TAG);
+        player.getPersistentData().remove(OPEN_TAG);
     }
 }

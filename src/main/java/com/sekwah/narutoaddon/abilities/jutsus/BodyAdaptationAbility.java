@@ -2,6 +2,7 @@ package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.ToggleState;
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.config.NarutoConfig;
 import net.minecraft.ChatFormatting;
@@ -34,9 +35,6 @@ public class BodyAdaptationAbility extends Ability implements Ability.Toggled, A
     }
 
 
-    /** B V V. */
-    public static final long COMBO = 21133L;
-
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "body_adaptation");
 
     /** Chakra paid per tick while the stance is up, and while it is holding the caster in lava. */
@@ -58,11 +56,6 @@ public class BodyAdaptationAbility extends Ability implements Ability.Toggled, A
     @Override
     public ActivationType activationType() {
         return ActivationType.TOGGLE;
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override
@@ -88,18 +81,19 @@ public class BodyAdaptationAbility extends Ability implements Ability.Toggled, A
         // Mastery is paid for the time the body is actually adapted, not for switching it on.
         this.recordMasteryCredit(player, ninjaData, MASTERY_CREDIT_PER_TICK);
 
+        int effectDuration = Mastery.scaledTicks(ninjaData, this, EFFECT_DURATION);
         boolean refresh = player.tickCount % EFFECT_REFRESH == 0;
         if (player.isInWater()) {
             if (refresh) {
                 player.addEffect(new MobEffectInstance(MobEffects.WATER_BREATHING,
-                        EFFECT_DURATION, 0, false, false, false));
+                        effectDuration, 0, false, false, false));
             }
             player.setAirSupply(player.getMaxAirSupply());
         }
         if (player.isInLava() || player.isOnFire() || player.getRemainingFireTicks() > 0) {
             if (refresh) {
                 player.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE,
-                        EFFECT_DURATION, 0, false, false, false));
+                        effectDuration, 0, false, false, false));
             }
             player.setRemainingFireTicks(0);
         }

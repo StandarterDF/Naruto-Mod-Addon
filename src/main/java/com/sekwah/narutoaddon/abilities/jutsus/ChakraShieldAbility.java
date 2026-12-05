@@ -31,8 +31,11 @@ import java.util.UUID;
  * thrown up many times turns a full bar into a full second health bar. The technique is still paid
  * for in full every time - the whole bar goes into it - so early on it is a costly, modest trick
  * rather than the panic button it becomes later.</p>
+ *
+ * <p>The same key with Shift held lets go of an unbroken shield: the pool is already shaped chakra
+ * and is not refunded, but the slot is free again for a fresh cast.</p>
  */
-public class ChakraShieldAbility extends Ability {
+public class ChakraShieldAbility extends Ability implements Ability.ShiftCast {
     /**
      * How far a cast of this technique carries as a game event. A blast, heard a long way off.
      */
@@ -41,9 +44,6 @@ public class ChakraShieldAbility extends Ability {
         return 32;
     }
 
-
-    /** V B V - the short seal sage mode used to hold, now spent on the shield. */
-    public static final long COMBO = 232L;
 
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "chakra_shield");
 
@@ -75,6 +75,13 @@ public class ChakraShieldAbility extends Ability {
 
     public static final float BREAK_MASTERY_CREDIT = 30.0f * 20.0f * MASTERY_CREDIT_PER_TICK;
 
+    /**
+     * The Shift reading carried by the cast packet. The server's own sneak flag is a separate packet
+     * and can lag one tick behind the cast, so the modifier is remembered here and consumed by
+     * {@link #handleCost}; the same road {@code KagutsuchiAbility} uses for its snuff.
+     */
+    private static final String SHIFT_TAG = "narutoaddon:chakraShieldShift";
+
     @Override
     public ActivationType activationType() {
         return ActivationType.INSTANT;
@@ -90,13 +97,27 @@ public class ChakraShieldAbility extends Ability {
     }
 
     @Override
-    public long defaultCombo() {
-        return COMBO;
+    public void castWithShift(Player player, boolean shift) {
+        // One-shot: the next handleCost reads it and takes it back off.
+        player.getPersistentData().putBoolean(SHIFT_TAG, shift);
     }
 
     @Override
     public boolean handleCost(Player player, INinjaData ninjaData, int chargeAmount) {
+        // The reading the cast packet carried is authoritative; the server's own sneak flag is only
+        // the fallback for the rare road that has no packet. Consumed here so a refused cast cannot
+        // leak into the next one.
+        boolean shift = player.getPersistentData().contains(SHIFT_TAG)
+                ? player.getPersistentData().getBoolean(SHIFT_TAG)
+                : player.isShiftKeyDown();
+        player.getPersistentData().remove(SHIFT_TAG);
         if (ninjaData.getShieldPoints() > 0.0f) {
+            // Shift is the release: the shield is already shaped chakra, so it fizzles without
+            // refunding the pool, but the slot is free again for a fresh one.
+            if (shift) {
+                this.dispel(player, ninjaData);
+                return false;
+            }
             player.displayClientMessage(Component.translatable("jutsu.fail.shield",
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW)), true);
             return false;
@@ -109,6 +130,25 @@ public class ChakraShieldAbility extends Ability {
         // Nothing is taken here: the whole bar is converted in performServer, and the minimum above
         // is only there so a nearly empty caster does not shape a useless sliver of a shield.
         return true;
+    }
+
+    /**
+     * Takes an unbroken shield down on purpose: the pool is emptied and the armour display removed,
+     * with the reverse of the shaping effect so the caster sees it was a decision, not a break.
+     */
+    private void dispel(Player player, INinjaData ninjaData) {
+        ninjaData.setShieldPoints(0.0f);
+        removeShield(player);
+        player.displayClientMessage(Component.translatable("jutsu.shield.dispel",
+                Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
+                .withStyle(ChatFormatting.AQUA), true);
+        if (player.level() instanceof ServerLevel level) {
+            level.sendParticles(ParticleTypes.ENCHANT, player.getX(),
+                    player.getY() + player.getBbHeight() / 2.0d, player.getZ(),
+                    20, 0.4d, 0.6d, 0.4d, 0.05d);
+            level.playSound(null, player, SoundEvents.ENCHANTMENT_TABLE_USE,
+                    SoundSource.PLAYERS, 0.4f, 1.4f);
+        }
     }
 
     @Override

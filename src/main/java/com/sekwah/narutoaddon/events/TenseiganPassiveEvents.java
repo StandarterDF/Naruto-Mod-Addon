@@ -3,6 +3,7 @@ package com.sekwah.narutoaddon.events;
 import com.sekwah.narutoaddon.abilities.jutsus.TenseiganAbility;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
+import com.sekwah.narutoaddon.friends.Friends;
 import com.sekwah.narutoaddon.mixin.common.LivingEntityJumpingAccessor;
 import com.sekwah.narutoaddon.skills.SkillTree;
 import com.sekwah.narutoaddon.util.AutoBurstSources;
@@ -258,7 +259,16 @@ public final class TenseiganPassiveEvents {
         double height = Math.min(METEOR_MAX_HEIGHT, drop);
         for (LivingEntity target : player.level().getEntitiesOfClass(LivingEntity.class,
                 player.getBoundingBox().inflate(6.0d))) {
-            if (target == player) {
+            if (target == player || !target.isAlive() || target.isSpectator()) {
+                continue;
+            }
+            if (target instanceof Player other && other.isCreative()) {
+                continue;
+            }
+            // The meteor is the caster's own blow. Like every other area technique of the mod it
+            // leaves the caster's side alone: friends, their tamed animals, their clones and their
+            // scoreboard teammates. Only strangers standing in the crater are hit.
+            if (Friends.isOwnSide(player, target)) {
                 continue;
             }
             AutoBurstSources.hurt(target, player.level().damageSources().playerAttack(player),

@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
@@ -36,9 +37,6 @@ public class ChakraRegenerationAbility extends Ability implements Ability.Toggle
     }
 
 
-    /** V B B C */
-    public static final long COMBO = 3332L;
-
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "chakra_regeneration");
 
     /**
@@ -55,22 +53,24 @@ public class ChakraRegenerationAbility extends Ability implements Ability.Toggle
     private static final float CHAKRA_PER_HEAL_STARVING = 15.0f;
 
     /**
-     * Food points burned for a paying heal. The stance heals every ten ticks, but only pays food
-     * every second heal, so a point of hunger buys two points of health instead of one - the old
+     * Food points burned for a paying heal. The stance heals on its current interval, but only pays
+     * food every second heal, so a point of hunger buys two points of health instead of one - the old
      * price ate a whole loaf of bread in a couple of minutes of fighting and left no room for any
      * other food use.
      */
     private static final int FOOD_PER_HEAL = 1;
+
+    /** The healing cadence shortens with mastery while keeping the rate bonus capped at 1.5x. */
+    private int healInterval(INinjaData ninjaData) {
+        float mastered = (float) HEAL_INTERVAL / (1.0f + Mastery.EFFECT_BONUS);
+        return Math.max(1, Math.round(Mastery.scaled(ninjaData, this, (float) HEAL_INTERVAL, mastered)));
+    }
 
     @Override
     public ActivationType activationType() {
         return ActivationType.TOGGLE;
     }
 
-    @Override
-    public long defaultCombo() {
-        return COMBO;
-    }
 
     /**
      * The stance only needs enough chakra for one more wound; when even a starving caster could not
@@ -92,7 +92,8 @@ public class ChakraRegenerationAbility extends Ability implements Ability.Toggle
         // Mastery is paid for the time the stance is up, not for switching it on. It used to be
         // credited before the hunger/health checks, so a caster standing at full health with an
         // empty stomach earned exactly as much as one actually healing.
-        if (player.tickCount % HEAL_INTERVAL != 0 || player.getHealth() >= player.getMaxHealth()) {
+        int healInterval = healInterval(ninjaData);
+        if (player.tickCount % healInterval != 0 || player.getHealth() >= player.getMaxHealth()) {
             return;
         }
 
@@ -103,12 +104,12 @@ public class ChakraRegenerationAbility extends Ability implements Ability.Toggle
             return;
         }
 
-        ninjaData.useChakra(cost, HEAL_INTERVAL);
-        if (fed && player.tickCount % (HEAL_INTERVAL * 2) == 0) {
+        ninjaData.useChakra(cost, healInterval);
+        if (fed && player.tickCount % (healInterval * 2) == 0) {
             food.setFoodLevel(Math.max(0, food.getFoodLevel() - FOOD_PER_HEAL));
         }
         player.heal(1.0f);
-        this.recordMasteryCredit(player, ninjaData, MASTERY_CREDIT_PER_TICK * HEAL_INTERVAL);
+        this.recordMasteryCredit(player, ninjaData, MASTERY_CREDIT_PER_TICK * healInterval);
 
         if (player.level() instanceof ServerLevel level) {
             level.sendParticles(ParticleTypes.HAPPY_VILLAGER, player.getX(),

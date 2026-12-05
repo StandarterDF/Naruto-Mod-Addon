@@ -1,8 +1,10 @@
 package com.sekwah.narutoaddon.mixin.common;
 
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
+import org.spongepowered.asm.mixin.gen.Invoker;
 
 /**
  * The door into a furnace's cooking state.
@@ -36,4 +38,11 @@ public interface AbstractFurnaceAccessor {
 
     @Accessor("cookingTotalTime")
     int naruto$cookingTotalTime();
+
+    /**
+     * The furnace's own answer to "how long would this stack burn", so the heat code recognises
+     * exactly the fuels this furnace family would, including any a mod registered.
+     */
+    @Invoker("getBurnDuration")
+    int naruto$burnDuration(ItemStack stack);
 }

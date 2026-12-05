@@ -1,7 +1,10 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
+import com.sekwah.narutoaddon.capabilities.CooldownTickEvent;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
+import com.sekwah.narutoaddon.events.SharinganAdvancedEvents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -9,24 +12,31 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.player.Player;
 
 /**
- * Orochimaru's body replacement: the wounded body is left behind like a shed skin and a fresh one
+ * Orochimaru's body replacement: the wounded body is torn off like a shed skin and a fresh one
  * stands where it fell.
  *
- * <p>The technique is not a heal. Nothing is restored - the bar stays where it was - but everything
- * the body was carrying is cast off: fire, poison, wither, the stiffness of a slowed limb. What
- * replaces it is a short shell of hardened chakra that turns the next few seconds of the fight
- * aside, which is the real value: a body dragged out of a losing exchange with a moment to
- * breathe.</p>
+ * <p>Unlike a substitution this is a real renewal. The old body takes everything it was carrying
+ * with it - fire, the black flame, poison, wither, the stiffness of a slowed limb - and the new one
+ * comes out whole: health is restored to the maximum, and a shell of hardened chakra turns the next
+ * few seconds of the fight aside. It is the one technique that undoes a losing exchange rather than
+ * escaping it.</p>
  *
- * <p>It is paid for out of what is left rather than a fixed price - a scattering of health and two
- * fifths of whatever chakra remains - so it is a technique that costs most when the caster is
- * fullest and can always be afforded when it matters. The long cooldown is what keeps it from being
- * a dodge button.</p>
+ * <p>It also rests everything that had been wearing the body down: the residual strain of held
+ * modes and open gates, the shared fatigue they leave behind, and the Sharingan's strain ledger are
+ * all wiped. That is what the long cooldown is for - three minutes, halved only by living in the
+ * technique - so it reads as a decision to start over, not as a dodge button.</p>
+ *
+ * <p>The price is paid out of what is left: half of whatever chakra remains, and the technique
+ * refuses to start unless the pool still holds a tenth of its maximum. It is therefore always
+ * affordable when it matters and never free when the caster is full. The gathered nature energy does
+ * not survive the swap either - the new body starts with an empty senin pool - but senin is never a
+ * condition of the cast, so the technique stays usable without it.</p>
  */
 public class OrochimaruBodyAbility extends Ability implements Ability.Cooldown {
 
@@ -36,9 +46,6 @@ public class OrochimaruBodyAbility extends Ability implements Ability.Cooldown {
         return 8;
     }
 
-    /** C C B C A B - the body replacement. */
-    public static final long COMBO = 2321L;
-
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "orochimaru_body");
 
     /**
@@ -47,27 +54,26 @@ public class OrochimaruBodyAbility extends Ability implements Ability.Cooldown {
      */
     public static final String SHELL_UNTIL_TAG = "narutomod:orochimaru_shell_until";
 
-    /** Two fifths of the chakra still in the pool. */
-    private static final float CHAKRA_FRACTION = 0.4f;
+    /** A tenth of the maximum pool is the price of admission; below it the body is too empty. */
+    private static final float MIN_CHAKRA_SHARE = 0.10f;
 
-    /** Health spent to tear the old body off, in points. */
-    private static final float HEALTH_COST = 6.0f;
+    /** Half of whatever is still in the pool, before mastery and skill discounts. */
+    private static final float CHAKRA_FRACTION = 0.5f;
 
-    /** How long the shell of hardened chakra holds, and how strong it is. */
-    private static final int SHELL_TICKS = 60;
+    /** How long the shell of hardened chakra holds: five seconds at first, thirty when mastered. */
+    private static final int SHELL_MIN_TICKS = 5 * 20;
+    private static final int SHELL_MAX_TICKS = 30 * 20;
+
+    /** Resistance V: the highest the shell goes, so the renewal is worth its cooldown. */
     private static final int SHELL_AMPLIFIER = 4;
 
-    /** Long enough that it is a decision rather than a habit. */
-    private static final int COOLDOWN = 2400;
+    /** Three minutes, and mastery takes exactly half of that away. */
+    private static final int COOLDOWN = 180 * 20;
+    private static final float MASTERY_COOLDOWN_SHARE = 0.5f;
 
     @Override
     public ActivationType activationType() {
         return ActivationType.INSTANT;
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override
@@ -77,8 +83,9 @@ public class OrochimaruBodyAbility extends Ability implements Ability.Cooldown {
 
     @Override
     public boolean handleCost(Player player, INinjaData ninjaData, int chargeAmount) {
-        if (player.getHealth() <= HEALTH_COST) {
-            player.displayClientMessage(Component.translatable("jutsu.fail.mode.notenoughhealth",
+        float required = ninjaData.getMaxChakra() * MIN_CHAKRA_SHARE;
+        if (ninjaData.getChakra() < required) {
+            player.displayClientMessage(Component.translatable("jutsu.fail.notenoughchakra",
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
                     .withStyle(ChatFormatting.RED), true);
             return false;
@@ -86,10 +93,25 @@ public class OrochimaruBodyAbility extends Ability implements Ability.Cooldown {
 
         float cost = this.masteryCost(ninjaData, ninjaData.getChakra() * CHAKRA_FRACTION);
         ninjaData.useChakra(cost, 20);
-        // The old body is torn off rather than mended, so the price is paid in real damage: armour
-        // and resistance are allowed to blunt it, as with any other wound.
-        player.hurt(player.damageSources().magic(), HEALTH_COST);
         return true;
+    }
+
+    /**
+     * The cooldown is deliberately not the generic mastery reduction: this technique is defined as
+     * three minutes that become ninety seconds, so mastery is given a flat half rather than the
+     * shared forty per cent. Skill-tree control nodes still stack on top, as they do everywhere.
+     */
+    @Override
+    public void registerCooldown(Player player, INinjaData ninjaData, String translationKey) {
+        float mastery = Mth.clamp(Mastery.level(ninjaData, this), 0.0f, 1.0f);
+        int cooldown = Math.round(COOLDOWN * (1.0f - MASTERY_COOLDOWN_SHARE * mastery));
+        cooldown = Mastery.applySkillCooldown(ninjaData, cooldown);
+        if (SixPathsModeAbility.isActive(player)) {
+            cooldown = Math.max(1, cooldown / 5);
+        }
+        if (cooldown > 0) {
+            ninjaData.getCooldownEvents().put(translationKey, new CooldownTickEvent(cooldown));
+        }
     }
 
     @Override
@@ -107,9 +129,28 @@ public class OrochimaruBodyAbility extends Ability implements Ability.Cooldown {
         player.removeEffect(MobEffects.WITHER);
         player.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
 
+        // The fresh body comes out whole rather than merely patched up.
+        player.setHealth(player.getMaxHealth());
+
+        // Nature energy belongs to the body that gathered it: the new skin starts with an empty
+        // senin pool. This is a cost, not a gate - handleCost never asks for senin, so a caster with
+        // no nature energy at all can still shed the body. An open Sage Mode is closed cleanly on
+        // the way, otherwise the pool reaching zero would read as running dry and turn them into a
+        // frog.
+        SageModeAbility.shedForNewBody(player, ninjaData);
+
+        float mastery = Mth.clamp(Mastery.level(ninjaData, this), 0.0f, 1.0f);
+        int shellTicks = Math.round(Mth.lerp(mastery, (float) SHELL_MIN_TICKS, (float) SHELL_MAX_TICKS));
         player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE,
-                SHELL_TICKS, SHELL_AMPLIFIER, true, false));
-        player.getPersistentData().putLong(SHELL_UNTIL_TAG, level.getGameTime() + SHELL_TICKS);
+                shellTicks, SHELL_AMPLIFIER, true, false));
+        player.getPersistentData().putLong(SHELL_UNTIL_TAG, level.getGameTime() + shellTicks);
+
+        // A new body starts with no fatigue on the books: the modes' and gates' residual strain,
+        // the shared fatigue they leave behind, and the eye's own strain ledger are all wiped.
+        ninjaData.clearModeStrain();
+        ninjaData.clearGateStrain();
+        ninjaData.clearCommonStrain();
+        SharinganAdvancedEvents.resetStrain(player);
 
         level.sendParticles(ParticleTypes.CLOUD, player.getX(),
                 player.getY() + player.getBbHeight() * 0.5d, player.getZ(),

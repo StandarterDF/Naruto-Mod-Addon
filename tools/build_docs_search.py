@@ -44,7 +44,7 @@ DOCS = ROOT / "docs"
 OUT = DOCS / "search-index.js"
 STYLE = DOCS / "style.css"
 # The stylesheet link every page carries; the version query is rewritten to the current stamp.
-STYLE_LINK = re.compile(r'(href="style\.css)(?:\?v=[^"]*)?(")')
+STYLE_LINK = re.compile(r'(href="(?:\.\./)*style\.css)(?:\?v=[^"]*)?(")')
 
 # The order pages appear in the sidebar, plus the short name the search results show for them.
 PAGE_NAMES = {
@@ -57,6 +57,7 @@ PAGE_NAMES = {
     "mastery.html": "Освоение",
     "items.html": "Предметы и рецепты",
     "world.html": "Мир и Камуи",
+    "structures.html": "Постройки",
     "config.html": "Настройки сервера",
     "faq.html": "Вопросы и решения",
 }
@@ -219,6 +220,14 @@ def page_files() -> tuple[list[Path], list[Path]]:
 
 
 def display_name(path: Path, warnings: list[str]) -> str:
+    relative = path.relative_to(DOCS)
+    # Files inside techniques/ are generated and not listed in PAGE_NAMES; do not warn.
+    if relative.parts and relative.parts[0] == "techniques":
+        tree = parse(path)
+        for node in walk(tree):
+            if node.tag == "h1":
+                return text_of(node)
+        return path.stem
     if path.name in PAGE_NAMES:
         return PAGE_NAMES[path.name]
     warnings.append("%s: not listed in PAGE_NAMES" % path.relative_to(ROOT))
@@ -240,7 +249,8 @@ def extract_items(
 
     items: list[list] = []
     heads = find_all(main, "header")
-    items.append([path.name, "", name, text_of(heads[0]) if heads else "", index])
+    rel = path.relative_to(DOCS).as_posix()
+    items.append([rel, "", name, text_of(heads[0]) if heads else "", index])
 
     for section in find_all(main, "section"):
         sid = section.attr("id")
@@ -266,7 +276,7 @@ def extract_items(
             for d in find_all(section, "details")
             if d.attr("id") and "deep" in d.attr("class")
         ]
-        items.append([path.name, sid, title, text_of(section, tuple(own)), index])
+        items.append([rel, sid, title, text_of(section, tuple(own)), index])
         for detail in own:
             summaries = find_all(detail, "summary")
             dtitle = text_of(summaries[0]) if summaries else title
@@ -275,7 +285,7 @@ def extract_items(
                 dtitle = title
             items.append(
                 [
-                    path.name,
+                    rel,
                     detail.attr("id"),
                     dtitle,
                     text_of(detail, tuple(summaries)),

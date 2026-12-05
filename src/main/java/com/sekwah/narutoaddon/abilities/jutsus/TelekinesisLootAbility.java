@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 
 import net.minecraft.resources.ResourceLocation;
@@ -15,13 +16,13 @@ import net.minecraft.world.phys.Vec3;
  */
 public class TelekinesisLootAbility extends Ability implements Ability.Channeled, Ability.HandleEnded {
 
-    public static final long COMBO = 3121L;
 
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "telekinesis_loot");
 
     private static final float COST_PER_TICK = 0.3f;
     private static final int CHAKRA_REGEN_DELAY = 20;
     private static final double RANGE = 30.0d;
+    private static final double PULL_SPEED = 0.45d;
 
     @Override
     public int noiseRadius() {
@@ -31,11 +32,6 @@ public class TelekinesisLootAbility extends Ability implements Ability.Channeled
     @Override
     public ActivationType activationType() {
         return ActivationType.CHANNELED;
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override
@@ -57,7 +53,7 @@ public class TelekinesisLootAbility extends Ability implements Ability.Channeled
     public void performServer(Player player, INinjaData ninjaData, int ticksActive) {
         // Called both when the key is let go and when the pool runs dry: either way nothing may be
         // left hanging in the air.
-        releaseItems(player);
+        releaseItems(player, ninjaData);
     }
 
     @Override
@@ -70,17 +66,19 @@ public class TelekinesisLootAbility extends Ability implements Ability.Channeled
             return;
         }
         Vec3 target = player.getEyePosition();
+        double range = Mastery.scaledBonus(ninjaData, this, (float) RANGE);
+        double pullSpeed = Mastery.scaledBonus(ninjaData, this, (float) PULL_SPEED);
         for (ItemEntity entity : level.getEntitiesOfClass(ItemEntity.class,
-                player.getBoundingBox().inflate(RANGE),
+                player.getBoundingBox().inflate(range),
                 e -> e.isAlive() && !e.getItem().isEmpty())) {
-            if (entity.distanceToSqr(player) > RANGE * RANGE) {
+            if (entity.distanceToSqr(player) > range * range) {
                 continue;
             }
             Vec3 dir = target.subtract(entity.position());
             if (dir.lengthSqr() < 0.001d) {
                 continue;
             }
-            entity.setDeltaMovement(dir.normalize().scale(0.45d));
+            entity.setDeltaMovement(dir.normalize().scale(pullSpeed));
             entity.hurtMarked = true;
             entity.setNoGravity(true);
             if (entity.distanceTo(player) < 1.5d) {
@@ -91,17 +89,18 @@ public class TelekinesisLootAbility extends Ability implements Ability.Channeled
 
     @Override
     public void handleAbilityEnded(Player player, INinjaData ninjaData, int ticksActive) {
-        releaseItems(player);
+        releaseItems(player, ninjaData);
     }
 
     /** Hands the pulled items back to gravity. */
-    private static void releaseItems(Player player) {
+    private static void releaseItems(Player player, INinjaData ninjaData) {
         if (!(player.level() instanceof ServerLevel level)) {
             return;
         }
+        double range = Mastery.scaledBonus(ninjaData, TelekinesisLootAbility.ID, (float) RANGE);
         for (ItemEntity entity : level.getEntitiesOfClass(ItemEntity.class,
-                player.getBoundingBox().inflate(RANGE))) {
-            if (entity.distanceToSqr(player) > RANGE * RANGE) {
+                player.getBoundingBox().inflate(range))) {
+            if (entity.distanceToSqr(player) > range * range) {
                 continue;
             }
             entity.setNoGravity(false);

@@ -7,9 +7,9 @@
 - **Тогглы** (стойки/режимы) живут в `AddonNinjaData.getToggleAbilityData()` (набор id). Включаются через `handleCost`/`performServer`, выключаются через `handleAbilityEnded` (или `ToggleState.deactivate`).
 - **`ModeBus`** — правило «одно тело — один большой режим»: при открытии одного из `MAJOR_MODES` закрываются все остальные, кроме прямых предпосылок (`tailed_cloak` ← `chakra_cloak`, `curse_seal_two` ← `curse_seal_one`, `divided_cloak` ↔ `perfect_cloak`). Список major: `chakra_cloak`, `tailed_cloak`, `divided_cloak`, `perfect_cloak`, `curse_seal_one`, `curse_seal_two`, `six_paths_mode`, `lightning_mode`. **Врата не входят** (это счётчик, а не тоггл).
 - **`CloakEntry`**: при открытии плаща чакры/хвостатого (стадии 1–2) рассеиваются все клоны владельца и закрываются режимы из `MODES` (в т.ч. все додзюцу, Susanoo, Six Paths, Lightning, проклятые печати, Outer Path Armor, Otsutsuki Will), а также счётчик врат (`EightGatesAbility.close`). Совершенный плащ (стадия 3) клоны не рассеивает.
-- **Освоение**: `Mastery.level(ninjaData, id)` ∈ [0,1]. Кредит за время: `MASTERY_CREDIT_PER_TICK = 1/(15·20) = 1/300` за тик (15 с удержания = 1 «каст»).
+- **Освоение**: `Mastery.level(ninjaData, id)` ∈ [0,1]. Кредит за время: `MASTERY_CREDIT_PER_TICK = 1/(15·20) = 1/300` за тик, но общий темп `Mastery#PACE = 0.5` делит начисления вдвое → **30 с удержания = 1 «каст»** (было 15 с).
 - **`masteryCost(ninjaData, base)`** — цена с учётом освоения.
-- **Step assist** (`ModeStepAssist`): врата ≥7, Six Paths, Perfect Cloak, Susanoo → шаг 2 блока; врата 1–6 и прочие режимы → 1 блок.
+- **Step assist** (`ModeStepAssist`): врата ≥4, Six Paths, Perfect Cloak, Susanoo → шаг 2 блока; врата 3 → 1.5 блока; врата 1–2 и прочие режимы → 1 блок.
 
 ---
 
@@ -43,16 +43,16 @@
 
 | № | Название | Speed (амп.) | Jump (амп.) | Resistance (амп.) | ATTACK_DAMAGE бонус |
 |---|---|---|---|---|---|
-| 1 | Opening | I (0) | — | — | 2.0·(0.55+0.45m) |
-| 2 | Healing | II (1) | I (0) | — | 3.0·(0.55+0.45m) |
-| 3 | Life | III (2) | II (1) | I (0) | 5.0·(0.55+0.45m) |
-| 4 | Pain | IV (3) | III (2) | II (1) | 7.0·(0.55+0.45m) |
-| 5 | Limit | V (амп. 4) | IV (cap 3) | III (cap 3) | 10.0·(0.55+0.45m) |
-| 6 | View | VI (амп. 5) | IV (cap 3) | IV (cap 3) | 14.0·(0.55+0.45m) |
-| 7 | Wonder | VII (амп. 6) | IV (cap 3) | IV (cap 3) | 24.0·(0.55+0.45m) |
-| 8 | Death | VIII (амп. 7) | IV (cap 3) | IV (cap 3) | 32.0·(0.55+0.45m) |
+| 1 | Opening | I (0) | — | — | +15%·(0.55+0.45m) |
+| 2 | Healing | II (1) | I (0) | — | +25%·(0.55+0.45m) |
+| 3 | Life | III (2) | II (1) | I (0) | +40%·(0.55+0.45m) |
+| 4 | Pain | IV (3) | III (2) | II (1) | +55%·(0.55+0.45m) |
+| 5 | Limit | V (амп. 4) | IV (cap 3) | III (cap 3) | +75%·(0.55+0.45m) |
+| 6 | View | VI (амп. 5) | IV (cap 3) | IV (cap 3) | +100%·(0.55+0.45m) |
+| 7 | Wonder | VII (амп. 6) | IV (cap 3) | IV (cap 3) | +140%·(0.55+0.45m) |
+| 8 | Death | VIII (амп. 7) | IV (cap 3) | IV (cap 3) | +180%·(0.55+0.45m) |
 
-Speed: `MOVEMENT_SPEED` амп. `gates-1`; Jump: `min(gates-1,3)`; Resistance: `min(3,gates-1)`. ATTACK_DAMAGE — транзиентный модификатор UUID `3a7c1e2f-…`, имя `narutomod:eight_gates`, `ADDITION`. Также: стамина +2.0 каждые 20 тиков; пыль каждые 40 тиков (с 3-х); heartbeat на 7+.
+Speed: `MOVEMENT_SPEED` амп. `gates-1`; Jump: `min(gates-1,3)`; Resistance: `min(3,gates-1)`. ATTACK_DAMAGE — транзиентный модификатор UUID `3a7c1e2f-…`, имя `narutomod:eight_gates`, `MULTIPLY_TOTAL` (доля от текущего урона, а не плоская прибавка). Также: стамина +2.0 каждые 20 тиков; пыль каждые 40 тиков (с 3-х); heartbeat на 7+.
 
 ### 1.4 Защита от входящего урона
 
@@ -130,9 +130,9 @@ total = growth * ramp * (expm1(x) - x)
 ### 1.9 Взаимодействия/ограничения
 
 - Врата **не дают бонуса к урону техник** (`ModeDamageEvents`: «Eight Gates: no technique damage boost (taijutsu only)»). Только melee ATTACK_DAMAGE.
-- При открытии врат закрываются додзюцу.
+- **Открытые врата занимают всё тело.** На тике открытия любой врата `ModeSynergyRules.closeAllForGates` снимает все мажорные тела (`ModeBus`), глаза (`AbstractDojutsuAbility.eyes()`), aux-линии (Гудодама/Сусаноо/Кагуцути) и Режим Мудреца (через `SageModeAbility.endForGates`, без штрафа лягушки). Пока `gateCount > 0`, `ModeSynergyRules.gatesAllowToggle` отказывает в старте любой такой стойки (сообщение `jutsu.fail.gates.body`); закрытие врат возвращает доступ. Техники врат — касты, а не стойки, поэтому правило их не касается. Это убирает прежние стеки «Врата 8 + Мудрец/Печать/Молния» (260/214/200 DPS против 138–162 у лучшей альтернативы).
 - `LeapAbility`: при gates≥6 прыжок разрешён не с земли; при gates>0 прыжок бесплатный.
-- `ModeStepAssist`: gates≥7 → шаг 2 блока.
+- `ModeStepAssist`: gates≥4 → шаг 2 блока, gates 3 → 1.5 блока, gates 1–2 → 1 блок.
 - Клоны наследуют gates (guard растёт на `gates·(2.5+1.5m)`; удары клонов получают meleeBonus; stamina тратится из пула клона).
 - Death очищает врата (`PlayerEvents`: `EightGatesAbility.close` при смерти).
 
@@ -144,22 +144,25 @@ total = growth * ramp * (expm1(x) - x)
 
 ### 2.1 Печать I
 
-- **Открытие**: 30 чакры (masteryCost) + 4 HP (magic damage, броня/absorb могут смягчить). Upkeep 0.25 чакры/тик. `CHAKRA_REGEN_DELAY = 10`.
+- **Открытие**: 30 чакры (masteryCost) + 4 HP (magic damage, броня/absorb могут смягчить; цена HP падает 4→2 по освоению). Upkeep 0.25 чакры/тик. `CHAKRA_REGEN_DELAY = 10`.
 - **Бафы** (амп. 0, длительность 400, каждые 20 тиков): `DAMAGE_BOOST`, `MOVEMENT_SPEED`, `DAMAGE_RESISTANCE`.
-- **Лечение**: factor 0.5 (`ModeSealEvents.onLivingHeal`).
+- **Лечение**: factor 0.5 → 0.75 по освоению (`ModeSealEvents.onLivingHeal`, `CurseSealOneAbility#healingFactor`).
 - **Маркер** `UNTIL_TAG = "narutomod:curse_seal_one_until"`, grace 10 тиков.
 - **Освоение**: кредит `MASTERY_CREDIT_PER_TICK` в `performServer` (ношение).
 - **Retoggle**: повторное нажатие (без shift) при разблокированной второй стадии → включает `CURSE_SEAL_TWO`.
-- **Закрытие**: снимает маркер и бафы.
+- **Закрытие**: снимает маркер и бафы. **Shift + нажатие закрывает печать сразу, обе стадии**
+  (`Ability.ShiftCloses`): стадия II остаётся без стадии I и снимается своим тиком. Модификатор
+  идёт в пакете нажатия (`Retoggle#onRetoggle(..., shift)`), потому что комбо `3223` одиночное и
+  базовый пакет его не несёт; клиентский `ComboModifierMixin` отправляет Shift-нажатие
+  аддон-пакетом с `shift=true`. Серверный `player.isShiftKeyDown()` — только резерв базового пути.
 
 ### 2.2 Печать II ( поверх I)
 
 - Требует активную печать I (`UNTIL_TAG > now`), иначе отказ `jutsu.fail.curse_seal.one.required`.
-- Upkeep 0.5 чакры/тик + истощение голода 0.05/тик (`causeFoodExhaustion`).
+- Upkeep по кривой `ModeResourceCurve` (0.10 %/с + 0.004 %/с·s, tau 90) + истощение голода 0.05/тик, к мастерству 0.025 (`CurseSealTwoAbility#hungerPerTick`).
 - **Бафы** (амп. 1): `DAMAGE_BOOST`, `MOVEMENT_SPEED`, `JUMP`.
 - **Полёт**: creative flight (mayfly) пока не shift; shift → спуск (releaseFlight). Сохраняет/восстанавливает предыдущий mayfly/flying.
-- **Slow fall**: маркер `SLOW_FALL_TAG`, обновляется каждые 10 тиков эффектом `SLOW_FALLING` на 20 тиков.
-- **Лечение**: factor 0.25.
+- **Лечение**: factor 0.25 → 0.5 по освоению.
 - **Освоение**: кредит `MASTERY_CREDIT_PER_TICK`.
 
 ### 2.3 Взаимодействия
@@ -278,11 +281,14 @@ total = growth * ramp * (expm1(x) - x)
 
 ### 7.4 Тело Орочимару (Orochimaru Body)
 
-`OrochimaruBodyAbility`, комбо `2321`, instant, КД 2400 т (2 мин).
+`OrochimaruBodyAbility`, комбо `2321`, instant.
 
-- Стоимость: 6 HP (magic damage) + 40% текущей чакры.
-- Эффект: снимает огонь, poison, wither, замедление, Amaterasu; `DAMAGE_RESISTANCE` амп. 4 на 60 т (3 с). Маркер `SHELL_UNTIL_TAG`.
-- Не лечит.
+- Стоимость: половина текущей чакры (после скидок освоения и дерева); нужен запас не меньше 10 % максимума.
+- Эффект: снимает огонь, Amaterasu, poison, wither, замедление; **полное лечение**; `DAMAGE_RESISTANCE`
+  амп. 4 на 5–30 с по освоению. Маркер `SHELL_UNTIL_TAG`.
+- Сбрасывает напряжение режимов, врат, общее и Шарингана; **обнуляет сенин-ману** и закрывает
+  Режим Мудреца без штрафа жабы (`SageModeAbility#shedForNewBody`). Сенин для активации не требуется.
+- КД 180 с → 90 с при полном освоении (своя формула, затем скидка узлов дерева и /5 в Шести Путях).
 
 ### 7.5 Чакра-щит (Chakra Shield) — не режим тела, но связан
 

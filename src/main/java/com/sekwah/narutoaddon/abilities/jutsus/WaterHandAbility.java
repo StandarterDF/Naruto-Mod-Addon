@@ -2,8 +2,11 @@ package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
 import com.sekwah.narutoaddon.abilities.JutsuEffects;
+import com.sekwah.narutoaddon.abilities.NarutoAbilities;
 import com.sekwah.narutoaddon.abilities.ToggleState;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
+import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -28,7 +31,11 @@ import java.util.UUID;
  * <p>Water release does not have to leave the body. Held close, a film of it stretches the arm a
  * little past where the shoulder says it ends, which is the difference between a blow that lands and
  * one that falls short, and it pushes what it touches back the way a wave does. The same film keeps
- * the caster wet, lets them breathe and move like a dolphin, and carries them over lava.</p>
+ * the caster wet, lets them breathe and move like a dolphin, and puts out fire on their body.</p>
+ *
+ * <p>Walking on lava is not part of this stance: the surface under the feet belongs to the
+ * water-walking toggle, which carries the caster over water and lava alike (see
+ * {@link WaterWalkAbility}).</p>
  *
  * <p>The reach is a transient attribute while the stance is up, and the push is read off the mark by
  * the melee hook: a technique cannot see a blow, so it can only leave word that it is there. Both go
@@ -41,9 +48,6 @@ public class WaterHandAbility extends Ability implements Ability.Toggled, Abilit
     public int noiseRadius() {
         return 0;
     }
-
-    /** 2 1 1 - the hold arm of the water pair; the tap sends Water Wave. */
-    public static final long COMBO = 211L;
 
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "water_hand");
 
@@ -84,11 +88,6 @@ public class WaterHandAbility extends Ability implements Ability.Toggled, Abilit
     }
 
     @Override
-    public long defaultCombo() {
-        return COMBO;
-    }
-
-    @Override
     public boolean handleCost(Player player, INinjaData ninjaData, int chargeAmount) {
         boolean opening = !isUp(player);
         float cost = this.masteryCost(ninjaData, opening ? OPEN_COST + UPKEEP : UPKEEP);
@@ -107,14 +106,20 @@ public class WaterHandAbility extends Ability implements Ability.Toggled, Abilit
         // A stance is mastered by the time it is held, not by switching it on.
         this.recordMasteryCredit(player, ninjaData, MASTERY_CREDIT_PER_TICK);
 
+        double reachBonus = Mastery.scaledBonus(ninjaData, this, (float) REACH_BONUS);
         AttributeInstance reach = player.getAttribute(ForgeMod.ENTITY_REACH.get());
-        if (reach != null && reach.getModifier(REACH_MODIFIER_ID) == null) {
-            reach.addTransientModifier(new AttributeModifier(REACH_MODIFIER_ID, "narutomod:water_hand",
-                    REACH_BONUS, AttributeModifier.Operation.ADDITION));
+        if (reach != null) {
+            AttributeModifier existing = reach.getModifier(REACH_MODIFIER_ID);
+            if (existing == null || existing.getAmount() != reachBonus) {
+                if (existing != null) {
+                    reach.removeModifier(REACH_MODIFIER_ID);
+                }
+                reach.addTransientModifier(new AttributeModifier(REACH_MODIFIER_ID, "narutomod:water_hand",
+                        reachBonus, AttributeModifier.Operation.ADDITION));
+            }
         }
 
         applyAura(player);
-        updateLavaWalk(player);
 
         player.getPersistentData().putLong(UNTIL_TAG, player.level().getGameTime() + MARK_GRACE);
 
@@ -145,11 +150,14 @@ public class WaterHandAbility extends Ability implements Ability.Toggled, Abilit
 
     /** The water pushes what the fist lands on away from the caster and puts its fire out. */
     public static void onMeleeHit(Player caster, LivingEntity victim) {
+        INinjaData data = caster.getCapability(NinjaCapabilityHandler.NINJA_DATA)
+                .resolve().orElse(null);
+        double push = Mastery.scaledBonus(data, NarutoAbilities.WATER_HAND.get(), (float) PUSH);
         Vec3 away = new Vec3(victim.getX() - caster.getX(), 0.0d, victim.getZ() - caster.getZ());
         if (away.lengthSqr() < 1.0E-4d) {
             away = caster.getViewVector(1.0f);
         }
-        away = away.normalize().scale(PUSH);
+        away = away.normalize().scale(push);
         victim.setDeltaMovement(away.x, victim.getDeltaMovement().y, away.z);
         victim.hurtMarked = true;
         victim.clearFire();
@@ -179,23 +187,7 @@ public class WaterHandAbility extends Ability implements Ability.Toggled, Abilit
 
     @Override
     public void performToggleClient(Player player, INinjaData ninjaData) {
-        // The reach and effects are synced from the server; keep the local body on the lava surface.
-        updateLavaWalk(player);
-    }
-
-    /** Keeps the caster on top of lava without teleporting or replacing ordinary walking controls. */
-    private static void updateLavaWalk(Player player) {
-        if (!player.isInLava()) {
-            return;
-        }
-        Vec3 movement = player.getDeltaMovement();
-        double y = Math.max(0.08d, movement.y());
-        player.setDeltaMovement(movement.x(), y, movement.z());
-        player.setOnGround(true);
-        player.resetFallDistance();
-        if (player.isFallFlying()) {
-            player.stopFallFlying();
-        }
+        // The reach and effects are synced from the server; nothing is predicted locally.
     }
 
     /** Letting the hand go takes the reach and the mark with it; the short effects expire. */

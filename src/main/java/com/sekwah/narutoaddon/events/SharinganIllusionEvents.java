@@ -1,7 +1,10 @@
 package com.sekwah.narutoaddon.events;
 
 import com.sekwah.narutoaddon.NarutoAddonMod;
+import com.sekwah.narutoaddon.abilities.NarutoAbilities;
+import com.sekwah.narutoaddon.abilities.ToggleState;
 import com.sekwah.narutoaddon.abilities.jutsus.IzanagiAbility;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.abilities.jutsus.KotoamatsukamiAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.SharinganAbility;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
@@ -19,8 +22,12 @@ import net.minecraft.world.entity.monster.warden.Warden;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.living.LivingChangeTargetEvent;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -44,9 +51,6 @@ import java.util.UUID;
  */
 @Mod.EventBusSubscriber(modid = NarutoAddonMod.MOD_ID)
 public final class SharinganIllusionEvents {
-
-    /** The longest the burnt-out eye can be held shut, whatever the mark says. */
-    private static final int MAX_BLIND_TICKS = 900;
 
     /** What is left of the caster after Izanagi refuses a killing blow. */
     private static final float IZANAGI_REMAINS = 0.4f;
@@ -75,7 +79,8 @@ public final class SharinganIllusionEvents {
      *
      * <p>The mark is spent in the same breath it is read, so one cast can only refuse one death and
      * a body cannot be kept alive by a mark that has already done its work. The blindness that
-     * follows is the price of the rewrite and lasts a fixed forty-five seconds.</p>
+     * follows is the price of the rewrite and shortens from forty-five seconds to twenty-two and a
+     * half with mastery.</p>
      *
      * @return whether the blow was refused, in which case the rest of the hurt handling is moot.
      */
@@ -83,10 +88,11 @@ public final class SharinganIllusionEvents {
         if (!data.getBoolean(IzanagiAbility.ARMED_TAG)) {
             return false;
         }
+        INinjaData ninjaData = null;
         // The mark lives on the eye: a Sharingan that is no longer open cannot refuse anything, and
         // a stale mark is dropped here in case the eye ended without its own cleanup.
         if (victim instanceof Player player) {
-            INinjaData ninjaData = player.getCapability(NinjaCapabilityHandler.NINJA_DATA)
+            ninjaData = player.getCapability(NinjaCapabilityHandler.NINJA_DATA)
                     .resolve().orElse(null);
             if (!SharinganAbility.isActive(ninjaData)) {
                 data.remove(IzanagiAbility.ARMED_TAG);
@@ -100,8 +106,25 @@ public final class SharinganIllusionEvents {
         event.setCanceled(true);
         data.remove(IzanagiAbility.ARMED_TAG);
         victim.setHealth(Math.min(victim.getMaxHealth(), victim.getMaxHealth() * IZANAGI_REMAINS));
+        if (victim instanceof Player player) {
+            // Spending Izanagi burns the eye out: it slams shut and cannot be opened again until the
+            // mark runs out, so the rewrite costs the caster their eye as well as their sight.
+            ToggleState.deactivate(player, ninjaData, NarutoAbilities.SHARINGAN.get());
+            // The rewritten moment has to be given room to exist: for thirty seconds after the blow
+            // the body cannot be hurt again, so the caster can walk out of whatever killed them.
+            data.putLong(IzanagiAbility.INVULNERABLE_UNTIL_TAG, now + IzanagiAbility.INVULNERABLE_TICKS);
+            data.putLong(IzanagiAbility.SHARINGAN_LOCK_UNTIL_TAG,
+                    now + IzanagiAbility.sharinganLockoutTicks(ninjaData));
+            // The blindness is a mark of its own, not just an effect: it is re-applied every tick
+            // from this timestamp, so nothing the caster drinks, casts or types can end it early.
+            data.putLong(IzanagiAbility.BLIND_UNTIL_TAG, now + IzanagiAbility.blindTicks(ninjaData));
+            // The rewritten moment is paid for with the eye's memory too: every practised technique
+            // of the Sharingan school loses a random one to five percent of its mastery.
+            Mastery.applyIzanagiDecay(ninjaData, victim.getRandom());
+        }
 
-        victim.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, MAX_BLIND_TICKS, 0, false, true));
+        victim.addEffect(new MobEffectInstance(MobEffects.BLINDNESS,
+                IzanagiAbility.blindTicks(ninjaData), 0, false, true, true));
         return true;
     }
 
@@ -170,6 +193,103 @@ public final class SharinganIllusionEvents {
         }
         if (data.getString(KotoamatsukamiAbility.SOURCE_TAG).equals(victim.getStringUUID())) {
             event.setCanceled(true);
+        }
+    }
+
+    /**
+     * Izanagi's shield: a body that just had its death rewritten cannot be hurt while the mark lasts.
+     *
+     * <p>This is not {@link net.minecraft.world.entity.Entity#setInvulnerable(boolean)} on purpose -
+     * that flag is saved with the body and a relog would leave the player permanently untouchable.
+     * A timestamp in persistent data can only ever run out, and it is dropped on death as well, so
+     * the worst case is a shield that ends a little early, never one that never ends.</p>
+     *
+     * <p>Highest priority so the blow is refused before any other handler reads it as a hit.</p>
+     */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void onLivingAttackIzanagi(LivingAttackEvent event) {
+        if (!(event.getEntity() instanceof Player player) || player.level().isClientSide) {
+            return;
+        }
+        CompoundTag data = player.getPersistentData();
+        long until = data.getLong(IzanagiAbility.INVULNERABLE_UNTIL_TAG);
+        if (until <= 0L) {
+            return;
+        }
+        if (player.level().getGameTime() >= until) {
+            data.remove(IzanagiAbility.INVULNERABLE_UNTIL_TAG);
+            return;
+        }
+        event.setCanceled(true);
+    }
+
+    /**
+     * Keeps the aftermath of a rewrite honest: the blindness is re-applied every tick so nothing can
+     * shake it off, and expired marks are swept now and then so a body that is never hit does not
+     * carry stale timestamps.
+     */
+    @SubscribeEvent
+    public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || event.player.level().isClientSide) {
+            return;
+        }
+        Player player = event.player;
+        CompoundTag data = player.getPersistentData();
+        long now = player.level().getGameTime();
+
+        // Nobody ends this blindness but time: milk, Kai and /effect clear all run before the next
+        // tick, so a one-tick re-application turns "blind for forty-five seconds" into a fact.
+        long blindUntil = data.getLong(IzanagiAbility.BLIND_UNTIL_TAG);
+        if (blindUntil > 0L) {
+            if (now >= blindUntil) {
+                data.remove(IzanagiAbility.BLIND_UNTIL_TAG);
+                player.removeEffect(MobEffects.BLINDNESS);
+            } else {
+                player.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 40, 0, false, true, true));
+            }
+        }
+
+        if (player.tickCount % 20 != 0) {
+            return;
+        }
+        long invulnerableUntil = data.getLong(IzanagiAbility.INVULNERABLE_UNTIL_TAG);
+        if (invulnerableUntil > 0L && now >= invulnerableUntil) {
+            data.remove(IzanagiAbility.INVULNERABLE_UNTIL_TAG);
+        }
+        long lockUntil = data.getLong(IzanagiAbility.SHARINGAN_LOCK_UNTIL_TAG);
+        if (lockUntil > 0L && now >= lockUntil) {
+            data.remove(IzanagiAbility.SHARINGAN_LOCK_UNTIL_TAG);
+        }
+    }
+
+    /**
+     * A death that still happens (command, void, another rewrite) must not respawn into the shield or
+     * keep the blindness: both belong to a life that has already ended. The burnt-out eye is left
+     * alone - the price of the rewrite is served for its full time, death or not.
+     */
+    @SubscribeEvent
+    public static void onDeath(LivingDeathEvent event) {
+        if (event.getEntity() instanceof Player player) {
+            player.getPersistentData().remove(IzanagiAbility.INVULNERABLE_UNTIL_TAG);
+            player.getPersistentData().remove(IzanagiAbility.BLIND_UNTIL_TAG);
+            player.removeEffect(MobEffects.BLINDNESS);
+        }
+    }
+
+    /**
+     * The burnt-out eye survives death, so it has to be carried over by hand.
+     *
+     * <p>Forge copies only the {@code PlayerPersisted} subtree of the old body's data onto the
+     * respawned one; a mark in the root of {@code ForgeData} is simply gone. Without this the
+     * ten-minute lock could be washed off by dying, which is exactly the "die to reset the price"
+     * exploit the lock exists to prevent. The shield and the blindness are deliberately NOT copied:
+     * they are dropped on death by {@link #onDeath} and must not come back with the new body.</p>
+     */
+    @SubscribeEvent
+    public static void onClone(PlayerEvent.Clone event) {
+        long until = event.getOriginal().getPersistentData().getLong(IzanagiAbility.SHARINGAN_LOCK_UNTIL_TAG);
+        if (until > 0L) {
+            event.getEntity().getPersistentData().putLong(IzanagiAbility.SHARINGAN_LOCK_UNTIL_TAG, until);
         }
     }
 

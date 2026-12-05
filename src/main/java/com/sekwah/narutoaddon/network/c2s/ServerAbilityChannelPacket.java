@@ -16,6 +16,7 @@ import com.sekwah.narutoaddon.events.ByakuganEvents;
 import com.sekwah.narutoaddon.events.GenjutsuEvents;
 import com.sekwah.narutoaddon.gameevents.NarutoGameEvents;
 import com.sekwah.narutoaddon.registries.NarutoRegistries;
+import com.sekwah.narutoaddon.triggers.NarutoAdvancements;
 import com.sekwah.narutoaddon.util.FrogState;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.FriendlyByteBuf;
@@ -182,6 +183,7 @@ public class ServerAbilityChannelPacket {
                                         if (ticksChanneled > 0) {
                                             ability.recordMastery(player, ninjaData);
                                         }
+                                        NarutoAdvancements.onChanneledCast(player, ability);
                                         ninjaData.setCurrentlyChanneledAbility(player, null);
                                     } else {
                                         // handleCost already said why; do not paint "you stopped
@@ -200,6 +202,7 @@ public class ServerAbilityChannelPacket {
                                     player.displayClientMessage(Component.translatable("jutsu.cast", Component.translatable(ability.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW)).withStyle(ChatFormatting.GREEN), true);
                                     ability.performServer(player, ninjaData, -1);
                                     ability.recordMastery(player, ninjaData);
+                                    NarutoAdvancements.onChanneledCast(player, ability);
                                 }
                             } else {
                                 player.displayClientMessage(Component.translatable("jutsu.channel.needed", Component.translatable(ability.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW)).withStyle(ChatFormatting.RED), true);

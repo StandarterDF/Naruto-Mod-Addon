@@ -140,7 +140,6 @@ public class ChakraChargeAbility extends Ability implements Ability.Channeled, A
         NarutoAbilities.CHAKRA_CHARGE.get().recordMasteryCredit(player, ninjaData, credit);
     }
 
-
     @Override
     public void handleChannelling(Player player, INinjaData ninjaData, int ticksChanneled) {
         float rate = (player.isSprinting() || !player.onGround()) ? MOVING_RATE : STAND_RATE;

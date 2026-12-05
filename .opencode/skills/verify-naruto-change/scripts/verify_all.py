@@ -19,6 +19,9 @@ OUT = ROOT / "tmp/verify_all.md"
 
 CHECKS = [
     ("check_lang", ".opencode/skills/naruto-lang/scripts/check_lang.py", []),
+    # A placeholder with no argument renders as a literal %s in the player's message. This has
+    # bitten the technique failure lines more than once, so it runs with the language check.
+    ("lang_args", "tools/check_lang_args.py", []),
     ("combos", ".opencode/skills/add-jutsu/scripts/combo_report.py", ["--check"]),
     ("skill_tree", "tools/skilltree_preview.py", ["--check"]),
     (
@@ -33,9 +36,12 @@ CHECKS = [
     ),
     ("damage_floor", "tools/check_damage_floor.py", []),
     ("mode_haste", "tools/check_mode_haste.py", []),
+    ("mode_ceiling", "tools/check_mode_ceiling.py", []),
     ("gate_curve", "tools/gate_forecast.py", ["--check"]),
     ("branch_gating", "tools/verify_branch_gating.py", []),
     ("scroll_sources", "tools/check_scroll_sources.py", []),
+    ("advancements", "tools/check_advancements.py", []),
+    ("flatness", "tools/flatness_report.py", []),
 ]
 
 

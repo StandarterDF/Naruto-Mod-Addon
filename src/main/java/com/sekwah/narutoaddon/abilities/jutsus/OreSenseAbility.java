@@ -59,9 +59,6 @@ public class OreSenseAbility extends Ability implements Ability.Cooldown {
     }
 
 
-    /** C C B. */
-    public static final long COMBO = 2312L;
-
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "ore_sense");
 
     /** Chakra paid for the pulse. */
@@ -96,11 +93,6 @@ public class OreSenseAbility extends Ability implements Ability.Cooldown {
     @Override
     public ActivationType activationType() {
         return ActivationType.INSTANT;
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override

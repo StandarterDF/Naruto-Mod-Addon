@@ -26,9 +26,6 @@ import net.minecraft.world.phys.Vec3;
  */
 public class SenriganDeathstepAbility extends Ability implements Ability.Cooldown {
 
-    /** B V V B ... the step back to the mark. */
-    public static final long COMBO = 3112L;
-
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "senrigan_deathstep");
 
     /** Cooldown in ticks: thirty seconds. */
@@ -46,11 +43,6 @@ public class SenriganDeathstepAbility extends Ability implements Ability.Cooldow
     @Override
     public ActivationType activationType() {
         return ActivationType.INSTANT;
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override

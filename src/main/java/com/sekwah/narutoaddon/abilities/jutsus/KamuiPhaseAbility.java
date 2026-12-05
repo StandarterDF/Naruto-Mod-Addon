@@ -47,9 +47,6 @@ public class KamuiPhaseAbility extends Ability implements Ability.Toggled, Abili
     }
 
 
-    /** V V V V - a distinct bind, kept off the shadow clone combo (which used to share 1221). */
-    public static final long COMBO = 2222L;
-
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "kamui_phasing");
 
     /** NBT on the player holding the flight state to put back when the stance ends. */
@@ -98,11 +95,6 @@ public class KamuiPhaseAbility extends Ability implements Ability.Toggled, Abili
         long until = player.getPersistentData().getLong(LOCKOUT_TAG);
         long now = player.level().getGameTime();
         return until <= now ? 0 : (int) Math.min(Integer.MAX_VALUE, until - now);
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override

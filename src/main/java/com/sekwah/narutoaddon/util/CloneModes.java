@@ -12,6 +12,7 @@ import com.sekwah.narutoaddon.abilities.jutsus.CurseSealTwoAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.DharmaEyeAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.DividedCloakAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.EightGatesAbility;
+import com.sekwah.narutoaddon.abilities.jutsus.GudodamaFormAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.LightningModeAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.OtsutsukiWillAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.OuterPathArmorAbility;
@@ -226,7 +227,7 @@ public final class CloneModes {
     private static final float OUTER_ARMOR_CLONE_MULTIPLIER = 0.8f;
 
     /** The will lends twenty points of life; a copy carries half of that as its body. */
-    private static final float OTSUTSUKI_WILL_GUARD = 10.0f;
+    private static final float OTSUTSUKI_WILL_GUARD = 20.0f;
 
     /**
      * How much of the second-strongest stance a copy also carries. One stance is the guard; a second
@@ -331,7 +332,8 @@ public final class CloneModes {
     public static void maintainBody(ShadowCloneEntity clone) {
         refreshGuard(clone);
         INinjaData data = dataOf(clone);
-        clone.setMaxUpStep(stepHeight(data));
+        Player caster = casterOf(clone);
+        clone.setMaxUpStep(caster == null ? stepHeight(data) : ModeStepAssist.stepHeight(caster, data));
         applyAttributes(clone, data);
         syncEyeCapacity(clone, data);
     }
@@ -367,10 +369,10 @@ public final class CloneModes {
     private static float healingFactor(ShadowCloneEntity clone) {
         INinjaData data = dataOf(clone);
         if (ToggleState.isActive(data, CurseSealTwoAbility.ID)) {
-            return CurseSealTwoAbility.HEALING_FACTOR;
+            return CurseSealTwoAbility.healingFactor(data);
         }
         if (ToggleState.isActive(data, CurseSealOneAbility.ID)) {
-            return CurseSealOneAbility.HEALING_FACTOR;
+            return CurseSealOneAbility.healingFactor(data);
         }
         return 1.0f;
     }
@@ -412,10 +414,7 @@ public final class CloneModes {
     private static final UUID WILL_ATTACK_ID = UUID.fromString("1c9e4b73-58d2-4a6f-b09e-7d3a5c21f8e4");
     private static final UUID WILL_SPEED_ID = UUID.fromString("8a2d5f61-9c34-4b7e-a1d8-0e6f3c94b275");
     private static final UUID LIGHTNING_SPEED_ID = UUID.fromString("4d7a1e93-6b28-4c05-8f7a-2e9d1b6c3a58");
-
-    /** What the will lends: ten points of force and half again the pace. */
-    private static final double WILL_ATTACK_BONUS = 10.0d;
-    private static final double WILL_SPEED_BONUS = 0.5d;
+    private static final UUID FORM_ATTACK_ID = UUID.fromString("2b6d9f14-8e25-4c73-b1a0-5f3c7d9e2a86");
 
     /** Lightning mode's pace, from a half again to three times at full mastery, in steps. */
     private static final double LIGHTNING_SPEED_MIN = 0.5d;
@@ -429,6 +428,7 @@ public final class CloneModes {
         if (data == null) {
             clearModifier(attack, GATE_ATTACK_ID);
             clearModifier(attack, WILL_ATTACK_ID);
+            clearModifier(attack, FORM_ATTACK_ID);
             clearModifier(speed, WILL_SPEED_ID);
             clearModifier(speed, LIGHTNING_SPEED_ID);
             clearModifier(attackSpeed, MODE_HASTE_ID);
@@ -438,15 +438,22 @@ public final class CloneModes {
         // same caps and the same skill-tree nodes a player gets, on the clone's four-swing base.
         setModifier(attackSpeed, MODE_HASTE_ID, "narutoaddon:clone_mode_haste",
                 ModeHasteRules.attackSpeedBonus(data), AttributeModifier.Operation.ADDITION);
-        // Eight gates: a hand like a hammer, the same bonus the caster's own attribute carries.
+        // Eight gates: a hand like a hammer, the same percentage of base damage the caster's own
+        // attribute carries (a MULTIPLY_TOTAL fraction, not a flat sum).
         setModifier(attack, GATE_ATTACK_ID, "narutoaddon:clone_gates",
-                EightGatesAbility.meleeBonus(data), AttributeModifier.Operation.ADDITION);
-        // Otsutsuki will: force and pace, no life (a copy has one point of it, the guard is its body).
+                EightGatesAbility.meleeDamageFraction(data), AttributeModifier.Operation.MULTIPLY_TOTAL);
+        // Otsutsuki will: pace only. Damage now comes from the mode-wide percent in ModePower, which
+        // is applied to the clone's blows through its caster; the flat attack points are gone.
         boolean will = ToggleState.isActive(data, OtsutsukiWillAbility.ID);
         setModifier(attack, WILL_ATTACK_ID, "narutoaddon:clone_will_damage",
-                will ? WILL_ATTACK_BONUS : 0.0d, AttributeModifier.Operation.ADDITION);
+                0.0d, AttributeModifier.Operation.ADDITION);
         setModifier(speed, WILL_SPEED_ID, "narutoaddon:clone_will_speed",
-                will ? WILL_SPEED_BONUS : 0.0d, AttributeModifier.Operation.MULTIPLY_TOTAL);
+                will ? OtsutsukiWillAbility.movementSpeedBonus(data) : 0.0d,
+                AttributeModifier.Operation.MULTIPLY_TOTAL);
+        // The Truth-Seeking form is the other auxiliary layer: its damage is the configured percent
+        // in ModePower, not a flat sum on the copy's attribute.
+        setModifier(attack, FORM_ATTACK_ID, "narutoaddon:clone_gudodama_form",
+                0.0d, AttributeModifier.Operation.ADDITION);
         // Lightning mode: the charge in the copy's legs, in the same steps as the caster's.
         double lightning = 0.0d;
         if (ToggleState.isActive(data, LightningModeAbility.ID)) {
@@ -564,7 +571,7 @@ public final class CloneModes {
             amount *= adaptFactor(clone, attacker, now);
         }
         if (data != null && hasDharmaWheel(data)) {
-            DharmaWheel.recordHit(clone, source);
+            DharmaWheel.recordHit(clone, source, DharmaEyeAbility.adaptationWindowTicks(data));
             if (DharmaWheel.isAdapted(clone, source)) {
                 amount *= 0.5f;
             }
@@ -574,6 +581,10 @@ public final class CloneModes {
         }
         if (ToggleState.isActive(data, OuterPathArmorAbility.ID)) {
             amount *= OUTER_ARMOR_CLONE_MULTIPLIER;
+        }
+        // The Truth-Seeking shape swallows its share of the blow before the copy's body does.
+        if (data != null && GudodamaFormAbility.isActive(data)) {
+            amount *= GudodamaFormAbility.incomingDamageFactor(data);
         }
         if (caster != null && data != null && ToggleState.isActive(data, LightningModeAbility.ID)) {
             answerWithCharge(clone, caster, source, now);

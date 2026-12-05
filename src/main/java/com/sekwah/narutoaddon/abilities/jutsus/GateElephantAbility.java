@@ -6,6 +6,7 @@ import com.sekwah.narutoaddon.abilities.NarutoAbilities;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.friends.Friends;
+import com.sekwah.narutoaddon.util.ScalingDamage;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -41,9 +42,6 @@ public class GateElephantAbility extends Ability implements Ability.Cooldown {
         return 40;
     }
 
-    /** 2 3 3 3 3 3 - the gates' seal, closed at the far end. */
-    public static final long COMBO = 1331L;
-
     public static final ResourceLocation ID = new ResourceLocation(NarutoAddonMod.MOD_ID, "gate_elephant");
 
     /** How many of the inner gates have to be open before the arm can carry this much force. */
@@ -61,14 +59,14 @@ public class GateElephantAbility extends Ability implements Ability.Cooldown {
     private static final double LIFT = 0.8d;
     private static final double PUSH = 2.0d;
 
+    /** Share of the target's max health per point of gate/mastery scale, and its ceilings. */
+    private static final float SHARE_PER_SCALE = 0.075f;
+    private static final float PVE_CAP = 240.0f;
+    private static final float PVP_CAP = 14.0f;
+
     @Override
     public ActivationType activationType() {
         return ActivationType.INSTANT;
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override
@@ -147,7 +145,9 @@ public class GateElephantAbility extends Ability implements Ability.Cooldown {
 
     /** One body in the shockwave: struck, thrown up and back. */
     private static void shockwave(ServerLevel level, Player caster, LivingEntity target, float scale) {
-        target.hurt(caster.damageSources().playerAttack(caster), DAMAGE * scale);
+        float share = SHARE_PER_SCALE * scale;
+        target.hurt(caster.damageSources().playerAttack(caster),
+                ScalingDamage.percentOrFlat(target, DAMAGE * scale, share, PVE_CAP, PVP_CAP));
         target.knockback(PUSH, target.getX() - caster.getX(), target.getZ() - caster.getZ());
         // The lift is set after the knockback so the body leaves the ground whatever the shove did
         // to its height; a shockwave that only rolled bodies along the floor would not be one.

@@ -1,3 +1,18 @@
 {
-  "parent": "narutoaddon:item/curry_pill_model"
+  "parent": "forge:item/default",
+  "loader": "forge:separate_transforms",
+  "base": {
+    "parent": "narutoaddon:item/curry_pill_model"
+  },
+  "perspectives": {
+    "gui": {
+      "parent": "narutoaddon:item/curry_pill_flat"
+    },
+    "ground": {
+      "parent": "narutoaddon:item/curry_pill_flat"
+    },
+    "fixed": {
+      "parent": "narutoaddon:item/curry_pill_flat"
+    }
+  }
 }

@@ -95,11 +95,10 @@
 | `2312` | ore_sense — Стиль Земли: Чутьё руды |
 | `2313` | gudodama_guard — Сфера Истины: защита |
 | `2321` | orochimaru_body — Замена тела Орочимару |
-| `2322` | kamui — Камуи (Шаринган) / mass_genjutsu — Массовое гендзюцу (Риннеган) / field_repair — Полевой ремонт (без глаза) |
+| `2322` | kamui — Камуи (Шаринган) / mass_genjutsu — Массовое гендзюцу (Риннеган) / field_repair — Полевой ремонт (без глаза) / dimension_step — Врата, dimension_banish — Куб, dimension_expel — Выдворение (Глаз Дхармы) |
 | `2323` | eight_gates — Восемь Внутренних Врат |
 | `2331` | bleeding_blade — Кровоточащий клинок |
 | `2332` | sage_mode — Режим Мудреца |
-| `3122` | gravity_drill — Тенсейган: Гравитационный бур |
 | `3123` | shuriken_shadow — Техника теневого сюрикена |
 | `3131` | size_expansion — Частичное увеличение |
 | `3132` | clone_decoy — Техника клона-приманки |
@@ -139,25 +138,26 @@
 | `3112` | rinnegan | black_rod — Чёрный стержень | naraka_path — Путь Нарака: Двор Царя Ада | outer_chains — Внешний Путь: Цепи Чакры |
 | `3112` | senrigan | senrigan_pulse — Сенриган: Пульс | senrigan_deathmark — Сенриган: Метка Судьбы | senrigan_deathstep — Сенриган: Шаг Судьбы |
 | `3113` | byakugan | rotation — Небесное вращение | circular_block — Круговая защита | rotation — Небесное вращение |
-| `3113` | dharma_eye | black_rod_throw — Дхарма: Чёрный стержень | dimension_banish — Дхарма: Изгнание | — |
+| `3113` | dharma_eye | black_rod_throw — Дхарма: Чёрный стержень | — | — |
 | `3113` | six_paths_mode | gudodama_launch — Сфера Истины: бросок | gudodama_form — Сфера Истины: форма | gudodama_launch — Сфера Истины: бросок |
 | `3113` | tenseigan | orb_shot — Тенсейган: Выстрел сферой | orb_cocoon — Тенсейган: Кокон сфер | orb_shot — Тенсейган: Выстрел сферой |
 | `3113` | sharingan | kagutsuchi — Кагуцути | — | amaterasu — Аматэрасу |
 | `3113` | rinnegan | asura_missiles — Путь Асуры: Самонаводящиеся снаряды | — | universal_force — Вселенская Сила |
 | `3113` | senrigan | senrigan_sight — Взор Сенригана | senrigan_freecam — Сенриган: Взгляд Странника | — |
 | `3121` | byakugan | air_palm — Пустая ладонь | eight_trigrams_collapse — Обрушение горы | chakra_grip — Хватка чакры |
-| `3121` | dharma_eye | sewing_pocket — Дхарма: Шовный карман | dimension_step — Дхарма: Врата | sewing_lock — Дхарма: Шовный замок |
+| `3121` | dharma_eye | sewing_pocket — Дхарма: Шовный карман | — | sewing_lock — Дхарма: Шовный замок |
 | `3121` | tenseigan | projectile_reflect — Тенсейган: Отражение | gravity_press — Тенсейган: Пресс | telekinesis_loot — Тенсейган: Телекинез |
 | `3121` | sharingan | illusory_double — Иллюзорный двойник | izanagi — Идзанаги | kotoamatsukami — Котоамацуками |
 | `3121` | rinnegan | outer_armor — Внешний Путь: Оболочка Чакры | item_attraction — Сила притяжения | momoshiki_absorption — Поглощение Момошики |
-| `3121` | senrigan | senrigan_evasion — Уклонение Сенригана | senrigan_flight — Полёт Сенригана | — |
+| `3121` | senrigan | senrigan_evasion — Уклонение Сенригана | senrigan_world — Сенриган: Власть над Миром | — |
 | `3211` | — | mokuton_growth — Стихия Дерева: Рост | — | wood_breath — Стиль Дерева - Дыхание Роста |
 | `3321` | byakugan | palm_lance — Копьё ладони | byakugan_sonar — Бьякуган: Сонар | — |
 | `3321` | dharma_eye | size_shift — Дхарма: Размер | cube_summon — Дхарма: Куб | size_shift — Дхарма: Размер |
-| `3321` | tenseigan | otsutsuki_will — Тенсейган: Воля Оцуцуки | gravity_well — Тенсейган: Гравитационный колодец | golden_wheel — Тенсейган: Золотое колесо |
+| `3321` | tenseigan | otsutsuki_will — Тенсейган: Воля Оцуцуки | — | golden_wheel — Тенсейган: Золотое колесо |
+| `3122` | tenseigan | gravity_well — Тенсейган: Гравитационный колодец | — | gravity_drill — Тенсейган: Гравитационный бур |
 | `3321` | sharingan | susanoo — Сусано | tsukuyomi — Цукуёми | — |
 | `3321` | rinnegan | limbo — Лимб: Пограничная тюрьма | — | chakra_transfer — Печать передачи |
-| `3321` | senrigan | senrigan_world — Сенриган: Власть над Миром | senrigan_guidance — Наводка Сенригана | — |
+| `3321` | senrigan | senrigan_flight — Полёт Сенригана | senrigan_guidance — Наводка Сенригана | — |
 
 Для `133` и `211` удержание — **жест включения/выключения `TOGGLE`**, а не канал: после
 срабатывания клавишу можно отпустить, повторное удержание выключает стойку. `Shift` не используется.
@@ -174,12 +174,12 @@
 | `3112` шифт | juken_purge | — | suggestion | naraka_path | — | senrigan_deathmark |
 | `3112` удержание | sixty_four_palms | zero_gravity | chakra_trail | outer_chains | space_drill | senrigan_deathstep |
 | `3113` тап | rotation | orb_shot | kagutsuchi | asura_missiles | black_rod_throw | senrigan_sight |
-| `3113` шифт | circular_block | orb_cocoon | — | — | dimension_banish | senrigan_freecam |
+| `3113` шифт | circular_block | orb_cocoon | — | — | — | senrigan_freecam |
 | `3113` удержание | rotation | orb_shot | amaterasu | universal_force | — | — |
 | `3121` тап | air_palm | projectile_reflect | illusory_double | outer_armor | sewing_pocket | senrigan_evasion |
-| `3121` шифт | eight_trigrams_collapse | gravity_press | izanagi | item_attraction | dimension_step | senrigan_flight |
+| `3121` шифт | eight_trigrams_collapse | gravity_press | izanagi | item_attraction | — | senrigan_world |
 | `3121` удержание | chakra_grip | telekinesis_loot | kotoamatsukami | momoshiki_absorption | sewing_lock | — |
-| `3321` тап | palm_lance | otsutsuki_will | susanoo | limbo | size_shift | senrigan_world |
+| `3321` тап | palm_lance | otsutsuki_will | susanoo | limbo | size_shift | senrigan_flight |
 | `3321` шифт | byakugan_sonar | gravity_well | tsukuyomi | — | cube_summon | senrigan_guidance |
 | `3321` удержание | — | golden_wheel | izanami | chakra_transfer | size_shift | — |
 

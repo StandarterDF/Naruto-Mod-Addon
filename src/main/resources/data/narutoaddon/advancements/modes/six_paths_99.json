@@ -1,0 +1,32 @@
+{
+  "display": {
+    "icon": {
+      "item": "minecraft:dragon_breath"
+    },
+    "title": {
+      "translate": "advancements.narutoaddon.modes.six_paths_99.title"
+    },
+    "description": {
+      "translate": "advancements.narutoaddon.modes.six_paths_99.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "complete": {
+      "trigger": "narutoaddon:mastery",
+      "conditions": {
+        "while_mode": "six_paths_mode",
+        "level": 99
+      }
+    }
+  },
+  "requirements": [
+    [
+      "complete"
+    ]
+  ],
+  "parent": "narutoaddon:modes/six_paths"
+}

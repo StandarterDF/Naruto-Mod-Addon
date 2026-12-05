@@ -38,16 +38,20 @@ import java.util.UUID;
  * <p>The guard is a pool, not a rule: chakra stands around the body as a shell, every blow spends it
  * point for point, and while the ribs stand the shell mends itself back to full. A shell that is spent
  * breaks - the rest of that blow reaches the body and the guard stays down for a moment - which is
- * what makes a fight able to crack it. Its size is bought with the eye itself: a fresh Sharingan holds
- * a thin shell, a mastered one a deep one, from {@link #SHIELD_BASE} up to
- * {@link #SHIELD_BASE} + {@link #SHIELD_MASTERY_BONUS}.</p>
+ * what makes a fight able to crack it. Even a spent shell still holds the line, though: one blow can
+ * never carry more than a quarter of the caster's health past the bare ribs, or a tenth past the black
+ * cage (see {@link #MAX_HIT_SHARE} and {@link #KAGUTSUCHI_MAX_HIT_SHARE}). Its size is bought with the
+ * eye itself: a fresh Sharingan holds a thin shell, a mastered one a deep one, from {@link #SHIELD_BASE}
+ * up to {@link #SHIELD_BASE} + {@link #SHIELD_MASTERY_BONUS}.</p>
  *
  * <p>It is priced in two parts. Opening the ribcage costs a deep breath of chakra, and every tick
  * after that costs a trickle, so it can be held through a fight but not through a war. On top of that
  * it is paid for in the eye itself: {@link #MAX_TICKS} of unbroken use burns the eye out, and the
  * stance closes the Sharingan for the caster rather than letting them decide to keep going. The
- * damage the shell soaks up is enforced in {@code SharinganAdvancedEvents}, which reads the mark left
- * here, in the same place the rest of the eye's consequences live.</p>
+ * damage the shell soaks up is enforced in {@code SharinganAdvancedEvents} on
+ * {@code LivingDamageEvent} - after armour and every other reduction, because the pool stands in for
+ * health and must be spent on the health the body would actually have lost, not on the raw number
+ * the blow arrived with.</p>
  */
 public class SusanooAbility extends Ability implements Ability.Toggled, Ability.HandleEnded, Ability.Retoggle {
 
@@ -56,9 +60,6 @@ public class SusanooAbility extends Ability implements Ability.Toggled, Ability.
     public int noiseRadius() {
         return 16;
     }
-
-    /** C V V B V C C - the Sharingan (C V V B), then the heavy end of the Mangekyo branch. */
-    public static final long COMBO = 3321L;
 
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "susanoo");
 
@@ -115,8 +116,35 @@ public class SusanooAbility extends Ability implements Ability.Toggled, Ability.
     private static final float SHIELD_REGEN_BASE = 2.0f;
     private static final float SHIELD_REGEN_MASTERY_BONUS = 4.0f;
 
-    /** A broken guard must be reforged before it starts mending: three seconds of open ribs. */
-    private static final int SHIELD_REGEN_DELAY_TICKS = 60;
+    /**
+     * The most health one blow may take while the bare ribs stand: a quarter of the caster's
+     * maximum. The shell itself is not changed by this - it is still spent point for point - but a
+     * single burst that outgrows the pool can no longer carry the body with it: the ribs are the one
+     * thing the construct is for, so they hold the line under the caster even once they are spent.
+     *
+     * <p>The black cage is a stage further and holds harder, see
+     * {@link #KAGUTSUCHI_MAX_HIT_SHARE}.</p>
+     *
+     * <p>Damage that bypasses invulnerability (the void, {@code /kill}) is left alone: those are the
+     * ways out of the world, and a guard must not turn them into a hundred small steps.</p>
+     */
+    public static final float MAX_HIT_SHARE = 0.25f;
+
+    /**
+     * The same ceiling with the black flame pulled over the ribs: a tenth of the caster's maximum.
+     * The second stage is the one that is actually worn to fight in, so it is the one that has to
+     * refuse burst damage properly.
+     */
+    public static final float KAGUTSUCHI_MAX_HIT_SHARE = 0.10f;
+
+    /** @return the most health one blow may take from this caster while the ribs stand. */
+    public static float maxHitDamage(Player player, boolean kagutsuchi) {
+        return player.getMaxHealth() * (kagutsuchi ? KAGUTSUCHI_MAX_HIT_SHARE : MAX_HIT_SHARE);
+    }
+
+    /** A broken guard must be reforged before it starts mending: three seconds down to two. */
+    private static final int SHIELD_REGEN_DELAY_TICKS_BASE = 60;
+    private static final int SHIELD_REGEN_DELAY_TICKS_MAX = 40;
 
     /**
      * How many armour points the bar is shown with when the pool is full. It is a bar, not a second
@@ -132,11 +160,6 @@ public class SusanooAbility extends Ability implements Ability.Toggled, Ability.
     @Override
     public ActivationType activationType() {
         return ActivationType.TOGGLE;
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override
@@ -207,6 +230,12 @@ public class SusanooAbility extends Ability implements Ability.Toggled, Ability.
         return SHIELD_BASE + SHIELD_MASTERY_BONUS * mastery;
     }
 
+    /** @return the pause before a broken shell starts mending again at this Sharingan mastery. */
+    public static int shieldRegenDelayTicks(INinjaData ninjaData) {
+        return Mastery.scaledInt(ninjaData, SharinganAbility.ID,
+                SHIELD_REGEN_DELAY_TICKS_BASE, SHIELD_REGEN_DELAY_TICKS_MAX);
+    }
+
     /** @return what is left of the shell right now, before the next blow. */
     public static float shieldPoints(Player player) {
         return player.getPersistentData().getFloat(SHIELD_TAG);
@@ -215,7 +244,8 @@ public class SusanooAbility extends Ability implements Ability.Toggled, Ability.
     /**
      * Takes a blow into the shell. The pool is spent point for point; once it is empty the guard
      * breaks, the rest of the blow reaches the body, and the shell stays down for a moment before it
-     * starts mending again.
+     * starts mending again. The number handed in is the damage the body was about to lose, i.e. after
+     * armour and every other reduction (see {@code SharinganAdvancedEvents#onLivingDamage}).
      *
      * @return the damage left for the body after the shell has taken its share.
      */
@@ -234,7 +264,7 @@ public class SusanooAbility extends Ability implements Ability.Toggled, Ability.
         pool -= absorbed;
         if (pool <= 0.0f) {
             pool = 0.0f;
-            data.putLong(SHIELD_HOLD_TAG, now + SHIELD_REGEN_DELAY_TICKS);
+            data.putLong(SHIELD_HOLD_TAG, now + shieldRegenDelayTicks(ninjaData));
             breakGuard(player);
         }
         data.putFloat(SHIELD_TAG, pool);
@@ -311,6 +341,24 @@ public class SusanooAbility extends Ability implements Ability.Toggled, Ability.
             return Integer.MAX_VALUE;
         }
         return Math.round(MAX_TICKS * (1.0f + HOLD_MASTERY_MULTIPLIER * mastery));
+    }
+
+    /**
+     * Seconds the ribs can still stand before the eye burns out, or positive infinity once the
+     * Sharingan is past {@link #ENDLESS_HOLD_MASTERY}. The mode timer clamps its chakra forecast to
+     * this: the construct can end while the pool is still full, and the countdown must say so.
+     */
+    public static float remainingHoldSeconds(Player player, INinjaData ninjaData) {
+        int maxTicks = maxHoldTicks(ninjaData);
+        if (maxTicks == Integer.MAX_VALUE) {
+            return Float.POSITIVE_INFINITY;
+        }
+        CompoundTag data = player.getPersistentData();
+        if (!data.contains(SINCE_TAG)) {
+            return maxTicks / 20.0f;
+        }
+        long held = Math.max(0L, player.level().getGameTime() - data.getLong(SINCE_TAG));
+        return Math.max(0.0f, (maxTicks - held) / 20.0f);
     }
 
     /**

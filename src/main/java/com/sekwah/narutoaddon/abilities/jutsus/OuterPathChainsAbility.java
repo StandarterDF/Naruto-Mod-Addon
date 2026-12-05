@@ -2,6 +2,7 @@ package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.NarutoAddonMod;
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.config.NarutoConfig;
 import com.sekwah.narutoaddon.friends.Friends;
@@ -44,16 +45,13 @@ public class OuterPathChainsAbility extends Ability implements Ability.Channeled
         return 8;
     }
 
-    /** 2 3 3 3 1 2 - the outer run, one key past the previous seal. */
-    public static final long COMBO = 3112L;
-
     public static final ResourceLocation ID = new ResourceLocation(NarutoAddonMod.MOD_ID, "outer_chains");
 
     /** What opening the chains costs, and what each held tick costs after that. */
     private static final float BASE_COST = 50.0f;
     private static final float COST_PER_TICK = 1.5f;
 
-    /** How far the cone reaches. Raised to 16 so a caster can pin a whole squad at once. */
+    /** How far the cone reaches. Mastery extends the base sixteen blocks to twenty. */
     private static final double RANGE = 16.0d;
 
     /** Cosine of half the cone: ~60 degrees total, wide enough to sweep a group in one cast. */
@@ -62,8 +60,21 @@ public class OuterPathChainsAbility extends Ability implements Ability.Channeled
     /** How long one hold may run before the caster has to throw the chains again. */
     private static final int MAX_TICKS = 120;
 
+    /** @return the base hold limit for callers that do not have caster data. */
+    public static int maxHoldTicks() {
+        return MAX_TICKS;
+    }
+
+    /** @return the hold limit after this caster's mastery is applied. */
+    public static int maxHoldTicks(INinjaData ninjaData) {
+        return Mastery.scaledTicks(ninjaData, ID, MAX_TICKS);
+    }
+
     /** How long the slowdown is given for; the mark renews it, so it only has to bridge a tick. */
     private static final int CHAIN_REFRESH = 10;
+
+    /** Base weakness and slowness left after the chains are released. */
+    private static final int AFTER_EFFECT_TICKS = 20 * 30;
 
     /**
      * How far ahead the chain mark is kept. Short, because the mark is the only thing keeping a body
@@ -95,10 +106,6 @@ public class OuterPathChainsAbility extends Ability implements Ability.Channeled
         return ActivationType.CHANNELED;
     }
 
-    @Override
-    public long defaultCombo() {
-        return COMBO;
-    }
 
     /** Throwing chains is a hold, not a tap: a single tick would never pin anything. */
     @Override
@@ -119,11 +126,12 @@ public class OuterPathChainsAbility extends Ability implements Ability.Channeled
                     .withStyle(ChatFormatting.RED), true);
             return false;
         }
-        if (chargeAmount < 0 || chargeAmount >= MAX_TICKS) {
+        int maxTicks = maxHoldTicks(ninjaData);
+        if (chargeAmount < 0 || chargeAmount >= maxTicks) {
             return false;
         }
         if (chargeAmount == 0) {
-            List<LivingEntity> caught = targets(player);
+            List<LivingEntity> caught = targets(player, ninjaData);
             if (caught.isEmpty()) {
                 player.displayClientMessage(Component.translatable("jutsu.fail.outer_chains.notarget",
                         Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
@@ -159,20 +167,21 @@ public class OuterPathChainsAbility extends Ability implements Ability.Channeled
         // Keep sweeping the whole radius while the chains are held: a body that walks into reach
         // after the initial throw is caught too, instead of only the victims present at cast time.
         if (ticksChanneled % 10 == 0) {
-            for (LivingEntity late : targets(player)) {
+            for (LivingEntity late : targets(player, ninjaData)) {
                 if (!caught.contains(late.getUUID())) {
                     caught.add(late.getUUID());
                 }
             }
         }
         long now = level.getGameTime();
+        int refreshTicks = Mastery.scaledTicks(ninjaData, this, CHAIN_REFRESH);
         for (int i = 0; i < caught.size(); i++) {
             if (!(level.getEntity(caught.get(i)) instanceof LivingEntity target) || !target.isAlive()) {
                 continue;
             }
-            target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, CHAIN_REFRESH,
+            target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, refreshTicks,
                     SLOW_AMPLIFIER, false, true));
-            target.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, CHAIN_REFRESH, 0, false, true));
+            target.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, refreshTicks, 0, false, true));
             target.getPersistentData().putLong(UNTIL_TAG, now + HOLD_TICKS);
             drawChain(level, player, target, i);
         }
@@ -181,13 +190,14 @@ public class OuterPathChainsAbility extends Ability implements Ability.Channeled
     @Override
     public void performServer(Player player, INinjaData ninjaData, int ticksActive) {
         // On release: the pins let go and the after-effects (weakness + slowness) settle in for half
-        // a minute, which is the price of having been held.
+        // a minute at no mastery, extending to forty-five seconds when mastered.
         List<UUID> caught = this.holds.remove(player.getUUID());
         if (caught != null && player.level() instanceof ServerLevel level) {
+            int afterTicks = Mastery.scaledTicks(ninjaData, this, AFTER_EFFECT_TICKS);
             for (UUID id : caught) {
                 if (level.getEntity(id) instanceof LivingEntity target && target.isAlive()) {
-                    target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 20 * 30, 1, false, true));
-                    target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 20 * 30, 2, false, true));
+                    target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, afterTicks, 1, false, true));
+                    target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, afterTicks, 2, false, true));
                 }
             }
         }
@@ -202,15 +212,16 @@ public class OuterPathChainsAbility extends Ability implements Ability.Channeled
     }
 
     /** Everything living, hostile to the caster, and inside the cone the gaze cuts out. */
-    private static List<LivingEntity> targets(Player caster) {
+    private List<LivingEntity> targets(Player caster, INinjaData ninjaData) {
+        double range = Mastery.scaled(ninjaData, this, (float) RANGE, 20.0f);
         return caster.level().getEntitiesOfClass(LivingEntity.class,
-                        caster.getBoundingBox().inflate(RANGE), entity -> canCatch(caster, entity))
+                        caster.getBoundingBox().inflate(range), entity -> canCatch(caster, entity, range))
                 .stream()
                 .sorted(Comparator.comparingDouble(entity -> entity.distanceToSqr(caster)))
                 .toList();
     }
 
-    private static boolean canCatch(Player caster, LivingEntity target) {
+    private static boolean canCatch(Player caster, LivingEntity target, double range) {
         if (target == caster || !target.isAlive() || target.isSpectator()) {
             return false;
         }
@@ -222,7 +233,7 @@ public class OuterPathChainsAbility extends Ability implements Ability.Channeled
         }
         // All bodies in reach are caught, not only those in a narrow forward cone: the chains are
         // thrown around the caster and everything nearby is pinned.
-        return target.distanceToSqr(caster) <= RANGE * RANGE;
+        return target.distanceToSqr(caster) <= range * range;
     }
 
     /** One chain from one of the caster's hands to a caught body. */

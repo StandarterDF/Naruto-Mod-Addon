@@ -48,9 +48,6 @@ public class GatePeacockAbility extends Ability implements Ability.Cooldown {
         return 20;
     }
 
-    /** 2 3 3 3 3 1 - the gates' seal with the peacock's tail. */
-    public static final long COMBO = 1332L;
-
     public static final ResourceLocation ID = new ResourceLocation(NarutoAddonMod.MOD_ID, "gate_peacock");
 
     /** How many of the inner gates have to be open before the arms can move this fast. */
@@ -75,11 +72,6 @@ public class GatePeacockAbility extends Ability implements Ability.Cooldown {
     @Override
     public ActivationType activationType() {
         return ActivationType.INSTANT;
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override

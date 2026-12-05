@@ -2,6 +2,7 @@ package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.ToggleState;
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.config.NarutoConfig;
 import net.minecraft.ChatFormatting;
@@ -11,18 +12,18 @@ import net.minecraft.world.entity.player.Player;
 
 /**
  * Senrigan Guidance: while the Senrigan is open, every attack the caster makes is redirected onto
- * the living creature closest to their crosshair, even through walls. A toggle that drains chakra
- * every tick; mastery lowers the drain.
+ * the living creature closest to their crosshair, even through walls (intended). A toggle that drains
+ * chakra every tick; mastery lowers the drain.
  */
 public class SenriganGuidanceAbility extends Ability implements Ability.Toggled, Ability.HandleEnded {
-
-    /** B V B B ... guidance stance. */
-    public static final long COMBO = 3321L;
 
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "senrigan_guidance");
 
     /** Chakra burnt for every tick the guidance is held up. */
     private static final float PASSIVE_DRAIN = 0.4f;
+
+    /** Chakra burnt for every tick at full mastery. */
+    private static final float PASSIVE_DRAIN_MAX = 0.27f;
 
     private static final int CHAKRA_REGEN_DELAY = 10;
 
@@ -34,11 +35,6 @@ public class SenriganGuidanceAbility extends Ability implements Ability.Toggled,
     @Override
     public ActivationType activationType() {
         return ActivationType.TOGGLE;
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override
@@ -54,7 +50,7 @@ public class SenriganGuidanceAbility extends Ability implements Ability.Toggled,
                             .withStyle(ChatFormatting.RED), true);
             return false;
         }
-        float cost = this.masteryCost(ninjaData, PASSIVE_DRAIN);
+        float cost = Mastery.scaled(ninjaData, this, PASSIVE_DRAIN, PASSIVE_DRAIN_MAX);
         if (ninjaData.getChakra() < cost) {
             player.displayClientMessage(Component.translatable("jutsu.fail.notenoughchakra",
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW)), true);

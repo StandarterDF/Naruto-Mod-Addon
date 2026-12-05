@@ -1,11 +1,13 @@
 package com.sekwah.narutoaddon.entity;
 
+import com.sekwah.narutoaddon.sounds.NarutoSounds;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -50,6 +52,9 @@ public class ChakraMarkerEntity extends Mob {
 
     /** Squared reach (2.5 blocks) used when an old save has no log id to compare. */
     private static final double OWNER_REACH_SQR = 6.25d;
+
+    /** How long a freshly planted log shrugs off even its owner's blows, in ticks. */
+    private static final int PLANT_GRACE_TICKS = 40;
 
     @Nullable
     private UUID owner;
@@ -199,26 +204,62 @@ public class ChakraMarkerEntity extends Mob {
      * Nothing else gets to hurt the marker: it is scenery, not a mob.
      *
      * <p>Its owner is the exception, because a log that got stranded (an unloaded chunk, a crash)
-     * used to be impossible to remove by any means at all. Striking it now takes it down and forgets
-     * the saved spot, so the way home is not left pointing at an empty field.</p>
+     * used to be impossible to remove by any means at all. Removing it takes the saved spot down with
+     * it, so the way home is not left pointing at an empty field.</p>
+     *
+     * <p>Only a deliberate, direct blow from the owner takes the log down. Damage the owner merely
+     * causes - a cloak's tail, an aura's tick, a giant form's splash - carries the owner as its
+     * source too, and a log planted under the caster's feet used to be erased by that in the same
+     * instant, taking the saved way home with it. Such indirect damage is ignored here. A freshly
+     * planted log is also invulnerable to its owner for {@link #PLANT_GRACE_TICKS} ticks, so a swing
+     * or sweep already in progress cannot wipe it before it is even seen; after that the owner must
+     * actually be looking at the log ({@code PLAYER_ATTACK} with the log as the direct target) for
+     * the blow to count. Note: {@code Entity#pick(...)} only traces blocks in 1.20.1 and never
+     * returns an {@link net.minecraft.world.phys.EntityHitResult}, so the "looking at" test uses
+     * {@link net.minecraft.world.entity.projectile.ProjectileUtil#getEntityHitResult} instead (the
+     * same approach as {@code util/Targeting#lookedAtEntity}); a {@code player.pick(4.0d, 1.0f, false)}
+     * call alone could never prove the owner is aiming at this entity.</p>
      */
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        if (source.getEntity() instanceof Player player && this.isOwnedBy(player)) {
-            player.getCapability(com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler.NINJA_DATA)
-                    .ifPresent(data -> {
-                        if (this.level() instanceof ServerLevel level
-                                && this.standsAt(level, data.getDeathmarkLoc(), data.getDeathmarkDimension())) {
-                            data.setDeathmarkLoc(null, null);
-                        } else {
-                            player.getPersistentData().remove(ENTITY_TAG);
-                            data.setMarkerLoc(null, null);
-                        }
-                    });
-            this.discard();
-            return true;
+        if (!(source.getEntity() instanceof Player player) || !this.isOwnedBy(player)) {
+            return false;
         }
-        return false;
+        // Only a deliberate, aimed blow takes the log down. Any damage the owner merely causes - a
+        // cloak's tail, an aura's tick, a giant form's splash - carries the owner as its source too,
+        // and a log planted under the caster's feet used to be erased by that in the same instant,
+        // taking the saved way home with it.
+        if (source.getDirectEntity() != player || !source.is(net.minecraft.world.damagesource.DamageTypes.PLAYER_ATTACK)) {
+            return false;
+        }
+        // A log is born inside the caster. Give it a moment before the owner's own blows count, so a
+        // sweep or a swing already in progress cannot wipe it before it is even seen.
+        if (this.tickCount < PLANT_GRACE_TICKS) {
+            return false;
+        }
+        // ...then it really is a blow against the log: the owner must be looking at it.
+        // Entity#pick only traces blocks in 1.20.1, so cast the entity ray ourselves (see util/Targeting).
+        net.minecraft.world.phys.Vec3 eye = player.getEyePosition(1.0F);
+        net.minecraft.world.phys.Vec3 look = player.getViewVector(1.0F);
+        net.minecraft.world.phys.Vec3 reach = eye.add(look.scale(4.0D));
+        net.minecraft.world.phys.AABB searchBox = player.getBoundingBox().expandTowards(look.scale(4.0D)).inflate(1.0D);
+        net.minecraft.world.phys.EntityHitResult aimed = net.minecraft.world.entity.projectile.ProjectileUtil.getEntityHitResult(
+                player, eye, reach, searchBox, entity -> entity == this, 16.0D);
+        if (aimed == null || aimed.getEntity() != this) {
+            return false;
+        }
+        player.getCapability(com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler.NINJA_DATA)
+                .ifPresent(data -> {
+                    if (this.level() instanceof ServerLevel level
+                            && this.standsAt(level, data.getDeathmarkLoc(), data.getDeathmarkDimension())) {
+                        data.setDeathmarkLoc(null, null);
+                    } else {
+                        player.getPersistentData().remove(ENTITY_TAG);
+                        data.setMarkerLoc(null, null);
+                    }
+                });
+        this.discard();
+        return true;
     }
 
     @Override
@@ -234,6 +275,34 @@ public class ChakraMarkerEntity extends Mob {
     @Override
     public void kill() {
         this.discard();
+    }
+
+    /**
+     * Pops the log when it leaves the world on purpose.
+     *
+     * <p>Every way a log goes away - the owner's own blow, a new log planted over it, the orphan
+     * sweep, {@code /kill}, the deathmark swap - ends in {@code discard()} or {@code remove(...)},
+     * so this is the one place the vanishing can be dressed up. Without it the log blinked out of
+     * existence with no puff, which read as a bug rather than the technique letting go of its chakra.</p>
+     *
+     * <p>Only reasons that actually destroy the entity puff: a chunk unloading or a dimension change
+     * must keep the log intact for when it comes back. The effect is server-side; the client gets the
+     * removal packet and must not run its own particles.</p>
+     */
+    @Override
+    public void remove(Entity.RemovalReason reason) {
+        if (!this.level().isClientSide && reason.shouldDestroy()
+                && this.level() instanceof ServerLevel serverLevel) {
+            double midY = this.getY() + this.getBbHeight() / 2.0d;
+            // The same smoke a popping shadow clone leaves: a real cloud, plus a few loose puffs so
+            // the burst does not look like one solid ball.
+            serverLevel.sendParticles(ParticleTypes.CLOUD, this.getX(), midY, this.getZ(),
+                    30, 0.4d, 0.5d, 0.4d, 0.02d);
+            serverLevel.sendParticles(ParticleTypes.POOF, this.getX(), midY, this.getZ(),
+                    10, 0.35d, 0.45d, 0.35d, 0.01d);
+            this.playSound(NarutoSounds.SHADOW_CLONE_POOF.get(), 0.6f, 1.0f);
+        }
+        super.remove(reason);
     }
 
     @Override

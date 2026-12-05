@@ -40,7 +40,6 @@ public class SixtyFourPalmsAbility extends Ability implements Ability.Channeled,
         return 10;
     }
 
-    public static final long COMBO = 3112L;
 
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "sixty_four_palms");
 
@@ -63,17 +62,12 @@ public class SixtyFourPalmsAbility extends Ability implements Ability.Channeled,
 
     public static final List<PendingStrike> PENDING = new ArrayList<>();
 
-    public record PendingStrike(UUID casterId, UUID targetId, ResourceKey<Level> dimension, long executeAt, int index, int total, float damage) {
+    public record PendingStrike(UUID casterId, UUID targetId, ResourceKey<Level> dimension, long executeAt, int index, int total, float damage, float drain) {
     }
 
     @Override
     public ActivationType activationType() {
         return ActivationType.CHANNELED;
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override
@@ -195,7 +189,7 @@ public class SixtyFourPalmsAbility extends Ability implements Ability.Channeled,
         }
         // The hold is allowed to be performed at nothing: the body is chosen at the moment the
         // kata is released, so the caster can charge first and pick the mark afterwards.
-        Entity looked = Targeting.lookedAtEntity(player, RANGE);
+        Entity looked = Targeting.softTarget(player, RANGE, e -> e instanceof LivingEntity);
         if (!(looked instanceof LivingEntity target) || !canStrike(player, target)) {
             player.displayClientMessage(Component.translatable("jutsu.fail.sixty_four_palms.notarget",
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
@@ -206,8 +200,9 @@ public class SixtyFourPalmsAbility extends Ability implements Ability.Channeled,
         // The palm's weight is read once, at the moment the kata is released: the strikes that follow
         // are already in flight and must not change value if the caster's mastery moves meanwhile.
         float palm = ByakuganAbility.masteredDamage(ninjaData, this, PALM_DAMAGE);
+        float drain = Mastery.scaledBonus(ninjaData, this, PALM_DRAIN);
         for (int i = 0; i < hits; i++) {
-            PENDING.add(new PendingStrike(player.getUUID(), target.getUUID(), level.dimension(), now + i, i, hits, palm));
+            PENDING.add(new PendingStrike(player.getUUID(), target.getUUID(), level.dimension(), now + i, i, hits, palm, drain));
         }
         this.registerCooldown(player, ninjaData, this.getTranslationKey(ninjaData));
     }
@@ -283,7 +278,7 @@ public class SixtyFourPalmsAbility extends Ability implements Ability.Channeled,
                 INinjaData casterData = caster.getCapability(NinjaCapabilityHandler.NINJA_DATA)
                         .resolve().orElse(null);
                 if (EnemyChakra.canReach(casterData)) {
-                    EnemyChakra.drain(target, PALM_DRAIN);
+                    EnemyChakra.drain(target, ps.drain());
                 }
             }
             level.sendParticles(ParticleTypes.CRIT, target.getX(),

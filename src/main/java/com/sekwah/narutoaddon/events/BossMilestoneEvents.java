@@ -6,6 +6,7 @@ import com.sekwah.narutoaddon.entity.jutsuprojectile.ChibakuTenseiEntity;
 import com.sekwah.narutoaddon.item.NinjaHandbook;
 import com.sekwah.narutoaddon.network.AddonDataSync;
 import com.sekwah.narutoaddon.progression.ProgressionRules;
+import com.sekwah.narutoaddon.triggers.NarutoAdvancements;
 import com.sekwah.narutoaddon.util.KillCredit;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
@@ -172,24 +173,28 @@ public final class BossMilestoneEvents {
                 if (!ninjaData.hasClaimedBossMilestone(baseMilestone)
                         && share >= PARTICIPATION_THRESHOLD) {
                     ninjaData.claimBossMilestone(baseMilestone);
+                    NarutoAdvancements.fireEvent(player, "boss_milestone", baseMilestone);
                     changed = true;
                 }
                 // Ender Dragon also claims the six paths dragon milestone.
                 if (isDragon && !ninjaData.hasClaimedBossMilestone("six_paths_dragon")
                         && share >= PARTICIPATION_THRESHOLD) {
                     ninjaData.claimBossMilestone("six_paths_dragon");
+                    NarutoAdvancements.fireEvent(player, "boss_milestone", "six_paths_dragon");
                     changed = true;
                 }
                 // Warden also claims the warden six paths milestone.
                 if (isWarden && !ninjaData.hasClaimedBossMilestone("warden_six_paths")
                         && share >= PARTICIPATION_THRESHOLD) {
                     ninjaData.claimBossMilestone("warden_six_paths");
+                    NarutoAdvancements.fireEvent(player, "boss_milestone", "warden_six_paths");
                     changed = true;
                 }
                 // Personal Wither sword unlock (33%), no item/scroll.
                 if (isWither && !ninjaData.hasClaimedBossMilestone(WITHER_SWORD_MILESTONE)
                         && share >= WITHER_SWORD_THRESHOLD) {
                     ninjaData.claimBossMilestone(WITHER_SWORD_MILESTONE);
+                    NarutoAdvancements.fireEvent(player, "boss_milestone", WITHER_SWORD_MILESTONE);
                     changed = true;
                 }
                 // Grant six paths knowledge when both milestones are now present.

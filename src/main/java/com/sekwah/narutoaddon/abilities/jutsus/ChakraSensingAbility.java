@@ -62,8 +62,6 @@ public class ChakraSensingAbility extends Ability implements Ability.Channeled {
     }
 
 
-    /** C B C C */
-    public static final long COMBO = 32L;
 
     /** The registry id of this technique, which is also the key its mastery is stored under. */
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "chakra_sensing");
@@ -128,8 +126,13 @@ public class ChakraSensingAbility extends Ability implements Ability.Channeled {
     /** At most this many structure markers are sent at once. */
     private static final int MAX_MARKERS = 32;
 
-    /** A hard ceiling on the tapped night vision, so a full bar cannot buy it forever. */
-    private static final int NIGHT_VISION_MAX_TICKS = 20 * 180;
+    /**
+     * The synced on/off flag of the tapped night vision. The trick is no longer a timed buff: once
+     * lit it stays on until it is tapped off again or the pool runs dry, and the per-tick upkeep in
+     * {@link #maintain} is the whole price. Zero means off, anything above zero means on; the
+     * historical name is kept because the field is still the synced night vision state.
+     */
+    private static final int NIGHT_VISION_ON = 1;
 
     /**
      * How long the night vision effect is handed out for. It is refreshed every tick so the exact
@@ -144,11 +147,6 @@ public class ChakraSensingAbility extends Ability implements Ability.Channeled {
     @Override
     public ActivationType activationType() {
         return ActivationType.CHANNELED;
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override
@@ -218,7 +216,7 @@ public class ChakraSensingAbility extends Ability implements Ability.Channeled {
         if (ninjaData.getNightVisionTicks() > 0) {
             stopNightVision(player, ninjaData);
         } else {
-            ninjaData.setNightVisionTicks(NIGHT_VISION_MAX_TICKS);
+            ninjaData.setNightVisionTicks(NIGHT_VISION_ON);
             player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, NIGHT_VISION_EFFECT_TICKS, 0, true, false));
             player.displayClientMessage(Component.translatable("jutsu.sensing.nightvision")
                     .withStyle(ChatFormatting.AQUA), true);
@@ -237,11 +235,12 @@ public class ChakraSensingAbility extends Ability implements Ability.Channeled {
     /**
      * Keeps a tapped night vision fed and lit, called every server tick from
      * {@code PlayerEvents#onEntityUpdate} the same way sage mode is. It is on the pool, not a timer:
-     * the moment the chakra runs dry the trick closes on its own.
+     * the trick stays on for as long as the caster keeps paying the upkeep in {@link
+     * NarutoConfig#sensingNightVisionChakraPerSecond} and closes on its own the moment the chakra
+     * runs dry (or the night vision node is lost). There is no fixed lifetime to run out of.
      */
     public static void maintain(Player player, INinjaData ninjaData) {
-        int ticks = ninjaData.getNightVisionTicks();
-        if (ticks <= 0) {
+        if (ninjaData.getNightVisionTicks() <= 0) {
             return;
         }
         // If the node was somehow lost (a reset tree, an old save), the trick goes off rather than
@@ -257,7 +256,6 @@ public class ChakraSensingAbility extends Ability implements Ability.Channeled {
             return;
         }
         ninjaData.useChakra(cost, CHAKRA_REGEN_DELAY);
-        ninjaData.setNightVisionTicks(ticks - 1);
         player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, NIGHT_VISION_EFFECT_TICKS, 0, true, false));
         // The night vision half of the technique is a use too, so it also pays mastery by the time
         // it stays lit.

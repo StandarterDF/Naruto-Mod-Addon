@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.config.NarutoConfig;
 import net.minecraft.ChatFormatting;
@@ -17,10 +18,10 @@ import java.util.List;
  * The Truth-Seeking Orbs held as a shield.
  *
  * <p>An orb in orbit is not a wall; it is a small piece of nothing that eats what it meets. Anything
- * thrown at the caster inside three blocks is swallowed the moment it arrives, and the orb that
- * swallowed it is spent. That is the whole trade of the stance: it is perfect against a volley and
- * cannot be held longer than the orbs last, so it is a decision about when to open the guard rather
- * than something to leave running.</p>
+ * thrown at the caster inside three blocks is swallowed the moment it arrives, growing to four and
+ * a half blocks with mastery, and the orb that swallowed it is spent. That is the whole trade of
+ * the stance: it is perfect against a volley and cannot be held longer than the orbs last, so it is
+ * a decision about when to open the guard rather than something to leave running.</p>
  *
  * <p>The orbs it spends are the mode's shared stock, not a charge of the stance: the mode opens
  * with none and refills one every ten seconds, so a long volley can leave the ring with nothing to
@@ -35,17 +36,15 @@ public class GudodamaGuardAbility extends Ability implements Ability.Toggled, Ab
         return 0;
     }
 
-    /** V B C B - the guard's own seal. */
-    public static final long COMBO = 2313L;
-
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "gudodama_guard");
 
     /** Chakra paid per tick to keep the ring turning. */
     private static final float COST_PER_TICK = 0.2f;
     private static final int CHAKRA_REGEN_DELAY = 10;
 
-    /** The bubble the orbs sweep. */
-    private static final double RADIUS = 3.0d;
+    /** The bubble the orbs sweep, at no mastery and at full mastery. */
+    private static final double RADIUS_BASE = 3.0d;
+    private static final double RADIUS_MAX = 4.5d;
 
     /** How often the sweep runs. A shot that arrives between sweeps is already inside the caster. */
     private static final int SWEEP_INTERVAL = 5;
@@ -53,11 +52,6 @@ public class GudodamaGuardAbility extends Ability implements Ability.Toggled, Ab
     @Override
     public ActivationType activationType() {
         return ActivationType.TOGGLE;
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override
@@ -89,13 +83,14 @@ public class GudodamaGuardAbility extends Ability implements Ability.Toggled, Ab
         if (!(player.level() instanceof ServerLevel level)) {
             return;
         }
+        double radius = Mastery.scaled(ninjaData, this, (float) RADIUS_BASE, (float) RADIUS_MAX);
         if (player.tickCount % 2 == 0) {
             level.sendParticles(ParticleTypes.END_ROD, player.getX(),
                     player.getY() + player.getBbHeight() * 0.5d, player.getZ(),
-                    8, RADIUS * 0.5d, 0.55d, RADIUS * 0.5d, 0.02d);
+                    8, radius * 0.5d, 0.55d, radius * 0.5d, 0.02d);
         }
         if (player.tickCount % SWEEP_INTERVAL == 0) {
-            swallow(level, player);
+            swallow(level, player, radius);
         }
     }
 
@@ -104,19 +99,19 @@ public class GudodamaGuardAbility extends Ability implements Ability.Toggled, Ab
      * than the remaining stock is only partly stopped - the guard is a stock of nothing, and it has
      * to run out honestly.
      */
-    private static void swallow(ServerLevel level, Player player) {
+    private static void swallow(ServerLevel level, Player player, double radius) {
         int orbs = SixPathsModeAbility.orbs(player);
         if (orbs <= 0) {
             return;
         }
         List<Projectile> incoming = level.getEntitiesOfClass(Projectile.class,
-                player.getBoundingBox().inflate(RADIUS),
+                player.getBoundingBox().inflate(radius),
                 projectile -> projectile.isAlive() && projectile.getOwner() != player);
         for (Projectile projectile : incoming) {
             if (orbs <= 0) {
                 break;
             }
-            if (projectile.distanceToSqr(player) > RADIUS * RADIUS) {
+            if (projectile.distanceToSqr(player) > radius * radius) {
                 continue;
             }
             level.sendParticles(ParticleTypes.SQUID_INK, projectile.getX(), projectile.getY(),

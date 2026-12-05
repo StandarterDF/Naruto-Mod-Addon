@@ -96,12 +96,43 @@ public final class RaidEvents {
         giveScroll(killer, pickCaptainScroll(killer), "naruto.raid.captain");
     }
 
+    /**
+     * A patrol captain is the earliest repeatable source of a technique, so his pool is built as a
+     * ladder rather than a jackpot: the four entry scrolls (Rasengan, Eight Gates, Sharingan,
+     * Byakugan) are equally likely, the nine Sharingan arts sit one step below them, and the two
+     * late techniques stay rare. Weights are out of 100.
+     */
     private static Item pickCaptainScroll(Player player) {
-        int roll = player.getRandom().nextInt(10);
-        if (roll < 6) {
+        int roll = player.getRandom().nextInt(100);
+        if (roll < 16) {
             return NarutoItems.SCROLL_RASENGAN.get();
         }
-        if (roll < 9) {
+        if (roll < 32) {
+            return NarutoItems.SCROLL_EIGHT_GATES.get();
+        }
+        if (roll < 48) {
+            return NarutoItems.SCROLL_SHARINGAN.get();
+        }
+        if (roll < 64) {
+            return NarutoItems.SCROLL_BYAKUGAN.get();
+        }
+        if (roll < 91) {
+            // 27 points split into nine equal slices: three points per Sharingan art. Kamui and its
+            // phasing body are here as well, so the captain is a source for the whole eye.
+            Item[] mangekyo = {
+                    NarutoItems.SCROLL_AMATERASU.get(),
+                    NarutoItems.SCROLL_KAGUTSUCHI.get(),
+                    NarutoItems.SCROLL_SUSANOO.get(),
+                    NarutoItems.SCROLL_TSUKUYOMI.get(),
+                    NarutoItems.SCROLL_KOTOAMATSUKAMI.get(),
+                    NarutoItems.SCROLL_IZANAGI.get(),
+                    NarutoItems.SCROLL_IZANAMI.get(),
+                    NarutoItems.SCROLL_KAMUI.get(),
+                    NarutoItems.SCROLL_KAMUI_PHASING.get()
+            };
+            return mangekyo[(roll - 64) / 3];
+        }
+        if (roll < 96) {
             return NarutoItems.SCROLL_KIRIN.get();
         }
         return NarutoItems.SCROLL_RASENSHURIKEN.get();

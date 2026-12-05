@@ -26,8 +26,8 @@ import java.util.UUID;
  * practised, and it leaves a wake of sparks. Its upkeep is heavier than the settled cost until a
  * quarter of the mode is learned, then stays there: after that point mastery only buys speed, never
  * a cheaper charge. It also turns the caster into a live circuit: a melee attacker is answered with
- * a shock of its own, once every second, see {@code ModeSealEvents}. That retaliation is the whole
- * point - a lightning user is meant to be a bad thing to hit - and it costs nothing beyond the
+ * a shock of its own, once per mastery-scaled cooldown, see {@code ModeSealEvents}. That retaliation
+ * is the whole point - a lightning user is meant to be a bad thing to hit - and it costs nothing beyond the
  * upkeep.</p>
  *
  * <p>Water is the counter, and it is an immediate one. Stepping into rain, a river or the soaked
@@ -41,9 +41,6 @@ public class LightningModeAbility extends Ability implements Ability.Toggled, Ab
     public int noiseRadius() {
         return 0;
     }
-
-    /** C C B C A B - the lightning mode seal. */
-    public static final long COMBO = 2231L;
 
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "lightning_mode");
 
@@ -72,17 +69,35 @@ public class LightningModeAbility extends Ability implements Ability.Toggled, Ab
      */
     private static final float CLEAR_SKY_MULTIPLIER = 3.0f;
 
+    /** Retaliation damage, reach and cooldown at no mastery and at full mastery. */
+    private static final float ZAP_DAMAGE = 4.0f;
+    private static final float ZAP_DAMAGE_MAX = 6.0f;
+    private static final double ZAP_RANGE = 4.0d;
+    private static final double ZAP_RANGE_MAX = 6.0d;
+    private static final int ZAP_COOLDOWN = 20;
+    private static final int ZAP_COOLDOWN_MAX = 14;
+
+    /** @return retaliation damage at the caster's current mastery. */
+    public static float zapDamage(INinjaData ninjaData) {
+        return Mastery.scaled(ninjaData, ID, ZAP_DAMAGE, ZAP_DAMAGE_MAX);
+    }
+
+    /** @return retaliation reach at the caster's current mastery. */
+    public static double zapRange(INinjaData ninjaData) {
+        return Mastery.scaled(ninjaData, ID, (float) ZAP_RANGE, (float) ZAP_RANGE_MAX);
+    }
+
+    /** @return ticks between retaliations at the caster's current mastery. */
+    public static int zapCooldown(INinjaData ninjaData) {
+        return Mastery.scaledInt(ninjaData, ID, ZAP_COOLDOWN, ZAP_COOLDOWN_MAX);
+    }
+
     /** How far ahead the mark is kept while the mode is up. */
     private static final int MARK_GRACE = 10;
 
     @Override
     public ActivationType activationType() {
         return ActivationType.TOGGLE;
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override

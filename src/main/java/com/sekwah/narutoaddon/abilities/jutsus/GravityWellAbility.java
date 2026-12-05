@@ -1,7 +1,9 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
+import com.sekwah.narutoaddon.util.ScalingDamage;
 
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.ResourceKey;
@@ -29,8 +31,6 @@ import java.util.UUID;
 @Mod.EventBusSubscriber(modid = "narutoaddon", bus = Mod.EventBusSubscriber.Bus.FORGE)
 public class GravityWellAbility extends Ability implements Ability.Cooldown {
 
-    public static final long COMBO = 3321L;
-
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "gravity_well");
 
     private static final float COST = 45.0f;
@@ -38,7 +38,17 @@ public class GravityWellAbility extends Ability implements Ability.Cooldown {
     private static final int CHAKRA_REGEN_DELAY = 20;
     private static final double PULL_RADIUS = 8.0d;
     private static final double DAMAGE_RADIUS = 4.0d;
-    private static final float DAMAGE = 12.0f;
+    /** Detonation damage: 22 base, 33 at full mastery (see {@link Mastery#scaledBonus}). */
+    private static final float DAMAGE = 22.0f;
+    /**
+     * Share of the target's maximum health added to the detonation: 5% at no mastery, 7.5% at full
+     * mastery. On a vanilla mob the flat hit wins; on a five-digit health bar the share does.
+     */
+    private static final float SHARE = 0.05f;
+    /** Ceiling on the share against non-player bodies; the flat hit still applies below it. */
+    private static final float PVE_CAP = 200.0f;
+    /** Ceiling on the share against players, so a duel is not decided by one detonation. */
+    private static final float PVP_CAP = 10.0f;
     private static final int LIFETIME_TICKS = 100;
 
     private static final Map<UUID, Well> WELLS = new HashMap<>();
@@ -49,12 +59,21 @@ public class GravityWellAbility extends Ability implements Ability.Cooldown {
         final UUID owner;
         final ResourceKey<Level> dimension;
         final long expiresAt;
+        final double pullRadius;
+        final double damageRadius;
+        final float damage;
+        final float share;
 
-        Well(Vec3 pos, UUID owner, ResourceKey<Level> dimension, long expiresAt) {
+        Well(Vec3 pos, UUID owner, ResourceKey<Level> dimension, long expiresAt,
+             double pullRadius, double damageRadius, float damage, float share) {
             this.pos = pos;
             this.owner = owner;
             this.dimension = dimension;
             this.expiresAt = expiresAt;
+            this.pullRadius = pullRadius;
+            this.damageRadius = damageRadius;
+            this.damage = damage;
+            this.share = share;
         }
     }
 
@@ -66,11 +85,6 @@ public class GravityWellAbility extends Ability implements Ability.Cooldown {
     @Override
     public ActivationType activationType() {
         return ActivationType.INSTANT;
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override
@@ -100,8 +114,13 @@ public class GravityWellAbility extends Ability implements Ability.Cooldown {
         }
         Vec3 look = player.getLookAngle();
         Vec3 pos = player.getEyePosition().add(look.scale(6.0d));
+        double pullRadius = Mastery.scaledBonus(ninjaData, this, (float) PULL_RADIUS);
+        double damageRadius = Mastery.scaledBonus(ninjaData, this, (float) DAMAGE_RADIUS);
+        float damage = Mastery.scaledBonus(ninjaData, this, DAMAGE);
+        float share = Mastery.scaled(ninjaData, this, SHARE, 0.075f);
+        int lifetime = Mastery.scaledTicks(ninjaData, this, LIFETIME_TICKS);
         WELLS.put(UUID.randomUUID(), new Well(pos, player.getUUID(), level.dimension(),
-                level.getGameTime() + LIFETIME_TICKS));
+                level.getGameTime() + lifetime, pullRadius, damageRadius, damage, share));
     }
 
     /**
@@ -144,20 +163,22 @@ public class GravityWellAbility extends Ability implements Ability.Cooldown {
             if (now >= well.expiresAt) {
                 Player owner = server.getPlayerList().getPlayer(well.owner);
                 AABB box = new AABB(
-                        well.pos.x - DAMAGE_RADIUS, well.pos.y - DAMAGE_RADIUS, well.pos.z - DAMAGE_RADIUS,
-                        well.pos.x + DAMAGE_RADIUS, well.pos.y + DAMAGE_RADIUS, well.pos.z + DAMAGE_RADIUS);
+                        well.pos.x - well.damageRadius, well.pos.y - well.damageRadius, well.pos.z - well.damageRadius,
+                        well.pos.x + well.damageRadius, well.pos.y + well.damageRadius, well.pos.z + well.damageRadius);
                 for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, box,
                         e -> e.isAlive() && !e.isRemoved())) {
-                    if (target.distanceToSqr(well.pos) > DAMAGE_RADIUS * DAMAGE_RADIUS) {
+                    if (target.distanceToSqr(well.pos) > well.damageRadius * well.damageRadius) {
                         continue;
                     }
                     if (!isHostile(level, well, target)) {
                         continue;
                     }
+                    float amount = ScalingDamage.percentOrFlat(target, well.damage,
+                            well.share, PVE_CAP, PVP_CAP);
                     if (owner != null) {
-                        target.hurt(owner.damageSources().playerAttack(owner), DAMAGE);
+                        target.hurt(owner.damageSources().playerAttack(owner), amount);
                     } else {
-                        target.hurt(level.damageSources().magic(), DAMAGE);
+                        target.hurt(level.damageSources().magic(), amount);
                     }
                 }
                 level.sendParticles(ParticleTypes.PORTAL, well.pos.x, well.pos.y, well.pos.z,
@@ -167,11 +188,11 @@ public class GravityWellAbility extends Ability implements Ability.Cooldown {
                 it.remove();
             } else {
                 AABB box = new AABB(
-                        well.pos.x - PULL_RADIUS, well.pos.y - PULL_RADIUS, well.pos.z - PULL_RADIUS,
-                        well.pos.x + PULL_RADIUS, well.pos.y + PULL_RADIUS, well.pos.z + PULL_RADIUS);
+                        well.pos.x - well.pullRadius, well.pos.y - well.pullRadius, well.pos.z - well.pullRadius,
+                        well.pos.x + well.pullRadius, well.pos.y + well.pullRadius, well.pos.z + well.pullRadius);
                 for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, box,
                         e -> e.isAlive() && !e.isRemoved())) {
-                    if (target.distanceToSqr(well.pos) > PULL_RADIUS * PULL_RADIUS) {
+                    if (target.distanceToSqr(well.pos) > well.pullRadius * well.pullRadius) {
                         continue;
                     }
                     if (!isHostile(level, well, target)) {

@@ -2,6 +2,7 @@ package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
 import com.sekwah.narutoaddon.abilities.jutsus.ByakuganAbility;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.config.NarutoConfig;
 import net.minecraft.ChatFormatting;
@@ -27,15 +28,12 @@ public class CircularBlockAbility extends Ability implements Ability.Cooldown {
         return 0;
     }
 
-    /** V B V V B V B V - the eye's seal, then the four keys of the circle. */
-    public static final long COMBO = 3113L;
-
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "circular_block");
 
     /** Persistent-data key for the parry window; read by {@code ParryEvents}. */
     public static final String PARRY_UNTIL_TAG = "narutoaddon:parry_until";
 
-    /** How long the parry window stays open after the cast, in ticks. */
+    /** How long the parry window stays open after the cast before mastery, in ticks. */
     private static final int PARRY_WINDOW = 10;
 
     /** What the parry costs and how long the eye needs before it can parry again. */
@@ -47,11 +45,6 @@ public class CircularBlockAbility extends Ability implements Ability.Cooldown {
     @Override
     public ActivationType activationType() {
         return ActivationType.INSTANT;
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override
@@ -88,7 +81,8 @@ public class CircularBlockAbility extends Ability implements Ability.Cooldown {
         if (!(player.level() instanceof ServerLevel level)) {
             return;
         }
-        player.getPersistentData().putLong(PARRY_UNTIL_TAG, level.getGameTime() + PARRY_WINDOW);
+        int parryWindow = Mastery.scaledTicks(ninjaData, this, PARRY_WINDOW);
+        player.getPersistentData().putLong(PARRY_UNTIL_TAG, level.getGameTime() + parryWindow);
 
         Vec3 look = player.getLookAngle();
         double x = player.getX() + look.x * 1.5d;

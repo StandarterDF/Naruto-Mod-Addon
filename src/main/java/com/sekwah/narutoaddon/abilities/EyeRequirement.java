@@ -33,7 +33,7 @@ import java.util.Map;
      */
     private static final String[] DHARMA_TECHNIQUES = {
             "size_shift",
-            "dimension_step", "dimension_banish", "sewing_pocket",
+            "dimension_step", "dimension_banish", "dimension_expel", "sewing_pocket",
             "sewing_lock", "armor_collapse", "space_drill",
             "black_rod_throw", "cube_summon",
     };

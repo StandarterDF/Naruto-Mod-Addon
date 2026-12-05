@@ -135,7 +135,7 @@
 | `narutoaddon:clone_sparring` | `2211` | 0.4/тик | спарринг с клоном | `CloneSparringAbility.java` |
 | `narutoaddon:senrigan_deathmark` | `3112` (shift) | 0 | метка смерти | `SenriganDeathmarkAbility.java` |
 | `narutoaddon:senrigan_evasion` | `3121` (click) | 0.5/тик + 5/удар | уклонение от снарядов | `SenriganEvasionAbility.java` |
-| `narutoaddon:senrigan_flight` | `3121` (shift) | 0.3/тик (0.1 на земле) | левитация | `SenriganFlightAbility.java` |
+| `narutoaddon:senrigan_flight` | `3321` (click) | 0.3/тик (0.1 на земле) | левитация | `SenriganFlightAbility.java` |
 | `narutoaddon:senrigan_freecam` | `3113` (shift) | 2.0/тик | свободная камера | `SenriganFreecamAbility.java` |
 | `narutoaddon:senrigan_guidance` | `3321` (shift) | 0.4/тик | наведение атак | `SenriganGuidanceAbility.java` |
 

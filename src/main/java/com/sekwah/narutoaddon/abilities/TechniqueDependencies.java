@@ -36,7 +36,9 @@ import java.util.Set;
  * (see {@link #branchWeight}). It is the average of every technique in the branch, an untouched one
  * counting as 0.5, so perfecting a single trick is not the same as mastering the discipline. The
  * branch slice is taken out of the direct dependencies, which keeps the own weight untouched; the
- * branch line in the jutsu menu shows the player where that small loss comes from.</p>
+ * branch line in the jutsu menu shows the player where that small loss comes from. Techniques
+ * marked with {@link #ownOnly} are left out of the branch entirely: their strength is a piece of
+ * equipment grown by the player's own hands, so the discipline of the branch has no say in it.</p>
  */
 public final class TechniqueDependencies {
 
@@ -61,6 +63,19 @@ public final class TechniqueDependencies {
 
     /** The handful of techniques every ninja starts with; never used as a power ingredient. */
     private static final Set<String> BASIC = Set.of("chakra_charge", "substitution", "leap");
+
+    /**
+     * Techniques that answer to nobody: neither a neighbour nor their own skill-tree branch. Their
+     * effective mastery is exactly their own practised level.
+     */
+    private static final Set<ResourceLocation> OWN_ONLY = new java.util.HashSet<>();
+
+    /**
+     * Techniques that keep their neighbouring dependencies but are left out of their skill-tree
+     * branch. Equipment-gated arts fit here: they cannot be practised without the item, so counting
+     * them in the branch average would cap the discipline below 100% until the item is obtained.
+     */
+    private static final Set<ResourceLocation> BRANCH_EXEMPT = new java.util.HashSet<>();
 
     private TechniqueDependencies() {
     }
@@ -107,6 +122,29 @@ public final class TechniqueDependencies {
         EXTRA.put(id(path), List.of());
     }
 
+    /**
+     * A technique that grows from its own practice and nothing else: no neighbour, and no branch
+     * either. Meant for equipment-shaped crafts whose gates are passed by the caster's own hands -
+     * the bone multitool's tier and Fortune, say. A branch average would hold those gates hostage
+     * to techniques the tool has nothing to do with, and a fully practised hand would still stall
+     * one tier short because the rest of the branch was never touched.
+     */
+    private static void ownOnly(String path) {
+        ResourceLocation id = id(path);
+        OWN_ONLY.add(id);
+        EXTRA.put(id, List.of());
+    }
+
+    /**
+     * Drops a technique from its skill-tree branch while keeping its neighbour dependencies. For
+     * arts whose practice requires a specific item: the branch average must not stall on a
+     * technique nobody can practise without that item, yet the art still needs the foundations it
+     * declares elsewhere.
+     */
+    private static void branchExempt(String path) {
+        BRANCH_EXEMPT.add(id(path));
+    }
+
     static {
         // --- Dojutsu: the eye is the root of its branch. ---
         require("sharingan", "chakra_charge");
@@ -133,7 +171,10 @@ public final class TechniqueDependencies {
         require("face_swap", "genjutsu");
         require("illusory_double", "sharingan");
         require("chakra_trail", "sharingan");
-        require("kamui", "sharingan");
+        // Kamui is practised as itself: the eye unlocks it (AbilityUnlocks keeps that gate), but its
+        // mastery is not blended with the Sharingan technique or the Sharingan branch. This is the
+        // same ownOnly route the bone multitool uses so that KENJUTSU does not decide its strength.
+        ownOnly("kamui");
         require("kamui_phasing", "kamui");
 
         // --- Late-eye arts. ---
@@ -214,10 +255,9 @@ public final class TechniqueDependencies {
 
         // --- Clones. ---
         require("shadow_clone", "chakra_charge");
-        require("chibi_shadow_clone", "shadow_clone");
         require("multi_shadow_clone", "shadow_clone");
-        for (String clone : List.of("clone_recall", "clone_decoy", "clone_medic", "clone_swap",
-                "clone_sparring", "clone_sacrifice", "water_clone", "mud_clone", "clay_clone")) {
+        for (String clone : List.of("clone_recall",
+                "clone_sparring", "clone_sacrifice")) {
             require(clone, "shadow_clone");
         }
         require("chakra_meditation", "shadow_clone");
@@ -271,7 +311,6 @@ public final class TechniqueDependencies {
         independent("beast_carry");
         independent("water_walk");
         independent("orochimaru_body");
-        independent("bone_tools");
         independent("lightning_mode");
         independent("campfire");
         independent("suiton_watering");
@@ -296,6 +335,20 @@ public final class TechniqueDependencies {
         independent("flame_wave");
     }
 
+    /**
+     * Equipment crafts that grow from nothing but their own practice. Their strength is a thing
+     * they produce - the bone multitool's tier, its life and its Fortune - not a discipline they
+     * share with the rest of the branch, so the branch average is left out entirely.
+     */
+    static {
+        ownOnly("bone_tools");
+        // The seven swords sit in KENJUTSU. Five of them are mechanic:* nodes and never reach this
+        // branch loop; hiramekarei and shibuki are real ability techniques tied to their sword, so
+        // without this the branch would stall below 100% until both swords were obtained.
+        branchExempt("hiramekarei");
+        branchExempt("shibuki");
+    }
+
     /** @return the explicit power ingredients of a technique, or an empty list when it stands alone. */
     public static List<Part> explicitParts(ResourceLocation ability) {
         if (ability == null) {
@@ -315,6 +368,11 @@ public final class TechniqueDependencies {
             return List.of();
         }
         ResourceLocation id = Mastery.canonical(ability);
+        // ownOnly means exactly that: no neighbour and no branch. The unlock table may still name a
+        // base (the eye that opens a technique), but it must not shape the practised strength.
+        if (OWN_ONLY.contains(id)) {
+            return List.of();
+        }
         List<Part> explicit = EXPLICIT.get(id);
         if (explicit != null) {
             return explicit;
@@ -440,7 +498,11 @@ public final class TechniqueDependencies {
         if (!NarutoConfig.branchMasteryEnabled) {
             return 0f;
         }
-        SkillBranch branch = branchOf(ability);
+        ResourceLocation id = Mastery.canonical(ability);
+        if (OWN_ONLY.contains(id)) {
+            return 0f;
+        }
+        SkillBranch branch = branchOf(id);
         if (branch == null) {
             return 0f;
         }
@@ -494,6 +556,9 @@ public final class TechniqueDependencies {
                 continue;
             }
             ResourceLocation id = id(unlock.substring("ability:".length()));
+            if (BRANCH_EXEMPT.contains(id)) {
+                continue;
+            }
             SkillBranch branch = skill.branch();
             if (branch == null || of.putIfAbsent(id, branch) != null) {
                 continue;

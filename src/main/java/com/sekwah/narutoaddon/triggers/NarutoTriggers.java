@@ -24,12 +24,14 @@ public final class NarutoTriggers {
     public static final ResourceLocation MASTERY_ID = new ResourceLocation("narutoaddon", "mastery");
     public static final ResourceLocation NINJA_AWAKENED_ID = new ResourceLocation("narutoaddon", "ninja_awakened");
     public static final ResourceLocation NINJA_RANK_ID = new ResourceLocation("narutoaddon", "ninja_rank");
+    public static final ResourceLocation ADDON_EVENT_ID = new ResourceLocation("narutoaddon", "addon_event");
 
     public static JutsuCastTrigger JUTSU_CAST;
     public static ScrollFoundTrigger SCROLL_FOUND;
     public static MasteryTrigger MASTERY;
     public static NinjaAwakenedTrigger NINJA_AWAKENED;
     public static NinjaRankTrigger NINJA_RANK;
+    public static AddonEventTrigger ADDON_EVENT;
 
     private NarutoTriggers() {
     }
@@ -41,5 +43,6 @@ public final class NarutoTriggers {
         MASTERY = CriteriaTriggers.register(new MasteryTrigger());
         NINJA_AWAKENED = CriteriaTriggers.register(new NinjaAwakenedTrigger());
         NINJA_RANK = CriteriaTriggers.register(new NinjaRankTrigger());
+        ADDON_EVENT = CriteriaTriggers.register(AddonEventTrigger.INSTANCE);
     }
 }

@@ -3,6 +3,7 @@ package com.sekwah.narutoaddon.abilities.jutsus;
 import com.sekwah.narutoaddon.abilities.ToggleState;
 import com.sekwah.narutoaddon.NarutoAddonMod;
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.config.NarutoConfig;
 import net.minecraft.ChatFormatting;
@@ -29,13 +30,19 @@ import net.minecraft.world.entity.player.Player;
  */
 public class SenriganFlightAbility extends Ability implements Ability.Toggled, Ability.HandleEnded {
 
-    /** B V B B B - one key past the sight. */
-    public static final long COMBO = 3121L;
-
     public static final ResourceLocation ID = new ResourceLocation(NarutoAddonMod.MOD_ID, "senrigan_flight");
 
     /** Chakra burnt for every tick the body is held up. */
     private static final float CHAKRA_PER_TICK = 0.3f;
+
+    /** Chakra burnt for every tick at full mastery. */
+    private static final float CHAKRA_PER_TICK_MAX = 0.2f;
+
+    /** Chakra burnt on the ground at zero mastery, matching the original flight cost. */
+    private static final float GROUND_CHAKRA_PER_TICK = CHAKRA_PER_TICK * 0.33f;
+
+    /** Ground drain at full mastery: seventy per cent of its zero-mastery cost. */
+    private static final float GROUND_CHAKRA_PER_TICK_MAX = GROUND_CHAKRA_PER_TICK * 0.7f;
 
     private static final int CHAKRA_REGEN_DELAY = 20;
 
@@ -55,11 +62,6 @@ public class SenriganFlightAbility extends Ability implements Ability.Toggled, A
     }
 
     @Override
-    public long defaultCombo() {
-        return COMBO;
-    }
-
-    @Override
     public boolean handleCost(Player player, INinjaData ninjaData, int chargeAmount) {
         if (!NarutoConfig.senriganEnabled) {
             player.displayClientMessage(Component.translatable("jutsu.fail.senrigan.disabled")
@@ -74,8 +76,9 @@ public class SenriganFlightAbility extends Ability implements Ability.Toggled, A
         }
         // Standing on the ground is cheaper: the eye does not have to hold the body up, so less
         // chakra is burnt and the client keeps its normal field of view instead of flickering.
-        float baseCost = player.onGround() ? (CHAKRA_PER_TICK * 0.33f) : CHAKRA_PER_TICK;
-        float cost = this.masteryCost(ninjaData, baseCost);
+        float baseCost = player.onGround() ? GROUND_CHAKRA_PER_TICK : CHAKRA_PER_TICK;
+        float maxCost = player.onGround() ? GROUND_CHAKRA_PER_TICK_MAX : CHAKRA_PER_TICK_MAX;
+        float cost = Mastery.scaled(ninjaData, this, baseCost, maxCost);
         if (ninjaData.getChakra() < cost) {
             player.displayClientMessage(Component.translatable("jutsu.fail.notenoughchakra",
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW)), true);

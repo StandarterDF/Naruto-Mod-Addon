@@ -26,21 +26,16 @@ public class JukenPurgeAbility extends Ability implements Ability.Cooldown {
         return 10;
     }
 
-    public static final long COMBO = 3112L;
 
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "juken_purge");
 
     private static final float COST = 40.0f;
     private static final int COOLDOWN = 200;
+    private static final float DAMAGE = 6.0f;
 
     @Override
     public ActivationType activationType() {
         return ActivationType.INSTANT;
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override
@@ -59,7 +54,7 @@ public class JukenPurgeAbility extends Ability implements Ability.Cooldown {
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW)), true);
             return false;
         }
-        Entity looked = Targeting.lookedAtEntity(player, 4.0d);
+        Entity looked = Targeting.softTarget(player, 4.0d, e -> e instanceof LivingEntity);
         if (!(looked instanceof LivingEntity)) {
             player.displayClientMessage(Component.translatable("jutsu.fail.juken_purge.notarget"), true);
             return false;
@@ -73,7 +68,7 @@ public class JukenPurgeAbility extends Ability implements Ability.Cooldown {
         if (!(player.level() instanceof ServerLevel level)) {
             return;
         }
-        Entity looked = Targeting.lookedAtEntity(player, 4.0d);
+        Entity looked = Targeting.softTarget(player, 4.0d, e -> e instanceof LivingEntity);
         if (!(looked instanceof LivingEntity target)) {
             return;
         }
@@ -91,7 +86,7 @@ public class JukenPurgeAbility extends Ability implements Ability.Cooldown {
             target.removeEffect(effect.getEffect());
         }
         target.hurt(level.damageSources().playerAttack(player),
-                ByakuganAbility.masteredDamage(ninjaData, this, 6.0f));
+                Mastery.scaledBonus(ninjaData, this, DAMAGE));
         level.sendParticles(ParticleTypes.CRIT, target.getX(),
                 target.getY() + target.getBbHeight() * 0.5d, target.getZ(),
                 8, 0.2d, 0.2d, 0.2d, 0.1d);

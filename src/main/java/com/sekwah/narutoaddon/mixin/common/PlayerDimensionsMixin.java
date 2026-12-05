@@ -26,6 +26,15 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * a size-shifted ninja can also take a different body. On the client both parts arrive as one
  * combined scale per entity id ({@link MorphScale#combined(Player)} adds nothing there), so the
  * hook works for every player in sight, not only for the local one.</p>
+ *
+ * <p>The eye climbs with the whole body on every scale, so the first-person camera sits in the
+ * head of the drawn model instead of inside the chest. An earlier version flattened the eye to
+ * {@code sqrt(scale)} above normal size to make a giant hit mobs at its feet; that fixed the aim
+ * by moving the viewpoint into the torso, which is not what the player sees. Reach now grows
+ * faster than the eye ({@code (scale - 1) * 2.5}, so a five-times body aims from 8.1 blocks and
+ * reaches 13), which keeps those mobs inside the ray without moving the camera. The eye height is
+ * also what the server uses for line of sight, projectiles and reach, so both sides aim from the
+ * same point.</p>
  */
 @Mixin(Player.class)
 public class PlayerDimensionsMixin {
@@ -45,6 +54,9 @@ public class PlayerDimensionsMixin {
         Player player = (Player) (Object) this;
         float scale = MorphScale.combined(player);
         if (scale != EntitySize.DEFAULT) {
+            // The eye follows the body on every scale, so the camera and the crosshair sit where
+            // the drawn head is. Reach grows faster than the eye, which is what keeps mobs at a
+            // giant's feet hittable without lowering the viewpoint into the torso.
             ci.setReturnValue(ci.getReturnValue() * scale);
         }
     }

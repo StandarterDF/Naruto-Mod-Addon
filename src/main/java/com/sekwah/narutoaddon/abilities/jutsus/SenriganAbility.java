@@ -1,5 +1,6 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.config.NarutoConfig;
 import com.sekwah.narutoaddon.events.SenriganThreatEvents;
@@ -24,7 +25,7 @@ import net.minecraft.world.entity.player.Player;
  * every tick, but a caster who is only watching does not need to spend anything else.</p>
  *
  * <p>While the stance is open the caster gains perfect night vision, and every creature within 32
- * blocks loses its invisibility - nothing hides from the far eye.</p>
+ * blocks, growing to 48 with mastery, loses its invisibility - nothing hides from the far eye.</p>
  */
 public class SenriganAbility extends AbstractDojutsuAbility {
 
@@ -34,21 +35,14 @@ public class SenriganAbility extends AbstractDojutsuAbility {
         return 0;
     }
 
-    /** B V B B - the eye, and one key away from the sight technique. */
-    public static final long COMBO = 323L;
-
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "senrigan");
 
-    /** The cheapest eye: it hands out a viewpoint, not power. */
+    /** Base chakra cost identifying the eye; live upkeep follows the shared mode curve. */
     private static final float CHAKRA_PER_TICK = 0.3f;
 
-    /** Radius within which the far eye strips invisibility. */
+    /** Radius within which the far eye strips invisibility, before and after full mastery. */
     private static final double INVISIBILITY_RADIUS = 32.0d;
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
-    }
+    private static final double INVISIBILITY_RADIUS_MAX = 48.0d;
 
     @Override
     protected ResourceLocation eyeId() {
@@ -67,6 +61,11 @@ public class SenriganAbility extends AbstractDojutsuAbility {
 
     @Override
     protected float chakraPerTick() {
+        return CHAKRA_PER_TICK;
+    }
+
+    /** @return the eye's base per-tick price; live upkeep comes from the shared mode curve. */
+    public static float chakraPerTick(INinjaData ninjaData) {
         return CHAKRA_PER_TICK;
     }
 
@@ -92,8 +91,10 @@ public class SenriganAbility extends AbstractDojutsuAbility {
         // A perfect eye does not need a torch: refresh well before the effect runs out.
         player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 240, 0, true, false, false));
         // Nothing hides from the far eye, not even a body nobody else can see.
+        double radius = Mastery.scaled(ninjaData, this,
+                (float) INVISIBILITY_RADIUS, (float) INVISIBILITY_RADIUS_MAX);
         for (LivingEntity other : level.getEntitiesOfClass(LivingEntity.class,
-                player.getBoundingBox().inflate(INVISIBILITY_RADIUS))) {
+                player.getBoundingBox().inflate(radius))) {
             if (other.hasEffect(MobEffects.INVISIBILITY)) {
                 other.removeEffect(MobEffects.INVISIBILITY);
             }
@@ -112,5 +113,13 @@ public class SenriganAbility extends AbstractDojutsuAbility {
     /** @return whether the caster has the Senrigan open right now. */
     public static boolean isActive(INinjaData ninjaData) {
         return isEyeActive(ninjaData, ID);
+    }
+
+    /**
+     * The combo the player actually presses for the eye. The settings menu is opened by holding the
+     * last key of this same combo while the eye is already open, so it has to follow the layout.
+     */
+    public static long combo() {
+        return com.sekwah.narutoaddon.abilities.ComboLayout.comboFor(ID, -1L);
     }
 }

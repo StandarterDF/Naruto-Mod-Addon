@@ -56,9 +56,6 @@ public class DividedCloakAbility extends Ability implements Ability.Toggled, Abi
         return 0;
     }
 
-    /** C C B B A B - the seal, then one more key for the sharing. */
-    public static final long COMBO = 21131L;
-
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "divided_cloak");
 
     @Override
@@ -140,10 +137,6 @@ public class DividedCloakAbility extends Ability implements Ability.Toggled, Abi
         return ActivationType.TOGGLE;
     }
 
-    @Override
-    public long defaultCombo() {
-        return COMBO;
-    }
 
     /**
      * Refuses the switch-on before the stance joins the set when there is no vessel to share.
@@ -328,12 +321,9 @@ public class DividedCloakAbility extends Ability implements Ability.Toggled, Abi
     /** Re-applied every tick so a lost modifier comes back and a growing one keeps up with mastery. */
     private static void applyModifiers(Player player, float mastery) {
         double armour = ARMOUR_MIN + (ARMOUR_MAX - ARMOUR_MIN) * mastery;
-        double damage = DAMAGE_MIN + (DAMAGE_MAX - DAMAGE_MIN) * mastery;
         double speed = SPEED_MIN + (SPEED_MAX - SPEED_MIN) * mastery;
         setModifier(player.getAttribute(Attributes.ARMOR), ARMOUR_MODIFIER_ID, "narutomod:divided_cloak",
                 armour, AttributeModifier.Operation.ADDITION);
-        setModifier(player.getAttribute(Attributes.ATTACK_DAMAGE), DAMAGE_MODIFIER_ID,
-                "narutomod:divided_cloak_damage", damage, AttributeModifier.Operation.ADDITION);
         setModifier(player.getAttribute(Attributes.MOVEMENT_SPEED), SPEED_MODIFIER_ID,
                 "narutomod:divided_cloak_speed", speed, AttributeModifier.Operation.MULTIPLY_TOTAL);
     }

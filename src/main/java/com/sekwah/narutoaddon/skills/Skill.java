@@ -303,11 +303,11 @@ public final class Skill {
                 "ability:bleeding_blade", "ken_stance");
         unlock("ken_elemental_edge", SkillBranch.KENJUTSU, 1, 3, 46,
                 "ability:elemental_edge", "ken_stance");
-        node("ken_great_blades", SkillBranch.KENJUTSU, 3, 1, 40,
+        node("ken_great_blades", SkillBranch.KENJUTSU, 4, 1, 40,
                 SkillEffect.COOLDOWN_REDUCTION, 0.03f, "ken_whetstone");
         unlock("ken_hiramekarei", SkillBranch.KENJUTSU, 4, 2, 48,
                 "ability:hiramekarei", "ken_great_blades");
-        unlock("ken_shibuki", SkillBranch.KENJUTSU, 4, 1, 44,
+        unlock("ken_shibuki", SkillBranch.KENJUTSU, 5, 1, 44,
                 "ability:shibuki", "ken_great_blades");
         // The other five blades are not techniques of their own: their right-click art lives on
         // the item, so each one is taught by a mechanic node behind the same great-blade training.
@@ -316,7 +316,7 @@ public final class Skill {
                 "mechanic:samehada_art", "ken_great_blades");
         unlock("ken_kubikiribocho", SkillBranch.KENJUTSU, 5, 0, 40,
                 "mechanic:kubikiribocho_art", "ken_great_blades");
-        unlock("ken_nuibari", SkillBranch.KENJUTSU, 5, 1, 40,
+        unlock("ken_nuibari", SkillBranch.KENJUTSU, 6, 0, 40,
                 "mechanic:nuibari_art", "ken_great_blades");
         unlock("ken_kiba", SkillBranch.KENJUTSU, 5, 2, 40,
                 "mechanic:kiba_art", "ken_great_blades");
@@ -462,21 +462,11 @@ public final class Skill {
                 SkillEffect.MAX_CHAKRA, 10f);
         unlock("clone_shadow", SkillBranch.CLONES, 3, 1, 20,
                 "ability:shadow_clone", "clone_focus");
-        unlock("clone_decoy", SkillBranch.CLONES, 2, 2, 22,
-                "ability:clone_decoy", "clone_drill");
         unlock("clone_medic", SkillBranch.CLONES, 3, 3, 30,
-                "ability:clone_medic", "clone_drill");
-        unlock("clone_swap", SkillBranch.CLONES, 2, 0, 24,
-                "ability:clone_swap", "clone_focus");
-        unlock("clone_water", SkillBranch.CLONES, 4, 2, 34,
-                "ability:water_clone", "clone_drill");
-        unlock("clone_mud", SkillBranch.CLONES, 0, 3, 38,
-                "ability:mud_clone", "clone_vitality");
-        unlock("clone_clay", SkillBranch.CLONES, 1, 4, 46,
-                "ability:clay_clone", "clone_vitality");
-        unlock("clone_sparring", SkillBranch.CLONES, 3, 0, 30,
+                "mechanic:clone_medic", "clone_drill");
+        unlock("clone_sparring", SkillBranch.CLONES, 2, 0, 30,
                 "ability:clone_sparring", "clone_focus");
-        unlock("clone_sacrifice", SkillBranch.CLONES, 0, 2, 34,
+        unlock("clone_sacrifice", SkillBranch.CLONES, 1, 4, 34,
                 "ability:clone_sacrifice", "clone_vitality");
         node("agility_volley", SkillBranch.ATHLETICS, 2, 1, 20,
                 SkillEffect.ATTACK_DAMAGE, 0.5f, "agility_swift");
@@ -492,46 +482,44 @@ public final class Skill {
                 SkillEffect.MAX_CHAKRA, 12f, "clone_shadow");
         unlock("clone_meditation", SkillBranch.CLONES, 4, 3, 18,
                 "ability:chakra_meditation", "clone_drill");
-        unlock("clone_chibi", SkillBranch.CLONES, 1, 2, 34,
-                "ability:chibi_shadow_clone", "clone_drill");
         unlock("clone_multi", SkillBranch.CLONES, 2, 3, 65,
                 "ability:multi_shadow_clone", "clone_drill");
-        node("clone_vitality", SkillBranch.CLONES, 1, 3, 26,
-                SkillEffect.MAX_CHAKRA, 18f, "clone_chibi", "clone_multi");
+        node("clone_vitality", SkillBranch.CLONES, 2, 4, 26,
+                SkillEffect.MAX_CHAKRA, 18f, "clone_multi");
         node("clone_orders", SkillBranch.CLONES, 5, 3, 28,
                 SkillEffect.COOLDOWN_REDUCTION, 0.02f, "clone_meditation");
         unlock("clone_recall", SkillBranch.CLONES, 5, 4, 24,
                 "ability:clone_recall", "clone_orders");
-        node("clone_mastery", SkillBranch.CLONES, 3, 4, 40,
+        node("clone_mastery", SkillBranch.CLONES, 4, 4, 40,
                 SkillEffect.COOLDOWN_REDUCTION, 0.03f, "clone_recall");
         node("clone_logistics", SkillBranch.CLONES, 6, 4, 37,
                 SkillEffect.COST_REDUCTION, 0.02f, "clone_recall");
         unlock("clone_storage", SkillBranch.CLONES, 6, 3, 28,
                 "ability:storage_chest", "clone_logistics");
-        node("clone_legend", SkillBranch.CLONES, 2, 4, 42,
+        node("clone_legend", SkillBranch.CLONES, 3, 4, 42,
                 SkillEffect.MAX_CHAKRA, 35f, "clone_mastery", "clone_vitality");
-        node("clone_lifetime", SkillBranch.CLONES, 3, 5, 36,
+        node("clone_lifetime", SkillBranch.CLONES, 4, 5, 36,
                 SkillEffect.CLONE_LIFETIME, 0.3f, "clone_mastery");
         node("labour_hands", SkillBranch.CLONES, 4, 1, 12,
                 SkillEffect.MAX_STAMINA, 20f, "clone_shadow");
         unlock("labour_worker", SkillBranch.CLONES, 5, 1, 18,
                 "worker:farm", "labour_hands");
-        node("labour_grit", SkillBranch.CLONES, 7, 1, 13,
+        node("labour_grit", SkillBranch.CLONES, 6, 1, 13,
                 SkillEffect.STAMINA_REGEN, 0.3f, "labour_worker");
-        unlock("labour_chop", SkillBranch.CLONES, 7, 2, 18,
+        unlock("labour_chop", SkillBranch.CLONES, 7, 1, 18,
                 "worker:chop", "labour_grit");
-        unlock("labour_mine", SkillBranch.CLONES, 8, 1, 18,
+        unlock("labour_mine", SkillBranch.CLONES, 7, 2, 18,
                 "worker:mine", "labour_grit");
-        unlock("labour_hunt", SkillBranch.CLONES, 7, 0, 18,
+        unlock("labour_hunt", SkillBranch.CLONES, 6, 0, 18,
                 "worker:hunt", "labour_grit");
         // A rod is its own trade: open water is worked differently from a field, a seam or a wood.
         unlock("labour_fish", SkillBranch.CLONES, 6, 2, 18,
                 "worker:fish", "labour_grit");
-        node("labour_efficiency", SkillBranch.CLONES, 6, 0, 13,
+        node("labour_efficiency", SkillBranch.CLONES, 5, 0, 13,
                 SkillEffect.COOLDOWN_REDUCTION, 0.03f, "labour_hunt");
         node("labour_mastery", SkillBranch.CLONES, 8, 2, 12,
                 SkillEffect.MAX_CHAKRA, 20f, "labour_mine");
-        node("labour_lifetime", SkillBranch.CLONES, 5, 0, 13,
+        node("labour_lifetime", SkillBranch.CLONES, 4, 0, 13,
                 SkillEffect.WORKER_LIFETIME, 0.3f, "labour_efficiency");
         //
         // SPACE - Space: the marker, the thread, body adaptation and Kamui.
@@ -544,7 +532,7 @@ public final class Skill {
         unlock("space_adaptation", SkillBranch.SPACE, -1, 1, 10,
                 "ability:body_adaptation", "space_anchor");
         node("space_pull", SkillBranch.SPACE, 1, 2, 19,
-                SkillEffect.COST_REDUCTION, 0.02f, "space_thread");
+                SkillEffect.COST_REDUCTION, 0.02f, "space_anchor");
         node("space_veil", SkillBranch.SPACE, -1, 2, 19,
                 SkillEffect.COOLDOWN_REDUCTION, 0.02f, "space_adaptation");
         unlock("space_kamui", SkillBranch.SPACE, 1, 3, 65,
@@ -615,7 +603,7 @@ public final class Skill {
                 "ability:tailed_cloak", "sage_chakra_cloak");
         unlock("sage_orochimaru_body", SkillBranch.SAGE, 1, 1, 14,
                 "ability:orochimaru_body", "sage_core");
-        unlock("sage_seal_vessel", SkillBranch.SAGE, 1, -1, 26,
+        unlock("sage_seal_vessel", SkillBranch.SAGE, 2, -2, 26,
                 "ability:seal_vessel", "sage_perfect_cloak");
         unlock("sage_divided_cloak", SkillBranch.SAGE, 0, -2, 22,
                 "ability:divided_cloak", "sage_tailed_cloak");
@@ -623,7 +611,7 @@ public final class Skill {
                 "ability:seal_break", "sage_seal_vessel");
         unlock("sage_perfect_cloak", SkillBranch.SAGE, 2, -1, 30,
                 "ability:perfect_cloak", "sage_tailed_cloak");
-        unlock("sage_tailed_ball", SkillBranch.SAGE, 2, -2, 32,
+        unlock("sage_tailed_ball", SkillBranch.SAGE, 3, -2, 32,
                 "ability:tailed_ball", "sage_perfect_cloak");
 
         // =====================================================================================
@@ -684,19 +672,19 @@ public final class Skill {
                 SkillEffect.CHAKRA_REGEN, 0.2f);
         node("byakugan_veins", SkillBranch.BYAKUGAN, -1, 0, 28,
                 SkillEffect.MAX_CHAKRA, 15f, "byakugan_eye");
-        node("byakugan_sight", SkillBranch.BYAKUGAN, 2, 0, 30,
+        node("byakugan_sight", SkillBranch.BYAKUGAN, 2, -1, 30,
                 SkillEffect.COST_REDUCTION, 0.04f, "byakugan_eye");
-        unlock("byakugan_eye", SkillBranch.BYAKUGAN, 1, 0, 48,
+        unlock("byakugan_eye", SkillBranch.BYAKUGAN, 1, -1, 48,
                 "ability:byakugan", "byakugan_base");
         // The circle grows with training: the eye is the only one whose picture is drawn from a
         // radius, so widening it is a real upgrade and not a number on a tooltip.
-        node("byakugan_wide", SkillBranch.BYAKUGAN, 2, 1, 34,
+        node("byakugan_wide", SkillBranch.BYAKUGAN, 2, 0, 34,
                 SkillEffect.BYAKUGAN_RANGE, 8f, "byakugan_eye");
         node("byakugan_wide2", SkillBranch.BYAKUGAN, 3, 1, 40,
                 SkillEffect.BYAKUGAN_RANGE, 8f, "byakugan_wide");
-        node("byakugan_palm", SkillBranch.BYAKUGAN, 0, -1, 30,
+        node("byakugan_palm", SkillBranch.BYAKUGAN, 0, -2, 30,
                 SkillEffect.MAX_CHAKRA, 20f, "byakugan_eye");
-        unlock("byakugan_rotation", SkillBranch.BYAKUGAN, 1, -1, 56,
+        unlock("byakugan_rotation", SkillBranch.BYAKUGAN, 1, -2, 56,
                 "ability:rotation", "byakugan_palm");
         node("byakugan_tenketsu", SkillBranch.BYAKUGAN, 1, 1, 30,
                 SkillEffect.MAX_CHAKRA, 20f, "byakugan_eye");
@@ -707,9 +695,9 @@ public final class Skill {
                 "mechanic:enemy_chakra_pool", "byakugan_tenketsu");
         // A Byakugan's reading cleans the flow it looks at: this node teaches a body to accept
         // that flow from an allied eye, so a weakening effect leaves it faster while the eye holds.
-        unlock("byakugan_pure_flow", SkillBranch.BYAKUGAN, 2, 3, 30,
+        unlock("byakugan_pure_flow", SkillBranch.BYAKUGAN, 2, 2, 30,
                 "mechanic:byakugan_pure_flow", "byakugan_tenketsu");
-        unlock("byakugan_surgical", SkillBranch.BYAKUGAN, 0, -2, 40,
+        unlock("byakugan_surgical", SkillBranch.BYAKUGAN, 0, -3, 40,
                 "mechanic:surgical_extraction", "byakugan_palm");
         // The tenketsu line: from the soft fist out to the techniques that strike the channels
         // directly, and the far sight that decides where to stand before the first palm.
@@ -717,23 +705,23 @@ public final class Skill {
                 "ability:chakra_grip", "byakugan_tenketsu");
         // The far sight is a way of using the eye, not a technique of its own: the node widens the
         // circle, while the zoom itself rides on the Byakugan stance and its mouse wheel.
-        node("byakugan_farsight", SkillBranch.BYAKUGAN, 2, -1, 30,
+        node("byakugan_farsight", SkillBranch.BYAKUGAN, 2, -2, 30,
                 SkillEffect.BYAKUGAN_RANGE, 6f, "byakugan_sight");
-        unlock("byakugan_sonar", SkillBranch.BYAKUGAN, 3, 0, 30,
+        unlock("byakugan_sonar", SkillBranch.BYAKUGAN, 3, -1, 30,
                 "ability:byakugan_sonar", "byakugan_sight");
-        unlock("juken_stance", SkillBranch.BYAKUGAN, -1, -1, 30,
+        unlock("juken_stance", SkillBranch.BYAKUGAN, 0, -1, 30,
                 "ability:juken_stance", "byakugan_palm");
         unlock("juken_purge", SkillBranch.BYAKUGAN, -1, -2, 30,
                 "ability:juken_purge", "byakugan_palm");
         unlock("byakugan_sixty_four", SkillBranch.BYAKUGAN, 0, 2, 44,
                 "ability:sixty_four_palms", "byakugan_tenketsu");
-        unlock("byakugan_air_palm", SkillBranch.BYAKUGAN, -2, -1, 34,
+        unlock("byakugan_air_palm", SkillBranch.BYAKUGAN, -1, -1, 34,
                 "ability:air_palm", "byakugan_veins");
         unlock("byakugan_circular_block", SkillBranch.BYAKUGAN, -2, 0, 32,
                 "ability:circular_block", "byakugan_veins");
-        unlock("byakugan_palm_lance", SkillBranch.BYAKUGAN, 2, 2, 34,
+        unlock("byakugan_palm_lance", SkillBranch.BYAKUGAN, 2, 1, 34,
                 "ability:palm_lance", "byakugan_tenketsu");
-        unlock("byakugan_collapse", SkillBranch.BYAKUGAN, 3, 2, 48,
+        unlock("byakugan_collapse", SkillBranch.BYAKUGAN, 3, 0, 48,
                 "ability:eight_trigrams_collapse", "byakugan_wide");
 
         unlock("eye_attract", SkillBranch.RINNEGAN, 3, -2, 28,
@@ -786,7 +774,7 @@ public final class Skill {
                 "ability:momoshiki_absorption", "eye_palm");
         unlock("eye_limbo", SkillBranch.RINNEGAN, 2, 1, 70,
                 "ability:limbo", "eye_palm");
-        unlock("rinnegan_prison", SkillBranch.RINNEGAN, 4, 2, 64,
+        unlock("rinnegan_prison", SkillBranch.RINNEGAN, 5, 1, 64,
                 "ability:rinnegan_prison", "eye_palm");
 
         // SIX PATHS - the sage's own branch: the mode and everything that hangs off it.
@@ -907,23 +895,23 @@ public final class Skill {
         // 4c. TENSEIGAN - gravity and the chakra mode.
         node("tenseigan_base", SkillBranch.TENSEIGAN, 0, 0, 24,
                 SkillEffect.CHAKRA_REGEN, 0.2f);
-        unlock("tenseigan_eye", SkillBranch.TENSEIGAN, 2, 0, 48,
+        unlock("tenseigan_eye", SkillBranch.TENSEIGAN, 1, 0, 48,
                 "ability:tenseigan", "tenseigan_base");
-        node("tenseigan_traj_focus", SkillBranch.TENSEIGAN, 1, 0, 24,
+        node("tenseigan_traj_focus", SkillBranch.TENSEIGAN, 1, -1, 24,
                 SkillEffect.MAX_CHAKRA, 20f, "tenseigan_eye");
-        unlock("tenseigan_trajectory", SkillBranch.TENSEIGAN, 1, -1, 30,
+        unlock("tenseigan_trajectory", SkillBranch.TENSEIGAN, 1, -2, 30,
                 "mechanic:trajectory_distortion", "tenseigan_traj_focus");
         node("tenseigan_jump_focus", SkillBranch.TENSEIGAN, 2, -1, 26,
                 SkillEffect.MAX_CHAKRA, 20f, "tenseigan_eye");
         unlock("tenseigan_jump", SkillBranch.TENSEIGAN, 2, -2, 34,
                 "mechanic:infinite_jump", "tenseigan_jump_focus");
-        node("tenseigan_meteor_focus", SkillBranch.TENSEIGAN, 2, 1, 26,
+        node("tenseigan_meteor_focus", SkillBranch.TENSEIGAN, 1, 1, 26,
                 SkillEffect.MAX_CHAKRA, 20f, "tenseigan_eye");
-        unlock("tenseigan_meteor", SkillBranch.TENSEIGAN, 1, 1, 36,
+        unlock("tenseigan_meteor", SkillBranch.TENSEIGAN, 1, 2, 36,
                 "mechanic:meteor_strike", "tenseigan_meteor_focus");
-        node("tenseigan_orbs_focus", SkillBranch.TENSEIGAN, 3, 0, 28,
+        node("tenseigan_orbs_focus", SkillBranch.TENSEIGAN, 2, 0, 28,
                 SkillEffect.MAX_CHAKRA, 20f, "tenseigan_eye");
-        unlock("tenseigan_orbs", SkillBranch.TENSEIGAN, 3, 2, 40,
+        unlock("tenseigan_orbs", SkillBranch.TENSEIGAN, 3, 0, 40,
                 "mechanic:truth_orbs", "tenseigan_orbs_focus");
 
         node("tenseigan_gravity_focus", SkillBranch.TENSEIGAN, 0, -1, 24,
@@ -939,25 +927,25 @@ public final class Skill {
                 "ability:projectile_reflect", "tenseigan_reflect_focus");
         unlock("gravity_press", SkillBranch.TENSEIGAN, -1, 1, 42,
                 "ability:gravity_press", "tenseigan_reflect_focus");
-        unlock("zero_gravity", SkillBranch.TENSEIGAN, -1, 2, 44,
+        unlock("zero_gravity", SkillBranch.TENSEIGAN, -1, 0, 44,
                 "ability:zero_gravity", "tenseigan_reflect_focus");
 
-        node("tenseigan_orbshot_focus", SkillBranch.TENSEIGAN, 4, -1, 26,
+        node("tenseigan_orbshot_focus", SkillBranch.TENSEIGAN, 3, -1, 26,
                 SkillEffect.MAX_CHAKRA, 20f, "tenseigan_eye");
-        unlock("orb_shot", SkillBranch.TENSEIGAN, 4, -2, 38,
+        unlock("orb_shot", SkillBranch.TENSEIGAN, 4, -1, 38,
                 "ability:orb_shot", "tenseigan_orbshot_focus");
-        unlock("orb_cocoon", SkillBranch.TENSEIGAN, 5, -1, 40,
+        unlock("orb_cocoon", SkillBranch.TENSEIGAN, 4, -2, 40,
                 "ability:orb_cocoon", "tenseigan_orbshot_focus");
-        unlock("golden_wheel", SkillBranch.TENSEIGAN, 3, -1, 52,
+        unlock("golden_wheel", SkillBranch.TENSEIGAN, 3, -2, 52,
                 "ability:golden_wheel", "tenseigan_orbshot_focus");
 
-        node("tenseigan_rupture_focus", SkillBranch.TENSEIGAN, 4, 1, 28,
+        node("tenseigan_rupture_focus", SkillBranch.TENSEIGAN, 2, 1, 28,
                 SkillEffect.MAX_CHAKRA, 20f, "tenseigan_eye");
-        unlock("flesh_rupture", SkillBranch.TENSEIGAN, 4, 2, 46,
+        unlock("flesh_rupture", SkillBranch.TENSEIGAN, 3, 1, 46,
                 "ability:flesh_rupture", "tenseigan_rupture_focus");
-        unlock("gravity_drill", SkillBranch.TENSEIGAN, 5, 1, 36,
+        unlock("gravity_drill", SkillBranch.TENSEIGAN, 3, 2, 36,
                 "ability:gravity_drill", "tenseigan_rupture_focus");
-        unlock("otsutsuki_will", SkillBranch.TENSEIGAN, 4, 0, 56,
+        unlock("otsutsuki_will", SkillBranch.TENSEIGAN, 2, 2, 56,
                 "ability:otsutsuki_will", "tenseigan_rupture_focus");
     }
 

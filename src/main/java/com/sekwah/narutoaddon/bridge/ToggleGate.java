@@ -11,11 +11,13 @@ import com.sekwah.narutoaddon.abilities.jutsus.ChakraCloakAbility;
 import com.sekwah.narutoaddon.capabilities.AddonNinjaData;
 import com.sekwah.narutoaddon.events.ByakuganEvents;
 import com.sekwah.narutoaddon.events.GenjutsuEvents;
+import com.sekwah.narutoaddon.triggers.NarutoAdvancements;
 import com.sekwah.narutoaddon.util.FrogState;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 
 /**
@@ -79,6 +81,12 @@ public final class ToggleGate {
         boolean closesRunningToggle = ability.activationType() == Ability.ActivationType.TOGGLE
                 && abilityId != null
                 && ToggleState.isActive(ninjaData, abilityId);
+        if (!closesRunningToggle && !ModeSynergyRules.gatesAllowToggle(ninjaData, abilityId)) {
+            player.displayClientMessage(Component.translatable("jutsu.fail.gates.body",
+                    Component.translatable(ability.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
+                    .withStyle(ChatFormatting.RED), true);
+            return false;
+        }
         // 3a. Context combo's arm (matches 118-122): a shared combination only means the technique of
         // the eye or mode that is running, never the other branch's arm.
         if (!closesRunningToggle && !CastGate.comboAllows(player, ninjaData, abilityId)) {
@@ -117,6 +125,9 @@ public final class ToggleGate {
         // The jutsu menu path credits the cast too (ServerAbilityActivatePacket:175); without this
         // a stance switched on with the combo keys would earn no mastery for it.
         ability.recordMastery(player, ninjaData);
+        if (player instanceof ServerPlayer serverPlayer) {
+            NarutoAdvancements.onToggleActivated(serverPlayer, ability, abilityId);
+        }
         return true;
     }
 }

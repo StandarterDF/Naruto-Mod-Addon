@@ -22,9 +22,9 @@ highlight, pan and zoom - and lets that board be edited by hand:
   another by clicking, ``отмена`` / Ctrl+Z undoes, ``сохранить`` (or Ctrl+S) writes the whole
   table to ``tmp/skilltree-edits.json`` (through the companion server started with
   ``--serve``, or as a download when the page is opened without it);
-* the lint runs live in the page - duplicate cells, unknown or long prerequisites, technique
-  chains without a passive root, duplicates of unlock keys, empty names, unreachable nodes -
-  and offending nodes are outlined in red.
+* the lint runs live in the page - duplicate cells, unknown or long prerequisites, crossing links,
+  links drawn over a node, technique chains without a passive root, duplicates of unlock keys,
+  empty names, unreachable nodes - and offending nodes are outlined in red.
 
 ``--apply`` takes that file and writes the changes back into ``Skill.java`` and both language
 files, so a layout can be planned, tweaked by hand in the browser and ported back without ever
@@ -35,10 +35,14 @@ Usage:
     python tools/skilltree_preview.py --serve --open   # + save endpoint, open the browser
     python tools/skilltree_preview.py --apply          # port tmp/skilltree-edits.json back
     python tools/skilltree_preview.py --check          # lint only, write nothing
+    python tools/skilltree_preview.py --layout         # recompute boards with crossing links
+    python tools/skilltree_preview.py --layout --write-layout
 """
 
 import argparse
 import json
+import math
+import random
 import re
 import sys
 import time
@@ -72,6 +76,10 @@ BLOCK_END = "\n    }\n"
 # Mirrors SkillTreeScreen.
 GRID_X = 132
 GRID_Y = 94
+NODE_HALF = 11.0
+# Link length limits in grid cells; the star spokes leaving a board centre may run further.
+CENTRE_LINK_LIMIT = 4
+LINK_LIMIT = 2
 
 
 def read_text(path: Path) -> str:
@@ -212,6 +220,343 @@ def load_tab_lang(branches, sections):
     )
 
 
+# --------------------------------------------------------------------------------------------
+# Geometry of a board and the automatic layout search.
+#
+# The screen draws a link as a straight run of blocks from one node centre to the other, so a
+# layout can be judged from the node centres alone: two links are ugly when they cross, and a
+# link is ugly when it runs over a third node. Both checks below use the same box the screen
+# draws (NODE_HALF), which makes them independent of the branch and of the node count - any
+# board, however it grows, is checked the same way.
+# --------------------------------------------------------------------------------------------
+
+# Weights of the automatic layout search. Crossings and links over a node are hard defects, a
+# link past the branch's step limit is a soft one, and the displacement term keeps an already
+# readable board from being shuffled for no reason.
+W_CROSS = 4000.0
+W_THROUGH = 4000.0
+W_LONG = 600.0
+W_LENGTH = 12.0
+# Euclidean length of a link above one grid step: a diagonal 1,1 link is longer than a straight
+# one, and a two-step diagonal is much longer still. This is what pulls a loose cluster together
+# instead of only forbidding crossings.
+W_SPAN = 800.0
+# A link reads cleanest when it runs along a row or a column. The off-axis part of a step (the
+# smaller of dx and dy) is what makes a line slanted, so it is charged separately from length.
+W_AXIS = 60.0
+W_DISPLACEMENT = 30.0
+W_AREA = 0.4
+# A link drawn over the name under a node hides the text and reads as a stray stroke. The label
+# is the line under the node, in the same units as the board; the estimate uses the Minecraft
+# font (about six units per glyph, nine units tall).
+W_LABEL = 1500.0
+LABEL_CHAR_WIDTH = 6.0
+LABEL_HEIGHT = 9.0
+
+
+def _point_segment_distance(px, py, ax, ay, bx, by):
+    dx = bx - ax
+    dy = by - ay
+    if dx == 0 and dy == 0:
+        return ((px - ax) ** 2 + (py - ay) ** 2) ** 0.5
+    t = ((px - ax) * dx + (py - ay) * dy) / float(dx * dx + dy * dy)
+    t = max(0.0, min(1.0, t))
+    return ((px - (ax + t * dx)) ** 2 + (py - (ay + t * dy)) ** 2) ** 0.5
+
+
+def _cross(ox, oy, ax, ay, bx, by):
+    return (ax - ox) * (by - oy) - (ay - oy) * (bx - ox)
+
+
+def _segments_clash(ax, ay, bx, by, cx, cy, dx, dy):
+    """True when two links cross or overlap: they would read as one tangled line."""
+    d1 = _cross(cx, cy, dx, dy, ax, ay)
+    d2 = _cross(cx, cy, dx, dy, bx, by)
+    d3 = _cross(ax, ay, bx, by, cx, cy)
+    d4 = _cross(ax, ay, bx, by, dx, dy)
+    if ((d1 > 0) != (d2 > 0)) and ((d3 > 0) != (d4 > 0)) and d1 and d2 and d3 and d4:
+        return True
+    # Collinear links that share a stretch of the same row, column or diagonal.
+    if d1 == 0 and d2 == 0 and d3 == 0 and d4 == 0:
+        if abs(bx - ax) >= abs(by - ay):
+            lo1, hi1 = sorted((ax, bx))
+            lo2, hi2 = sorted((cx, dx))
+        else:
+            lo1, hi1 = sorted((ay, by))
+            lo2, hi2 = sorted((cy, dy))
+        return min(hi1, hi2) - max(lo1, lo2) > 1.0
+    return False
+
+
+def _segment_hits_rect(ax, ay, bx, by, rect):
+    """True when a link touches a rectangle (the text under a node). Liang-Barsky clip."""
+    x0, y0, x1, y1 = rect
+    dx = bx - ax
+    dy = by - ay
+    low, high = 0.0, 1.0
+    for p, q in ((-dx, ax - x0), (dx, x1 - ax), (-dy, ay - y0), (dy, y1 - ay)):
+        if p == 0:
+            if q < 0:
+                return False
+        else:
+            ratio = q / p
+            if p < 0:
+                if ratio > high:
+                    return False
+                if ratio > low:
+                    low = ratio
+            else:
+                if ratio < low:
+                    return False
+                if ratio < high:
+                    high = ratio
+    return True
+
+
+class BranchLayout:
+    """One board placed on the integer grid.
+
+    The class owns the current positions, can score them (the energy the search minimises) and
+    can list the defects a person would see. It is also the shared geometry used by the lint, so
+    the checker and the optimiser can never disagree about what a crossing is.
+    """
+
+    def __init__(self, nodes):
+        self.nodes = {node["path"]: node for node in nodes}
+        self.paths = [node["path"] for node in nodes]
+        self.original = {path: (n["x"], n["y"]) for path, n in self.nodes.items()}
+        self.pos = dict(self.original)
+        self.root = next(
+            (path for path, n in self.nodes.items() if not n["requires"]), None
+        )
+        self.links = []
+        for path, node in self.nodes.items():
+            for req in node["requires"]:
+                if req in self.nodes:
+                    self.links.append((req, path))
+        self.children = {}
+        for parent, child in self.links:
+            self.children.setdefault(parent, []).append(child)
+
+    def _subtree(self, path):
+        """The node and everything below it, so a whole family can be moved in one go."""
+        block = {path}
+        stack = [path]
+        while stack:
+            node = stack.pop()
+            for child in self.children.get(node, []):
+                if child not in block:
+                    block.add(child)
+                    stack.append(child)
+        return block
+
+    def _segments(self):
+        pos = self.pos
+        return [
+            (
+                pos[a][0] * GRID_X,
+                pos[a][1] * GRID_Y,
+                pos[b][0] * GRID_X,
+                pos[b][1] * GRID_Y,
+            )
+            for a, b in self.links
+        ]
+
+    def defects(self, margin=NODE_HALF):
+        """Crossings and links drawn over a third node, as node-path tuples."""
+        segments = self._segments()
+        crossings = []
+        through = []
+        for i, (a, b) in enumerate(self.links):
+            ax, ay, bx, by = segments[i]
+            for j in range(i + 1, len(self.links)):
+                c, d = self.links[j]
+                if a in (c, d) or b in (c, d):
+                    continue
+                if _segments_clash(ax, ay, bx, by, *segments[j]):
+                    crossings.append((a, b, c, d))
+            for path in self.paths:
+                if path in (a, b):
+                    continue
+                px = self.pos[path][0] * GRID_X
+                py = self.pos[path][1] * GRID_Y
+                if _point_segment_distance(px, py, ax, ay, bx, by) < margin:
+                    through.append((path, a, b))
+        return {"crossings": crossings, "through": through}
+
+    def _label_box(self, path):
+        """Estimated box of the node name the screen draws under the node."""
+        node = self.nodes[path]
+        name = node.get("name_ru") or node.get("name") or path
+        width = max(24.0, LABEL_CHAR_WIDTH * len(name))
+        cx = self.pos[path][0] * GRID_X
+        top = self.pos[path][1] * GRID_Y + NODE_HALF + 4
+        return cx - width / 2, top, cx + width / 2, top + LABEL_HEIGHT
+
+    def label_hits(self):
+        """Links drawn over the name under a third node, as (parent, child, node) tuples."""
+        segments = self._segments()
+        hits = []
+        for i, (a, b) in enumerate(self.links):
+            ax, ay, bx, by = segments[i]
+            for path in self.paths:
+                if path in (a, b):
+                    continue
+                if _segment_hits_rect(ax, ay, bx, by, self._label_box(path)):
+                    hits.append((a, b, path))
+        return hits
+
+    def energy(self):
+        pos = self.pos
+        crossings = through = long_links = length_term = span_term = axis_term = 0.0
+        segments = self._segments()
+        for i, (a, b) in enumerate(self.links):
+            dx_cells = pos[b][0] - pos[a][0]
+            dy_cells = pos[b][1] - pos[a][1]
+            step = max(abs(dx_cells), abs(dy_cells))
+            # The screen tolerates longer star spokes from a centre, but a clean board keeps every
+            # link short; the search always aims for the normal limit.
+            if step > LINK_LIMIT:
+                long_links += (step - LINK_LIMIT) ** 2
+            length_term += max(0, step - 1) ** 2
+            span = math.hypot(dx_cells * GRID_X, dy_cells * GRID_Y)
+            span_term += (max(0.0, span - GRID_X) / GRID_X) ** 2
+            axis_term += min(abs(dx_cells), abs(dy_cells)) ** 2
+            ax, ay, bx, by = segments[i]
+            for j in range(i + 1, len(self.links)):
+                c, d = self.links[j]
+                if a in (c, d) or b in (c, d):
+                    continue
+                if _segments_clash(ax, ay, bx, by, *segments[j]):
+                    crossings += 1
+            for path in self.paths:
+                if path in (a, b):
+                    continue
+                px = pos[path][0] * GRID_X
+                py = pos[path][1] * GRID_Y
+                if _point_segment_distance(px, py, ax, ay, bx, by) < NODE_HALF + 2:
+                    through += 1
+        displacement = sum(
+            max(
+                abs(pos[p][0] - self.original[p][0]),
+                abs(pos[p][1] - self.original[p][1]),
+            )
+            for p in self.paths
+        )
+        xs = [pos[p][0] for p in self.paths]
+        ys = [pos[p][1] for p in self.paths]
+        area = (max(xs) - min(xs) + 1) * (max(ys) - min(ys) + 1)
+        return (
+            W_CROSS * crossings
+            + W_THROUGH * through
+            + W_LONG * long_links
+            + W_LENGTH * length_term
+            + W_SPAN * span_term
+            + W_AXIS * axis_term
+            + W_DISPLACEMENT * displacement
+            + W_AREA * area
+            + W_LABEL * len(self.label_hits())
+        )
+
+    def optimise(self, steps=40000, seed=7):
+        """Simulated annealing over the integer grid; the centre stays where it is.
+
+        Three moves share the schedule: one node stepping up to two cells, a swap of two nodes,
+        and a whole family moving by one cell. The last one is what lets a packed star shift as a
+        block - shortening the link to its parent - without taking it apart first. The schedule is
+        deterministic, so the same table always produces the same board.
+        """
+        rng = random.Random(seed)
+        movable = [p for p in self.paths if p != self.root]
+        if not movable:
+            return self.energy()
+        block_roots = [p for p in movable if self.children.get(p)]
+        current = self.energy()
+        best = current
+        best_pos = dict(self.pos)
+        hot, cold = 60.0, 0.05
+        for step_index in range(steps):
+            temperature = hot * (cold / hot) ** (step_index / float(steps))
+            rollback = None
+            roll = rng.random()
+            if len(movable) > 1 and roll < 0.20:
+                a, b = rng.sample(movable, 2)
+                self.pos[a], self.pos[b] = self.pos[b], self.pos[a]
+                rollback = ("swap", a, b)
+            elif block_roots and roll < 0.38:
+                block = self._subtree(rng.choice(block_roots))
+                dx, dy = rng.choice(
+                    [
+                        (-1, 0),
+                        (1, 0),
+                        (0, -1),
+                        (0, 1),
+                        (-1, -1),
+                        (-1, 1),
+                        (1, -1),
+                        (1, 1),
+                    ]
+                )
+                occupied = {
+                    cell for path, cell in self.pos.items() if path not in block
+                }
+                targets = {
+                    (self.pos[path][0] + dx, self.pos[path][1] + dy) for path in block
+                }
+                if targets & occupied:
+                    continue
+                previous = {path: self.pos[path] for path in block}
+                for path, (x, y) in previous.items():
+                    self.pos[path] = (x + dx, y + dy)
+                rollback = ("block", previous)
+            else:
+                path = rng.choice(movable)
+                occupied = set(self.pos.values())
+                options = []
+                for dx in (-2, -1, 0, 1, 2):
+                    for dy in (-2, -1, 0, 1, 2):
+                        if dx == 0 and dy == 0:
+                            continue
+                        cell = (self.pos[path][0] + dx, self.pos[path][1] + dy)
+                        if cell not in occupied:
+                            options.append(cell)
+                if not options:
+                    continue
+                previous_cell = self.pos[path]
+                self.pos[path] = rng.choice(options)
+                rollback = ("cell", path, previous_cell)
+            candidate = self.energy()
+            if candidate <= current or rng.random() < math.exp(
+                (current - candidate) / temperature
+            ):
+                current = candidate
+                if candidate < best:
+                    best = candidate
+                    best_pos = dict(self.pos)
+            else:
+                kind = rollback[0]
+                if kind == "swap":
+                    _, a, b = rollback
+                    self.pos[a], self.pos[b] = self.pos[b], self.pos[a]
+                elif kind == "cell":
+                    _, path, previous_cell = rollback
+                    self.pos[path] = previous_cell
+                else:
+                    self.pos.update(rollback[1])
+        self.pos = best_pos
+        return best
+
+
+def visual_defects(nodes):
+    """Per-branch crossings and links over a node, keyed by branch name."""
+    grouped = {}
+    for node in nodes:
+        grouped.setdefault(node["branch"], []).append(node)
+    return {
+        branch: BranchLayout(members).defects() for branch, members in grouped.items()
+    }
+
+
 def lint(nodes, branches):
     problems = []
     notes = []
@@ -300,6 +645,28 @@ def lint(nodes, branches):
                 )
             elif step > 1:
                 notes.append("%d-step link: %s -> %s" % (step, node["path"], req))
+
+    # Straight links are what the screen draws, so their geometry is a rule of its own: a link
+    # may not cross another one and may not run over a third node.
+    for branch, found in visual_defects(nodes).items():
+        for a, b, c, d in found["crossings"]:
+            problems.append(
+                "crossing links in %s: %s -> %s x %s -> %s" % (branch, a, b, c, d)
+            )
+        for path, a, b in found["through"]:
+            problems.append("link runs through %s: %s -> %s" % (path, a, b))
+
+    # A link over the name under a node is not a hard error - it depends on the language and on
+    # zoom - but it hides the text, so it is reported as a note and avoided by --layout.
+    grouped = {}
+    for node in nodes:
+        grouped.setdefault(node["branch"], []).append(node)
+    for branch, members in grouped.items():
+        for parent, child, label in BranchLayout(members).label_hits():
+            notes.append(
+                "link over label in %s: %s -> %s over %s"
+                % (branch, parent, child, label)
+            )
 
     # Reachability from each tab's own centre.
     children = {}
@@ -858,6 +1225,48 @@ function hasPassiveAncestor(byPath, path, seen = new Set()) {
   });
 }
 
+function segmentsClash(ax, ay, bx, by, cx, cy, dx, dy) {
+  const d1 = (dx - cx) * (ay - cy) - (dy - cy) * (ax - cx);
+  const d2 = (dx - cx) * (by - cy) - (dy - cy) * (bx - cx);
+  const d3 = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
+  const d4 = (bx - ax) * (dy - ay) - (by - ay) * (dx - ax);
+  if (((d1 > 0) !== (d2 > 0)) && ((d3 > 0) !== (d4 > 0)) && d1 && d2 && d3 && d4) return true;
+  // Collinear links that share a stretch of the same row, column or diagonal.
+  if (d1 === 0 && d2 === 0 && d3 === 0 && d4 === 0) {
+    let lo1, hi1, lo2, hi2;
+    if (Math.abs(bx - ax) >= Math.abs(by - ay)) {
+      lo1 = Math.min(ax, bx); hi1 = Math.max(ax, bx);
+      lo2 = Math.min(cx, dx); hi2 = Math.max(cx, dx);
+    } else {
+      lo1 = Math.min(ay, by); hi1 = Math.max(ay, by);
+      lo2 = Math.min(cy, dy); hi2 = Math.max(cy, dy);
+    }
+    return Math.min(hi1, hi2) - Math.max(lo1, lo2) > 1;
+  }
+  return false;
+}
+
+function pointSegmentDistance(px, py, ax, ay, bx, by) {
+  const dx = bx - ax, dy = by - ay;
+  if (dx === 0 && dy === 0) return Math.hypot(px - ax, py - ay);
+  let t = ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy);
+  t = Math.max(0, Math.min(1, t));
+  return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+}
+
+function segmentHitsRect(ax, ay, bx, by, x0, y0, x1, y1) {
+  const dx = bx - ax, dy = by - ay;
+  let low = 0, high = 1;
+  const edges = [[-dx, ax - x0], [dx, x1 - ax], [-dy, ay - y0], [dy, y1 - ay]];
+  for (const [p, q] of edges) {
+    if (p === 0) { if (q < 0) return false; continue; }
+    const r = q / p;
+    if (p < 0) { if (r > high) return false; if (r > low) low = r; }
+    else { if (r < low) return false; if (r < high) high = r; }
+  }
+  return true;
+}
+
 function lint() {
   const out = [], grey = [];
   const byPath = new Map(nodes.map(n => [n.path, n]));
@@ -899,6 +1308,48 @@ function lint() {
       const limit = o.path === centres.get(n.branch) ? 4 : 2;
       if (step > limit) out.push({text: 'длинная связь (' + step + ' шага): ' + n.path + ' -> ' + r, path: n.path});
       else if (step > 1) grey.push({text: step + '-шаговая связь: ' + n.path + ' -> ' + r});
+    });
+  });
+  // Straight links are what the screen draws, so their geometry is a rule of its own: a link may
+  // not cross another one and may not run over a third node. Same geometry as SkillTreeScreen.
+  const byBranch = new Map();
+  nodes.forEach(n => {
+    if (!byBranch.has(n.branch)) byBranch.set(n.branch, []);
+    byBranch.get(n.branch).push(n);
+  });
+  byBranch.forEach((members, branch) => {
+    const links = [];
+    members.forEach(n => n.requires.forEach(r => {
+      const parent = byPath.get(r);
+      if (parent && parent.branch === branch) links.push([r, n.path]);
+    }));
+    const point = p => ({x: byPath.get(p).x * GRID_X, y: byPath.get(p).y * GRID_Y});
+    const segments = links.map(([a, b]) => {
+      const pa = point(a), pb = point(b);
+      return [pa.x, pa.y, pb.x, pb.y];
+    });
+    links.forEach(([a, b], i) => {
+      const [ax, ay, bx, by] = segments[i];
+      links.forEach(([c, d], j) => {
+        if (j <= i) return;
+        if (a === c || a === d || b === c || b === d) return;
+        if (segmentsClash(ax, ay, bx, by, ...segments[j])) {
+          out.push({text: 'пересечение связей в ' + branch + ': ' + a + ' -> ' + b + ' × ' + c + ' -> ' + d, path: b});
+        }
+      });
+      members.forEach(n => {
+        if (n.path === a || n.path === b) return;
+        const p = point(n.path);
+        if (pointSegmentDistance(p.x, p.y, ax, ay, bx, by) < HALF) {
+          out.push({text: 'связь проходит через ' + n.path + ': ' + a + ' -> ' + b, path: n.path});
+        }
+        const label = n.name_ru || n.name || n.path;
+        const labelWidth = Math.max(24, 6 * label.length);
+        const lx = n.x * GRID_X, ly = n.y * GRID_Y + HALF + 4;
+        if (segmentHitsRect(ax, ay, bx, by, lx - labelWidth / 2, ly, lx + labelWidth / 2, ly + 9)) {
+          grey.push({text: 'связь идёт поверх подписи ' + n.path + ': ' + a + ' -> ' + b});
+        }
+      });
     });
   });
   // Reachability is per board: every node must be walkable from its own centre.
@@ -2018,6 +2469,191 @@ def serve(port: int, out: Path, open_browser: bool) -> int:
     return 0
 
 
+def _long_links(board):
+    """Links past the branch's step limit, as (steps, parent, child)."""
+    found = []
+    for a, b in board.links:
+        step = max(
+            abs(board.pos[a][0] - board.pos[b][0]),
+            abs(board.pos[a][1] - board.pos[b][1]),
+        )
+        limit = CENTRE_LINK_LIMIT if a == board.root else LINK_LIMIT
+        if step > limit:
+            found.append((step, a, b))
+    return found
+
+
+def _board_is_clean(board):
+    defects = board.defects()
+    return (
+        not defects["crossings"] and not defects["through"] and not _long_links(board)
+    )
+
+
+def _board_defect_count(board):
+    defects = board.defects()
+    return len(defects["crossings"]) + len(defects["through"]) + len(_long_links(board))
+
+
+def layout_branches(requested, nodes, branches):
+    """Recompute the boards named by ``requested`` and return the plan.
+
+    ``requested`` is ``None`` / ``all`` for every board that currently has a visual defect, or a
+    comma separated list of branch names. The search is deterministic: one seed per branch and a
+    fixed schedule, and the first seed that clears the board wins.
+    """
+    grouped = {}
+    for node in nodes:
+        grouped.setdefault(node["branch"], []).append(node)
+
+    if requested in (None, "", "all"):
+        explicit = False
+        targets = []
+        seen = set()
+        for node in nodes:
+            branch = node["branch"]
+            if branch in seen or branch not in grouped:
+                continue
+            seen.add(branch)
+            board = BranchLayout(grouped[branch])
+            if _board_defect_count(board) or board.label_hits():
+                targets.append(branch)
+    else:
+        explicit = True
+        targets = [
+            part.strip().upper() for part in requested.split(",") if part.strip()
+        ]
+        unknown = [b for b in targets if b not in grouped]
+        if unknown:
+            raise SystemExit("no nodes in branch: %s" % ", ".join(unknown))
+
+    plan = []
+    for branch in targets:
+        board = BranchLayout(grouped[branch])
+        before_cross = len(board.defects()["crossings"])
+        before_through = len(board.defects()["through"])
+        before_long = len(_long_links(board))
+        before_labels = len(board.label_hits())
+        before_energy = board.energy()
+        if (
+            not explicit
+            and not before_cross
+            and not before_through
+            and not before_long
+            and not before_labels
+        ):
+            plan.append((branch, board, "already clean", [], []))
+            continue
+        best_board = board
+        best_score = (_board_defect_count(board), before_labels, board.energy())
+        already_clean = not (
+            before_cross or before_through or before_long or before_labels
+        )
+        for seed in (7, 11, 19, 29):
+            candidate = BranchLayout(grouped[branch])
+            candidate.optimise(steps=40000, seed=seed)
+            score = (
+                _board_defect_count(candidate),
+                len(candidate.label_hits()),
+                candidate.energy(),
+            )
+            if score < best_score:
+                best_board, best_score = candidate, score
+            # A defective board can stop at the first clean result. An already clean board is
+            # being re-packed for length and straightness, which is a different seed's job, so
+            # all of them are tried and the tightest one wins.
+            if score[0] == 0 and score[1] == 0 and not already_clean:
+                break
+        moved = [
+            (path, best_board.original[path], best_board.pos[path])
+            for path in best_board.paths
+            if best_board.original[path] != best_board.pos[path]
+        ]
+        after = best_board.defects()
+        plan.append(
+            (
+                branch,
+                best_board,
+                "clean" if _board_is_clean(best_board) else "still has defects",
+                moved,
+                (
+                    before_cross,
+                    before_through,
+                    before_long,
+                    len(after["crossings"]),
+                    len(after["through"]),
+                    len(_long_links(best_board)),
+                    before_labels,
+                    len(best_board.label_hits()),
+                    before_energy,
+                    best_board.energy(),
+                ),
+            )
+        )
+    return plan
+
+
+def write_layout(nodes):
+    """Port the computed coordinates back into Skill.java, with a backup."""
+    src = read_text(SKILL_JAVA)
+    stamp = time.strftime("%Y%m%d-%H%M%S")
+    dest = backup(SKILL_JAVA, stamp)
+    patched, info = patch_static_block(src, nodes)
+    write_like(SKILL_JAVA, patched)
+    print(
+        "wrote %s (%d statements rewritten, backup %s)"
+        % (SKILL_JAVA, info["updated"], dest)
+    )
+
+
+def run_layout(requested, write):
+    nodes = parse_skills()
+    load_lang(nodes)
+    branches, _ = parse_branches()
+    plan = layout_branches(requested, nodes, branches)
+    if not plan:
+        print("layout: nothing to do")
+        return 0
+
+    changed = False
+    failed = False
+    for branch, board, status, moved, counts in plan:
+        if counts:
+            bc, bt, bl, ac, at, al, blab, alab, e0, e1 = counts
+            print(
+                "%-12s %-18s crossings %d -> %d, through %d -> %d, long %d -> %d, "
+                "labels %d -> %d, energy %d -> %d"
+                % (branch, status, bc, ac, bt, at, bl, al, blab, alab, e0, e1)
+            )
+        else:
+            print("%-12s %-18s" % (branch, status))
+        if status == "still has defects":
+            failed = True
+        for path, old, new in moved:
+            changed = True
+            print(
+                "    %-30s (%d,%d) -> (%d,%d)" % (path, old[0], old[1], new[0], new[1])
+            )
+        if status in ("clean",) and moved:
+            for path, _old, new in moved:
+                board.nodes[path]["x"], board.nodes[path]["y"] = new
+
+    if write:
+        if failed:
+            print("layout: not written - some boards still have defects")
+            return 1
+        if not changed:
+            print("layout: no coordinates changed")
+            return 0
+        write_layout(nodes)
+        load_lang(nodes)
+        problems, _, _ = lint(nodes, branches)
+        print("layout: %d lint problem(s) after writing" % len(problems))
+        return 1 if problems else 0
+
+    return 1 if failed else 0
+
+
 def report(nodes, branches, order, boxes, problems, notes) -> None:
     print("nodes: %d   branches: %d" % (len(nodes), len(branches)))
     grouped = {}
@@ -2078,8 +2714,26 @@ def main():
         help="write an edits file back into Skill.java and the language files",
     )
     parser.add_argument("--check", action="store_true", help="lint only, write nothing")
+    parser.add_argument(
+        "--layout",
+        action="store_true",
+        help="recompute node coordinates of every board that has crossing or overlapping links",
+    )
+    parser.add_argument(
+        "--branches",
+        metavar="LIST",
+        help="with --layout: comma separated branch names instead of every defective board",
+    )
+    parser.add_argument(
+        "--write-layout",
+        action="store_true",
+        help="with --layout: write the new coordinates back into Skill.java (with a backup)",
+    )
     args = parser.parse_args()
     out = Path(args.out)
+
+    if args.layout:
+        return run_layout(args.branches, args.write_layout)
 
     if args.apply:
         code = apply_edits(Path(args.apply))

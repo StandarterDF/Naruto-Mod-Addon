@@ -55,10 +55,11 @@ SAGE/плащей, CLONES, Врат, стихий.
    игрок покупает их, чтобы разблокировать глубокие техники.
 3. **Unlock-узлы** (`unlock(...)`) получают `requiredBranchTier` от 1 до 4 (в редких случаях 5 —
    см. ниже). Чем глубже/дороже техника, тем выше tier.
-4. **Tier 5** ветки = «ветка почти полностью куплена» (порог = `N-1` или `N` nodes). Он **никогда
-   не является условием покупки unlock-узла** — иначе узел требовал бы сам себя. Tier 5
-   используется для UI («ветка завершена»), cross-mastery-бонуса и поздних условий, не для
-   `canPurchaseUnlock` unlock-узлов. Это жёсткое правило защиты от дедлоков.
+4. **Tier 5** ветки — верхняя ступень (обычно порог = `N-1` или `N` узлов; для ATHLETICS,
+   KENJUTSU и CLONES — сокращённые пороги 7, 10 и 20). Он **никогда не является условием покупки
+   unlock-узла** — иначе узел требовал бы сам себя. Tier 5 используется для UI («ветка завершена»),
+   cross-mastery-бонуса и поздних условий, не для `canPurchaseUnlock` unlock-узлов. Это жёсткое
+   правило защиты от дедлоков.
 5. Глубокие техники должны требовать развития ветки, а не покупки одного дорогого узла: tier
    растёт вместе с ценой/глубиной, а не скачет.
 
@@ -87,8 +88,9 @@ threshold[t] = max(threshold[t-1] + 1, ceil(N * t / 5))   для t = 1..5
 threshold[5] = N   (ветка полностью куплена)
 ```
 
-с дополнительным ограничением `threshold[t] <= N` и строгой монотонностью. Для маленьких веток
-(`N < 8`) пороги корректируются вручную, чтобы не было повторяющихся/невозможных значений и
+с дополнительным ограничением `threshold[t] <= N` и монотонным неубыванием. Для ATHLETICS, KENJUTSU
+и CLONES применены сокращённые лестницы из §4.3; равные соседние пороги допустимы. Для маленьких
+веток (`N < 8`) пороги корректируются вручную, чтобы не было повторяющихся/невозможных значений и
 чтобы `threshold[1] <= passiveCount` (иначе первый unlock недостижим). Корректировки отмечены
 в таблице примечанием.
 
@@ -110,26 +112,26 @@ threshold[5] = N   (ветка полностью куплена)
 
 | # | Ветка | Узлов (N) | Passive | Unlock | Пороги tier 1..5 (count) | Примечание |
 |---:|---|---:|---:|---:|---|---|
-| 1 | CORE | 26 | 26 | 0 | 6 / 11 / 16 / 21 / 26 | нет unlock-узлов; только статы |
-| 2 | ATHLETICS | 35 | 29 | 6 | 3 / 14 / 21 / 28 / 35 | — |
-| 3 | TAIJUTSU | 16 | 8 | 8 | 3 / 6 / 8 / 10 / 13 (+16 = tier 6) | спец. лестница Врат |
-| 4 | KENJUTSU | 21 | 4 | 17 | 4 / 6 / 11 / 14 / 21 | порог 1 снижен до 4 (passive=4) |
+| 1 | CORE | 26 | 26 | 0 | 6 / 11 / 15 / 21 / 26 | нет unlock-узлов; только статы |
+| 2 | ATHLETICS | 35 | 29 | 6 | 3 / 4 / 6 / 7 / 7 | пороги снижены; tier 4–5 требуют 7 |
+| 3 | TAIJUTSU | 16 | 8 | 8 | 3 / 6 / 8 / 10 / 13 (+16 = tier 6) | спец. лестница Врат, не трогаем: 16 = вся ветка |
+| 4 | KENJUTSU | 21 | 4 | 17 | 2 / 4 / 8 / 10 / 10 | пороги снижены; tier 4–5 требуют 10 |
 | 5 | MEDICINE | 5 | 2 | 3 | 1 / 2 / 3 / 4 / 5 | — |
 | 6 | FIRE | 5 | 2 | 3 | 1 / 2 / 3 / 4 / 5 | — |
 | 7 | WATER | 5 | 2 | 3 | 1 / 2 / 3 / 4 / 5 | — |
 | 8 | EARTH | 8 | 3 | 5 | 2 / 4 / 5 / 7 / 8 | — |
 | 9 | WIND | 8 | 4 | 4 | 2 / 4 / 5 / 7 / 8 | — |
 | 10 | WOOD | 5 | 3 | 2 | 1 / 2 / 3 / 4 / 5 | — |
-| 11 | CLONES | 33 | 13 | 20 | 7 / 14 / 20 / 27 / 33 | — |
+| 11 | CLONES | 27 | 13 | 14 | 5 / 8 / 12 / 15 / 20 | пороги снижены |
 | 12 | SPACE | 10 | 4 | 6 | 2 / 4 / 6 / 8 / 10 | — |
 | 13 | MIND | 17 | 6 | 11 | 4 / 7 / 11 / 14 / 17 | — |
-| 14 | SAGE | 19 | 5 | 14 | 4 / 8 / 11 / 13 / 19 | пороги 3/4 сдвинуты (deadlock-защита) |
+| 14 | SAGE | 19 | 5 | 14 | 4 / 7 / 11 / 13 / 19 | порог tier 2 снижен до 7; пороги 3/4 сдвинуты (deadlock-защита) |
 | 15 | GATES | 8 | 4 | 4 | 2 / 4 / 5 / 7 / 8 | — |
-| 16 | SHARINGAN | 22 | 8 | 14 | 5 / 9 / 12 / 16 / 22 | пороги 3/4 сдвинуты |
+| 16 | SHARINGAN | 22 | 8 | 14 | 5 / 9 / 12 / 15 / 22 | пороги 3/4 сдвинуты |
 | 17 | RINNEGAN | 21 | 7 | 14 | 5 / 9 / 12 / 15 / 21 | пороги 3/4 сдвинуты |
 | 18 | BYAKUGAN | 23 | 8 | 15 | 5 / 10 / 14 / 18 / 23 | пороги 3/4 сдвинуты |
 | 19 | DHARMA | 22 | 9 | 13 | 5 / 9 / 12 / 18 / 22 | пороги 3/4 сдвинуты |
-| 20 | TENSEIGAN | 25 | 9 | 16 | 5 / 10 / 12 / 16 / 25 | пороги 3/4 сдвинуты |
+| 20 | TENSEIGAN | 25 | 9 | 16 | 5 / 10 / 12 / 15 / 25 | пороги 3/4 сдвинуты |
 | 21 | SENRIGAN | 15 | 5 | 10 | 3 / 6 / 8 / 11 / 15 | пороги 3/4 сдвинуты |
 | 22 | SIX_PATHS | 12 | 7 | 5 | 3 / 5 / 8 / 10 / 12 | — |
 
@@ -234,22 +236,16 @@ threshold[5] = N   (ветка полностью куплена)
 | `elem_mokuton_growth` | 1 |
 | `elem_wood_breath` | 2 |
 
-### 5.11 CLONES (20 unlock)
+### 5.11 CLONES (14 unlock)
 | Узел | Tier |
 |---|---:|
 | `agility_shuriken_shadow` | 1 |
 | `clone_shadow` | 0 |
-| `clone_decoy` | 1 |
 | `clone_medic` | 2 |
-| `clone_swap` | 2 |
-| `clone_water` | 2 |
-| `clone_mud` | 2 |
 | `clone_sparring` | 2 |
 | `labour_worker` | 0 |
-| `clone_clay` | 3 |
 | `clone_sacrifice` | 3 |
 | `clone_meditation` | 0 |
-| `clone_chibi` | 3 |
 | `clone_multi` | 3 |
 | `clone_recall` | 0 |
 | `labour_chop` | 3 |
@@ -265,8 +261,12 @@ threshold[5] = N   (ветка полностью куплена)
 | `space_marker` | 1 |
 | `space_thread` | 2 |
 | `space_adaptation` | 0 |
-| `space_kamui` | 3 |
-| `space_phasing` | 4 |
+| `space_kamui` | 0 |
+| `space_phasing` | 0 |
+
+Примечание (03.12.2026): `space_pull` теперь висит на `space_anchor`, а не на `space_thread`, чтобы цепочка
+Камуи (`space_anchor → space_pull → space_kamui`) не проходила через tier-2 нить. Сам `space_thread`
+остаётся отдельной утилитой под `space_anchor` и своей tier-2 ценой никому не мешает.
 
 ### 5.13 MIND (11 unlock)
 | Узел | Tier |
@@ -415,6 +415,34 @@ threshold[5] = N   (ветка полностью куплена)
 | `senrigan_deathstep` | 4 |
 | `senrigan_world` | 4 |
 
+Проверка в коде: `NODE_COUNT_OVERRIDES` в `skills/SkillBranchTiers.java` опускает (или поднимает) цену
+конкретного узла относительно лестницы его tier'а, не сдвигая tier для соседей. Сейчас там пять узлов:
+
+- `senrigan_pulse` — **7** вместо 8 (`SENRIGAN` tier 3 = 8); `senrigan_evasion` и `senrigan_guidance`
+  на том же tier 3 по-прежнему ждут 8.
+- `sharingan_tsukuyomi` — **15**, хотя его tier 3 по лестнице даёт 12; так Цукуёми открывается вместе с
+  техниками четвёртого tier'а (Сусаноо/Идзанаги/Идзанами/Котоамацуками), а не раньше.
+- `six_paths_mode` — **7** вместо 8. `yin_yang_heal` и все три `gudodama_*` требуют режим как base
+  technique, поэтому до его покупки в ветке доступны ровно семь узлов (base, flight, regen, immunity,
+  gate, void, orbs), а восьмого не существует — вечный счётчик 7/8.
+- `sage_chakra_cloak` — **7** вместо 11 (tier 3). До Режима Мудреца в SAGE без боссов и свитков
+  покупаются только восемь узлов: `sage_core`, `body_senjutsu`, `sage_mana`, `sage_gather`, `sage_entry`,
+  `body_enlighten`, `sage_curse_seal_one`, `sage_orochimaru_body`. Цена 11 заставляла купить
+  `body_sage_mode` (Варден) и одну из техник Мудреца — то есть базовый плащ требовал больше, чем сам
+  Режим Мудреца.
+- `sage_tailed_cloak` — **9** вместо 13 (tier 4). По замыслу хвостатый плащ = плащ чакры + Визер; после
+  плаща без свитков и Вардена в SAGE доступно девять узлов. Цена 13 требовала ещё и свиток Проклятой
+  печати II (единственный не-циклический 13-й узел) плюс Вардена через Режим Мудреца.
+
+UI (`SkillTreeScreen`), сервер (`ServerUnlockSkillPacket`) и сам гейт
+(`AbilityUnlocks#purchaseBlockReason`) читают `SkillBranchTiers#requiredNodeCount`, поэтому цена одна во
+всех трёх местах.
+
+Отдельно: ступень лестницы, которая раньше требовала 16 узлов, теперь просит 15 в четырёх ветках, где
+такое значение встречалось (`CORE` tier 3, `CLONES` tier 4, `SHARINGAN` tier 4, `TENSEIGAN` tier 4).
+`TAIJUTSU` намеренно не тронута: там 16 = вся ветка, это отдельная утверждённая лестница Врат, и её
+порог продублирован в `progression/ProgressionRules#taijutsuCap` (8 Врат = все 16 узлов).
+
 ### 5.22 SIX_PATHS (5 unlock)
 | Узел | Tier |
 |---|---:|
@@ -445,6 +473,8 @@ threshold[5] = N   (ветка полностью куплена)
 - `labour_worker`
 - `mind_genjutsu`
 - `space_adaptation`
+- `space_kamui`
+- `space_phasing`
 - `tenseigan_eye`
 
 ## 6. Проверка отсутствия дедлоков
@@ -456,15 +486,39 @@ passiveCount(branch) + #{unlock в ветке с tier < t}  >=  threshold[t]
 ```
 
 то есть ещё до покупки этого узла игрок мог набрать нужный tier, покупая только пассивки и
-более ранние unlock-узлы. Проверка выполнена скриптом `tmp/verify_gating.py`:
+более ранние unlock-узлы. Проверка выполнена скриптом `tools/verify_branch_gating.py`:
 - 193 unlock-узла назначены ровно один раз (совпадает с `Skill.java`).
-- Все пороги строго возрастают, последний ≤ N.
+- Все пороги монотонно неубывают, последний ≤ N.
 - Условие отсутствия дедлока выполняется для всех 193 узлов.
 - Tier 5 никогда не используется как условие покупки unlock-узла.
+- Симуляция учитывает `NODE_COUNT_OVERRIDES` и base-зависимости, ведущие на узел той же ветки
+  (иначе круг `six_paths_mode`/`yin_yang_heal` проходил проверку и оставался в игре).
 
 Дополнительно: корень ветки (`node(...)` без предка) имеет tier 0 и покупается свободно, поэтому
 любая ветка может быть начата. Первый unlock в ветке всегда имеет tier 1, а `threshold[1]`
 подобран так, что `passiveCount >= threshold[1]` (или, для KENJUTSU, порог снижен до 4).
+
+Важная поправка (03.12.2026): формула выше не видит **base-technique**-зависимостей, а они тоже
+блокируют покупку (`AbilityUnlocks#purchaseBlockReason` → `BASE_REQUIREMENT_MISSING`). Если base-техника
+лежит в той же ветке, её узел нельзя считать доступным «более ранним unlock». Именно так и вышел
+дедлок `six_paths_mode`: `yin_yang_heal` (tier 2) требует `six_paths_mode` (tier 3), поэтому до режима
+в ветке набирается только 7 узлов из 8, а все оставшиеся (yin-yang, `gudodama_launch/guard/form`)
+заперты за режимом. Лечение — персональная цена `six_paths_mode = 7` в `NODE_COUNT_OVERRIDES`;
+после неё ветка проходится целиком (12/12). Проверять такие круги надо симуляцией с учётом
+same-branch base-рёбер, а не только по числу пассивок.
+
+Второй класс — **скрытый босс/свиток за счётчиком узлов** (найден 03.12.2026 в SAGE). Даже когда
+requires-граф связный, нужное число узлов может быть недостижимо без узла, у которого свой босс или
+свиток. Считать надо «сколько узлов ветки покупается без чужих боссов и свитков»:
+- `sage_chakra_cloak` (tier 3 = 11): без Вардена в SAGE доступно 8 узлов, 11 требовало
+  `body_sage_mode` (Варден) → базовый плащ был сложнее Режима Мудреца. Цена снижена до **7**.
+- `sage_tailed_cloak` (tier 4 = 13): без Вардена и свитков после плаща доступно 9 узлов; 13 требовало
+  ещё свиток Проклятой печати II (единственный не-циклический 13-й узел). Цена снижена до **9**, и
+  маршрут снова «плащ чакры + Визер», как в `progression-plan.md` §6.4.
+Остальные ветки проходят эту проверку без скрытых гейтов: их счётчик набирается либо без боссов, либо
+через тот же глаз/свиток/босс, который уже указан у самого узла (Шаринган/Бьякуган/Риннеган/Тенсейган/
+Сенриган/Дхарма, Врата, Расеншурикен). Узлы Камуи и фазы (`space_kamui`/`space_phasing`) специально
+переведены в tier 0, поэтому счётчик SPACE на них больше не действует.
 
 ---
 
@@ -474,9 +528,9 @@ passiveCount(branch) + #{unlock в ветке с tier < t}  >=  threshold[t]
 - `sharingan_base` (passive) → `sharingan_insight` (passive) → `sharingan_eye` unlock (tier 1,
   нужно ≥5 узлов Шарингана: 8 пассивок хватает).
 - `sharingan_tsukuyomi` / `sharingan_amaterasu` / `sharingan_kurai` / `sharingan_illusory_double`
-  (tier 3, нужно ≥12 узлов).
+  (tier 3, нужно ≥12 узлов; у Цукуёми своя цена 15).
 - `sharingan_susanoo`, `sharingan_izanagi`, `sharingan_izanami`, `sharingan_kotoamatsukami`,
-  `sharingan_kagutsuchi`, `sharingan_susanoo_kagutsuchi` (tier 4, нужно ≥16 узлов).
+  `sharingan_kagutsuchi`, `sharingan_susanoo_kagutsuchi` (tier 4, нужно ≥15 узлов).
 - Плюс мировые гейты: Мангэкё-техники — после Визера; Изанаги/Изанами/Котоамацуками — после дракона.
 
 ### 7.2 Бьякуган → Тенсейган
@@ -486,14 +540,14 @@ passiveCount(branch) + #{unlock в ветке с tier < t}  >=  threshold[t]
 - Поздние (`byakugan_sixty_four`, `byakugan_air_palm`, `byakugan_circular_block`,
   `byakugan_palm_lance`, `byakugan_collapse`) (tier 4, ≥18 узлов).
 - Тенсейган — отдельная ветка `TENSEIGAN`: глаз (tier 1) → гравитация/орбы (tier 2–3) →
-  `otsutsuki_will`/`flesh_rupture`/`golden_wheel` (tier 4, ≥16 узлов) + майлстоун дракона.
+  `otsutsuki_will`/`flesh_rupture`/`golden_wheel` (tier 4, ≥15 узлов) + майлстоун дракона.
 
 ### 7.3 Кендзюцу → великие мечи
 - Корень `kenjutsu` + `ken_whetstone` (passive) → `ken_chakra_whetstone`, `ken_kusa_giri`,
   `ken_kesa_giri`, `ken_kamae`, `ken_bleeding_blade`, `taijutsu_bone_tools` (tier 1–2).
-- `ken_elemental_edge`, `taijutsu_vacuum_blade`, `taijutsu_camellia_dance` (tier 3).
+- `ken_elemental_edge`, `taijutsu_vacuum_blade`, `taijutsu_camellia_dance` (tier 3, нужно ≥8 узлов).
 - Семь великих мечей (`ken_hiramekarei`, `ken_shibuki`, `ken_samehada`, `ken_kubikiribocho`,
-  `ken_nuibari`, `ken_kiba`, `ken_kabutowari`) — tier 4, нужно ≥14 узлов Кендзюцу.
+  `ken_nuibari`, `ken_kiba`, `ken_kabutowari`) — tier 4, нужно ≥10 узлов Кендзюцу.
   Плюс предмет в инвентаре для покупки (§4.7 `technical-plan.md`).
 
 ### 7.4 SAGE → плащи
@@ -503,11 +557,11 @@ passiveCount(branch) + #{unlock в ветке с tier < t}  >=  threshold[t]
   `sage_seal_break`, `sage_tailed_ball`, `body_sage_mode` (tier 4, ≥13 узлов) + боссы.
 
 ### 7.5 CLONES → мультиклон/рабочие
-- `clone_focus` (passive) → `clone_shadow` (tier 1) → `clone_medic`/`clone_swap`/`clone_water`/
-  `clone_mud`/`clone_sparring`/`labour_worker` (tier 2).
-- `clone_clay`, `clone_sacrifice`, `clone_meditation`, `clone_chibi`, `clone_multi`,
+- `clone_focus` (passive); `agility_shuriken_shadow` (tier 1, нужно ≥5 узлов CLONES).
+- `clone_medic`/`clone_sparring` (tier 2, нужно ≥8 узлов CLONES).
+- `clone_sacrifice`, `clone_meditation`, `clone_multi`,
   `clone_recall`, `labour_chop`/`mine`/`hunt`/`fish` (tier 3).
-- `clone_storage` (tier 4, ≥27 узлов CLONES).
+- `clone_storage` (tier 4, ≥15 узлов CLONES).
 
 ### 7.6 GATES → Врата и искусства
 - `gates_core`, `gates_stamina`, `gates_stamina2`, `gates_flow` (passive) →

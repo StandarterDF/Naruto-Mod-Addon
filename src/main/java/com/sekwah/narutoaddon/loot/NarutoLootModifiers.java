@@ -35,6 +35,10 @@ public final class NarutoLootModifiers {
     public static final RegistryObject<LootItemConditionType> TABLE_PATH =
             CONDITIONS.register("table_path", () -> new LootItemConditionType(new LootTablePathCondition.Serializer()));
 
+    /** Matches only the player who has claimed a given boss milestone, see {@link PlayerMilestoneCondition}. */
+    public static final RegistryObject<LootItemConditionType> PLAYER_MILESTONE =
+            CONDITIONS.register("player_milestone", () -> new LootItemConditionType(new PlayerMilestoneCondition.Serializer()));
+
     private NarutoLootModifiers() {
     }
 

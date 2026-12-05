@@ -12,6 +12,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.NeutralMob;
+import net.minecraft.world.entity.OwnableEntity;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
@@ -138,8 +141,12 @@ public final class IntentReadingOverlay {
         GuiGraphics graphics = event.getGuiGraphics();
         int halfWidth = graphics.guiWidth() / 2;
         int halfHeight = graphics.guiHeight() / 2;
+        // The world is drawn interpolated between ticks, so a tag placed on the raw tick position
+        // stepped at 20 Hz against a smooth camera and looked like it was lagging behind the body.
+        float partialTick = minecraft.getFrameTime();
         for (LivingEntity body : bodies) {
-            Vector4f projected = project(body.getX(), body.getY() + body.getBbHeight() + HEAD_GAP, body.getZ());
+            Vec3 position = body.getPosition(partialTick);
+            Vector4f projected = project(position.x, position.y + body.getBbHeight() + HEAD_GAP, position.z);
             if (projected == null) {
                 continue;
             }
@@ -177,16 +184,20 @@ public final class IntentReadingOverlay {
     /** One body's read: the dot, and the word over it when there is something to say. */
     private static void drawRead(GuiGraphics graphics, Minecraft minecraft, LivingEntity body, Player self,
                                  List<LivingEntity> bodies, int x, int y) {
-        LivingEntity target = intendedTarget(body, self, bodies);
-        boolean aimedAtCaster = target == self;
-        boolean swinging = body.attackAnim > 0.0f;
+        // Only a body that can actually mean harm is read. A villager, a tamed animal or a training
+        // dummy that happens to face the caster used to be labelled "Attack" purely because its head
+        // was pointed at them, which made a stroll through the village look like an ambush.
+        boolean threat = canThreaten(body, self);
+        LivingEntity target = threat ? intendedTarget(body, self, bodies) : null;
+        boolean aimedAtCaster = target == self
+                || (body instanceof Mob mob && mob.getTarget() == self);
 
         int colour;
         String word;
-        if (aimedAtCaster || swinging) {
+        if (threat && aimedAtCaster) {
             colour = ATTACK_COLOUR;
             word = "naruto.intent.attack";
-        } else if (target != null) {
+        } else if (threat && target != null) {
             colour = WATCH_COLOUR;
             word = "naruto.intent.watch";
         } else {
@@ -208,6 +219,27 @@ public final class IntentReadingOverlay {
         GuiUtils.centeredTextOutlined(graphics, minecraft.font, Component.translatable(word).getString(),
                 0, 0, colour, OUTLINE_COLOUR);
         pose.popPose();
+    }
+
+    /**
+     * Whether this body is capable of aiming a hostile act at somebody right now.
+     *
+     * <p>The reading is about danger, not about heads turning. A monster is a threat by its nature,
+     * a player can be one, and a neutral mob only once it is angry; a villager, an animal that
+     * belongs to the caster and a training dummy never are. This is what keeps "Attack" off the
+     * peaceful half of the world, whatever way the body happens to be facing.</p>
+     */
+    private static boolean canThreaten(LivingEntity body, Player self) {
+        if (body instanceof OwnableEntity ownable && ownable.getOwner() == self) {
+            return false;
+        }
+        if (body instanceof Player || body instanceof Enemy) {
+            return true;
+        }
+        if (body instanceof NeutralMob neutral && neutral.isAngryAt(self)) {
+            return true;
+        }
+        return body instanceof Mob mob && mob.getTarget() == self;
     }
 
     /**

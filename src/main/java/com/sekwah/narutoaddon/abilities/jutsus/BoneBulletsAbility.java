@@ -57,9 +57,6 @@ public class BoneBulletsAbility extends Ability implements Ability.Channeled {
         return 12;
     }
 
-    /** B V B B - the Kaguya seal with the thrown key. */
-    public static final long COMBO = 133L;
-
     public static final ResourceLocation ID = new ResourceLocation(NarutoAddonMod.MOD_ID, "bone_bullets");
 
     /** How far each shard carries along the line of sight. */
@@ -117,11 +114,6 @@ public class BoneBulletsAbility extends Ability implements Ability.Channeled {
     @Override
     public ActivationType activationType() {
         return ActivationType.CHANNELED;
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override

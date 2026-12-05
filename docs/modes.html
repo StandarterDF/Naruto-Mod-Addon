@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Режимы: сравнение — Naruto Mod</title>
+<meta name="description" content="Сравнение всех режимов, стоек и форм Naruto Mod: слот, активация, содержание, защита, мобильность и процент к урону.">
+<meta name="theme-color" content="#0d0e12">
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="apple-touch-icon" href="assets/favicon.png">
+<link rel="stylesheet" href="style.css?v=784d5948">
+<script src="app.js" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#main">К содержимому</a>
+
+<header class="site-head">
+  <div class="site-head__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__mark" aria-hidden="true">忍</span>
+      <span>Naruto Mod<span class="brand__sub">1.20.1 / Forge · вики форка</span></span>
+    </a>
+    <span class="site-head__spacer"></span>
+    <a class="head-link" href="techniques.html">Техники</a>
+    <a class="head-link" href="skills.html">Скилы</a>
+    <a class="head-link" href="faq.html">FAQ</a>
+    <div class="search" id="search">
+      <div class="search__field">
+        <span class="search__glyph" aria-hidden="true">⌕</span>
+        <input class="search__input" id="search-input" type="search" placeholder="Поиск: клоны, камуи, рецепт…" autocomplete="off" spellcheck="false" aria-label="Поиск по вики">
+        <span class="search__hint">Ctrl K</span>
+      </div>
+      <div class="search__panel" id="search-panel" role="listbox" aria-label="Результаты поиска"></div>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="side" aria-label="Разделы вики">
+    <nav>
+      <div class="side__group">
+        <div class="side__label">Начало</div>
+        <a class="side__link" href="index.html">Обзор</a>
+        <a class="side__link" href="install.html">Установка</a>
+      </div>
+      <div class="side__group">
+        <div class="side__label">Игра</div>
+        <a class="side__link" href="basics.html">Основы</a>
+        <a class="side__link" href="techniques.html">Техники</a>
+        <a class="side__link" href="clones.html">Клоны и рабочие</a>
+      </div>
+      <div class="side__group">
+        <div class="side__label">Режимы</div>
+        <a class="side__link" href="modes.html">Сравнение режимов</a>
+        <a class="side__link" href="mode-damage.html">Урон режимов</a>
+      </div>
+      <div class="side__group">
+        <div class="side__label">Развитие</div>
+        <a class="side__link" href="skills.html">Дерево скилов</a>
+        <a class="side__link" href="mastery.html">Освоение</a>
+      </div>
+      <div class="side__group">
+        <div class="side__label">Справочник</div>
+        <a class="side__link" href="items.html">Предметы и рецепты</a>
+        <a class="side__link" href="world.html">Мир и Камуи</a>
+        <a class="side__link" href="structures.html">Постройки</a>
+        <a class="side__link" href="config.html">Настройки сервера</a>
+      </div>
+      <div class="side__group">
+        <div class="side__label">Ещё</div>
+        <a class="side__link" href="faq.html">Вопросы</a>
+      </div>
+    </nav>
+    <p class="side__note">Версия мода <strong>1.9.0</strong> · Minecraft 1.20.1 · Forge 47.1.62.<br>Числа на страницах — из кода, а не из старых версий.</p>
+  </aside>
+
+  <main class="doc" id="main">
+    <header class="doc__head">
+      <div class="doc__kicker">Игра · режимы</div>
+      <h1>Режимы: сравнение</h1>
+      <p class="doc__lead">
+        Режимы — это переключаемые тела, глаза и вспомогательные формы. Телесные режимы взаимоисключающие
+        (открытие одного закрывает остальные), глаза тоже: одновременно активен только один глаз.
+        Вспомогательные формы (Гудодама, рёбра Кагуцути) надеваются поверх основного режима и платят за
+        это отдельно. Ниже — все режимы в одной сетке: что открывает, сколько держится и сколько даёт к урону.
+        Точные проценты урона и их изменение в конфиге — на странице
+        <a href="mode-damage.html">Урон режимов</a>.
+      </p>
+      <div class="doc__meta">
+        <span>Урон: до +200% у Шести Путей с Гудодамой</span>
+        <span>Кап: +250%</span>
+        <span>Конфиг: <code>mode-damage</code></span>
+      </div>
+    </header>
+
+    <nav class="page-toc" aria-label="На этой странице">
+      <div class="page-toc__title">На этой странице</div>
+      <ol>
+        <li class="toc-l2"><a href="#table">Сводная таблица</a></li>
+        <li class="toc-l2"><a href="#body">Телесные режимы</a></li>
+        <li class="toc-l2"><a href="#eye">Глаза</a></li>
+        <li class="toc-l2"><a href="#aux">Вспомогательные формы</a></li>
+        <li class="toc-l2"><a href="#rules">Правила и иерархия</a></li>
+      </ol>
+    </nav>
+
+    <section id="table">
+      <h2 id="s-table">Сводная таблица</h2>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr><th>Режим</th><th>Слот</th><th>Урон</th><th>Защита</th><th>Мобильность и прочее</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Восемь Врат</strong></td><td>Тело, счётчик</td><td>+15…180% (только ближний бой)</td><td>Resistance I–IV (20–80%), дальше множитель 0.5/0.4/0.25</td><td>Speed/Jump; постоянный дренаж HP, 8-е врата смертельны</td></tr>
+            <tr><td><strong>Печать I</strong></td><td>Тело</td><td>+15%</td><td>Resistance I</td><td>Speed I</td></tr>
+            <tr><td><strong>Печать II</strong> (поверх I)</td><td>Тело</td><td>+20%</td><td>—</td><td>Speed II, Jump II, полёт</td></tr>
+            <tr><td><strong>Режим молнии</strong></td><td>Тело</td><td>+10%</td><td>—</td><td>Speed; ответный разряд по атакующему</td></tr>
+            <tr><td><strong>Пьяный кулак</strong></td><td>Состояние</td><td>—</td><td>—</td><td>Speed, покачивание и уклонение</td></tr>
+            <tr><td><strong>Плащ чакры</strong></td><td>Тело</td><td>+25%</td><td>+броня (освоение), Resistance I</td><td>Speed II, Regeneration I; скрывает свечение</td></tr>
+            <tr><td><strong>Плащ хвостатого</strong></td><td>Тело</td><td>+50%</td><td>—</td><td>Speed II, Jump I, хвостовой удар по площади</td></tr>
+            <tr><td><strong>Разделённый плащ</strong></td><td>Тело</td><td>+15%</td><td>+броня</td><td>Speed; раздаёт союзникам Resistance/Strength/Speed/Regen</td></tr>
+            <tr><td><strong>Совершенный плащ</strong></td><td>Тело</td><td>+80%</td><td>Resistance III</td><td>Speed II, Jump I, Regeneration I; сохраняет клонов, руки-оружие</td></tr>
+            <tr><td><strong>Режим Мудреца</strong></td><td>Тело (сенин)</td><td>+30%</td><td>Resistance I</td><td>Speed, Jump, регенерация, удлинённая рука, лягушачья ката</td></tr>
+            <tr><td><strong>Шесть Путей</strong></td><td>Тело (major)</td><td>+80%</td><td>+броня 6–12</td><td>Полёт, орбы Истины, Speed, не сдвинуть с места</td></tr>
+            <tr><td><strong>Воля Ооцуцуки</strong></td><td>Тело</td><td>+100%</td><td>+броня/прочность, отказ от 20–30% входящего</td><td>Speed, +HP, регенерация/насыщение</td></tr>
+            <tr><td><strong>Тенсейган</strong> (чакра-режим)</td><td>Глаз</td><td>+40%</td><td>Входящий ×0.75</td><td>Полёт, ходьба по воде/лаве, орбы Истины</td></tr>
+            <tr><td><strong>Дхарма</strong></td><td>Глаз</td><td>+10%</td><td>Входящий ×0.90 (×0.85 при размере 3×)</td><td>Управление размером, регенерация при 3×</td></tr>
+            <tr><td><strong>Гудодама-форма</strong></td><td>Вспомогательная</td><td>+120%</td><td>Поглощает 15–30% входящего</td><td>Надевается поверх Шести Путей; +отбрасывание</td></tr>
+            <tr><td><strong>Рёбра Кагуцути</strong></td><td>Вспомогательная</td><td>+40%</td><td>—</td><td>Надеваются поверх Сусаноо; удар поджигает цель чёрным пламенем</td></tr>
+            <tr><td><strong>Камаэ</strong></td><td>Стойка оружия</td><td>Процент от базового урона (MULTIPLY_BASE)</td><td>—</td><td>Не телесный режим; входит в общий бонус дерева/оружия</td></tr>
+            <tr><td><strong>Камуи-фаза</strong></td><td>Тело</td><td>—</td><td>Урон не проходит</td><td>Сквозь блоки, полёт, до 120 с</td></tr>
+            <tr><td><strong>Бьякуган / Шаринган / Риннеган / Сенриган</strong></td><td>Глаз</td><td>—</td><td>Свои пассивки</td><td>Открывают свои техники; прямого процента к урону не дают</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="small muted">Урон — из таблицы <a href="mode-damage.html">«Урон режимов»</a>, значения по умолчанию. Восемь Врат считаются отдельно: их процент идёт только по ближнему бою и оплачивается здоровьем.</p>
+    </section>
+
+    <section id="body">
+      <h2 id="s-body">Телесные режимы</h2>
+      <p>
+        Телесные режимы занимают один слот: пока открыт плащ, Шесть Путей или Печать, второй телесный режим
+        не включится. Поэтому сравнивать их стоит не «какой сильнее в вакууме», а «какой сильнее за своё
+        содержание»: у плащей и Печатей растёт цена в чакре, у Мудреца горит сенин, у Врат — здоровье.
+        Вспомогательные формы (Гудодама, рёбра Кагуцути) слот не занимают и надеваются поверх.
+      </p>
+    </section>
+
+    <section id="eye">
+      <h2 id="s-eye">Глаза</h2>
+      <p>
+        Активен только один глаз. Тенсейган и Дхарма дают процент к урону сами по себе (Тенсейган — как
+        чакра-режим глаза, Дхарма — как пассив глаза); Шаринган, Риннеган, Бьякуган и Сенриган сильнее
+        в технике, а не в голом ударе. Воля Ооцуцуки надевается поверх глаза и потому считается телесным
+        режимом, хотя и связана с Тенсейганом.
+      </p>
+    </section>
+
+    <section id="aux">
+      <h2 id="s-aux">Вспомогательные формы</h2>
+      <p>
+        Вспомогательная форма не заменяет основной режим, а усиливает его — и платит больше, чем основной:
+        Гудодама-форма даёт <strong>+120%</strong> поверх <strong>+80%</strong> Шести Путей, рёбра Кагуцути —
+        <strong>+40%</strong> поверх Сусаноо (плюс чёрное пламя при ударе). Разница честная: рёбра — это
+        начальная, защитная стадия Сусаноо (полу-скелет, который держит взрывы и крупные техники, но сам
+        бьёт слабо), а Кагуцути — управление чёрным пламенем, а не множитель силы. Суб-режим всё равно
+        сильнее основного: у Сусаноо прямой прибавки к урону нет вообще.
+      </p>
+    </section>
+
+    <section id="rules">
+      <h2 id="s-rules">Правила и иерархия</h2>
+      <ul>
+        <li><strong>Шесть Путей — сильнейший устойчивый режим.</strong> В каноне это «divine state», выше
+        Kurama/Tailed Beast и обычного Мудреца. В моде его основная часть — +80%, а вместе с Гудодамой —
+        +200%, что не слабее пикового ближнего боя 8-х Врат (180%) и при этом работает и по техникам.</li>
+        <li><strong>Суб-режим сильнее основного.</strong> Гудодама (+120%) &gt; Шесть Путей (+80%);
+        Печать II (+15%) &gt; Печать I (+8%); Воля Ооцуцуки (+100%) &gt; Тенсейган (+40%).</li>
+        <li><strong>Воля Ооцуцуки ниже Шести Путей.</strong> Это внутренняя форма аддона, не канон;
+        её место — между Тенсейганом и Шестью Путями, но не выше.</li>
+        <li><strong>Восемь Врат — не устойчивый режим.</strong> Их 180% — пиковый тайдзюцу-burst с дренажом
+        здоровья, поэтому сравнивать их с плащами по одной цифре нельзя.</li>
+        <li><strong>Всё суммируется и упирается в кап.</strong> Открытые режимы складываются, общий бонус
+        ограничен (по умолчанию +250%); кап и каждый процент меняются в конфиге.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+
+<footer class="site-foot">
+  <div class="site-foot__inner">
+    <div class="site-foot__col">
+      <div class="site-foot__title">Вики</div>
+      <a href="index.html">Обзор</a>
+      <a href="install.html">Установка</a>
+      <a href="basics.html">Основы</a>
+      <a href="techniques.html">Техники</a>
+    </div>
+    <div class="site-foot__col">
+      <div class="site-foot__title">Режимы</div>
+      <a href="modes.html">Сравнение режимов</a>
+      <a href="mode-damage.html">Урон режимов</a>
+    </div>
+    <div class="site-foot__col">
+      <div class="site-foot__title">Справочник</div>
+      <a href="items.html">Предметы и рецепты</a>
+      <a href="world.html">Мир и Камуи</a>
+      <a href="config.html">Настройки</a>
+      <a href="faq.html">Вопросы</a>
+    </div>
+    <div class="site-foot__col">
+      <div class="site-foot__title">Ссылки</div>
+      <a href="https://github.com/StandarterDF/Naruto-Mod" rel="noopener">Исходники форка</a>
+      <a href="https://github.com/sekwah41/Naruto-Mod" rel="noopener">Оригинал Sekwah</a>
+    </div>
+  </div>
+  <div class="site-foot__tail">
+    Naruto Mod 1.9.0 · Minecraft 1.20.1 · Forge 47.1.62. Вики собрана по коду мода; на серверах
+    с изменённым конфигом числа могут отличаться.
+  </div>
+</footer>
+</body>
+</html>

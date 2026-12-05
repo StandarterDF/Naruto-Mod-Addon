@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.NarutoAbilities;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.CooldownTickEvent;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
@@ -51,8 +52,6 @@ public class ChibakuTenseiAbility extends Ability implements Ability.Channeled, 
         return 96;
     }
 
-    /** V B B C V B C - the long seal chain, as it is in 1.7.10. */
-    public static final long COMBO = 113211L;
 
     /** Ticks of holding at which the ball is as big as it gets. */
     public static final int FULL_CHARGE = 160;
@@ -98,14 +97,15 @@ public class ChibakuTenseiAbility extends Ability implements Ability.Channeled, 
         return ActivationType.CHANNELED;
     }
 
-    @Override
-    public long defaultCombo() {
-        return COMBO;
-    }
 
     /** How much of a full charge a hold of this many ticks is worth, from a tap up to a full one. */
     public static float powerFor(int ticks) {
         return MIN_POWER + (1.0f - MIN_POWER) * Mth.clamp(ticks / (float) FULL_CHARGE, 0.0f, 1.0f);
+    }
+
+    /** @return the final size and damage multiplier at the caster's current mastery. */
+    public static float masteryMultiplier(INinjaData ninjaData) {
+        return Mastery.scaled(ninjaData, NarutoAbilities.CHIBAKU_TENSEI.getId(), 1.0f, 1.15f);
     }
 
     /** The radius the ball a hold of this many ticks makes will reach. */
@@ -197,7 +197,7 @@ public class ChibakuTenseiAbility extends Ability implements Ability.Channeled, 
         this.recordMasteryCredit(player, ninjaData, MASTERY_CREDIT_PER_TICK);
 
         Vec3 target = this.aimPoint(level, player);
-        float radius = radiusFor(ticksChanneled);
+        float radius = radiusFor(ticksChanneled) * masteryMultiplier(ninjaData);
         int steps = Mth.clamp(6 + ticksChanneled / 6, 6, 28);
         for (int i = 0; i < steps; i++) {
             double theta = level.random.nextDouble() * Math.PI * 2.0d;
@@ -254,7 +254,8 @@ public class ChibakuTenseiAbility extends Ability implements Ability.Channeled, 
         float power = powerFor(held);
         Vec3 target = this.aimPoint(level, player);
 
-        ChibakuTenseiEntity ball = new ChibakuTenseiEntity(player, target.x, target.y, target.z);
+        ChibakuTenseiEntity ball = new ChibakuTenseiEntity(player, target.x, target.y, target.z,
+                masteryMultiplier(ninjaData));
         ball.setPower(power);
         level.addFreshEntity(ball);
         // A ball was really built, so the wait starts here rather than at the seal: a refused or

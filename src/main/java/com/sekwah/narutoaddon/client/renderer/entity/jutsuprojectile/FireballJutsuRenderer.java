@@ -15,7 +15,6 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 
-
 public class FireballJutsuRenderer extends EntityRenderer<FireballJutsuEntity> {
    public static final ResourceLocation FIREBALL_TEX = new ResourceLocation("narutomod", "textures/entity/jutsu/projectiles/fireball.png");
    private static final RenderType RENDER_TYPE = RenderType.entityTranslucent(FIREBALL_TEX);

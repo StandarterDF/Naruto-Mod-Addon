@@ -39,7 +39,11 @@ public class PhasingLevelRenderMixin {
     @Redirect(method = "renderLevel",
             at = @At(value = "INVOKE",
                     target = "Lnet/minecraft/client/player/LocalPlayer;isSpectator()Z",
-                    ordinal = 0))
+                    ordinal = 0),
+            /* Cosmetic only: if another mod already redirects this call, mixin skips ours and a
+               mandatory check would fail the whole client init. Degrading the culling is acceptable,
+               crashing a modpack is not. */
+            require = 0)
     private boolean narutoaddon$phaseCullsLikeSpectator(LocalPlayer player) {
         return player.isSpectator() || ClientPhasing.isLocalPlayerPhasing()
                 || ClientSenriganFreecam.isActive();

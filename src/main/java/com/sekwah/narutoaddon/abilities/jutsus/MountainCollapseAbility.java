@@ -2,6 +2,7 @@ package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
 import com.sekwah.narutoaddon.abilities.jutsus.ByakuganAbility;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.config.NarutoConfig;
 import net.minecraft.ChatFormatting;
@@ -28,12 +29,9 @@ public class MountainCollapseAbility extends Ability implements Ability.Cooldown
         return 18;
     }
 
-    /** Combo for the collapse. */
-    public static final long COMBO = 3121L;
-
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "eight_trigrams_collapse");
 
-    /** How deep the strip runs, in blocks. */
+    /** How deep the strip runs at no mastery, in blocks. */
     private static final int STEPS = 10;
 
     /** Half-width of the strip, in blocks. */
@@ -45,17 +43,12 @@ public class MountainCollapseAbility extends Ability implements Ability.Cooldown
 
     private static final int CHAKRA_REGEN_DELAY = 20;
 
-    /** The strike. */
+    /** The strike at no mastery. */
     private static final float DAMAGE = 10.0f;
 
     @Override
     public ActivationType activationType() {
         return ActivationType.INSTANT;
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override
@@ -98,7 +91,9 @@ public class MountainCollapseAbility extends Ability implements Ability.Cooldown
         Vec3 origin = player.getEyePosition();
 
         Set<LivingEntity> struck = new HashSet<>();
-        for (int step = 1; step <= STEPS; step++) {
+        int steps = Mastery.scaledInt(ninjaData, this, STEPS, 15);
+        float damage = Mastery.scaledBonus(ninjaData, this, DAMAGE);
+        for (int step = 1; step <= steps; step++) {
             Vec3 at = origin.add(look.scale(step));
             level.sendParticles(ParticleTypes.EXPLOSION, at.x, at.y, at.z,
                     4, HALF_WIDTH * 0.5d, 0.5d, HALF_WIDTH * 0.5d, 0.02d);
@@ -113,7 +108,7 @@ public class MountainCollapseAbility extends Ability implements Ability.Cooldown
         }
 
         for (LivingEntity target : struck) {
-            target.hurt(player.damageSources().playerAttack(player), DAMAGE);
+            target.hurt(player.damageSources().playerAttack(player), damage);
             target.setDeltaMovement(target.getDeltaMovement().x, 0.8d, target.getDeltaMovement().z);
             target.hurtMarked = true;
         }

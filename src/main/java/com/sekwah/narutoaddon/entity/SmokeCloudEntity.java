@@ -3,6 +3,9 @@ package com.sekwah.narutoaddon.entity;
 import com.sekwah.narutoaddon.config.NarutoConfig;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -27,18 +30,23 @@ import java.util.UUID;
  * supposed to be slipping away through it.</p>
  *
  * <p>The cloud is pure particles: it never touches blocks and never renders a model, so the client
- * only has to see the entity to draw the smoke. It lives for eight seconds and then is gone.</p>
+ * only has to see the entity to draw the smoke. It lives for eight seconds before mastery and up to
+ * twelve seconds at full mastery.</p>
  */
 public class SmokeCloudEntity extends Entity {
 
-    /** Life of a freshly cast cloud, in ticks. */
-    private static final int LIFETIME = 20 * 8;
+    /** Life of a freshly cast cloud before mastery, in ticks. */
+    public static final int LIFETIME = 20 * 8;
 
-    /** How far from the centre the cloud hides and blinds, in blocks. */
+    /** How far from the centre the cloud hides and blinds before mastery, in blocks. */
     public static final double RADIUS = 4.5d;
 
-    /** How far this particular cloud reaches; a thrown bomb makes a smaller one than the technique. */
-    private double radius = RADIUS;
+    /** Broad-phase radius that also covers a fully mastered technique cloud. */
+    private static final double MAX_RADIUS = RADIUS * 1.5d;
+
+    /** How far this particular cloud reaches; synced so clients draw the mastered radius too. */
+    private static final EntityDataAccessor<Float> DATA_RADIUS =
+            SynchedEntityData.defineId(SmokeCloudEntity.class, EntityDataSerializers.FLOAT);
 
     /** How long this particular cloud lives, in ticks. */
     private int lifetime = LIFETIME;
@@ -46,8 +54,11 @@ public class SmokeCloudEntity extends Entity {
     /** How often the creatures inside are reminded of where they are, in ticks. */
     private static final int AFFECT_INTERVAL = 5;
 
-    /** How long the darkness lingers on a caught player, refreshed while they stay inside. */
-    private static final int BLIND_DURATION = 60;
+    /** How long the darkness lingers before mastery, refreshed while they stay inside. */
+    public static final int BLIND_DURATION = 60;
+
+    /** How long this particular cloud darkens a caught player, in ticks. */
+    private int blindDuration = BLIND_DURATION;
 
     /** Motes of smoke thrown out per client tick. */
     private static final int PARTICLES_PER_TICK = 5;
@@ -64,6 +75,7 @@ public class SmokeCloudEntity extends Entity {
 
     @Override
     protected void defineSynchedData() {
+        this.entityData.define(DATA_RADIUS, (float) RADIUS);
     }
 
     @Override
@@ -72,10 +84,13 @@ public class SmokeCloudEntity extends Entity {
             this.owner = tag.getUUID("Owner");
         }
         if (tag.contains("Radius")) {
-            this.radius = Math.max(0.5d, tag.getDouble("Radius"));
+            this.entityData.set(DATA_RADIUS, (float) Math.max(0.5d, tag.getDouble("Radius")));
         }
         if (tag.contains("Life")) {
             this.lifetime = Math.max(1, tag.getInt("Life"));
+        }
+        if (tag.contains("Blind")) {
+            this.blindDuration = Math.max(1, tag.getInt("Blind"));
         }
     }
 
@@ -84,12 +99,18 @@ public class SmokeCloudEntity extends Entity {
         if (this.owner != null) {
             tag.putUUID("Owner", this.owner);
         }
-        tag.putDouble("Radius", this.radius);
+        tag.putDouble("Radius", this.getRadius());
         tag.putInt("Life", this.lifetime);
+        tag.putInt("Blind", this.blindDuration);
     }
 
     public void setOwner(Player player) {
         this.owner = player.getUUID();
+    }
+
+    /** @return this cloud's radius on both the server and the client. */
+    public float getRadius() {
+        return this.entityData.get(DATA_RADIUS);
     }
 
     /**
@@ -97,8 +118,14 @@ public class SmokeCloudEntity extends Entity {
      * it is smaller and shorter lived while the behaviour inside it stays exactly the same.
      */
     public SmokeCloudEntity setCloudSize(double radius, int lifetime) {
-        this.radius = Math.max(0.5d, radius);
+        return setCloudSize(radius, lifetime, BLIND_DURATION);
+    }
+
+    /** Sets this cloud's radius, lifetime and blindness duration from the casting ability. */
+    public SmokeCloudEntity setCloudSize(double radius, int lifetime, int blindDuration) {
+        this.entityData.set(DATA_RADIUS, (float) Math.max(0.5d, radius));
         this.lifetime = Math.max(1, lifetime);
+        this.blindDuration = Math.max(1, blindDuration);
         return this;
     }
 
@@ -120,8 +147,8 @@ public class SmokeCloudEntity extends Entity {
 
     /** Drops the target of every mob inside, and darkens every player but the caster. */
     private void affectCreatures() {
-        double radiusSqr = this.radius * this.radius;
-        List<Mob> mobs = this.level().getEntitiesOfClass(Mob.class, this.getBoundingBox().inflate(this.radius));
+        double radiusSqr = this.getRadius() * this.getRadius();
+        List<Mob> mobs = this.level().getEntitiesOfClass(Mob.class, this.getBoundingBox().inflate(this.getRadius()));
         for (Mob mob : mobs) {
             if (mob.distanceToSqr(this) <= radiusSqr) {
                 mob.setTarget(null);
@@ -130,14 +157,14 @@ public class SmokeCloudEntity extends Entity {
         if (!NarutoConfig.smokeBlindPlayers) {
             return;
         }
-        List<Player> players = this.level().getEntitiesOfClass(Player.class, this.getBoundingBox().inflate(this.radius));
+        List<Player> players = this.level().getEntitiesOfClass(Player.class, this.getBoundingBox().inflate(this.getRadius()));
         for (Player player : players) {
             if (this.owner != null && this.owner.equals(player.getUUID())) {
                 continue;
             }
             if (player.distanceToSqr(this) <= radiusSqr) {
                 player.addEffect(new MobEffectInstance(MobEffects.DARKNESS,
-                        BLIND_DURATION, 0, true, false, false));
+                        this.blindDuration, 0, true, false, false));
             }
         }
     }
@@ -146,9 +173,9 @@ public class SmokeCloudEntity extends Entity {
     private void drawSmoke() {
         RandomSource random = this.random;
         for (int i = 0; i < PARTICLES_PER_TICK; i++) {
-            double x = this.getX() + (random.nextDouble() * 2.0d - 1.0d) * this.radius * 0.8d;
+            double x = this.getX() + (random.nextDouble() * 2.0d - 1.0d) * this.getRadius() * 0.8d;
             double y = this.getY() + random.nextDouble() * 2.5d;
-            double z = this.getZ() + (random.nextDouble() * 2.0d - 1.0d) * this.radius * 0.8d;
+            double z = this.getZ() + (random.nextDouble() * 2.0d - 1.0d) * this.getRadius() * 0.8d;
             this.level().addParticle(ParticleTypes.LARGE_SMOKE, x, y, z, 0.0d, 0.02d, 0.0d);
         }
     }
@@ -156,8 +183,8 @@ public class SmokeCloudEntity extends Entity {
     /** @return whether an entity is standing inside any smoke cloud. */
     public static boolean isHiddenBySmoke(Entity entity) {
         for (SmokeCloudEntity cloud : entity.level().getEntitiesOfClass(SmokeCloudEntity.class,
-                entity.getBoundingBox().inflate(RADIUS))) {
-            if (cloud.distanceToSqr(entity) <= cloud.radius * cloud.radius) {
+                entity.getBoundingBox().inflate(MAX_RADIUS))) {
+            if (cloud.distanceToSqr(entity) <= cloud.getRadius() * cloud.getRadius()) {
                 return true;
             }
         }

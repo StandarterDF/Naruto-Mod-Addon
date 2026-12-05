@@ -23,7 +23,6 @@ public class JukenStanceAbility extends Ability implements Ability.Toggled, Abil
         return 0;
     }
 
-    public static final long COMBO = 3112L;
 
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "juken_stance");
 
@@ -40,10 +39,6 @@ public class JukenStanceAbility extends Ability implements Ability.Toggled, Abil
         return ActivationType.TOGGLE;
     }
 
-    @Override
-    public long defaultCombo() {
-        return COMBO;
-    }
 
     /**
      * The stance is worn on the eye: a caster who has not opened the Byakugan cannot take it up.

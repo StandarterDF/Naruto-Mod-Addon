@@ -10,10 +10,12 @@ import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutoaddon.entity.ShadowCloneEntity;
 import com.sekwah.narutoaddon.registries.NarutoRegistries;
+import com.sekwah.narutoaddon.triggers.NarutoAdvancements;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.IronGolem;
@@ -234,6 +236,9 @@ public final class SummonMedicineEvents {
 
         copy.discard();
         data.remove(CloneSacrificeAbility.SACRIFICE_UNTIL_KEY);
+        if (caster instanceof ServerPlayer serverPlayer && !serverPlayer.isCreative()) {
+            NarutoAdvancements.fireEvent(serverPlayer, "clone_event", "sacrifice");
+        }
         event.setCanceled(true);
         caster.setHealth(SACRIFICE_HEALTH);
         caster.invulnerableTime = SACRIFICE_INVULNERABILITY;

@@ -14,12 +14,29 @@ description: Финальная проверка правки контента �
 .\.venv\Scripts\python.exe .opencode/skills/verify-naruto-change/scripts/verify_all.py
 ```
 
-`verify_all.py` запускает `check_lang.py`, `combo_report.py --check`,
+`verify_all.py` запускает `check_lang.py`, `check_lang_args.py`, `combo_report.py --check`,
 `skilltree_preview.py --check`, `client_import_scan.py`, `asset_registry_check.py`,
 `check_damage_floor.py`, `check_mode_haste.py`, `gate_forecast.py --check`,
-`verify_branch_gating.py`, `check_scroll_sources.py` и печатает таблицу PASS/FAIL.
-**Пока он не вернёт 0, задачу сдавать нельзя.**
+`verify_branch_gating.py`, `check_scroll_sources.py`, `check_advancements.py` и печатает
+таблицу PASS/FAIL. **Пока он не вернёт 0, задачу сдавать нельзя.**
 Если checks падают — чини причину, а не меняй проверки под результат.
+
+### 1.1. Формат строк и `%s` — проверять до компиляции
+
+`tools/check_lang_args.py` — отдельный жёсткий гейт, уже входит в `verify_all.py`. Запускать
+его **до** `compileJava`, а не после:
+
+```powershell
+.\.venv\Scripts\python.exe tools/check_lang_args.py
+```
+
+Что он ловит: в `lang/*.json` осталось `%s`/`%1$s`, а `Component.translatable("ключ")` вызван
+без аргумента — Minecraft падает на форматировании и показывает игроку сырой шаблон
+(`%s — нужен моб под взглядом`). Также ловит неэкранированные `%` (например `95%` вместо
+`95%%`): такая строка целиком уходит в сырой вид, и все её `%s` остаются на экране.
+Если добавил новую строку с `%s` — проверь, что в месте вызова ей действительно передают
+аргумент (обычно `Component.translatable(getTranslationKey(ninjaData)).withStyle(YELLOW)`),
+и не забудь `%%` для процентов.
 
 Статические отчёты для баланса и дизайна (не являются гейтом, но должны быть прочитаны,
 если менялись числа): `cooldown_report.py`, `mastery_report.py`, `efficiency_report.py`,

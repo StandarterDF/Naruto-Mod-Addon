@@ -40,7 +40,7 @@ import java.util.UUID;
  * <p>Numbers are from {@code balance-change-plan.md §3.3} and {@code gates-rework.md §7}: fist
  * +0.10 and the code multiplier 1.2→2.5, a simple eye +0.20/+1, a late eye (Tenseigan, Dharma)
  * +0.80/+2, an intermediate body +0.40…0.60/+1 (the tailed cloak +2), a late body +0.80…1.00/+2,
- * Sage as a body +0.80/+2, the Truth-Seeking form +3.00/+1, and {@code 0.125 * gates} with
+ * Sage as a body +0.80/+2, the Truth-Seeking form +3.00/+1, the Otsutsuki will +1.50/+1, and {@code 0.125 * gates} with
  * +1 haste point on gates 1–4 and +2 on 5–8. At full mastery Six Paths plus the form, fist and an
  * eye reach 4.1 raw attack speed and are capped at 4.0; their four haste points give
  * {@code 2.5 * 1.8 = 4.5x} digging.</p>
@@ -84,7 +84,17 @@ public final class ModeHasteRules {
     private static final String GATES = "eight_gates";
     private static final String TAILED = "tailed_cloak";
     private static final String AUX = "gudodama_form";
+    private static final String WILL = "otsutsuki_will";
     private static final String SAGE = "sage_mode";
+
+    /**
+     * The Otsutsuki will is an auxiliary form over the Tenseigan, the way the Truth-Seeking form is
+     * one over Six Paths: the body is rewritten, so the hands move faster and the swing comes round
+     * sooner. It is a little lighter than the form because the will is already paid for in melee
+     * damage, life and pace; what it was missing was the action speed itself.
+     */
+    private static final float WILL_ATTACK = 2.00f;
+    private static final float WILL_HASTE = 1.5f;
 
     /** A simple eye goes over any body; the late eyes pay more. */
     private static final Map<String, float[]> EYES = Map.ofEntries(
@@ -169,6 +179,11 @@ public final class ModeHasteRules {
         if (isOn(ninjaData, AUX)) {
             attack += contribution(AUX_ATTACK, AUX, ninjaData);
             haste += contribution(AUX_HASTE, AUX, ninjaData);
+        }
+        // The Otsutsuki will is the other auxiliary layer: a body rewritten by the Tenseigan.
+        if (isOn(ninjaData, WILL)) {
+            attack += contribution(WILL_ATTACK, WILL, ninjaData);
+            haste += contribution(WILL_HASTE, WILL, ninjaData);
         }
         // Gates stand beside the fist and the eye, not beside a body (CloakEntry closes them).
         int gates = ninjaData.getGateCount();

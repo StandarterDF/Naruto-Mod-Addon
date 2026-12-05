@@ -8,6 +8,7 @@ import com.sekwah.narutoaddon.skills.SkillEffect;
 import com.sekwah.narutoaddon.skills.SkillTree;
 import com.sekwah.narutoaddon.sounds.NarutoSounds;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -27,8 +28,22 @@ public class SubstitutionJutsuAbility extends Ability implements Ability.Channel
         return 8;
     }
 
-
     public static int MAX_MARKER_DISTANCE = 70;
+
+    /**
+     * A mark this close is where the caster already stands: swapping with it is a no-op. Treat it
+     * as no mark at all and make the short escape instead.
+     */
+    private static final double MIN_MARKER_DISTANCE = 4.0d;
+
+    /** Random escape bands, widest first. Radius is half the square the point is drawn from. */
+    private static final double[] ESCAPE_RADII = {25.0d, 18.0d, 12.0d, 8.0d};
+
+    /** Deterministic fallback rings, used when the random points all land in stone. */
+    private static final double[] SAFE_RADII = {4.0d, 6.0d, 8.0d, 10.0d, 12.0d, 16.0d};
+
+    /** Directions tried on each deterministic ring: eight is too coarse in a corridor. */
+    private static final int SAFE_DIRECTIONS = 16;
 
     @Override
     public ActivationType activationType() {
@@ -67,25 +82,48 @@ public class SubstitutionJutsuAbility extends Ability implements Ability.Channel
     public void performServer(Player player, INinjaData ninjaData, int ticksActive) {
         if(ticksActive == -1) {
             // Activate
-            if(!player.isCreative()) ninjaData.useSubstitution(1);
-
             Vec3 loc = ninjaData.getSubstitutionLoc();
             double distance = loc != null ? player.position().distanceTo(loc) : 0;
             int maxDistance = (int) (MAX_MARKER_DISTANCE * (1.0f + 0.5f * Mastery.level(ninjaData, this)));
-            if(loc != null && Math.round(distance) <= maxDistance && player.level().dimension().location().equals(ninjaData.getSubstitutionDimension())) {
+            Vec3 marker = loc == null ? null : new Vec3(loc.x, loc.y - 2, loc.z);
+            boolean markerUsable = marker != null
+                    && distance >= MIN_MARKER_DISTANCE
+                    && Math.round(distance) <= maxDistance
+                    && player.level().dimension().location().equals(ninjaData.getSubstitutionDimension())
+                    && canStandAt(player, marker);
+            if (markerUsable) {
+                if(!player.isCreative()) ninjaData.useSubstitution(1);
                 spawnLogAt(player, player.position(), ninjaData);
-                player.teleportTo(loc.x, loc.y - 2, loc.z);
+                player.teleportTo(marker.x, marker.y, marker.z);
                 ninjaData.setSubstitutionLoc(null, null);
             } else {
                 Vec3 originalPosition = player.position();
                 if(this.randomTeleportPlayer(player, ninjaData)) {
+                    if(!player.isCreative()) ninjaData.useSubstitution(1);
                     spawnLogAt(player, originalPosition, ninjaData);
+                } else {
+                    // No room to move: do not eat the charge for a substitution that never happened.
+                    player.displayClientMessage(Component.translatable("jutsu.fail.substitution.noroom",
+                            Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
+                            .withStyle(ChatFormatting.RED), true);
+                    player.playNotifySound(com.sekwah.narutomod.sounds.NarutoSounds.JUTSU_FAIL.get(),
+                            SoundSource.PLAYERS, 0.5f, 1.0f);
                 }
             }
         } else {
             ninjaData.setSubstitutionLoc(player.position().add(0, 2, 0), player.level().dimension().location());
             // Mark
         }
+    }
+
+    /** Whether the caster's body fits at the target spot; a marker under new stone is not usable. */
+    private static boolean canStandAt(Player player, Vec3 target) {
+        if (!(player.level() instanceof ServerLevel level)) {
+            return false;
+        }
+        BlockPos pos = BlockPos.containing(target);
+        return level.isLoaded(pos)
+                && level.noCollision(player, player.getBoundingBox().move(target.subtract(player.position())));
     }
 
     public void spawnLogAt(Player player, Vec3 pos, INinjaData ninjaData) {
@@ -109,12 +147,62 @@ public class SubstitutionJutsuAbility extends Ability implements Ability.Channel
     }
 
     public boolean randomTeleportPlayer(Player player, INinjaData ninjaData) {
-        for(int i = 0; i < 16; i++) {
-            double x = player.getX() + (player.getRandom().nextDouble() - 0.5D) * 25.0D;
-            double y = Mth.clamp(player.getY() + (double)(player.getRandom().nextInt(16) - 8), player.level().getMinBuildHeight(), (player.level().getMinBuildHeight() + ((ServerLevel)player.level()).getLogicalHeight() - 1));
-            double z = player.getZ() + (player.getRandom().nextDouble() - 0.5D) * 25.0D;
-            if(Math.sqrt(player.distanceToSqr(x, y, z)) >= 10 && player.randomTeleport(x, y, z, false)) {
-                return true;
+        // The old single 25-block band failed outright in a cave: every point landed in stone, the
+        // player did not move and the charge was gone. Try shorter bands before giving up.
+        for (double radius : ESCAPE_RADII) {
+            double minDistance = Math.min(10.0d, radius);
+            for (int i = 0; i < 16; i++) {
+                double x = player.getX() + (player.getRandom().nextDouble() - 0.5D) * 2.0D * radius;
+                double y = Mth.clamp(player.getY() + (double)(player.getRandom().nextInt(16) - 8),
+                        player.level().getMinBuildHeight(),
+                        player.level().getMinBuildHeight() + ((ServerLevel)player.level()).getLogicalHeight() - 1);
+                double z = player.getZ() + (player.getRandom().nextDouble() - 0.5D) * 2.0D * radius;
+                if(player.distanceToSqr(x, y, z) >= minDistance * minDistance
+                        && player.randomTeleport(x, y, z, false)) {
+                    return true;
+                }
+            }
+        }
+        return deterministicEscape(player);
+    }
+
+    /**
+     * Last resort for tight caves: walk rings around the caster and take the first spot where the
+     * body fits, the feet have ground under them and there is no fluid to land in. The point may
+     * be a wall away - substitution is a blink, not a walk - but it is a real displacement instead
+     * of a no-op.
+     */
+    private static boolean deterministicEscape(Player player) {
+        if (!(player.level() instanceof ServerLevel level)) {
+            return false;
+        }
+        Vec3 from = player.position();
+        for (double radius : SAFE_RADII) {
+            for (int i = 0; i < SAFE_DIRECTIONS; i++) {
+                double angle = (Math.PI * 2.0d * i) / SAFE_DIRECTIONS;
+                double x = from.x + Math.cos(angle) * radius;
+                double z = from.z + Math.sin(angle) * radius;
+                for (int dy = 1; dy >= -3; dy--) {
+                    double y = from.y + dy;
+                    if (y <= level.getMinBuildHeight() || y >= level.getMaxBuildHeight() - 1) {
+                        continue;
+                    }
+                    BlockPos feet = BlockPos.containing(x, y, z);
+                    if (!level.isLoaded(feet)
+                            || !level.getBlockState(feet).isAir()
+                            || !level.getBlockState(feet.above()).isAir()
+                            || !level.getBlockState(feet.below()).blocksMotion()
+                            || !level.getFluidState(feet).isEmpty()) {
+                        continue;
+                    }
+                    Vec3 target = new Vec3(feet.getX() + 0.5d, feet.getY(), feet.getZ() + 0.5d);
+                    if (player.distanceToSqr(target) < MIN_MARKER_DISTANCE * MIN_MARKER_DISTANCE
+                            || !level.noCollision(player, player.getBoundingBox().move(target.subtract(from)))) {
+                        continue;
+                    }
+                    player.teleportTo(target.x, target.y, target.z);
+                    return true;
+                }
             }
         }
         return false;

@@ -35,8 +35,6 @@ public class RasenganJutsuAbility extends Ability implements Ability.Channeled {
     }
 
 
-    /** C B B C B */
-    public static final long COMBO = 332L;
 
     /** Ticks of channelling before the sphere is worth throwing. */
     private static final int MIN_CHARGE = 20;
@@ -50,18 +48,13 @@ public class RasenganJutsuAbility extends Ability implements Ability.Channeled {
     private static final float MIN_DAMAGE = 4.0f;
     private static final float MAX_DAMAGE = 16.0f;
 
-    /** How far in front of the caster the sphere reaches at its smallest and at full size. */
+    /** How far in front of the caster the sphere reaches at its smallest and at full size, before mastery. */
     private static final double MIN_REACH = 2.0d;
     private static final double MAX_REACH = 3.5d;
 
     @Override
     public ActivationType activationType() {
         return ActivationType.CHANNELED;
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override
@@ -128,7 +121,8 @@ public class RasenganJutsuAbility extends Ability implements Ability.Channeled {
         float power = Math.min(ticksActive, FULL_CHARGE) / (float) FULL_CHARGE;
         float mastery = Mastery.level(ninjaData, this);
         float damage = (MIN_DAMAGE + (MAX_DAMAGE - MIN_DAMAGE) * power) * (1.0f + 0.5f * mastery);
-        double reach = MIN_REACH + (MAX_REACH - MIN_REACH) * power;
+        float reachMultiplier = Mastery.scaled(ninjaData, this, 1.0f, 1.3f);
+        double reach = (MIN_REACH + (MAX_REACH - MIN_REACH) * power) * reachMultiplier;
 
         Vec3 look = player.getLookAngle();
         Vec3 centre = player.position()

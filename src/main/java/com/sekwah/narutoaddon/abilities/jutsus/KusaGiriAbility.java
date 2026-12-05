@@ -30,13 +30,15 @@ import net.minecraft.world.phys.Vec3;
  * <p>A sword is a poor harvest tool and a ninja is often a farmer. This is the compromise the scythe
  * teaches: the blade is swung low and flat in an eighty-degree arc, reaching well beyond arm's length,
  * and the stroke is not meant for a body at all but for everything growing in front of the caster -
- * ripe crops, grass and ferns, flowers and leaves, and the bushes and vines at head height. It cuts
- * what a hand could pick, drops it as the hand would, and leaves the soil, the stone and the trunks
- * where they were.</p>
+ * ripe crops, grass and ferns, flowers and leaves, the bushes and vines at head height, and the
+ * cobwebs a cave mouth is strung with. The arc follows the gaze: held level it sweeps the field, and
+ * raised it climbs, so a curtain of hanging vines above the caster is cut too. It cuts what a hand
+ * could pick, drops it as the hand would, and leaves the soil, the stone and the trunks where they
+ * were.</p>
  *
- * <p>What it refuses to touch matters as much as what it takes: only crops, bushes, flowers and
- * leaves are cut, so a swing in a store room does not open a chest, and a swing at a wall does not
- * mine it.</p>
+ * <p>What it refuses to touch matters as much as what it takes: only crops, bushes, flowers, leaves
+ * and cobwebs are cut, so a swing in a store room does not open a chest, and a swing at a wall does
+ * not mine it.</p>
  */
 public class KusaGiriAbility extends Ability implements Ability.Cooldown, Ability.Channeled {
 
@@ -46,8 +48,18 @@ public class KusaGiriAbility extends Ability implements Ability.Cooldown, Abilit
         return 8;
     }
 
-    /** 1 3 2 2 2 3 - the kenjutsu seals and the two keys of the scythe stroke. */
-    public static final long COMBO = 212L;
+    /**
+     * A field is cut once and then has to grow back, and a stroke that finds nothing is not practice
+     * at all - so real strokes come far more rarely than the five-second cooldown alone suggests,
+     * and the ordinary credit would ask for a whole harvest season of swinging. Eight times the
+     * ordinary credit brings the bar to ninety percent in about thirty real strokes, which is a few
+     * farming trips rather than a grind; the technique only ever grows in reach and price, so this
+     * buys convenience, not power.
+     */
+    @Override
+    public float masteryGain() {
+        return 8.0f;
+    }
 
     public static final ResourceLocation ID = new ResourceLocation(NarutoAddonMod.MOD_ID, "kusa_giri");
 
@@ -64,8 +76,9 @@ public class KusaGiriAbility extends Ability implements Ability.Cooldown, Abilit
     /** Ticks of holding needed to extend the slash by one block. */
     private static final int TICKS_PER_BLOCK = 2;
 
-    /** How tall the slash stands. */
-    private static final int HEIGHT = 3;
+    /** How far the slash reaches below and above the line of the gaze. */
+    private static final int VERTICAL_BELOW = 1;
+    private static final int VERTICAL_ABOVE = 2;
 
     /** Half of the 80 degree fan the blade covers. */
     private static final double HALF_ANGLE_DEGREES = 40.0d;
@@ -76,11 +89,6 @@ public class KusaGiriAbility extends Ability implements Ability.Cooldown, Abilit
     @Override
     public ActivationType activationType() {
         return ActivationType.CHANNELED;
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override
@@ -145,6 +153,11 @@ public class KusaGiriAbility extends Ability implements Ability.Cooldown, Abilit
         range = Math.max(BASE_RANGE, range);
 
         double minDot = Math.cos(Math.toRadians(HALF_ANGLE_DEGREES));
+        // The stroke lies in a plane that follows the gaze. Held level it sweeps the field at waist
+        // and head height; raised, the same plane climbs with the look, so a curtain of vines above
+        // the caster is cut instead of being ignored. Looking straight up or down has no usable
+        // slope, so the sweep stays level there and relies on the block under the crosshair.
+        double risePerBlock = horizontal < 1.0e-4d ? 0.0d : look.y / horizontal;
         BlockPos origin = player.blockPosition();
         int cut = 0;
         for (int dx = -range; dx <= range; dx++) {
@@ -157,8 +170,12 @@ public class KusaGiriAbility extends Ability implements Ability.Cooldown, Abilit
                 if ((dx * dirX + dz * dirZ) / Math.sqrt(distanceSq) < minDot) {
                     continue;
                 }
-                for (int up = 0; up < HEIGHT; up++) {
-                    BlockPos pos = origin.offset(dx, up, dz);
+                int centre = (int) Math.round(Math.sqrt(distanceSq) * risePerBlock);
+                for (int layer = -VERTICAL_BELOW; layer <= VERTICAL_ABOVE; layer++) {
+                    BlockPos pos = origin.offset(dx, centre + layer, dz);
+                    if (pos.getY() < level.getMinBuildHeight() || pos.getY() >= level.getMaxBuildHeight()) {
+                        continue;
+                    }
                     if (harvestable(level.getBlockState(pos)) && level.mayInteract(player, pos)) {
                         cut += cutPlant(level, pos, player);
                     }
@@ -230,6 +247,9 @@ public class KusaGiriAbility extends Ability implements Ability.Cooldown, Abilit
                 || state.is(Blocks.TALL_GRASS) || state.is(Blocks.LARGE_FERN)
                 || state.is(Blocks.DEAD_BUSH) || state.is(Blocks.SUGAR_CANE)
                 || state.is(Blocks.BAMBOO) || state.is(Blocks.BAMBOO_SAPLING)
+                // Cobwebs are not a plant, but a scythe through a cave mouth is exactly what a
+                // ninja wants, and the stroke already refuses chests and walls.
+                || state.is(Blocks.COBWEB)
                 || state.is(Blocks.VINE) || state.is(Blocks.GLOW_LICHEN)
                 || state.is(Blocks.LILY_PAD) || state.is(Blocks.SEAGRASS)
                 || state.is(Blocks.KELP) || state.is(Blocks.KELP_PLANT)

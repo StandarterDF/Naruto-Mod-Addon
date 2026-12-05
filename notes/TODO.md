@@ -34,7 +34,7 @@
 - [x] Остаточное напряжение и отдых: `strain`, `tau` 30/60/90–180 с; сон обнуляет `strain`/`gateStrain` + бафф чакры ×3.0 на 30 с — `chakra-economy.md §2.5`, `balance-change-plan.md §2.2`.
 - [x] Размер пула: дерево даёт 830+6 = 836 очков; медитация добавляет к ёмкости 25–100 за живого клона с капом 200 и falloff скорости 0.5 — `chakra-economy.md §6`, `balance-change-plan.md §2.3`.
 - [x] Таймер режима `мм:сс` по суммарному запасу; отходняк и отдых в HUD — `chakra-economy.md §7`, `balance-change-plan.md §2.4`.
-- [x] Чакра-батареи: слот Curios `chakra_battery`, подпитка upkeep из Curios раньше инвентаря; отдельного суммарного бара `пул + батареи` нет (решение владельца), прогноз таймера батареи всё равно учитывает — `balance-change-plan.md §4.5`, `chakra-economy.md §7`, `technical-plan.md §5`.
+- [x] Чакра-батареи: слот Curios `chakra_battery`, подпитка upkeep из Curios раньше инвентаря; в HUD отображается суммарный максимум (пул+батарея); батарея остаётся отдельным резервом (тратится последней, не восстанавливается регенерацией, требует перезарядки/переустановки); прогноз таймера батареи всё равно учитывает — `balance-change-plan.md §4.5`, `chakra-economy.md §7`, `technical-plan.md §5`.
 - [x] Самехада: списание только за зачисленное; полный меч без плаща отдаёт чакру сам; рост `effectiveMax = 2500·(1+0.5·feedingLevel)` — `balance-change-plan.md §2.5`, `chakra-economy.md §7.2`.
 - [x] Книга-путеводитель: журнал подсказок, главы из записок, привязка к игроку, перекрафт с восстановлением — `balance-change-plan.md §5.1`, `technical-plan.md §5`.
 - [x] Убрать записку из крафта (рецепт `recipes/ninja_note.json` удалён 26.11.2026): записки только из лута — `balance-change-plan.md §5.1`.
@@ -62,22 +62,32 @@
 - [ ] HUD/lang/debug, `en_us` + `ru_ru`, `notes/WEBChanges.md` (не `docs/`) — `balance-change-plan.md §8`.
 - [ ] Плейтест-сценарии и порядок выпуска — `balance-change-plan.md §9`, `technical-plan.md §9`, `playthrough.md`.
 
+### Сделано 27.11.2026
+- [x] Снижены пороги веток дерева: Кендзюцу `{0,2,4,8,10,10}` (великие клинки 10, Вакуумный клинок 8), Атлетика `{0,3,4,6,7,7}` (сцепление чакры 6, Water Walk 3), Клоны `{0,5,8,12,16,20}` (обмен с клоном 8).
+- [x] Устранено двойное списание чакры стоек (одна стойка в двух наборах) — дедуп по `canonicalModeId`.
+- [x] HUD: убрана строка «Нагрузка X с» (strain), оставлены метки режимов и счётчик Врат.
+- [x] Таймер чакры: прогноз — корень `E − net·t − a·t²` по запасу (пул+батарея), где `net` = текущий расход − весь устойчивый приток (пассивный реген, броня/чары, клоны-медитация), `a` — половина суммы ramp; flat-строки гасят пассивный реген; у Камуи учитывается своё окно; обновление раз в секунду. Вывод — `мм:сс`; прогноз больше 999 с не показывается (на полном освоении ramp почти плоский, уравнение даёт сотни тысяч секунд, а бар не двигается — такое время никто не потратит).
+- [x] Общая нагрузка `commonStrainSeconds`: медленный общий пул, мягко ускоряет рост расхода; сбрасывается сном вместе с mode/gate strain.
+- [x] Подзорная труба: ванильная виньетка сохранена, оверлеи режимов поверх.
+- [x] Полевой ремонт: из описания убрано упоминание требования «без Шарингана/Риннегана/Шести Путей» (гейт остался).
+
 ---
 
 ## 2. Ачивки (🟡 proposal, фазы A–D)
 
 Источник: `notes/research/achievements/` (`design.md`, `proposals.md`, `implementation.md`, `current-system.md`).
-Текущее состояние: 22 JSON, 5 триггеров, только `recipes`-награды — `current-system.md`.
+Текущее состояние: 118 JSON (95 новых достижений в 6 вкладках `techniques/dojutsu/modes/world/secrets` + существующие `ninja`, `recipes`), универсальный триггер `narutoaddon:addon_event` + 5 старых. Язык EN/RU 2843 ключа.
 
-- [ ] ~95 новых достижений в 6 вкладках (`ninja`, `techniques`, `dojutsu`, `modes`, `world`, `secrets`); секреты скрытые — `proposals.md §1`, `design.md §4`. ⚠️ Открыто: 6 или 12 вкладок (`design.md §2.1` vs `proposals.md §0`).
-- [ ] Новые триггеры: `skill_unlocked`, `dojutsu_opened`, `mode_activated`, `boss_milestone`, `clone_event`, `life_saved`, `stat_reached` (+ `clone_count`, `worker_job`, `absorption`, `sensing`, `utility_used`, `world_entered`, `secret_discovered`) — `design.md §3.2`, `proposals.md §2`, `implementation.md §3.3`.
-- [ ] Точки вызова: `BossMilestoneEvents`, `NinjaRanks`, `Mastery`/`Ability`, `JutsuScrollItem`, пакеты, клоны, `ToggleState`, сенсорика — `implementation.md §2.2`.
-- [ ] Display-less технические узлы; семантика requirements (И/ИЛИ; ⚠️ `implementation.md §1/§9.2` устарела — смотреть `design.md §2.3`) — `design.md §2.3–2.5`.
-- [ ] Рамки task/goal/challenge; награды только через кодовый ledger — `design.md §2.6–2.7`, `proposals.md §4`.
+- [x] ~95 новых достижений в 6 вкладках (`ninja`, `techniques`, `dojutsu`, `modes`, `world`, `secrets`); секреты скрытые — `proposals.md §1`, `design.md §4`. (сделано 27.11.2026, вкладок 6) ⚠️ Открыто: 6 или 12 вкладок (`design.md §2.1` vs `proposals.md §0`).
+- [x] Новые триггеры: `skill_unlocked`, `dojutsu_opened`, `mode_activated`, `boss_milestone`, `clone_event`, `world_entered`, `utility_used` реализованы через общий `narutoaddon:addon_event`; НЕ навешены `life_saved`, `stat_reached`, `secret_discovered`. (+ `clone_count`, `worker_job`, `absorption`, `sensing`) — `design.md §3.2`, `proposals.md §2`, `implementation.md §3.3`.
+- [x] Точки вызова: `BossMilestoneEvents`, `ServerUnlockSkillPacket`, клоны, `ToggleState`/активации, dimension-change — `implementation.md §2.2`.
+- [x] Display-less технические узлы; семантика requirements (внешний AND / внутренний OR соблюдены) — `design.md §2.3–2.5`.
+- [x] Рамки task/goal/challenge — `design.md §2.6–2.7`, `proposals.md §4`.
+- [ ] Награды только через кодовый ledger — `design.md §2.6–2.7`, `proposals.md §4`.
 - [ ] Ledger наград: `claimedAchievementRewards: Set<String>` в `NinjaData` + `NarutoAdvancements.onReward` — `proposals.md §4.2`.
 - [ ] Бюджет: ~150–200 очков скиллов, ~6–8k XP, без топ-предметов; обмен 10 XP = 1 очко — `proposals.md §4.3`, `design.md §2.7/§6`.
 - [ ] Backfill старых миров по состоянию (`advancementBackfillVersion`) — `implementation.md §7`, `proposals.md §6`.
-- [ ] Миграция: старые id не переименовывать; `ninjaRanksEnabled=false` гасит ранговую ветку — `design.md §8`, `proposals.md §6`, `current-system.md §1`.
+- [x] Миграция: старые id не переименовывать; `ninjaRanksEnabled=false` гасит ранговую ветку (id не тронуты) — `design.md §8`, `proposals.md §6`, `current-system.md §1`.
 - [ ] Тесты: `/advancements`, `/reload`, JSON-валидность, lang-ключи, бюджет ≤200, anti-farm — `proposals.md §7`, `implementation.md §6`.
 - [ ] Порядок: A — JSON на существующих триггерах; B — новые триггеры + backfill; C — ledger наград; D — секреты — `proposals.md §3`.
 
@@ -133,7 +143,7 @@
 - [ ] `notes/modes/01-gates-and-body.md` — статика Врат (дрен 0.9/20т, «~22 с», лимит `1+round(m·7)`) → экспонента, монотонные цели, `gateStrain`; `UNTIL_TAG`/grace-марки остаются, смысл тот же.
 - [ ] `notes/modes/02-cloaks-and-tailed-beasts.md` — Хвостатый Haste I→II; Совершенный/Разделённый числа и upkeep → финал из `balance-explained.md`; allow-list плаща.
 - [ ] `notes/modes/03-sage-and-six-paths.md` — Шесть Путей: upkeep, реген, ModePower +0.35→+0.20, тело +0.8/+2; Гудодама +6/+4 → +3/+3, орб/70т, −2 орба; Гудодама-форма стакается поверх (не исключение).
-- [x] `notes/modes/04–07` (глаза) — upkeep-числа → растущий расход; Тенсейган: 9 орбов, Orb Shot 315 при m=1 (радиус 13.2), реген 75 т, кривая `0.28 / 0.0555`, tau 180 с; DR ×0.75. Плоский upkeep 0.65 больше не используется.
+- [x] `notes/modes/04–07` (глаза) — upkeep-числа → растущий расход; Тенсейган: 9 орбов, Orb Shot 315 при m=1 (радиус 13.2), реген 75 т, кривая `0.28 / 0.0055`, tau 180 с, mastery floor 0.10 (рампа специально мягкая: ~10 минут на 1200 чакры к 95 %); DR ×0.75. Плоский upkeep 0.65 больше не используется.
 - [ ] `notes/modes/08-mode-metrics.md` — все таблицы upkeep/DPS: flat → прогнозы `mode_forecast.py`; Врата 8: 132 DPS/кламп до 1 HP за ~21.1 с → safety 180 с; Гудодама 205.2 → ~110–140; Самехада `upkeep 50/реген 50` → «списание только за зачисленное» + `effectiveMax`.
 - [ ] `notes/mode-comparison.md` — пересчитать тиры/DPS/EHP/`damagePerChakra` (формула привязана к flat-upkeep); метрики Врат, Самехады, ModePower.
 - [ ] `notes/progression.md` — капы пула (diminishing, hard cap 500, медитация +200, falloff), восстановление после сна, бафф 30 с; книга-путеводитель вместо 6 страниц.

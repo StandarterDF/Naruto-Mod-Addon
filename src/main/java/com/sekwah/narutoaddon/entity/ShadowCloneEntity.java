@@ -3,6 +3,7 @@ package com.sekwah.narutoaddon.entity;
 import com.sekwah.narutoaddon.block.NarutoBlocks;
 import com.sekwah.narutoaddon.abilities.AbilityUnlocks;
 import com.sekwah.narutoaddon.abilities.NarutoAbilities;
+import com.sekwah.narutoaddon.abilities.jutsus.KamuiJutsuAbility;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutoaddon.capabilities.mastery.MeditationData;
@@ -21,6 +22,7 @@ import com.sekwah.narutoaddon.entity.ai.CloneUseShieldGoal;
 import com.sekwah.narutoaddon.entity.ai.WorkerChopGoal;
 import com.sekwah.narutoaddon.util.CloneArms;
 import com.sekwah.narutoaddon.util.CloneModes;
+import com.sekwah.narutoaddon.util.CloneSelfArts;
 import com.sekwah.narutoaddon.entity.ai.WorkerFishGoal;
 import com.sekwah.narutoaddon.entity.ai.WorkerHarvestGoal;
 import com.sekwah.narutoaddon.entity.ai.WorkerHuntGoal;
@@ -63,7 +65,11 @@ import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.control.MoveControl;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
+import net.minecraft.world.entity.ai.navigation.PathNavigation;
+import net.minecraft.world.entity.ai.navigation.WaterBoundPathNavigation;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.OpenDoorGoal;
@@ -72,6 +78,7 @@ import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.monster.RangedAttackMob;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.pathfinder.BlockPathTypes;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.entity.projectile.ThrownTrident;
@@ -85,6 +92,12 @@ import net.minecraft.world.item.ShieldItem;
 import net.minecraft.world.item.TridentItem;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.phys.Vec3;
+import com.sekwah.narutoaddon.abilities.utility.WaterWalkAbility;
 import net.minecraftforge.network.NetworkHooks;
 
 import javax.annotation.Nullable;
@@ -120,6 +133,16 @@ import java.util.UUID;
  */
 public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob {
 
+    /**
+     * How far a meditating clone may be left behind before it pops.
+     *
+     * <p>1024 blocks is well beyond the maximum meditation reach (512 by default), so a pair this
+     * far away is already useless as a battery; leaving it standing would only keep a chunk of the
+     * world loaded for nothing. Clones parked in Kamui are exempt: the pocket dimension is storage,
+     * and the caster is expected to step back in for them.</p>
+     */
+    private static final double MEDITATION_LEASH_BLOCKS = 1024.0d;
+
     private static final EntityDataAccessor<Optional<UUID>> DATA_OWNER =
             SynchedEntityData.defineId(ShadowCloneEntity.class, EntityDataSerializers.OPTIONAL_UUID);
     private static final EntityDataAccessor<String> DATA_OWNER_NAME =
@@ -136,6 +159,14 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
     private static final EntityDataAccessor<Boolean> DATA_SENIN_MEDITATION =
             SynchedEntityData.defineId(ShadowCloneEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> DATA_WORKER =
+            SynchedEntityData.defineId(ShadowCloneEntity.class, EntityDataSerializers.BOOLEAN);
+
+    /**
+     * Whether the copy is holding the water-walking film this tick. Synced so the client applies
+     * the same surface physics and pose the server does: the flag also decides whether the copy
+     * counts as being in the liquid, which drives swimming animation and camera height.
+     */
+    private static final EntityDataAccessor<Boolean> DATA_WATER_WALKING =
             SynchedEntityData.defineId(ShadowCloneEntity.class, EntityDataSerializers.BOOLEAN);
 
     /** Whether a fishing worker currently has its line in the water; drives the arm pose and line. */
@@ -207,6 +238,13 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
      */
     public static final double MELEE_REACH = 3.0d;
 
+    /**
+     * How far a copy may be from its current enemy and still consider itself in that fight instead
+     * of answering its caster's recall. Beyond this the enemy has broken away (or the copy was
+     * thrown far from it), so the follow goal is free to take over again.
+     */
+    public static final double ENGAGED_LEASH = 32.0d;
+
     /** Chibi clones are scaled down, both for rendering and for their hitbox. */
     public static final float CHIBI_SCALE = 0.5f;
     private static final EntityDimensions CHIBI_DIMENSIONS =
@@ -219,6 +257,17 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
     };
 
     private int lifetime = DEFAULT_LIFETIME;
+
+    /**
+     * World game time at which this copy pops, or {@code -1} when the copy could not be anchored to a
+     * clock. The lifetime is measured against this deadline rather than against the entity's own tick
+     * counter, because an entity only ticks while its chunk is entity-ticking: a worker posted beyond
+     * the ticking range of every player stopped ageing while the copies around the caster kept going,
+     * so a squad summoned in one breath came apart over a span of minutes instead of together. The
+     * deadline is absolute, so all copies of one cast expire at the same world time whether or not
+     * they were being ticked in between.
+     */
+    private long expiresAtGameTime = -1L;
 
     /**
      * Ticks during which a freshly summoned clone shrugs off every blow but its caster's. A clone
@@ -255,6 +304,13 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
 
     /** What a worker was told to do, decided by the tool in the caster's main hand. */
     private WorkerJob workerJob = WorkerJob.FARM;
+
+    /**
+     * How much faster a worker's shift runs than a bare copy's, from the caster's stances. Server
+     * only and cached for a second at a time by {@link com.sekwah.narutoaddon.util.WorkerHaste};
+     * {@code 1.0} means no bonus.
+     */
+    private float workerHaste = 1.0f;
 
     /**
      * True for a copy the shadow shuriken left where its blade struck.
@@ -298,6 +354,9 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
         this.xpReward = 0;
         // Clones only ever leave when their timer runs out, never because the player wandered off.
         this.setPersistenceRequired();
+        // A copy that dives has to be able to steer in three dimensions; the default control never
+        // touches yya, so a diving clone would only move horizontally.
+        this.moveControl = new CloneMoveControl(this);
     }
 
     public ShadowCloneEntity(Level level, Player owner, int lifetime, boolean chibi) {
@@ -350,6 +409,7 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
         this.entityData.define(DATA_MEDITATING, false);
         this.entityData.define(DATA_SENIN_MEDITATION, false);
         this.entityData.define(DATA_WORKER, false);
+        this.entityData.define(DATA_WATER_WALKING, false);
         this.entityData.define(DATA_FISHING, false);
         this.entityData.define(DATA_FISHING_POS, BlockPos.ZERO);
         this.entityData.define(DATA_WORK_SWING, false);
@@ -694,6 +754,284 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
         return this.isUsingItem() && this.getUseItem().getItem() instanceof ShieldItem;
     }
 
+    /**
+     * Whether the copy is walking liquids this tick, refreshed on the movement beat.
+     *
+     * <p>A battle clone is a copy of the body, so it crosses the same liquid the caster does, and
+     * it crosses it on its own once {@code clonesWaterWalk} is on. The answer is cached once per
+     * tick because {@link #canStandOnFluid(FluidState)} is asked by the collision, the travel code
+     * and the pathfinder many times in one move. On the client it is read from {@link
+     * #DATA_WATER_WALKING}: the owning player's toggle is not available there, and the server
+     * already decided the answer.</p>
+     */
+    private boolean waterWalking;
+
+    /**
+     * What the last {@code WATER} pathfinding malus was set to, so the override is written only
+     * when the flag flips. {@link BlockPathTypes#WATER} is {@code 8.0f} by default, which is what
+     * a clone had before this feature existed; {@code 0.0f} makes the pathfinder prefer the water
+     * route while the film holds.
+     */
+    private boolean waterWalkMalusApplied;
+
+    // ---------------------------------------------------------------------------------------------
+    //  Diving: a fighting copy follows a target (or its caster) down into the water.
+    // ---------------------------------------------------------------------------------------------
+
+    /** How many ticks a dive may last without the copy surfacing before it is cut short. */
+    private static final int DIVE_TIMEOUT_TICKS = 400;
+    /** Ticks the copy stays surfaced after a forced surfacing before it may dive again. */
+    private static final int DIVE_COOLDOWN_TICKS = 100;
+    /** How much upward movement a forced surfacing adds per tick (clamped so it does not rocket). */
+    private static final double SURFACE_PUSH = 0.05d;
+    private static final double SURFACE_PUSH_CAP = 0.3d;
+
+    /** 3D navigation for swimming (real Y, only updates inside a liquid), mirroring Drowned. */
+    private PathNavigation waterNavigation;
+    /** The normal ground navigation; kept so diving can switch back and the copy can walk on land. */
+    private PathNavigation groundNavigation;
+    /** Whether this fighting copy is currently diving after a submerged target. */
+    private boolean diving;
+    /** Ticks spent in the current dive; reset whenever a new dive starts. */
+    private int diveTicks;
+    /**
+     * Whether a cut-short dive is swimming straight up until it clears the water. While set, diving
+     * is forbidden so a live underwater target cannot drag the copy back down.
+     */
+    private boolean surfacing;
+    /** Ticks left before the copy may dive again after a forced surfacing. */
+    private int diveCooldownTicks;
+
+    /**
+     * Builds the two navigations Drowned keeps: a ground one (the default) and a 3D water one.
+     *
+     * <p>{@link WaterBoundPathNavigation} only updates its path while the mob is inside a liquid and
+     * uses the real Y of each node, so it can swim up and down. It is useless on land ({@code moveTo}
+     * returns null), which is exactly why the ground navigation is kept and restored whenever the
+     * copy stops diving.</p>
+     */
+    @Override
+    protected PathNavigation createNavigation(Level level) {
+        GroundPathNavigation ground = new GroundPathNavigation(this, level);
+        this.groundNavigation = ground;
+        this.waterNavigation = new WaterBoundPathNavigation(this, level);
+        return ground;
+    }
+
+    /**
+     * Decides, once per tick, whether the copy should dive and switches between the two
+     * navigations. Vanilla calls this from {@code Entity.tick()}, the same hook {@code Drowned} uses.
+     */
+    @Override
+    public void updateSwimming() {
+        if (this.level().isClientSide) {
+            // The server decides the swimming flag and syncs it; recomputing here would fight it.
+            return;
+        }
+
+        if (this.surfacing) {
+            this.updateSurfacing();
+            return;
+        }
+
+        if (this.diveCooldownTicks > 0) {
+            this.diveCooldownTicks--;
+        }
+
+        LivingEntity anchor = this.getTarget() != null ? this.getTarget() : this.getOwner();
+        boolean anchorInWater = anchor != null && anchor.getFluidHeight(FluidTags.WATER) > 0.0d;
+        boolean anchorBelow = anchorInWater && anchor.getY() < this.getEyeY() - 1.0d;
+        boolean canDive = !this.isWorker() && !this.isMeditating() && anchorBelow
+                && this.diveCooldownTicks <= 0;
+
+        boolean desired = canDive
+                // Keep diving while still submerged (even on the bottom) so the copy can swim
+                // toward the target; only leave the water navigation once it has broken the surface.
+                || (this.diving && this.getFluidHeight(FluidTags.WATER) > 0.0d);
+
+        if (this.diving && desired) {
+            this.diveTicks++;
+            if (this.diveTicks > DIVE_TIMEOUT_TICKS) {
+                // Stuck too long: swim straight up instead of grinding against the bottom.
+                this.beginSurfacing();
+                return;
+            }
+        }
+
+        if (desired != this.diving) {
+            this.diving = desired;
+            if (desired) {
+                this.diveTicks = 0;
+                if (this.waterNavigation != null) {
+                    this.navigation = this.waterNavigation;
+                }
+            } else if (this.groundNavigation != null) {
+                this.navigation = this.groundNavigation;
+            }
+            this.getNavigation().stop();
+        }
+
+        if (this.diving) {
+            this.setSwimming(true);
+        } else {
+            super.updateSwimming();
+        }
+    }
+
+    /** Leaves the water navigation and starts the forced climb to the surface. */
+    private void beginSurfacing() {
+        this.diving = false;
+        this.surfacing = true;
+        this.diveTicks = 0;
+        if (this.groundNavigation != null) {
+            this.navigation = this.groundNavigation;
+        }
+        this.getNavigation().stop();
+        this.setSwimming(true);
+    }
+
+    /**
+     * Climbs out of the water after a cut-short dive. Diving is forbidden until the copy has broken
+     * the surface ({@link #getFluidHeight} of water drops to zero), so a still-submerged target
+     * cannot pull it back down mid-climb; a short cooldown then prevents an immediate re-dive.
+     */
+    private void updateSurfacing() {
+        this.diving = false;
+        boolean stillInWater = this.getFluidHeight(FluidTags.WATER) > 0.0d;
+        if (!stillInWater) {
+            this.surfacing = false;
+            this.diveCooldownTicks = DIVE_COOLDOWN_TICKS;
+            this.setSwimming(false);
+            super.updateSwimming();
+            return;
+        }
+        Vec3 dm = this.getDeltaMovement();
+        this.setDeltaMovement(dm.x,
+                Mth.clamp(dm.y + SURFACE_PUSH, -SURFACE_PUSH_CAP, SURFACE_PUSH_CAP), dm.z);
+        this.setSwimming(true);
+        if (this.groundNavigation != null && this.navigation != this.groundNavigation) {
+            this.navigation = this.groundNavigation;
+            this.getNavigation().stop();
+        }
+    }
+
+    @Override
+    public void travel(Vec3 movement) {
+        if (this.isControlledByLocalInstance() && this.isInWater() && this.diving) {
+            // The Drowned pattern, only while the copy is deliberately diving: a short push, a
+            // single move, then heavy drag. A copy that just fell in the water keeps vanilla
+            // buoyancy, currents and Depth Strider.
+            this.moveRelative(0.02f * this.getSpeed(), movement);
+            this.move(MoverType.SELF, this.getDeltaMovement());
+            this.setDeltaMovement(this.getDeltaMovement().scale(0.9d));
+        } else {
+            super.travel(movement);
+        }
+    }
+
+    @Override
+    public void aiStep() {
+        if (this.level().isClientSide) {
+            // Read before super: the same tick's travel and render must see the server's answer.
+            this.waterWalking = this.entityData.get(DATA_WATER_WALKING);
+        } else {
+            boolean desired = (this.casterWaterWalks() || NarutoConfig.clonesWaterWalk)
+                    && !this.isWorker() && !this.diving && !this.surfacing;
+            if (desired != this.waterWalking) {
+                this.waterWalking = desired;
+                this.entityData.set(DATA_WATER_WALKING, desired);
+            }
+            this.applyWaterWalkPathfinding(desired);
+        }
+        super.aiStep();
+    }
+
+    /** Rewrites the {@code WATER} malus only when the flag changed, never every tick. */
+    private void applyWaterWalkPathfinding(boolean walkingOnLiquid) {
+        if (walkingOnLiquid == this.waterWalkMalusApplied) {
+            return;
+        }
+        this.waterWalkMalusApplied = walkingOnLiquid;
+        this.setPathfindingMalus(BlockPathTypes.WATER,
+                walkingOnLiquid ? 0.0f : BlockPathTypes.WATER.getMalus());
+    }
+
+    /**
+     * Keeps the water route preferred while the film holds.
+     *
+     * <p>{@link CloneFollowOwnerGoal} borrows the {@code WATER} malus for its own path and writes
+     * the value it saved back on stop, so a plain one-time override in {@code aiStep} could be
+     * undone mid-life. Reading the flag here makes the answer independent of goal order; when the
+     * film is down the map value is returned untouched, which is the pre-feature behaviour.</p>
+     */
+    @Override
+    public float getPathfindingMalus(BlockPathTypes type) {
+        if (this.waterWalking && type == BlockPathTypes.WATER) {
+            return 0.0f;
+        }
+        return super.getPathfindingMalus(type);
+    }
+
+    /** @return whether the clone's caster is holding Water Walking, in either toggle set. */
+    private boolean casterWaterWalks() {
+        Player owner = this.getOwner();
+        if (owner == null) {
+            return false;
+        }
+        INinjaData data = owner.getCapability(NinjaCapabilityHandler.NINJA_DATA).resolve().orElse(null);
+        return data != null && WaterWalkAbility.isActive(data);
+    }
+
+    /**
+     * The copy walks the surface of water and lava while its caster walks them.
+     *
+     * <p>Vanilla's {@code LiquidBlock} gives a full collision top to any body whose
+     * {@code canStandOnFluid} answers yes, which is the same hook a strider uses. Returning true for
+     * both liquids keeps the clone on the surface instead of swimming through it, and the pathfinder
+     * reads the same answer, so a following clone takes the water route rather than diving into it.</p>
+     */
+    @Override
+    public boolean canStandOnFluid(FluidState fluid) {
+        if (super.canStandOnFluid(fluid)) {
+            return true;
+        }
+        return this.waterWalking && (fluid.is(FluidTags.WATER) || fluid.is(FluidTags.LAVA));
+    }
+
+    /**
+     * The film keeps the copy from burning on the lava it is standing on.
+     *
+     * <p>Lava hurts every body whose bounding box touches it, and a body held on the surface still
+     * clips the top of the block. The caster's Water Walking puts that fire out, so the copy does the
+     * same instead of popping from the heat a moment after stepping onto the lake.</p>
+     */
+    @Override
+    public void lavaHurt() {
+        if (this.waterWalking) {
+            this.clearFire();
+            return;
+        }
+        super.lavaHurt();
+    }
+
+    /**
+     * A body walking the surface is not swimming in it.
+     *
+     * <p>{@code FloatGoal} floats a mob on any liquid it is inside, which on lava means a clone
+     * hopping the whole way across the lake. Reporting "not in the liquid" while the film holds the
+     * copy says exactly what is happening and keeps the floating goal, the swim physics and the
+     * current pushing out of it.</p>
+     */
+    @Override
+    public boolean isInWater() {
+        return !this.waterWalking && super.isInWater();
+    }
+
+    @Override
+    public boolean isInLava() {
+        return !this.waterWalking && super.isInLava();
+    }
+
     @Override
     public void tick() {
         super.tick();
@@ -726,6 +1064,18 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
             // The cloak's own arms, lent to the copy: the tail of the thin cloak, the sweep of the
             // tailed one, two arms of the settled one.
             CloneArms.tick(this);
+            // A fighting copy runs its own self-arts off its own chakra: it adapts its body to the
+            // water, lava or snow it stands in, kai's off an illusion, and follows the caster's great
+            // modes. A meditating copy is sitting still and never fights, so it is skipped.
+            if (!this.isMeditating() && this.tickCount % CloneSelfArts.INTERVAL == 0) {
+                CloneSelfArts.tick(this);
+            }
+        } else if (this.tickCount % com.sekwah.narutoaddon.util.WorkerHaste.UPDATE_INTERVAL == 0) {
+            // A worker keeps to its shift, but the body it is a copy of is still under whatever the
+            // caster is wearing: the gates, a cloak or Six Paths make it swing faster, and its speed
+            // follows the caster's own. The same beat also hands it the stance's step height, so a
+            // fast worker stops snagging on the lips its caster strides over.
+            com.sekwah.narutoaddon.util.WorkerHaste.update(this);
         }
 
         if (this.tickCount % 20 == 0) {
@@ -748,6 +1098,9 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
         if (this.isMeditating()) {
             // Keep the caster's link to this clone fresh, and its expiry honest, so a meditation
             // reaches as far as its mastery allows without anyone scanning the world for it.
+            if (this.enforceMeditationLeash()) {
+                return;
+            }
             this.refreshMeditationLink();
         }
 
@@ -761,14 +1114,15 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
             }
         }
 
-        if (--this.lifetime <= 0) {
+        int lifeLeft = this.remainingLifetimeTicks();
+        if (lifeLeft <= 0) {
             this.dispel();
             return;
         }
         // Once a second is enough for a countdown read off a name tag, and it keeps the entity data
         // from becoming a per-tick packet for every clone on the field.
         if (this.tickCount % 20 == 0) {
-            this.entityData.set(DATA_LIFETIME_LEFT, this.lifetime);
+            this.entityData.set(DATA_LIFETIME_LEFT, lifeLeft);
         }
 
         if (this.isMeditating() && this.tickCount % 4 == 0
@@ -1206,10 +1560,34 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
         this.entityData.set(DATA_SENIN_MEDITATION, senin);
     }
 
-    /** Sets how many ticks this clone still has before it pops on its own. */
+    /**
+     * Sets how long this clone lives, counted from now on the world clock. Anchoring the deadline
+     * rather than a bare counter is what keeps copies of one summon together: see
+     * {@link #expiresAtGameTime}.
+     */
     public void setLifetime(int lifetime) {
-        this.lifetime = lifetime;
-        this.entityData.set(DATA_LIFETIME_LEFT, Math.max(0, lifetime));
+        this.lifetime = Math.max(0, lifetime);
+        this.expiresAtGameTime = this.level() == null ? -1L
+                : this.level().getGameTime() + this.lifetime;
+        this.entityData.set(DATA_LIFETIME_LEFT, this.lifetime);
+    }
+
+    /**
+     * @return ticks of life left on the world clock. A copy outside an entity-ticking chunk does not
+     *     age by its own tick counter, but this number keeps falling, so it pops as soon as it is
+     *     ticked again instead of outliving its squad by minutes.
+     */
+    public int remainingLifetimeTicks() {
+        if (this.expiresAtGameTime <= 0L || this.level() == null) {
+            // No deadline to read (a copy built without a level): fall back to the stored count.
+            return this.lifetime;
+        }
+        return (int) Math.max(0L, this.expiresAtGameTime - this.level().getGameTime());
+    }
+
+    /** @return whether the world clock has reached this copy's deadline, ticked or not. */
+    public boolean isExpiredByClock() {
+        return this.remainingLifetimeTicks() <= 0;
     }
 
     /** @return how many ticks this copy still has, as last synced to the viewers. */
@@ -1239,13 +1617,52 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
         owner.getCapability(NinjaCapabilityHandler.NINJA_DATA).ifPresent(ninjaData ->
                 ninjaData.getMeditationData().register(this.getUUID(),
                         this.level().dimension().location(), this.position(),
-                        this.level().getGameTime() + Math.max(1, this.lifetime),
+                        this.level().getGameTime() + Math.max(1, this.remainingLifetimeTicks()),
                         this.isSeninMeditating()
                                 ? MeditationData.Kind.SENIN
                                 : MeditationData.Kind.CHAKRA));
     }
 
-    /** Takes this clone back out of its caster's list when it goes, so the link does not linger. */
+    /**
+     * Pops a meditating clone that can no longer serve its caster.
+     *
+     * <p>A pair left in the ordinary world is only useful while the caster is in the same dimension
+     * and within reach; once the caster has gone through a portal or walked more than
+     * {@link #MEDITATION_LEASH_BLOCKS} away, the link is dead weight and the clone is popped where
+     * it stands. Clones in Kamui are deliberately kept: the pocket dimension is a shelf, not an
+     * abandoned corner of the world, and the caster can come back for them.</p>
+     *
+     * @return whether the clone was popped
+     */
+    private boolean enforceMeditationLeash() {
+        if (this.level().isClientSide) {
+            return false;
+        }
+        // Once a second is enough for a leash; the owner lookup and the dimension compare do not
+        // need to run twenty times a second for every sitting clone in the world.
+        if (this.tickCount % 20 != 0) {
+            return false;
+        }
+        Player owner = this.getOwner();
+        if (owner == null) {
+            // The caster is offline; their clone waits rather than becoming a phantom that pops
+            // the moment they log back in from another world.
+            return false;
+        }
+        if (this.level().dimension().equals(KamuiJutsuAbility.KAMUI_DIMENSION)) {
+            return false;
+        }
+        boolean sameDimension = this.level().dimension().equals(owner.level().dimension());
+        if (!sameDimension || this.distanceToSqr(owner) > MEDITATION_LEASH_BLOCKS * MEDITATION_LEASH_BLOCKS) {
+            this.pop();
+            return true;
+        }
+        return false;
+    }
+
+    /**
+     * Takes this clone back out of its caster's list when it goes, so the link does not linger.
+     */
     private void dropMeditationLink() {
         Player owner = this.getOwner();
         if (owner == null) {
@@ -1277,6 +1694,37 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
      */
     public boolean isWorker() {
         return this.entityData.get(DATA_WORKER);
+    }
+
+    /** @return the worker's work-speed multiplier earned from its caster's stances, {@code 1.0} for none. */
+    public float getWorkerHaste() {
+        return this.workerHaste;
+    }
+
+    /** Writes the work-speed multiplier; never below one, so a shift is never slower than a bare one. */
+    public void setWorkerHaste(float haste) {
+        this.workerHaste = Math.max(1.0f, haste);
+    }
+
+    /**
+     * Scales one of a shift's base timers by the worker's haste: a stance bonus turns the walk-up,
+     * the swing and the pause between takes into a shorter, livelier loop. Never returns less than a
+     * tick, so a very fast worker still cannot take the same block twice in one tick.
+     */
+    public int hasteTicks(int baseTicks) {
+        if (this.workerHaste <= 1.0f) {
+            return baseTicks;
+        }
+        return Math.max(1, Math.round(baseTicks / this.workerHaste));
+    }
+
+    /**
+     * The same scaling for the pause between two scans, but never below half the base. A very fast
+     * worker rescanning its whole neighbourhood every couple of ticks would cost more than the extra
+     * blocks are worth, so the scan rate is capped while the work itself stays fast.
+     */
+    public int hasteCooldownTicks(int baseTicks) {
+        return Math.max((baseTicks + 1) / 2, this.hasteTicks(baseTicks));
     }
 
     /** Whether this worker is in the middle of a cast, used for the arm pose and the fishing line. */
@@ -1328,6 +1776,33 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
                 this.setHealth((float) WORKER_HEALTH);
             }
         }
+    }
+
+    /**
+     * Whether the copy is still busy with a living enemy it can actually reach, asked by
+     * {@code CloneFollowOwnerGoal} before it drags the copy back to its caster.
+     *
+     * <p>The follow goal sits below the melee goal, so a clone that is trading blows already refuses
+     * to leave. The gap is the melee goal's own twenty-tick path check: while it is deciding whether
+     * the enemy can be reached, it reports "not using", and the follow goal used to slip in, take the
+     * movement flag and teleport the clone away from an enemy still standing in front of it. This
+     * check keeps that from happening: as long as the target is alive, close, and either in sight
+     * or already within arm's reach, the fight wins over the recall.</p>
+     *
+     * <p>Deliberately not a hard lock. A target behind a wall, in another cave or far beyond the
+     * leash stops counting, so a clone cannot be stuck forever on an enemy it will never reach:
+     * losing sight of it is enough for the follow goal to take over again.</p>
+     */
+    public boolean isEngagedInFight() {
+        LivingEntity target = this.getTarget();
+        if (target == null || !target.isAlive() || target.level() != this.level()) {
+            return false;
+        }
+        double distanceSqr = this.distanceToSqr(target);
+        if (distanceSqr > ENGAGED_LEASH * ENGAGED_LEASH) {
+            return false;
+        }
+        return distanceSqr <= MELEE_REACH * MELEE_REACH || this.hasLineOfSight(target);
     }
 
     /**
@@ -1616,6 +2091,11 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
             tag.putString("SourceAbility", this.sourceAbility.toString());
         }
         tag.putInt("Lifetime", this.lifetime);
+        // The absolute deadline is what a reloaded copy should trust; the counter is kept for older
+        // saves and for anyone reading the tag by hand.
+        if (this.expiresAtGameTime > 0L) {
+            tag.putLong("ExpiresAt", this.expiresAtGameTime);
+        }
         tag.put("Ammo", this.ammo.save(new CompoundTag()));
         tag.putBoolean("Explosive", this.explosive);
         tag.putBoolean("Illusion", this.isIllusion());
@@ -1653,7 +2133,19 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
         this.sourceAbility = tag.contains("SourceAbility")
                 ? ResourceLocation.tryParse(tag.getString("SourceAbility"))
                 : null;
-        this.setLifetime(tag.contains("Lifetime") ? tag.getInt("Lifetime") : DEFAULT_LIFETIME);
+        int savedLifetime = tag.contains("Lifetime") ? tag.getInt("Lifetime") : DEFAULT_LIFETIME;
+        long savedDeadline = tag.contains("ExpiresAt") ? tag.getLong("ExpiresAt") : -1L;
+        if (savedDeadline > 0L) {
+            // A copy written by this version: the deadline is absolute world time, so it keeps
+            // ageing correctly across a reload or a chunk that stopped ticking in between.
+            this.lifetime = Math.max(0, savedLifetime);
+            this.expiresAtGameTime = savedDeadline;
+            this.entityData.set(DATA_LIFETIME_LEFT,
+                    (int) Math.max(0L, this.expiresAtGameTime - this.level().getGameTime()));
+        } else {
+            // An older save stored the ticks that were left, so anchoring them to now is right.
+            this.setLifetime(savedLifetime);
+        }
         this.ammo = tag.contains("Ammo") ? ItemStack.of(tag.getCompound("Ammo")) : ItemStack.EMPTY;
         this.explosive = tag.getBoolean("Explosive");
         this.setIllusion(tag.getBoolean("Illusion"));
@@ -1688,5 +2180,50 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
     @Override
     public Packet<ClientGamePacketListener> getAddEntityPacket() {
         return NetworkHooks.getEntitySpawningPacket(this);
+    }
+
+    /**
+     * Steering for a copy that can swim in three dimensions.
+     *
+     * <p>On land this is the vanilla control: walk toward the wanted point, jump over steps. In water
+     * it walks the same way horizontally but also points {@code yya} up or down toward the wanted Y,
+     * which the water travel code then turns into a dive or a climb. {@code setSpeed} still sets
+     * {@code zza}, so the forward movement remains the familiar pathfinding one.</p>
+     */
+    static final class CloneMoveControl extends MoveControl {
+        private final ShadowCloneEntity clone;
+
+        CloneMoveControl(ShadowCloneEntity clone) {
+            super(clone);
+            this.clone = clone;
+        }
+
+        @Override
+        public void tick() {
+            if (this.clone.isInWater() && this.operation == MoveControl.Operation.MOVE_TO) {
+                this.operation = MoveControl.Operation.WAIT;
+                double dx = this.wantedX - this.clone.getX();
+                double dy = this.wantedY - this.clone.getY();
+                double dz = this.wantedZ - this.clone.getZ();
+                if (dx * dx + dy * dy + dz * dz < 2.5E-7d) {
+                    this.clone.setSpeed(0.0f);
+                    this.clone.setYya(0.0f);
+                    return;
+                }
+                float yaw = (float) (Mth.atan2(dz, dx) * 180.0f / (float) Math.PI) - 90.0f;
+                this.clone.setYRot(this.rotlerp(this.clone.getYRot(), yaw, 90.0f));
+                this.clone.yBodyRot = this.clone.getYRot();
+                this.clone.setSpeed((float) (this.speedModifier
+                        * this.clone.getAttributeValue(Attributes.MOVEMENT_SPEED)));
+                // Positive yya climbs, negative dives; clamped so a far-off target does not
+                // make the copy rocket straight through the water column.
+                this.clone.setYya((float) Mth.clamp((this.wantedY - this.clone.getY()) * 0.4d, -1.0d, 1.0d));
+            } else {
+                // Land movement, and every non-MOVE_TO operation in water (STRAFE from a ranged
+                // goal, JUMPING, WAIT) stay vanilla: super.tick() drives xxa/zza so a clone that is
+                // kiting underwater keeps its speed instead of freezing.
+                super.tick();
+            }
+        }
     }
 }

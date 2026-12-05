@@ -55,9 +55,6 @@ import java.util.UUID;
  */
 public class BeastCarryAbility extends Ability implements Ability.Toggled, Ability.HandleEnded {
 
-    /** C C A B - the wind branch's beast seal. */
-    public static final long COMBO = 3323L;
-
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "beast_carry");
 
     @Override
@@ -134,11 +131,6 @@ public class BeastCarryAbility extends Ability implements Ability.Toggled, Abili
     @Override
     public ActivationType activationType() {
         return ActivationType.TOGGLE;
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override

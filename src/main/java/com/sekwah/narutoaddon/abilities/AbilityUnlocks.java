@@ -208,6 +208,7 @@ public final class AbilityUnlocks {
         SIX_PATHS_REQUIRES_EYE,
         RINNEGAN_REQUIRES_SHARINGAN,
         RINNEGAN_REQUIRES_MANGEKYO,
+        MANGEKYO_REQUIRES_LOSS,
         BOSS_MILESTONE_REQUIRED
     }
 
@@ -221,11 +222,21 @@ public final class AbilityUnlocks {
         if (!SkillTree.prerequisitesMet(skill, unlocked)) {
             return PurchaseBlockReason.PREREQUISITES_NOT_MET;
         }
+        // The Mangekyo is not only a node: it has to be awakened by a personal loss first. The flag
+        // is written by MangekyoEvents when the caster kills a friend or their own tamed animal.
+        // A node that is already bought is exempt: an old save must not be told it is blocked by a
+        // rule that did not exist when it was bought.
+        if ("sharingan_mangekyo".equals(skill.path())
+                && !unlocked.contains(skill.id())
+                && (ninjaData == null || !ninjaData.hasMangekyoAwakening())) {
+            return PurchaseBlockReason.MANGEKYO_REQUIRES_LOSS;
+        }
         if (skill.isUnlock() && skill.requiredBranchTier() > 0
                 && NarutoConfig.hardProgressionEnabled && NarutoConfig.branchNodeGatingEnabled) {
             int branchCount = ProgressionRules.branchNodeCount(skill.branch(), unlocked);
-            int branchTier = ProgressionRules.branchNodeTier(skill.branch(), branchCount);
-            if (branchTier < skill.requiredBranchTier()) {
+            // Read the node's own price, not its tier's: a node with an override opens earlier while
+            // the rest of its tier keeps the ladder.
+            if (branchCount < com.sekwah.narutoaddon.skills.SkillBranchTiers.requiredNodeCount(skill)) {
                 return PurchaseBlockReason.BRANCH_TIER_TOO_LOW;
             }
         }
@@ -314,13 +325,17 @@ public final class AbilityUnlocks {
     /** The skill-tree key a technique is gated behind. */
     public static String unlockKey(ResourceLocation abilityId) {
         String path = abilityId.getPath();
-        // The two extra VBVV forms reuse existing training instead of adding duplicate nodes:
-        // mass genjutsu is a Rinnegan art, and field repair grows from Chakra Whetstone.
+        // The extra VBVV forms reuse existing training instead of adding duplicate nodes:
+        // mass genjutsu is a Rinnegan art, field repair grows from Chakra Whetstone, and the
+        // expulsion out of the cube is the banish taught the other way round.
         if ("mass_genjutsu".equals(path)) {
             return "ability:rinnegan";
         }
         if ("field_repair".equals(path)) {
             return "ability:chakra_whetstone";
+        }
+        if ("dimension_expel".equals(path)) {
+            return "ability:dimension_banish";
         }
         return "ability:" + path;
     }

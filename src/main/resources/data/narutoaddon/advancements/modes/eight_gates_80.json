@@ -1,0 +1,32 @@
+{
+  "display": {
+    "icon": {
+      "item": "minecraft:experience_bottle"
+    },
+    "title": {
+      "translate": "advancements.narutoaddon.modes.eight_gates_80.title"
+    },
+    "description": {
+      "translate": "advancements.narutoaddon.modes.eight_gates_80.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "complete": {
+      "trigger": "narutoaddon:mastery",
+      "conditions": {
+        "while_mode": "eight_gates",
+        "level": 80
+      }
+    }
+  },
+  "requirements": [
+    [
+      "complete"
+    ]
+  ],
+  "parent": "narutoaddon:modes/eight_gates"
+}

@@ -1,6 +1,8 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.ElementalPower;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.entity.jutsuprojectile.WaterBulletJutsuEntity;
 import com.sekwah.narutoaddon.sounds.NarutoSounds;
@@ -22,7 +24,6 @@ public class WaterBulletJutsuAbility extends Ability implements Ability.Cooldown
         return 24;
     }
 
-
     @Override
     public ActivationType activationType() {
         return ActivationType.INSTANT;
@@ -35,7 +36,7 @@ public class WaterBulletJutsuAbility extends Ability implements Ability.Cooldown
 
     @Override
     public boolean handleCost(Player player, INinjaData ninjaData, int chargeAmount) {
-        float cost = this.masteryCost(ninjaData, 30f);
+        float cost = ElementalPower.chakraCost(ninjaData, this);
         if(ninjaData.getChakra() < cost) {
             player.displayClientMessage(Component.translatable("jutsu.fail.notenoughchakra", Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW)), true);
             return false;
@@ -46,10 +47,13 @@ public class WaterBulletJutsuAbility extends Ability implements Ability.Cooldown
 
     @Override
     public void performServer(Player player, INinjaData ninjaData, int ticksActive) {
-        for (int i = 0; i < 3; i++) {
+        int projectileCount = Mastery.scaledInt(ninjaData, this, 3, 4);
+        float mastery = this.masteryLevel(ninjaData);
+        for (int i = 0; i < projectileCount; i++) {
             ninjaData.scheduleDelayedTickEvent((delayedPlayer) -> {
                 Vec3 shootSpeed = player.getLookAngle();
                 WaterBulletJutsuEntity waterBullet = new WaterBulletJutsuEntity(player, shootSpeed.x, shootSpeed.y, shootSpeed.z);
+                waterBullet.setMastery(mastery);
                 waterBullet.setYRot(player.getYRot() - 180);
                 player.level().addFreshEntity(waterBullet);
                 player.level().playSound(null, player, com.sekwah.narutomod.sounds.NarutoSounds.WATER_BULLET_SHOOT.get(), SoundSource.PLAYERS, 1f, 1.0f);

@@ -17,7 +17,7 @@ import net.minecraft.world.entity.player.Player;
  * <p>The wind disc of the Rasenshuriken and the black flame of Amaterasu forced into one weapon: a
  * shuriken of black fire that can be carried as a blade and thrown as a disc. The technique itself
  * does not fly anywhere - it forges the weapon into the caster's hand, and the weapon is what fights
- * until its eight uses are spent.</p>
+ * until its uses are spent.</p>
  *
  * <p>It has no combo of its own. The technique is reached by tapping the Rasenshuriken combo: a hold
  * of that combo still throws the ordinary disc, while a short tap forges this one. That keeps the
@@ -50,8 +50,11 @@ public class HaloHurricaneAbility extends Ability implements Ability.Cooldown {
         return Math.max(rasen, (halo + rasen) * 0.5f);
     }
 
-    /** No combo of its own: the Rasenshuriken tap is what forges it. */
-    public static final long COMBO = 0L;
+    /** @return the forged weapon's uses, from eight to twelve at full mastery. */
+    public static int shurikenUses(INinjaData ninjaData) {
+        return Mastery.scaledInt(ninjaData, ID, HaloHurricaneShurikenItem.USES, 12);
+    }
+
 
     /**
      * Kept in the old namespace/path so mastery, scrolls, the skill node and every existing save
@@ -62,7 +65,7 @@ public class HaloHurricaneAbility extends Ability implements Ability.Cooldown {
     /** Chakra paid to forge the weapon, before mastery. */
     private static final float COST = 80.0f;
 
-    /** Twenty seconds before the eye can forge another one; the eight uses are the real limit. */
+    /** Twenty seconds before the eye can forge another one; the uses are the real limit. */
     private static final int COOLDOWN = 400;
 
     private static final int CHAKRA_REGEN_DELAY = 20;
@@ -70,11 +73,6 @@ public class HaloHurricaneAbility extends Ability implements Ability.Cooldown {
     @Override
     public ActivationType activationType() {
         return ActivationType.INSTANT;
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override

@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.config.NarutoConfig;
 import com.sekwah.narutoaddon.events.SenriganStructureEvents;
@@ -70,9 +71,6 @@ import java.util.Set;
  */
 public class SenriganPulseAbility extends Ability implements Ability.Cooldown {
 
-    /** B V B B V ... pulse of the far eye. */
-    public static final long COMBO = 3112L;
-
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "senrigan_pulse");
 
     /** Chakra paid for the pulse. */
@@ -80,6 +78,12 @@ public class SenriganPulseAbility extends Ability implements Ability.Cooldown {
 
     /** Cooldown in ticks: fifteen seconds. */
     private static final int COOLDOWN = 20 * 15;
+
+    /** Base pulse radius in blocks. */
+    private static final int PULSE_RADIUS = 32;
+
+    /** Base reveal duration in ticks. */
+    private static final int REVEAL_TICKS = 200;
 
     private static final int CHAKRA_REGEN_DELAY = 20;
 
@@ -100,11 +104,6 @@ public class SenriganPulseAbility extends Ability implements Ability.Cooldown {
     @Override
     public ActivationType activationType() {
         return ActivationType.INSTANT;
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override
@@ -147,13 +146,17 @@ public class SenriganPulseAbility extends Ability implements Ability.Cooldown {
         ServerLevel level = serverPlayer.serverLevel();
         BlockPos center = serverPlayer.blockPosition();
 
+        float radius = Mastery.scaledBonus(ninjaData, this, PULSE_RADIUS);
+        int scanExtent = (int) Math.ceil(radius);
+        int revealTicks = Mastery.scaledTicks(ninjaData, this, REVEAL_TICKS);
         List<ClientboundRevealPacket.Marker> mechanisms = new ArrayList<>();
         List<ClientboundRevealPacket.Marker> ores = new ArrayList<>();
         List<ClientboundRevealPacket.ContainerInfo> containers = new ArrayList<>();
         Set<Long> seenContainerPos = new HashSet<>();
         Map<Byte, ItemStack> icons = new LinkedHashMap<>();
-        for (BlockPos pos : BlockPos.betweenClosed(center.offset(-32, -32, -32), center.offset(32, 32, 32))) {
-            if (center.distSqr(pos) > 32 * 32) {
+        for (BlockPos pos : BlockPos.betweenClosed(center.offset(-scanExtent, -scanExtent, -scanExtent),
+                center.offset(scanExtent, scanExtent, scanExtent))) {
+            if (center.distSqr(pos) > radius * radius) {
                 continue;
             }
             BlockEntity be = level.getBlockEntity(pos);
@@ -204,9 +207,9 @@ public class SenriganPulseAbility extends Ability implements Ability.Cooldown {
         }
 
         // Container minecarts are entities, so the block scan above cannot see them.
-        AABB search = new AABB(center).inflate(32.0d);
+        AABB search = new AABB(center).inflate(radius);
         for (AbstractMinecartContainer minecart : level.getEntitiesOfClass(AbstractMinecartContainer.class, search)) {
-            if (center.distSqr(minecart.blockPosition()) > 32 * 32) {
+            if (center.distSqr(minecart.blockPosition()) > radius * radius) {
                 continue;
             }
             if (minecart.isRemoved()) {
@@ -260,7 +263,7 @@ public class SenriganPulseAbility extends Ability implements Ability.Cooldown {
         // Always answer, even with nothing found: the empty reply is what tells the client to drop
         // the previous pulse's markers instead of letting them fade on their own.
         PacketHandler.INSTANCE.send(PacketDistributor.PLAYER.with(() -> serverPlayer),
-                new ClientboundRevealPacket(markers, 20 * 10, kindIcons, containers));
+                new ClientboundRevealPacket(markers, revealTicks, kindIcons, containers));
 
         level.playSound(null, center, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.8f, 1.6f);
 

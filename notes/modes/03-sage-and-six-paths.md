@@ -205,14 +205,16 @@ maxSenin = NarutoConfig.maxSeninMana (100.0)
 
 - `recordMastery` пустой: режим не осваивается одним кастом.
 - `recordMasteryCredit(MASTERY_CREDIT_PER_TICK = 1/(15*20) = 1/300 ≈ 0.00333)` за каждый тик
-  удержания режима — то есть 1 каст ≈ 300 тиков удержания (15 секунд) при скорости 1.0.
+  удержания режима, но общий `Mastery#PACE = 0.5` делит начисление вдвое — то есть 1 каст ≈ 600
+  тиков удержания (**30 секунд**) при скорости 1.0.
 - Смерть отнимает немного освоения со всех техник (кроме `keepInventory`).
 
 ### 2.12. Зависимости и узлы дерева
 
 - `ability:senjutsu_charging` → `ability:chakra_charge`.
 - `ability:sage_mode` → `ability:senjutsu_charging`: узел `body_sage_mode` покупается без свитка
-  (при hard progression также нужен майлстоун Warden). `scroll_sage_mode` необязателен и служит
+  (при hard progression также нужен майлстоун Ender Dragon — дракон считается легче вардена, а
+  Совершенный плащ по-прежнему ждёт вардена). `scroll_sage_mode` необязателен и служит
   источником знания/пула, а не гейтом покупки или активации.
 - Узлы: `sage_core` (SENIN_MANA +25, стоимость 10), `body_senjutsu` (unlock senjutsu_charging, 24),
   `sage_mana` (SENIN_MANA +50, 9), `sage_gather` (SENIN_MANA_REGEN +0.4, 8),
@@ -421,8 +423,9 @@ maxSenin = NarutoConfig.maxSeninMana (100.0)
   одна Мангекё-техника (tsukuyomi/susanoo/izanagi/izanami) + узел `eye_focus` + майлстоун
   Ender Dragon при hard progression. `scroll_rinnegan` (L5/WT) необязателен и даёт только знание.
 - Покупка `six_paths_mode` (узел `six_paths_mode`, 120 очков) также не требует свитка: нужны
-  изученный `rinnegan` **или** `tenseigan`, узел `six_paths_gate` и майлстоуны `six_paths_dragon` +
-  `warden_six_paths` при hard progression.
+  изученный `rinnegan` **или** `tenseigan`, узел `six_paths_gate`, **7 узлов ветки** (своя цена
+  вместо лестничных 8 — иначе вечный счётчик 7/8, см. `SkillBranchTiers#NODE_COUNT_OVERRIDES`)
+  и майлстоуны `six_paths_dragon` + `warden_six_paths` при hard progression.
 - Активация `six_paths_mode` требует знание `scroll_six_paths_mode`
   (`AbilityUnlocks.isUnlocked0`), купленный узел, активный один из двух глаз и 100 сенина
   (75 при открытом Мудреце); при hard progression оба майлстоуна уже проверены при покупке узла.
@@ -538,7 +541,7 @@ maxSenin = NarutoConfig.maxSeninMana (100.0)
 | Техника | КД (тики) | Стоимость чакры | Требование |
 |---|---|---|---|
 | senjutsu_charging | — (channel) | 0 (время) | chakra_charge |
-| sage_mode | reentry lock | 0 (природная энергия) | senjutsu_charging + узел body_sage_mode + Warden (hard progression); scroll необязателен |
+| sage_mode | reentry lock | 0 (природная энергия) | senjutsu_charging + узел body_sage_mode + Ender Dragon (hard progression); scroll необязателен |
 | katsuyu_network | — (channel) | masteryCost(ENTRY/COST_PER_TICK) | sage_mode + узел medical_katsuyu, без свитка |
 | iron_guardian | 4800 | 80 | sage_mode + узел sage_guardian, без свитка |
 | rinnegan | — (toggle) | растущая кривая `ModeResourceCurve` (`0.12`/`0.004`) | sharingan + Мангекё + Ender Dragon + узел eye_rinnegan; scroll необязателен |
@@ -556,7 +559,7 @@ maxSenin = NarutoConfig.maxSeninMana (100.0)
 ```
 chakra_charge (basic)
   └─ senjutsu_charging (channel, сбор природной энергии)
-       └─ sage_mode (узел body_sage_mode + Warden; scroll необязателен)
+       └─ sage_mode (узел body_sage_mode + Ender Dragon; scroll необязателен)
             ├─ katsuyu_network (узел medical_katsuyu, без свитка)
             └─ iron_guardian (узел sage_guardian, КД 4800)
 

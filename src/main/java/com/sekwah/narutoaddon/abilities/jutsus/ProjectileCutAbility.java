@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.entity.jutsuprojectile.TravellingArcEntity;
 import net.minecraft.ChatFormatting;
@@ -33,9 +34,6 @@ public class ProjectileCutAbility extends Ability implements Ability.Cooldown {
         return 8;
     }
 
-    /** B C B - short enough to throw between two arrows already in the air. */
-    public static final long COMBO = 13L;
-
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "projectile_cut");
 
     /** How far the scythe reaches. */
@@ -55,11 +53,6 @@ public class ProjectileCutAbility extends Ability implements Ability.Cooldown {
     @Override
     public ActivationType activationType() {
         return ActivationType.INSTANT;
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override
@@ -84,7 +77,9 @@ public class ProjectileCutAbility extends Ability implements Ability.Cooldown {
         if (!(player.level() instanceof ServerLevel level)) {
             return;
         }
-        TravellingArcEntity wave = new TravellingArcEntity(level, player, RANGE, ARC_DOT, DAMAGE,
+        double range = Mastery.scaledBonus(ninjaData, this, (float) RANGE);
+        float damage = Mastery.scaledBonus(ninjaData, this, DAMAGE);
+        TravellingArcEntity wave = new TravellingArcEntity(level, player, range, ARC_DOT, damage,
                 TravellingArcEntity.KIND_CUT, true, 0, 0.0f);
         level.addFreshEntity(wave);
         level.playSound(null, player, SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 1.0f, 1.2f);

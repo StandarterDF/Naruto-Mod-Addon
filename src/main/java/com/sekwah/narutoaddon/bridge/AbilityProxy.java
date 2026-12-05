@@ -2,6 +2,7 @@ package com.sekwah.narutoaddon.bridge;
 
 import com.sekwah.narutoaddon.abilities.Ability;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
+import com.sekwah.narutoaddon.triggers.NarutoAdvancements;
 import com.sekwah.narutoaddon.capabilities.AddonNinjaData;
 
 
@@ -20,7 +21,7 @@ import java.util.WeakHashMap;
  * the way.
  */
 public class AbilityProxy extends com.sekwah.narutomod.abilities.Ability
-        implements com.sekwah.narutomod.abilities.Ability.Toggled, com.sekwah.narutomod.abilities.Ability.Channeled, com.sekwah.narutomod.abilities.Ability.Cooldown, com.sekwah.narutomod.abilities.Ability.HandleEnded {
+        implements com.sekwah.narutomod.abilities.Ability.Toggled, com.sekwah.narutomod.abilities.Ability.Channeled, com.sekwah.narutomod.abilities.Ability.Cooldown, com.sekwah.narutomod.abilities.Ability.HandleEnded, Ability.ShiftCast {
 
     private static final Map<Ability, AbilityProxy> PROXY_BY_DELEGATE = new HashMap<>();
 
@@ -44,6 +45,18 @@ public class AbilityProxy extends com.sekwah.narutomod.abilities.Ability
 
     public Ability getDelegate() {
         return delegate;
+    }
+
+    /**
+     * Forwards the Shift the cast was pressed with to a delegate that actually reads it. The proxy
+     * stands in the registry in place of the real technique, so the packet handler's
+     * {@code instanceof ShiftCast} only ever sees this wrapper.
+     */
+    @Override
+    public void castWithShift(Player player, boolean shift) {
+        if (delegate instanceof Ability.ShiftCast shiftCast) {
+            shiftCast.castWithShift(player, shift);
+        }
     }
 
     public static AbilityProxy getProxy(Ability ability) {
@@ -320,6 +333,9 @@ public class AbilityProxy extends com.sekwah.narutomod.abilities.Ability
         AddonNinjaData data = adapt(ninjaData);
         if (data != null) {
             delegate.recordMastery(player, data);
+            if (delegate.activationType() == Ability.ActivationType.CHANNELED) {
+                NarutoAdvancements.onChanneledCast(player, delegate);
+            }
         }
     }
 

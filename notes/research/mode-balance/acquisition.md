@@ -31,6 +31,9 @@
 - Дракон loot-модификатор (chance 1.0) также имеет пустой `entries`: свитков он не выдаёт.
 - Визер loot-модификатор (chance 1.0): `scroll_gate_tiger` (1), `scroll_gate_elephant` (1), `scroll_susanoo` (2), `scroll_tsukuyomi` (2), `scroll_amaterasu` (2), `toneri_scarf` (1). Итого вес 9.
 - Древний страж loot-модификатор (chance 1.0): `scroll_kamui_phasing` (2), `scroll_gate_peacock` (1), `technique_scroll` (3). Итого вес 6.
+- Сундуки Нижнего мира (bastion/fortress/ruined portal, `scrolls_nether`, chance 0.5): `amaterasu` 3, `kagutsuchi` 3, `susanoo` 3, `tsukuyomi` 3, `kotoamatsukami` 3, `izanagi` 3, `izanami` 3, `kamui` 3, `kamui_phasing` 2. Итого вес 26.
+  `scroll_kamui` до этого не лежал ни в одной таблице: у Древнего стража был только `kamui_phasing` (плюс торговля библиотекаря L5 и странствующего торговца, 64 изумруда).
+- Патрульный капитан (`RaidEvents#pickCaptainScroll`, только `PatrolLeader`): 16 % Расенган, 16 % Восемь Врат, 16 % Шаринган, 16 % Бьякуган, 27 % на девять искусств Шарингана по 3 % (`amaterasu`, `kagutsuchi`, `susanoo`, `tsukuyomi`, `kotoamatsukami`, `izanagi`, `izanami`, `kamui`, `kamui_phasing`), 5 % Кирин, 4 % Расенсюрикен. Победа в рейде один раз за рейд: 25 % на `rasenshuriken` / `eight_gates` / `kamui` / `sage_mode`.
 
 ## 2. Источники свитков по типам контейнеров
 
@@ -48,6 +51,9 @@
 | Boss dragon | 1.0 | 0.05 | 1/1 | `entries` пуст: свитков нет |
 | Boss wither | 1.0 | 0.05 | 1/1 | `gate_tiger` 1, `gate_elephant` 1, `susanoo` 2, `tsukuyomi` 2, `amaterasu` 2, `toneri_scarf` 1. Сумма 9 |
 | Boss guardian | 1.0 | 0.05 | 1/1 | `kamui_phasing` 2, `gate_peacock` 1, `technique_scroll` 3. Сумма 6 |
+| Nether chests: bastion/fortress/ruined portal (scrolls_nether) | 0.5 | 0.04 | 1/1 | `amaterasu` 3, `kagutsuchi` 3, `susanoo` 3, `tsukuyomi` 3, `kotoamatsukami` 3, `izanagi` 3, `izanami` 3, `kamui` 3, `kamui_phasing` 2. Сумма 26 |
+| Патрульный капитан (`RaidEvents`, не таблица) | 1.0 | — | 1/1 | `rasengan` 16, `eight_gates` 16, `sharingan` 16, `byakugan` 16, девять искусств Шарингана по 3 (27), `kirin` 5, `rasenshuriken` 4. Сумма 100 |
+| Победа в рейде (один раз за рейд) | 1.0 | — | 1/1 | `rasenshuriken` / `eight_gates` / `kamui` / `sage_mode`, по 25 % |
 
 `AddLootModifier` сначала бросает `chance + luck_bonus × max(0, luck)`, затем выбирает один предмет
 по весу и выдаёт `min..max` штук. Поэтому шанс конкретного свитка без Luck равен `chance × weight/total`.
@@ -78,7 +84,7 @@
 - **AbilityUnlocks:** требуется `byakugan` (AbilityUnlocks + TechniqueDependencies).
 - **Свиток:** `scroll_tenseigan`, base `byakugan`, знание `narutomod:tenseigan`, без пула.
 - **Источники:** библиотекарь 5-го уровня — 80 изумрудов; странствующий торговец (rare) — 96 изумрудов; End City — вес 1/44, chance 0.6, luck 0.10 (≈1.36% за сундук без Luck). В Tier3/fishing/босс-луте явного свитка нет. Майлстоун дракона и Мангэкё не требуются.
-- **Runtime:** `NarutoConfig.tenseiganEnabled`, растущий upkeep `0.28 / 0.0555`, tau 180 с, техники ветки требуют открытый Тенсейган (`requireOpen`).
+- **Runtime:** `NarutoConfig.tenseiganEnabled`, растущий upkeep `0.28 / 0.0055`, tau 180 с, mastery floor 0.10 (~10 минут на 1200 чакры к 95 %), техники ветки требуют открытый Тенсейган (`requireOpen`).
 - **Старые персонажи:** без Бьякугана техника заперта.
 
 ## 6. Dharma Eye (`narutomod:dharma_eye`)

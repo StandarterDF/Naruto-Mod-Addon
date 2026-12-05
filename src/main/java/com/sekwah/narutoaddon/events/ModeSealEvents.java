@@ -22,8 +22,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.event.TickEvent;
@@ -52,11 +50,6 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid = "narutoaddon")
 public final class ModeSealEvents {
 
-    /** Damage of the charge's answer, how often it may fire, and how close the attacker must be. */
-    private static final float ZAP_DAMAGE = 4.0f;
-    private static final int ZAP_COOLDOWN = 20;
-    private static final double ZAP_RANGE = 4.0d;
-
     /** The mark that keeps the answer from firing on every hit of a flurry. */
     private static final String ZAP_READY_TAG = "narutomod:lightning_mode_zap";
 
@@ -76,11 +69,17 @@ public final class ModeSealEvents {
         }
         long now = entity.level().getGameTime();
         CompoundTag data = entity.getPersistentData();
+        // The seal's price eases with the caster's mastery of that seal, so the factor has to be
+        // asked of the ability rather than read as a constant. Only players carry the marks and the
+        // ninja data, which is also the only case that reaches here.
+        INinjaData ninjaData = entity instanceof Player player
+                ? player.getCapability(NinjaCapabilityHandler.NINJA_DATA).resolve().orElse(null)
+                : null;
         float factor;
         if (data.getLong(CurseSealTwoAbility.UNTIL_TAG) > now) {
-            factor = CurseSealTwoAbility.HEALING_FACTOR;
+            factor = CurseSealTwoAbility.healingFactor(ninjaData);
         } else if (data.getLong(CurseSealOneAbility.UNTIL_TAG) > now) {
-            factor = CurseSealOneAbility.HEALING_FACTOR;
+            factor = CurseSealOneAbility.healingFactor(ninjaData);
         } else {
             return;
         }
@@ -94,8 +93,8 @@ public final class ModeSealEvents {
 
     /**
      * A charged body is a bad thing to touch. Anybody who lands a melee blow on the caster takes a
-     * shock of its own, once a second: the mark is set before the answer lands so two casters of the
-     * mode cannot bounce the same charge back and forth forever.
+     * shock of its own, once per mastery-scaled cooldown: the mark is set before the answer lands so
+     * two casters of the mode cannot bounce the same charge back and forth forever.
      *
      * <p>A thrown weapon does not count - the answer reaches a body close enough to have touched the
      * caster, not an archer across the field.</p>
@@ -119,13 +118,16 @@ public final class ModeSealEvents {
         if (event.getSource().getDirectEntity() != attacker) {
             return;
         }
-        if (attacker.distanceToSqr(caster) > ZAP_RANGE * ZAP_RANGE) {
+        INinjaData ninjaData = caster.getCapability(NinjaCapabilityHandler.NINJA_DATA)
+                .resolve().orElse(null);
+        double range = LightningModeAbility.zapRange(ninjaData);
+        if (attacker.distanceToSqr(caster) > range * range) {
             return;
         }
 
-        data.putLong(ZAP_READY_TAG, now + ZAP_COOLDOWN);
+        data.putLong(ZAP_READY_TAG, now + LightningModeAbility.zapCooldown(ninjaData));
         com.sekwah.narutoaddon.util.KillCredit.credit(caster, attacker);
-        attacker.hurt(caster.damageSources().magic(), ZAP_DAMAGE);
+        attacker.hurt(caster.damageSources().magic(), LightningModeAbility.zapDamage(ninjaData));
         if (caster.level() instanceof ServerLevel level) {
             level.sendParticles(ParticleTypes.ELECTRIC_SPARK,
                     attacker.getX(), attacker.getY() + attacker.getBbHeight() * 0.6d, attacker.getZ(),
@@ -134,7 +136,7 @@ public final class ModeSealEvents {
         }
     }
 
-    /** The upkeep of the marks: the slow fall they carry, the wet check, and the stale ones. */
+    /** The upkeep of the marks: the wet check and the stale ones. */
     @SubscribeEvent
     public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || event.player.level().isClientSide) {
@@ -148,27 +150,8 @@ public final class ModeSealEvents {
         CompoundTag data = player.getPersistentData();
         long now = player.level().getGameTime();
 
-        if (player.isAlive()) {
-            keepSlowFall(player, data, now);
-        }
         dropWetLightning(player, ninjaData);
         retireExpiredMarks(player, ninjaData, data, now);
-    }
-
-    /**
-     * The second curse seal carries a slow fall, and it carries it through a mark rather than an
-     * effect so that it stops the moment the seal does. It only lives a second at a time and is
-     * renewed, which is the shortest hold that keeps the caster from falling between renewals.
-     */
-    private static void keepSlowFall(Player player, CompoundTag data, long now) {
-        if (data.getLong(CurseSealTwoAbility.SLOW_FALL_TAG) <= now) {
-            return;
-        }
-        if (player.tickCount % CurseSealTwoAbility.SLOW_FALL_RENEW_TICKS != 0) {
-            return;
-        }
-        player.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING,
-                CurseSealTwoAbility.SLOW_FALL_DURATION, 0, true, false));
     }
 
     /**
@@ -215,15 +198,8 @@ public final class ModeSealEvents {
     private static void retireExpiredMarks(Player player, INinjaData ninjaData, CompoundTag data, long now) {
         retire(data, ninjaData, CurseSealOneAbility.UNTIL_TAG, CurseSealOneAbility.ID, now);
         retire(data, ninjaData, CurseSealTwoAbility.UNTIL_TAG, CurseSealTwoAbility.ID, now);
-        // The slow fall is a separate mark and is dropped with the seal whether or not the seal was
-        // still in the toggle set when its own mark ran out.
-        if (data.contains(CurseSealTwoAbility.SLOW_FALL_TAG)
-                && data.getLong(CurseSealTwoAbility.SLOW_FALL_TAG) <= now) {
-            data.remove(CurseSealTwoAbility.SLOW_FALL_TAG);
-        }
         if (retire(data, ninjaData, ChakraCloakAbility.UNTIL_TAG, ChakraCloakAbility.ID, now)) {
             ChakraCloakAbility.removeModifiers(player);
-            player.removeEffect(net.minecraft.world.effect.MobEffects.DAMAGE_BOOST);
             player.removeEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SPEED);
             player.removeEffect(net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE);
             player.removeEffect(net.minecraft.world.effect.MobEffects.REGENERATION);

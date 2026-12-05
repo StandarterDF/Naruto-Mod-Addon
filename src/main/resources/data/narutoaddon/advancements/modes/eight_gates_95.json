@@ -1,0 +1,32 @@
+{
+  "display": {
+    "icon": {
+      "item": "minecraft:enchanted_book"
+    },
+    "title": {
+      "translate": "advancements.narutoaddon.modes.eight_gates_95.title"
+    },
+    "description": {
+      "translate": "advancements.narutoaddon.modes.eight_gates_95.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "complete": {
+      "trigger": "narutoaddon:mastery",
+      "conditions": {
+        "while_mode": "eight_gates",
+        "level": 95
+      }
+    }
+  },
+  "requirements": [
+    [
+      "complete"
+    ]
+  ],
+  "parent": "narutoaddon:modes/eight_gates_80"
+}

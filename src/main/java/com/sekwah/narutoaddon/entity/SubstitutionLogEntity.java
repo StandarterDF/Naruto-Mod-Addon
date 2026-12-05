@@ -20,7 +20,6 @@ public class SubstitutionLogEntity extends Mob {
         super(p_21368_, p_21369_);
     }
 
-
     @Override
     public boolean hurt(DamageSource pSource, float pAmount) {
         this.setInvulnerable(true);

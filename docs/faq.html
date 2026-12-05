@@ -60,6 +60,7 @@
         <div class="side__label">Справочник</div>
         <a class="side__link" href="items.html">Предметы и рецепты</a>
         <a class="side__link" href="world.html">Мир и Камуи</a>
+        <a class="side__link" href="structures.html">Постройки</a>
         <a class="side__link" href="config.html">Настройки сервера</a>
       </div>
       <div class="side__group">
@@ -124,8 +125,8 @@
         <summary>Когда нужна чакра-печать?</summary>
         <div class="deep__body">
           <p>Печать нужна только <strong>двум</strong> техникам и только до освоения. Мульти-клон
-            (<span class="combo"><kbd>C</kbd><kbd>B</kbd><kbd>B</kbd><kbd>V</kbd><kbd>B</kbd><kbd>C</kbd></span>)
-            и медитация (<span class="combo"><kbd>C</kbd><kbd>B</kbd><kbd>B</kbd><kbd>C</kbd></span>)
+            (<span class="combo"><kbd>C</kbd><kbd>C</kbd><kbd>V</kbd><kbd>C</kbd></span>)
+            и медитация (меню <kbd>J</kbd>)
             тратят <strong>одну</strong> печать за каст — сколько бы клонов ни вышло. Обычный и чиби-клон
             бесплатны, а на <strong>90% освоения</strong> техники печать становится не нужна и ей
             (<code>sealFreeAt</code>).</p>
@@ -137,7 +138,7 @@
               <tbody>
                 <tr>
                   <td><strong>Теневой клон</strong></td>
-                  <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>B</kbd><kbd>B</kbd><kbd>V</kbd></span></td>
+                  <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>C</kbd></span></td>
                   <td>не нужна</td>
                   <td class="num">1 → 4</td>
                   <td class="num">25 с</td>
@@ -145,7 +146,7 @@
                 </tr>
                 <tr>
                   <td><strong>Чиби-клон</strong></td>
-                  <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>B</kbd><kbd>V</kbd><kbd>V</kbd></span></td>
+                  <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>V</kbd><kbd>C</kbd><kbd>B</kbd></span></td>
                   <td>не нужна</td>
                   <td class="num">1 → 5</td>
                   <td class="num">15 с</td>
@@ -153,7 +154,7 @@
                 </tr>
                 <tr>
                   <td><strong>Мульти-клон</strong></td>
-                  <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>B</kbd><kbd>B</kbd><kbd>V</kbd><kbd>B</kbd><kbd>C</kbd></span></td>
+                  <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>C</kbd><kbd>V</kbd><kbd>C</kbd></span></td>
                   <td><strong>1 за каст</strong></td>
                   <td class="num">4 → 10</td>
                   <td class="num">25 с</td>
@@ -161,7 +162,7 @@
                 </tr>
                 <tr>
                   <td><strong>Медитация чакры</strong></td>
-                  <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>B</kbd><kbd>B</kbd><kbd>C</kbd></span></td>
+                  <td class="nowrap"><span class="muted">меню J</span></td>
                   <td><strong>1 за каст</strong></td>
                   <td class="num">2</td>
                   <td class="num">180 с</td>
@@ -583,7 +584,7 @@
         <summary>Походный сундук: почему в него нельзя положить предметы?</summary>
         <div class="deep__body">
           <p>Это не сундук в мире, а виртуальное хранилище в данных игрока. Открывается комбо
-            <span class="combo"><kbd>B</kbd><kbd>V</kbd><kbd>C</kbd></span>, бесплатно, и переживает
+            <span class="combo"><kbd>V</kbd><kbd>B</kbd><kbd>C</kbd><kbd>V</kbd><kbd>C</kbd></span>, бесплатно, и переживает
             выход из игры и смерть.</p>
           <p>Он <strong>только на выдачу</strong>: рабочие кладут туда добычу, а вы берёте. Положить
             нельзя ни из руки, ни shift-кликом — так задумано, чтобы это был ящик доставки, а не второй
@@ -652,7 +653,7 @@
       <details class="deep" id="q-marker">
         <summary>Бревно-метка не возвращает меня назад</summary>
         <div class="deep__body">
-          <p>Комбо — <span class="combo"><kbd>C</kbd><kbd>B</kbd><kbd>B</kbd><kbd>V</kbd><kbd>C</kbd></span>:
+          <p>Комбо — <span class="combo"><kbd>C</kbd><kbd>C</kbd><kbd>V</kbd><kbd>B</kbd></span>:
             удержание ставит бревно (25 чакры), тап — обмен местами (15 чакры). Бревно у игрока всегда
             одно, а стоит оно до тех пор, пока вы не поставите новое.</p>
           <p>Отказов всего два, и оба озвучены: обмен <strong>между измерениями запрещён</strong>
@@ -674,7 +675,7 @@
         <summary>Как закрыть Восемь врат и почему восьмые не закрываются?</summary>
         <div class="deep__body">
           <p>Одно комбо — два действия: <strong>тап</strong> по
-            <span class="combo"><kbd>V</kbd><kbd>B</kbd><kbd>B</kbd><kbd>B</kbd></span> открывает
+            <span class="combo"><kbd>V</kbd><kbd>B</kbd><kbd>V</kbd><kbd>B</kbd></span> открывает
             следующее окно (25 чакры + 15 стамины за каждое), а <strong>удержание последней клавиши</strong>
             <kbd>B</kbd> дольше 10 тиков закрывает все открытые врата — бесплатно. Отдельной техники
             «запечатать» больше нет: и открытие, и закрытие — это одно комбо, различимое по удержанию.</p>

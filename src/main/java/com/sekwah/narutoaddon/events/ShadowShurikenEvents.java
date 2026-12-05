@@ -7,9 +7,11 @@ import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutoaddon.entity.ShadowCloneEntity;
 import com.sekwah.narutoaddon.entity.projectile.ShurikenEntity;
 import com.sekwah.narutoaddon.friends.Friends;
+import com.sekwah.narutoaddon.triggers.NarutoAdvancements;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
@@ -214,7 +216,10 @@ public final class ShadowShurikenEvents {
 
         Vec3 spot = findOpenSpot(level, clone, anchor, caster);
         clone.moveTo(spot.x, spot.y, spot.z, caster.getYRot(), 0.0f);
-        level.addFreshEntity(clone);
+        if (level.addFreshEntity(clone) && caster instanceof ServerPlayer serverPlayer
+                && !serverPlayer.isCreative()) {
+            NarutoAdvancements.fireEvent(serverPlayer, "clone_event", "shadow_shuriken");
+        }
         level.sendParticles(ParticleTypes.CLOUD, clone.getX(),
                 clone.getY() + clone.getBbHeight() * 0.5d, clone.getZ(),
                 30, 0.45d, 0.55d, 0.45d, 0.02d);

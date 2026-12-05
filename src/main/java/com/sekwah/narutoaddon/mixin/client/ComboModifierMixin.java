@@ -3,6 +3,7 @@ package com.sekwah.narutoaddon.mixin.client;
 import com.sekwah.narutoaddon.abilities.Ability;
 import com.sekwah.narutoaddon.abilities.ComboGroup;
 import com.sekwah.narutoaddon.abilities.NarutoAbilities;
+import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.network.PacketHandler;
 import com.sekwah.narutoaddon.network.c2s.ServerAbilityActivatePacket;
 import com.sekwah.narutoaddon.network.c2s.ServerAbilityChannelPacket;
@@ -37,11 +38,17 @@ public class ComboModifierMixin {
     @Inject(method = "triggerAbility(J)Z", at = @At("HEAD"), cancellable = true, remap = false)
     private static void narutoaddon$trigger(long combo, CallbackInfoReturnable<Boolean> ci) {
         if (ComboGroup.byCombo(combo) == null) {
+            // A lone-combo stance with a shift reading (the curse seal) normally travels in the base
+            // packet, which has no modifier field. Its Shift press goes through the addon packet
+            // instead, so the server closes the stance on the key the player actually held.
+            if (narutoaddon$shiftClosesLoneStance(combo)) {
+                ci.setReturnValue(true);
+            }
             return;
         }
-        ResourceLocation id = ComboGroup.resolveForCast(combo, modifier(), data());
+        ResourceLocation id = resolveOrFallback(combo, modifier());
         if (id != null) {
-            sendTap(id);
+            sendTap(id, modifier() == ComboGroup.Modifier.SHIFT);
         } else {
             noArm();
         }
@@ -101,9 +108,9 @@ public class ComboModifierMixin {
                 if (narutoaddon$holdArm != null && isHoldRelease(narutoaddon$holdArm)) {
                     narutoaddon$holdArm = null;
                 }
-                ResourceLocation id = ComboGroup.resolveForCast(combo, modifier(), data());
+                ResourceLocation id = resolveOrFallback(combo, modifier());
                 if (id != null) {
-                    sendTap(id);
+                    sendTap(id, modifier() == ComboGroup.Modifier.SHIFT);
                 } else {
                     noArm();
                 }
@@ -117,12 +124,12 @@ public class ComboModifierMixin {
      * has no instant form at all, so it is sent as a below-minimum channel instead - otherwise the
      * server silently ignored the cast and the technique did nothing.
      */
-    private static void sendTap(ResourceLocation id) {
+    private static void sendTap(ResourceLocation id, boolean shift) {
         if (isChanneled(id)) {
             PacketHandler.sendToServer(new ServerAbilityChannelPacket(id,
                     ServerAbilityChannelPacket.ChannelStatus.MIN_ACTIVATE));
         } else {
-            PacketHandler.sendToServer(new ServerAbilityActivatePacket(id));
+            PacketHandler.sendToServer(new ServerAbilityActivatePacket(id, shift));
         }
     }
 
@@ -144,6 +151,38 @@ public class ComboModifierMixin {
         return minecraft.player != null && minecraft.player.isShiftKeyDown()
                 ? ComboGroup.Modifier.SHIFT
                 : ComboGroup.Modifier.CLICK;
+    }
+
+    /**
+     * Whether this press is Shift on a lone-combo stance that closes with it (the curse seal). Such a
+     * press is sent through the addon's own activate packet, which carries the modifier, and reported
+     * as handled so the base packet does not cast it a second time. The server stays the authority on
+     * whether the stance was running: a Shift press while it is off simply opens it, as before.
+     */
+    private static boolean narutoaddon$shiftClosesLoneStance(long combo) {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.player == null || !minecraft.player.isShiftKeyDown()) {
+            return false;
+        }
+        ResourceLocation id = com.sekwah.narutomod.abilities.NarutoAbilities.COMBO_MAP.get(combo);
+        if (id == null || !(NarutoAbilities.byId(id) instanceof Ability.ShiftCloses)) {
+            return false;
+        }
+        PacketHandler.sendToServer(new ServerAbilityActivatePacket(id, true));
+        return true;
+    }
+
+    /**
+     * Shift is a modifier for alternate arms, not a lock; a combo without a shift arm falls back to
+     * its click arm so sneaking does not disable techniques.
+     */
+    private static ResourceLocation resolveOrFallback(long combo, ComboGroup.Modifier modifier) {
+        INinjaData data = data();
+        ResourceLocation id = ComboGroup.resolveForCast(combo, modifier, data);
+        if (id == null && modifier == ComboGroup.Modifier.SHIFT) {
+            id = ComboGroup.resolveForCast(combo, ComboGroup.Modifier.CLICK, data);
+        }
+        return id;
     }
 
     private static com.sekwah.narutoaddon.capabilities.INinjaData data() {

@@ -5,6 +5,7 @@ import com.sekwah.narutoaddon.abilities.jutsus.ByakuganAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.ChakraCloakAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.CurseSealOneAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.CurseSealTwoAbility;
+import com.sekwah.narutoaddon.abilities.jutsus.DharmaEyeAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.DividedCloakAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.GudodamaFormAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.KamuiPhaseAbility;
@@ -17,8 +18,10 @@ import com.sekwah.narutoaddon.abilities.jutsus.SixPathsModeAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.SusanooAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.SusanooKagutsuchiAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.TailedCloakAbility;
+import com.sekwah.narutoaddon.abilities.jutsus.TenseiganAbility;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
+import com.sekwah.narutoaddon.config.NarutoConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.network.chat.Component;
@@ -32,21 +35,21 @@ import net.minecraftforge.fml.common.Mod;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /**
- * The mode line: what a ninja is currently wearing, said in one glance.
+ * The mode line: active mode labels and the Gate counter at a glance.
  *
- * <p>A caster can have an eye open, a body mode burning and sage mode running all at the same time,
+ * <p>A caster can have an eye open, a body mode active and sage mode running all at the same time,
  * and each of those is drawn on the body in a way that is hard to read from the inside: the aura is
- * behind the camera, and a cloak looks much like the next cloak. The line answers the one question a
- * player actually asks mid-fight - "what am I paying for right now" - without opening the jutsu menu
- * and without a single texture.</p>
+ * behind the camera, and a cloak looks much like the next cloak. The line shows which modes are
+ * active and the current Gate rank without opening the jutsu menu and without a single texture.</p>
  *
- * <p>Only the labels are shown, and only for state the server has already synced: the eye helpers and
- * the toggle set are the same state the upkeeps run on, so the line can never claim a mode is up when
- * it is not being paid for. It is capped at {@link #MAX_LINES} short lines in the top-left corner -
- * the one part of the screen the chakra and stamina bars, which sit at the bottom centre, never
- * reach.</p>
+ * <p>Only active labels and the Gate counter are shown, and only for state the server has already
+ * synced: the eye helpers and the toggle set are the same state the modes run on, so the line can
+ * never claim a mode is up when it is not. It is capped at {@link #MAX_LINES} short lines in the
+ * top-left corner - the one part of the screen the chakra and stamina bars, which sit at the bottom
+ * centre, never reach.</p>
  */
 @Mod.EventBusSubscriber(modid = "narutoaddon", value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class ModeHudOverlay {
@@ -109,7 +112,7 @@ public final class ModeHudOverlay {
     /**
      * @return one short label per mode that is up, in the order the modes are listed in the menu: the
      *         gate rank first (it is the one stance with no other source), then eyes, body modes,
-     *         the modes that are not toggles at all, and the two recovery numbers last
+     *         the modes that are not toggles at all, and the rest timer last
      */
     private static List<Component> activeLabels(Player player, INinjaData ninjaData) {
         List<Component> labels = new ArrayList<>();
@@ -128,6 +131,12 @@ public final class ModeHudOverlay {
         }
         if (SenriganAbility.isActive(ninjaData)) {
             labels.add(label("senrigan"));
+        }
+        if (TenseiganAbility.isActive(ninjaData)) {
+            labels.add(label("tenseigan"));
+        }
+        if (DharmaEyeAbility.isActive(ninjaData)) {
+            labels.add(label("dharma"));
         }
         // The body modes are read through ToggleState: a stance opened from the jutsu menu sits in the
         // addon's set under its narutoaddon id, one opened with its combo sits in the base set under
@@ -159,7 +168,7 @@ public final class ModeHudOverlay {
             labels.add(label("lightning_mode"));
         }
         if (ToggleState.isActive(ninjaData, KamuiPhaseAbility.ID)) {
-            labels.add(label("kamui_phasing"));
+            labels.add(phaseLabel(ninjaData));
         }
         // One auxiliary line at a time. The flame stage is the same construct as the bare ribs, so
         // it shares their label instead of taking a second slot on the line.
@@ -174,15 +183,13 @@ public final class ModeHudOverlay {
         if (ninjaData.isSageMode()) {
             labels.add(label("sage_mode"));
         }
-        // The two recovery numbers a caster checks before re-entering a stance: the worst residual
-        // strain any mode is still carrying, and how much of the rested regeneration window is left.
-        // Both arrive in the same synced snapshot the chakra timer reads. The gate afterglow is a
-        // separate clock and is not mixed in here - it cools on its own time constant.
-        float strain = ninjaData.getPeakModeStrainSeconds();
-        if (strain > 0.0f) {
-            labels.add(Component.translatable("naruto.gui.mode.strain",
-                    String.format(java.util.Locale.ROOT, "%.1f", strain)));
+        // Night vision is a timed tap rather than a toggle, so its synced lifetime is the active state.
+        if (ninjaData.getNightVisionTicks() > 0) {
+            labels.add(Component.translatable("naruto.skill.mind_nightvision.name"));
         }
+        // The rest timer a caster checks before re-entering a stance: how much of the rested
+        // regeneration window is left. It arrives in the same synced snapshot the chakra timer reads.
+        // The gate afterglow is a separate clock and is not mixed in here - it cools on its own time constant.
         int rested = ninjaData.getRestedTimer();
         if (rested > 0) {
             labels.add(Component.translatable("naruto.gui.mode.rest", rested / 20));
@@ -192,6 +199,28 @@ public final class ModeHudOverlay {
 
     private static Component label(String mode) {
         return Component.translatable("naruto.gui.mode." + mode);
+    }
+
+    /**
+     * The phasing label carries the time the body can stay smoke. The stance ends on its own after
+     * {@link NarutoConfig#kamuiPhaseMaxSeconds} (120 seconds by default), so this is the number a
+     * caster needs while walking through a wall. The elapsed clock is the same synced one the
+     * chakra forecast reads, so the line and the bar cannot disagree; a zero limit means the
+     * stance is unbounded and gets the plain label.
+     */
+    private static Component phaseLabel(INinjaData ninjaData) {
+        int maxSeconds = NarutoConfig.kamuiPhaseMaxSeconds;
+        if (maxSeconds <= 0) {
+            return label("kamui_phasing");
+        }
+        float elapsed = ninjaData.getModeElapsedSeconds(KamuiPhaseAbility.ID);
+        int left = Math.max(0, maxSeconds - (int) Math.floor(elapsed));
+        return Component.translatable("naruto.gui.mode.kamui_phasing_timer", mmss(left));
+    }
+
+    /** Same {@code mm:ss} shape the chakra bar timer uses, so both countdowns read alike. */
+    private static String mmss(int total) {
+        return String.format(Locale.ROOT, "%02d:%02d", total / 60, total % 60);
     }
 
     /**

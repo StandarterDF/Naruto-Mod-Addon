@@ -2,6 +2,7 @@ package com.sekwah.narutoaddon.events;
 
 import com.sekwah.narutoaddon.abilities.jutsus.BlackRodAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.KamuiPhaseAbility;
+import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -65,11 +66,19 @@ public final class DojutsuLeftoverEvents {
             return;
         }
         List<Display.ItemDisplay> rods = player.level().getEntitiesOfClass(Display.ItemDisplay.class,
-                player.getBoundingBox().inflate(BlackRodAbility.SUPPRESSION_RADIUS), BlackRodAbility::isRod);
+                player.getBoundingBox().inflate(BlackRodAbility.SUPPRESSION_RADIUS_MAX), BlackRodAbility::isRod);
         boolean withinReach = false;
         for (Display.ItemDisplay rod : rods) {
-            if (rod.distanceToSqr(player) <= BlackRodAbility.SUPPRESSION_RADIUS
-                    * BlackRodAbility.SUPPRESSION_RADIUS) {
+            CompoundTag data = rod.getPersistentData();
+            if (!data.hasUUID(BlackRodAbility.OWNER_TAG)) {
+                continue;
+            }
+            Player owner = rod.level().getPlayerByUUID(data.getUUID(BlackRodAbility.OWNER_TAG));
+            INinjaData ownerData = owner == null
+                    ? null
+                    : owner.getCapability(NinjaCapabilityHandler.NINJA_DATA).orElse(null);
+            double radius = BlackRodAbility.suppressionRadius(ownerData);
+            if (rod.distanceToSqr(player) <= radius * radius) {
                 withinReach = true;
                 break;
             }

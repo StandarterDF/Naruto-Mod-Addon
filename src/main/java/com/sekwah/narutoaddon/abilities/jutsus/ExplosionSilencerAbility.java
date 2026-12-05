@@ -25,9 +25,6 @@ import net.minecraft.world.entity.player.Player;
  */
 public class ExplosionSilencerAbility extends Ability implements Ability.Cooldown {
 
-    /** V C V B C C - the sealing line, one step past the sacrifice. */
-    public static final long COMBO = 11233L;
-
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "explosion_silencer");
 
     /**
@@ -58,11 +55,6 @@ public class ExplosionSilencerAbility extends Ability implements Ability.Cooldow
     @Override
     public ActivationType activationType() {
         return ActivationType.INSTANT;
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override

@@ -2,6 +2,7 @@ package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.ToggleState;
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
@@ -39,9 +40,6 @@ public class SizeExpansionAbility extends Ability implements Ability.Toggled, Ab
         return 0;
     }
 
-    /** B C B B A B - the taijutsu branch's body seal with the shape key. */
-    public static final long COMBO = 3131L;
-
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "size_expansion");
 
     /** Read by anything that needs to know the body is stretched. */
@@ -76,11 +74,6 @@ public class SizeExpansionAbility extends Ability implements Ability.Toggled, Ab
     }
 
     @Override
-    public long defaultCombo() {
-        return COMBO;
-    }
-
-    @Override
     public boolean handleCost(Player player, INinjaData ninjaData, int chargeAmount) {
         float cost = this.masteryCost(ninjaData, COST_PER_TICK);
         if (ninjaData.getChakra() < cost) {
@@ -96,7 +89,7 @@ public class SizeExpansionAbility extends Ability implements Ability.Toggled, Ab
     public void performServer(Player player, INinjaData ninjaData, int ticksActive) {
         // A stance is mastered by the time it is held, not by switching it on.
         this.recordMasteryCredit(player, ninjaData, MASTERY_CREDIT_PER_TICK);
-        apply(player);
+        apply(player, ninjaData);
         player.getPersistentData().putLong(UNTIL_TAG, player.level().getGameTime() + MARK_GRACE);
 
         if (player.tickCount % PUFF_INTERVAL == 0 && player.level() instanceof ServerLevel level) {
@@ -107,18 +100,33 @@ public class SizeExpansionAbility extends Ability implements Ability.Toggled, Ab
     }
 
     /** Re-applied every tick so a lost modifier (a reload, a respawn) comes back with the stance. */
-    private static void apply(Player player) {
+    private void apply(Player player, INinjaData ninjaData) {
+        double reachBonus = Mastery.scaledBonus(ninjaData, this, (float) REACH_BONUS);
+        double speedPenalty = Mastery.scaled(ninjaData, this, (float) SPEED_PENALTY,
+                (float) (SPEED_PENALTY * 0.5d));
+
         AttributeInstance reach = player.getAttribute(ForgeMod.ENTITY_REACH.get());
-        if (reach != null && reach.getModifier(REACH_MODIFIER_ID) == null) {
-            reach.addTransientModifier(new AttributeModifier(REACH_MODIFIER_ID,
-                    "narutomod:size_expansion_reach", REACH_BONUS, AttributeModifier.Operation.ADDITION));
+        if (reach != null) {
+            applyModifier(reach, REACH_MODIFIER_ID, "narutomod:size_expansion_reach",
+                    reachBonus, AttributeModifier.Operation.ADDITION);
         }
 
         AttributeInstance speed = player.getAttribute(Attributes.MOVEMENT_SPEED);
-        if (speed != null && speed.getModifier(SPEED_MODIFIER_ID) == null) {
-            speed.addTransientModifier(new AttributeModifier(SPEED_MODIFIER_ID,
-                    "narutomod:size_expansion_speed", SPEED_PENALTY,
-                    AttributeModifier.Operation.MULTIPLY_TOTAL));
+        if (speed != null) {
+            applyModifier(speed, SPEED_MODIFIER_ID, "narutomod:size_expansion_speed",
+                    speedPenalty, AttributeModifier.Operation.MULTIPLY_TOTAL);
+        }
+    }
+
+    /** Keeps the stable modifier current as mastery grows while the shape is held. */
+    private static void applyModifier(AttributeInstance attribute, UUID id, String name,
+                                      double amount, AttributeModifier.Operation operation) {
+        AttributeModifier existing = attribute.getModifier(id);
+        if (existing == null || existing.getAmount() != amount) {
+            if (existing != null) {
+                attribute.removeModifier(id);
+            }
+            attribute.addTransientModifier(new AttributeModifier(id, name, amount, operation));
         }
     }
 

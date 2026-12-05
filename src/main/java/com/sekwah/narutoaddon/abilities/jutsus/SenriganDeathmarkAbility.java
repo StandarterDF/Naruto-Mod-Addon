@@ -19,9 +19,6 @@ public class SenriganDeathmarkAbility extends Ability implements Ability.Toggled
     /** The mark is a mode, not a button: re-arming it in a loop is not practice. */
     private static final int COOLDOWN = 20 * 10;
 
-    /** T B V B ... the mark left behind at the place of death. */
-    public static final long COMBO = 3112L;
-
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "senrigan_deathmark");
 
     @Override
@@ -32,11 +29,6 @@ public class SenriganDeathmarkAbility extends Ability implements Ability.Toggled
     @Override
     public ActivationType activationType() {
         return ActivationType.TOGGLE;
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override

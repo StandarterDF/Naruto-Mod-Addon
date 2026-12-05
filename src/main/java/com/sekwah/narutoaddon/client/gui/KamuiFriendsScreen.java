@@ -1,12 +1,13 @@
 package com.sekwah.narutoaddon.client.gui;
 
+import com.sekwah.narutoaddon.client.gui.flat.FlatCardButton;
+import com.sekwah.narutoaddon.client.gui.flat.FlatTheme;
 import com.sekwah.narutoaddon.network.PacketHandler;
 import com.sekwah.narutoaddon.network.c2s.ServerKamuiTravelPacket;
 import com.sekwah.narutoaddon.network.s2c.ClientboundKamuiFriendsPacket;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.PlayerFaceRenderer;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.Screen;
@@ -111,22 +112,19 @@ public class KamuiFriendsScreen extends Screen {
 
         int cancelWidth = 120;
         int cancelX = (this.width - cancelWidth) / 2;
-        this.addRenderableWidget(Button.builder(Component.translatable("gui.cancel"), clicked -> this.onClose())
-                .bounds(cancelX, this.cancelRowY, cancelWidth, 20)
-                .build());
+        this.addRenderableWidget(new FlatCardButton(cancelX, this.cancelRowY, cancelWidth, 20,
+                Component.translatable("gui.cancel"), this::onClose));
 
         if (this.totalPages > 1) {
-            Button previous = Button.builder(Component.literal("<"), clicked -> this.turn(-1))
-                    .bounds(cancelX - PAGE_ARROW_GAP - PAGE_ARROW_SIZE, this.cancelRowY,
-                            PAGE_ARROW_SIZE, PAGE_ARROW_SIZE)
-                    .build();
+            FlatCardButton previous = new FlatCardButton(
+                    cancelX - PAGE_ARROW_GAP - PAGE_ARROW_SIZE, this.cancelRowY,
+                    PAGE_ARROW_SIZE, PAGE_ARROW_SIZE, Component.literal("<"), () -> this.turn(-1));
             previous.active = this.currentPage > 0;
             this.addRenderableWidget(previous);
 
-            Button next = Button.builder(Component.literal(">"), clicked -> this.turn(1))
-                    .bounds(cancelX + cancelWidth + PAGE_ARROW_GAP, this.cancelRowY,
-                            PAGE_ARROW_SIZE, PAGE_ARROW_SIZE)
-                    .build();
+            FlatCardButton next = new FlatCardButton(
+                    cancelX + cancelWidth + PAGE_ARROW_GAP, this.cancelRowY,
+                    PAGE_ARROW_SIZE, PAGE_ARROW_SIZE, Component.literal(">"), () -> this.turn(1));
             next.active = this.currentPage < this.totalPages - 1;
             this.addRenderableWidget(next);
         }
@@ -160,6 +158,11 @@ public class KamuiFriendsScreen extends Screen {
         // refused pick is followed by that close report, so the window dies with the screen either way.
         PacketHandler.sendToServer(new ServerKamuiTravelPacket(entry.id()));
         this.onClose();
+    }
+
+    @Override
+    public void renderBackground(GuiGraphics graphics) {
+        FlatTheme.overlay(graphics);
     }
 
     @Override

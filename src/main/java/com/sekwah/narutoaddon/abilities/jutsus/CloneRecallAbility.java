@@ -1,6 +1,8 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.NarutoAbilities;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.entity.ShadowCloneEntity;
 import net.minecraft.ChatFormatting;
@@ -37,8 +39,6 @@ public class CloneRecallAbility extends Ability implements Ability.Cooldown {
     }
 
 
-    /** V C C */
-    public static final long COMBO = 13122L;
 
     /** Chakra for one call. */
     private static final float CHAKRA_COST = 30.0f;
@@ -57,11 +57,6 @@ public class CloneRecallAbility extends Ability implements Ability.Cooldown {
     }
 
     @Override
-    public long defaultCombo() {
-        return COMBO;
-    }
-
-    @Override
     public int getCooldown() {
         return COOLDOWN;
     }
@@ -71,7 +66,7 @@ public class CloneRecallAbility extends Ability implements Ability.Cooldown {
         float cost = this.masteryCost(ninjaData, CHAKRA_COST);
         // Nothing to call home: the cast is refused here so the caster is not charged for a shout
         // that no clone hears.
-        if (!hasClones(player)) {
+        if (!hasClones(player, ninjaData)) {
             player.displayClientMessage(Component.translatable("jutsu.recall.none")
                     .withStyle(ChatFormatting.GRAY), true);
             return false;
@@ -89,15 +84,16 @@ public class CloneRecallAbility extends Ability implements Ability.Cooldown {
     @Override
     public void performServer(Player player, INinjaData ninjaData, int ticksActive) {
         Level level = player.level();
-        List<ShadowCloneEntity> clones = findClones(player);
+        List<ShadowCloneEntity> clones = findClones(player, ninjaData);
         if (clones.isEmpty()) {
             player.displayClientMessage(Component.translatable("jutsu.recall.none")
                     .withStyle(ChatFormatting.GRAY), true);
             return;
         }
         int index = 0;
+        double arriveRadius = Mastery.scaledBonus(ninjaData, this, (float) ARRIVE_RADIUS);
         for (ShadowCloneEntity clone : clones) {
-            Vec3 arrival = findArrival(level, player, clone, index, clones.size());
+            Vec3 arrival = findArrival(level, player, clone, index, clones.size(), arriveRadius);
             clone.getNavigation().stop();
             clone.setTarget(null);
             clone.teleportTo(arrival.x, arrival.y, arrival.z);
@@ -107,7 +103,7 @@ public class CloneRecallAbility extends Ability implements Ability.Cooldown {
         }
         if (level instanceof ServerLevel serverLevel) {
             serverLevel.sendParticles(ParticleTypes.CLOUD, player.getX(), player.getY() + 0.2d, player.getZ(),
-                    20, ARRIVE_RADIUS, 0.3d, ARRIVE_RADIUS, 0.02d);
+                    20, arriveRadius, 0.3d, arriveRadius, 0.02d);
         }
         player.displayClientMessage(Component.translatable("jutsu.recall.count", clones.size())
                 .withStyle(ChatFormatting.AQUA), true);
@@ -117,24 +113,26 @@ public class CloneRecallAbility extends Ability implements Ability.Cooldown {
      * The clones a call would actually reach: own, awake and inside the shout's range. Chunks that
      * are not loaded have no entity to move, so they cannot answer either.
      */
-    private static List<ShadowCloneEntity> findClones(Player player) {
+    private static List<ShadowCloneEntity> findClones(Player player, INinjaData ninjaData) {
+        double callRange = Mastery.scaledBonus(ninjaData, NarutoAbilities.CLONE_RECALL.getId(), (float) CALL_RANGE);
         return player.level().getEntitiesOfClass(ShadowCloneEntity.class,
-                player.getBoundingBox().inflate(CALL_RANGE),
+                player.getBoundingBox().inflate(callRange),
                 clone -> clone.isOwnedBy(player) && !clone.isMeditating());
     }
 
-    private static boolean hasClones(Player player) {
-        return !findClones(player).isEmpty();
+    private static boolean hasClones(Player player, INinjaData ninjaData) {
+        return !findClones(player, ninjaData).isEmpty();
     }
 
     /**
      * Finds an open spot for a returning clone: a ring around the caster, widening out until somewhere
      * the clone's own body fits is found, so a recalled clone is not dropped inside a wall to pop.
      */
-    private static Vec3 findArrival(Level level, Player player, ShadowCloneEntity clone, int index, int total) {
+    private static Vec3 findArrival(Level level, Player player, ShadowCloneEntity clone, int index, int total,
+            double arriveRadius) {
         int steps = Math.max(1, total);
         for (int ring = 1; ring <= 3; ring++) {
-            double radius = ARRIVE_RADIUS * ring;
+            double radius = arriveRadius * ring;
             for (int step = 0; step < steps; step++) {
                 double angle = (Math.PI * 2.0d / steps) * (index + step);
                 Vec3 candidate = new Vec3(player.getX() + Math.cos(angle) * radius, player.getY(),

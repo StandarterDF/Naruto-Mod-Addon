@@ -40,9 +40,6 @@ import java.util.List;
  */
 public class BladeRainAbility extends Ability implements Ability.Channeled {
 
-    /** V C V C B B - the summoning keys of the guardian, with the last two turned. */
-    public static final long COMBO = 1122L;
-
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "blade_rain");
 
     /**
@@ -108,11 +105,6 @@ public class BladeRainAbility extends Ability implements Ability.Channeled {
     @Override
     public ActivationType activationType() {
         return ActivationType.CHANNELED;
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override

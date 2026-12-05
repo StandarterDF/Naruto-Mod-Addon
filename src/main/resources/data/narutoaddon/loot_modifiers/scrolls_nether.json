@@ -1,0 +1,43 @@
+{
+  "type": "narutoaddon:add_loot",
+  "conditions": [
+    {
+      "condition": "minecraft:any_of",
+      "terms": [
+        {
+          "condition": "minecraft:all_of",
+          "terms": [
+            {
+              "condition": "narutoaddon:table_path",
+              "contains": ["chests/"]
+            },
+            {
+              "condition": "narutoaddon:table_path",
+              "contains": ["nether", "bastion", "fortress"],
+              "not_contains": ["blocks/", "entities/", "gameplay/", "archaeology/", "fishing/"]
+            }
+          ]
+        },
+        {
+          "condition": "forge:loot_table_id",
+          "loot_table_id": "minecraft:chests/ruined_portal"
+        }
+      ]
+    }
+  ],
+  "entries": [
+    { "item": "narutoaddon:scroll_amaterasu", "weight": 3 },
+    { "item": "narutoaddon:scroll_kagutsuchi", "weight": 3 },
+    { "item": "narutoaddon:scroll_susanoo", "weight": 3 },
+    { "item": "narutoaddon:scroll_tsukuyomi", "weight": 3 },
+    { "item": "narutoaddon:scroll_kotoamatsukami", "weight": 3 },
+    { "item": "narutoaddon:scroll_izanagi", "weight": 3 },
+    { "item": "narutoaddon:scroll_izanami", "weight": 3 },
+    { "item": "narutoaddon:scroll_kamui", "weight": 3 },
+    { "item": "narutoaddon:scroll_kamui_phasing", "weight": 2 }
+  ],
+  "chance": 0.5,
+  "luck_bonus": 0.04,
+  "min": 1,
+  "max": 1
+}

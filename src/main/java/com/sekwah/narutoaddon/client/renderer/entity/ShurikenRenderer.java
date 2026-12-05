@@ -18,7 +18,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 
-
 public class ShurikenRenderer extends ArrowRenderer<ShurikenEntity> {
 
    private final ItemRenderer itemRenderer;
@@ -32,7 +31,6 @@ public class ShurikenRenderer extends ArrowRenderer<ShurikenEntity> {
       this.itemRenderer = Minecraft.getInstance().getItemRenderer();
       this.renderingItem = new ItemStack(NarutoItems.SHURIKEN.get());
    }
-
 
    @Override
    public void render(ShurikenEntity entityIn, float entityYaw, float partialTicks, PoseStack matrixStackIn, MultiBufferSource bufferIn, int packedLightIn) {

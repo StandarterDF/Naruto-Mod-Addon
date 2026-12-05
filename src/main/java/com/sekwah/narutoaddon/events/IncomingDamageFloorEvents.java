@@ -1,5 +1,6 @@
 package com.sekwah.narutoaddon.events;
 
+import com.sekwah.narutoaddon.friends.Friends;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
@@ -51,6 +52,11 @@ public final class IncomingDamageFloorEvents {
     public static void applyFloor(LivingHurtEvent event) {
         Float raw = RAW_AMOUNTS.remove(event);
         if (raw == null || event.isCanceled() || event.getAmount() <= 0.0f) {
+            return;
+        }
+        if (event.getSource().getEntity() instanceof Player attacker
+                && event.getEntity() instanceof Player victim
+                && Friends.areFriends(attacker, victim)) {
             return;
         }
         float floor = raw * DR_FLOOR;

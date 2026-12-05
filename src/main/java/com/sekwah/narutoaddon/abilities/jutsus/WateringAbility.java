@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -29,9 +30,6 @@ import net.minecraft.world.level.block.state.BlockState;
  */
 public class WateringAbility extends Ability implements Ability.Cooldown {
 
-    /** B A V A A - water release, the second of the basic elements. */
-    public static final long COMBO = 12231L;
-
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "suiton_watering");
 
     /** How far the water reaches, and how deep above and below the caster it soaks. */
@@ -54,18 +52,13 @@ public class WateringAbility extends Ability implements Ability.Cooldown {
     }
 
     @Override
-    public long defaultCombo() {
-        return COMBO;
-    }
-
-    @Override
     public int getCooldown() {
         return COOLDOWN;
     }
 
     @Override
     public boolean handleCost(Player player, INinjaData ninjaData, int chargeAmount) {
-        if (!hasDryFarmland(player)) {
+        if (!hasDryFarmland(player, ninjaData)) {
             player.displayClientMessage(Component.translatable("jutsu.fail.suiton_watering.nofarmland",
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
                     .withStyle(ChatFormatting.RED), true);
@@ -90,7 +83,7 @@ public class WateringAbility extends Ability implements Ability.Cooldown {
 
         int watered = 0;
         BlockPos centre = player.blockPosition();
-        for (BlockPos pos : area(centre)) {
+        for (BlockPos pos : area(ninjaData, centre)) {
             BlockState state = level.getBlockState(pos);
             if (!state.is(Blocks.FARMLAND) || state.getValue(FarmBlock.MOISTURE) >= FarmBlock.MAX_MOISTURE) {
                 continue;
@@ -108,15 +101,19 @@ public class WateringAbility extends Ability implements Ability.Cooldown {
     }
 
     /** The block range the water reaches, taken around the caster rather than around a target. */
-    private static Iterable<BlockPos> area(BlockPos centre) {
+    private static Iterable<BlockPos> area(INinjaData ninjaData, BlockPos centre) {
+        int radius = Mastery.scaledInt(ninjaData, WateringAbility.ID, RADIUS,
+                Math.round(RADIUS * (1.0f + Mastery.EFFECT_BONUS)));
+        int vertical = Mastery.scaledInt(ninjaData, WateringAbility.ID, VERTICAL,
+                Math.round(VERTICAL * (1.0f + Mastery.EFFECT_BONUS)));
         return BlockPos.betweenClosed(
-                centre.offset(-RADIUS, -VERTICAL, -RADIUS),
-                centre.offset(RADIUS, VERTICAL, RADIUS));
+                centre.offset(-radius, -vertical, -radius),
+                centre.offset(radius, vertical, radius));
     }
 
     /** Whether any tilled soil nearby is still dry, asked before the caster is charged. */
-    private static boolean hasDryFarmland(Player player) {
-        for (BlockPos pos : area(player.blockPosition())) {
+    private static boolean hasDryFarmland(Player player, INinjaData ninjaData) {
+        for (BlockPos pos : area(ninjaData, player.blockPosition())) {
             BlockState state = player.level().getBlockState(pos);
             if (state.is(Blocks.FARMLAND) && state.getValue(FarmBlock.MOISTURE) < FarmBlock.MAX_MOISTURE) {
                 return true;

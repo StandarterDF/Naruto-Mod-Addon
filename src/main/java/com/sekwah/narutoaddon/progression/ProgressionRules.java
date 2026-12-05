@@ -154,13 +154,19 @@ public final class ProgressionRules {
         List<String> out = new ArrayList<>();
         switch (path) {
             case "kamui", "kamui_phasing" -> out.add("elder_guardian");
-            case "tailed_cloak" -> out.add("wither");
+            // The Wither is the wall between the mid game and the late eyes: the tailed cloak and
+            // both "settled" eyes that stand next to the Rinnegan in power wait for that kill.
+            case "tailed_cloak", "tenseigan", "dharma_eye" -> out.add("wither");
             case "rinnegan", "rasenshuriken" -> out.add("ender_dragon");
             case "six_paths_mode" -> {
                 out.add("six_paths_dragon");
                 out.add("warden_six_paths");
             }
-            case "sage_mode", "perfect_cloak" -> out.add("warden");
+            // The dragon is the easier of the two late bosses - the warden is the tier above it - so
+            // the hermit's mode opens on the dragon, while the settled cloak still waits for the
+            // warden.
+            case "sage_mode" -> out.add("ender_dragon");
+            case "perfect_cloak" -> out.add("warden");
             default -> {
             }
         }

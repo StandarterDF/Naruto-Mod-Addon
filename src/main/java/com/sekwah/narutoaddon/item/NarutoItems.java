@@ -30,7 +30,6 @@ import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
 
-
 public class NarutoItems {
 
     public static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, "narutoaddon");
@@ -214,7 +213,7 @@ public class NarutoItems {
      */
     public static final RegistryObject<Item> MILITARY_PILLS = ITEMS.register("military_pills",
             () -> new MilitaryPillItem(new Item.Properties().stacksTo(16)
-                    .food(new FoodProperties.Builder().nutrition(6).saturationMod(0.6f).build())));
+                    .food(new FoodProperties.Builder().nutrition(6).saturationMod(0.6f).alwaysEat().build())));
 
     /**
      * The three Akimichi clan pills: spinach (green), curry (yellow) and chili (red).
@@ -506,7 +505,6 @@ public class NarutoItems {
     //    CUSTARD(4, "custardHeadband", "headband_custard);"),
     public static final RegistryObject<Item> HEADBAND_CUSTARD = com.sekwah.narutomod.item.NarutoItems.HEADBAND_CUSTARD;
 
-
     public static final RegistryObject<Item> HEADBAND_LEAF = com.sekwah.narutomod.item.NarutoItems.HEADBAND_LEAF;
     public static final RegistryObject<Item> HEADBAND_LEAF_SCRATCHED = com.sekwah.narutomod.item.NarutoItems.HEADBAND_LEAF_SCRATCHED;
     public static final RegistryObject<Item> HEADBAND_LEAF_BLACK = com.sekwah.narutomod.item.NarutoItems.HEADBAND_LEAF_BLACK;
@@ -535,7 +533,6 @@ public class NarutoItems {
 
     public static final RegistryObject<Item> HEADBAND_GRASS = com.sekwah.narutomod.item.NarutoItems.HEADBAND_GRASS;
     public static final RegistryObject<Item> HEADBAND_GRASS_SCRATCHED = com.sekwah.narutomod.item.NarutoItems.HEADBAND_GRASS_SCRATCHED;
-
 
     public static final RegistryObject<Item> HEADBAND_PRIDE = com.sekwah.narutomod.item.NarutoItems.HEADBAND_PRIDE;
     public static final RegistryObject<Item> HEADBAND_YOUTUBE = com.sekwah.narutomod.item.NarutoItems.HEADBAND_YOUTUBE;

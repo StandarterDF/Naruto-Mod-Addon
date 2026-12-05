@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.config.NarutoConfig;
 import com.sekwah.narutoaddon.network.PacketHandler;
@@ -34,9 +35,6 @@ public class ByakuganSonarAbility extends Ability implements Ability.Cooldown {
         return 0;
     }
 
-    /** V B V V B V - the sonar tap. */
-    public static final long COMBO = 3321L;
-
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "byakugan_sonar");
 
     /** Chakra paid for the tap. */
@@ -48,19 +46,22 @@ public class ByakuganSonarAbility extends Ability implements Ability.Cooldown {
     /** Scan radius in blocks around the tapped block. */
     private static final int SCAN_RADIUS = 24;
 
+    /** Scan radius at full mastery. */
+    private static final int SCAN_RADIUS_MAX = 36;
+
     /** Maximum number of ore positions the scan may collect. */
     private static final int MAX_ORES = 256;
 
+    /** Maximum number of ore positions at full mastery. */
+    private static final int MAX_ORES_MAX = 384;
+
+    /** Base highlight duration in ticks. */
+    private static final int REVEAL_TICKS = 200;
     private static final int CHAKRA_REGEN_DELAY = 20;
 
     @Override
     public ActivationType activationType() {
         return ActivationType.INSTANT;
-    }
-
-    @Override
-    public long defaultCombo() {
-        return COMBO;
     }
 
     @Override
@@ -106,12 +107,14 @@ public class ByakuganSonarAbility extends Ability implements Ability.Cooldown {
         level.sendParticles(ParticleTypes.SCULK_SOUL, center.getX() + 0.5, center.getY() + 0.5, center.getZ() + 0.5, 6, 0.4, 0.4, 0.4, 0.01);
 
         ArrayList<BlockPos> positions = new ArrayList<>();
-        for (BlockPos pos : BlockPos.betweenClosed(center.offset(-SCAN_RADIUS, -SCAN_RADIUS, -SCAN_RADIUS),
-                center.offset(SCAN_RADIUS, SCAN_RADIUS, SCAN_RADIUS))) {
+        int scanRadius = Mastery.scaledInt(ninjaData, this, SCAN_RADIUS, SCAN_RADIUS_MAX);
+        int maxOres = Mastery.scaledInt(ninjaData, this, MAX_ORES, MAX_ORES_MAX);
+        for (BlockPos pos : BlockPos.betweenClosed(center.offset(-scanRadius, -scanRadius, -scanRadius),
+                center.offset(scanRadius, scanRadius, scanRadius))) {
             if (Math.abs(pos.getY() - center.getY()) > 16) {
                 continue;
             }
-            if (pos.distSqr(center) > (long) SCAN_RADIUS * SCAN_RADIUS) {
+            if (pos.distSqr(center) > (long) scanRadius * scanRadius) {
                 continue;
             }
             if (!level.hasChunk(pos.getX() >> 4, pos.getZ() >> 4)) {
@@ -119,12 +122,13 @@ public class ByakuganSonarAbility extends Ability implements Ability.Cooldown {
             }
             if (level.getBlockState(pos).is(net.minecraftforge.common.Tags.Blocks.ORES)) {
                 positions.add(new BlockPos(pos));
-                if (positions.size() >= MAX_ORES) {
+                if (positions.size() >= maxOres) {
                     break;
                 }
             }
         }
 
-        PacketHandler.sendToPlayer(new ClientboundOreVeinPacket(positions, 200), serverPlayer);
+        PacketHandler.sendToPlayer(new ClientboundOreVeinPacket(positions,
+                Mastery.scaledTicks(ninjaData, this, REVEAL_TICKS)), serverPlayer);
     }
 }
