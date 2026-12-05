@@ -69,7 +69,7 @@ for name, wanted in [
     ("FIST_ATTACK", "0.10f"),
     ("EYE_ATTACK", "0.20f"),
     ("EYE_HASTE", "1.0f"),
-    ("GATES_ATTACK_PER_STEP", "0.125f"),
+    ("GATES_ATTACK_PER_STEP", "0.25f"),
     ("AUX_ATTACK", "3.0f"),
     ("AUX_HASTE", "1.0f"),
     ("TAILED_ATTACK", "0.60f"),
@@ -239,15 +239,15 @@ CASES = [
     ),
     (
         "8 gates + fist + eye",
-        contributed(0.125 * 8) + FIST + EYE_A,
+        contributed(0.25 * 8) + FIST + EYE_A,
         2.0 + EYE_H,
         dig(2.5, 3.0),
-        1.30,
+        2.30,
         3.0,
         4.0,
     ),
-    ("5 gates", contributed(0.125 * 5), 2.0, dig(1.0, 2.0), 0.625, 2.0, 1.4),
-    ("1 gate", contributed(0.125), 1.0, dig(1.0, 1.0), 0.125, 1.0, 1.2),
+    ("5 gates", contributed(0.25 * 5), 2.0, dig(1.0, 2.0), 1.25, 2.0, 1.4),
+    ("1 gate", contributed(0.25), 1.0, dig(1.0, 1.0), 0.25, 1.0, 1.2),
     # Ten kenjutsu nodes (0.5) push the god-mode sum further; the cap must still hold.
     (
         "tree nodes under cap",
@@ -261,10 +261,10 @@ CASES = [
     # Zero mastery: 0.55 scale on every contribution, fist's code multiplier starts at 1.2.
     (
         "eight gates at zero mastery",
-        contributed(0.125 * 8, 0.0),
+        contributed(0.25 * 8, 0.0),
         contributed(2.0, 0.0),
         dig(1.2, contributed(2.0, 0.0)),
-        0.55,
+        1.10,
         1.10,
         1.464,
     ),
