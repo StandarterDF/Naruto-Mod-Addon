@@ -40,7 +40,7 @@ import java.util.UUID;
  * <p>Numbers are from {@code balance-change-plan.md §3.3} and {@code gates-rework.md §7}: fist
  * +0.10 and the code multiplier 1.2→2.5, a simple eye +0.20/+1, a late eye (Tenseigan, Dharma)
  * +0.80/+2, an intermediate body +0.40…0.60/+1 (the tailed cloak +2), a late body +0.80…1.00/+2,
- * Sage as a body +0.80/+2, the Truth-Seeking form +3.00/+1, the Otsutsuki will +1.50/+1, and {@code 0.125 * gates} with
+ * Sage as a body +0.80/+2, the Truth-Seeking form +3.00/+1, the Otsutsuki will +1.50/+1, and {@code 0.25 * gates} with
  * +1 haste point on gates 1–4 and +2 on 5–8. At full mastery Six Paths plus the form, fist and an
  * eye reach 4.1 raw attack speed and are capped at 4.0; their four haste points give
  * {@code 2.5 * 1.8 = 4.5x} digging.</p>
@@ -69,7 +69,12 @@ public final class ModeHasteRules {
     private static final float FIST_ATTACK = 0.10f;
     private static final float EYE_ATTACK = 0.20f;
     private static final float EYE_HASTE = 1.0f;
-    private static final float GATES_ATTACK_PER_STEP = 0.125f;
+    /**
+     * Attack speed one open gate adds, before the mastery scale. Raised from 0.125 to 0.25 so the
+     * eight gates hand out as much swing speed as the Otsutsuki will does (+2.0 at full mastery);
+     * the gates pay for it in their own body instead, and stay the heaviest hitters per blow.
+     */
+    private static final float GATES_ATTACK_PER_STEP = 0.25f;
     private static final float AUX_ATTACK = 3.0f;
     private static final float AUX_HASTE = 1.0f;
     private static final float TAILED_ATTACK = 0.60f;
