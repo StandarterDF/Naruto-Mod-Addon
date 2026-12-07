@@ -227,7 +227,10 @@ public abstract class Ability {
      * @param ninjaData
      */
     public void performServer(Player player, INinjaData ninjaData) {
-        this.performServer(player, ninjaData, 0);
+        // While the body runs, its path is on the attribution stack: the minimal percentage floor
+        // for every technique is measured against hits dealt inside this call, see TechniqueDamage.
+        com.sekwah.narutoaddon.util.TechniqueDamage.run(player, this,
+                () -> this.performServer(player, ninjaData, 0));
     }
 
     /**

@@ -5,6 +5,7 @@ import com.sekwah.narutoaddon.damagetypes.NarutoDamageTypes;
 import com.sekwah.narutoaddon.entity.NarutoEntities;
 import com.sekwah.narutoaddon.friends.Friends;
 import com.sekwah.narutoaddon.gameevents.NarutoGameEvents;
+import com.sekwah.narutoaddon.util.ScalingDamage;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
@@ -115,6 +116,12 @@ public class ChibakuTenseiEntity extends Entity {
     @Nullable
     private UUID owner;
 
+    /** Share of the target's maximum health a bite takes, from 0.02 up to 0.03 with mastery. */
+    private float biteShare = 0.02f;
+
+    /** Share of the target's maximum health the landing takes, from 0.06 up to 0.10 with mastery. */
+    private float impactShare = 0.06f;
+
     /**
      * The clock the ball is drawn on. It is advanced one tick per client tick instead of being read
      * straight off the synced age, so a packet that lands halfway between two frames can never make
@@ -202,6 +209,26 @@ public class ChibakuTenseiEntity extends Entity {
     /** @return the mastery multiplier applied to the final radius and all damage. */
     public float getMasteryMultiplier() {
         return this.entityData.get(DATA_MASTERY_MULTIPLIER);
+    }
+
+    /** @return the share of the target's maximum health each bite takes. */
+    public float getBiteShare() {
+        return this.biteShare;
+    }
+
+    /** Sets the bite share; called by the ability at cast time from the caster's mastery. */
+    public void setBiteShare(float share) {
+        this.biteShare = share;
+    }
+
+    /** @return the share of the target's maximum health the landing takes. */
+    public float getImpactShare() {
+        return this.impactShare;
+    }
+
+    /** Sets the landing share; called by the ability at cast time from the caster's mastery. */
+    public void setImpactShare(float share) {
+        this.impactShare = share;
     }
 
     /** The radius the charge is worth. Synched, so both sides agree on the size of the ball. */
@@ -410,7 +437,7 @@ public class ChibakuTenseiEntity extends Entity {
             target.fallDistance = 0.0f;
 
             if (age % PULL_DAMAGE_INTERVAL == 0 && target instanceof LivingEntity living) {
-                this.bite(living, 1.0f + this.getPower());
+                this.bite(living, 1.0f + this.getPower(), this.getBiteShare());
             }
             if (age % 6 == 0) {
                 trailParticles(target);
@@ -438,7 +465,9 @@ public class ChibakuTenseiEntity extends Entity {
                 center.x + reach, center.y + reach, center.z + reach);
         for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, area, this::canAffect)) {
             if (target.distanceToSqr(center) <= reach * reach) {
-                this.bite(target, 1.0f + 1.0f * power);
+                // The core keeps its flat formula: it grinds what was dragged in at a steady rate,
+                // and a share of the target's health on top of that would stack a second percentage.
+                this.bite(target, 1.0f + 1.0f * power, 0.0f);
             }
         }
 
@@ -478,7 +507,12 @@ public class ChibakuTenseiEntity extends Entity {
         }
     }
 
-    private void bite(LivingEntity target, float damage) {
+    /**
+     * One bite out of what the ball drags. The damage is the larger of the technique's own flat hit
+     * and {@code share} of the target's maximum health, so the same bite stays relevant against a
+     * body with a health bar in the thousands; a share of 0 keeps the hit flat.
+     */
+    private void bite(LivingEntity target, float damage, float share) {
         if (!(this.level() instanceof ServerLevel level)) {
             return;
         }
@@ -487,9 +521,11 @@ public class ChibakuTenseiEntity extends Entity {
         // those hits, so it is cleared before every one. The hit is dealt from the centre of the
         // ball, which also keeps the knockback pointing out of the core instead of sideways from
         // the point on the ground the entity sits on.
+        float flat = damage * this.getMasteryMultiplier();
+        float amount = ScalingDamage.percentOrFlat(target, flat, share);
         target.invulnerableTime = 0;
         target.hurt(NarutoDamageTypes.getDamageSource(level, NarutoDamageTypes.CHIBAKU_TENSEI,
-                this, caster, this.ballCenter(0.0f)), damage * this.getMasteryMultiplier());
+                this, caster, this.ballCenter(0.0f)), amount);
     }
 
     /**
@@ -510,8 +546,9 @@ public class ChibakuTenseiEntity extends Entity {
         for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, area, this::canAffect)) {
             double distance = Math.sqrt(target.distanceToSqr(x, y, z));
             double falloff = Math.max(0.0d, 1.0d - distance / reach);
-            float damage = (float) (Mth.lerp(this.getPower(), MIN_IMPACT_DAMAGE, MAX_IMPACT_DAMAGE)
+            float flat = (float) (Mth.lerp(this.getPower(), MIN_IMPACT_DAMAGE, MAX_IMPACT_DAMAGE)
                     * (0.25d + 0.75d * falloff) * this.getMasteryMultiplier());
+            float damage = ScalingDamage.percentOrFlat(target, flat, this.getImpactShare());
             target.hurt(source, damage);
 
             Vec3 push = target.position().subtract(x, y, z);
@@ -615,6 +652,8 @@ public class ChibakuTenseiEntity extends Entity {
         this.entityData.set(DATA_START_Y, tag.getFloat("StartY"));
         this.setPower(tag.getFloat("Power"));
         this.setMasteryMultiplier(tag.contains("MasteryMultiplier") ? tag.getFloat("MasteryMultiplier") : 1.0f);
+        this.biteShare = tag.contains("BiteShare") ? tag.getFloat("BiteShare") : 0.02f;
+        this.impactShare = tag.contains("ImpactShare") ? tag.getFloat("ImpactShare") : 0.06f;
         this.setAge(tag.getInt("Age"));
     }
 
@@ -626,6 +665,8 @@ public class ChibakuTenseiEntity extends Entity {
         tag.putFloat("StartY", (float) this.getStartY());
         tag.putFloat("Power", this.getPower());
         tag.putFloat("MasteryMultiplier", this.getMasteryMultiplier());
+        tag.putFloat("BiteShare", this.biteShare);
+        tag.putFloat("ImpactShare", this.impactShare);
         tag.putInt("Age", this.getAge());
     }
 

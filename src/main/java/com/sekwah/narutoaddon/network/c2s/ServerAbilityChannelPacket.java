@@ -178,7 +178,8 @@ public class ServerAbilityChannelPacket {
                                     boolean paid = ticksChanneled > 0
                                             || ability.handleCost(player, ninjaData, 0);
                                     if (paid) {
-                                        ability.performServer(player, ninjaData, ticksChanneled);
+                                        com.sekwah.narutoaddon.util.TechniqueDamage.run(player, ability,
+                                                () -> ability.performServer(player, ninjaData, ticksChanneled));
                                         // A tap that never held the channel is not a cast worth mastering.
                                         if (ticksChanneled > 0) {
                                             ability.recordMastery(player, ninjaData);
@@ -200,7 +201,8 @@ public class ServerAbilityChannelPacket {
                                     }
                                     ability.emitNoise(player);
                                     player.displayClientMessage(Component.translatable("jutsu.cast", Component.translatable(ability.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW)).withStyle(ChatFormatting.GREEN), true);
-                                    ability.performServer(player, ninjaData, -1);
+                                    com.sekwah.narutoaddon.util.TechniqueDamage.run(player, ability,
+                                            () -> ability.performServer(player, ninjaData, -1));
                                     ability.recordMastery(player, ninjaData);
                                     NarutoAdvancements.onChanneledCast(player, ability);
                                 }

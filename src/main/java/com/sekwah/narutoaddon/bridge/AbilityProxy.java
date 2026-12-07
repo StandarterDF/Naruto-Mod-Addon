@@ -280,7 +280,8 @@ public class AbilityProxy extends com.sekwah.narutomod.abilities.Ability
             OPENING_PAID.remove(player, delegate);
             return;
         }
-        delegate.performServer(player, adapt(ninjaData), ticksActive);
+        com.sekwah.narutoaddon.util.TechniqueDamage.run(player, delegate,
+                () -> delegate.performServer(player, adapt(ninjaData), ticksActive));
         OPENING_PAID.remove(player, delegate);
         creditKeyCast(player, ninjaData);
     }
@@ -314,7 +315,8 @@ public class AbilityProxy extends com.sekwah.narutomod.abilities.Ability
 
     @Override
     public void performServer(Player player, com.sekwah.narutomod.capabilities.INinjaData ninjaData) {
-        delegate.performServer(player, adapt(ninjaData));
+        com.sekwah.narutoaddon.util.TechniqueDamage.run(player, delegate,
+                () -> delegate.performServer(player, adapt(ninjaData)));
         creditKeyCast(player, ninjaData);
     }
 

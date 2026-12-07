@@ -1,7 +1,6 @@
 package com.sekwah.narutoaddon.util;
 
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
 
 /**
  * Damage that keeps up with health bars the technique never chose.
@@ -12,10 +11,10 @@ import net.minecraft.world.entity.player.Player;
  * target's maximum health, so the same technique stays relevant against a body with a five-digit
  * health bar.</p>
  *
- * <p>Players are capped by an absolute number rather than by the share: percentage damage between
- * players turns every duel into "who casts the proc first", and a share large enough to matter
- * against a boss would delete a player outright. Non-player bodies get a generous absolute ceiling
- * too, so a raid boss is chipped rather than executed in one cast.</p>
+ * <p>The share is paid in full: there is no absolute ceiling. A ceiling turned every late art into
+ * a fixed number again as soon as a target was big enough, which is the exact problem the share
+ * exists to solve. Balance is carried by the share itself and by how rarely the art can land, not by
+ * a hidden cap.</p>
  */
 public final class ScalingDamage {
 
@@ -23,23 +22,15 @@ public final class ScalingDamage {
     }
 
     /**
-     * @param target  the body being hit
-     * @param flat    the technique's own damage, used when it is the larger number
-     * @param share   fraction of the target's maximum health this hit takes
-     * @param pveCap  absolute ceiling against non-player bodies; 0 or less disables the ceiling
-     * @param pvpCap  absolute ceiling against players; 0 or less disables the ceiling
+     * @param target the body being hit
+     * @param flat   the technique's own damage, used when it is the larger number
+     * @param share  fraction of the target's maximum health this hit takes
      * @return the damage to hand to {@code LivingEntity#hurt}
      */
-    public static float percentOrFlat(LivingEntity target, float flat, float share,
-                                      float pveCap, float pvpCap) {
+    public static float percentOrFlat(LivingEntity target, float flat, float share) {
         if (target == null || share <= 0.0f) {
             return flat;
         }
-        float scaled = target.getMaxHealth() * share;
-        float cap = target instanceof Player ? pvpCap : pveCap;
-        if (cap > 0.0f) {
-            scaled = Math.min(scaled, cap);
-        }
-        return Math.max(flat, scaled);
+        return Math.max(flat, target.getMaxHealth() * share);
     }
 }

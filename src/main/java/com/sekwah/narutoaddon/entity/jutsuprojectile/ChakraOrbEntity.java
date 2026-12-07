@@ -212,7 +212,9 @@ public class ChakraOrbEntity extends AbstractNonGlowingHurtingProjectile {
             if (target.distanceToSqr(x, y, z) > reach * reach) {
                 continue;
             }
-            target.hurt(level.damageSources().indirectMagic(owner, owner), this.damage);
+            com.sekwah.narutoaddon.util.TechniqueDamage.hurtAs(target,
+                    level.damageSources().indirectMagic(owner, owner), this.damage,
+                    this.getStyle() == 1 ? "orb_shot" : "gudodama_launch");
             if (this.tagOrbLaunch) {
                 target.getPersistentData().putBoolean("narutomod:orb_launch_kill", true);
                 target.getPersistentData().putFloat("narutomod:orb_launch_mastery", this.mastery);

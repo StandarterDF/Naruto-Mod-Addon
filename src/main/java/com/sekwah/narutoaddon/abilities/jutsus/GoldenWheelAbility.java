@@ -59,12 +59,6 @@ public class GoldenWheelAbility extends Ability implements Ability.Channeled {
      */
     private static final float SHARE = 0.0025f;
 
-    /** Per-tick ceiling on the health share against non-player bodies. */
-    private static final float PVE_CAP = 4.0f;
-
-    /** Per-tick ceiling on the health share against players. */
-    private static final float PVP_CAP = 1.5f;
-
     /** Blocks carved per tick: the old ten every five ticks, spread over every tick instead. */
     private static final int MAX_BLOCKS_PER_TICK = 2;
 
@@ -133,7 +127,7 @@ public class GoldenWheelAbility extends Ability implements Ability.Channeled {
             }
         }
         for (LivingEntity entity : toHurt) {
-            float amount = ScalingDamage.percentOrFlat(entity, damage, share, PVE_CAP, PVP_CAP);
+            float amount = ScalingDamage.percentOrFlat(entity, damage, share);
             entity.hurt(com.sekwah.narutoaddon.damagetypes.NarutoDamageTypes.getDamageSource(
                     level, com.sekwah.narutoaddon.damagetypes.NarutoDamageTypes.GOLDEN_WHEEL, player), amount);
         }

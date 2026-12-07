@@ -59,10 +59,8 @@ public class GateElephantAbility extends Ability implements Ability.Cooldown {
     private static final double LIFT = 0.8d;
     private static final double PUSH = 2.0d;
 
-    /** Share of the target's max health per point of gate/mastery scale, and its ceilings. */
+    /** Share of the target's max health per point of gate/mastery scale; paid in full. */
     private static final float SHARE_PER_SCALE = 0.075f;
-    private static final float PVE_CAP = 240.0f;
-    private static final float PVP_CAP = 14.0f;
 
     @Override
     public ActivationType activationType() {
@@ -147,7 +145,7 @@ public class GateElephantAbility extends Ability implements Ability.Cooldown {
     private static void shockwave(ServerLevel level, Player caster, LivingEntity target, float scale) {
         float share = SHARE_PER_SCALE * scale;
         target.hurt(caster.damageSources().playerAttack(caster),
-                ScalingDamage.percentOrFlat(target, DAMAGE * scale, share, PVE_CAP, PVP_CAP));
+                ScalingDamage.percentOrFlat(target, DAMAGE * scale, share));
         target.knockback(PUSH, target.getX() - caster.getX(), target.getZ() - caster.getZ());
         // The lift is set after the knockback so the body leaves the ground whatever the shove did
         // to its height; a shockwave that only rolled bodies along the floor would not be one.

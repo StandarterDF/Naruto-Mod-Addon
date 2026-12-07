@@ -28,10 +28,6 @@ public class GravityPressAbility extends Ability implements Ability.Cooldown {
      * mastery. The flat hit still decides on vanilla mobs; the share keeps a big health bar honest.
      */
     private static final float SHARE = 0.025f;
-    /** Ceiling on the share against non-player bodies. */
-    private static final float PVE_CAP = 130.0f;
-    /** Ceiling on the share against players. */
-    private static final float PVP_CAP = 8.0f;
     private static final double RANGE = 8.0d;
     private static final int SLOWDOWN_DURATION = 300;
 
@@ -84,7 +80,7 @@ public class GravityPressAbility extends Ability implements Ability.Cooldown {
                 e -> e != player && e.isAlive() && !e.isRemoved() && !e.isSpectator()
                         && !(e instanceof Player other && (other.isCreative() || other.isSpectator()))
                         && !com.sekwah.narutoaddon.friends.Friends.isOwnSide(player, e))) {
-            float amount = ScalingDamage.percentOrFlat(entity, damage, share, PVE_CAP, PVP_CAP);
+            float amount = ScalingDamage.percentOrFlat(entity, damage, share);
             entity.hurt(player.damageSources().playerAttack(player), amount);
             entity.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, slowdownDuration, 4));
             entity.addEffect(new MobEffectInstance(MobEffects.DIG_SLOWDOWN, slowdownDuration, 0));

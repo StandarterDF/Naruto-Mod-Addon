@@ -73,6 +73,13 @@ public class PerfectCloakAbility extends Ability implements Ability.Toggled, Abi
     public static final float ARM_DAMAGE_MIN = 12.0f;
     public static final float ARM_DAMAGE_MAX = 24.0f;
 
+    /**
+     * A share of the struck monster's own maximum health added on top of the flat blow, uncapped: the
+     * heavier the body, the harder the arm lands. This is the percent slice the flat arms lacked, so a
+     * mastered cloak keeps biting through raiders and bosses whose health the flat 24 would barely dent.
+     */
+    public static final float ARM_MAX_HP_SHARE = 0.01f;
+
     /** At or below this much health a body counts as an ordinary monster the arms simply end. */
     public static final float ORDINARY_MOB_HEALTH = 40.0f;
 
@@ -193,9 +200,13 @@ public class PerfectCloakAbility extends Ability implements Ability.Toggled, Abi
      */
     public static float armDamage(LivingEntity target, float mastery) {
         float damage = ARM_DAMAGE_MIN + (ARM_DAMAGE_MAX - ARM_DAMAGE_MIN) * mastery;
-        if (target instanceof net.minecraft.world.entity.monster.Enemy
-                && target.getMaxHealth() <= ORDINARY_MOB_HEALTH) {
-            damage = Math.max(damage, target.getMaxHealth() + 1.0f);
+        if (target instanceof net.minecraft.world.entity.monster.Enemy) {
+            // A slice of the monster's own blood, uncapped: a raider's health barely moves it, a boss's
+            // health makes the arm bite real. The finisher below still ends ordinary bodies outright.
+            damage += (float) (target.getMaxHealth() * ARM_MAX_HP_SHARE);
+            if (target.getMaxHealth() <= ORDINARY_MOB_HEALTH) {
+                damage = Math.max(damage, target.getMaxHealth() + 1.0f);
+            }
         }
         return damage;
     }

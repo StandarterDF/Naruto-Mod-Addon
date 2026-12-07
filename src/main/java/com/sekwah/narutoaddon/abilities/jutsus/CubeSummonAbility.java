@@ -55,11 +55,9 @@ public class CubeSummonAbility extends Ability implements Ability.Cooldown {
     /** Base landing damage; mastery increases it to thirty-nine. */
     private static final float DAMAGE = 26.0f;
 
-    /** Share of the target's max health the cube takes, and the ceilings that keep it sane. */
+    /** Share of the target's max health the cube takes; paid in full, with no ceiling. */
     private static final float SHARE_BASE = 0.07f;
     private static final float SHARE_MAX = 0.10f;
-    private static final float PVE_CAP = 250.0f;
-    private static final float PVP_CAP = 14.0f;
 
     @Override
     public ActivationType activationType() {
@@ -97,7 +95,7 @@ public class CubeSummonAbility extends Ability implements Ability.Cooldown {
         float damage = Mastery.scaledBonus(ninjaData, this, DAMAGE);
         float share = Mastery.scaled(ninjaData, this, SHARE_BASE, SHARE_MAX);
         DharmaCubeEntity cube = new DharmaCubeEntity(player, level,
-                landing.x(), landing.spawnY(), landing.z(), damage, share, PVE_CAP, PVP_CAP);
+                landing.x(), landing.spawnY(), landing.z(), damage, share);
         level.addFreshEntity(cube);
         level.sendParticles(ParticleTypes.SMOKE, landing.x(), landing.spawnY(), landing.z(),
                 8, 0.4d, 0.2d, 0.4d, 0.02d);

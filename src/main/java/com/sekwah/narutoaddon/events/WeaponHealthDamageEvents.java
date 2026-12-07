@@ -5,6 +5,8 @@ import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutoaddon.friends.Friends;
 import com.sekwah.narutoaddon.item.weapons.WeaponHealthDamageTable;
+import com.sekwah.narutoaddon.util.CloneModes;
+import com.sekwah.narutoaddon.util.TechniqueDamage;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
@@ -27,9 +29,12 @@ import java.util.UUID;
  * damage - the ordinary blow is never cut - and it is never stacked with the attacker's build, only
  * with the target's size.</p>
  *
- * <p>The share itself comes from {@link WeaponHealthDamageTable}, both for a blow from the hand and
- * for a thrown kunai, shuriken or senbon. Two things keep it fair: a target below
- * {@link WeaponHealthDamageTable#MIN_TARGET_HEALTH} is ignored outright, and the percentage part
+ * <p>The share itself comes from {@link WeaponHealthDamageTable} for a weapon, and the open modes and
+ * dojutsu add their own slice through {@link ModeHealthDamage} on <em>everything</em> the caster deals -
+ * a swing, a thrown kunai, shuriken or senbon, and a cast technique alike. A technique that reuses
+ * {@code player.damageSources().playerAttack(player)} therefore pays the same percentage as a swing; the
+ * weapon slice still only rides the real blow and the thrown weapon. Two things keep it fair: a target
+ * below {@link WeaponHealthDamageTable#MIN_TARGET_HEALTH} is ignored outright, and the percentage part
  * always leaves {@link WeaponHealthDamageTable#LEAVE_HEALTH} health standing, so it can soften a
  * target but never land the killing blow on its own (the flat damage can still finish it).</p>
  */
@@ -96,12 +101,14 @@ public final class WeaponHealthDamageEvents {
         float share = 0.0f;
         if (event.getSource().getDirectEntity() instanceof Player player
                 && event.getSource().getEntity() == player) {
-            if (!consumeMeleeMark(player, victim)) {
-                // Damage from a jutsu that reuses playerAttack(player), not a weapon swing.
-                return;
-            }
-            share = WeaponHealthDamageTable.share(player.getMainHandItem(), player);
+            // A blow from the caster's own hand: a weapon swing or a jutsu cast.
             INinjaData data = player.getCapability(NinjaCapabilityHandler.NINJA_DATA).resolve().orElse(null);
+            if (consumeMeleeMark(player, victim)) {
+                share = WeaponHealthDamageTable.share(player.getMainHandItem(), player);
+            }
+            // The open modes and dojutsu pay their slice on the blow either way. With an empty hand
+            // and the 7th/8th gate open this stays 0, so EightGatesHealthDamageEvents is the only
+            // source there - no double payment.
             share += ModeHealthDamage.share(player, data, player.getMainHandItem().isEmpty());
         } else if (event.getSource().getDirectEntity() instanceof Projectile projectile
                 && (event.getSource().getEntity() instanceof Player
@@ -113,18 +120,31 @@ public final class WeaponHealthDamageEvents {
                     : (Player) projectile.getOwner();
             INinjaData data = owner.getCapability(NinjaCapabilityHandler.NINJA_DATA).resolve().orElse(null);
             share += ModeHealthDamage.share(owner, data, false);
+        } else {
+            // A blow from a clone or another body the ninja is acting through: the caster behind it
+            // pays the modes on the technique, the same as their own cast.
+            Player caster = CloneModes.casterOf(event.getSource().getEntity());
+            if (caster != null && caster != victim && !caster.isSpectator()) {
+                INinjaData data = caster.getCapability(NinjaCapabilityHandler.NINJA_DATA).resolve().orElse(null);
+                share += ModeHealthDamage.share(caster, data, false);
+            }
+        }
+        // A blow whose source carries nobody may still be a technique landed right now from inside
+        // its own body: the cast stack names it even when the damage source is anonymous magic or
+        // drowning, so the modes pay for it the same as for an attributed cast. A blow attributed to
+        // somebody else - a mob that happened to swing during the cast - is left alone.
+        if (share <= 0.0f && event.getSource().getEntity() == null) {
+            Player caster = TechniqueDamage.currentCaster();
+            if (caster != null && caster != victim && !caster.isSpectator()) {
+                INinjaData data = caster.getCapability(NinjaCapabilityHandler.NINJA_DATA).resolve().orElse(null);
+                share += ModeHealthDamage.share(caster, data, false);
+            }
         }
         if (share <= 0.0f) {
             return;
         }
 
         float percentPart = victim.getMaxHealth() * share;
-        float cap = victim instanceof Player
-                ? WeaponHealthDamageTable.PVP_CAP
-                : WeaponHealthDamageTable.PVE_CAP;
-        if (cap > 0.0f) {
-            percentPart = Math.min(percentPart, cap);
-        }
         percentPart = Math.min(percentPart, Math.max(0.0f, victim.getHealth() - WeaponHealthDamageTable.LEAVE_HEALTH));
         if (percentPart > 0.0f) {
             event.setAmount(event.getAmount() + percentPart);

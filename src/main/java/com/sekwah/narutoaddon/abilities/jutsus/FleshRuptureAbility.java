@@ -36,12 +36,6 @@ public class FleshRuptureAbility extends Ability implements Ability.Cooldown {
     /** Damage never drops below this, so a low-health body still takes a real hit. */
     public static final float FLAT_FLOOR = 8.0f;
 
-    /** Ceiling on normal damage against non-player entities: a raid boss is chipped, not deleted. */
-    public static final float CAP_PVE = 300.0f;
-
-    /** Ceiling on normal damage against players: percentage damage in duels is decided by one cast. */
-    public static final float CAP_PVP = 12.0f;
-
     /** Below this fraction of its maximum health a body is torn apart outright. */
     public static final double EXECUTE_THRESHOLD = 0.10d;
 
@@ -108,10 +102,9 @@ public class FleshRuptureAbility extends Ability implements Ability.Cooldown {
             level.explode(player, at.x, at.y, at.z, explosionRadius, Level.ExplosionInteraction.NONE);
             target.kill();
         } else {
-            // A tenth of maximum health before mastery, up to 18%, never below the flat floor and
-            // never above the PvE/PvP ceiling.
+            // 12% of maximum health before mastery, up to a fifth, never below the flat floor.
             float share = Mastery.scaled(ninjaData, this, SHARE, 0.20f);
-            float damage = ScalingDamage.percentOrFlat(target, FLAT_FLOOR, share, CAP_PVE, CAP_PVP);
+            float damage = ScalingDamage.percentOrFlat(target, FLAT_FLOOR, share);
             target.invulnerableTime = 0;
             target.hurt(level.damageSources().indirectMagic(player, player), damage);
         }
