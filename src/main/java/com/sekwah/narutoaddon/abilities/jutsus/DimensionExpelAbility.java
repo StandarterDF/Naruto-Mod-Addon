@@ -41,8 +41,12 @@ public class DimensionExpelAbility extends Ability implements Ability.Cooldown {
     private static final int COOLDOWN = 100;
     private static final int CHAKRA_REGEN_DELAY = 20;
 
-    /** How far the caster can reach inside the room. The cube is 48 blocks across. */
-    private static final double RANGE = 16.0d;
+    /**
+     * How far the caster can reach inside their room. The room is 48 blocks across and a banished
+     * body is dropped in its centre, while the gate lands the caster in a corner: the diagonal is
+     * about 23 blocks, so the old 16-block reach could not touch the storage at all.
+     */
+    private static final double RANGE = 32.0d;
 
     @Override
     public ActivationType activationType() {

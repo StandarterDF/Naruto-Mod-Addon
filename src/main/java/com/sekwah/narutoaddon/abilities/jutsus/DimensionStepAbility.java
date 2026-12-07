@@ -4,6 +4,7 @@ import com.sekwah.narutoaddon.abilities.Ability;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.CooldownTickEvent;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
+import com.sekwah.narutoaddon.world.DharmaCells;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -139,6 +140,21 @@ public class DimensionStepAbility extends Ability {
 
         // Open a portal: remember the way home first, then place the door.
         CompoundTag data = player.getPersistentData();
+
+        Vec3 look = player.getLookAngle().normalize();
+        Vec3 base = player.position().add(look.scale(3.0d));
+        Vec3 portalPos = findFreePlace(level, base, player);
+
+        // A second gate on top of the first would be a way to lose the way back, so the old door of
+        // this caster at this spot is simply replaced instead of refusing the cast. Refusing burned
+        // the chakra for nothing, which is why the same spell sometimes worked and sometimes
+        // answered "no room to step into" - it depended on where the previous gate was.
+        PORTALS.removeIf(existing -> existing.owner().equals(player.getUUID())
+                && existing.dim().equals(level.dimension())
+                && existing.pos().distanceToSqr(portalPos) < 4.0d);
+
+        // The way back is written only once the gate is actually placed, so a cast that cannot
+        // finish never overwrites the point the previous gate was opened from.
         CompoundTag ret = new CompoundTag();
         ret.putString("dim", level.dimension().location().toString());
         ret.putDouble("x", player.getX());
@@ -148,22 +164,6 @@ public class DimensionStepAbility extends Ability {
         ret.putFloat("pitch", player.getXRot());
         data.put(RETURN_KEY, ret);
 
-        Vec3 look = player.getLookAngle().normalize();
-        Vec3 base = player.position().add(look.scale(3.0d));
-        Vec3 portalPos = findFreePlace(level, base, player);
-
-        // A portal opened on top of another portal is just a way to lose the way back. Another
-        // caster's gate does not count: every gate is its own door.
-        for (Portal existing : PORTALS) {
-            if (existing.owner().equals(player.getUUID())
-                    && existing.dim().equals(level.dimension())
-                    && existing.pos().distanceToSqr(portalPos) < 4.0d
-                    && existing.expiresAt() > level.getGameTime()) {
-                player.displayClientMessage(net.minecraft.network.chat.Component.translatable(
-                        "jutsu.fail.dimension_step.nospace"), true);
-                return;
-            }
-        }
         PORTALS.add(new Portal(level.dimension(), portalPos,
                 level.getGameTime() + Mastery.scaledTicks(ninjaData, this, PORTAL_LIFETIME_TICKS),
                 player.getUUID()));
@@ -263,12 +263,18 @@ public class DimensionStepAbility extends Ability {
         // shell is unbreakable: such a body would be sealed in. It is put back out instead, to the
         // point it came from when that is known and to the overworld spawn otherwise.
         if (level.dimension().equals(DHARMA_DIMENSION)
-                && !sp.isSpectator()
-                && !sp.getPersistentData().contains(RETURN_KEY)) {
-            leaveDharmaCube(sp);
-            sp.displayClientMessage(Component.translatable("jutsu.fail.dharma_cube.notyours")
-                    .withStyle(ChatFormatting.RED), true);
-            return;
+                && !sp.isSpectator()) {
+            String playerName = sp.getGameProfile().getName();
+            // The room is the caster's own: a body dropped here by a command, another mod or an old
+            // portal is put back out. The check is by name, because the same name may carry several
+            // UUIDs on an offline server while the name is what the player thinks of as their box.
+            if (!sp.getPersistentData().contains(RETURN_KEY)
+                    || !DharmaCells.insideOwnRoom(playerName, sp.getX(), sp.getY(), sp.getZ())) {
+                leaveDharmaCube(sp);
+                sp.displayClientMessage(Component.translatable("jutsu.fail.dharma_cube.notyours")
+                        .withStyle(ChatFormatting.RED), true);
+                return;
+            }
         }
 
         // Particles for open portals in this dimension, and to their owner only.
@@ -313,7 +319,9 @@ public class DimensionStepAbility extends Ability {
             if (sp.position().distanceTo(portal.pos()) < 1.5d) {
                 ServerLevel dharma = level.getServer().getLevel(DHARMA_DIMENSION);
                 if (dharma != null) {
-                    sp.teleportTo(dharma, 8.0d, 64.0d, 8.0d, sp.getYRot(), sp.getXRot());
+                    String playerName = sp.getGameProfile().getName();
+                    sp.teleportTo(dharma, DharmaCells.arrivalX(playerName), 64.0d,
+                            DharmaCells.arrivalZ(playerName), sp.getYRot(), sp.getXRot());
                 }
                 eit.remove();
                 break;
