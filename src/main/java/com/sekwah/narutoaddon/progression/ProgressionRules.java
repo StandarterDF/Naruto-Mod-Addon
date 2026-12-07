@@ -35,14 +35,21 @@ public final class ProgressionRules {
     private ProgressionRules() {
     }
 
-    /** Old mastery-only gate cap: 1 + round(level * 7), clamped to 1..8. Uses the effective mastery
-     *  level (cross-mastery included), exactly like the original EightGatesAbility.maxGates did.
-     *  The legacy cap for migrated characters is computed separately from rawLevel in migrateIfNeeded. */
+    /**
+     * Mastery-only gate cap: {@code 1 + round(rawLevel * 7)}, clamped to 1..8.
+     *
+     * <p>This is a threshold of the Eight Gates themselves, so it reads the technique's own
+     * practised level, not the cross-mastery blend. The blend includes {@code chakra_fist} and the
+     * GATES branch, and untouched neighbours sit at 0.5; a fully practised Eight Gates with an
+     * untrained branch therefore plateaus around 87% effective and could never reach the 92.86%
+     * the eighth gate asks for. {@link Mastery} documents the same rule: gates and thresholds read
+     * {@code rawLevel}, while price, cooldown and effect read the effective level.</p>
+     */
     public static int masteryCap(INinjaData data) {
         if (data == null) {
             return 1;
         }
-        float level = Mastery.level(data, EIGHT_GATES_ID);
+        float level = Mastery.rawLevel(data, EIGHT_GATES_ID);
         int gates = 1 + Math.round(level * 7);
         return Math.min(8, Math.max(1, gates));
     }
@@ -209,7 +216,11 @@ public final class ProgressionRules {
             return mastery;
         }
         if (data.isLegacyProgression()) {
-            return Math.min(mastery, data.getLegacyGateCap());
+            // The migrated cap is a floor, not a ceiling: it keeps the step the character already
+            // had (so a death or an untrained new boss gate cannot take it away), while further
+            // practice can still open the next one. The old min(mastery, legacyCap) froze every
+            // character that migrated below 92.86% at seven gates forever.
+            return Math.min(8, Math.max(mastery, data.getLegacyGateCap()));
         }
         return Math.min(mastery, Math.min(trainingCap(data), bossCap(data)));
     }

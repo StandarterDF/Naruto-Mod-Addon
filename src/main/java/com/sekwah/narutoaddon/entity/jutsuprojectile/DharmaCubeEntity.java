@@ -25,8 +25,6 @@ public class DharmaCubeEntity extends Entity {
 
     private static final String DAMAGE_TAG = "Damage";
     private static final String SHARE_TAG = "Share";
-    private static final String PVE_CAP_TAG = "PveCap";
-    private static final String PVP_CAP_TAG = "PvpCap";
     private static final float DEFAULT_DAMAGE = 18.0f;
 
     @Nullable
@@ -35,26 +33,21 @@ public class DharmaCubeEntity extends Entity {
     private float damage = DEFAULT_DAMAGE;
     /** Fraction of the target's max health this cube takes; zero keeps the old flat hit. */
     private float share;
-    /** Absolute ceilings for the scaled hit, non-player and player respectively. */
-    private float pveCap;
-    private float pvpCap;
 
     public DharmaCubeEntity(EntityType<? extends DharmaCubeEntity> entityType, Level level) {
         super(entityType, level);
     }
 
     public DharmaCubeEntity(Player caster, Level level, double x, double y, double z, float damage) {
-        this(caster, level, x, y, z, damage, 0.0f, 0.0f, 0.0f);
+        this(caster, level, x, y, z, damage, 0.0f);
     }
 
     public DharmaCubeEntity(Player caster, Level level, double x, double y, double z, float damage,
-                            float share, float pveCap, float pvpCap) {
+                            float share) {
         this(NarutoEntities.DHARMA_CUBE.get(), level);
         this.owner = caster.getUUID();
         this.damage = damage;
         this.share = share;
-        this.pveCap = pveCap;
-        this.pvpCap = pvpCap;
         this.setPos(x, y, z);
         this.setDeltaMovement(0.0d, -0.6d, 0.0d);
     }
@@ -70,8 +63,6 @@ public class DharmaCubeEntity extends Entity {
         }
         this.damage = tag.contains(DAMAGE_TAG) ? tag.getFloat(DAMAGE_TAG) : DEFAULT_DAMAGE;
         this.share = tag.contains(SHARE_TAG) ? tag.getFloat(SHARE_TAG) : 0.0f;
-        this.pveCap = tag.contains(PVE_CAP_TAG) ? tag.getFloat(PVE_CAP_TAG) : 0.0f;
-        this.pvpCap = tag.contains(PVP_CAP_TAG) ? tag.getFloat(PVP_CAP_TAG) : 0.0f;
     }
 
     @Override
@@ -81,8 +72,6 @@ public class DharmaCubeEntity extends Entity {
         }
         tag.putFloat(DAMAGE_TAG, this.damage);
         tag.putFloat(SHARE_TAG, this.share);
-        tag.putFloat(PVE_CAP_TAG, this.pveCap);
-        tag.putFloat(PVP_CAP_TAG, this.pvpCap);
     }
 
     @Override
@@ -131,8 +120,7 @@ public class DharmaCubeEntity extends Entity {
             if (this.owner != null && target.getUUID().equals(this.owner)) {
                 continue;
             }
-            target.hurt(source, ScalingDamage.percentOrFlat(target, this.damage,
-                    this.share, this.pveCap, this.pvpCap));
+            target.hurt(source, ScalingDamage.percentOrFlat(target, this.damage, this.share));
         }
         level.sendParticles(ParticleTypes.SMOKE, this.getX(), this.getY() + 1.0d, this.getZ(),
                 30, 1.5d, 1.5d, 1.5d, 0.1d);

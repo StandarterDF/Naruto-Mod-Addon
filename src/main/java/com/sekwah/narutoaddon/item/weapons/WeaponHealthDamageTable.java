@@ -31,12 +31,6 @@ public final class WeaponHealthDamageTable {
     /** A percentage hit never finishes the target: this much health is always left standing. */
     public static final float LEAVE_HEALTH = 0.5f;
 
-    /** No PvE ceiling: a large monster takes the full share of its health. */
-    public static final float PVE_CAP = 0.0f;
-
-    /** PvP ceiling in health points, so no single hit deletes a player. */
-    public static final float PVP_CAP = 4.0f;
-
     private WeaponHealthDamageTable() {
     }
 

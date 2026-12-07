@@ -8,6 +8,7 @@ import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutoaddon.config.NarutoConfig;
 import com.sekwah.narutoaddon.friends.Friends;
+import com.sekwah.narutoaddon.util.TechniqueDamage;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -158,7 +159,7 @@ public class AsuraMissilesAbility extends Ability implements Ability.Cooldown {
             return;
         }
         drawTrail(level, caster, target);
-        target.hurt(level.damageSources().indirectMagic(caster, caster), damage(caster));
+        TechniqueDamage.hurtAs(target, level.damageSources().indirectMagic(caster, caster), damage(caster), "asura_missiles");
         level.sendParticles(ParticleTypes.END_ROD, target.getX(),
                 target.getY() + target.getBbHeight() * 0.5d, target.getZ(),
                 12, 0.25d, 0.25d, 0.25d, 0.02d);

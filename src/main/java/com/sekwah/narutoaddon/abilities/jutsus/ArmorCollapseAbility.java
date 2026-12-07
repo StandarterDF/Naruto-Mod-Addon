@@ -33,11 +33,9 @@ public class ArmorCollapseAbility extends Ability implements Ability.Cooldown {
     /** Base hit on top of the armour strip; mastery raises it to twenty-seven. */
     private static final float DAMAGE = 18.0f;
 
-    /** Share of the target's max health, and the ceilings that keep the scaled part sane. */
+    /** Share of the target's max health; paid in full, with no absolute ceiling. */
     private static final float SHARE_BASE = 0.04f;
     private static final float SHARE_MAX = 0.06f;
-    private static final float PVE_CAP = 150.0f;
-    private static final float PVP_CAP = 10.0f;
 
     @Override
     public ActivationType activationType() {
@@ -97,7 +95,7 @@ public class ArmorCollapseAbility extends Ability implements Ability.Cooldown {
             }
         }
         target.hurt(level.damageSources().playerAttack(player),
-                ScalingDamage.percentOrFlat(target, damage, share, PVE_CAP, PVP_CAP));
+                ScalingDamage.percentOrFlat(target, damage, share));
         target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 300, 1));
         level.sendParticles(ParticleTypes.CRIT, target.getX(),
                 target.getY() + target.getBbHeight() * 0.5d, target.getZ(),

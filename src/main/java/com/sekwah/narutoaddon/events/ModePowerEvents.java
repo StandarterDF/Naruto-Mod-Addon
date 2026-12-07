@@ -4,6 +4,7 @@ import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.util.AutoBurstSources;
 import com.sekwah.narutoaddon.util.CloneModes;
 import com.sekwah.narutoaddon.util.ModePower;
+import com.sekwah.narutoaddon.util.TechniqueDamage;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
@@ -46,6 +47,12 @@ public final class ModePowerEvents {
         }
         Entity blow = event.getSource().getEntity();
         Player caster = CloneModes.casterOf(blow);
+        if (caster == null && blow == null) {
+            // A blow whose source carries nobody may still be a technique landed right now from
+            // inside its own body: the cast stack names the caster even when the damage source is
+            // anonymous magic or drowning, so the modes scale it like any other aimed cast.
+            caster = TechniqueDamage.currentCaster();
+        }
         if (caster == null || caster == event.getEntity() || caster.isSpectator()) {
             return;
         }

@@ -58,10 +58,8 @@ public class GateTigerAbility extends Ability implements Ability.Cooldown {
     private static final float DAMAGE = 30.0f;
     private static final double KNOCKBACK = 2.6d;
 
-    /** Share of the target's max health per point of gate/mastery scale, and its ceilings. */
+    /** Share of the target's max health per point of gate/mastery scale; paid in full. */
     private static final float SHARE_PER_SCALE = 0.05f;
-    private static final float PVE_CAP = 180.0f;
-    private static final float PVP_CAP = 12.0f;
 
     @Override
     public ActivationType activationType() {
@@ -139,7 +137,7 @@ public class GateTigerAbility extends Ability implements Ability.Cooldown {
         // health as well: otherwise the percentage alone made them take the full hit.
         float share = SHARE_PER_SCALE * scale * (primary ? 1.0f : 0.5f);
         target.hurt(caster.damageSources().playerAttack(caster),
-                ScalingDamage.percentOrFlat(target, damage, share, PVE_CAP, PVP_CAP));
+                ScalingDamage.percentOrFlat(target, damage, share));
         target.knockback(KNOCKBACK, target.getX() - caster.getX(), target.getZ() - caster.getZ());
         target.hurtMarked = true;
         level.sendParticles(ParticleTypes.CLOUD, target.getX(),

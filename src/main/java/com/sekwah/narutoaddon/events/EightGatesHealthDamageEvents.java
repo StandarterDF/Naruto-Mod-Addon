@@ -66,12 +66,6 @@ public final class EightGatesHealthDamageEvents {
         }
 
         float percentPart = victim.getMaxHealth() * share;
-        float cap = victim instanceof Player
-                ? WeaponHealthDamageTable.PVP_CAP
-                : WeaponHealthDamageTable.PVE_CAP;
-        if (cap > 0.0f) {
-            percentPart = Math.min(percentPart, cap);
-        }
         percentPart = Math.min(percentPart, Math.max(0.0f, victim.getHealth() - WeaponHealthDamageTable.LEAVE_HEALTH));
         if (percentPart > 0.0f) {
             event.setAmount(event.getAmount() + percentPart);

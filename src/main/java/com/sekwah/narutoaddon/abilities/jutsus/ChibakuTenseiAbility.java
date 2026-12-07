@@ -254,9 +254,15 @@ public class ChibakuTenseiAbility extends Ability implements Ability.Channeled, 
         float power = powerFor(held);
         Vec3 target = this.aimPoint(level, player);
 
+        // The shares of the target's maximum health the ball deals, scaled with mastery: the bite
+        // from 2 % up to 3 %, the landing from 6 % up to 10 %.
+        float biteShare = Mastery.scaled(ninjaData, NarutoAbilities.CHIBAKU_TENSEI.getId(), 0.02f, 0.03f);
+        float impactShare = Mastery.scaled(ninjaData, NarutoAbilities.CHIBAKU_TENSEI.getId(), 0.06f, 0.10f);
         ChibakuTenseiEntity ball = new ChibakuTenseiEntity(player, target.x, target.y, target.z,
                 masteryMultiplier(ninjaData));
         ball.setPower(power);
+        ball.setBiteShare(biteShare);
+        ball.setImpactShare(impactShare);
         level.addFreshEntity(ball);
         // A ball was really built, so the wait starts here rather than at the seal: a refused or
         // cancelled channel that never made one costs only the chakra it already burnt.

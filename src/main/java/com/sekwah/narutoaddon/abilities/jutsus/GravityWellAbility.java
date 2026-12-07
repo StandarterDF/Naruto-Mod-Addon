@@ -45,10 +45,6 @@ public class GravityWellAbility extends Ability implements Ability.Cooldown {
      * mastery. On a vanilla mob the flat hit wins; on a five-digit health bar the share does.
      */
     private static final float SHARE = 0.05f;
-    /** Ceiling on the share against non-player bodies; the flat hit still applies below it. */
-    private static final float PVE_CAP = 200.0f;
-    /** Ceiling on the share against players, so a duel is not decided by one detonation. */
-    private static final float PVP_CAP = 10.0f;
     private static final int LIFETIME_TICKS = 100;
 
     private static final Map<UUID, Well> WELLS = new HashMap<>();
@@ -173,8 +169,7 @@ public class GravityWellAbility extends Ability implements Ability.Cooldown {
                     if (!isHostile(level, well, target)) {
                         continue;
                     }
-                    float amount = ScalingDamage.percentOrFlat(target, well.damage,
-                            well.share, PVE_CAP, PVP_CAP);
+                    float amount = ScalingDamage.percentOrFlat(target, well.damage, well.share);
                     if (owner != null) {
                         target.hurt(owner.damageSources().playerAttack(owner), amount);
                     } else {

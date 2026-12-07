@@ -101,7 +101,13 @@ public final class ModeHealthDamage {
         return share;
     }
 
-    private static boolean anyMode(Player player, INinjaData data) {
+    /**
+     * @return whether any protective stance is currently up: a body mode, an eye, Sage, Susanoo,
+     *         the Truth-Seeking form or the Will. The eight gates are a counter rather than a
+     *         toggle and are checked by the caller with {@code getGateCount()}; this method is
+     *         shared with the incoming-damage cap so both places read the same list of modes.
+     */
+    public static boolean anyMode(Player player, INinjaData data) {
         return data.isSageMode()
                 || ModeBus.hasMajor(data)
                 || SharinganAbility.isActive(data)

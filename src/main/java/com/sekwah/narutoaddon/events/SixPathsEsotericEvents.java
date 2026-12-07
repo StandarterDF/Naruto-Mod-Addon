@@ -8,6 +8,7 @@ import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutoaddon.entity.ShadowCloneEntity;
 import com.sekwah.narutoaddon.friends.Friends;
+import com.sekwah.narutoaddon.util.TechniqueDamage;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
@@ -174,7 +175,8 @@ public class SixPathsEsotericEvents {
         }
         com.sekwah.narutoaddon.util.KillCredit.credit(owner, victim);
         INinjaData ninjaData = owner.getCapability(NinjaCapabilityHandler.NINJA_DATA).orElse(null);
-        victim.hurt(shadow.damageSources().magic(), LimboAbility.strikeDamage(ninjaData));
+        TechniqueDamage.hurtAs(victim, owner.damageSources().indirectMagic(shadow, owner),
+                LimboAbility.strikeDamage(ninjaData), "limbo");
         level.sendParticles(ParticleTypes.REVERSE_PORTAL, victim.getX(),
                 victim.getY() + victim.getBbHeight() * 0.5d, victim.getZ(),
                 10, 0.25d, 0.35d, 0.25d, 0.02d);
