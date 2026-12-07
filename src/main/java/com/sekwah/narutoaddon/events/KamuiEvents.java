@@ -14,6 +14,8 @@ import com.sekwah.narutoaddon.world.KamuiChunkGenerator;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.TickTask;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -98,6 +100,7 @@ public class KamuiEvents {
         if (event.getEntity() instanceof ServerPlayer player) {
             LAST_CATCH.remove(player.getUUID());
             CATCH_WARNED.remove(player.getUUID());
+            RESCUE_PENDING.remove(player.getUUID());
             // The friends door earned by a held cast dies with the session that earned it.
             KamuiJutsuAbility.closeFriendMenu(player);
         }
@@ -158,6 +161,13 @@ public class KamuiEvents {
     /** Last game tick each body was rescued from the void. */
     private static final Map<UUID, Long> LAST_CATCH = new HashMap<>();
 
+    /**
+     * Bodies whose rescue is already queued. One fall produces one teleport, never one per tick:
+     * the body stays below the line until the client confirms the move, so without this guard the
+     * same fall would be caught again on every tick of the wait.
+     */
+    private static final Set<UUID> RESCUE_PENDING = new HashSet<>();
+
     /** Bodies already reported as being dragged back down, so the diagnosis is logged once. */
     private static final Set<UUID> CATCH_WARNED = new HashSet<>();
 
@@ -176,6 +186,18 @@ public class KamuiEvents {
      * stance pinning it in place, a desync) would otherwise be rescued every tick; after the first
      * rescue of a run the repeats are silent and leave one diagnostic line in the log, so the loop
      * is visible without painting the screen every tick.</p>
+     *
+     * <p><b>The move itself is deferred to the next gap between server ticks.</b> This runs from
+     * {@link LivingEvent.LivingTickEvent}, i.e. inside {@code ServerPlayer#doTick}, and vanilla
+     * undoes any position written there right after the tick returns
+     * ({@code ServerGamePacketListenerImpl#tick}: {@code absMoveTo(firstGoodX, ...)}). A teleport
+     * issued here is therefore reverted in the same tick, the next tick sees the body still below
+     * the line and teleports again, and each repeat invalidates the client's pending "accept
+     * teleport" acknowledgement - while an acknowledgement is pending the server ignores every
+     * movement packet of that body. The result is the body standing on a pillar and not moving for
+     * several seconds, until an acknowledgement happens to land between two ticks. Scheduling the
+     * move as a {@link TickTask} runs it outside the player's tick, so the position sticks and the
+     * acknowledgement is accepted at once.</p>
      */
     private static void catchFromVoid(ServerPlayer player) {
         if (player.isSpectator() || player.getY() >= VOID_CATCH_Y) {
@@ -184,19 +206,47 @@ public class KamuiEvents {
         if (!protectedInKamui(player)) {
             return;
         }
-        ServerLevel level = player.serverLevel();
+        if (!RESCUE_PENDING.add(player.getUUID())) {
+            return;
+        }
+        MinecraftServer server = player.getServer();
+        if (server == null) {
+            RESCUE_PENDING.remove(player.getUUID());
+            return;
+        }
+        UUID id = player.getUUID();
+        server.tell(new TickTask(server.getTickCount() + 1, () -> applyVoidCatch(server, id)));
+    }
+
+    /** Applies a queued rescue between server ticks: see {@link #catchFromVoid}. */
+    private static void applyVoidCatch(MinecraftServer server, UUID id) {
+        RESCUE_PENDING.remove(id);
+        ServerPlayer player = server.getPlayerList().getPlayer(id);
+        // The body may have left, died, been moved out or climbed out during the one-tick wait.
+        if (player == null || player.isRemoved() || player.hasDisconnected()
+                || player.isSpectator() || player.getY() >= VOID_CATCH_Y) {
+            return;
+        }
+        if (!(player.level() instanceof ServerLevel level) || !KamuiJutsuAbility.isInKamui(player)) {
+            return;
+        }
+        if (!protectedInKamui(player)) {
+            return;
+        }
         Vec3 spot = safePillar(level, player.getX(), player.getZ());
         if (player.isPassenger()) {
             player.stopRiding();
         }
-        player.teleportTo(level, spot.x, spot.y, spot.z, player.getYRot(), player.getXRot());
+        // The seven-argument overload also asks for a POST_TELEPORT chunk ticket, so the chunk
+        // under the landing spot is loaded on both sides before the body is put there.
+        player.teleportTo(level, spot.x, spot.y, spot.z, Set.of(), player.getYRot(), player.getXRot());
         player.setDeltaMovement(Vec3.ZERO);
         player.resetFallDistance();
 
         long now = level.getGameTime();
-        Long last = LAST_CATCH.put(player.getUUID(), now);
+        Long last = LAST_CATCH.put(id, now);
         if (last != null && now - last < CATCH_QUIET_TICKS) {
-            if (CATCH_WARNED.add(player.getUUID())) {
+            if (CATCH_WARNED.add(id)) {
                 LOGGER.warn("Kamui void catch repeats for {} at ({}, {}, {}); noGravity={}, noPhysics={}, passenger={}",
                         player.getName().getString(),
                         String.format("%.1f", player.getX()),
@@ -206,7 +256,7 @@ public class KamuiEvents {
             }
             return;
         }
-        CATCH_WARNED.remove(player.getUUID());
+        CATCH_WARNED.remove(id);
         level.sendParticles(ParticleTypes.REVERSE_PORTAL, spot.x, spot.y + 1.0d, spot.z,
                 30, 0.4d, 0.7d, 0.4d, 0.12d);
         level.playSound(null, spot.x, spot.y, spot.z, SoundEvents.ENDERMAN_TELEPORT,
@@ -249,13 +299,23 @@ public class KamuiEvents {
                     }
                     Vec3 spot = KamuiJutsuAbility.safeStandingSpot(level, px + 0.5d,
                             KamuiChunkGenerator.surfaceY(px, pz), pz + 0.5d);
-                    if (spot != null) {
+                    // A column whose only floor is a dug-out hole below the catch line would be
+                    // "rescued" into the same fall again on the next tick; such a spot is not a
+                    // landing spot at all.
+                    if (spot != null && spot.y > VOID_CATCH_Y) {
                         return spot;
                     }
                 }
             }
         }
-        return KamuiJutsuAbility.defaultArrival(level);
+        Vec3 home = KamuiJutsuAbility.defaultArrival(level);
+        if (home.y > VOID_CATCH_Y) {
+            return home;
+        }
+        // Even the arrival column has been dug below the catch line. The bare surface constant is
+        // at least above it; the body may fall again, but a retry is far better than a spot that is
+        // caught again the very next tick.
+        return KamuiJutsuAbility.CASTER_ARRIVAL;
     }
 
     /**

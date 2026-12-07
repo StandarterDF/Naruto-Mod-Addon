@@ -146,6 +146,26 @@ public final class NarutoDebugCommand {
             return Command.SINGLE_SUCCESS;
         }));
 
+        // The Dharma room is derived from the name, so two casters never share a box. This prints
+        // where the player's own room is and whether the current position is inside it.
+        debug.then(Commands.literal("dharma").executes(ctx -> {
+            ServerPlayer player = ctx.getSource().getPlayerOrException();
+            String name = player.getGameProfile().getName();
+            int cellX = com.sekwah.narutoaddon.world.DharmaCells.cellX(name);
+            int cellZ = com.sekwah.narutoaddon.world.DharmaCells.cellZ(name);
+            int originX = com.sekwah.narutoaddon.world.DharmaCells.originX(name);
+            int originZ = com.sekwah.narutoaddon.world.DharmaCells.originZ(name);
+            boolean inside = com.sekwah.narutoaddon.world.DharmaCells.insideOwnRoom(
+                    name, player.getX(), player.getY(), player.getZ());
+            player.sendSystemMessage(Component.literal(
+                    "dharma room for '" + name + "': cell(" + cellX + "," + cellZ + ")"
+                            + " origin(" + originX + ", " + originZ + ")"
+                            + " arrival(" + com.sekwah.narutoaddon.world.DharmaCells.arrivalX(name)
+                            + ", " + com.sekwah.narutoaddon.world.DharmaCells.arrivalZ(name) + ")"
+                            + " inside=" + inside));
+            return Command.SINGLE_SUCCESS;
+        }));
+
         debug.then(Commands.literal("boss")
                 .then(Commands.argument("milestone", StringArgumentType.word())
                         .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(
@@ -385,6 +405,15 @@ public final class NarutoDebugCommand {
                 + (baseToggles == null ? "<none>" : keys(baseToggles))));
         lines.add(Component.literal("eyes: " + states(data, EYES)));
         lines.add(Component.literal("stances: " + states(data, STANCES)));
+        ResourceLocation gatesId = NarutoAbilities.EIGHT_GATES.getId();
+        lines.add(Component.literal("gates: open=" + data.getGateCount()
+                + " cap=" + ProgressionRules.maxGates(data)
+                + " own=" + Math.round(Mastery.rawLevel(data, gatesId) * 100f) + "%"
+                + " effective=" + Math.round(Mastery.level(data, gatesId) * 100f) + "%"
+                + " caps(mastery=" + ProgressionRules.masteryCap(data)
+                + ", training=" + ProgressionRules.trainingCap(data)
+                + ", boss=" + ProgressionRules.bossCap(data)
+                + (data.isLegacyProgression() ? ", legacy=" + data.getLegacyGateCap() : "") + ")"));
         ResourceLocation channel = data.getCurrentlyChanneledAbility();
         lines.add(Component.literal("channel: " + (channel == null ? "none" : channel.toString())));
         lines.add(Component.literal("windows: " + windows(player)));

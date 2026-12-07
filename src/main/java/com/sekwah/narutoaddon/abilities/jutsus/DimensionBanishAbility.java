@@ -3,6 +3,7 @@ package com.sekwah.narutoaddon.abilities.jutsus;
 import com.sekwah.narutoaddon.abilities.Ability;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.util.Targeting;
+import com.sekwah.narutoaddon.world.DharmaCells;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -39,10 +40,8 @@ public class DimensionBanishAbility extends Ability implements Ability.Cooldown 
      */
     public static final String ORIGIN_KEY = "narutoaddon:dharma_origin";
 
-    /** Where bodies are dropped inside the cube: the middle of the room, one block above the floor. */
-    public static final double ARRIVAL_X = 24.5d;
+    /** Height at which a banished body is dropped: two blocks above the floor of its room. */
     public static final double ARRIVAL_Y = 65.0d;
-    public static final double ARRIVAL_Z = 24.5d;
 
     private static final float COST = 50.0f;
     private static final int COOLDOWN = 100;
@@ -116,10 +115,16 @@ public class DimensionBanishAbility extends Ability implements Ability.Cooldown 
         origin.putDouble("z", mob.getZ());
         mob.getPersistentData().put(ORIGIN_KEY, origin);
 
+        // The body is dropped into the caster's own room, not a shared centre. The caster is the one
+        // who owns the box, so the room is chosen by their name exactly as the gate chooses it.
+        String playerName = player.getGameProfile().getName();
+        double arrivalX = DharmaCells.centerX(playerName);
+        double arrivalZ = DharmaCells.centerZ(playerName);
+
         // changeDimension returns the entity that actually landed in the target level: for anything
         // but a player it is a fresh copy, and moving the old one (as this used to) left the mob
         // nowhere at all - the technique looked like it did nothing.
-        Entity moved = moveTo(mob, target, ARRIVAL_X, ARRIVAL_Y, ARRIVAL_Z);
+        Entity moved = moveTo(mob, target, arrivalX, ARRIVAL_Y, arrivalZ);
         if (moved == null) {
             player.displayClientMessage(Component.translatable("jutsu.fail.dimension_banish.notarget",
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
@@ -127,7 +132,7 @@ public class DimensionBanishAbility extends Ability implements Ability.Cooldown 
             return;
         }
         moved.getPersistentData().putBoolean("narutoaddon:banished", true);
-        target.sendParticles(ParticleTypes.REVERSE_PORTAL, ARRIVAL_X, ARRIVAL_Y + 1.0d, ARRIVAL_Z,
+        target.sendParticles(ParticleTypes.REVERSE_PORTAL, arrivalX, ARRIVAL_Y + 1.0d, arrivalZ,
                 32, 0.3d, 0.5d, 0.3d, 0.4d);
     }
 
