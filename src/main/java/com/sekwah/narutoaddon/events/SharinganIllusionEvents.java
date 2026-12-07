@@ -11,7 +11,10 @@ import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutoaddon.entity.ShadowCloneEntity;
 import com.sekwah.narutoaddon.friends.Friends;
+import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.server.level.ServerLevel;
@@ -22,6 +25,7 @@ import net.minecraft.world.entity.monster.warden.Warden;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.living.LivingChangeTargetEvent;
+import net.minecraftforge.event.entity.living.LivingDamageEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
@@ -67,11 +71,34 @@ public final class SharinganIllusionEvents {
         CompoundTag data = victim.getPersistentData();
         long now = victim.level().getGameTime();
 
-        // A refused blow is not a blow at all: nothing after this point should treat it as one.
-        if (refuseDeath(event, victim, data, now)) {
+        breakBelief(event, data, now);
+    }
+
+    /**
+     * Izanagi reads the final number, not the raw one.
+     *
+     * <p>{@code LivingHurtEvent} is fired before armour, enchantments and absorption, so comparing
+     * its amount with the health bar made Izanagi spend the eye on blows the body would have
+     * survived anyway. {@code LivingDamageEvent} carries the amount that is actually about to be
+     * taken from health; LOWEST keeps it final and lets earlier cancellations skip it.</p>
+     */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onLethalDamageIzanagi(LivingDamageEvent event) {
+        if (!(event.getEntity() instanceof Player player) || player.level().isClientSide) {
             return;
         }
-        breakBelief(event, data, now);
+        if (event.isCanceled() || event.getAmount() <= 0.0f
+                || event.getAmount() < player.getHealth()) {
+            return;
+        }
+        // The rewritten moment is a blow, not a command or the void: those still end the body,
+        // the same way they do for the Six Paths orb totem and the Senrigan's fate.
+        if (event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            return;
+        }
+        if (refuseDeath(player, player.getPersistentData(), player.level().getGameTime())) {
+            event.setCanceled(true);
+        }
     }
 
     /**
@@ -82,9 +109,9 @@ public final class SharinganIllusionEvents {
      * follows is the price of the rewrite and shortens from forty-five seconds to twenty-two and a
      * half with mastery.</p>
      *
-     * @return whether the blow was refused, in which case the rest of the hurt handling is moot.
+     * @return whether the blow was refused, in which case the rest of the damage handling is moot.
      */
-    private static boolean refuseDeath(LivingHurtEvent event, LivingEntity victim, CompoundTag data, long now) {
+    private static boolean refuseDeath(LivingEntity victim, CompoundTag data, long now) {
         if (!data.getBoolean(IzanagiAbility.ARMED_TAG)) {
             return false;
         }
@@ -99,11 +126,7 @@ public final class SharinganIllusionEvents {
                 return false;
             }
         }
-        if (event.getAmount() < victim.getHealth()) {
-            return false;
-        }
 
-        event.setCanceled(true);
         data.remove(IzanagiAbility.ARMED_TAG);
         victim.setHealth(Math.min(victim.getMaxHealth(), victim.getMaxHealth() * IZANAGI_REMAINS));
         if (victim instanceof Player player) {
@@ -121,6 +144,9 @@ public final class SharinganIllusionEvents {
             // The rewritten moment is paid for with the eye's memory too: every practised technique
             // of the Sharingan school loses a random one to five percent of its mastery.
             Mastery.applyIzanagiDecay(ninjaData, victim.getRandom());
+            player.displayClientMessage(Component.translatable("jutsu.izanagi.saved",
+                            Math.round(IZANAGI_REMAINS * 100.0f))
+                    .withStyle(ChatFormatting.DARK_RED), true);
         }
 
         victim.addEffect(new MobEffectInstance(MobEffects.BLINDNESS,
@@ -209,6 +235,11 @@ public final class SharinganIllusionEvents {
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onLivingAttackIzanagi(LivingAttackEvent event) {
         if (!(event.getEntity() instanceof Player player) || player.level().isClientSide) {
+            return;
+        }
+        // The thirty-second shield is for blows, not for the world itself: /kill and the void
+        // still end the body, exactly as they do for the one blow that was rewritten.
+        if (event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             return;
         }
         CompoundTag data = player.getPersistentData();

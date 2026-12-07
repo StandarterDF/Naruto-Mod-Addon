@@ -115,8 +115,8 @@ public final class CastGate {
     }
 
     /**
-     * The Six Paths mode supersedes the eye that opened it: while the ritual holds, the Rinnegan's
-     * own techniques may not start.
+     * The Six Paths mode supersedes the late eye that opened it: while the ritual holds, the own
+     * techniques of that eye - the Rinnegan's or the Tenseigan's - may not start.
      *
      * <p>Both branches share the same base combos, so with the eye still open (it has to be - the
      * mode is held by it) a key press could shape an eye technique instead of the mode's own. The
@@ -139,7 +139,11 @@ public final class CastGate {
             return true;
         }
         ResourceLocation required = ComboGroup.requiredFor(id);
-        if (required == null || !"rinnegan".equals(required.getPath())) {
+        if (required == null) {
+            return true;
+        }
+        String requiredPath = required.getPath();
+        if (!"rinnegan".equals(requiredPath) && !"tenseigan".equals(requiredPath)) {
             return true;
         }
         return deny(player, Component.translatable("jutsu.fail.rinnegan.six_paths",

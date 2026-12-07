@@ -14,6 +14,7 @@ import com.sekwah.narutoaddon.abilities.jutsus.HengeJutsuAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.SageModeAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.SixPathsModeAbility;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
+import com.sekwah.narutoaddon.progression.ProgressionRules;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutoaddon.item.JutsuScrollItem;
@@ -793,11 +794,12 @@ public class JutsuScreen extends Screen {
 
     /** @return whether a technique's eye or mode requirement is satisfied right now. */
     private boolean requirementActive(ResourceLocation abilityId) {
-        // The Six Paths are opened on top of the Rinnegan and leave the eye's own section standing
-        // behind them, so both blocks used to fill the list at once. The mode is the body past the
-        // eye, and its rows are the ones the caster is actually reaching for, so the eye's arts are
-        // held back until the mode closes. The mode's own row stays, and so does the eye's: one is
-        // how the caster leaves the mode, the other is how the eye itself is closed.
+        // The Six Paths are opened on top of a late eye (the Rinnegan or the Tenseigan) and leave that
+        // eye's own section standing behind them, so both blocks used to fill the list at once. The
+        // mode is the body past the eye, and its rows are the ones the caster is actually reaching
+        // for, so the holding eye's arts are held back until the mode closes. The mode's own row
+        // stays, and so does the eye's: one is how the caster leaves the mode, the other is how the
+        // eye itself is closed.
         if (sixPathsOpen() && hiddenUnderSixPaths(abilityId)) {
             return false;
         }
@@ -805,19 +807,26 @@ public class JutsuScreen extends Screen {
     }
 
     /**
-     * @return whether a technique belongs to the Rinnegan section the Six Paths mode supersedes.
-     *     Neither the mode's own row nor the eye's row is included: they are the two ways out.
+     * @return whether a technique belongs to the late eye the Six Paths mode supersedes.
+     *     The mode is held by any late eye, so whichever eye opened it (the Rinnegan or the
+     *     Tenseigan) is the section whose arts are held back. Neither the mode's own row nor the
+     *     eye's row is included: they are the two ways out.
      */
     private static boolean hiddenUnderSixPaths(ResourceLocation abilityId) {
         String path = abilityId.getPath();
-        if ("six_paths_mode".equals(path) || "rinnegan".equals(path)) {
+        if ("six_paths_mode".equals(path) || "rinnegan".equals(path) || "tenseigan".equals(path)) {
             return false;
         }
-        if (Category.RINNEGAN == categoryOf(abilityId)) {
+        Category category = categoryOf(abilityId);
+        if (Category.RINNEGAN == category || Category.TENSEIGAN == category) {
             return true;
         }
         ResourceLocation required = ComboGroup.requiredFor(abilityId);
-        return required != null && "rinnegan".equals(required.getPath());
+        if (required == null) {
+            return false;
+        }
+        String requiredPath = required.getPath();
+        return "rinnegan".equals(requiredPath) || "tenseigan".equals(requiredPath);
     }
 
     /** @return whether the Six Paths mode is running, read from the same toggle set the mode uses. */
@@ -1417,6 +1426,23 @@ public class JutsuScreen extends Screen {
                 .withStyle(ChatFormatting.DARK_AQUA));
     }
 
+    /**
+     * The Eight Gates row shows effective mastery (own practice blended with {@code chakra_fist}
+     * and the GATES branch), but the gate cap reads own practice. Without this line the row can
+     * read 87% while the eighth gate is already available - or the player can keep training the
+     * row and never move the cap, which reads as a stuck technique.
+     */
+    private void appendGateCap(List<FormattedText> lines, ResourceLocation id) {
+        if (this.ninjaData == null || id == null
+                || !Mastery.canonical(id).equals(NarutoAbilities.EIGHT_GATES.getId())) {
+            return;
+        }
+        int own = Math.round(Mastery.rawLevel(this.ninjaData, id) * 100f);
+        int cap = ProgressionRules.maxGates(this.ninjaData);
+        lines.add(Component.translatable("naruto.gui.jutsu.hover.gates", own, cap)
+                .withStyle(ChatFormatting.GOLD));
+    }
+
     private void renderHoverTooltip(GuiGraphics guiGraphics, int mouseX, int mouseY) {
         if (!this.ninjaModeEnabled || this.pages == null || this.entries == null) {
             return;
@@ -1457,6 +1483,7 @@ public class JutsuScreen extends Screen {
         if (!locked) {
             appendDependencies(lines, id);
             appendBranch(lines, id);
+            appendGateCap(lines, id);
         }
         // The surgical extraction has no row of its own: the eye is what reads the tenketsu, so
         // its line belongs under the eye's description, and only once the node is bought.

@@ -2,6 +2,8 @@ package com.sekwah.narutoaddon.client.renderer;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.sekwah.narutoaddon.abilities.ToggleState;
+import com.sekwah.narutoaddon.abilities.jutsus.SixPathsModeAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.TenseiganAbility;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
@@ -33,6 +35,11 @@ import net.minecraftforge.fml.common.Mod;
  * <p>Shown only while the eye is open and the {@code mechanic:truth_orbs} node is bought; the very
  * same conditions {@code TruthOrbEvents} uses for the damage reduction, so the picture and the
  * mechanic can never disagree.</p>
+ *
+ * <p>The eye's ring yields to the Six Paths ring: while that mode is active the Tenseigan does not
+ * draw its own halo, because both rings share the same geometry and would otherwise stack two
+ * overlapping spheres on the body. Only the black mode ring is drawn then; the eye's ring returns
+ * once the mode is switched off.</p>
  */
 @Mod.EventBusSubscriber(value = Dist.CLIENT, modid = "narutoaddon", bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class TenseiganOrbRenderer {
@@ -76,6 +83,10 @@ public final class TenseiganOrbRenderer {
                     continue;
                 }
                 if (!SkillTree.hasUnlock(ninjaData.getSkillData().getUnlocked(), "mechanic:truth_orbs")) {
+                    continue;
+                }
+                // The Six Paths ring already covers the body; do not stack the Tenseigan ring on it.
+                if (ToggleState.isActive(ninjaData, SixPathsModeAbility.ID)) {
                     continue;
                 }
                 orbs = TenseiganAbility.orbs(ninjaData);

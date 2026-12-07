@@ -3,9 +3,12 @@ package com.sekwah.narutoaddon.client;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
+import net.minecraftforge.event.level.LevelEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -29,6 +32,9 @@ public final class ClientGenjutsu {
     /** Entity id to the level time at which the illusion drops. */
     private static final Map<Integer, Long> ENDS = new ConcurrentHashMap<>();
 
+    /** The dimension the current ids belong to; a change means every id in the map is stale. */
+    private static ResourceLocation dimension;
+
     private ClientGenjutsu() {
     }
 
@@ -45,7 +51,21 @@ public final class ClientGenjutsu {
         if (level == null) {
             return;
         }
+        rememberDimension(level);
         ENDS.put(entityId, level.getGameTime() + ticks);
+    }
+
+    /**
+     * Keeps the tracked dimension in step with the level the ids are read in. A stale registry of
+     * genjutsu countdowns is not only wrong, it also pins the old ids: without this the map grew by
+     * one entry per victim of the previous dimension and was never cleared (only a logout did it).
+     */
+    private static void rememberDimension(ClientLevel level) {
+        ResourceLocation next = level.dimension().location();
+        if (dimension != null && !dimension.equals(next)) {
+            ENDS.clear();
+        }
+        dimension = next;
     }
 
     /** @return the ticks left on that victim's illusion, or zero when this client shows none. */
@@ -84,5 +104,32 @@ public final class ClientGenjutsu {
     @SubscribeEvent
     public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
         ENDS.clear();
+        dimension = null;
+    }
+
+    /**
+     * Entity ids restart in every level, so a countdown taken in one dimension must not be read as
+     * its own by a stranger in the next. Cleared on a level change and on a respawn, the same way
+     * the size and morph caches are.
+     */
+    @SubscribeEvent
+    public static void onClone(ClientPlayerNetworkEvent.Clone event) {
+        LocalPlayer player = event.getNewPlayer();
+        if (player == null) {
+            return;
+        }
+        ResourceLocation next = player.level().dimension().location();
+        if (dimension != null && !dimension.equals(next)) {
+            ENDS.clear();
+        }
+        dimension = next;
+    }
+
+    @SubscribeEvent
+    public static void onLevelUnload(LevelEvent.Unload event) {
+        if (event.getLevel().isClientSide()) {
+            ENDS.clear();
+            dimension = null;
+        }
     }
 }
