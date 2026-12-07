@@ -11,6 +11,7 @@ import com.sekwah.narutoaddon.abilities.jutsus.SixPathsModeAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.SusanooAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.SusanooKagutsuchiAbility;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
+import com.sekwah.narutoaddon.config.NarutoConfig;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 
@@ -251,6 +252,24 @@ public final class ModeSynergyRules {
      */
     public static float seninDrainMultiplier(INinjaData ninjaData) {
         return sixPathsActive(ninjaData) ? SIX_PATHS_SAGE_SENIN_FACTOR : 1.0f;
+    }
+
+    /**
+     * What a sage pays for holding every other lasting stance. This is a discount on the
+     * <em>hold</em>, not on the entry price: the jutsu menu's own
+     * {@link Ability#masteryCost} reduction only makes opening a mode cheaper, which is why a sage
+     * used to keep a cloak for exactly as long as anyone else. The same value also slows the rate a
+     * stance's residual strain builds, so a mode is cheaper to keep up and leaves less fatigue
+     * behind. Sage's own nature-energy burn is priced by {@link #seninDrainMultiplier}(INinjaData)
+     * above and is deliberately not touched; flat-rate utility toggles keep their fixed point cost.
+     *
+     * @return the upkeep and strain multiplier for non-senin stances, 1.0 when Sage is closed
+     */
+    public static float sageUpkeepMultiplier(INinjaData ninjaData) {
+        if (ninjaData == null || !ninjaData.isSageMode()) {
+            return 1.0f;
+        }
+        return Math.max(0.0f, Math.min(1.0f, NarutoConfig.sageModeUpkeepMultiplier));
     }
 
     /**

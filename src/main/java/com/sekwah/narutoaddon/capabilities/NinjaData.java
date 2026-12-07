@@ -1163,7 +1163,14 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
                     this.modeStrainBaseline.put(key, this.modeStrain.getOrDefault(key, 0.0f));
                 }
                 float mastery = Math.max(0.0f, Mastery.level(this, key));
-                this.modeStrain.merge(key, dt / (1.0f + mastery), Float::sum);
+                float strainPerTick = dt / (1.0f + mastery);
+                // A sage tires more slowly while a stance shares the body: the same factor that cuts
+                // the upkeep also slows the residual strain this hold leaves for the next one.
+                // Sage's own senin row is excluded - its burn is priced by ModeSynergyRules.
+                if (!ModeResourceCurve.isSenin(key)) {
+                    strainPerTick *= ModeSynergyRules.sageUpkeepMultiplier(this);
+                }
+                this.modeStrain.merge(key, strainPerTick, Float::sum);
             }
             this.modesActiveLastTick.clear();
             this.modesActiveLastTick.addAll(active);

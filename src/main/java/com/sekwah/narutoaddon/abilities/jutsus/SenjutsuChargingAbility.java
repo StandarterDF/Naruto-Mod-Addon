@@ -131,6 +131,18 @@ public class SenjutsuChargingAbility extends Ability implements Ability.Channele
     /** How often (in ticks) a senin clone sheds a few motes of nature energy. */
     private static final int CLONE_AMBIENCE_INTERVAL = 80;
 
+    /**
+     * Practice earned just by a senin pair being alive, per tick.
+     *
+     * <p>Without this the technique only learned from the energy that actually landed in the pool,
+     * so a caster whose pool is kept full by armour, a scarf or another regeneration source could
+     * never train the gathering at all - the pair sat there, did nothing measurable and taught
+     * nothing. A live pair is still a body practising the technique, so it credits at the same
+     * rate a held stance uses: {@link Ability#MASTERY_CREDIT_PER_TICK}. Actual gathering below may
+     * replace this with a larger credit, but the pair never earns both at once.</p>
+     */
+    private static final float CLONE_PAIR_CREDIT_PER_TICK = Ability.MASTERY_CREDIT_PER_TICK;
+
     @Override
     public ActivationType activationType() {
         return ActivationType.CHANNELED;
@@ -358,6 +370,16 @@ public class SenjutsuChargingAbility extends Ability implements Ability.Channele
                     SENIN_CAPACITY_MIN_PER_CLONE, SENIN_CAPACITY_MAX_PER_CLONE);
             ninjaData.setSeninCapacityBonus(capacity * alive);
             ambience(player, glowing);
+
+            // A live pair is practice in itself. This is the credit that matters when the caster
+            // does not need the pool at all: armour, a scarf or another regeneration source keeps
+            // the bar full, so gathering never happens and the technique could never be trained.
+            float pairCredit = alive > 0 ? CLONE_PAIR_CREDIT_PER_TICK * alive : 0.0f;
+            if (pairCredit > 0.0f) {
+                ((SenjutsuChargingAbility) NarutoAbilities.SENJUTSU_CHARGING.get())
+                        .recordMasteryCredit(player, ninjaData, pairCredit);
+                ChakraMeditationJutsuAbility.creditMeditationMastery(player, ninjaData, pairCredit);
+            }
             // Same conditions as the caster's own gathering: still, not already in sage mode, and
             // somewhere nature energy exists at all.
             if (linked <= 0 || !isStill(player) || ninjaData.isSageMode()) {
@@ -378,11 +400,14 @@ public class SenjutsuChargingAbility extends Ability implements Ability.Channele
             ninjaData.addSeninMana(gather);
             float gathered = ninjaData.getSeninMana() - before;
             float credit = gathered / Math.max(1f, ninjaData.getMaxSeninMana());
-            // The pair is a form of this technique, so the energy it draws is practice of it; the
-            // meditation's own bar still grows so the pair's range and timer keep pace.
-            ((SenjutsuChargingAbility) NarutoAbilities.SENJUTSU_CHARGING.get())
-                    .recordMasteryCredit(player, ninjaData, credit);
-            ChakraMeditationJutsuAbility.creditMeditationMastery(player, ninjaData, credit);
+            // Only what this actually added, on top of the pair's own practice: a full pool earns
+            // nothing extra, so the two sources never double-count the same second.
+            if (credit > pairCredit) {
+                float extra = credit - pairCredit;
+                ((SenjutsuChargingAbility) NarutoAbilities.SENJUTSU_CHARGING.get())
+                        .recordMasteryCredit(player, ninjaData, extra);
+                ChakraMeditationJutsuAbility.creditMeditationMastery(player, ninjaData, extra);
+            }
         });
     }
 

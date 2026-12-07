@@ -3,7 +3,13 @@
 
 Owner rule (01.12.2026): a lasting mode must not be wearable for more than 30
 minutes, the ramp must not be capped, and the drain must be able to grow past any
-finite regeneration. This script fails the build when:
+finite regeneration. One deliberate exception sits outside this gate: while Sage
+Mode is open, ModeSynergyRules gives every non-senin stance a
+`sageModeUpkeepMultiplier` (default 0.8) discount, so a sage may keep a mode past
+the base-curve ceiling. The numbers below are always the base curves; the discount
+is a separate, conditional synergy and is not modelled here.
+
+This script fails the build when:
 
   * a curve row (other than the exempt utility fallback) lasts longer than 1800 s
     at m=0% or m=100% on the strongest passive build (1200 chakra, 23.6/s, 19

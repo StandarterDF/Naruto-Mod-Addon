@@ -90,7 +90,20 @@ public final class ModeResourceCurve {
     }
 
     private static final Curve UTILITY = new Curve(0.020f, 0.00040f, 30.0f, false);
-    private static final Curve SAGE = new Curve(0.400f, 0.01000f, 120.0f, true);
+    private static final Curve SAGE = new Curve(0.040f, 0.00007111f, 120.0f, true);
+
+    /**
+     * The Sage's beginner burn: the base row above is multiplied by this at zero mastery and
+     * eases to 1 at full mastery.
+     *
+     * <p>Mastery has to buy most of its relief early, not in the last few percent. The old linear
+     * 12 -> 1 row left 40% still burning 7.6x the mastered value, so the hold grew from about
+     * twenty seconds to forty while every other mode already lasted minutes. The fifth-power
+     * falloff keeps the beginner window at ~21 s, gives ~4 minutes around 40% and ~25 minutes at
+     * full on a full 100-point pool.</p>
+     */
+    private static final float SAGE_BEGINNER_MULT = 120.0f;
+    private static final float SAGE_MASTERY_EXPONENT = 5.0f;
 
     /** Shared fatigue adds only 0.5% to the ramp per accumulated second. */
     private static final float COMMON_DRAIN_COEF = 0.005f;
@@ -338,6 +351,11 @@ public final class ModeResourceCurve {
         return modeId != null && curve(modeId).pinsRegen;
     }
 
+    /** @return whether this row burns nature energy rather than chakra (Sage Mode itself). */
+    public static boolean isSenin(ResourceLocation modeId) {
+        return modeId != null && curve(modeId).senin;
+    }
+
     private static Curve curve(ResourceLocation modeId) {
         if (modeId == null) {
             return UTILITY;
@@ -385,9 +403,18 @@ public final class ModeResourceCurve {
             base *= cfgScale * rowScale;
         }
         if (curve.senin) {
-            // Sage keeps its old beginner burn (0.24/ tick at no mastery) and eases to 0.4/s at
-            // full mastery; the new ramp is what makes a long practice session eventually costly.
-            base *= 12.0f - 11.0f * Math.max(0.0f, Math.min(1.0f, mastery));
+            // The sage keeps a steep beginner burn, but mastery now buys most of its relief in
+            // the first half of the bar instead of the last: 19.2x at zero, 1x at full.
+            float m = Math.max(0.0f, Math.min(1.0f, mastery));
+            base *= 1.0f + (SAGE_BEGINNER_MULT - 1.0f)
+                    * (float) Math.pow(1.0f - m, SAGE_MASTERY_EXPONENT);
+        } else {
+            // Sage shares the body with the stance: its hold is cheaper and it tires more slowly.
+            // The flat rows return before this point on purpose - a utility toggle's fixed point
+            // price is not a lasting mode's curve.
+            float sage = ModeSynergyRules.sageUpkeepMultiplier(ninjaData);
+            base *= sage;
+            ramp *= sage;
         }
         float activeSeconds = Math.max(0.0f, strainSeconds)
                 + Math.max(0.0f, elapsedSeconds) / (1.0f + Math.max(0.0f, mastery));
@@ -439,8 +466,12 @@ public final class ModeResourceCurve {
         float ramp = curve.rampPercent * Math.max(0.0f, pool) / 100.0f;
         // Keep the timer's rising slope on the same shared-fatigue and clone-load multipliers as the
         // live charge, or the HUD would promise a longer hold than the server allows.
-        return 0.5f * ramp * commonDrainFactor(ninjaData)
+        float quadratic = 0.5f * ramp * commonDrainFactor(ninjaData)
                 * (1.0f + Math.max(0.0f, ninjaData.getCloneModeLoad())) / (1.0f + mastery);
+        // The server scales the same row by the Sage synergy, so the countdown must too or it would
+        // read shorter than the hold actually is. Sage's own senin row is not discounted.
+        return curve.senin ? quadratic
+                : quadratic * ModeSynergyRules.sageUpkeepMultiplier(ninjaData);
     }
 
     /**

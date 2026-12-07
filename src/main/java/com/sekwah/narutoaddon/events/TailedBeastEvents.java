@@ -88,7 +88,7 @@ public final class TailedBeastEvents {
         long now = player.level().getGameTime();
 
         keepRitual(player, ninjaData, data, now);
-        wearVessel(player, data, now);
+        wearVessel(player, ninjaData, data, now);
         keepSealBreak(player, data, now);
         keepPerfectCloak(player, data, now);
         keepChakraCloakTail(player);
@@ -127,7 +127,7 @@ public final class TailedBeastEvents {
     }
 
     /** The vessel wears down on its own and is dropped the moment it is out of time or out of itself. */
-    private static void wearVessel(Player player, CompoundTag data, long now) {
+    private static void wearVessel(Player player, INinjaData ninjaData, CompoundTag data, long now) {
         if (!data.contains(SealVesselAbility.UNTIL_TAG)) {
             return;
         }
@@ -139,6 +139,12 @@ public final class TailedBeastEvents {
         }
         if (player.tickCount % SEAL_DECAY_INTERVAL == 0) {
             SealVesselAbility.spendIntegrity(player, 1);
+        }
+        if (player.tickCount % SealVesselAbility.HELD_CREDIT_INTERVAL == 0) {
+            Ability ability = NarutoAbilities.byId(SealVesselAbility.ID);
+            if (ability instanceof SealVesselAbility vessel) {
+                vessel.creditHeld(player, ninjaData);
+            }
         }
     }
 
@@ -352,13 +358,16 @@ public final class TailedBeastEvents {
         }
         // Every cloak and the open gates hit hard enough to look like a blow: the mini-burst
         // lands on the body struck, so the power reads as one instead of a silent stat bump.
-        if (PerfectCloakAbility.isActive(caster)) {
+        // Only a direct hand blow qualifies - thorns, fire, arrows and reflections also credit the
+        // caster, and treating those as punches threw away every mob that merely touched them.
+        boolean handBlow = EightGatesAbility.isHandBlow(striker, event.getSource());
+        if (handBlow && PerfectCloakAbility.isActive(caster)) {
             PerfectCloakAbility.onHit(striker, caster, victim);
-        } else if (TailedCloakAbility.isActive(caster)) {
+        } else if (handBlow && TailedCloakAbility.isActive(caster)) {
             TailedCloakAbility.onHit(striker, caster, victim);
         }
-        if (gates > 0) {
-            EightGatesAbility.onHit(striker, caster, victim);
+        if (handBlow && gates > 0) {
+            EightGatesAbility.onHit(striker, caster, victim, event.getSource());
         }
     }
 }

@@ -524,6 +524,31 @@ public final class SharinganAdvancedEvents {
         }
     }
 
+    /**
+     * Takes a share of the eye's strain ledger without wiping the bookkeeping. A body replacement
+     * that only partly rests the eye must not behave like a full night's sleep: the numeric strain
+     * is scaled, while the "last used" and "seen cast" marks keep their meaning so recent casts are
+     * still billed and the recovery timer is not silently restarted.
+     *
+     * @param fraction share of the current strain removed, clamped to 0..1
+     */
+    public static void relieveStrain(Player player, float fraction) {
+        if (fraction <= 0.0f) {
+            return;
+        }
+        CompoundTag data = player.getPersistentData();
+        int strain = data.getInt(STRAIN_TAG);
+        if (strain <= 0) {
+            return;
+        }
+        int left = Math.round(strain * (1.0f - Math.min(1.0f, fraction)));
+        if (left <= 0) {
+            data.remove(STRAIN_TAG);
+        } else {
+            data.putInt(STRAIN_TAG, left);
+        }
+    }
+
     /** Shuts one stance on the caster's data, whichever system is asking. */
     private static void closeStance(Player player, INinjaData ninjaData, ResourceLocation abilityId) {
         if (!ToggleState.isActive(ninjaData, abilityId)) {

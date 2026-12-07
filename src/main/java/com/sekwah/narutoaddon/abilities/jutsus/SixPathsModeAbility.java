@@ -4,6 +4,7 @@ import com.sekwah.narutoaddon.abilities.ToggleState;
 import com.sekwah.narutoaddon.abilities.Ability;
 import com.sekwah.narutoaddon.abilities.ModeResourceCurve;
 import com.sekwah.narutoaddon.abilities.ModeSynergyRules;
+import com.sekwah.narutoaddon.abilities.NarutoAbilities;
 import com.sekwah.narutoaddon.abilities.jutsus.TenseiganAbility;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
@@ -89,6 +90,15 @@ public class SixPathsModeAbility extends Ability
     /** How many Truth-Seeking Orbs the mode hands out at full mastery. */
     public static final int MAX_ORBS = 8;
 
+    /**
+     * Ticks between regenerated orbs, at no mastery and at full mastery. The stock used to always
+     * come back one orb every 200 ticks (10 s), so a mastered caster refilled at the same pace as a
+     * beginner even though they had four times as many orbs and spent them faster. Practising the
+     * mode now speeds the halo up: 10 s per orb at the start, 3 s at full mastery.
+     */
+    public static final int ORB_REGEN_INTERVAL_BASE = 200;
+    public static final int ORB_REGEN_INTERVAL_MAX = 60;
+
     /** Orbs available for this caster, growing from base to max with mastery. */
     public static int maxOrbs(INinjaData ninjaData) {
         float mastery = Mastery.level(ninjaData, ID);
@@ -98,6 +108,11 @@ public class SixPathsModeAbility extends Ability
     /** @return the mastery-scaled pause between the mode's healing beats. */
     public static int regenerationIntervalTicks(INinjaData ninjaData) {
         return Mastery.scaledInt(ninjaData, ID, REGEN_INTERVAL_BASE, REGEN_INTERVAL_MAX);
+    }
+
+    /** @return the mastery-scaled pause between two regenerated Truth-Seeking Orbs. */
+    public static int orbRegenIntervalTicks(INinjaData ninjaData) {
+        return Mastery.scaledInt(ninjaData, ID, ORB_REGEN_INTERVAL_BASE, ORB_REGEN_INTERVAL_MAX);
     }
 
     /**
@@ -111,6 +126,9 @@ public class SixPathsModeAbility extends Ability
 
     /** Orbs left, spent by the three orb techniques. */
     public static final String ORBS_TAG = "narutomod:six_paths_orbs";
+
+    /** Game time the next orb of the halo is due; cleared with the mode so a relog starts a fresh clock. */
+    public static final String NEXT_ORB_TAG = "narutomod:six_paths_next_orb";
 
     @Override
     public ActivationType activationType() {
@@ -206,11 +224,19 @@ public class SixPathsModeAbility extends Ability
 
     /** Pours the collected ritual out in one go: the pool, the tags, the orbs and the arena-wide light. */
     private static void open(Player player, INinjaData ninjaData) {
+        // The god's body is one form: the Will of Otsutsuki stance worn on top of the eye cannot stay
+        // on the same body. It is dropped through its own end handler so its modifiers and marks are
+        // removed in this same step instead of lingering into the mode.
+        Ability will = NarutoAbilities.byId(OtsutsukiWillAbility.ID);
+        if (will != null) {
+            ToggleState.deactivate(player, ninjaData, will);
+        }
         CompoundTag data = player.getPersistentData();
         long now = player.level().getGameTime();
         data.putLong(UNTIL_TAG, now + DURATION);
         data.putLong(STARTED_TAG, now);
         data.putInt(ORBS_TAG, 0);
+        data.remove(NEXT_ORB_TAG);
         ninjaData.setSixPathsOrbs(0);
         ninjaData.setSeninMana(ninjaData.getSeninMana() - ModeSynergyRules.sixPathsRitualCost(ninjaData));
         ninjaData.setEyeChakraBonus(BONUS_CHAKRA);
@@ -270,6 +296,7 @@ public class SixPathsModeAbility extends Ability
         data.remove(UNTIL_TAG);
         data.remove(STARTED_TAG);
         data.remove(ORBS_TAG);
+        data.remove(NEXT_ORB_TAG);
         ninjaData.setSixPathsOrbs(0);
         // An active Rinnegan writes its own bonus back this same tick, so the pool never dips on
         // the way out. Tenseigan writes no eye-chakra bonus of its own, so the mode's bonus must go.

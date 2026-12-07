@@ -14,8 +14,10 @@ import com.sekwah.narutoaddon.friends.Friends;
 import com.sekwah.narutoaddon.registries.NarutoRegistries;
 import com.sekwah.narutoaddon.util.AutoBurstSources;
 import com.sekwah.narutoaddon.util.ElementalStates;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -34,6 +36,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.level.BlockEvent;
+import net.minecraftforge.event.entity.living.LivingDamageEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingExperienceDropEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
@@ -69,6 +72,13 @@ public final class SixPathsEvents {
     public static final String FLIGHT_TAG = "narutomod:six_paths_flight";
     private static final String MAYFLY_TAG = "mayfly";
     private static final String FLYING_TAG = "flying";
+
+    /** Game time of the last orb save, so damage and death hooks cannot spend two orbs for one blow. */
+    private static final String ORB_SAVE_TICK_TAG = "narutomod:orb_save_tick";
+    private static final String ORB_REGEN_LOCK_TAG = "narutomod:orb_totem_until";
+
+    /** Game time the next Truth-Seeking Orb is due, so the halo's clock survives a save and a relog. */
+    private static final String NEXT_ORB_TAG = "narutomod:six_paths_next_orb";
 
     /** Stable ids, so the body's gifts are added and taken off rather than stacked. */
     private static final UUID SPEED_MODIFIER_ID = UUID.fromString("b3e5d9a2-4c17-4f6b-8a90-2d7e1c6f5b48");
@@ -184,18 +194,31 @@ public final class SixPathsEvents {
             data.remove("narutomod:orb_totem_until");
             totemUntil = 0;
         }
-        if (totemUntil == 0 && orbs < maxOrbs && player.tickCount % 200 == 0) {
-            orbs = Math.min(maxOrbs, orbs + 1);
-            data.putInt(SixPathsModeAbility.ORBS_TAG, orbs);
-            ninjaData.setSixPathsOrbs(orbs);
-        }
-        // The mode lends wings like creative: mayfly is kept on, and the client toggles flying on a
-        // double jump on its own. Sneaking lands again.
-        if (player.isShiftKeyDown()) {
-            releaseFlight(player, data);
+        if (totemUntil == 0 && orbs < maxOrbs) {
+            // The halo refills on a clock of its own rather than on the world tick's modulo, so a
+            // mastery that shortens the pause is felt at once instead of waiting for the next
+            // multiple of a fixed number.
+            long nextOrb = data.getLong(NEXT_ORB_TAG);
+            if (nextOrb <= 0L) {
+                nextOrb = now + SixPathsModeAbility.orbRegenIntervalTicks(ninjaData);
+                data.putLong(NEXT_ORB_TAG, nextOrb);
+            }
+            if (now >= nextOrb) {
+                orbs = Math.min(maxOrbs, orbs + 1);
+                data.putInt(SixPathsModeAbility.ORBS_TAG, orbs);
+                ninjaData.setSixPathsOrbs(orbs);
+                data.putLong(NEXT_ORB_TAG, now + SixPathsModeAbility.orbRegenIntervalTicks(ninjaData));
+            }
         } else {
-            grantFlight(player, data);
+            // A full halo has nothing to recharge, and the 30-second lock after a save must not
+            // bank a ready orb: either way the clock restarts when an orb can actually be gained.
+            data.remove(NEXT_ORB_TAG);
         }
+        // The mode lends wings like the Tenseigan does: mayfly stays on for the whole stance and
+        // sneaking only makes the caster descend, the way it does in creative. Dropping the wings on
+        // sneak used to switch flight off mid-air, so the stance now never releases them by hand -
+        // only the end of the mode puts the body's original flight state back.
+        grantFlight(player, data);
         applyModifiers(player, ninjaData);
 
         if (player.tickCount % SixPathsModeAbility.regenerationIntervalTicks(ninjaData) == 0) {
@@ -247,32 +270,95 @@ public final class SixPathsEvents {
         }
     }
 
+    /**
+     * The exact place a blow becomes lethal: {@code LivingDamageEvent} is fired after armour,
+     * enchantments and absorption, with the amount that is about to be taken from the health bar
+     * ({@code LivingEntity#actuallyHurt}). Catching it here means the orb is spent on the killing
+     * hit itself, not a tick later on a death event that another mod, a dimension change or a
+     * stale stance can swallow.
+     *
+     * <p>LOWEST so the amount is the final one and a hit another handler has already cancelled is
+     * left alone (cancelled events are not delivered to this listener by default).</p>
+     */
+    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.LOWEST)
+    public static void onLethalDamage(LivingDamageEvent event) {
+        if (!(event.getEntity() instanceof Player player) || player.level().isClientSide) {
+            return;
+        }
+        if (event.isCanceled() || event.getAmount() <= 0.0f
+                || event.getAmount() < player.getHealth()) {
+            return;
+        }
+        if (tryOrbSave(player, event.getSource())) {
+            event.setCanceled(true);
+        } else if (SixPathsModeAbility.isActive(player) && SixPathsModeAbility.orbs(player) <= 0) {
+            // Say it out loud instead of leaving a death that looks like the orbs were ignored.
+            player.displayClientMessage(
+                    Component.translatable("jutsu.six_paths.orb_empty").withStyle(ChatFormatting.RED), true);
+        }
+    }
+
+    /**
+     * Fallback for deaths that never reach the damage hook (a command, a mod writing health
+     * directly, a death from a source that is not a hit). Ordinary blows are already handled by
+     * {@link #onLethalDamage}; this keeps the old safety net without spending a second orb for the
+     * same tick because both paths share {@link #tryOrbSave}.
+     */
     @SubscribeEvent
     public static void onLivingDeath(LivingDeathEvent event) {
         if (!(event.getEntity() instanceof Player player) || player.level().isClientSide) {
             return;
         }
-        if (!SixPathsModeAbility.isActive(player)) {
+        // Another save already handled this death: do not spend a second orb on it.
+        if (event.isCanceled()) {
             return;
+        }
+        if (tryOrbSave(player, event.getSource())) {
+            event.setCanceled(true);
+        }
+    }
+
+    /**
+     * Spends one Truth-Seeking Orb to refuse a killing blow.
+     *
+     * @return whether the body was saved and an orb was actually taken.
+     */
+    private static boolean tryOrbSave(Player player, DamageSource source) {
+        // Same line the vanilla totem and the Senrigan's fate draw: damage that bypasses
+        // invulnerability (the void, /kill) is the world ending, not a blow the body can refuse.
+        if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            return false;
+        }
+        if (!SixPathsModeAbility.isActive(player)) {
+            return false;
         }
         int orbs = SixPathsModeAbility.orbs(player);
         if (orbs <= 0) {
-            return;
+            return false;
         }
-        // Totem-like protection: cancel death, restore HP, clear negatives, small chakra, reduce orbs by 1.
-        event.setCanceled(true);
+        CompoundTag data = player.getPersistentData();
+        long now = player.level().getGameTime();
+        // A single blow can pass through more than one hook in the same tick. One orb per blow.
+        if (data.getLong(ORB_SAVE_TICK_TAG) == now) {
+            return true;
+        }
+        data.putLong(ORB_SAVE_TICK_TAG, now);
         player.setHealth(player.getMaxHealth());
         player.removeAllEffects();
         player.getCapability(NinjaCapabilityHandler.NINJA_DATA).ifPresent(nd -> {
             nd.addChakra(20.0f);
             SixPathsModeAbility.setOrbs(player, orbs - 1);
             // Thirty seconds: long enough that one death does not hand the orbs straight back.
-            player.getPersistentData().putLong("narutomod:orb_totem_until", player.level().getGameTime() + 20 * 30);
+            data.putLong(ORB_REGEN_LOCK_TAG, now + 20 * 30);
         });
         if (player.level() instanceof ServerLevel level) {
             level.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, player.getX(), player.getY() + 1.0d, player.getZ(),
                     30, 0.5d, 0.8d, 0.5d, 0.1d);
         }
+        player.displayClientMessage(
+                Component.translatable("jutsu.six_paths.orb_saved", orbs - 1)
+                        .withStyle(ChatFormatting.AQUA), true);
+        return true;
     }
 
 
@@ -303,8 +389,12 @@ public final class SixPathsEvents {
             saved.putBoolean(FLYING_TAG, player.getAbilities().flying);
             data.put(FLIGHT_TAG, saved);
         }
-        player.getAbilities().mayfly = true;
-        player.onUpdateAbilities();
+        // Re-asserted only when it is actually missing: mayfly is a synced ability flag, so an
+        // unconditional update every tick would keep sending the same packet for the whole mode.
+        if (!player.getAbilities().mayfly) {
+            player.getAbilities().mayfly = true;
+            player.onUpdateAbilities();
+        }
     }
 
     /** Puts the flight state back exactly as it was before the stance. Safe when nothing was lent. */

@@ -29,8 +29,10 @@ import net.minecraft.world.entity.player.Player;
  *
  * <p>It also rests everything that had been wearing the body down: the residual strain of held
  * modes and open gates, the shared fatigue they leave behind, and the Sharingan's strain ledger are
- * all wiped. That is what the long cooldown is for - three minutes, halved only by living in the
- * technique - so it reads as a decision to start over, not as a dodge button.</p>
+ * all relieved. The relief scales with mastery - a tenth of the current load at first, three
+ * quarters at full - and repeated replacements compound, so the technique reads as a decision to
+ * start over rather than as a free reset. That is what the long cooldown is for - three minutes,
+ * halved only by living in the technique.</p>
  *
  * <p>The price is paid out of what is left: half of whatever chakra remains, and the technique
  * refuses to start unless the pool still holds a tenth of its maximum. It is therefore always
@@ -59,6 +61,10 @@ public class OrochimaruBodyAbility extends Ability implements Ability.Cooldown {
 
     /** Half of whatever is still in the pool, before mastery and skill discounts. */
     private static final float CHAKRA_FRACTION = 0.5f;
+
+    /** Share of the body's fatigue the shed skin carries off: a tenth first, three quarters mastered. */
+    private static final float STRAIN_RELIEF_BASE = 0.10f;
+    private static final float STRAIN_RELIEF_MAX = 0.75f;
 
     /** How long the shell of hardened chakra holds: five seconds at first, thirty when mastered. */
     private static final int SHELL_MIN_TICKS = 5 * 20;
@@ -145,12 +151,14 @@ public class OrochimaruBodyAbility extends Ability implements Ability.Cooldown {
                 shellTicks, SHELL_AMPLIFIER, true, false));
         player.getPersistentData().putLong(SHELL_UNTIL_TAG, level.getGameTime() + shellTicks);
 
-        // A new body starts with no fatigue on the books: the modes' and gates' residual strain,
-        // the shared fatigue they leave behind, and the eye's own strain ledger are all wiped.
-        ninjaData.clearModeStrain();
-        ninjaData.clearGateStrain();
-        ninjaData.clearCommonStrain();
-        SharinganAdvancedEvents.resetStrain(player);
+        // A new body starts with lighter books rather than empty ones: the shed skin carries off a
+        // tenth of every lingering strain at no mastery and three quarters at full, and repeated
+        // replacements compound multiplicatively. Mode and hold baselines, shared fatigue and the
+        // gates' afterglow are all relieved by NinjaData#relieveStrainFraction; the eye's own
+        // ledger is scaled by the same share.
+        float relief = Mth.lerp(mastery, STRAIN_RELIEF_BASE, STRAIN_RELIEF_MAX);
+        ninjaData.relieveStrainFraction(relief);
+        SharinganAdvancedEvents.relieveStrain(player, relief);
 
         level.sendParticles(ParticleTypes.CLOUD, player.getX(),
                 player.getY() + player.getBbHeight() * 0.5d, player.getZ(),
