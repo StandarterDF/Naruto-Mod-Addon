@@ -131,15 +131,18 @@ public class ComboSwordEvents {
 
     private static void maybeFeed(SamehadaItem sword, ItemStack stack, LivingEntity victim,
                                   Player owner, INinjaData ownerData) {
-        if (!SamehadaItem.isPeaceful(victim)) {
-            return;
-        }
         if (victim instanceof net.minecraft.world.entity.OwnableEntity ownable
                 && owner.getUUID().equals(ownable.getOwnerUUID())) {
             return;
         }
+        // The blade prefers a peaceful meal, but it still takes a bite out of anything it cuts:
+        // without the hostile share a caster who never farms animals could never feed it.
+        float chance = sword.feedChance(sword.feedingLevel(ownerData));
+        if (!SamehadaItem.isPeaceful(victim)) {
+            chance *= SamehadaItem.HOSTILE_FEED_SHARE;
+        }
         // feedCaster already awards the +0.5 feeding mastery on a successful meal.
-        if (sword.feedCaster(owner, ownerData)) {
+        if (sword.feedCaster(owner, ownerData, chance)) {
             double overflow = SamehadaItem.addChakraEaten(stack, 5.0d, ownerData);
             ownerData.addChakra((float) overflow);
         }

@@ -442,7 +442,7 @@ public class NarutoItems {
     /** The bone multitool grown by the Bone Tools technique: one implement that digs, fights,
      * tills, strips and flattens, with a short life of its own. */
     public static final RegistryObject<Item> BONE_MULTITOOL = ITEMS.register("bone_multitool",
-            () -> new BoneMultitoolItem(NinjaTier.KATANA));
+            () -> new BoneMultitoolItem(NinjaTier.BONE));
     /** Hiramekarei: right-click shoulders the hammer for ten seconds of heavier blows. */
     public static final RegistryObject<Item> HIRAMEKAREI = ITEMS.register("hiramekarei",
             () -> new TechniqueSwordItem(NinjaTier.GREAT_SWORD, 6, -2.6F, new Item.Properties().stacksTo(1),
