@@ -35,17 +35,6 @@
         }
       }
     },
-    "explore": {
-      "mode": "subagent",
-      "model": "opencode-go/beam-free",
-      "description": "Поиск по кодовой базе, чтение файлов, анализ архитектуры и сбор контекста без внесения изменений. Основная модель opencode-go/beam-free; если она недоступна — резерв opencode-go/hy4-flash-free.",
-      "prompt": "{file:./.opencode/prompts/explore.md}",
-      "tools": {
-        "write": false,
-        "edit": false,
-        "bash": false
-      }
-    },
     "coder": {
       "mode": "subagent",
       "model": "opencode-go/beam-free",
@@ -61,6 +50,43 @@
         "write": false,
         "edit": false
       }
+    }
+  },
+  "agents": {
+    "explore": {
+      "mode": "subagent",
+      "model": "opencode-go/beam-free",
+      "description": "Поиск по кодовой базе, чтение файлов, анализ архитектуры и сбор контекста без внесения изменений. Основная модель opencode-go/beam-free; если она недоступна — резерв opencode-go/hy4-flash-free.",
+      "system": "{file:./.opencode/prompts/explore.md}",
+      "permissions": [
+        { "action": "kanban_*", "resource": "*", "effect": "allow" },
+        { "action": "read", "resource": "*", "effect": "allow" },
+        { "action": "glob", "resource": "*", "effect": "allow" },
+        { "action": "grep", "resource": "*", "effect": "allow" },
+        { "action": "edit", "resource": "*", "effect": "deny" },
+        { "action": "shell", "resource": "*", "effect": "deny" },
+        { "action": "shell", "resource": "git status*", "effect": "allow" },
+        { "action": "shell", "resource": "git diff*", "effect": "allow" },
+        { "action": "shell", "resource": "git log*", "effect": "allow" },
+        { "action": "shell", "resource": "git show*", "effect": "allow" },
+        { "action": "shell", "resource": "git reflog*", "effect": "allow" },
+        { "action": "shell", "resource": "git rev-parse*", "effect": "allow" },
+        { "action": "shell", "resource": "git rev-list*", "effect": "allow" },
+        { "action": "shell", "resource": "git branch --show-current*", "effect": "allow" },
+        { "action": "shell", "resource": "git branch -a*", "effect": "allow" },
+        { "action": "shell", "resource": "git branch -v*", "effect": "allow" },
+        { "action": "shell", "resource": "git remote -v*", "effect": "allow" },
+        { "action": "shell", "resource": "git remote show*", "effect": "allow" },
+        { "action": "shell", "resource": "git ls-files*", "effect": "allow" },
+        { "action": "shell", "resource": "git ls-tree*", "effect": "allow" },
+        { "action": "shell", "resource": "git blame*", "effect": "allow" },
+        { "action": "shell", "resource": "git grep*", "effect": "allow" },
+        { "action": "shell", "resource": "git stash list*", "effect": "allow" },
+        { "action": "shell", "resource": "git stash show*", "effect": "allow" },
+        { "action": "shell", "resource": "git describe*", "effect": "allow" },
+        { "action": "shell", "resource": "git config --get*", "effect": "allow" },
+        { "action": "shell", "resource": "git worktree list*", "effect": "allow" }
+      ]
     }
   }
 }
