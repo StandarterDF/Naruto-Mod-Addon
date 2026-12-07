@@ -31,13 +31,15 @@
 
 | Кап | Формула | Диапазон |
 |---|---|---|
-| Освоение (`masteryCap`) | `clamp(1 + round(Mastery.level · 7), 1, 8)` | 1 без освоения, 8 при полном |
+| Освоение (`masteryCap`) | `clamp(1 + round(Mastery.rawLevel · 7), 1, 8)` — **собственное** освоение, без cross-mastery | 1 без освоения, 8 при полном |
 | Ветка (`trainingCap`) | купленные узлы TAIJUTSU: 3→3, 6→4, 8→5, 10→6, 13→7, 16→8; меньше трёх → 2 | 2..8 |
 | Боссы (`bossCap`) | `wither` → 6, `wither + ender_dragon` → 7, `wither + ender_dragon + warden` → 8, иначе 5 | 5..8 |
 
 Поведение по конфигу/миграции: при `hardProgressionEnabled = false` действует только `masteryCap`;
-для legacy-персонажа — `min(masteryCap, legacyGateCap)`; иначе — `min(masteryCap, trainingCap, bossCap)`.
+для legacy-персонажа — `min(8, max(masteryCap, legacyGateCap))` (старый кап — **пол**, а не потолок, иначе мигрировавший ниже 92.86 % навсегда застревал на 7); иначе — `min(masteryCap, trainingCap, bossCap)`.
 Таким образом, полное освоение **не гарантирует** 8 врат при жёсткой прогрессии: нужны ещё узлы ветки и боссы.
+
+Процент в строке меню — **эффективное** освоение (своё + `chakra_fist` + среднее ветки GATES), поэтому при полностью прокачанных Вратах и нетронутой ветке он может стоять около 87 %, хотя `rawLevel` уже 100 %. Для лимита врат теперь читается собственное освоение: тултип строки показывает `Own Eight Gates practice` и `Gate cap`, а `/naruto debug state` — строку `gates: open=… own=…% effective=…% caps(...)`.
 
 ### 1.3 Бафы по числу врат (`maintain`, каждый тик)
 
@@ -52,7 +54,7 @@
 | 7 | Wonder | VII (амп. 6) | IV (cap 3) | IV (cap 3) | +140%·(0.55+0.45m) |
 | 8 | Death | VIII (амп. 7) | IV (cap 3) | IV (cap 3) | +180%·(0.55+0.45m) |
 
-Speed: `MOVEMENT_SPEED` амп. `gates-1`; Jump: `min(gates-1,3)`; Resistance: `min(3,gates-1)`. ATTACK_DAMAGE — транзиентный модификатор UUID `3a7c1e2f-…`, имя `narutomod:eight_gates`, `MULTIPLY_TOTAL` (доля от текущего урона, а не плоская прибавка). Также: стамина +2.0 каждые 20 тиков; пыль каждые 40 тиков (с 3-х); heartbeat на 7+.
+Speed: `MOVEMENT_SPEED` амп. `gates-1`; Jump: `min(gates-1,3)`; Resistance: `min(3,gates-1)`. ATTACK_DAMAGE — транзиентный модификатор UUID `3a7c1e2f-…`, имя `narutomod:eight_gates`, `MULTIPLY_TOTAL` (доля от текущего урона, а не плоская прибавка). Также: стамина +2.0 каждые 20 тиков; пыль каждые 40 тиков (с 3-х); heartbeat `WARDEN_HEARTBEAT` на 7+.
 
 ### 1.4 Защита от входящего урона
 
@@ -97,6 +99,9 @@ total = growth * ramp * (expm1(x) - x)
 
 - Дрен идёт напрямую на HP (`setHealth`), **не через damage pipeline**: игнорирует броню, resistance, absorption, chakra shield, creative. При достижении `GATE_SAFETY_HP = 1` HP врата закрываются автоматически (P0 safety); смерти от backlash нет. Внешний урон не клампится и может убить.
 - Carry-остаток в `NinjaData.gateBacklashCarry` копит дробный DPS до целого HP; визуальный отклик начинается раньше движения полоски.
+- **Дренаж списывается один раз в секунду, целыми HP.** Настоящая причина тряски — не звук, а сам убыток здоровья: клиентский `LocalPlayer#hurtTo` запускает hurt-анимацию (наклон камеры) на **каждое** снижение HP. Раньше `backlash` платил по одному HP столько раз в секунду, сколько было должно, и камера дёргалась несколько раз в секунду. Теперь `maintain` копит целые HP в теге `narutomod:gate_backlash_bank` и платит их одним шагом на тике `tickCount % 20 == 0`. Суммарный убыток за секунду не меняется — меняется только шаг полоски.
+- **Анимация отклика не чаще раза в секунду** (`showHurtFeedback`, тег `narutomod:gate_hurt_feedback`): звук `PLAYER_HURT` и частицы `DAMAGE_INDICATOR` идут на том же секундном бите.
+- **Сердцебиение на 7+ вратах** — `SoundEvents.WARDEN_HEARTBEAT` (0.25 громкость, pitch 0.85), а не `UI_BUTTON_CLICK`, который звучал как переключатель рычага.
 - Лечение разрешено на всех вратах 1–8 (`PlayerEvents.livingHeal` теперь не трогает Врата). Полный запрет остаётся только у критического истощения (красная пилюля, `CRITICAL_EXHAUSTION`). Блокировка восстановления чакры/стамины, пока Врата открыты, сохранена.
 - Пока Врата открыты, `gateStrain += dt / (1 + m)`; при входе `gateStrainBaseline` фиксирует доставшийся остаток, и кривая стартует с `effectiveElapsed = gateStrainBaseline + elapsed`. После закрытия остаток гаснет по `exp(-rest / gateTau)`, где `gateTau = 60 / 120 / 180 с` для тиров 1–3 / 4–5 / 6–8 (тир определяет самая глубокая достигнутая врата). Естественное утреннее пробуждение обнуляет `gateStrain`. Опции: `gateStrainEnabled = true`, `gateStrainTauScale = 1.0` (множитель всех tau; `0.5` вдвое ускоряет остывание). Выключение напряжений не останавливает саму кривую.
 - Часы (`gateStartedAt`, `gateElapsedSeconds`), `gateCount`, `gateDPS` и напряжение session-only: синхронизируются клиенту через `serializeSyncNBT()`, но **не пишутся в сохранение мира**; после релога Врата стартуют свежо.
@@ -114,10 +119,11 @@ total = growth * ramp * (expm1(x) - x)
 
 ### 1.7 Удары в ближнем бою под вратами
 
-`EightGatesAbility.onHit(striker, caster, target)` при каждом ударе (gates>0):
+`EightGatesAbility.onHit(striker, caster, target, source)` только для **прямого удара телом** (gates>0):
+- `isHandBlow`: `source.getDirectEntity() == source.getEntity() == striker` и тип `PLAYER_ATTACK`/`MOB_ATTACK`/`MOB_ATTACK_NO_AGGRO`. Шипы (`THORNS`), огонь, стрелы, ауры, отражения и прочий урон «с зачётом кастеру» не считаются ударом руки: ни толчка, ни burst, ни стамины.
 - Стамина `1.0 + 0.5·gates`. Если не хватает — burst этого удара отменяется, врата остаются открытыми (сообщения `out_of_stamina` нет). Для клонов — `useCloneStamina`, при отказе удар отменяется.
-- Частицы CRIT/FLAME, звук (EXPLODE при gates≥4), отбрасывание `knockbackFor(gates)` + подъём `liftFor(gates)`.
-- При gates≥8 — доп. звук RAVAGER_ROAR.
+- Отбрасывание `knockbackFor(gates)` + подъём `liftFor(gates)` — на каждом ударе рукой.
+- Частицы CRIT/FLAME и звук (EXPLODE при gates≥4, RAVAGER_ROAR при 8) — не чаще раза в секунду (тег `narutomod:gate_hit_feedback`); сам урон/толчок это не отменяет.
 - `extraDamageOnWall`: если цель после толчка упрётся в стену within `wallCheckFor(gates)` блоков → урон `min(wallBonusFor(gates), wallCapFor(gates)·maxHP)` (min 1), тип magic, через KillCredit.
 
 `landingShockwave(player, gates)` при gates≥5: радиус 1.5+0.5·(gates-4) (5→2.0, 8→3.5), урон 3+2·(gates-4) (5→5, 8→11) всем вокруг (кроме союзников/себя), отбрасывание 0.6·(gates-3), подъём 0.45.
@@ -215,8 +221,9 @@ total = growth * ramp * (expm1(x) - x)
 - **Upkeep**: 50 чакры/сек (2.5/тик), под водой 25/сек (1.25/тик). При ≤ perTick запаса — покров гаснет.
 - **Регенерация владельца**: +50 чакры/сек + 1 природной энергии/тик.
 - **Эффекты** (амп. 0, 400 т, обновление каждые 10 т): `DAMAGE_BOOST`, `MOVEMENT_SPEED`, `REGENERATION`, `WATER_BREATHING`, `DOLPHINS_GRACE`.
+- **Сытость в покрове**: каждые 100 тиков (5 с) вешается `MobEffects.SATURATION` на 1 тик — ванильный эффект мгновенный и даёт +1 голода/+2 насыщения. Еда идёт из того же «съеденного» запаса, отдельного топлива не требует.
 - **Эффекты восстанавливаются** при снятии (SuppressedEffects).
-- **Кормление** (удар по мирным: Animal/WaterAnimal/AmbientCreature/AbstractVillager): шанс 20% + 80%·mastery; +2 голода +0.6 saturation (при mastery≥0.95 — saturation = foodLevel). Кредит 0.5 за кормление. Mastery `samehada_feeding` (осваивается вдвое медленнее).
+- **Кормление** (удар по любой жертве; мирные — Animal/WaterAnimal/AmbientCreature/AbstractVillager — получают полный шанс, враждебные 35 % от него): шанс 20 % + 80 %·mastery; +2 голода +0.6 saturation (при mastery≥0.95 — saturation = foodLevel). Кредит 0.5 за кормление. Mastery `samehada_feeding` (осваивается вдвое медленнее).
 - **Bite**: 25–100 чакры за удар (25 + 0.15·maxHealth жертвы), владелец получает 30%.
 - **Lockout**: 5 минут после снятия.
 
@@ -247,7 +254,7 @@ total = growth * ramp * (expm1(x) - x)
 `SageModeAbility`, комбо `2332`. Instant, `isMenuControllable=true`. Требует `NarutoConfig.sageModeEnabled`.
 
 - Вход: ≥50 природной энергии (уменьшается узлом `SAGE_ENTRY`); re-entry lockout 3 мин (beginner) → 30 с (master) после dry-pool; 15 с после добровольного выхода.
-- Расход: `DRAIN_PER_TICK = 0.02` × (12→1 по mastery) природной энергии/тик. 100 энергии ≈ 20 с (beginner) … ~83 с (master).
+- Расход: кривая `SAGE` `0.04 %` базы / `0.00007111 %/с²` рампа с множителем новичка `120·(1−m)^5 + 1`. 100 энергии ≈ 20.8 с (beginner), ≈240 с при m=0.4, ≈1500 с (25:01) (master).
 - Реген: чакра +0.15..+0.5/тик, стамина +2.0/сек (если `sageBuffsEnabled`).
 - Перки по mastery: speed (0.6), strength (0.15/0.6), resistance (0.35), jump (0.5), регенерация (0.5, 0.4 HP каждые 4 тика).
 - Тело: exhaustion=0, saturation=0; очищение негативных эффектов каждые 40 тиков (по одному); senjutsu perception 15 блоков (монстры светятся) каждые 20 тиков.
@@ -261,7 +268,7 @@ total = growth * ramp * (expm1(x) - x)
 
 - Вход: 100 природной энергии (75 при открытом Мудреце, разовый расход), +100 чакры (`BONUS_CHAKRA`), stamp `UNTIL_TAG` +1200 т (1 мин).
 - Upkeep: растущая кривая `ModeResourceCurve` `0.28 / 0.0555`, tau 180 с (плоских 1.0 чакры/тик больше нет).
-- Орбы Истины: 0..8 (2 base + mastery), восстанавливаются по 1 каждые 10 с (вне этого файла — `SixPathsEvents`).
+- Орбы Истины: 0..8 (2 base + mastery), восстанавливаются по 1 каждые `orbRegenIntervalTicks` (10 с → 3 с по освоению режима; вне этого файла — `SixPathsEvents`).
 - Эффекты/иммунитеты/броня/урон/скорость/сопротивление/вес — в `SixPathsEvents` (не в этом классе). Lang: «броня, урон, скорость, сопротивление и неподъёмный вес, полёт, заживление, очищение и иммунитет к падению, лаве, утоплению и застреванию».
 - ModeDamageEvents: множитель урона техник ×4 (максимальный).
 - Закрытие: КД 5 мин только если режим реально открылся (`hasStarted`).
@@ -286,8 +293,11 @@ total = growth * ramp * (expm1(x) - x)
 - Стоимость: половина текущей чакры (после скидок освоения и дерева); нужен запас не меньше 10 % максимума.
 - Эффект: снимает огонь, Amaterasu, poison, wither, замедление; **полное лечение**; `DAMAGE_RESISTANCE`
   амп. 4 на 5–30 с по освоению. Маркер `SHELL_UNTIL_TAG`.
-- Сбрасывает напряжение режимов, врат, общее и Шарингана; **обнуляет сенин-ману** и закрывает
-  Режим Мудреца без штрафа жабы (`SageModeAbility#shedForNewBody`). Сенин для активации не требуется.
+- Сбрасывает напряжение режимов, врат, общее и Шарингана **частично**: освоение снимает 10 % текущего
+  напряжения на старте и 75 % на полном освоении, повторные применения перемножаются
+  (`NinjaData#relieveStrainFraction` + `SharinganAdvancedEvents#relieveStrain`). **Обнуляет сенин-ману**
+  и закрывает Режим Мудреца без штрафа жабы (`SageModeAbility#shedForNewBody`). Сенин для активации
+  не требуется.
 - КД 180 с → 90 с при полном освоении (своя формула, затем скидка узлов дерева и /5 в Шести Путях).
 
 ### 7.5 Чакра-щит (Chakra Shield) — не режим тела, но связан
@@ -311,7 +321,7 @@ total = growth * ramp * (expm1(x) - x)
 | 9 | ru `chakra_cloak.desc` | «четыре брони и два урона» | +8 armor, +4 damage | совпадает |
 | 10 | ru `eight_gates.desc` | «при полном освоении восьмые врата достигают 1 HP примерно за 180 секунд» | `currentDamagePerSecond`: экспонента `growth·expm1(x)/(1+3m)` | совпадает с `gate_forecast.py --check` (180 с при m=1). |
 | 11 | en `eight_gates.desc` | «at full mastery the eighth reaches 1 HP in about 180 seconds» | то же | совпадает с `gate_forecast.py --check`. |
-| 12 | ru/en `six_paths_mode.desc` | «до 2–8 сфер Истины … по одной за 10 секунд» | `BASE_ORBS=2`, `MAX_ORBS=8`, восстановление вне класса | совпадает по максимуму; скорость восстановления — в `SixPathsEvents` (не проверена) |
+| 12 | ru/en `six_paths_mode.desc` | «до 2–8 сфер Истины … по одной за 10 с (3 с на полном)» | `BASE_ORBS=2`, `MAX_ORBS=8`, `orbRegenIntervalTicks` 200→60 | совпадает |
 
 Примечание по #10: дробный DPS начисляется каждый тик и копится в `gateBacklashCarry` до целого HP.
 Источник истины — `currentDamagePerSecond`/`totalDamage` и `tools/gate_forecast.py --check`.
