@@ -39,6 +39,15 @@ public enum NinjaTier implements Tier {
             () -> {
         return Ingredient.of(Items.NETHERITE_INGOT);
     }, BlockTags.NEEDS_DIAMOND_TOOL),
+    /**
+     * The bone tools grown by the Kaguya. Under the bone they are the same steel as a katana, but
+     * they are never repaired: a spent tool is grown again. A recipe viewer still derives its
+     * anvil-repair page from {@link #getRepairIngredient()} without asking
+     * {@code Item#isRepairable}, so this tier names no material at all instead of inheriting the
+     * katana's iron ingot and making an unrepairable tool look repairable.
+     */
+    BONE(2, 250, 6.0F, 1.5F, 0,
+            () -> Ingredient.EMPTY, BlockTags.NEEDS_IRON_TOOL),
     ;
 
     private final int level;

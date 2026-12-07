@@ -51,10 +51,12 @@ import java.util.List;
  * store gives no damage at all: the same chakra cannot be both worn and swung. Leaving the cloak -
  * by hand or by running dry - locks the blade's cloak out for five minutes.</p>
  *
- * <p>Against a peaceful creature the blade is generous instead: it feeds its caster. The roll gets
- * easier the more the caster has let the blade eat, but that progress is deliberately slow - the
- * taste for it is mastered at half the pace of any technique. Once mastered the meal no longer
- * just fills the stomach, it settles it too.</p>
+ * <p>Against any creature the blade is generous instead: it feeds its caster, and a peaceful one
+ * feeds it more often than a hostile one. The roll gets easier the more the caster has let the blade
+ * eat, but that progress is deliberately slow - the taste for it is mastered at half the pace of any
+ * technique. Once mastered the meal no longer just fills the stomach, it settles it too. While the
+ * cloak is up the shroud feeds its wearer on a fixed beat as well, so a long fight does not starve
+ * the body that is visibly drinking chakra.</p>
  *
  * <p>The feed amount never grows: mastery makes the blade offer it more often and stretches both
  * of its ceilings. Death can take that mastery back, and a ceiling lower than the store does not
@@ -144,11 +146,26 @@ public class SamehadaItem extends ComboSwordItem {
     /** Chance of a peaceful hit feeding the caster before any mastery at all. */
     private static final float FEED_CHANCE_BASE = 0.2f;
 
+    /**
+     * How much of the peaceful chance a hostile victim still gives. The blade prefers a calm meal,
+     * but it will take a bite out of whatever it cuts: without this, a caster who never farms
+     * animals could never feed the blade at all.
+     */
+    public static final float HOSTILE_FEED_SHARE = 0.35f;
+
     /** Hunger points one feed restores; mastery only changes how often this lands. */
     private static final int FEED_HUNGER = 2;
 
     /** Saturation modifier of one feed, the same units vanilla food uses. */
     private static final float FEED_SATURATION = 0.6f;
+
+    /**
+     * How often the raised cloak feeds its wearer, in ticks. The shroud is already drinking from
+     * the blade's store, so it also settles the stomach: one Saturation meal every five seconds.
+     * Vanilla's Saturation effect is instantaneous, so one application is one point of hunger and
+     * two points of saturation.
+     */
+    private static final int CLOAK_FEED_INTERVAL = 100;
 
     /** Feeding is mastered at half speed, so a proc is worth half a cast. */
     private static final float FEED_CREDIT = 0.5f;
@@ -354,6 +371,11 @@ public class SamehadaItem extends ComboSwordItem {
         if (player.tickCount % EFFECT_INTERVAL == 0) {
             applyEffects(player);
         }
+        // The raised shroud feeds the one wearing it: a Saturation meal every five seconds, so a
+        // long fight does not starve a body that is visibly drinking chakra from a living blade.
+        if (player.tickCount % CLOAK_FEED_INTERVAL == 0) {
+            player.addEffect(new MobEffectInstance(MobEffects.SATURATION, 1, 0, false, false, true));
+        }
     }
 
     /** A full blade without the cloak trickles its excess back to its wielder. */
@@ -427,9 +449,18 @@ public class SamehadaItem extends ComboSwordItem {
      */
     public boolean feedCaster(Player caster, INinjaData data) {
         float level = feedingLevel(data);
-        if (caster.getRandom().nextFloat() >= feedChance(level)) {
+        return feedCaster(caster, data, feedChance(level));
+    }
+
+    /**
+     * The same roll with the chance chosen by the caller, so a hostile victim can keep a share of
+     * the peaceful appetite instead of being refused outright.
+     */
+    public boolean feedCaster(Player caster, INinjaData data, float chance) {
+        if (caster.getRandom().nextFloat() >= chance) {
             return false;
         }
+        float level = feedingLevel(data);
         FoodData food = caster.getFoodData();
         food.eat(FEED_HUNGER, FEED_SATURATION);
         if (level >= FULL_MASTERY) {
