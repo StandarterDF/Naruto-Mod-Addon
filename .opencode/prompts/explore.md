@@ -27,6 +27,17 @@
 grep); рёбра `EXTRACTED` — факт, `INFERRED`/`AMBIGUOUS` — проверять по строкам; если
 `git_head` в `kanban_code(status)` не равен текущему `HEAD` — сначала `reindex`.
 
+## Git — только чтение
+
+Для состояния репозитория можно запускать read-only git-команды:
+`git status`, `git diff`, `git log`, `git show`, `git reflog`, `git rev-parse`,
+`git rev-list`, `git branch --show-current`, `git branch -a`, `git branch -v`,
+`git remote -v`, `git remote show`, `git ls-files`, `git ls-tree`, `git blame`,
+`git grep`, `git stash list`, `git stash show`, `git describe`, `git config --get`,
+`git worktree list`.
+Ничего не меняй через git (`commit`, `reset`, `checkout`, `clean`, `stash drop` и т.п.) —
+это запрещено правами. Остальной shell недоступен.
+
 В отчёте указывай источник факта: карточка `#id`, заметка `id/slug`, `файл:строки`.
 Если Kanban-инструменты недоступны в твоей сессии — прямо скажи об этом, а не подменяй
 их молчаливым grep-ом.
