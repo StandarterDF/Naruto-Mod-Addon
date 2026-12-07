@@ -15,8 +15,9 @@ end. The calibrated ramp table keeps the strongest passive build (1200 chakra,
 tools/check_mode_ceiling.py.
 
 Chakra rows are percentages of the chosen chakra pool; the sage row is a
-percentage of the senin pool and keeps its old beginner burn (12x at mastery 0,
-1x at mastery 1). Use --resource senin to run that row with its own pool/regen.
+percentage of the senin pool with a beginner burn of 120x at mastery 0 falling
+as (1-m)^5 to 1x at mastery 1. Use --resource senin to run that row with its own
+pool/regen.
 --check re-runs the published control windows for both resources; --check-flat
 re-runs the fixed-price rows (chakra fist, water walk and the constant-drain
 toggles/channels). All of them pin regeneration down for the forecast, so their
@@ -86,7 +87,7 @@ MODES = {
     "otsutsuki": (0.015, 0.00800, 180.0, "chakra", "additive over tenseigan"),
     "six_paths_sage_extra": (0.020, 0.00800, 180.0, "chakra", "sage surcharge"),
     # Senin is an absolute pool (default max 100), so percents do not apply.
-    "sage": (0.400, 0.01000, 120.0, "senin", "absolute senin/s"),
+    "sage": (0.040, 0.00007111, 120.0, "senin", "absolute senin/s"),
     # Constant-drain techniques: base/ramp are unused, FLAT_RATES supplies chakra/s.
     # Every row pins regeneration down while held (regen pinned -> seconds = current / rate).
     # Toggles: ToggleState reports both namespaces, the forecast canonicalises them.
@@ -286,10 +287,11 @@ def mode_abs_values(name, max_pool, mastery):
         return FLAT_RATES[name], 0.0, tau, resource
     factor = max_pool / 100.0
     if resource == "senin":
-        # The sage's old beginner burn eases to the 0.4/s master rate; the new
-        # ramp is what eventually makes a long practice session expensive.
+        # The Sage keeps a steep beginner burn, but mastery buys most of its relief in the
+        # first half of the bar: 120x at zero mastery, 1x at full (fifth-power falloff).
         m = max(0.0, min(1.0, mastery))
-        return base_pct * factor * (12.0 - 11.0 * m), ramp_pct * factor, tau, resource
+        beginner = 1.0 + 119.0 * (1.0 - m) ** 5
+        return base_pct * factor * beginner, ramp_pct * factor, tau, resource
     base_scale = 1.0 + (BASE_MASTERY_FLOORS.get(name, 1.0) - 1.0) * max(
         0.0, min(1.0, mastery)
     )
@@ -418,7 +420,7 @@ def run_check():
     # Closed-form rows: still priced by forecast() exactly as the HUD does it.
     controls = [
         ("sharingan", 500.0, 5.0, "chakra", 1048.0),
-        ("sage", 100.0, 0.0, "senin", 135.4),
+        ("sage", 100.0, 0.0, "senin", 1500.0),
     ]
     for name, pool, regen, resource, expected in controls:
         seconds, now, end, _ = forecast([name], pool, pool, regen, 1.0, [0.0])

@@ -86,6 +86,19 @@ public class SealVesselAbility extends Ability implements Ability.Cooldown {
     private static final int DURATION = 6000;
     private static final int COOLDOWN = 6000;
 
+    /**
+     * Practice earned for holding the written vessel, credited once a second.
+     *
+     * <p>The seal used to be mastered only by the ritual that wrote it - one cast-equivalent every
+     * five minutes, because the cooldown and the vessel have the same length. That was roughly
+     * fifteen hours to full mastery and made the technique feel dead. The vessel itself is the
+     * stance, so it now pays at the same rate any held stance does
+     * ({@link Ability#MASTERY_CREDIT_PER_TICK}), on top of the completion credit.</p>
+     */
+    public static final int HELD_CREDIT_INTERVAL = 20;
+    private static final float HELD_CREDIT_PER_INTERVAL =
+            Ability.MASTERY_CREDIT_PER_TICK * HELD_CREDIT_INTERVAL;
+
     /** Five seconds of standing still, which is a long time in the middle of a fight. */
     public static final int RITUAL_TICKS = 100;
 
@@ -157,6 +170,14 @@ public class SealVesselAbility extends Ability implements Ability.Cooldown {
             ring(level, player, 3);
             level.playSound(null, player, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.8f, 0.7f);
         }
+    }
+
+    /**
+     * Credits one tick of the written vessel being held. Called from {@code TailedBeastEvents}
+     * while the seal is up: the cage is lived in, not only cast, so time under it is practice.
+     */
+    public void creditHeld(Player player, INinjaData ninjaData) {
+        this.recordMasteryCredit(player, ninjaData, HELD_CREDIT_PER_INTERVAL);
     }
 
     /**

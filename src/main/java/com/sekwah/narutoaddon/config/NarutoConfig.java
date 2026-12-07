@@ -233,6 +233,12 @@ public class NarutoConfig {
     private static final ForgeConfigSpec.DoubleValue CONFIG_MODE_MASTERY_DRAIN_FLOOR;
     public static double modeMasteryDrainFloor;
 
+    private static final ForgeConfigSpec.DoubleValue CONFIG_SAGE_MODE_UPKEEP_MULTIPLIER;
+    public static float sageModeUpkeepMultiplier = 0.8f;
+
+    private static final ForgeConfigSpec.DoubleValue CONFIG_MODE_INCOMING_DAMAGE_CAP_PERCENT;
+    public static float modeIncomingDamageCap = 0.5f;
+
     private static final ForgeConfigSpec.BooleanValue CONFIG_CLONE_MODE_STRAIN_ENABLED;
     public static boolean cloneModeStrainEnabled;
 
@@ -713,6 +719,24 @@ public class NarutoConfig {
                         "Flat-rate modes and sage mode keep their own pricing rules.")
                 .defineInRange("modeMasteryDrainFloor", 1.0d, 0.05d, 1.0d);
 
+        CONFIG_SAGE_MODE_UPKEEP_MULTIPLIER = configBuilder.comment(
+                        "What a sage pays for holding every other lasting stance: the stance's upkeep",
+                        "and the rate its strain builds are both multiplied by this while Sage Mode",
+                        "is open. 0.8 makes a stance cost a fifth less and tire a fifth slower; 1.0",
+                        "switches the synergy off. Sage's own nature-energy burn, flat-rate toggles",
+                        "(water walk, chakra fist) and one-off entry prices are not affected.")
+                .defineInRange("sageModeUpkeepMultiplier", 0.8d, 0.1d, 1.0d);
+
+        CONFIG_MODE_INCOMING_DAMAGE_CAP_PERCENT = configBuilder.comment(
+                        "Anti-one-shot guard: while any stance is up (a body mode, an eye, Sage,",
+                        "the open gates, Susanoo, Truth-Seeking form and so on), a single hit from",
+                        "another entity cannot take more than this share of the caster's maximum",
+                        "health at the event stage. 50 means a full-health caster always survives",
+                        "one blow; the armour, Resistance and the rest still cut it further. 0",
+                        "disables the cap. Anonymous scripted damage and a caster's own costs are",
+                        "not capped.")
+                .defineInRange("modeIncomingDamageCapPercent", 50.0d, 0.0d, 100.0d);
+
         CONFIG_CLONE_MODE_STRAIN_ENABLED = configBuilder.comment(
                         "Do the caster's living shadow clones steepen the ramp of their modes? A copy",
                         "lends its body the same cloak and eye its caster wears, so a squad tires a mode",
@@ -981,6 +1005,8 @@ public class NarutoConfig {
         modeStrainEnabled = CONFIG_MODE_STRAIN_ENABLED.get();
         modeStrainTauScale = CONFIG_MODE_STRAIN_TAU_SCALE.get().floatValue();
         modeMasteryDrainFloor = CONFIG_MODE_MASTERY_DRAIN_FLOOR.get();
+        sageModeUpkeepMultiplier = CONFIG_SAGE_MODE_UPKEEP_MULTIPLIER.get().floatValue();
+        modeIncomingDamageCap = CONFIG_MODE_INCOMING_DAMAGE_CAP_PERCENT.get().floatValue() / 100.0f;
         cloneModeStrainEnabled = CONFIG_CLONE_MODE_STRAIN_ENABLED.get();
         cloneModeStrainMaxPercent = CONFIG_CLONE_MODE_STRAIN_MAX_PERCENT.get().floatValue();
         gateStrainEnabled = CONFIG_GATE_STRAIN_ENABLED.get();

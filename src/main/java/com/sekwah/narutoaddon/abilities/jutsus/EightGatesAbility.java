@@ -13,9 +13,12 @@ import com.sekwah.narutoaddon.triggers.NarutoAdvancements;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -85,6 +88,21 @@ public class EightGatesAbility extends Ability implements Ability.Channeled {
 
     /** How often, in ticks, the open gates give a visible flinch even before a whole HP is owed. */
     private static final int GATE_FEEDBACK_INTERVAL = 20;
+
+    /** Per-caster clocks so the health drain and the hit burst are not shown more than once a second. */
+    private static final String GATE_HURT_FEEDBACK_TAG = "narutomod:gate_hurt_feedback";
+    private static final String GATE_HIT_FEEDBACK_TAG = "narutomod:gate_hit_feedback";
+
+    /**
+     * Whole points of backlash the gates owe but have not paid yet. The drain is measured every
+     * tick, yet it is paid on the once-a-second beat so the client's hurt animation (and the camera
+     * shake that comes with it) runs at a readable pace instead of several times a second.
+     */
+    private static final String GATE_BACKLASH_BANK_TAG = "narutomod:gate_backlash_bank";
+
+    /** Sound the caster's heartbeat is played with on the high gates. */
+    private static final net.minecraft.sounds.SoundEvent HEARTBEAT_SOUND =
+            SoundEvents.WARDEN_HEARTBEAT;
 
     /** How long one application of the gate buffs lasts, and how stale it may get before renewal. */
     private static final int GATE_EFFECT_DURATION = 200;
@@ -461,18 +479,32 @@ public class EightGatesAbility extends Ability implements Ability.Channeled {
         return 0.20f + 0.01875f * (gates - 1);
     }
 
-    /** Every blow the eighth-gate caster lands comes with a burst, so the power reads as one, and the
-     *  body is thrown hard enough to leave a crater. The strength scales with the open gate. */
+    /** Every hand blow the eighth-gate caster lands comes with a burst; the body is thrown hard
+     *  enough to leave a crater. The strength scales with the open gate. */
     public static void onHit(Player player, LivingEntity target) {
         onHit(player, player, target);
     }
 
     /**
-     * The same burst for a blow landed by a copy. The gates are the caster's, so the strength is read
-     * from their data; the stamina comes out of the body that actually threw the punch, and a copy
-     * that runs dry simply cannot land the burst (its gates are not its to seal).
+     * The same for a blow landed by a copy. The gates are the caster's, so the strength is read from
+     * their data; the stamina comes out of the body that actually threw the punch, and a copy that
+     * runs dry simply cannot land the burst (its gates are not its to seal).
+     *
+     * <p>The source is handed in on purpose: only a direct hand blow gets the burst and the strong
+     * throw. Thorns, fire aspect, an arrow, an aura or a reflected hit also credit the caster, and
+     * treating those as punches threw every mob that touched the caster away.</p>
      */
     public static void onHit(LivingEntity striker, Player caster, LivingEntity target) {
+        DamageSource source = striker instanceof Player player
+                ? player.damageSources().playerAttack(player)
+                : striker.damageSources().mobAttack(striker);
+        onHit(striker, caster, target, source);
+    }
+
+    public static void onHit(LivingEntity striker, Player caster, LivingEntity target, DamageSource source) {
+        if (!isHandBlow(striker, source)) {
+            return;
+        }
         if (!(striker.level() instanceof ServerLevel level)) {
             return;
         }
@@ -504,20 +536,28 @@ public class EightGatesAbility extends Ability implements Ability.Channeled {
         double lift = liftFor(gates);
         int particles = burstParticlesFor(gates);
 
-        level.sendParticles(ParticleTypes.CRIT, target.getX(),
-                target.getY() + target.getBbHeight() * 0.5d, target.getZ(),
-                particles, 0.3d, 0.4d, 0.3d, 0.05d);
-        level.sendParticles(ParticleTypes.FLAME, target.getX(),
-                target.getY() + target.getBbHeight() * 0.5d, target.getZ(),
-                particles / 2, 0.2d, 0.3d, 0.2d, 0.02d);
-        float volume = 0.5f + 0.05f * gates;
-        float pitch = 0.9f + 0.05f * gates;
-        SoundEvent sound = gates >= 4 ? SoundEvents.GENERIC_EXPLODE : SoundEvents.PLAYER_ATTACK_SWEEP;
-        level.playSound(null, target.getX(), target.getY(), target.getZ(),
-                sound, SoundSource.PLAYERS, volume, pitch);
-        if (gates >= 8) {
+        // A combo flurries faster than the burst can be read: one flash and one thud a second is
+        // already loud, and every extra copy just rattles the screen.
+        CompoundTag data = caster.getPersistentData();
+        long now = level.getGameTime();
+        boolean show = data.getLong(GATE_HIT_FEEDBACK_TAG) + GATE_FEEDBACK_INTERVAL <= now;
+        if (show) {
+            data.putLong(GATE_HIT_FEEDBACK_TAG, now);
+            level.sendParticles(ParticleTypes.CRIT, target.getX(),
+                    target.getY() + target.getBbHeight() * 0.5d, target.getZ(),
+                    particles, 0.3d, 0.4d, 0.3d, 0.05d);
+            level.sendParticles(ParticleTypes.FLAME, target.getX(),
+                    target.getY() + target.getBbHeight() * 0.5d, target.getZ(),
+                    particles / 2, 0.2d, 0.3d, 0.2d, 0.02d);
+            float volume = 0.5f + 0.05f * gates;
+            float pitch = 0.9f + 0.05f * gates;
+            SoundEvent sound = gates >= 4 ? SoundEvents.GENERIC_EXPLODE : SoundEvents.PLAYER_ATTACK_SWEEP;
             level.playSound(null, target.getX(), target.getY(), target.getZ(),
-                    SoundEvents.RAVAGER_ROAR, SoundSource.PLAYERS, 0.6f, 1.0f);
+                    sound, SoundSource.PLAYERS, volume, pitch);
+            if (gates >= 8) {
+                level.playSound(null, target.getX(), target.getY(), target.getZ(),
+                        SoundEvents.RAVAGER_ROAR, SoundSource.PLAYERS, 0.6f, 1.0f);
+            }
         }
 
         Vec3 swing = target.position().subtract(striker.position());
@@ -528,6 +568,26 @@ public class EightGatesAbility extends Ability implements Ability.Channeled {
         target.push(pushVec.x, lift, pushVec.z);
         target.hurtMarked = true;
         extraDamageOnWall(level, caster, target, pushVec, gates);
+    }
+
+    /**
+     * @return whether the blow was a body striking another body - the caster's own hand or a copy's
+     *         fist - rather than thorns, a projectile, an aura or anything else that only borrows
+     *         the caster as its credit.
+     */
+    public static boolean isHandBlow(LivingEntity striker, DamageSource source) {
+        if (source == null) {
+            return false;
+        }
+        // Direct entity is the body that made contact; the causing entity is who gets credit. They
+        // differ for thorns (owner as credit, victim as the one that touched) and for everything
+        // fired or reflected on the caster's behalf.
+        if (source.getDirectEntity() != striker || source.getEntity() != striker) {
+            return false;
+        }
+        return source.is(DamageTypes.PLAYER_ATTACK)
+                || source.is(DamageTypes.MOB_ATTACK)
+                || source.is(DamageTypes.MOB_ATTACK_NO_AGGRO);
     }
 
     /** The rest of the blow, delivered if the thrown body meets a wall on the way out. */
@@ -646,9 +706,11 @@ public class EightGatesAbility extends Ability implements Ability.Channeled {
             }
         }
 
-        // Heartbeat on gate 7+: a quiet drum to the caster only.
+        // Heartbeat on gate 7+: a quiet drum to the caster only. The old UI click was the wrong
+        // sound entirely - it landed as a switch being thrown once a second, which is exactly what
+        // the seventh gate should not sound like.
         if (gates >= 7 && player.tickCount % 20 == 0 && player instanceof ServerPlayer sp) {
-            sp.playNotifySound(SoundEvents.UI_BUTTON_CLICK.get(), SoundSource.PLAYERS, 0.2f, 0.6f);
+            sp.playNotifySound(HEARTBEAT_SOUND, SoundSource.PLAYERS, 0.25f, 0.85f);
         }
 
         // Fast stamina regeneration while the gates are open.
@@ -670,9 +732,23 @@ public class EightGatesAbility extends Ability implements Ability.Channeled {
         float owed = ninjaData.getGateBacklashCarry() + dps / 20.0f;
         int points = (int) owed;
         ninjaData.setGateBacklashCarry(owed - points);
-        if (points > 0) {
-            backlash(player, ninjaData, points);
-        } else if (dps > 0.0f && player.tickCount % GATE_FEEDBACK_INTERVAL == 0) {
+
+        // The drain itself is what makes the screen shake: the client's LocalPlayer#hurtTo turns
+        // every drop of health into a hurt animation, whatever caused it. Paying one point at a
+        // time therefore rattled the camera several times a second on the high gates no matter how
+        // the feedback was throttled. Whole points are banked and paid on one beat a second
+        // instead: the bar still loses exactly the same health, it just moves in one step.
+        CompoundTag gateData = player.getPersistentData();
+        int banked = gateData.getInt(GATE_BACKLASH_BANK_TAG) + points;
+        boolean beat = player.tickCount % GATE_FEEDBACK_INTERVAL == 0;
+        if (!beat) {
+            gateData.putInt(GATE_BACKLASH_BANK_TAG, banked);
+            return;
+        }
+        gateData.putInt(GATE_BACKLASH_BANK_TAG, 0);
+        if (banked > 0) {
+            backlash(player, ninjaData, banked);
+        } else if (dps > 0.0f) {
             // Feedback is not gated on a whole point: a caster who has lost 0.000001 HP still sees
             // and hears the body straining, long before the bar itself starts to move.
             gateFeedback(player, dps);
@@ -685,10 +761,28 @@ public class EightGatesAbility extends Ability implements Ability.Channeled {
      * arrives before the health bar does.
      */
     private static void gateFeedback(Player player, float dps) {
+        showHurtFeedback(player, Math.min(1.0f, dps / 4.0f));
+    }
+
+    /**
+     * Replays the vanilla grunt and damage particles for the gates' own drain.
+     *
+     * <p>The camera shake itself is not caused here: it comes from the health drop, because the
+     * client's {@code LocalPlayer#hurtTo} starts a hurt animation on every loss of health. The drain
+     * therefore pays in one whole step a second (see {@code maintain}) so the client animates once,
+     * and this handler only adds the sound and the particles on that same beat.</p>
+     */
+    private static void showHurtFeedback(Player player, float strength) {
         if (!(player.level() instanceof ServerLevel level)) {
             return;
         }
-        float strength = Math.min(1.0f, dps / 4.0f);
+        CompoundTag data = player.getPersistentData();
+        long now = level.getGameTime();
+        long last = data.getLong(GATE_HURT_FEEDBACK_TAG);
+        if (last > 0L && last + GATE_FEEDBACK_INTERVAL > now) {
+            return;
+        }
+        data.putLong(GATE_HURT_FEEDBACK_TAG, now);
         level.broadcastEntityEvent(player, (byte) 2);
         level.playSound(null, player, SoundEvents.PLAYER_HURT, SoundSource.PLAYERS,
                 0.15f + 0.45f * strength, 1.0f);
@@ -720,14 +814,9 @@ public class EightGatesAbility extends Ability implements Ability.Channeled {
         }
 
         player.setHealth(remaining);
-        if (player.level() instanceof ServerLevel level) {
-            // The red flash and the grunt a normal hit would have caused, since this is not one.
-            level.broadcastEntityEvent(player, (byte) 2);
-            level.playSound(null, player, SoundEvents.PLAYER_HURT, SoundSource.PLAYERS, 0.5f, 1.0f);
-            level.sendParticles(ParticleTypes.DAMAGE_INDICATOR, player.getX(),
-                    player.getY() + player.getBbHeight() * 0.6d, player.getZ(),
-                    4, 0.3d, 0.3d, 0.3d, 0.0d);
-        }
+        // The red flash and the grunt a normal hit would have caused, since this is not one. The
+        // health bar still moves every point; only the animation is capped at one a second.
+        showHurtFeedback(player, Math.min(1.0f, points));
     }
 
     /**
@@ -750,6 +839,9 @@ public class EightGatesAbility extends Ability implements Ability.Channeled {
     public static void close(Player player, INinjaData ninjaData) {
         ninjaData.setGateCount(0);
         ninjaData.setGateBacklashCarry(0.0f);
+        // Any backlash still banked for the next beat is dropped with the stance: the gates are shut,
+        // so there is nothing left owing.
+        player.getPersistentData().remove(GATE_BACKLASH_BANK_TAG);
         // The clock ends here, but the strain earned by the hold stays and cools in NinjaData:
         // sealing the gates is not a free reset against the next entry (gates-rework.md §3.5).
         ninjaData.resetGateSession();
