@@ -54,12 +54,15 @@ public final class OrbBroadcast {
         if (data == null) {
             return new ClientboundOrbStatePacket(player.getId(), 0, 0);
         }
-        int sixPaths = ToggleState.isActive(data, SixPathsModeAbility.ID)
+        boolean sixPathsActive = ToggleState.isActive(data, SixPathsModeAbility.ID);
+        int sixPaths = sixPathsActive
                 ? Mth.clamp(SixPathsModeAbility.orbs(player), 0, SixPathsModeAbility.MAX_ORBS)
                 : 0;
         boolean truthOrbs = SkillTree.hasUnlock(
                 data.getSkillData().getUnlocked(), "mechanic:truth_orbs");
-        int tenseigan = ToggleState.isActive(data, TenseiganAbility.ID) && truthOrbs
+        // While the mode is held, the mode ring replaces the eye ring, so viewers see the Tenseigan
+        // counter as zero. Only the visual channel changes; the eye's counter and mechanic are intact.
+        int tenseigan = !sixPathsActive && ToggleState.isActive(data, TenseiganAbility.ID) && truthOrbs
                 ? TenseiganAbility.orbs(data)
                 : 0;
         return new ClientboundOrbStatePacket(player.getId(), sixPaths, tenseigan);
