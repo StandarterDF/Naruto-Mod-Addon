@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.events;
 
 import com.sekwah.narutoaddon.abilities.jutsus.KamuiPhaseAbility;
+import com.sekwah.narutoaddon.abilities.ModeFlight;
 import com.sekwah.narutoaddon.abilities.jutsus.OtsutsukiWillAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.SixPathsModeAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.TenseiganAbility;
@@ -53,16 +54,15 @@ public class TenseiganEvents {
             player.setDeltaMovement(d.x, 0.0d, d.z);
             player.fallDistance = 0.0f;
         }
-        // Flight: keep the wings lent while the mode is up.
-        if (!player.getAbilities().mayfly) {
-            player.getAbilities().mayfly = true;
-            player.onUpdateAbilities();
-        }
+        // Flight: keep the wings lent while the mode is up, through the shared ledger so closing the
+        // eye cannot strip wings another stance is still holding (or hand back stale ones).
+        ModeFlight.lend(player, "tenseigan");
         // Strength and the rest of the mode, refreshed on a slower beat. Canon's Tenseigan Chakra
         // Mode is both strong and fast, so the mode also lends Speed I; a cloak or another mode with
-        // a higher amplifier simply keeps its own.
+        // a higher amplifier simply keeps its own. Kept short on purpose: a longer effect outlived
+        // the eye for several seconds and read as a leftover buff after closing it.
         if (player.tickCount % 10 == 0) {
-            player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 200, 0, false, false, false));
+            player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 30, 0, false, false, false));
         }
     }
 
@@ -94,23 +94,17 @@ public class TenseiganEvents {
         event.setAmount(event.getAmount() * factor);
     }
 
+    /**
+     * The eye is the only thing that lent the wings. On a normal death {@code PlayerEvents} already
+     * clears the shared ledger; this only makes sure a spent eye is not left marked as flying on the
+     * next body before any stance has had a chance to re-lend.
+     */
     @SubscribeEvent
     public static void onPlayerClone(PlayerEvent.Clone event) {
         if (!event.isWasDeath()) {
             return;
         }
-        Player original = event.getOriginal();
         Player player = event.getEntity();
-        INinjaData originalData = original.getCapability(NinjaCapabilityHandler.NINJA_DATA).resolve().orElse(null);
-        boolean wasActive = originalData != null && TenseiganAbility.isActive(originalData);
-        if (wasActive) {
-            return;
-        }
-        if (player.isCreative()) {
-            return;
-        }
-        player.getAbilities().mayfly = false;
-        player.getAbilities().flying = false;
-        player.onUpdateAbilities();
+        ModeFlight.withdraw(player, "tenseigan");
     }
 }

@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.events;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.ModeFlight;
 import com.sekwah.narutoaddon.abilities.NarutoAbilities;
 import com.sekwah.narutoaddon.abilities.ToggleState;
 import com.sekwah.narutoaddon.abilities.jutsus.GudodamaFormAbility;
@@ -68,10 +69,11 @@ import java.util.UUID;
 @Mod.EventBusSubscriber(modid = "narutoaddon")
 public final class SixPathsEvents {
 
-    /** Flight state saved so the stance can put it back the way it found it. */
+    /**
+     * Legacy flight snapshot tag from before {@code ModeFlight}. The ledger is now shared by every
+     * lending mode; the constant is kept so old saves can be migrated instead of leaking wings.
+     */
     public static final String FLIGHT_TAG = "narutomod:six_paths_flight";
-    private static final String MAYFLY_TAG = "mayfly";
-    private static final String FLYING_TAG = "flying";
 
     /** Game time of the last orb save, so damage and death hooks cannot spend two orbs for one blow. */
     private static final String ORB_SAVE_TICK_TAG = "narutomod:orb_save_tick";
@@ -381,32 +383,17 @@ public final class SixPathsEvents {
         releaseFlight(player, data);
     }
 
-    /** Hands the caster their wings, remembering what they had before so the stance can give it back. */
+    /** Hands the caster their wings through the shared ledger, so overlapping modes cannot fight. */
     private static void grantFlight(Player player, CompoundTag data) {
-        if (!data.contains(FLIGHT_TAG)) {
-            CompoundTag saved = new CompoundTag();
-            saved.putBoolean(MAYFLY_TAG, player.getAbilities().mayfly);
-            saved.putBoolean(FLYING_TAG, player.getAbilities().flying);
-            data.put(FLIGHT_TAG, saved);
-        }
-        // Re-asserted only when it is actually missing: mayfly is a synced ability flag, so an
-        // unconditional update every tick would keep sending the same packet for the whole mode.
-        if (!player.getAbilities().mayfly) {
-            player.getAbilities().mayfly = true;
-            player.onUpdateAbilities();
-        }
+        ModeFlight.lend(player, "six_paths");
     }
 
-    /** Puts the flight state back exactly as it was before the stance. Safe when nothing was lent. */
+    /** Puts the flight state back through the shared ledger. Safe when nothing was lent. */
     private static void releaseFlight(Player player, CompoundTag data) {
-        if (!data.contains(FLIGHT_TAG)) {
-            return;
-        }
-        CompoundTag saved = data.getCompound(FLIGHT_TAG);
-        data.remove(FLIGHT_TAG);
-        player.getAbilities().mayfly = saved.getBoolean(MAYFLY_TAG);
-        player.getAbilities().flying = saved.getBoolean(FLYING_TAG);
-        player.onUpdateAbilities();
+        ModeFlight.withdraw(player, "six_paths");
+        // Older builds stored their own snapshot here; hand it back once so an upgrade cannot leave
+        // the wings behind.
+        ModeFlight.dropLegacy(player, FLIGHT_TAG);
     }
 
     /**

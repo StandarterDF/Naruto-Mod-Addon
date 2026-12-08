@@ -98,6 +98,20 @@ public final class DharmaCells {
         return x >= minX && x < minX + ROOM && z >= minZ && z < minZ + ROOM;
     }
 
+    /** @return whether this block is the one anchor of a room, at the middle of its ceiling. */
+    public static boolean isSkyAnchor(net.minecraft.core.BlockPos pos) {
+        if (pos.getY() != CEIL_Y) {
+            return false;
+        }
+        int cellX = Math.floorDiv(pos.getX(), CELL_SIZE);
+        int cellZ = Math.floorDiv(pos.getZ(), CELL_SIZE);
+        if (!validCell(cellX, cellZ)) {
+            return false;
+        }
+        return pos.getX() == cellX * CELL_SIZE + ROOM / 2
+                && pos.getZ() == cellZ * CELL_SIZE + ROOM / 2;
+    }
+
     /** @return whether the point is inside the room assigned to this player. */
     public static boolean insideOwnRoom(String playerName, double x, double y, double z) {
         int blockX = (int) Math.floor(x);

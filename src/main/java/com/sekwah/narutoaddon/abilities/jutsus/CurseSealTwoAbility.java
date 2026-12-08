@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.ModeFlight;
 import com.sekwah.narutoaddon.abilities.ModeResourceCurve;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
@@ -47,10 +48,8 @@ public class CurseSealTwoAbility extends Ability implements Ability.Toggled, Abi
     /** The mark that says the second stage is open, refreshed every active tick. */
     public static final String UNTIL_TAG = "narutomod:curse_seal_two_until";
 
-    /** Tick the flight is kept; the seal's wings lift the bearer while the mark is up. */
+    /** Legacy per-mode flight snapshot; only read once so old saves cannot keep the wings. */
     public static final String FLIGHT_TAG = "narutomod:curse_seal_two_flight";
-    private static final String MAYFLY_TAG = "mayfly";
-    private static final String FLYING_TAG = "flying";
 
     /**
      * How much of any healing reaches a body holding both stages: a quarter of what it should. As
@@ -192,37 +191,18 @@ public class CurseSealTwoAbility extends Ability implements Ability.Toggled, Abi
     }
 
     /**
-     * Hands the caster their wings, remembering what they had before so the seal can give it back.
-     *
-     * <p>Only {@code mayfly} is lent, never the {@code flying} flag: the client raises and drops
-     * flight itself on a double jump, exactly the way creative flight works. Forcing the flag on
-     * every tick made the seal a body that could not come down, which read as broken flight rather
-     * than a gift. The same shape is used by {@link SenriganFlightAbility}.</p>
+     * Hands the caster their wings through the shared ledger. Only {@code mayfly} is lent, never the
+     * {@code flying} flag: the client raises and drops flight itself on a double jump, exactly the
+     * way creative flight works. Leasing instead of snapshotting means this seal cannot clobber (or
+     * resurrect) flight another stance is holding at the same time.
      */
     private static void grantFlight(Player player) {
-        CompoundTag tag = player.getPersistentData();
-        if (!tag.contains(FLIGHT_TAG)) {
-            CompoundTag saved = new CompoundTag();
-            saved.putBoolean(MAYFLY_TAG, player.getAbilities().mayfly);
-            saved.putBoolean(FLYING_TAG, player.getAbilities().flying);
-            tag.put(FLIGHT_TAG, saved);
-        }
-        if (!player.getAbilities().mayfly) {
-            player.getAbilities().mayfly = true;
-            player.onUpdateAbilities();
-        }
+        ModeFlight.lend(player, "curse_seal_two");
     }
 
-    /** Puts the flight state back exactly as it was before the seal. Safe when nothing was lent. */
+    /** Puts the flight state back through the shared ledger. Safe when nothing was lent. */
     private static void releaseFlight(Player player) {
-        CompoundTag tag = player.getPersistentData();
-        if (!tag.contains(FLIGHT_TAG)) {
-            return;
-        }
-        CompoundTag saved = tag.getCompound(FLIGHT_TAG);
-        tag.remove(FLIGHT_TAG);
-        player.getAbilities().mayfly = saved.getBoolean(MAYFLY_TAG);
-        player.getAbilities().flying = saved.getBoolean(FLYING_TAG);
-        player.onUpdateAbilities();
+        ModeFlight.withdraw(player, "curse_seal_two");
+        ModeFlight.dropLegacy(player, FLIGHT_TAG);
     }
 }

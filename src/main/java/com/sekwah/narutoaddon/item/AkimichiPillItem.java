@@ -1,5 +1,6 @@
 package com.sekwah.narutoaddon.item;
 
+import com.sekwah.narutoaddon.abilities.ModeFlight;
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -60,6 +61,7 @@ public class AkimichiPillItem extends Item {
     /** Persistent-data keys used by the pill timers (see {@code AkimichiPillEvents}). */
     public static final String SPINACH_NAUSEA_AT_TAG = "narutoaddon:akimichiSpinachNauseaAt";
     public static final String CHILI_UNTIL_TAG = "narutoaddon:akimichiChiliUntil";
+    /** Legacy per-pill flight snapshot; only read once so an old save cannot keep its wings. */
     public static final String CHILI_SAVED_TAG = "narutoaddon:akimichiChiliSaved";
     /** When the eater's damage boost runs out, and how much it adds while it lasts. */
     public static final String BOOST_UNTIL_TAG = "narutoaddon:akimichiBoostUntil";
@@ -160,16 +162,10 @@ public class AkimichiPillItem extends Item {
         data.putFloat(BOOST_FACTOR_TAG, factor);
     }
 
-    /** Stores the pre-pill flight state and lends the player wings for the chili window. */
+    /** Lends the player wings for the chili window through the shared flight ledger. */
     private static void grantFlight(Player player, long now) {
         CompoundTag data = player.getPersistentData();
-        CompoundTag saved = new CompoundTag();
-        saved.putBoolean("mayfly", player.getAbilities().mayfly);
-        saved.putBoolean("flying", player.getAbilities().flying);
-        data.put(CHILI_SAVED_TAG, saved);
-        player.getAbilities().mayfly = true;
-        player.getAbilities().flying = true;
-        player.onUpdateAbilities();
+        ModeFlight.lendFlying(player, "akimichi_chili", player.getAbilities().getFlyingSpeed());
         data.putLong(CHILI_UNTIL_TAG, now + CHILI_DURATION_TICKS);
     }
 

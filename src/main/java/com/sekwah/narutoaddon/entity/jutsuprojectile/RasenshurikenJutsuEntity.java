@@ -6,6 +6,7 @@ import com.sekwah.narutoaddon.damagetypes.NarutoDamageTypes;
 import com.sekwah.narutoaddon.entity.NarutoEntities;
 import com.sekwah.narutoaddon.entity.projectile.AbstractNonGlowingHurtingProjectile;
 import com.sekwah.narutoaddon.events.AmaterasuEvents;
+import com.sekwah.narutoaddon.util.ScalingDamage;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
@@ -15,6 +16,7 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -54,16 +56,16 @@ public class RasenshurikenJutsuEntity extends AbstractNonGlowingHurtingProjectil
     private static final int MAX_LIFE = 80;
 
     /** Damage a full power disc does to whatever it lands on directly. */
-    private static final float DIRECT_DAMAGE = 14.0f;
+    private static final float DIRECT_DAMAGE = 40.0f;
 
     /** Damage the burst does at its centre, falling off to nothing at the edge. */
-    private static final float BURST_DAMAGE = 9.0f;
+    private static final float BURST_DAMAGE = 24.0f;
 
     /** How far the final burst reaches. Both base radii are floats, like {@link #finalRadius()}. */
-    private static final float BURST_RADIUS = 4.5f;
+    private static final float BURST_RADIUS = 6.0f;
 
     /** How hard the final burst shoves what it catches. */
-    private static final double BURST_PUSH = 1.3d;
+    private static final double BURST_PUSH = 2.2d;
 
     /** How long the disc holds a caught target up in the air before it starts blowing up. */
     private static final int CARRY_TICKS = 24;
@@ -81,13 +83,16 @@ public class RasenshurikenJutsuEntity extends AbstractNonGlowingHurtingProjectil
     private static final int BARRAGE_INTERVAL = 5;
 
     /** How wide each blast in the storm is. */
-    private static final float BARRAGE_RADIUS = 1.6f;
+    private static final float BARRAGE_RADIUS = 2.4f;
+
+    /** Flat damage one blast in the storm does at its centre. */
+    private static final float BARRAGE_DAMAGE = 10.0f;
 
     /** How far from the caught target those blasts land. */
     private static final double BARRAGE_SPREAD = 2.0d;
 
     /** The last one, which takes the disc with it. */
-    private static final float FINAL_RADIUS = 3.0f;
+    private static final float FINAL_RADIUS = 4.5f;
 
     /**
      * The entity the disc has hold of, as a network id so that both sides can follow it (0 = nobody).
@@ -132,6 +137,9 @@ public class RasenshurikenJutsuEntity extends AbstractNonGlowingHurtingProjectil
 
     /** Mastery scaling for the disc's damage: a fully mastered caster hits harder with the same throw. */
     private float masteryDamageMultiplier = 1.0f;
+
+    /** Caster mastery at the moment of the throw (0..1), used for the shares of maximum health. */
+    private float mastery;
 
     /**
      * Whether this disc is the black-flame shuriken of Scorch Release: Halo Hurricane. Set by the
@@ -214,6 +222,11 @@ public class RasenshurikenJutsuEntity extends AbstractNonGlowingHurtingProjectil
 
     public void setMasteryDamageMultiplier(float multiplier) {
         this.masteryDamageMultiplier = multiplier;
+    }
+
+    /** The caster's mastery at the throw, so the shares of the victim's maximum health can scale. */
+    public void setMastery(float mastery) {
+        this.mastery = Mth.clamp(mastery, 0.0f, 1.0f);
     }
 
     /** Makes this disc the black-flame shuriken: everything it touches catches Amaterasu. */
@@ -369,16 +382,46 @@ public class RasenshurikenJutsuEntity extends AbstractNonGlowingHurtingProjectil
         this.setPos(carried.getX(), carried.getY() + carried.getBbHeight() * 0.5d, carried.getZ());
     }
 
-    /** One volley of the storm: a couple of small blasts scattered around the catch. */
+    /**
+     * One volley of the storm: a couple of small blasts scattered around the catch, each of which
+     * really hurts. The old version only spawned a vanilla explosion, whose damage is cut to almost
+     * nothing by modpack armour and blast protection, which is why the storm looked fierce and did
+     * not move a health bar.
+     */
     private void fireBarrage(ServerLevel level, Entity carried) {
         RandomSource random = level.random;
         int shots = 1 + random.nextInt(2);
+        Entity owner = this.getOwner();
         for (int i = 0; i < shots; i++) {
             double x = carried.getX() + (random.nextDouble() - 0.5d) * 2.0d * BARRAGE_SPREAD;
             double y = carried.getY() + carried.getBbHeight() * 0.5d
                     + (random.nextDouble() - 0.5d) * 2.0d * BARRAGE_SPREAD;
             double z = carried.getZ() + (random.nextDouble() - 0.5d) * 2.0d * BARRAGE_SPREAD;
-            level.explode(this, x, y, z, BARRAGE_RADIUS, Level.ExplosionInteraction.NONE);
+            level.sendParticles(ParticleTypes.EXPLOSION, x, y, z, 1, 0.0d, 0.0d, 0.0d, 0.0d);
+            level.sendParticles(ParticleTypes.SWEEP_ATTACK, x, y, z, 4, 0.6d, 0.6d, 0.6d, 0.0d);
+            Vec3 centre = new Vec3(x, y, z);
+            for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class,
+                    new net.minecraft.world.phys.AABB(centre, centre).inflate(BARRAGE_RADIUS),
+                    this::canBurstHit)) {
+                double distance = Math.sqrt(target.distanceToSqr(centre));
+                float falloff = (float) Math.max(0.0d, 1.0d - distance / BARRAGE_RADIUS);
+                if (falloff <= 0.0f) {
+                    continue;
+                }
+                float flat = BARRAGE_DAMAGE * this.power * this.masteryDamageMultiplier * falloff;
+                float share = (0.015f + 0.010f * this.mastery) * this.power * falloff;
+                if (owner instanceof LivingEntity livingOwner) {
+                    target.setLastHurtByMob(livingOwner);
+                }
+                target.hurt(NarutoDamageTypes.getDamageSource(level, NarutoDamageTypes.WIND_RELEASE, this, owner),
+                        ScalingDamage.percentOrFlat(target, flat, share));
+                Vec3 push = target.position().subtract(centre);
+                if (push.lengthSqr() > 1.0E-6d) {
+                    push = push.normalize().scale(0.5d + 0.5d * this.power);
+                    target.push(push.x, 0.15d, push.z);
+                    target.hurtMarked = true;
+                }
+            }
         }
     }
 
@@ -398,6 +441,20 @@ public class RasenshurikenJutsuEntity extends AbstractNonGlowingHurtingProjectil
         }
         level.explode(this, x, y, z, (float) this.finalRadius(), Level.ExplosionInteraction.NONE);
         this.burst();
+    }
+
+    /**
+     * A direct hit: the technique's own flat number or a share of the victim's maximum health,
+     * whichever is larger. A modpack body with a five-digit bar would otherwise take a scratch from
+     * the same disc that one-shots a vanilla animal.
+     */
+    private float directDamage(Entity entity) {
+        float flat = DIRECT_DAMAGE * this.power * this.masteryDamageMultiplier;
+        if (!(entity instanceof LivingEntity living)) {
+            return flat;
+        }
+        float share = (0.08f + 0.06f * this.mastery) * this.power;
+        return ScalingDamage.percentOrFlat(living, flat, share);
     }
 
     /** Whether the disc should scoop this hit up rather than simply coming apart on it. */
@@ -448,7 +505,7 @@ public class RasenshurikenJutsuEntity extends AbstractNonGlowingHurtingProjectil
             living.setLastHurtByMob(owner);
         }
         entity.hurt(NarutoDamageTypes.getDamageSource(level, NarutoDamageTypes.WIND_RELEASE, this, this.getOwner()),
-                DIRECT_DAMAGE * this.power * this.masteryDamageMultiplier);
+                directDamage(entity));
         if (this.blackFlame && this.getOwner() instanceof Player caster
                 && entity instanceof LivingEntity living && !AmaterasuEvents.isBurning(living)) {
             AmaterasuEvents.ignite(level, living, caster);
@@ -492,15 +549,17 @@ public class RasenshurikenJutsuEntity extends AbstractNonGlowingHurtingProjectil
         Entity owner = this.getOwner();
         for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class,
                 this.getBoundingBox().inflate(radius), this::canBurstHit)) {
-            float damage = (float) (BURST_DAMAGE * this.power * this.masteryDamageMultiplier
-                    * Math.max(0.0d, 1.0d - Math.sqrt(target.distanceToSqr(this)) / radius));
+            double falloff = Math.max(0.0d, 1.0d - Math.sqrt(target.distanceToSqr(this)) / radius);
+            float damage = (float) (BURST_DAMAGE * this.power * this.masteryDamageMultiplier * falloff);
             if (damage <= 0.0f) {
                 continue;
             }
+            float share = (float) ((0.05f + 0.04f * this.mastery) * this.power * falloff);
             if (owner instanceof LivingEntity livingOwner) {
                 target.setLastHurtByMob(livingOwner);
             }
-            target.hurt(NarutoDamageTypes.getDamageSource(level, NarutoDamageTypes.WIND_RELEASE, this, owner), damage);
+            target.hurt(NarutoDamageTypes.getDamageSource(level, NarutoDamageTypes.WIND_RELEASE, this, owner),
+                    ScalingDamage.percentOrFlat(target, damage, share));
             if (this.isSageThrow()) {
                 // Nature's field slows what it catches for two seconds. No extra damage is dealt:
                 // the empowerment is control, not a hidden damage multiplier.

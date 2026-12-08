@@ -2,6 +2,7 @@ package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.ToggleState;
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.ModeFlight;
 import com.sekwah.narutoaddon.abilities.ModeResourceCurve;
 import com.sekwah.narutoaddon.abilities.jutsus.SharinganAbility;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
@@ -49,8 +50,20 @@ public class KamuiPhaseAbility extends Ability implements Ability.Toggled, Abili
 
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "kamui_phasing");
 
-    /** NBT on the player holding the flight state to put back when the stance ends. */
-    private static final String FLIGHT_TAG = "narutomod:kamuiPhaseFlight";
+    /** Key this stance uses in the shared flight ledger. */
+    private static final String FLIGHT_KEY = "kamui_phase";
+
+    /** Marks a body this stance has touched, so its collision/gravity is only restored here. */
+    private static final String TOUCHED_TAG = "narutomod:kamuiPhaseTouched";
+
+    /**
+     * The old per-mode snapshot tag. Only read once, to hand back flight lent by builds that came
+     * before {@link ModeFlight}; removed as soon as it is used.
+     */
+    private static final String LEGACY_FLIGHT_TAG = "narutomod:kamuiPhaseFlight";
+
+    /** Flight speed the smoke body moves at. */
+    private static final float PHASE_FLYING_SPEED = 0.04f;
 
     /** Game time the current continuous phase began, written by {@code KamuiEvents}. */
     public static final String START_TAG = "narutomod:kamuiPhaseStart";
@@ -60,10 +73,6 @@ public class KamuiPhaseAbility extends Ability implements Ability.Toggled, Abili
 
     /** One second of materialisation before the caster may phase again. */
     public static final int LOCKOUT_TICKS = 20;
-
-    private static final String MAYFLY_TAG = "mayfly";
-    private static final String FLYING_TAG = "flying";
-    private static final String FLYING_SPEED_TAG = "flyingSpeed";
 
     @Override
     public ActivationType activationType() {
@@ -182,6 +191,7 @@ public class KamuiPhaseAbility extends Ability implements Ability.Toggled, Abili
                     boolean passThrough = phasing || player.isSpectator();
                     if (phasing && !player.isSprinting()) {
                         player.setSprinting(true);
+                        player.getPersistentData().putBoolean(TOUCHED_TAG, true);
                     }
                     if (player.noPhysics != passThrough) {
                         player.noPhysics = passThrough;
@@ -193,9 +203,10 @@ public class KamuiPhaseAbility extends Ability implements Ability.Toggled, Abili
                         if (!player.isNoGravity()) {
                             player.setNoGravity(true);
                         }
-                    } else if (!player.isSpectator()) {
-                        // Spectators keep the vanilla floating state; only a caster who just turned
-                        // solid gets gravity back.
+                        player.getPersistentData().putBoolean(TOUCHED_TAG, true);
+                    } else if (!player.isSpectator() && player.getPersistentData().getBoolean(TOUCHED_TAG)) {
+                        // Spectators keep the vanilla floating state; only a caster this stance
+                        // actually touched gets gravity back.
                         if (player.isNoGravity()) {
                             player.setNoGravity(false);
                         }
@@ -207,37 +218,36 @@ public class KamuiPhaseAbility extends Ability implements Ability.Toggled, Abili
     }
 
     /**
-     * Gives the caster control in all three directions while they are phasing, and puts back the
-     * flight they had before once they are solid again.
+     * Takes the smoke body's wings from the shared flight ledger and hands them back when the body
+     * turns solid.
+     *
+     * <p>This used to keep its own snapshot of {@code mayfly}/{@code flying}, which went stale the
+     * moment another lending mode was opened or closed while the phase was up: closing the phase then
+     * restored flight the caster never had, and the camera kept flying after the stance ended.
+     * {@link ModeFlight} keeps one baseline for the whole body and only the last lender restores it.
+     * It also has to be a pure read here - the ledger is written once per tick at most, because
+     * {@code onUpdateAbilities} is a synced packet and the old code fired it on every tick when the
+     * speed comparison used the wrong value.</p>
      */
     private static void applyFlight(Player player, boolean phasing) {
-        CompoundTag tag = player.getPersistentData();
         if (phasing) {
-            if (!tag.contains(FLIGHT_TAG)) {
-                CompoundTag saved = new CompoundTag();
-                saved.putBoolean(MAYFLY_TAG, player.getAbilities().mayfly);
-                saved.putBoolean(FLYING_TAG, player.getAbilities().flying);
-                saved.putFloat(FLYING_SPEED_TAG, player.getAbilities().getFlyingSpeed());
-                tag.put(FLIGHT_TAG, saved);
-            }
-            if (!player.getAbilities().mayfly || !player.getAbilities().flying
-                    || player.getAbilities().getFlyingSpeed() != 0.1f) {
-                player.getAbilities().mayfly = true;
-                player.getAbilities().flying = true;
-                player.getAbilities().setFlyingSpeed(0.04f);
-                player.onUpdateAbilities();
-            }
+            ModeFlight.lendFlying(player, FLIGHT_KEY, PHASE_FLYING_SPEED);
             return;
         }
-        if (!tag.contains(FLIGHT_TAG)) {
-            return;
+        if (ModeFlight.isLent(player, FLIGHT_KEY)) {
+            ModeFlight.withdraw(player, FLIGHT_KEY);
         }
-        CompoundTag saved = tag.getCompound(FLIGHT_TAG);
-        tag.remove(FLIGHT_TAG);
-        player.getAbilities().mayfly = saved.getBoolean(MAYFLY_TAG);
-        player.getAbilities().flying = saved.getBoolean(FLYING_TAG);
-        player.getAbilities().setFlyingSpeed(saved.getFloat(FLYING_SPEED_TAG));
-        player.onUpdateAbilities();
+        // Old saves kept their own snapshot in this tag; hand it back once so an upgrade cannot
+        // leave flight behind either.
+        dropLegacySnapshot(player);
+    }
+
+    /**
+     * Hands back flight borrowed by a build that still wrote its own snapshot. Without this a caster
+     * upgrading mid-session would keep the wings the old code lent and never took away.
+     */
+    private static void dropLegacySnapshot(Player player) {
+        ModeFlight.dropLegacy(player, LEGACY_FLIGHT_TAG);
     }
 
     /**
@@ -251,6 +261,14 @@ public class KamuiPhaseAbility extends Ability implements Ability.Toggled, Abili
         player.noPhysics = player.isSpectator();
         if (!player.isSpectator()) {
             player.setNoGravity(false);
+        }
+        // The stance forced the body to sprint so the smoke moved at speed; nothing else owns that
+        // flag, so it has to be let go with the stance or the caster runs everywhere afterwards.
+        if (player.getPersistentData().getBoolean(TOUCHED_TAG)) {
+            player.getPersistentData().remove(TOUCHED_TAG);
+            if (player.isSprinting()) {
+                player.setSprinting(false);
+            }
         }
         unstick(player);
     }

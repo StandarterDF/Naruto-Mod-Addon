@@ -67,6 +67,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.control.MoveControl;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.ai.navigation.WaterBoundPathNavigation;
@@ -88,8 +89,12 @@ import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.ProjectileWeaponItem;
 import net.minecraft.world.item.ShieldItem;
 import net.minecraft.world.item.TridentItem;
+import net.minecraft.world.item.UseAnim;
+import net.minecraft.tags.ItemTags;
+import net.minecraftforge.common.Tags;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.material.FluidState;
@@ -446,7 +451,7 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
 
     @Override
     protected void registerGoals() {
-        this.goalSelector.addGoal(0, new FloatGoal(this));
+        this.goalSelector.addGoal(0, new CloneFloatGoal(this));
         // Above every other goal on purpose. Vanilla only lets a goal take the movement flag from a
         // running goal that has a strictly worse priority number, so a loot goal further down would
         // never get a turn: a clone is working, following or fighting nearly all the time, and it
@@ -542,7 +547,7 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
         int total = 0;
         for (int slot = 0; slot < owner.getInventory().getContainerSize(); slot++) {
             ItemStack stack = owner.getInventory().getItem(slot);
-            if (stack.getItem() instanceof ArrowItem) {
+            if (isAmmo(stack)) {
                 if (arrows.isEmpty()) {
                     arrows = stack.copy();
                 }
@@ -557,6 +562,32 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
             arrows.setCount(Math.min(total, MAX_COPIED_ARROWS));
             this.ammo = arrows;
         }
+    }
+
+    /**
+     * What counts as a quiver. The vanilla tag is what modded arrows register themselves in; the
+     * class check keeps the handful of arrow-like items that only extend the vanilla type.
+     */
+    private static boolean isAmmo(ItemStack stack) {
+        return !stack.isEmpty() && (stack.is(ItemTags.ARROWS) || stack.getItem() instanceof ArrowItem);
+    }
+
+    /**
+     * Refills the copied quiver from the caster's inventory when it is empty. A clone can be handed
+     * a bow after it was summoned (it copies its caster's hands at spawn only), and without this the
+     * copy would keep swinging that bow as a club because it has nothing to shoot.
+     */
+    private boolean ammoOrRefresh() {
+        if (this.hasAmmo()) {
+            return true;
+        }
+        if (this.tickCount % 20 == 0) {
+            Player owner = this.getOwner();
+            if (owner != null && owner.level() == this.level()) {
+                this.copyAmmo(owner);
+            }
+        }
+        return this.hasAmmo();
     }
 
     /**
@@ -686,7 +717,16 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
      */
     @Override
     public ItemStack getProjectile(ItemStack weapon) {
-        return this.hasAmmo() ? this.ammo : ItemStack.EMPTY;
+        if (!this.hasAmmo()) {
+            return ItemStack.EMPTY;
+        }
+        // A modded weapon only accepts its own ammo: handing it a vanilla arrow it does not support
+        // made it shoot nothing (or throw on its own projectile code).
+        if (weapon.getItem() instanceof ProjectileWeaponItem projectileWeapon
+                && !projectileWeapon.getAllSupportedProjectiles().test(this.ammo)) {
+            return ItemStack.EMPTY;
+        }
+        return this.ammo;
     }
 
     public ItemStack getAmmo() {
@@ -710,9 +750,22 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
     }
 
     private static boolean isRangedWeapon(ItemStack stack) {
-        return stack.getItem() instanceof BowItem
-                || stack.getItem() instanceof CrossbowItem
-                || stack.getItem() instanceof TridentItem;
+        if (stack.isEmpty()) {
+            return false;
+        }
+        Item item = stack.getItem();
+        // ProjectileWeaponItem is the vanilla base of both bows and crossbows, and modded bows are
+        // overwhelmingly built on it. The forge tags catch the ones that are not (custom classes that
+        // only register themselves as a bow/tool), and the use animation catches the rest.
+        if (item instanceof ProjectileWeaponItem || item instanceof TridentItem) {
+            return true;
+        }
+        if (stack.is(Tags.Items.TOOLS_BOWS) || stack.is(Tags.Items.TOOLS_CROSSBOWS)
+                || stack.is(Tags.Items.TOOLS_TRIDENTS)) {
+            return true;
+        }
+        UseAnim animation = stack.getUseAnimation();
+        return animation == UseAnim.BOW || animation == UseAnim.CROSSBOW || animation == UseAnim.SPEAR;
     }
 
     /**
@@ -720,7 +773,7 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
      * than loaded, so it never needs one.
      */
     public boolean weaponNeedsArrows(ItemStack weapon) {
-        return weapon.getItem() instanceof BowItem || weapon.getItem() instanceof CrossbowItem;
+        return !(weapon.getItem() instanceof TridentItem) && !weapon.is(Tags.Items.TOOLS_TRIDENTS);
     }
 
     /**
@@ -736,7 +789,7 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
         if (hand == null) {
             return false;
         }
-        if (this.weaponNeedsArrows(this.getItemInHand(hand)) && !this.hasAmmo()) {
+        if (this.weaponNeedsArrows(this.getItemInHand(hand)) && !this.ammoOrRefresh()) {
             return false;
         }
         LivingEntity target = this.getTarget();
@@ -781,7 +834,7 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
     /** How many ticks a dive may last without the copy surfacing before it is cut short. */
     private static final int DIVE_TIMEOUT_TICKS = 400;
     /** Ticks the copy stays surfaced after a forced surfacing before it may dive again. */
-    private static final int DIVE_COOLDOWN_TICKS = 100;
+    private static final int DIVE_COOLDOWN_TICKS = 40;
     /** How much upward movement a forced surfacing adds per tick (clamped so it does not rocket). */
     private static final double SURFACE_PUSH = 0.05d;
     private static final double SURFACE_PUSH_CAP = 0.3d;
@@ -839,15 +892,31 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
         }
 
         LivingEntity anchor = this.getTarget() != null ? this.getTarget() : this.getOwner();
-        boolean anchorInWater = anchor != null && anchor.getFluidHeight(FluidTags.WATER) > 0.0d;
-        boolean anchorBelow = anchorInWater && anchor.getY() < this.getEyeY() - 1.0d;
+        boolean anchorInWater = anchor != null && anchor.getFluidHeight(FluidTags.WATER) > 0.05d;
+        boolean selfInWater = this.getFluidHeight(FluidTags.WATER) > 0.0d;
+        // Dive when the body it must reach is in the water below it. The old rule demanded a whole
+        // block of clearance below the eyes, so a fish a little under the surface was never dived to
+        // at all and the copy kept walking on the water above it.
+        boolean anchorBelow = anchorInWater && (anchor.getY() < this.getY() - 0.35d
+                || anchor.getEyeY() < this.getEyeY() - 0.35d);
         boolean canDive = !this.isWorker() && !this.isMeditating() && anchorBelow
                 && this.diveCooldownTicks <= 0;
+
+        // A target that left the water ends the dive; a still-submerged anchor keeps it going.
+        if (this.diving && !anchorInWater) {
+            this.beginSurfacing();
+            return;
+        }
+        if (this.diving && !selfInWater) {
+            this.diving = false;
+            this.selectNavigation();
+            this.getNavigation().stop();
+        }
 
         boolean desired = canDive
                 // Keep diving while still submerged (even on the bottom) so the copy can swim
                 // toward the target; only leave the water navigation once it has broken the surface.
-                || (this.diving && this.getFluidHeight(FluidTags.WATER) > 0.0d);
+                || (this.diving && selfInWater);
 
         if (this.diving && desired) {
             this.diveTicks++;
@@ -862,13 +931,13 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
             this.diving = desired;
             if (desired) {
                 this.diveTicks = 0;
-                if (this.waterNavigation != null) {
-                    this.navigation = this.waterNavigation;
-                }
-            } else if (this.groundNavigation != null) {
-                this.navigation = this.groundNavigation;
             }
+            this.selectNavigation();
             this.getNavigation().stop();
+        } else if (desired) {
+            // Entering the water switches to the swimming navigation; walking to the shore does not,
+            // because the water navigator cannot path on land.
+            this.selectNavigation();
         }
 
         if (this.diving) {
@@ -876,6 +945,32 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
         } else {
             super.updateSwimming();
         }
+    }
+
+    /**
+     * Picks the navigator for the current state. The swimming navigator only updates its path while
+     * the body is actually inside a liquid; on land it returns no path at all, so a copy walking to
+     * the shore has to keep the ground one until it is in the water.
+     */
+    private void selectNavigation() {
+        boolean swim = this.diving && this.getFluidHeight(FluidTags.WATER) > 0.0d;
+        if (swim) {
+            if (this.waterNavigation != null && this.navigation != this.waterNavigation) {
+                this.navigation = this.waterNavigation;
+            }
+        } else if (this.groundNavigation != null && this.navigation != this.groundNavigation) {
+            this.navigation = this.groundNavigation;
+        }
+    }
+
+    /** @return whether the copy is deliberately swimming after something under the surface. */
+    public boolean isDiving() {
+        return this.diving;
+    }
+
+    /** @return whether a cut-short dive is climbing back to the surface. */
+    public boolean isSurfacing() {
+        return this.surfacing;
     }
 
     /** Leaves the water navigation and starts the forced climb to the surface. */
@@ -966,7 +1061,7 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
      */
     @Override
     public float getPathfindingMalus(BlockPathTypes type) {
-        if (this.waterWalking && type == BlockPathTypes.WATER) {
+        if ((this.waterWalking || this.diving) && type == BlockPathTypes.WATER) {
             return 0.0f;
         }
         return super.getPathfindingMalus(type);
@@ -2180,6 +2275,30 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
     @Override
     public Packet<ClientGamePacketListener> getAddEntityPacket() {
         return NetworkHooks.getEntitySpawningPacket(this);
+    }
+
+    /**
+     * Swimming and diving are decided in {@link #updateSwimming()}; this keeps the copy afloat when
+     * it is only swimming, but gets out of the way while it is deliberately diving, because vanilla's
+     * {@code FloatGoal} jumps every tick and would fight the dive all the way to the surface.
+     */
+    private static final class CloneFloatGoal extends FloatGoal {
+        private final ShadowCloneEntity clone;
+
+        CloneFloatGoal(ShadowCloneEntity clone) {
+            super(clone);
+            this.clone = clone;
+        }
+
+        @Override
+        public boolean canUse() {
+            return !this.clone.isDiving() && !this.clone.isSurfacing() && super.canUse();
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return !this.clone.isDiving() && !this.clone.isSurfacing() && super.canContinueToUse();
+        }
     }
 
     /**

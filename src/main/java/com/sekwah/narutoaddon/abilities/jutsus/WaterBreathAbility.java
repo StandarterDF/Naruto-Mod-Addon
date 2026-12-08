@@ -23,6 +23,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.AbstractCandleBlock;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CampfireBlock;
 import net.minecraft.world.level.block.FarmBlock;
@@ -56,7 +57,10 @@ public class WaterBreathAbility extends AbstractBreathAbility {
     private static final float PUSH_MAX = 0.3f;
 
     /** How many blocks one pulse may change, so a jet does not rewrite a whole field at once. */
-    private static final int MAX_BLOCK_CHANGES = 32;
+    private static final int MAX_BLOCK_CHANGES = 64;
+
+    /** Fire is put out first and on its own budget, so a field of dirt cannot starve it. */
+    private static final int MAX_FIRE_CHANGES = 48;
 
     /** Damage dealt to creatures that are naturally hurt by water (blazes, magma cubes, endermen). */
     private static final float WATER_DAMAGE_MIN = 2.0f;
@@ -108,8 +112,51 @@ public class WaterBreathAbility extends AbstractBreathAbility {
         return WorldEnvironment.Element.WATER;
     }
 
+    /**
+     * The jet reaches further than the other breaths. It is the one breath aimed at the world -
+     * putting out a spreading fire, panning a beach, soaking a field - and a four-block puff could
+     * not reach the fire it was pointed at.
+     */
+    @Override
+    protected double rangeMin() {
+        return 6.0d;
+    }
+
+    @Override
+    protected double rangeMax() {
+        return 12.0d;
+    }
+
+    /** A dense, wide spray: the old six-point jet read as a thin line of splashes. */
+    @Override
+    protected int visualSteps() {
+        return 10;
+    }
+
+    @Override
+    protected int particlesPerStep() {
+        return 6;
+    }
+
+    /** Water puts out what it touches the moment it touches it, so the jet ticks faster than fire. */
+    @Override
+    protected int affectInterval() {
+        return 10;
+    }
+
+    @Override
+    protected int blockInterval() {
+        // Twice a second is enough to snuff a spreading fire and keeps the cone walk (a 25-block
+        // cube at full reach) from running every other tick.
+        return 10;
+    }
+
     @Override
     protected void affectEntities(ServerLevel level, Player player, float mastery) {
+        // A caster standing in their own fire breathes water too: the jet starts at the mouth.
+        if (player.isOnFire()) {
+            player.clearFire();
+        }
         float push = Mth.lerp(mastery, PUSH_MIN, PUSH_MAX);
         double range = range(player, mastery);
         float baseDamage = Mth.lerp(mastery, WATER_DAMAGE_MIN, WATER_DAMAGE_MAX);
@@ -146,12 +193,52 @@ public class WaterBreathAbility extends AbstractBreathAbility {
         }
     }
 
+    /**
+     * Puts out every flame in the cone, on a budget of its own, before anything else is touched.
+     *
+     * <p>Fire, soul fire, lit campfires and candles are the things the owner aims the jet at; the old
+     * single pass walked the cone from its corner and could spend all of its changes on mud and
+     * concrete before reaching the fire. The Nether is skipped: water boils away before it lands.</p>
+     */
+    private void extinguishFire(ServerLevel level, Player player, double range) {
+        if (level.dimension() == Level.NETHER) {
+            return;
+        }
+        int[] remaining = {MAX_FIRE_CHANGES};
+        forEachConeBlock(player, range, pos -> {
+            if (remaining[0] <= 0) {
+                return;
+            }
+            BlockState state = level.getBlockState(pos);
+            if (state.is(Blocks.FIRE) || state.is(Blocks.SOUL_FIRE)) {
+                level.removeBlock(pos, false);
+                extinguishEffects(level, pos);
+                remaining[0]--;
+                return;
+            }
+            if (state.getBlock() instanceof CampfireBlock && state.getValue(CampfireBlock.LIT)) {
+                level.setBlockAndUpdate(pos, state.setValue(CampfireBlock.LIT, false));
+                extinguishEffects(level, pos);
+                remaining[0]--;
+                return;
+            }
+            if (state.getBlock() instanceof AbstractCandleBlock && AbstractCandleBlock.isLit(state)) {
+                level.setBlockAndUpdate(pos, state.setValue(AbstractCandleBlock.LIT, false));
+                extinguishEffects(level, pos);
+                remaining[0]--;
+            }
+        });
+    }
+
     @Override
     protected void affectBlocks(ServerLevel level, Player player, float mastery) {
         double range = range(player, mastery);
         // Water cannot reach the ground in the Nether: it boils away in the air before it lands, so
         // the breath still puts out burning creatures but changes no blocks there.
         boolean nether = level.dimension() == Level.NETHER;
+        // Fire first and on its own budget: the conversion pass below can spend every change on
+        // dirt and farmland, which is exactly how a burning field survived a jet aimed at it.
+        this.extinguishFire(level, player, range);
         int[] remaining = {MAX_BLOCK_CHANGES};
         // Only the block under the crosshair is panned. A jet that removes a random shovelful from
         // the whole cone is not something the caster can aim, and it makes a beach disappear without

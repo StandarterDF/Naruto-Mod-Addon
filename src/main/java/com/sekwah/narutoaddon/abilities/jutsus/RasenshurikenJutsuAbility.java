@@ -237,6 +237,7 @@ public class RasenshurikenJutsuAbility extends Ability implements Ability.Channe
         RasenshurikenJutsuEntity disc = new RasenshurikenJutsuEntity(player, speed);
         disc.setPower(MIN_POWER + (1.0f - MIN_POWER) * power);
         disc.setMasteryDamageMultiplier(1.0f + 0.5f * mastery);
+        disc.setMastery(mastery);
         disc.setEmpowerFlags(flags);
         level.addFreshEntity(disc);
 

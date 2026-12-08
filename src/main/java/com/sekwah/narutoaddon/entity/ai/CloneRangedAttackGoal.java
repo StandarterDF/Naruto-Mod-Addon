@@ -115,7 +115,12 @@ public class CloneRangedAttackGoal extends Goal {
      * thrown trident always leave at the same speed.
      */
     private float releaseVelocity(ItemStack weapon, int chargeTicks) {
-        return weapon.getItem() instanceof BowItem ? BowItem.getPowerForTime(chargeTicks) : SHOT_VELOCITY;
+        if (weapon.getItem() instanceof CrossbowItem || weapon.getItem() instanceof TridentItem) {
+            return SHOT_VELOCITY;
+        }
+        // Any bow-like weapon - vanilla or modded, as long as it shoots arrows - reads its power
+        // from how far it was drawn, exactly like a player's bow would.
+        return BowItem.getPowerForTime(chargeTicks);
     }
 
     @Override

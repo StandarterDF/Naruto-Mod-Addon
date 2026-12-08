@@ -141,8 +141,28 @@ public abstract class AbstractBreathAbility extends Ability implements Ability.C
 
     /** How far this breath reaches, after the weather and biome have had their say. */
     protected double range(Player player, float mastery) {
-        return Mth.lerp(mastery, RANGE_MIN, RANGE_MAX)
+        return Mth.lerp(mastery, rangeMin(), rangeMax())
                 * WorldEnvironment.rangeMultiplier(player, element());
+    }
+
+    /** Reach at no mastery. Overridden by a breath that is meant to carry further than the rest. */
+    protected double rangeMin() {
+        return RANGE_MIN;
+    }
+
+    /** Reach at full mastery; see {@link #rangeMin()}. */
+    protected double rangeMax() {
+        return RANGE_MAX;
+    }
+
+    /** How many sample points the spray is drawn from. Subclasses may make the jet denser. */
+    protected int visualSteps() {
+        return VISUAL_STEPS;
+    }
+
+    /** How many particles each sample point emits. */
+    protected int particlesPerStep() {
+        return 3;
     }
 
     /** The spray of particles itself, purely for looks. */
@@ -151,11 +171,13 @@ public abstract class AbstractBreathAbility extends Ability implements Ability.C
         Vec3 look = player.getViewVector(1.0f);
         double range = range(player, mastery);
         ParticleOptions secondary = secondaryParticle();
-        for (int step = 1; step <= VISUAL_STEPS; step++) {
-            double dist = range * step / (double) VISUAL_STEPS;
-            double spread = 0.08d * step;
+        int steps = Math.max(1, visualSteps());
+        int count = Math.max(1, particlesPerStep());
+        for (int step = 1; step <= steps; step++) {
+            double dist = range * step / (double) steps;
+            double spread = 0.08d * step * (steps / (double) VISUAL_STEPS);
             Vec3 point = eye.add(look.scale(dist));
-            level.sendParticles(breathParticle(), point.x, point.y, point.z, 3, spread, spread, spread, 0.01d);
+            level.sendParticles(breathParticle(), point.x, point.y, point.z, count, spread, spread, spread, 0.01d);
             if (secondary != null && step % 2 == 0) {
                 level.sendParticles(secondary, point.x, point.y, point.z, 1, spread, spread, spread, 0.0d);
             }

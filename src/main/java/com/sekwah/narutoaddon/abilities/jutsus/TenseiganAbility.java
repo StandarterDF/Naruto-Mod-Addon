@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.ModeFlight;
 import com.sekwah.narutoaddon.abilities.NarutoAbilities;
 import com.sekwah.narutoaddon.abilities.ToggleState;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
@@ -161,12 +162,11 @@ public class TenseiganAbility extends AbstractDojutsuAbility {
                 ToggleState.deactivate(player, ninjaData, stance);
             }
         }
-        if (!player.isCreative() && !SixPathsModeAbility.isActive(player)
-                && !KamuiPhaseAbility.isActive(ninjaData)) {
-            player.getAbilities().mayfly = false;
-            player.getAbilities().flying = false;
-            player.onUpdateAbilities();
-        }
+        // Hand the wings back through the shared ledger. It is always safe: while another stance is
+        // still lending, the set is not empty and the body keeps its flight; the recorded baseline is
+        // only restored by the last lender. The old hand-written check named two modes and missed the
+        // others (Senrigan flight, a cloak, a pill).
+        ModeFlight.withdraw(player, "tenseigan");
     }
 
     /** @return whether the caster has the Tenseigan open right now. */
