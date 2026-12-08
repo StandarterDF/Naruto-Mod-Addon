@@ -93,7 +93,7 @@ public final class TechniqueDamage {
             Map.entry("kirin", new Profile(0.08f, 0.12f)),
             Map.entry("limbo", new Profile(0.03f, 0.05f)),
             Map.entry("orb_shot", new Profile(0.03f, 0.05f)),
-            Map.entry("rasenshuriken", new Profile(0.05f, 0.08f)),
+            Map.entry("rasenshuriken", new Profile(0.10f, 0.18f)),
             Map.entry("tailed_ball", new Profile(0.05f, 0.08f)),
             Map.entry("water_bullet", new Profile(0.02f, 0.03f))
     ));

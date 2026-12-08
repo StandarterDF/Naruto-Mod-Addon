@@ -118,9 +118,13 @@ public class DharmaCubeChunkGenerator extends ChunkGenerator {
                     }
                     BlockPos pos = new BlockPos(worldX, y, worldZ);
                     chunk.setBlockState(pos, state, false);
-                    // Worldgen writes states only: a block entity has to be added by hand, or the
-                    // sky block stays a hole until it is broken and placed again.
-                    if (state.getBlock() instanceof net.minecraft.world.level.block.EntityBlock entityBlock) {
+                    // Only one block entity per room: the sky is painted as a single box from the
+                    // middle of the ceiling (see SkyBlockRenderer). Creating one per shell block
+                    // cost about fourteen thousand entities and a renderer call each, every frame.
+                    if (y == DharmaCells.CEIL_Y
+                            && worldX == originX + DharmaCells.ROOM / 2
+                            && worldZ == originZ + DharmaCells.ROOM / 2
+                            && state.getBlock() instanceof net.minecraft.world.level.block.EntityBlock entityBlock) {
                         net.minecraft.world.level.block.entity.BlockEntity blockEntity =
                                 entityBlock.newBlockEntity(pos, state);
                         if (blockEntity != null) {

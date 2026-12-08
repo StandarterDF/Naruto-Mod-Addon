@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.events;
 
 import com.sekwah.narutoaddon.NarutoAddonMod;
+import com.sekwah.narutoaddon.abilities.ModeFlight;
 import com.sekwah.narutoaddon.effect.NarutoEffects;
 import com.sekwah.narutoaddon.item.AkimichiPillItem;
 import com.sekwah.narutoaddon.item.MilitaryPillItem;
@@ -55,22 +56,11 @@ public class AkimichiPillEvents {
         if (data.contains(AkimichiPillItem.CHILI_UNTIL_TAG)) {
             long until = data.getLong(AkimichiPillItem.CHILI_UNTIL_TAG);
             if (now < until) {
-                if (!player.getAbilities().mayfly) {
-                    player.getAbilities().mayfly = true;
-                    player.onUpdateAbilities();
-                }
+                ModeFlight.lendFlying(player, "akimichi_chili", player.getAbilities().getFlyingSpeed());
             } else {
-                if (data.contains(AkimichiPillItem.CHILI_SAVED_TAG)) {
-                    CompoundTag saved = data.getCompound(AkimichiPillItem.CHILI_SAVED_TAG);
-                    player.getAbilities().mayfly = saved.getBoolean("mayfly");
-                    player.getAbilities().flying = saved.getBoolean("flying");
-                    player.onUpdateAbilities();
-                    data.remove(AkimichiPillItem.CHILI_SAVED_TAG);
-                } else {
-                    player.getAbilities().mayfly = false;
-                    player.getAbilities().flying = false;
-                    player.onUpdateAbilities();
-                }
+                ModeFlight.withdraw(player, "akimichi_chili");
+                // A build before the shared ledger kept its own snapshot; hand that back once.
+                ModeFlight.dropLegacy(player, AkimichiPillItem.CHILI_SAVED_TAG);
                 player.setHealth(1.0f);
                 player.addEffect(new MobEffectInstance(NarutoEffects.CRITICAL_EXHAUSTION.get(), 20 * 30, 0));
                 data.remove(AkimichiPillItem.CHILI_UNTIL_TAG);

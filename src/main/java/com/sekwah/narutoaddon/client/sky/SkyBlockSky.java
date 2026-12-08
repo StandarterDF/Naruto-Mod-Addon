@@ -8,7 +8,6 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
-import net.minecraft.client.CloudStatus;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.FogRenderer;
 import net.minecraft.client.renderer.GameRenderer;
@@ -17,6 +16,7 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.client.Camera;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.client.event.RegisterShadersEvent;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
@@ -39,6 +39,10 @@ public final class SkyBlockSky {
     private static TextureTarget target;
     private static int width = -1;
     private static int height = -1;
+
+    /** The off-screen sky is sampled through screen coordinates, so it never needs a 4K buffer. */
+    private static final int MAX_TARGET_WIDTH = 1280;
+    private static final int MAX_TARGET_HEIGHT = 720;
 
     private static ShaderInstance shader;
     private static RenderType renderType;
@@ -92,14 +96,17 @@ public final class SkyBlockSky {
     }
 
     public static void onRenderLevelStage(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRIPWIRE_BLOCKS) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_SKY) {
             return;
         }
-        if (!requested || renderType == null) {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (!requested && !cameraInsideDharmaRoom(minecraft)) {
+            return;
+        }
+        if (renderType == null) {
             return;
         }
         requested = false;
-        Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.level == null || minecraft.player == null) {
             return;
         }
@@ -109,25 +116,55 @@ public final class SkyBlockSky {
         if (windowWidth <= 0 || windowHeight <= 0) {
             return;
         }
-        if (target == null || width != windowWidth || height != windowHeight) {
+        // The picture is sampled through screen coordinates, so it does not need the full window:
+        // half of a 4K frame is still a sharp sky and a quarter of the memory and fill cost. The old
+        // full-window target was a large native allocation that stayed for the whole session.
+        int targetWidth = Math.max(1, Math.min(windowWidth, MAX_TARGET_WIDTH));
+        int targetHeight = Math.max(1, Math.min(windowHeight, MAX_TARGET_HEIGHT));
+        if (target == null || width != targetWidth || height != targetHeight) {
             if (target != null) {
                 target.destroyBuffers();
             }
-            target = new TextureTarget(windowWidth, windowHeight, true, Minecraft.ON_OSX);
-            width = windowWidth;
-            height = windowHeight;
+            target = new TextureTarget(targetWidth, targetHeight, true, Minecraft.ON_OSX);
+            width = targetWidth;
+            height = targetHeight;
         }
         RenderTarget main = minecraft.getMainRenderTarget();
-        target.clear(Minecraft.ON_OSX);
-        target.bindWrite(true);
-        drawSky(minecraft, event.getPoseStack(), event.getPartialTick(), event.getProjectionMatrix());
-        target.unbindWrite();
-        main.bindWrite(true);
+        try {
+            target.clear(Minecraft.ON_OSX);
+            target.bindWrite(true);
+            drawSky(minecraft, event.getPoseStack(), event.getPartialTick(), event.getProjectionMatrix());
+        } finally {
+            // The main target has to be rebound even if a shader or a dimension effect throws,
+            // otherwise the rest of the frame is painted into the off-screen sky.
+            target.unbindWrite();
+            main.bindWrite(true);
+        }
+    }
+
+    /** @return whether the camera is inside a Dharma room, so the box is being looked at. */
+    private static boolean cameraInsideDharmaRoom(Minecraft minecraft) {
+        if (minecraft.level == null) {
+            return false;
+        }
+        if (!minecraft.level.dimension().equals(
+                com.sekwah.narutoaddon.abilities.jutsus.DimensionStepAbility.DHARMA_DIMENSION)) {
+            return false;
+        }
+        Vec3 camera = minecraft.gameRenderer.getMainCamera().getPosition();
+        int x = (int) Math.floor(camera.x);
+        int y = (int) Math.floor(camera.y);
+        int z = (int) Math.floor(camera.z);
+        return y >= com.sekwah.narutoaddon.world.DharmaCells.FLOOR_Y
+                && y <= com.sekwah.narutoaddon.world.DharmaCells.CEIL_Y
+                && com.sekwah.narutoaddon.world.DharmaCells.insideRoom(x, z);
     }
 
     /**
      * The same steps the level runs for its own sky, aimed at the off-screen target instead of the
-     * screen. Weather is left out on purpose: rain in a sealed cube would be a lie.
+     * screen. Weather and clouds are left out on purpose: rain in a sealed cube would be a lie, and
+     * a second cloud pass every frame meant the cloud buffer could be rebuilt twice a frame for a
+     * picture that is mostly hidden behind the room.
      */
     private static void drawSky(Minecraft minecraft, PoseStack poseStack, float partialTick,
                                 Matrix4f projectionMatrix) {
@@ -144,19 +181,6 @@ public final class SkyBlockSky {
         RenderSystem.setShader(GameRenderer::getPositionShader);
         minecraft.levelRenderer.renderSky(poseStack, projectionMatrix, partialTick, camera, false,
                 () -> FogRenderer.setupFog(camera, FogRenderer.FogMode.FOG_SKY, renderDistance, false, partialTick));
-
-        PoseStack modelView = RenderSystem.getModelViewStack();
-        modelView.pushPose();
-        modelView.mulPoseMatrix(poseStack.last().pose());
-        RenderSystem.applyModelViewMatrix();
-        if (minecraft.options.getCloudsType() != CloudStatus.OFF) {
-            RenderSystem.setShader(GameRenderer::getPositionTexColorNormalShader);
-            RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
-            minecraft.levelRenderer.renderClouds(poseStack, projectionMatrix, partialTick,
-                    camera.getPosition().x, camera.getPosition().y, camera.getPosition().z);
-        }
-        modelView.popPose();
-        RenderSystem.applyModelViewMatrix();
         FogRenderer.setupNoFog();
     }
 }

@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.events;
 
 import com.sekwah.narutoaddon.abilities.AbilityUnlocks;
+import com.sekwah.narutoaddon.abilities.ModeFlight;
 import com.sekwah.narutoaddon.abilities.ModeHasteRules;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.abilities.jutsus.BodyAdaptationAbility;
@@ -20,6 +21,7 @@ import com.sekwah.narutoaddon.network.PacketHandler;
 import com.sekwah.narutoaddon.network.s2c.ClientboundAddonDataPacket;
 import com.sekwah.narutoaddon.config.NarutoConfig;
 import com.sekwah.narutoaddon.effect.NarutoEffects;
+import com.sekwah.narutoaddon.item.AkimichiPillItem;
 import com.sekwah.narutoaddon.ranks.NinjaRanks;
 import com.sekwah.narutoaddon.skills.SkillEffect;
 import com.sekwah.narutoaddon.skills.SkillTree;
@@ -283,6 +285,10 @@ public class PlayerEvents {
                 ChakraShieldAbility.removeShield(player);
                 // Death puts the body back together, including out of the phasing stance.
                 KamuiPhaseAbility.release(player, ninjaData);
+                // Flight is a lease, never a property of the body: the new body starts with whatever
+                // the player could do on their own, and a stance that is genuinely still up re-lends
+                // itself on its next tick.
+                ModeFlight.clear(player);
                 // Respawn with full (skill-boosted) health instead of the base pool.
                 SkillTreeEvents.applyAll(player, ninjaData);
                 player.setHealth(player.getMaxHealth());
@@ -308,6 +314,16 @@ public class PlayerEvents {
             return;
         }
         player.getCapability(NinjaCapabilityHandler.NINJA_DATA).ifPresent(ninjaData -> {
+            // A relog must not inherit a lease from the body that left: abilities are saved with the
+            // player, so a caster who logged out mid-mode used to come back already flying. The ledger
+            // and the per-mode snapshots of older builds are both settled here; stances that are
+            // still running re-lend on their first tick.
+            ModeFlight.clear(player);
+            ModeFlight.dropLegacy(player, "narutomod:kamuiPhaseFlight");
+            ModeFlight.dropLegacy(player, "narutomod:six_paths_flight");
+            ModeFlight.dropLegacy(player, "narutomod:curse_seal_two_flight");
+            ModeFlight.dropLegacy(player, "narutomod:senriganFlight");
+            ModeFlight.dropLegacy(player, AkimichiPillItem.CHILI_SAVED_TAG);
             if (ninjaData.getShieldPoints() > 0.0f) {
                 ChakraShieldAbility.applyShield(player, ninjaData.getShieldPoints());
             }

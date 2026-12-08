@@ -3,6 +3,7 @@ package com.sekwah.narutoaddon.abilities.jutsus;
 import com.sekwah.narutoaddon.abilities.ToggleState;
 import com.sekwah.narutoaddon.NarutoAddonMod;
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.ModeFlight;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.config.NarutoConfig;
@@ -46,10 +47,8 @@ public class SenriganFlightAbility extends Ability implements Ability.Toggled, A
 
     private static final int CHAKRA_REGEN_DELAY = 20;
 
-    /** NBT on the player holding the flight state to put back when the stance ends. */
+    /** Legacy per-mode snapshot tag; only read once so old saves cannot keep flight behind. */
     private static final String FLIGHT_TAG = "narutomod:senriganFlight";
-    private static final String MAYFLY_TAG = "mayfly";
-    private static final String FLYING_TAG = "flying";
 
     @Override
     public int noiseRadius() {
@@ -134,36 +133,22 @@ public class SenriganFlightAbility extends Ability implements Ability.Toggled, A
     }
 
     /**
-     * Hands the caster their wings, remembering what they had before so the stance can give it back.
+     * Hands the caster their wings through the shared ledger.
+     *
+     * <p>Only {@code mayfly} is lent, never the {@code flying} flag: the client raises and drops
+     * flight itself on a double jump, the same way creative flight works.</p>
      */
     private static void grantFlight(Player player) {
-        CompoundTag tag = player.getPersistentData();
-        if (!tag.contains(FLIGHT_TAG)) {
-            CompoundTag saved = new CompoundTag();
-            saved.putBoolean(MAYFLY_TAG, player.getAbilities().mayfly);
-            saved.putBoolean(FLYING_TAG, player.getAbilities().flying);
-            tag.put(FLIGHT_TAG, saved);
-        }
-        // Only the wings are lent, never the flying flag: the client toggles that itself on a double
-        // jump, the same way creative flight works.
-        player.getAbilities().mayfly = true;
-        player.onUpdateAbilities();
+        ModeFlight.lend(player, "senrigan_flight");
     }
 
     /**
-     * Puts the flight state back exactly as it was before the stance. Safe to call when nothing is
-     * being held up.
+     * Puts the flight state back through the shared ledger. Safe to call when nothing is being held
+     * up, and it also drops the snapshot older builds wrote.
      */
     public static void release(Player player) {
-        CompoundTag tag = player.getPersistentData();
-        if (!tag.contains(FLIGHT_TAG)) {
-            return;
-        }
-        CompoundTag saved = tag.getCompound(FLIGHT_TAG);
-        tag.remove(FLIGHT_TAG);
-        player.getAbilities().mayfly = saved.getBoolean(MAYFLY_TAG);
-        player.getAbilities().flying = saved.getBoolean(FLYING_TAG);
-        player.onUpdateAbilities();
+        ModeFlight.withdraw(player, "senrigan_flight");
+        ModeFlight.dropLegacy(player, FLIGHT_TAG);
     }
 
     /**

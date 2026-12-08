@@ -9,9 +9,11 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.Projectile;
 
 /**
  * The Sharingan: the copy wheel, worn as a stance.
@@ -113,6 +115,49 @@ public class SharinganAbility extends AbstractDojutsuAbility {
     /** @return whether the caster has the Sharingan open right now. */
     public static boolean isActive(INinjaData ninjaData) {
         return isEyeActive(ninjaData, ID);
+    }
+
+    /**
+     * Chance to read an incoming projectile and let it pass: 7.5% with the eye freshly opened, 20%
+     * at full mastery. The eye has to be open; it is a trick of the eye, not free evasion.
+     */
+    public static float projectileDodgeChance(INinjaData ninjaData) {
+        return Mastery.scaled(ninjaData, ID, 0.075f, 0.20f);
+    }
+
+    /**
+     * Chance that one of the caster's own arrows is corrected toward whatever the crosshair is on:
+     * 10% at first, 35% when the eye is lived in. The correction still respects walls.
+     */
+    public static float arrowGuidanceChance(INinjaData ninjaData) {
+        return Mastery.scaled(ninjaData, ID, 0.10f, 0.35f);
+    }
+
+    /**
+     * One projectile against one player: a deterministic roll from the two UUIDs.
+     *
+     * <p>{@code Projectile#canHitEntity} runs on both sides, and a plain {@code Random} would give
+     * the client and the server different answers - the arrow would visibly bounce off while the
+     * server had already decided it missed. Seeding a throwaway generator from the IDs keeps the
+     * prediction honest and costs nothing per tick.</p>
+     */
+    public static boolean dodgesProjectile(Player player, INinjaData ninjaData, Projectile projectile) {
+        if (player == null || ninjaData == null || projectile == null) {
+            return false;
+        }
+        if (!NarutoConfig.sharinganEnabled || !isActive(ninjaData)) {
+            return false;
+        }
+        float chance = projectileDodgeChance(ninjaData);
+        if (chance <= 0.0f) {
+            return false;
+        }
+        RandomSource random = RandomSource.create(
+                projectile.getUUID().getMostSignificantBits()
+                        ^ projectile.getUUID().getLeastSignificantBits()
+                        ^ player.getUUID().getMostSignificantBits()
+                        ^ ((long) player.getId() << 17));
+        return random.nextFloat() < chance;
     }
 
     /**
