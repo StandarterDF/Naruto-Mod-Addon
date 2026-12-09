@@ -292,6 +292,9 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
      */
     private ItemStack ammo = ItemStack.EMPTY;
 
+    /** Whether the one post-summon top-up of the copied quiver has already been done. */
+    private boolean ammoRefreshed;
+
     /**
      * The most arrows a copied quiver may hold. {@code ItemStack#save} writes the count as a single
      * byte, so anything above this would wrap into a negative stack after a reload.
@@ -581,10 +584,16 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
         if (this.hasAmmo()) {
             return true;
         }
+        if (this.ammoRefreshed) {
+            // One top-up only: a clone that keeps pulling from the caster's stock would never run
+            // out of chakra and never pop, which is not how the technique works.
+            return false;
+        }
         if (this.tickCount % 20 == 0) {
             Player owner = this.getOwner();
             if (owner != null && owner.level() == this.level()) {
                 this.copyAmmo(owner);
+                this.ammoRefreshed = true;
             }
         }
         return this.hasAmmo();
@@ -630,7 +639,9 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
 
         if (weapon.getItem() instanceof CrossbowItem) {
             this.shootCrossbow(hand, weapon, velocity);
-        } else if (weapon.getItem() instanceof TridentItem) {
+        } else if (weapon.getItem() instanceof TridentItem || weapon.is(Tags.Items.TOOLS_TRIDENTS)) {
+            // A modded trident that only registers itself in the forge tag (and not as a
+            // TridentItem) is still thrown like one instead of making the clone shoot arrows with it.
             this.throwTrident(target, weapon);
         } else {
             this.shootArrow(target, weapon, velocity);
@@ -669,15 +680,18 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
      * the caster's arrows and multishot and piercing still apply.
      */
     private void shootCrossbow(InteractionHand hand, ItemStack crossbow, float velocity) {
-        if (!this.hasAmmo()) {
-            return;
-        }
-
+        // The bolt was already taken out of the copied quiver when vanilla loaded the crossbow
+        // (CrossbowItem#releaseUsing -> tryLoadProjectiles -> split), so spending a second one here
+        // made every shot cost two and the last bolt never leave the weapon at all.
         CrossbowItem.performShooting(this.level(), this, hand, crossbow, velocity,
                 (float) (14 - this.level().getDifficulty().getId() * 4));
         this.playSound(SoundEvents.CROSSBOW_SHOOT, 1.0f, 1.0f / (this.getRandom().nextFloat() * 0.4f + 0.8f));
 
-        this.spendArrow();
+        if (!this.hasAmmo()) {
+            // The quiver is what the copy is made of: with the last bolt gone it pops, exactly like
+            // a bow clone.
+            this.dispel();
+        }
     }
 
     /**
@@ -765,7 +779,7 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
             return true;
         }
         UseAnim animation = stack.getUseAnimation();
-        return animation == UseAnim.BOW || animation == UseAnim.CROSSBOW || animation == UseAnim.SPEAR;
+        return animation == UseAnim.BOW || animation == UseAnim.CROSSBOW;
     }
 
     /**
@@ -789,8 +803,16 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
         if (hand == null) {
             return false;
         }
-        if (this.weaponNeedsArrows(this.getItemInHand(hand)) && !this.ammoOrRefresh()) {
-            return false;
+        if (this.weaponNeedsArrows(this.getItemInHand(hand))) {
+            if (!this.ammoOrRefresh()) {
+                return false;
+            }
+            // A weapon only accepts its own ammunition. Handing a crossbow a stack its predicate
+            // rejects leaves it charging forever, so this counts as "cannot shoot" and lets melee
+            // take the flag instead.
+            if (this.getProjectile(this.getItemInHand(hand)).isEmpty()) {
+                return false;
+            }
         }
         LivingEntity target = this.getTarget();
         return target != null
@@ -835,6 +857,9 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
     private static final int DIVE_TIMEOUT_TICKS = 400;
     /** Ticks the copy stays surfaced after a forced surfacing before it may dive again. */
     private static final int DIVE_COOLDOWN_TICKS = 40;
+
+    /** How long a forced climb may last before it gives up (under ice the surface never arrives). */
+    private static final int SURFACE_TIMEOUT_TICKS = 200;
     /** How much upward movement a forced surfacing adds per tick (clamped so it does not rocket). */
     private static final double SURFACE_PUSH = 0.05d;
     private static final double SURFACE_PUSH_CAP = 0.3d;
@@ -852,6 +877,8 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
      * is forbidden so a live underwater target cannot drag the copy back down.
      */
     private boolean surfacing;
+    /** Ticks spent in the current forced climb. */
+    private int surfaceTicks;
     /** Ticks left before the copy may dive again after a forced surfacing. */
     private int diveCooldownTicks;
 
@@ -907,18 +934,13 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
             this.beginSurfacing();
             return;
         }
-        if (this.diving && !selfInWater) {
-            this.diving = false;
-            this.selectNavigation();
-            this.getNavigation().stop();
-        }
 
         boolean desired = canDive
                 // Keep diving while still submerged (even on the bottom) so the copy can swim
                 // toward the target; only leave the water navigation once it has broken the surface.
                 || (this.diving && selfInWater);
 
-        if (this.diving && desired) {
+        if (this.diving && desired && selfInWater) {
             this.diveTicks++;
             if (this.diveTicks > DIVE_TIMEOUT_TICKS) {
                 // Stuck too long: swim straight up instead of grinding against the bottom.
@@ -940,7 +962,7 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
             this.selectNavigation();
         }
 
-        if (this.diving) {
+        if (this.diving && selfInWater) {
             this.setSwimming(true);
         } else {
             super.updateSwimming();
@@ -977,6 +999,7 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
     private void beginSurfacing() {
         this.diving = false;
         this.surfacing = true;
+        this.surfaceTicks = 0;
         this.diveTicks = 0;
         if (this.groundNavigation != null) {
             this.navigation = this.groundNavigation;
@@ -995,6 +1018,17 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
         boolean stillInWater = this.getFluidHeight(FluidTags.WATER) > 0.0d;
         if (!stillInWater) {
             this.surfacing = false;
+            this.surfaceTicks = 0;
+            this.diveCooldownTicks = DIVE_COOLDOWN_TICKS;
+            this.setSwimming(false);
+            super.updateSwimming();
+            return;
+        }
+        // Ice or a roof over the water means "the surface" never arrives; without this cap the copy
+        // would sit in the surfacing branch forever and never fight again.
+        if (++this.surfaceTicks > SURFACE_TIMEOUT_TICKS) {
+            this.surfacing = false;
+            this.surfaceTicks = 0;
             this.diveCooldownTicks = DIVE_COOLDOWN_TICKS;
             this.setSwimming(false);
             super.updateSwimming();

@@ -93,7 +93,6 @@ public final class TechniqueDamage {
             Map.entry("kirin", new Profile(0.08f, 0.12f)),
             Map.entry("limbo", new Profile(0.03f, 0.05f)),
             Map.entry("orb_shot", new Profile(0.03f, 0.05f)),
-            Map.entry("rasenshuriken", new Profile(0.10f, 0.18f)),
             Map.entry("tailed_ball", new Profile(0.05f, 0.08f)),
             Map.entry("water_bullet", new Profile(0.02f, 0.03f))
     ));
@@ -249,8 +248,15 @@ public final class TechniqueDamage {
         }
         long key = key(caster, target, path == null ? "" : path);
         Long last = LAST_APPLIED.get(key);
-        if (last != null && now - last < REPEAT_TICKS) {
-            return false;
+        if (last != null) {
+            // The world clock can move backwards (/time set, a new world on the same server). A
+            // negative delta would otherwise look like "applied a moment ago" forever and quietly
+            // switch the floor off.
+            if (now < last) {
+                LAST_APPLIED.remove(key);
+            } else if (now - last < REPEAT_TICKS) {
+                return false;
+            }
         }
         LAST_APPLIED.put(key, now);
         if (LAST_APPLIED.size() > 512) {

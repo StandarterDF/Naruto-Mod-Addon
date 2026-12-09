@@ -3,6 +3,7 @@ package com.sekwah.narutoaddon.events;
 import com.sekwah.narutoaddon.abilities.AbilityUnlocks;
 import com.sekwah.narutoaddon.abilities.ModeFlight;
 import com.sekwah.narutoaddon.abilities.ModeHasteRules;
+import com.sekwah.narutoaddon.abilities.ToggleState;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.abilities.jutsus.BodyAdaptationAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.ChakraMeditationJutsuAbility;
@@ -285,6 +286,10 @@ public class PlayerEvents {
                 ChakraShieldAbility.removeShield(player);
                 // Death puts the body back together, including out of the phasing stance.
                 KamuiPhaseAbility.release(player, ninjaData);
+                // A toggle set that survived the body would restart the phase on respawn (and reset
+                // its phase clock), so the stance is dropped from both sets explicitly too.
+                ToggleState.clear(ninjaData, KamuiPhaseAbility.ID);
+                player.getPersistentData().remove(KamuiPhaseAbility.START_TAG);
                 // Flight is a lease, never a property of the body: the new body starts with whatever
                 // the player could do on their own, and a stance that is genuinely still up re-lends
                 // itself on its next tick.

@@ -31,8 +31,8 @@ public class CloneRangedAttackGoal extends Goal {
     /** The trident's wind up, the same ten ticks a player needs before throwing. */
     private static final int TRIDENT_CHARGE_TICKS = 10;
 
-    /** Speed a crossbow bolt or a thrown trident leaves the weapon at. */
-    private static final float SHOT_VELOCITY = 1.6f;
+    /** Speed a crossbow bolt leaves the weapon at, the same 3.15 a player's crossbow uses. */
+    private static final float SHOT_VELOCITY = 3.15f;
 
     private final ShadowCloneEntity clone;
     private final double speedModifier;

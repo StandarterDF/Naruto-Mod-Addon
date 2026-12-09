@@ -206,9 +206,13 @@ public class KamuiPhaseAbility extends Ability implements Ability.Toggled, Abili
                         player.getPersistentData().putBoolean(TOUCHED_TAG, true);
                     } else if (!player.isSpectator() && player.getPersistentData().getBoolean(TOUCHED_TAG)) {
                         // Spectators keep the vanilla floating state; only a caster this stance
-                        // actually touched gets gravity back.
+                        // actually touched gets gravity back. The client-side mark is dropped once it
+                        // has been honoured, so it cannot keep clearing another system's noGravity.
                         if (player.isNoGravity()) {
                             player.setNoGravity(false);
+                        }
+                        if (player.level().isClientSide) {
+                            player.getPersistentData().remove(TOUCHED_TAG);
                         }
                     }
                     if (!player.level().isClientSide) {

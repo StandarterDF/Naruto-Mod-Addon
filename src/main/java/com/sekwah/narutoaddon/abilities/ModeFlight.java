@@ -23,13 +23,18 @@ import net.minecraft.world.entity.player.Player;
  */
 public final class ModeFlight {
 
-    /** Root tag: {base:{mayfly,flying,speed}, lenders:["six_paths", ...]}. */
+    /** Root tag: {base:{mayfly,flying,speed,creative}, lenders:["six_paths", "f:kamui_phase", ...]}. */
     private static final String ROOT_TAG = "narutoaddon:flightLease";
     private static final String BASE_TAG = "base";
     private static final String LENDERS_TAG = "lenders";
     private static final String MAYFLY_TAG = "mayfly";
     private static final String FLYING_TAG = "flying";
     private static final String SPEED_TAG = "speed";
+    /** Whether the caster was in a flight-capable game mode when the baseline was recorded. */
+    private static final String CREATIVE_TAG = "creative";
+
+    /** Lender keys that also force the flying flag carry this prefix in the stored list. */
+    private static final String FLYING_PREFIX = "f:";
 
     private ModeFlight() {
     }
@@ -58,11 +63,13 @@ public final class ModeFlight {
             base.putBoolean(MAYFLY_TAG, player.getAbilities().mayfly);
             base.putBoolean(FLYING_TAG, player.getAbilities().flying);
             base.putFloat(SPEED_TAG, player.getAbilities().getFlyingSpeed());
+            base.putBoolean(CREATIVE_TAG, player.isCreative() || player.isSpectator());
             root.put(BASE_TAG, base);
         }
         ListTag lenders = root.getList(LENDERS_TAG, StringTag.TAG_STRING);
-        if (!contains(lenders, key)) {
-            lenders.add(StringTag.valueOf(key));
+        String storedKey = flying ? FLYING_PREFIX + key : key;
+        if (!contains(lenders, storedKey)) {
+            lenders.add(StringTag.valueOf(storedKey));
         }
         root.put(LENDERS_TAG, lenders);
         data.put(ROOT_TAG, root);
@@ -97,11 +104,11 @@ public final class ModeFlight {
         CompoundTag root = data.getCompound(ROOT_TAG);
         ListTag lenders = root.getList(LENDERS_TAG, StringTag.TAG_STRING);
         boolean removed = false;
-        for (int i = 0; i < lenders.size(); i++) {
-            if (key.equals(lenders.getString(i))) {
+        for (int i = lenders.size() - 1; i >= 0; i--) {
+            String stored = lenders.getString(i);
+            if (key.equals(stored) || (FLYING_PREFIX + key).equals(stored)) {
                 lenders.remove(i);
                 removed = true;
-                break;
             }
         }
         if (!removed) {
@@ -112,9 +119,21 @@ public final class ModeFlight {
             return;
         }
         root.put(LENDERS_TAG, lenders);
-        // Somebody else still holds the wings. Only the flying speed of the departing lender is put
-        // back, so a phase that set 0.04 cannot leave the ordinary flight speed changed.
         CompoundTag base = root.getCompound(BASE_TAG);
+        // A flying lender that leaves hands the air back to whoever is left. A mayfly-only mode
+        // still lets the caster double-jump, but nothing is holding them up any more.
+        boolean stillFlying = false;
+        for (int i = 0; i < lenders.size(); i++) {
+            if (lenders.getString(i).startsWith(FLYING_PREFIX)) {
+                stillFlying = true;
+                break;
+            }
+        }
+        if (!stillFlying) {
+            player.getAbilities().flying = base.getBoolean(FLYING_TAG);
+        }
+        // Only the flying speed of the departing lender is put back, so a phase that set 0.04 cannot
+        // leave the ordinary flight speed changed.
         player.getAbilities().setFlyingSpeed(base.getFloat(SPEED_TAG));
         player.onUpdateAbilities();
     }
@@ -129,7 +148,7 @@ public final class ModeFlight {
             return false;
         }
         ListTag lenders = data.getCompound(ROOT_TAG).getList(LENDERS_TAG, StringTag.TAG_STRING);
-        return contains(lenders, key);
+        return contains(lenders, key) || contains(lenders, FLYING_PREFIX + key);
     }
 
     /** @return whether any mode is currently holding the wings on this body. */
@@ -176,9 +195,13 @@ public final class ModeFlight {
         if (hasAnyLender(player)) {
             return;
         }
-        boolean keep = player.isCreative() || player.isSpectator();
-        player.getAbilities().mayfly = keep || saved.getBoolean("mayfly");
-        player.getAbilities().flying = keep ? player.getAbilities().flying : saved.getBoolean("flying");
+        boolean nowMode = player.isCreative() || player.isSpectator();
+        // Legacy snapshots carry no game mode, and the stance that wrote them re-lends itself on the
+        // next tick if it is genuinely still open. Handing `mayfly` back from the snapshot is what
+        // used to leave a survival body flying after an old save, so only the current game mode's
+        // own flight is trusted here.
+        player.getAbilities().mayfly = nowMode;
+        player.getAbilities().flying = nowMode && player.getAbilities().flying;
         if (saved.contains("flyingSpeed")) {
             player.getAbilities().setFlyingSpeed(saved.getFloat("flyingSpeed"));
         }
@@ -188,11 +211,16 @@ public final class ModeFlight {
     private static void restore(Player player, CompoundTag data, CompoundTag root) {
         CompoundTag base = root.getCompound(BASE_TAG);
         data.remove(ROOT_TAG);
-        // Creative and spectator flight is the game mode's, not a mode's: a stale snapshot recorded
-        // before a game-mode change must not take the wings away from either.
-        boolean keep = player.isCreative() || player.isSpectator();
-        player.getAbilities().mayfly = keep || base.getBoolean(MAYFLY_TAG);
-        player.getAbilities().flying = keep ? player.getAbilities().flying : base.getBoolean(FLYING_TAG);
+        // A baseline recorded in creative must not hand creative flight to a body that has since
+        // become survival: the mode re-asserted mayfly every tick while it ran, but that lent flag is
+        // not the player's own. Current game mode wins over the recorded snapshot.
+        boolean nowMode = player.isCreative() || player.isSpectator();
+        boolean recordedMode = base.getBoolean(CREATIVE_TAG);
+        boolean mayfly = nowMode || (base.getBoolean(MAYFLY_TAG) && recordedMode == nowMode);
+        player.getAbilities().mayfly = mayfly;
+        player.getAbilities().flying = nowMode
+                ? player.getAbilities().flying
+                : (mayfly && base.getBoolean(FLYING_TAG));
         player.getAbilities().setFlyingSpeed(base.getFloat(SPEED_TAG));
         player.onUpdateAbilities();
     }

@@ -68,6 +68,11 @@ public final class SkyBlockSky {
             ShaderInstance instance = new ShaderInstance(event.getResourceProvider(),
                     new ResourceLocation("narutoaddon_sky"), DefaultVertexFormat.POSITION);
             event.registerShader(instance, loaded -> {
+                // A resource reload registers a fresh shader; the old program has to be released or
+                // every F3+T leaks a compiled GL program for the rest of the session.
+                if (shader != null && shader != loaded) {
+                    shader.close();
+                }
                 shader = loaded;
                 renderType = createRenderType();
             });
@@ -81,6 +86,9 @@ public final class SkyBlockSky {
                 false, false,
                 RenderType.CompositeState.builder()
                         .setShaderState(new RenderStateShard.ShaderStateShard(() -> shader))
+                        // Both sides of every room face are drawn: the quads are emitted from the
+                        // room's inner surface and either winding must show the sky.
+                        .setCullState(new RenderStateShard.CullStateShard(false))
                         .setTextureState(new RenderStateShard.EmptyTextureStateShard(
                                 SkyBlockSky::bindSkyTexture, () -> {
                         }))

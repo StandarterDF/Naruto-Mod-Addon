@@ -49,6 +49,7 @@ public final class SharinganPassiveEvents {
     private static final String GUIDED_TAG = "narutoaddon:sharinganGuided";
     private static final String TARGET_TAG = "narutoaddon:sharinganGuidedTarget";
     private static final String UNTIL_TAG = "narutoaddon:sharinganGuidedUntil";
+    private static final String PREV_DIST_TAG = "narutoaddon:sharinganGuidedPrevDist";
 
     /** How far the eye can pick a body out of the world to correct an arrow onto. */
     private static final double RANGE = 32.0d;
@@ -165,6 +166,16 @@ public final class SharinganPassiveEvents {
             Vec3 motion = arrow.getDeltaMovement();
             double speed = motion.length();
             if (speed < 0.05d) {
+                iterator.remove();
+                continue;
+            }
+            net.minecraft.nbt.CompoundTag data = arrow.getPersistentData();
+            double previous = data.getDouble(PREV_DIST_TAG);
+            data.putDouble(PREV_DIST_TAG, distance);
+            // Once the shot has gone past the body, pulling it back would make the arrow circle the
+            // target for the rest of its lifetime. A correction only ever turns a shot that is still
+            // closing in.
+            if (motion.dot(aim) <= 0.0d && previous > 0.0d && distance >= previous) {
                 iterator.remove();
                 continue;
             }
