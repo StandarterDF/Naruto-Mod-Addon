@@ -144,15 +144,26 @@ if ($jars.Count -eq 0) {
 $expectedJar = "NarutoModAddon-1.20-$Version-universal.jar"
 $jar = $jars | Where-Object { $_.Name -eq $expectedJar } | Select-Object -First 1
 
-if ($jar) {
-    Show "$($jar.Name)  ($($jar.LastWriteTime))"
+if (-not $jar) {
+    Fail ("Release jar not found: build\libs\$expectedJar`n" +
+        "    This is not the snapshot jar - build the release one first:`n" +
+        "        `$env:JAVA_HOME='C:\Program Files\Java\jdk-17'; `$env:IS_RELEASE='true'`n" +
+        "        .\gradlew.bat build --offline`n" +
+        "    Newest jar in build\libs right now: $($jars[0].Name) ($($jars[0].LastWriteTime))")
 }
-else {
-    $jar = $jars[0]
-    Warn "No jar for $Version; the newest available jar will be published instead:"
-    Warn "    $($jar.Name)  ($($jar.LastWriteTime))"
-    Warn "Its internal version may differ from $tag. A release build is named $expectedJar."
+
+# A snapshot build made after the release jar leaves a stale file with the right name. Publishing
+# it would ship an older build under the new version: exactly the trap of a forgotten IS_RELEASE.
+$newer = $jars | Where-Object { $_.FullName -ne $jar.FullName -and $_.LastWriteTime -gt $jar.LastWriteTime } |
+    Select-Object -First 1
+if ($newer) {
+    Fail ("The release jar is stale: $($jar.Name) ($($jar.LastWriteTime)) is older than " +
+        "$($newer.Name) ($($newer.LastWriteTime)).`n" +
+        "    A snapshot build happened after it. Rebuild the release jar:`n" +
+        "        `$env:IS_RELEASE='true'; .\gradlew.bat build --offline")
 }
+
+Show "$($jar.Name)  ($($jar.LastWriteTime))"
 
 $log = Invoke-Captured 'git' @('log', '-1', '--format=%ct')
 if ($log.Code -eq 0 -and $log.Lines.Count -gt 0) {
