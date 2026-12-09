@@ -225,6 +225,10 @@ public class HaloHurricaneShurikenItem extends SwordItem {
         RasenshurikenJutsuEntity disc = new RasenshurikenJutsuEntity(player, THROW_SPEED);
         disc.setPower(1.0f);
         disc.setMasteryDamageMultiplier(1.0f + 0.5f * mastery);
+        // The shares of the victim's maximum health scale with mastery too. Without this the black
+        // disc kept the shares of a freshly learned throw while its flat damage grew - the two halves
+        // of the same number would grow at different rates.
+        disc.setMastery(mastery);
         disc.setBlackFlame(true);
         serverLevel.addFreshEntity(disc);
 
