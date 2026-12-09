@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.ModeFlight;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.config.NarutoConfig;
@@ -22,6 +23,10 @@ import java.util.UUID;
  * the whole blow to whoever struck it, makes the caster impossible to shove around, and pays for
  * all of it with speed - a caster in the shell walks like a much heavier person, which is the cost
  * of standing in the open and not caring.</p>
+ *
+ * <p>It also carries the body: while the shell is worn the caster flies, and sneaking sets them down
+ * again. The wings are lent through {@link ModeFlight}, so overlapping stances cannot hand out
+ * flight that outlives the last one.</p>
  *
  * <p>The attributes are modifiers with stable ids, so nothing stacks if the stance is switched on
  * twice and nothing is left behind if it ends badly. The reduction, the echoed blow and the
@@ -66,6 +71,13 @@ public class OuterPathArmorAbility extends Ability implements Ability.Toggled, A
     /** The mark read by {@code RinneganExtraEvents} for the reduction, the echo and the knockback immunity. */
     public static final String UNTIL_TAG = "narutomod:outer_armor_until";
 
+    /**
+     * Key the shell uses in the shared flight ledger. The shell is a thing that floats, so it holds
+     * the wings for as long as it is worn; the ledger keeps that from turning into permanent flight
+     * when another lending stance closes first.
+     */
+    private static final String FLIGHT_KEY = "outer_armor";
+
     /** Stable ids, so the same two modifiers are added and taken off rather than piling up. */
     private static final UUID ARMOUR_MODIFIER_ID = UUID.fromString("4b7c2a18-6d3e-4f59-8a1c-2e5d9b0f7c31");
     private static final UUID SPEED_MODIFIER_ID = UUID.fromString("c2e8f4a6-1b7d-4c90-b3e5-8f6a0d2c9b47");
@@ -105,6 +117,25 @@ public class OuterPathArmorAbility extends Ability implements Ability.Toggled, A
         applyModifiers(player, ninjaData);
         player.getPersistentData().putLong(UNTIL_TAG,
                 player.level().getGameTime() + MARK_TICKS);
+        keepFlight(player);
+    }
+
+    /**
+     * The shell carries the body the way the outer path carries a corpse: while it is worn the
+     * caster flies like a creative body, and sneaking sets them down so the stance never becomes a
+     * cage. Only {@code mayfly} is lent, never the {@code flying} flag - the client raises and drops
+     * flight on a double jump, exactly as creative flight works.
+     *
+     * <p>The wings go through {@link ModeFlight}, not a private snapshot: the shell can be worn next
+     * to the Six Paths or the Tenseigan, and two snapshots would hand out flight that survives the
+     * last stance closing.</p>
+     */
+    private static void keepFlight(Player player) {
+        if (player.isShiftKeyDown()) {
+            ModeFlight.withdraw(player, FLIGHT_KEY);
+        } else {
+            ModeFlight.lend(player, FLIGHT_KEY);
+        }
     }
 
     /** Re-applied every tick so a modifier lost to a reload or a respawn comes back with the shell. */
@@ -144,7 +175,8 @@ public class OuterPathArmorAbility extends Ability implements Ability.Toggled, A
 
     /**
      * Takes the shell off. Public because the mark-running event also has to do it when the mark
-     * outlives the stance for any reason.
+     * outlives the stance for any reason. The wings go back through the shared ledger, so a shell
+     * that ends by the mark expiring cannot leave the caster flying.
      */
     public static void removeModifiers(Player player) {
         AttributeInstance armour = player.getAttribute(Attributes.ARMOR);
@@ -155,6 +187,7 @@ public class OuterPathArmorAbility extends Ability implements Ability.Toggled, A
         if (speed != null) {
             speed.removeModifier(SPEED_MODIFIER_ID);
         }
+        ModeFlight.withdraw(player, FLIGHT_KEY);
         player.getPersistentData().remove(UNTIL_TAG);
     }
 

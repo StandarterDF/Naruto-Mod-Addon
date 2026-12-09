@@ -59,6 +59,14 @@ public class SupplyChestContainer implements Container {
     private NonNullList<ItemStack> items;
     private int[] amounts;
 
+    /**
+     * Set while the caster holds Shift inside the open window. A frozen chest keeps the picture of a
+     * slot that was emptied (with a zero badge) instead of dropping it, and does not re-sort itself
+     * when a worker delivers: the grid must not move under the cursor while the caster is working
+     * through it. The ghosts are cleared by {@link #sort()} the moment the window thaws.
+     */
+    private boolean frozen;
+
     public SupplyChestContainer(int size) {
         this.resize(roundUp(size));
     }
@@ -151,13 +159,30 @@ public class SupplyChestContainer implements Container {
         this.setEntry(slot, this.items.get(slot), this.amounts[slot] + delta);
     }
 
+    /** Freezes or thaws the grid for the caster's Shift key; see {@link #frozen}. */
+    public void setFrozen(boolean frozen) {
+        this.frozen = frozen;
+    }
+
+    public boolean isFrozen() {
+        return this.frozen;
+    }
+
     /** Writes one slot from a template (its own count is ignored) and an amount. */
     public void setEntry(int slot, ItemStack template, int amount) {
         if (!this.inRange(slot)) {
             return;
         }
         if (amount <= 0 || template.isEmpty()) {
-            this.items.set(slot, ItemStack.EMPTY);
+            if (this.frozen && !template.isEmpty()) {
+                // Empty slot, frozen window: keep the picture (a count-one template) so the screen
+                // can draw the item with a zero next to it until the caster lets go.
+                ItemStack ghost = template.copy();
+                ghost.setCount(1);
+                this.items.set(slot, ghost);
+            } else {
+                this.items.set(slot, ItemStack.EMPTY);
+            }
             this.amounts[slot] = 0;
         } else {
             ItemStack copy = template.copy();
@@ -184,7 +209,11 @@ public class SupplyChestContainer implements Container {
             this.mergeWithExisting(remaining);
             this.fillEmptySlots(remaining);
         }
-        this.sort();
+        if (!this.frozen) {
+            // A delivery during a frozen window is filed into the first free slot and sorted when the
+            // caster lets go: sorting now would move the grid under their cursor.
+            this.sort();
+        }
         return remaining;
     }
 
@@ -208,6 +237,11 @@ public class SupplyChestContainer implements Container {
     private void fillEmptySlots(ItemStack remaining) {
         for (int slot = 0; slot < this.size && !remaining.isEmpty(); slot++) {
             if (this.amounts[slot] > 0) {
+                continue;
+            }
+            if (this.frozen && !this.items.get(slot).isEmpty()) {
+                // A slot the caster just emptied keeps its picture while the window is held; filing a
+                // delivery into it would put a new item under their cursor.
                 continue;
             }
             int moved = Math.min(MAX_AMOUNT, remaining.getCount());
@@ -243,7 +277,14 @@ public class SupplyChestContainer implements Container {
 
     @Override
     public ItemStack getItem(int slot) {
-        return this.inRange(slot) && this.amounts[slot] > 0 ? this.items.get(slot) : ItemStack.EMPTY;
+        if (!this.inRange(slot)) {
+            return ItemStack.EMPTY;
+        }
+        if (this.amounts[slot] > 0) {
+            return this.items.get(slot);
+        }
+        // A frozen chest still shows the item of a slot that was emptied, with a zero next to it.
+        return this.frozen ? this.items.get(slot) : ItemStack.EMPTY;
     }
 
     @Override

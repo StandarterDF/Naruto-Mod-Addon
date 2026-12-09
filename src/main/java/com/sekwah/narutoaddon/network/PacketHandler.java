@@ -57,9 +57,9 @@ public class PacketHandler {
      * SyncSenriganStructuresPacket and ServerKamuiTravelPacket at the end of the list;
      * "3" - ClientboundSizePacket gains a leading entity id and ServerKamuiTravelPacket gains a
      * leading {@code boolean close} (the target UUID follows only when it is a travel pick, not a
-     * close report); "4" - appends ClientboundOrbStatePacket for viewer-side orb halos; "5" - appends KamuiVortexS2CPacket for the Kamui swirl post effect; "6" - KamuiVortexS2CPacket replaces its trailing {@code boolean emerge} with a {@code varint phase} (absorb / emerge / held); "7" - appends ServerboundTargetLockPacket (combo-start target lock hint).</p>
+     * close report); "4" - appends ClientboundOrbStatePacket for viewer-side orb halos; "5" - appends KamuiVortexS2CPacket for the Kamui swirl post effect; "6" - KamuiVortexS2CPacket replaces its trailing {@code boolean emerge} with a {@code varint phase} (absorb / emerge / held); "7" - appends ServerboundTargetLockPacket (combo-start target lock hint); "8" - appends ServerSupplyChestShiftPacket (the supply chest freezes while Shift is held).</p>
      */
-    public static final String PROTOCOL_VERSION = "7";
+    public static final String PROTOCOL_VERSION = "8";
 
     public static final SimpleChannel NARUTO_CHANNEL = NetworkRegistry.ChannelBuilder
             .named(new ResourceLocation(NarutoAddonMod.MOD_ID, "naruto_data"))
@@ -115,6 +115,7 @@ public class PacketHandler {
         NARUTO_CHANNEL.registerMessage(getPacketID(), ClientboundOrbStatePacket.class, ClientboundOrbStatePacket::encode, ClientboundOrbStatePacket::decode, ClientboundOrbStatePacket.Handler::handle);
         NARUTO_CHANNEL.registerMessage(getPacketID(), KamuiVortexS2CPacket.class, KamuiVortexS2CPacket::encode, KamuiVortexS2CPacket::decode, KamuiVortexS2CPacket.Handler::handle);
         NARUTO_CHANNEL.registerMessage(getPacketID(), ServerboundTargetLockPacket.class, ServerboundTargetLockPacket::encode, ServerboundTargetLockPacket::decode, ServerboundTargetLockPacket.Handler::handle);
+        NARUTO_CHANNEL.registerMessage(getPacketID(), ServerSupplyChestShiftPacket.class, ServerSupplyChestShiftPacket::encode, ServerSupplyChestShiftPacket::decode, ServerSupplyChestShiftPacket.Handler::handle);
     }
 
     private static int packetId = 0;

@@ -110,7 +110,7 @@
 | `narutoaddon:water_hand` | `211` hold (тап — `water_wave`) | 0.1 стамины/тик (открытие 15) | водяная стойка: +2 reach, толчок 0.6, +25% по мобам ада, вода/дельфинья грация/сопротивление огню, ходьба по лаве | `WaterHandAbility.java` |
 | `narutoaddon:flame_fist` | `133` hold (тап — `flame_wave`) | 0.1 стамины/тик (открытие 15) | огненная стойка: удар и ответный удар моба поджигают на 3 с; Fire Resistance не выдаётся | `FlameFistAbility.java` |
 | `narutoaddon:bleeding_blade` | `2331` | 0.1/тик | кровоточащий порез | `BleedingBladeAbility.java` |
-| `narutoaddon:outer_armor` | `3121` (click) | 0.4/тик | внешняя броня | `OuterPathArmorAbility.java` |
+| `narutoaddon:outer_armor` | `3121` (click) | 0.4/тик | внешняя броня + полёт | `OuterPathArmorAbility.java` |
 | `narutoaddon:projectile_reflect` | `3121` (click) | 0.4/тик | отражение снарядов | `ProjectileReflectAbility.java` |
 | `narutoaddon:otsutsuki_will` | `3321` (click) | 1.0/тик | воля Оцуцуки | `OtsutsukiWillAbility.java` |
 | `narutoaddon:gudodama_guard` | `2313` | 0.2/тик | щит из сфер Истины | `GudodamaGuardAbility.java` |

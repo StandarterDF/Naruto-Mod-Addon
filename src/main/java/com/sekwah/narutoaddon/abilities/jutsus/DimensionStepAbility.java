@@ -13,6 +13,8 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.TickTask;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -24,8 +26,11 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Set;
+import java.util.UUID;
 
 /**
  * Dharma: Gate: opens a personal portal into the caster's bedrock cube. Casting it again while
@@ -33,7 +38,12 @@ import java.util.List;
  *
  * <p>The gate is the caster's alone: only the player who opened it can step through, and only that
  * player is shown its particles. It is a door into a personal space, not a public portal, so a
- * friend walking into it is simply not taken.
+ * friend walking into it is simply not taken.</p>
+ *
+ * <p>Both the step in and the step out are issued from the gap between server ticks, never from the
+ * player's own tick: the server reverts a position written there right after {@code doTick} and only
+ * applies it once the client acknowledges the teleport, so the cube guard ran on the old coordinates
+ * and threw the caster out with "this is not your space" (see notes/pitfalls.md).</p>
  */
 @Mod.EventBusSubscriber(modid = "narutoaddon", bus = Mod.EventBusSubscriber.Bus.FORGE)
 public class DimensionStepAbility extends Ability {
@@ -61,6 +71,15 @@ public class DimensionStepAbility extends Ability {
     private static final int COOLDOWN = 1200;
     private static final int PORTAL_LIFETIME_TICKS = 300;
 
+    /** Height the gate sets its owner down at inside their own room: one block above the floor. */
+    private static final double ENTRY_Y = 64.0d;
+
+    /**
+     * Casters whose way out of the cube is already queued for the next gap between ticks. In memory
+     * only: it lives for one tick, so it must not reach the player's saved data.
+     */
+    private static final Set<UUID> LEAVING = new HashSet<>();
+
     /** Open portals waiting for their owner to walk through them. */
     public static final List<Portal> PORTALS = new ArrayList<>();
 
@@ -69,7 +88,7 @@ public class DimensionStepAbility extends Ability {
      * one: only the owner may step through it, and only the owner is shown its particles. A friend
      * standing next to the caster sees him disappear into a door only he can use.
      */
-    public record Portal(ResourceKey<Level> dim, Vec3 pos, long expiresAt, java.util.UUID owner) {
+    public record Portal(ResourceKey<Level> dim, Vec3 pos, long expiresAt, UUID owner) {
     }
 
     @Override
@@ -177,6 +196,12 @@ public class DimensionStepAbility extends Ability {
      * Sends a caster out of the cube: to the point they opened the gate from, or to the overworld
      * spawn when that point is gone. Used both by the gate itself and by the Dharma Eye closing -
      * the pocket dimension belongs to the eye, so it must not keep anyone inside once the eye shuts.
+     *
+     * <p>The move is queued for the gap between server ticks: a position written inside the player's
+     * own tick is undone right after {@code doTick} (see notes/pitfalls.md), so the caster stayed in
+     * the cube while the return point was already spent and the guard below then threw them out to
+     * the world spawn. The return point is read and cleared only when the teleport actually runs, so
+     * a caster on the way out is not taken for a stranger in the meantime.</p>
      */
     public static void leaveDharmaCube(Player player) {
         if (!(player instanceof ServerPlayer sp) || !(player.level() instanceof ServerLevel level)) {
@@ -185,42 +210,100 @@ public class DimensionStepAbility extends Ability {
         if (!level.dimension().equals(DHARMA_DIMENSION)) {
             return;
         }
-        CompoundTag data = player.getPersistentData();
-        ServerLevel destination = level.getServer().overworld();
-        double x = destination.getSharedSpawnPos().getX() + 0.5d;
-        double y = destination.getSharedSpawnPos().getY();
-        double z = destination.getSharedSpawnPos().getZ() + 0.5d;
-        float yaw = player.getYRot();
-        float pitch = player.getXRot();
-        if (data.contains(RETURN_KEY)) {
-            CompoundTag ret = data.getCompound(RETURN_KEY);
-            ResourceLocation dimLoc = ResourceLocation.tryParse(ret.getString("dim"));
-            if (dimLoc != null) {
-                ServerLevel resolved = level.getServer().getLevel(ResourceKey.create(Registries.DIMENSION, dimLoc));
-                if (resolved != null) {
-                    destination = resolved;
-                }
-            }
-            x = ret.getDouble("x");
-            y = ret.getDouble("y");
-            z = ret.getDouble("z");
-            yaw = ret.getFloat("yaw");
-            pitch = ret.getFloat("pitch");
-            data.remove(RETURN_KEY);
-        }
-        if (destination == null) {
+        MinecraftServer server = level.getServer();
+        if (server == null) {
             return;
         }
-        level.sendParticles(ParticleTypes.REVERSE_PORTAL, player.getX(), player.getY() + 1.0d, player.getZ(),
-                32, 0.3d, 0.5d, 0.3d, 0.4d);
-        sp.teleportTo(destination, x, y, z, yaw, pitch);
-        destination.sendParticles(ParticleTypes.PORTAL, x, y + 1.0d, z, 32, 0.3d, 0.5d, 0.3d, 0.4d);
-        player.fallDistance = 0.0f;
+        // One way out per body: the eye closing, the gate itself and the guard can all ask in the
+        // same tick, and a second queue slot would only fight the first.
+        if (!LEAVING.add(sp.getUUID())) {
+            return;
+        }
+        betweenTicks(server, () -> {
+            LEAVING.remove(sp.getUUID());
+            if (sp.isRemoved() || sp.hasDisconnected()) {
+                return;
+            }
+            if (!(sp.level() instanceof ServerLevel cube) || !cube.dimension().equals(DHARMA_DIMENSION)) {
+                // Something else already carried the body out; nothing to unwind.
+                return;
+            }
+            CompoundTag data = sp.getPersistentData();
+            ServerLevel destination = server.overworld();
+            if (destination == null) {
+                return;
+            }
+            double x = destination.getSharedSpawnPos().getX() + 0.5d;
+            double y = destination.getSharedSpawnPos().getY();
+            double z = destination.getSharedSpawnPos().getZ() + 0.5d;
+            float yaw = sp.getYRot();
+            float pitch = sp.getXRot();
+            if (data.contains(RETURN_KEY)) {
+                CompoundTag ret = data.getCompound(RETURN_KEY);
+                ResourceLocation dimLoc = ResourceLocation.tryParse(ret.getString("dim"));
+                if (dimLoc != null) {
+                    ServerLevel resolved = server.getLevel(ResourceKey.create(Registries.DIMENSION, dimLoc));
+                    if (resolved != null) {
+                        destination = resolved;
+                    }
+                }
+                x = ret.getDouble("x");
+                y = ret.getDouble("y");
+                z = ret.getDouble("z");
+                yaw = ret.getFloat("yaw");
+                pitch = ret.getFloat("pitch");
+                data.remove(RETURN_KEY);
+            }
+            cube.sendParticles(ParticleTypes.REVERSE_PORTAL, sp.getX(), sp.getY() + 1.0d, sp.getZ(),
+                    32, 0.3d, 0.5d, 0.3d, 0.4d);
+            sp.teleportTo(destination, x, y, z, Set.of(), yaw, pitch);
+            destination.sendParticles(ParticleTypes.PORTAL, x, y + 1.0d, z, 32, 0.3d, 0.5d, 0.3d, 0.4d);
+            sp.fallDistance = 0.0f;
+        });
+    }
+
+    /**
+     * Puts the caster's own gate to use: queues the step into their room for the gap between ticks.
+     *
+     * <p>Issuing it inline looked right but was undone. The server restores the pre-tick position
+     * right after {@code doTick} and only applies the teleport when the client's acknowledgement
+     * lands, which takes a tick or two on a real connection; the cube guard runs inside that window,
+     * sees the body at its old coordinates inside the cube level, decides the room is not the
+     * caster's and throws them out with "this is not your space". That is why the same gate worked
+     * on one connection and failed on another - it was a race, not a place.</p>
+     */
+    private static void enterDharmaCube(MinecraftServer server, ServerPlayer sp, ServerLevel dharma) {
+        String playerName = sp.getGameProfile().getName();
+        double x = DharmaCells.arrivalX(playerName);
+        double z = DharmaCells.arrivalZ(playerName);
+        betweenTicks(server, () -> {
+            if (sp.isRemoved() || sp.hasDisconnected() || !sp.isAlive()) {
+                return;
+            }
+            if (sp.level() instanceof ServerLevel current && current.dimension().equals(DHARMA_DIMENSION)) {
+                return; // already inside, someone else moved the body first
+            }
+            // The room must exist before the body lands in it: generate the chunk between ticks
+            // rather than making the arrival depend on when the client's chunk arrives.
+            dharma.getChunkAt(BlockPos.containing(x, ENTRY_Y, z));
+            sp.teleportTo(dharma, x, ENTRY_Y, z, Set.of(), sp.getYRot(), sp.getXRot());
+            sp.fallDistance = 0.0f;
+        });
+    }
+
+    /** Runs {@code task} in the gap between server ticks, where a written position is kept. */
+    private static void betweenTicks(MinecraftServer server, Runnable task) {
+        try {
+            server.tell(new TickTask(server.getTickCount() + 1, task));
+        } catch (RuntimeException ignored) {
+            // Never let a shutting-down server throw out of a technique.
+        }
     }
 
     @SubscribeEvent
     public static void onServerStopping(net.minecraftforge.event.server.ServerStoppingEvent event) {
         PORTALS.clear();
+        LEAVING.clear();
     }
 
     private static Vec3 findFreePlace(ServerLevel level, Vec3 base, Player player) {
@@ -264,6 +347,11 @@ public class DimensionStepAbility extends Ability {
         // point it came from when that is known and to the overworld spawn otherwise.
         if (level.dimension().equals(DHARMA_DIMENSION)
                 && !sp.isSpectator()) {
+            if (LEAVING.contains(sp.getUUID())) {
+                // The way out is already queued between ticks: the body is a caster on its way
+                // home, not a stranger to be refused.
+                return;
+            }
             String playerName = sp.getGameProfile().getName();
             // The room is the caster's own: a body dropped here by a command, another mod or an old
             // portal is put back out. The check is by name, because the same name may carry several
@@ -317,13 +405,13 @@ public class DimensionStepAbility extends Ability {
                 continue;
             }
             if (sp.position().distanceTo(portal.pos()) < 1.5d) {
+                // The gate is spent the moment its owner steps in. The step itself is queued for
+                // the gap between ticks, so one entry cannot queue two of them.
+                eit.remove();
                 ServerLevel dharma = level.getServer().getLevel(DHARMA_DIMENSION);
                 if (dharma != null) {
-                    String playerName = sp.getGameProfile().getName();
-                    sp.teleportTo(dharma, DharmaCells.arrivalX(playerName), 64.0d,
-                            DharmaCells.arrivalZ(playerName), sp.getYRot(), sp.getXRot());
+                    enterDharmaCube(level.getServer(), sp, dharma);
                 }
-                eit.remove();
                 break;
             }
         }
