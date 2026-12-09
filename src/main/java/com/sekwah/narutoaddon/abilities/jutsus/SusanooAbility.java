@@ -79,7 +79,7 @@ public class SusanooAbility extends Ability implements Ability.Toggled, Ability.
     private static final int CHAKRA_REGEN_DELAY = 20;
 
     /** How long the ribs may be held before the eye that shapes them gives out, at no mastery. */
-    private static final int MAX_TICKS = 600;
+    private static final int MAX_TICKS = 1800;
 
     /** How much longer a mastered Sharingan holds the ribs: nine times the base at full mastery. */
     private static final float HOLD_MASTERY_MULTIPLIER = 9.0f;
@@ -331,9 +331,11 @@ public class SusanooAbility extends Ability implements Ability.Toggled, Ability.
     }
 
     /**
-     * How long the eye can keep the ribs up: thirty seconds with a fresh Sharingan, five minutes once
-     * the eye itself is mastered. The strain ledger on top of this is shorter or longer for the same
-     * reason, so practising the eye is what makes the construct worth holding.
+     * How long the eye can keep the ribs up: a minute and a half with a fresh Sharingan, fifteen
+     * minutes once the eye itself is mastered. The strain ledger on top of this is shorter or longer
+     * for the same reason, so practising the eye is what makes the construct worth holding. Past
+     * {@link #ENDLESS_HOLD_MASTERY} the eye stops burning out altogether, and only chakra ends the
+     * hold.
      */
     private static int maxHoldTicks(INinjaData ninjaData) {
         float mastery = Mastery.level(ninjaData, SharinganAbility.ID);

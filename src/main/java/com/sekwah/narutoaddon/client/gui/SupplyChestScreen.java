@@ -4,6 +4,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.sekwah.narutoaddon.menu.SupplyChestMenu;
 import com.sekwah.narutoaddon.network.PacketHandler;
 import com.sekwah.narutoaddon.network.c2s.ServerSupplyChestScrollPacket;
+import com.sekwah.narutoaddon.network.c2s.ServerSupplyChestShiftPacket;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
@@ -36,6 +37,12 @@ public class SupplyChestScreen extends AbstractContainerScreen<SupplyChestMenu> 
     /** How many rows of the chest this window shows. */
     private final int rows;
 
+    /**
+     * Whether Shift was held on the last client tick. The chest is frozen while it is: the server keeps
+     * the grid still and the screen draws an emptied slot as the item with a zero next to it.
+     */
+    private boolean shiftHeld;
+
     public SupplyChestScreen(SupplyChestMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
         this.rows = menu.getVisibleRows();
@@ -48,6 +55,18 @@ public class SupplyChestScreen extends AbstractContainerScreen<SupplyChestMenu> 
     public void renderBackground(GuiGraphics graphics) {
         // Deliberately blank: the world behind should look exactly as it does behind any vanilla
         // container, rather than being washed out by the usual dark curtain.
+    }
+
+    @Override
+    protected void containerTick() {
+        super.containerTick();
+        // The server cannot see the modifier keys of an open container screen, so the freeze is driven
+        // from here, one packet per change rather than one per tick.
+        boolean held = hasShiftDown();
+        if (held != this.shiftHeld) {
+            this.shiftHeld = held;
+            PacketHandler.sendToServer(new ServerSupplyChestShiftPacket(this.menu.containerId, held));
+        }
     }
 
     @Override
@@ -111,10 +130,17 @@ public class SupplyChestScreen extends AbstractContainerScreen<SupplyChestMenu> 
         graphics.pose().translate(0.0F, 0.0F, 300.0F);
         for (int i = 0; i < this.menu.getWindowSize(); i++) {
             int amount = this.menu.getDisplayAmount(i);
-            if (amount <= 1) {
+            Slot slot = this.menu.slots.get(i);
+            if (!slot.hasItem()) {
                 continue;
             }
-            Slot slot = this.menu.slots.get(i);
+            // While the chest is frozen an emptied slot keeps its icon, so it also gets a zero badge:
+            // that is how the caster sees which slot they just cleared. Ordinary slots still draw no
+            // badge for one or nothing.
+            boolean emptyGhost = this.shiftHeld && amount == 0;
+            if (amount <= 1 && !emptyGhost) {
+                continue;
+            }
             String text = SupplyChestMenu.formatAmount(amount);
             graphics.drawString(this.font, text,
                     this.leftPos + slot.x + 17 - this.font.width(text),

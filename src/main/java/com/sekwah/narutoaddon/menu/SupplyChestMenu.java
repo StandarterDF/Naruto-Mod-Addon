@@ -91,6 +91,13 @@ public class SupplyChestMenu extends AbstractContainerMenu {
      */
     private int syncedTotalSize;
 
+    /**
+     * True while the caster holds Shift inside the window. The server cannot read modifier keys while
+     * a container screen is open, so the client reports the state ({@code ServerSupplyChestShiftPacket})
+     * and the menu keeps the chest from compacting and re-sorting under the cursor until it is let go.
+     */
+    private boolean shiftHeld;
+
     public SupplyChestMenu(int id, Inventory playerInventory, SupplyChestContainer container) {
         super(NarutoMenus.SUPPLY_CHEST.get(), id);
         this.container = container;
@@ -98,6 +105,11 @@ public class SupplyChestMenu extends AbstractContainerMenu {
         this.windowSize = this.visibleRows * COLUMNS;
         this.window = new SupplyChestWindow(container, this.windowSize);
         this.player = playerInventory.player;
+        if (!this.player.level().isClientSide) {
+            // A window that was closed (or a session that ended) mid-hold must not reopen with ghosts
+            // left in the grid: thaw it before the caster sees it.
+            container.setFrozen(false);
+        }
         container.startOpen(playerInventory.player);
 
         int playerInvY = playerInvY(this.visibleRows);
@@ -209,6 +221,36 @@ public class SupplyChestMenu extends AbstractContainerMenu {
         }
     }
 
+    /** @return whether the caster is holding Shift in the window right now. */
+    public boolean isShiftHeld() {
+        return this.shiftHeld;
+    }
+
+    /**
+     * Freezes the chest while the caster holds Shift and thaws it when the key is let go.
+     *
+     * <p>Frozen: a slot emptied by a take keeps its picture (the screen draws a zero next to it), the
+     * grid is not compacted or sorted, and a worker's delivery is filed without re-sorting. That is
+     * what makes it possible to shift-click the same slot until it is empty - the chest used to sort
+     * itself after every take, so the slot under the cursor was a different item each click.
+     * Thawed: the ghosts are dropped, the chest compacts and sorts, and the client is sent the result.
+     * Closing the window always thaws it, so a caster who walks away mid-hold still gets a tidy chest.</p>
+     */
+    public void setShiftHeld(boolean held) {
+        if (this.shiftHeld == held) {
+            return;
+        }
+        this.shiftHeld = held;
+        if (this.player.level().isClientSide) {
+            return;
+        }
+        this.container.setFrozen(held);
+        if (!held) {
+            this.container.compactAndSort();
+            this.broadcastChanges();
+        }
+    }
+
     /** Real chest slot a window slot currently points at. */
     private int realSlot(int windowSlot) {
         return this.window.getOffset() + windowSlot;
@@ -316,6 +358,9 @@ public class SupplyChestMenu extends AbstractContainerMenu {
     public void removed(Player player) {
         super.removed(player);
         if (!player.level().isClientSide) {
+            // Closing always thaws the chest, even if the caster walked away still holding Shift.
+            this.shiftHeld = false;
+            this.container.setFrozen(false);
             this.container.compactAndSort();
         }
         this.container.stopOpen(player);
@@ -348,7 +393,11 @@ public class SupplyChestMenu extends AbstractContainerMenu {
             }
         }
         if (!this.player.level().isClientSide) {
-            this.container.compactAndSort();
+            // Held Shift keeps the grid still: the emptied slot stays where it is (showing zero) and
+            // the chest is compacted and sorted only when the key is let go.
+            if (!this.shiftHeld) {
+                this.container.compactAndSort();
+            }
             this.broadcastChanges();
         }
     }
@@ -395,7 +444,9 @@ public class SupplyChestMenu extends AbstractContainerMenu {
             this.container.addAmount(real, -moved);
         }
         if (!this.player.level().isClientSide && moved > 0) {
-            this.container.compactAndSort();
+            if (!this.shiftHeld) {
+                this.container.compactAndSort();
+            }
             this.broadcastChanges();
         }
     }
@@ -413,7 +464,11 @@ public class SupplyChestMenu extends AbstractContainerMenu {
         player.drop(stack, false);
         this.container.addAmount(real, -drop);
         if (!this.player.level().isClientSide) {
-            this.container.compactAndSort();
+            // Held Shift keeps the grid still: the emptied slot stays where it is (showing zero) and
+            // the chest is compacted and sorted only when the key is let go.
+            if (!this.shiftHeld) {
+                this.container.compactAndSort();
+            }
             this.broadcastChanges();
         }
     }

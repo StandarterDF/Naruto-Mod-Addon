@@ -65,7 +65,13 @@ MODES = {
     "lightning": (0.100, 0.00500, 60.0, "chakra", "lightning mode"),
     "chakra_cloak": (0.150, 0.00600, 90.0, "chakra", "cloak"),
     "tailed_cloak": (0.200, 0.00800, 120.0, "chakra", "replaces chakra cloak"),
-    "susanoo": (0.180, 0.00800, 120.0, "chakra", "auxiliary"),
+    "susanoo": (
+        0.180,
+        0.00320,
+        120.0,
+        "chakra",
+        "eye cap off past 90%; base fades to half, ramp cut so the max build ends under 30 min",
+    ),
     "kamui_phase": (0.250, 0.01600, 120.0, "chakra", "hard cap 120 s"),
     "six_paths": (1.23100, 0.00394, 180.0, "chakra", "late 7-12 min"),
     "tenseigan": (
@@ -187,6 +193,7 @@ MODES = {
 # Mirrors Curve.baseMasteryFloor in ModeResourceCurve.
 BASE_MASTERY_FLOORS = {
     "perfect_cloak": 0.5,
+    "susanoo": 0.5,
 }
 
 # Absolute chakra per second, mirroring ModeResourceCurve's flat rows. These are

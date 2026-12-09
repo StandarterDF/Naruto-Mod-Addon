@@ -238,7 +238,12 @@ public final class ModeResourceCurve {
             Map.entry("lightning_mode", new Curve(0.100f, 0.00500f, 60.0f, false)),
             Map.entry("chakra_cloak", new Curve(0.150f, 0.00600f, 90.0f, false)),
             Map.entry("tailed_cloak", new Curve(0.200f, 0.00800f, 120.0f, false)),
-            Map.entry("susanoo", new Curve(0.180f, 0.00800f, 120.0f, false)),
+            // Susanoo: the owner's "5 minutes at 94% Sharingan, want 2-3x" row. With the eye past
+            // ENDLESS_HOLD_MASTERY the burnout no longer ends the hold, so the ramp is the only
+            // limiter: it is cut to 40% (hold roughly doubles) and the starting price fades to half
+            // at full mastery. The ceiling build (1200 chakra, 23.6/s, 19 clones) still ends just
+            // under 30 minutes, which is the owner's cap; a slower ramp than this breaks it.
+            Map.entry("susanoo", new Curve(0.180f, 0.00320f, 120.0f, false, 0.0f, false, 0.5f)),
             Map.entry("kamui_phase", new Curve(0.250f, 0.01600f, 120.0f, false)),
             Map.entry("kamui_phasing", new Curve(0.250f, 0.01600f, 120.0f, false)),
             // Six Paths is the owner's "7 minutes at 0% to 12 minutes at 100%" row: a high starting
