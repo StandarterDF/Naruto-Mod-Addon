@@ -13,6 +13,7 @@ import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -467,6 +468,20 @@ public class RasenshurikenJutsuEntity extends AbstractNonGlowingHurtingProjectil
         return !target.isSpectator() && !(target instanceof Player player && player.isCreative());
     }
 
+    /**
+     * The disc is the caster's own technique: it never registers a hit on the caster, their friends,
+     * their clones or their pets. The direct hit used to land before the carry check, so a
+     * Rasenshuriken thrown into a group wounded the caster's own side.
+     */
+    @Override
+    protected boolean canHitEntity(Entity target) {
+        if (!super.canHitEntity(target)) {
+            return false;
+        }
+        Entity owner = this.getOwner();
+        return owner == null || !Friends.isOwnSide(owner, target);
+    }
+
     /** Take hold of a target: stop flying, hang on and start the count up. */
     private void capture(LivingEntity target) {
         this.carryTicks = 0;
@@ -598,7 +613,33 @@ public class RasenshurikenJutsuEntity extends AbstractNonGlowingHurtingProjectil
         if (entity == owner || entity == this) {
             return false;
         }
-        return owner == null || (!entity.isAlliedTo(owner) && !Friends.areFriends(owner, entity));
+        if (entity instanceof Player player && (player.isCreative() || player.isSpectator())) {
+            // Hurt returns false on a creative body but the shove still applies; neither belongs in
+            // a technique's own blast.
+            return false;
+        }
+        return owner == null || !Friends.isOwnSide(owner, entity);
+    }
+
+    /** Keeps the throw's charge and empowerment when the chunk is reloaded mid-flight. */
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putFloat("Power", this.power);
+        tag.putFloat("Mastery", this.mastery);
+        tag.putFloat("MasteryDamage", this.masteryDamageMultiplier);
+        tag.putBoolean("BlackFlame", this.blackFlame);
+        tag.putInt("LifeSpan", this.lifeSpan);
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        this.power = tag.contains("Power") ? tag.getFloat("Power") : 1.0f;
+        this.mastery = tag.contains("Mastery") ? tag.getFloat("Mastery") : 0.0f;
+        this.masteryDamageMultiplier = tag.contains("MasteryDamage") ? tag.getFloat("MasteryDamage") : 1.0f;
+        this.blackFlame = tag.getBoolean("BlackFlame");
+        this.lifeSpan = tag.contains("LifeSpan") ? tag.getInt("LifeSpan") : MAX_LIFE;
     }
 
     @Override

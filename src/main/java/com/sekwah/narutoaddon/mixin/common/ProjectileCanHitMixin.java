@@ -33,6 +33,9 @@ public abstract class ProjectileCanHitMixin {
     /** Marks the moment the Sharingan dodge fired, so its particles are not repeated per tick. */
     private static final String DODGE_TAG = "narutomod:sharinganDodged";
 
+    /** Cached dodge decision for this projectile: player id in the high half, result in the low bit. */
+    private static final String DODGE_ROLL_TAG = "narutomod:sharinganDodgeRoll";
+
     @Inject(method = "canHitEntity", at = @At("HEAD"), cancellable = true)
     private void narutomod$eyePassThrough(Entity target, CallbackInfoReturnable<Boolean> cir) {
         if (!(target instanceof Player player)) {
@@ -43,11 +46,7 @@ public abstract class ProjectileCanHitMixin {
             return;
         }
         player.getCapability(NinjaCapabilityHandler.NINJA_DATA).ifPresent(ninjaData -> {
-            if (SenriganEvasionAbility.isActive(ninjaData)) {
-                // The evasion is the eye's, not a free stance: with the Senrigan shut an arrow hits.
-                if (!SenriganAbility.isActive(ninjaData)) {
-                    return;
-                }
+            if (SenriganEvasionAbility.isActive(ninjaData) && SenriganAbility.isActive(ninjaData)) {
                 float cost = SenriganEvasionAbility.hitCost(ninjaData);
                 if (ninjaData.getChakra() < cost) {
                     if (!player.level().isClientSide) {
@@ -70,8 +69,19 @@ public abstract class ProjectileCanHitMixin {
                 return;
             }
             // Sharingan: a chance to read the shot and let it pass. The decision is deterministic
-            // from the IDs, so the client and the server agree and the arrow does not bounce.
-            if (SharinganAbility.dodgesProjectile(player, ninjaData, self)) {
+            // from the IDs, so the client and the server agree and the arrow does not bounce. It is
+            // rolled once per projectile and then cached, because this method runs many times a
+            // tick and a fresh generator on each call is pure garbage.
+            CompoundTag rollData = self.getPersistentData();
+            long roll = rollData.getLong(DODGE_ROLL_TAG);
+            boolean decided = (int) (roll >> 32) == player.getId();
+            boolean dodge = decided ? (roll & 1L) != 0L
+                    : SharinganAbility.dodgesProjectile(player, ninjaData, self);
+            if (!decided) {
+                rollData.putLong(DODGE_ROLL_TAG,
+                        ((long) player.getId() << 32) | (dodge ? 1L : 0L));
+            }
+            if (dodge) {
                 cir.setReturnValue(false);
                 announceDodge(player, self);
             }

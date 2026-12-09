@@ -233,20 +233,24 @@ public class WaterBreathAbility extends AbstractBreathAbility {
     @Override
     protected void affectBlocks(ServerLevel level, Player player, float mastery) {
         double range = range(player, mastery);
+        // The stream visibly reaches 12 blocks, but the block work is capped at eight: walking a
+        // 25-block cube twice per pulse for a shovelful of dirt at the far end is a server hitch, and
+        // a fire more than eight blocks from the mouth is not what the jet is aimed at.
+        double effectRange = Math.min(range, 8.0d);
         // Water cannot reach the ground in the Nether: it boils away in the air before it lands, so
         // the breath still puts out burning creatures but changes no blocks there.
         boolean nether = level.dimension() == Level.NETHER;
         // Fire first and on its own budget: the conversion pass below can spend every change on
         // dirt and farmland, which is exactly how a burning field survived a jet aimed at it.
-        this.extinguishFire(level, player, range);
+        this.extinguishFire(level, player, effectRange);
         int[] remaining = {MAX_BLOCK_CHANGES};
         // Only the block under the crosshair is panned. A jet that removes a random shovelful from
         // the whole cone is not something the caster can aim, and it makes a beach disappear without
         // ever touching the block being looked at.
-        BlockHitResult lookedAt = Targeting.lookedAtBlock(player, range);
+        BlockHitResult lookedAt = Targeting.lookedAtBlock(player, effectRange);
         BlockPos target = lookedAt == null ? null : lookedAt.getBlockPos();
         boolean[] washed = {false};
-        forEachConeBlock(player, range, pos -> {
+        forEachConeBlock(player, effectRange, pos -> {
             if (nether || remaining[0] <= 0) {
                 return;
             }
@@ -319,10 +323,13 @@ public class WaterBreathAbility extends AbstractBreathAbility {
             }
         });
         // Items are washed only up to the first block in the way, so a jet cannot enrich a pile
-        // through a wall it is pointed at.
-        double reach = range;
+        // through a wall it is pointed at, and never in the Nether where the water boils away.
+        if (nether) {
+            return;
+        }
+        double reach = effectRange;
         if (lookedAt != null) {
-            reach = Math.min(range, player.getEyePosition().distanceTo(lookedAt.getLocation()));
+            reach = Math.min(effectRange, player.getEyePosition().distanceTo(lookedAt.getLocation()));
         }
         this.enrichDroppedOre(level, player, mastery, reach);
     }
@@ -419,10 +426,13 @@ public class WaterBreathAbility extends AbstractBreathAbility {
                 || stack.is(Items.DEEPSLATE_GOLD_ORE) || stack.is(Items.NETHER_GOLD_ORE);
     }
 
-    /** @return whether the pile is ore in a form a wash would enrich: raw metal, gems or ore chunks. */
+    /**
+     * @return whether the pile is raw metal or a gem a wash would enrich. Ore <b>blocks</b> are
+     * deliberately not included: turning one diamond ore item into eighteen was a duplication
+     * exploit, and a block is not a pan of heavy grains.
+     */
     private static boolean isOreItem(ItemStack stack) {
         return stack.is(net.minecraftforge.common.Tags.Items.RAW_MATERIALS)
-                || stack.is(net.minecraftforge.common.Tags.Items.ORES)
                 || stack.is(Items.COAL) || stack.is(Items.REDSTONE)
                 || stack.is(Items.LAPIS_LAZULI) || stack.is(Items.QUARTZ)
                 || stack.is(Items.DIAMOND) || stack.is(Items.EMERALD);

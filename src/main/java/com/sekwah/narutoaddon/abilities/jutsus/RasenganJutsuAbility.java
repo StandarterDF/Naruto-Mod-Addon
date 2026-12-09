@@ -19,9 +19,6 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.UUID;
 
 /**
  * The spinning sphere of chakra, shaped in the hand and driven into whatever is in front.
@@ -31,7 +28,7 @@ import java.util.UUID;
  * chakra tears at them in spinning streams. Letting go is the finish: the sphere goes off, exactly as
  * before, and throws everything caught in it clear. A tap that never got going still does nothing.</p>
  */
-public class RasenganJutsuAbility extends Ability implements Ability.Channeled, Ability.HandleEnded {
+public class RasenganJutsuAbility extends Ability implements Ability.Channeled {
     /**
      * How far a cast of this technique carries as a game event. A blast, heard a long way off.
      */
@@ -72,9 +69,6 @@ public class RasenganJutsuAbility extends Ability implements Ability.Channeled, 
     private static final double RELEASE_PUSH_MIN = 1.8d;
     private static final double RELEASE_PUSH_MAX = 3.2d;
     private static final double RELEASE_LIFT = 0.7d;
-
-    /** The body this caster is currently pressing the sphere into, if any. */
-    private final Map<UUID, UUID> gripped = new HashMap<>();
 
     @Override
     public ActivationType activationType() {
@@ -127,11 +121,9 @@ public class RasenganJutsuAbility extends Ability implements Ability.Channeled, 
                 * Mastery.scaled(ninjaData, this, 1.0f, 1.3f);
         LivingEntity target = gripTarget(player, ninjaData, reach);
         if (target == null) {
-            this.gripped.remove(player.getUUID());
             return;
         }
 
-        this.gripped.put(player.getUUID(), target.getUUID());
         hold(player, level, target, hand);
         if (ticksChanneled % GRIP_PULSE_TICKS == 0) {
             // The stream is not a hit, it is the chakra grinding the body: a small pulse that the
@@ -168,8 +160,11 @@ public class RasenganJutsuAbility extends Ability implements Ability.Channeled, 
         Vec3 next = current.add(wanted.subtract(current).scale(GRIP_PULL));
         if (!(target instanceof Player)) {
             // Mobs are moved directly; a player's own client owns their position, so they only get
-            // the cancelled movement and the pull in their velocity.
-            target.setPos(next.x, next.y, next.z);
+            // the cancelled movement and the pull in their velocity. The destination is checked
+            // against collision first: a held body must not be dragged into a wall or through it.
+            if (level.noCollision(target, target.getBoundingBox().move(next.subtract(current)))) {
+                target.setPos(next.x, next.y, next.z);
+            }
         }
         target.hurtMarked = true;
 
@@ -190,10 +185,10 @@ public class RasenganJutsuAbility extends Ability implements Ability.Channeled, 
         if (target == caster || target.isRemoved() || target.isSpectator() || !target.isAlive()) {
             return false;
         }
-        if (target instanceof Player other && other.isCreative()) {
+        if (target instanceof Player other && (other.isCreative() || other.isSpectator())) {
             return false;
         }
-        return !target.isAlliedTo(caster) && !Friends.areFriends(caster, target);
+        return !Friends.isOwnSide(caster, target);
     }
 
     /**
@@ -202,9 +197,6 @@ public class RasenganJutsuAbility extends Ability implements Ability.Channeled, 
      */
     @Override
     public void performServer(Player player, INinjaData ninjaData, int ticksActive) {
-        // A hold that is ending never leaves a pinned body behind: the flag below is only ever set
-        // by the channel itself.
-        this.gripped.remove(player.getUUID());
         if (!(player.level() instanceof ServerLevel level)) {
             return;
         }
@@ -237,8 +229,9 @@ public class RasenganJutsuAbility extends Ability implements Ability.Channeled, 
 
         double push = RELEASE_PUSH_MIN + (RELEASE_PUSH_MAX - RELEASE_PUSH_MIN) * power;
         for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, area,
-                entity -> entity != player && !entity.isAlliedTo(player)
-                        && !Friends.areFriends(player, entity))) {
+                entity -> entity != player && !Friends.isOwnSide(player, entity)
+                        && !(entity instanceof Player other
+                        && (other.isCreative() || other.isSpectator())))) {
             target.hurt(player.damageSources().playerAttack(player), damage);
             Vec3 away = target.position().subtract(player.position());
             if (away.lengthSqr() > 0.0001d) {
@@ -253,11 +246,5 @@ public class RasenganJutsuAbility extends Ability implements Ability.Channeled, 
                 1, 0.0d, 0.0d, 0.0d, 0.0d);
         level.playSound(null, player, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS,
                 0.7f, 1.0f + (1.0f - power));
-    }
-
-    /** A stance is ended without a release here; make sure the map cannot hold a stale body. */
-    @Override
-    public void handleAbilityEnded(Player player, INinjaData ninjaData, int ticksActive) {
-        this.gripped.remove(player.getUUID());
     }
 }
