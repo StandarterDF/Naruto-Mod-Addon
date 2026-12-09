@@ -70,6 +70,26 @@ set "PATH=%JDK17%\bin;%PATH%"
 set "OFFLINE=--offline"
 if /i "%NARUTO_ONLINE%"=="1" set "OFFLINE="
 
+rem --- refuse to touch a running game ---------------------------------------
+rem The game keeps the mod jar open. Replacing the file under a running instance makes the next
+rem class load fail with NoClassDefFoundError (an anonymous class of a mixin was the first to be
+rem fetched), which looks exactly like a mod bug. --force skips the check.
+rem The check is written without a parenthesised block on purpose: %GAMERUNNING% inside ( ... )
+rem would be expanded before the for runs and the guard would silently never fire.
+echo %* | find /i "--force" >nul
+if not errorlevel 1 goto :game_closed
+for /f %%R in ('powershell -NoProfile -Command "if (Get-Process javaw -ErrorAction SilentlyContinue) { '1' } else { '0' }"') do set "GAMERUNNING=%%R"
+if not "%GAMERUNNING%"=="1" goto :game_closed
+echo.
+echo [ERROR] A Java game window is running ^(javaw.exe^).
+echo         Close Minecraft first: replacing the jar under a running instance
+echo         breaks its class loading ^(NoClassDefFoundError on the next lazy load^).
+echo         To override, run with --force.
+echo.
+goto :fail
+
+:game_closed
+
 rem --- build -----------------------------------------------------------------
 echo Using JDK: %JDK17%
 echo Build mode : %OFFLINE%
