@@ -33,4 +33,23 @@ public final class ScalingDamage {
         }
         return Math.max(flat, target.getMaxHealth() * share);
     }
+
+    /**
+     * The same idea for an art that lands many times in one burst. Here the flat hit is <em>added</em>
+     * to the share instead of competing with it: a storm of small cuts against a modpack body has to
+     * pay both, or a big health bar turns every cut back into the same few points and the whole art
+     * into a scratch. The share of a single cut is small for exactly this reason - the total is what
+     * the storm is worth.
+     *
+     * @param target the body being hit
+     * @param flat   the technique's own damage for this hit
+     * @param share  fraction of the target's maximum health this hit takes
+     * @return {@code flat + maximum health * share}
+     */
+    public static float percentPlusFlat(LivingEntity target, float flat, float share) {
+        if (target == null || share <= 0.0f) {
+            return flat;
+        }
+        return flat + target.getMaxHealth() * share;
+    }
 }

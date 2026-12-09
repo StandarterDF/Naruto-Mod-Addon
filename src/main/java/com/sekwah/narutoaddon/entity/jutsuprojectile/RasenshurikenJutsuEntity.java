@@ -56,11 +56,15 @@ public class RasenshurikenJutsuEntity extends AbstractNonGlowingHurtingProjectil
     /** How long the disc is allowed to live before it loses shape (ticks). */
     private static final int MAX_LIFE = 80;
 
-    /** Damage a full power disc does to whatever it lands on directly. */
-    private static final float DIRECT_DAMAGE = 40.0f;
+    /**
+     * The direct hit's own number. On top of it goes a share of the victim's maximum health, see
+     * {@link #directDamage}. A modpack body with a five-digit bar would otherwise take a scratch from
+     * the same disc that one-shots a vanilla animal.
+     */
+    private static final float DIRECT_DAMAGE = 70.0f;
 
     /** Damage the burst does at its centre, falling off to nothing at the edge. */
-    private static final float BURST_DAMAGE = 24.0f;
+    private static final float BURST_DAMAGE = 40.0f;
 
     /** How far the final burst reaches. Both base radii are floats, like {@link #finalRadius()}. */
     private static final float BURST_RADIUS = 6.0f;
@@ -87,10 +91,10 @@ public class RasenshurikenJutsuEntity extends AbstractNonGlowingHurtingProjectil
     private static final float BARRAGE_RADIUS = 2.4f;
 
     /** Flat damage one blast in the storm does at its centre. */
-    private static final float BARRAGE_DAMAGE = 10.0f;
+    private static final float BARRAGE_DAMAGE = 18.0f;
 
     /** How far from the caught target those blasts land. */
-    private static final double BARRAGE_SPREAD = 2.0d;
+    private static final double BARRAGE_SPREAD = 1.2d;
 
     /** The last one, which takes the disc with it. */
     private static final float FINAL_RADIUS = 4.5f;
@@ -410,12 +414,12 @@ public class RasenshurikenJutsuEntity extends AbstractNonGlowingHurtingProjectil
                     continue;
                 }
                 float flat = BARRAGE_DAMAGE * this.power * this.masteryDamageMultiplier * falloff;
-                float share = (0.015f + 0.010f * this.mastery) * this.power * falloff;
+                float share = (0.05f + 0.025f * this.mastery) * this.power * falloff;
                 if (owner instanceof LivingEntity livingOwner) {
                     target.setLastHurtByMob(livingOwner);
                 }
                 target.hurt(NarutoDamageTypes.getDamageSource(level, NarutoDamageTypes.WIND_RELEASE, this, owner),
-                        ScalingDamage.percentOrFlat(target, flat, share));
+                        ScalingDamage.percentPlusFlat(target, flat, share));
                 Vec3 push = target.position().subtract(centre);
                 if (push.lengthSqr() > 1.0E-6d) {
                     push = push.normalize().scale(0.5d + 0.5d * this.power);
@@ -445,17 +449,17 @@ public class RasenshurikenJutsuEntity extends AbstractNonGlowingHurtingProjectil
     }
 
     /**
-     * A direct hit: the technique's own flat number or a share of the victim's maximum health,
-     * whichever is larger. A modpack body with a five-digit bar would otherwise take a scratch from
-     * the same disc that one-shots a vanilla animal.
+     * A direct hit: the technique's own flat number plus a share of the victim's maximum health. The
+     * two are added, not compared: a large modpack health bar has to feel the share while a vanilla
+     * animal still dies from the flat hit alone.
      */
     private float directDamage(Entity entity) {
         float flat = DIRECT_DAMAGE * this.power * this.masteryDamageMultiplier;
         if (!(entity instanceof LivingEntity living)) {
             return flat;
         }
-        float share = (0.08f + 0.06f * this.mastery) * this.power;
-        return ScalingDamage.percentOrFlat(living, flat, share);
+        float share = (0.16f + 0.10f * this.mastery) * this.power;
+        return ScalingDamage.percentPlusFlat(living, flat, share);
     }
 
     /** Whether the disc should scoop this hit up rather than simply coming apart on it. */
@@ -569,12 +573,12 @@ public class RasenshurikenJutsuEntity extends AbstractNonGlowingHurtingProjectil
             if (damage <= 0.0f) {
                 continue;
             }
-            float share = (float) ((0.05f + 0.04f * this.mastery) * this.power * falloff);
+            float share = (float) ((0.12f + 0.08f * this.mastery) * this.power * falloff);
             if (owner instanceof LivingEntity livingOwner) {
                 target.setLastHurtByMob(livingOwner);
             }
             target.hurt(NarutoDamageTypes.getDamageSource(level, NarutoDamageTypes.WIND_RELEASE, this, owner),
-                    ScalingDamage.percentOrFlat(target, damage, share));
+                    ScalingDamage.percentPlusFlat(target, damage, share));
             if (this.isSageThrow()) {
                 // Nature's field slows what it catches for two seconds. No extra damage is dealt:
                 // the empowerment is control, not a hidden damage multiplier.
