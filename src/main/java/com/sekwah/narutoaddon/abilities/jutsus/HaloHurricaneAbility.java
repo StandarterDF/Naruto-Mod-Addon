@@ -62,8 +62,13 @@ public class HaloHurricaneAbility extends Ability implements Ability.Cooldown {
      */
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "izanami");
 
-    /** Chakra paid to forge the weapon, before mastery. */
-    private static final float COST = 80.0f;
+    /**
+     * Share of the caster's maximum chakra the forge costs before mastery. The weapon is eight to
+     * twelve rasenshuriken discs with Amaterasu folded into each, so it is priced as a share of the
+     * pool rather than as a flat sum a large bar barely feels. Mastery and the skill tree cut it
+     * from there, which is why the price tops out at this share.
+     */
+    private static final float FORGE_SHARE = 0.8f;
 
     /** Twenty seconds before the eye can forge another one; the uses are the real limit. */
     private static final int COOLDOWN = 400;
@@ -115,7 +120,7 @@ public class HaloHurricaneAbility extends Ability implements Ability.Cooldown {
                     .withStyle(ChatFormatting.RED), true);
             return false;
         }
-        float cost = this.masteryCost(ninjaData, COST);
+        float cost = this.forgeCost(ninjaData);
         if (ninjaData.getChakra() < cost) {
             player.displayClientMessage(Component.translatable("jutsu.fail.notenoughchakra",
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW)), true);
@@ -123,6 +128,23 @@ public class HaloHurricaneAbility extends Ability implements Ability.Cooldown {
         }
         ninjaData.useChakra(cost, CHAKRA_REGEN_DELAY);
         return true;
+    }
+
+    /**
+     * What the forge takes from the pool: {@link #FORGE_SHARE} of the maximum, then cut by mastery
+     * and the skill tree.
+     *
+     * <p>The pool share is deliberately not run through the chakra-capacity cost factor: the share
+     * already grows with the bar, and multiplying it again would charge a large pool twice for the
+     * same technique. Sage Mode keeps its ordinary nature-energy discount.</p>
+     */
+    private float forgeCost(INinjaData ninjaData) {
+        float base = ninjaData.getMaxChakra() * FORGE_SHARE;
+        float cost = Mastery.cost(ninjaData, this, base);
+        if (ninjaData.isSageMode()) {
+            cost *= this.sageModeCostMultiplier();
+        }
+        return cost;
     }
 
     @Override
