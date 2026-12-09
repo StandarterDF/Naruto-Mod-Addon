@@ -4,6 +4,7 @@ import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutoaddon.damagetypes.NarutoDamageTypes;
 import com.sekwah.narutoaddon.skills.Skill;
 import com.sekwah.narutoaddon.skills.SkillBranch;
+import com.sekwah.narutoaddon.util.ScalingDamage;
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -60,8 +61,11 @@ public class HidanScytheItem extends SwordItem {
     /** Rites that take the share from its floor to its ceiling. */
     public static final int RITUALS_CAP = 500;
 
-    /** Ceiling on a single rite, so a boss with thousands of HP cannot be deleted in four clicks. */
-    public static final float RITUAL_DAMAGE_CAP = 270.0f;
+    /**
+     * Ceiling on a single rite: the shared ceiling of percentage damage, so a boss with thousands of
+     * HP cannot be deleted in a few clicks. Used to be its own 270 before the global 250 was added.
+     */
+    public static final float RITUAL_DAMAGE_CAP = ScalingDamage.PERCENT_CAP;
 
     /** Cooldown of one rite. The contract already drains chakra every tick; the rite itself is free. */
     public static final int RITUAL_COOLDOWN = 100;
