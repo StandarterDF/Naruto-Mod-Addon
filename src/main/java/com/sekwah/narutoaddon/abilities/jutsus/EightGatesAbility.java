@@ -10,6 +10,7 @@ import com.sekwah.narutoaddon.bridge.ChannelEnd;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.registries.NarutoRegistries;
 import com.sekwah.narutoaddon.triggers.NarutoAdvancements;
+import com.sekwah.narutoaddon.util.TechniqueDamage;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
@@ -583,6 +584,12 @@ public class EightGatesAbility extends Ability implements Ability.Channeled {
         // differ for thorns (owner as credit, victim as the one that touched) and for everything
         // fired or reflected on the caster's behalf.
         if (source.getDirectEntity() != striker || source.getEntity() != striker) {
+            return false;
+        }
+        // A technique that merely credits the caster's body is not a punch. The rasengan's hold
+        // pulse is chakra grinding the victim, and treating it as a blow spent the gates' stamina
+        // eight times a second and threw the body out of the very grip that was holding it.
+        if (TechniqueDamage.pathForDamageSource(source) != null) {
             return false;
         }
         return source.is(DamageTypes.PLAYER_ATTACK)
