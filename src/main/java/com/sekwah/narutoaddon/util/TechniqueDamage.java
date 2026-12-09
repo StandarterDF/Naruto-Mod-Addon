@@ -44,8 +44,8 @@ import java.util.Map;
 public final class TechniqueDamage {
 
     /**
-     * One technique's floor: the share at zero and at full mastery. There is no absolute ceiling -
-     * a ceiling is what turned every late art back into a fixed number against a big enough body.
+     * One technique's floor: the share at zero and at full mastery. The percentage part of a hit is
+     * bounded by {@link ScalingDamage#PERCENT_CAP}, see that constant for why the ceiling exists.
      */
     public record Profile(float shareBase, float shareMax) {
     }
@@ -233,7 +233,7 @@ public final class TechniqueDamage {
             share = Mastery.scaled(data, new ResourceLocation("narutoaddon", path),
                     profile.shareBase(), profile.shareMax());
         }
-        return Math.max(current, target.getMaxHealth() * share);
+        return Math.max(current, ScalingDamage.shareDamage(target, share));
     }
 
     /**

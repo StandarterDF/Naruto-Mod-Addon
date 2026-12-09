@@ -919,7 +919,8 @@
   собственным Сопротивлением от контракта), цели — урон ритуала. Урон самой косы ограничен
   `MAX_WEAPON_DAMAGE = 25` (бонус за убийства `+0.005` упирается в остаток, 3000 убийств), а растёт
   именно способность: ритуал сносит долю **максимального ХП** цели — от `3 %` до `25 %` за **500
-  ритуалов**, но не меньше `MIN_RITUAL_DAMAGE = 5` и не больше `RITUAL_DAMAGE_CAP = 270`; **КД 100
+  ритуалов**, но не меньше `MIN_RITUAL_DAMAGE = 5` и не больше общего потолка процентного урона
+  `RITUAL_DAMAGE_CAP = ScalingDamage.PERCENT_CAP` (250 с 09.12.2026; раньше было 270); **КД 100
   тиков (5 с)**, **чакра не тратится** (контракт и так сливает 25/тик); счётчик в `narutomod:rituals`
   и в тултипе. Прогресс идёт только с целей `maxHP ≥ 15` и не с `Animal` — ферма на овцах не
   работает. Ритуал бьёт своим типом `narutoaddon:jashin_rite` (`NarutoDamageTypes`), который
@@ -1463,12 +1464,13 @@
 сами через `util/ScalingDamage`, а у всех остальных попаданий общий пол ставит
 `util/TechniqueDamage` через `events/TechniqueDamageEvents`.
 
-* **ScalingDamage — техника считает сама.** `util/ScalingDamage.java:30` —
-  `percentOrFlat(LivingEntity target, float flat, float share)` возвращает
-  `Math.max(flat, target.getMaxHealth() * share)` (`ScalingDamage.java:34`): flat — нижняя граница
-  (обычные мобы всё равно умирают в обычном темпе), доля платится целиком от максимума HP,
-  абсолютного капа нет (`ScalingDamage.java:14-17` — кап превращал поздние техники обратно в
-  фиксированное число против крупного тела). Вызовы подтверждены grep: Разрыв плоти
+* **ScalingDamage — техника считает сама.** `util/ScalingDamage.java` — единый помощник
+  `shareDamage(target, share)` = `min(PERCENT_CAP, maxHP × share)`, где `PERCENT_CAP = 250`: процентная
+  часть одного попадания упирается в 250 единиц (потолок владельца от 09.12.2026 — без него доля
+  казнила любого босса с любым запасом). `percentOrFlat(target, flat, share)` возвращает
+  `Math.max(flat, shareDamage(...))`: flat — нижняя граница (обычные мобы всё равно умирают в обычном
+  темпе), кап режет только процент, никогда не плоскую часть. Вызовы `percentOrFlat` подтверждены
+  grep: Разрыв плоти
   `abilities/jutsus/FleshRuptureAbility.java:107`, Куб Дхармы
   `entity/jutsuprojectile/DharmaCubeEntity.java:123`, гравитационный колодец
   `abilities/jutsus/GravityWellAbility.java:172`, гравитационный пресс
@@ -1482,18 +1484,19 @@
   тихо не поднимает уже сбалансированную технику.
 
 * **Расенсюрикен: доля плюс плоский урон.** Диск с 09.12.2026 складывает слагаемые
-  (`ScalingDamage.percentPlusFlat` = `flat + maxHP × share`), а не берёт большее. Причина: шторм
-  наносит много ударов, а при `max(...)` доля 8 % (32 от 400 HP) проигрывала плоским 40, и полный
+  (`ScalingDamage.percentPlusFlat` = `flat + min(250, maxHP × share)`), а не берёт большее. Причина:
+  шторм наносит много ударов, а при `max(...)` доля 8 % (32 от 400 HP) проигрывала плоским 40, и полный
   заряд снимал лишь треть здоровья моба сборки владельца. Числа: прямое попадание 70 + 16–26 %,
-  залп шторма 18 + 5–7.5 %, финальный взрыв 40 + 12–20 %, разброс залпов 1.2 блока. Тип
-  `narutoaddon:wind_release` добавлен в `minecraft:bypasses_cooldown`: залпы идут каждые 5 тиков, и
+  залп шторма 18 + 5–7.5 %, финальный взрыв 40 + 12–20 %, разброс залпов 1.2 блока. На 400 HP ни одно
+  попадание не доходит до капа; на 5000 HP боссе процентная часть каждого попадания урезана до 250.
+  Тип `narutoaddon:wind_release` добавлен в `minecraft:bypasses_cooldown`: залпы идут каждые 5 тиков, и
   без тега `invulnerableTime = 20` глушил половину из них. `percentOrFlat` остальных техник не
   менялся.
 
 * **TechniqueDamage — общий пол попадания.** Значение по умолчанию
   `DEFAULT = new Profile(0.005f, 0.005f)` (`TechniqueDamage.java:57`) — 0.5 % максимума HP за
-  попадание, одинаковое на нулевом и полном освоении, без абсолютного потолка
-  (`TechniqueDamage.java:46-48`). Переопределения в `TABLE` по registry-пути способности
+  попадание, одинаковое на нулевом и полном освоении; процентная часть всё равно упирается в
+  `ScalingDamage.PERCENT_CAP = 250`. Переопределения в `TABLE` по registry-пути способности
   (`TechniqueDamage.java:67-99`): `armor_collapse` 4→6 %, `cube_summon` 7→10 %, `flesh_rupture`
   12→20 %, `gravity_press` 2.5→4 %, `gravity_well` 5→7.5 %, `golden_wheel` 0.25→0.4 %,
   `amaterasu` 0.2→0.3 %, `chakra_grip` 0.1 %, `universal_force` 0.1 %, `sixty_four_palms` 0.2 %,
@@ -1501,9 +1504,9 @@
   1→1.5 %, `fire_breath` 0.3→0.45 %, `fireball` 2→3 %, `gudodama_launch` 4→6 %, `kirin` 8→12 %,
   `limbo` 3→5 %, `orb_shot` 3→5 %, `tailed_ball` 5→8 %, `water_bullet`
   2→3 %. Доли с `shareMax > shareBase` масштабируются от базы к максимуму по освоению через
-  `Mastery.scaled` (`TechniqueDamage.java:230-236`), итог — `max(current, maxHP × share)`
-  (`:237`). Запись `golden_wheel` нужна, потому что это per-tick-луч с долей 0.25 %: без записи
-  дефолтные 0.5 % удвоили бы его (`TechniqueDamage.java:64-65`).
+  `Mastery.scaled` (`TechniqueDamage.java:230-236`), итог — `max(current, min(250, maxHP × share))`
+  (`:237`, кап берётся из `ScalingDamage.PERCENT_CAP`). Запись `golden_wheel` нужна, потому что это
+  per-tick-луч с долей 0.25 %: без записи дефолтные 0.5 % удвоили бы его (`TechniqueDamage.java:64-65`).
 
 * **Ограничение частоты.** Одна техника может поднять попадание на ту же тройку
   (кастер, цель, техника) не чаще раза в `REPEAT_TICKS = 10` тиков (`TechniqueDamage.java:102`,

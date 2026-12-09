@@ -5,6 +5,7 @@ import com.sekwah.narutoaddon.abilities.ModeResourceCurve;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
+import com.sekwah.narutoaddon.util.ScalingDamage;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -201,9 +202,10 @@ public class PerfectCloakAbility extends Ability implements Ability.Toggled, Abi
     public static float armDamage(LivingEntity target, float mastery) {
         float damage = ARM_DAMAGE_MIN + (ARM_DAMAGE_MAX - ARM_DAMAGE_MIN) * mastery;
         if (target instanceof net.minecraft.world.entity.monster.Enemy) {
-            // A slice of the monster's own blood, uncapped: a raider's health barely moves it, a boss's
-            // health makes the arm bite real. The finisher below still ends ordinary bodies outright.
-            damage += (float) (target.getMaxHealth() * ARM_MAX_HP_SHARE);
+            // A slice of the monster's own blood, up to the shared ceiling of percentage damage: a
+            // raider's health barely moves it, a boss's health makes the arm bite real without
+            // turning one blow into an execution. The finisher below still ends ordinary bodies.
+            damage += ScalingDamage.shareDamage(target, ARM_MAX_HP_SHARE);
             if (target.getMaxHealth() <= ORDINARY_MOB_HEALTH) {
                 damage = Math.max(damage, target.getMaxHealth() + 1.0f);
             }

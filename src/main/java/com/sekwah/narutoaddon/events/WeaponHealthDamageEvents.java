@@ -6,6 +6,7 @@ import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutoaddon.friends.Friends;
 import com.sekwah.narutoaddon.item.weapons.WeaponHealthDamageTable;
 import com.sekwah.narutoaddon.util.CloneModes;
+import com.sekwah.narutoaddon.util.ScalingDamage;
 import com.sekwah.narutoaddon.util.TechniqueDamage;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -144,7 +145,7 @@ public final class WeaponHealthDamageEvents {
             return;
         }
 
-        float percentPart = victim.getMaxHealth() * share;
+        float percentPart = ScalingDamage.shareDamage(victim, share);
         percentPart = Math.min(percentPart, Math.max(0.0f, victim.getHealth() - WeaponHealthDamageTable.LEAVE_HEALTH));
         if (percentPart > 0.0f) {
             event.setAmount(event.getAmount() + percentPart);
