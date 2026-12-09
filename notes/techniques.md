@@ -1481,6 +1481,15 @@
   `TechniqueDamage` (комментарий `TechniqueDamage.java:62-65`), поэтому общий пол никогда не
   тихо не поднимает уже сбалансированную технику.
 
+* **Расенсюрикен: доля плюс плоский урон.** Диск с 09.12.2026 складывает слагаемые
+  (`ScalingDamage.percentPlusFlat` = `flat + maxHP × share`), а не берёт большее. Причина: шторм
+  наносит много ударов, а при `max(...)` доля 8 % (32 от 400 HP) проигрывала плоским 40, и полный
+  заряд снимал лишь треть здоровья моба сборки владельца. Числа: прямое попадание 70 + 16–26 %,
+  залп шторма 18 + 5–7.5 %, финальный взрыв 40 + 12–20 %, разброс залпов 1.2 блока. Тип
+  `narutoaddon:wind_release` добавлен в `minecraft:bypasses_cooldown`: залпы идут каждые 5 тиков, и
+  без тега `invulnerableTime = 20` глушил половину из них. `percentOrFlat` остальных техник не
+  менялся.
+
 * **TechniqueDamage — общий пол попадания.** Значение по умолчанию
   `DEFAULT = new Profile(0.005f, 0.005f)` (`TechniqueDamage.java:57`) — 0.5 % максимума HP за
   попадание, одинаковое на нулевом и полном освоении, без абсолютного потолка
@@ -1490,7 +1499,7 @@
   `amaterasu` 0.2→0.3 %, `chakra_grip` 0.1 %, `universal_force` 0.1 %, `sixty_four_palms` 0.2 %,
   `gate_tiger` 3.25 %, `gate_elephant` 4.875 %, `asura_missiles` 2→3 %, `black_rod_throw`
   1→1.5 %, `fire_breath` 0.3→0.45 %, `fireball` 2→3 %, `gudodama_launch` 4→6 %, `kirin` 8→12 %,
-  `limbo` 3→5 %, `orb_shot` 3→5 %, `rasenshuriken` 5→8 %, `tailed_ball` 5→8 %, `water_bullet`
+  `limbo` 3→5 %, `orb_shot` 3→5 %, `tailed_ball` 5→8 %, `water_bullet`
   2→3 %. Доли с `shareMax > shareBase` масштабируются от базы к максимуму по освоению через
   `Mastery.scaled` (`TechniqueDamage.java:230-236`), итог — `max(current, maxHP × share)`
   (`:237`). Запись `golden_wheel` нужна, потому что это per-tick-луч с долей 0.25 %: без записи
