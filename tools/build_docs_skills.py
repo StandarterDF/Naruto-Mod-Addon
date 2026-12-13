@@ -22,11 +22,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
-SKILL_JAVA = ROOT / "src/main/java/com/sekwah/narutomod/skills/Skill.java"
-BRANCH_JAVA = ROOT / "src/main/java/com/sekwah/narutomod/skills/SkillBranch.java"
-SECTION_JAVA = ROOT / "src/main/java/com/sekwah/narutomod/skills/SkillSection.java"
-LANG_EN = ROOT / "src/main/resources/assets/narutomod/lang/en_us.json"
-LANG_RU = ROOT / "src/main/resources/assets/narutomod/lang/ru_ru.json"
+SKILL_JAVA = ROOT / "src/main/java/com/sekwah/narutoaddon/skills/Skill.java"
+BRANCH_JAVA = ROOT / "src/main/java/com/sekwah/narutoaddon/skills/SkillBranch.java"
+SECTION_JAVA = ROOT / "src/main/java/com/sekwah/narutoaddon/skills/SkillSection.java"
+LANG_EN = ROOT / "src/main/resources/assets/narutoaddon/lang/en_us.json"
+LANG_RU = ROOT / "src/main/resources/assets/narutoaddon/lang/ru_ru.json"
 PAGE = ROOT / "docs/skills.html"
 DATA_JS = ROOT / "docs/skills-tree-data.js"
 
@@ -81,6 +81,10 @@ FLAVOUR = {
     "выше одного.",
     "TAIJUTSU": "Тайдзюцу: урон рукой, кулак чакры и Восемь врат. Жизнь за врата платится "
     "здоровьем, поэтому глубина ветки — это сколько врат кастер выдерживает.",
+    "KENJUTSU": "Кендзюцу: клинки — точение, стойки, парирование и великие мечи (ХирамэкАрэй, "
+    "Сибуки, Кибити-Бочо, Нуйбари, Кабутовари). Техника оружия живёт здесь, а не в тайдзюцу.",
+    "GATES": "Врата: ступени Восьми Врат — выносливость под ними, сами врата и техники павильона, "
+    "тигра и слона. Каждая ступень платит здоровьем.",
     "MEDICINE": "Медицина: регенерация чакрой, питание чакрой, чакра-щит и второе дыхание. Центр "
     "ветки даёт немного регенерации чакры, дальше — способы пережить то, что не переживается "
     "обычным здоровьем.",
@@ -111,20 +115,24 @@ FLAVOUR = {
     "и Чибаку Тенсэй. Техники висят на пассивках-подводках, а не друг на друге.",
     "SENRIGAN": "Сенриган: глаз, который смотрит дальше всех. Ветка про обзор, метки и выстрелы "
     "через полкарты.",
+    "TENSEIGAN": "Тенсейган: глаз, который управляет гравитацией и сферой Истины. Притяжение, "
+    "давление, метеор, отражение снарядов и воля Ооцуцуки — всё висит на глазу ветки.",
+    "DHARMA": "Дхарма: глаз Дхармы и её техники — изменение размера, изгнание в измерение, "
+    "Куб Дхармы, чёрные палочки и скол armor. Ветка про пространство и размер, а не про силу.",
     "SIX_PATHS": "Шесть Путей: путь боли, звериный путь, голодный путь и остальные стойки "
     "Риннегана. Каждый путь — отдельная способность, а не пассивка.",
 }
 
 # One line per section (the first row of tabs); a section is only a grouping of branches.
 SECTION_FLAVOUR = {
-    "PHYSICAL": "Физический путь: тело, движение, рукопашный бой и медицинское ниндзюцу. Всё, что "
-    "растёт из самого кастера.",
+    "PHYSICAL": "Физический путь: тело, движение, рукопашный бой, клинки и медицинское ниндзюцу. "
+    "Всё, что растёт из самого кастера.",
     "NINJUTSU": "Ниндзюцу и стихии: по отдельной доске на каждую природу чакры, чтобы ветки не "
     "толкались на одной доске.",
-    "SPECIAL": "Особые техники: клоны, пространство, разум и сендзюцу. То, что не сводится к одной "
-    "стихии.",
-    "DOJUTSU": "Додзюцу: глазные кланы — Шаринган, Бьякуган, Джоуган, Риннеган, Сенриган и "
-    "Шесть Путей. У каждого глаза своя доска и свой центр.",
+    "SPECIAL": "Особые техники: клоны, пространство, разум, сендзюцу и Врата. То, что не сводится "
+    "к одной стихии.",
+    "DOJUTSU": "Додзюцу: глазные кланы — Шаринган, Бьякуган, Риннеган, Сенриган, Тенсейган, Дхарма "
+    "и Шесть Путей. У каждого глаза своя доска и свой центр.",
 }
 
 # Bases the notes in the totals table refer to; the config defaults they mirror are checked by eye.
@@ -452,7 +460,7 @@ def unlock_label(unlock: str, lang_ru: dict) -> str:
     """Human name of what an unlock node teaches: ability, worker shift or mechanic."""
     kind, _, key = unlock.partition(":")
     if kind == "ability":
-        return lang_ru.get("narutomod:" + key, key.replace("_", " "))
+        return lang_ru.get("narutoaddon:" + key, key.replace("_", " "))
     if kind == "worker":
         return lang_ru.get("naruto.worker." + key, key.replace("_", " "))
     return ""
