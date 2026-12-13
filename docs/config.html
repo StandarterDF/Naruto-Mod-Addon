@@ -139,10 +139,10 @@
             <tr><th>Раздел в файле</th><th class="nowrap">Опций</th><th>О чём</th></tr>
           </thead>
           <tbody>
-            <tr><td class="mono">[server.player.energy_bars]</td><td class="num">10</td>
-              <td>Чакра, стамина, замены, сенин-мана, хенге.</td></tr>
-            <tr><td class="mono">[server.player.mastery]</td><td class="num">13</td>
-              <td>Кривая освоения, скидки, штраф за смерть, медитация.</td></tr>
+            <tr><td class="mono">[server.player.energy_bars]</td><td class="num">15</td>
+              <td>Чакра, стамина, замены, сенин-мана, хенге, режим Мудреца.</td></tr>
+            <tr><td class="mono">[server.player.mastery]</td><td class="num">11</td>
+              <td>Кривая освоения, скидки, штраф за смерть, ветки, медитация.</td></tr>
             <tr><td class="mono">[server.player.sensing]</td><td class="num">2</td>
               <td>Радиус сенсорики и цена ночного зрения.</td></tr>
             <tr><td class="mono">[server.player.mining]</td><td class="num">2</td>
@@ -155,8 +155,8 @@
               <td>Радиусы взрывов и пороги клавиш каста.</td></tr>
             <tr><td class="mono">[server.kamui]</td><td class="num">2</td>
               <td>Карманное измерение.</td></tr>
-            <tr><td class="mono">[server.dojutsu]</td><td class="num">7</td>
-              <td>Пять глаз и Чибаку Тенсэй: Риннеган, Шаринган, Бьякуган, Джоуган, Сенриган.</td></tr>
+            <tr><td class="mono">[server.dojutsu]</td><td class="num">9</td>
+              <td>Шесть глаз и Чибаку Тенсэй: Риннеган, Шаринган, Бьякуган, Дхарма, Тенсейган, Сенриган.</td></tr>
             <tr><td class="mono">[server.friends]</td><td class="num">1</td>
               <td>Система друзей.</td></tr>
             <tr><td class="mono">[client.ui]</td><td class="num">1</td>
@@ -253,6 +253,14 @@
           </thead>
           <tbody>
             <tr>
+              <td class="mono">overrideBasePool</td>
+              <td class="num">true</td>
+              <td>Чьи числа считаются: при <code>true</code> максимумы и реген из этого раздела
+                перебивают базовый мод (его дефолты — 100 чакры и 3 замены); при <code>false</code>
+                аддон только добавляет свои бонусы (дерево, броня, глаза, свитки) поверх базы, и
+                реген этого раздела игнорируется.</td>
+            </tr>
+            <tr>
               <td class="mono">maxChakra</td>
               <td class="num">25</td>
               <td>База максимальной чакры. К ней прибавляются бонусы: <strong>+6</strong> от корня
@@ -265,6 +273,18 @@
               <td class="num">0.05 <span class="muted small">(1/с)</span></td>
               <td>Сколько чакры восстанавливается за тик после задержки регенерации (любой расход её
                 сбрасывает или обновляет).</td>
+            </tr>
+            <tr>
+              <td class="mono">cloneChakraCapacityCap</td>
+              <td class="num">200</td>
+              <td>Потолок дополнительной ёмкости от живых клонов-медитаторов, даже когда связанных
+                больше двух. Медитация сенин-маны не затрагивается.</td>
+            </tr>
+            <tr>
+              <td class="mono">cloneRecoveryFalloff</td>
+              <td class="num">0.5</td>
+              <td>Восстановление от нескольких клонов в радиусе: второй и последующие добавляют эту
+                долю скорости одного клона вместо полной.</td>
             </tr>
             <tr>
               <td class="mono">maxStamina</td>
@@ -303,10 +323,29 @@
               <td>Выключает всю ветку сендзюцу разом: ни собрать ману, ни войти в режим.</td>
             </tr>
             <tr>
+              <td class="mono">sageBuffsEnabled</td>
+              <td class="num">true</td>
+              <td>Телесные бафы Режим Мудреца: голод не растёт и не падает ниже 18, нет урона от
+                падения, стамина тратится вдвое медленнее, раз в 2 с снимается один негативный
+                эффект, сендзюцу-восприятие светит врагов сквозь стены.</td>
+            </tr>
+            <tr>
+              <td class="mono">sageKataEnabled</td>
+              <td class="num">true</td>
+              <td>Ката Кавадзу-кумите: удар в режиме бьёт конусом за целью (50 % урона, 75 % на
+                освоении 0.85) и удлиняет досягаемость на блок.</td>
+            </tr>
+            <tr>
               <td class="mono">hengeEnabled</td>
               <td class="num">true</td>
               <td>Разрешает <a href="techniques.html#illusion">Хенге</a> копировать чужой облик.
                 При <code>false</code> техника отказывает целиком.</td>
+            </tr>
+            <tr>
+              <td class="mono">hengeReactionsEnabled</td>
+              <td class="num">false</td>
+              <td>Реакция мира на маску: лицо монстра пугает деревенских и разворачивает железных
+                големов против носителя. По умолчанию выключено — меняет ИИ мира.</td>
             </tr>
           </tbody>
         </table>
@@ -359,25 +398,29 @@
                 вообще — даже для мульти-клона.</td>
             </tr>
             <tr>
-              <td class="mono">deathPenaltyLowMin</td>
-              <td class="num">0.03</td>
-              <td>Минимальная доля прогресса, которую отнимает смерть, пока освоение не выше
-                половины.</td>
+              <td class="mono">crossMasteryEnabled</td>
+              <td class="num">true</td>
+              <td>Техника растёт и от тех, из которых построена (Аматэрасу — от огненного дыхания и
+                Шарингана, совершенный плащ — от обоих плащей ниже). Выключите, чтобы у каждой
+                техники был только свой счётчик кастов.</td>
             </tr>
             <tr>
-              <td class="mono">deathPenaltyLowMax</td>
-              <td class="num">0.05</td>
-              <td>Максимальная доля на том же участке кривой.</td>
+              <td class="mono">branchMasteryEnabled</td>
+              <td class="num">true</td>
+              <td>Техника опирается ещё и на среднее всей ветки дерева: прокачивать надо всю
+                дисциплину, а не одну технику.</td>
             </tr>
             <tr>
-              <td class="mono">deathPenaltyHighMin</td>
-              <td class="num">0.10</td>
-              <td>Минимальный штраф за смерть ближе к полному освоению.</td>
+              <td class="mono">branchMasteryWeight</td>
+              <td class="num">0.12 <span class="muted small">(0–0.3)</span></td>
+              <td>Доля эффективного освоения от среднего ветки (0,12 = 12 %). Вес берётся от прямых
+                зависимостей, поэтому своя доля техники никогда не падает ниже 40 %.</td>
             </tr>
             <tr>
-              <td class="mono">deathPenaltyHighMax</td>
-              <td class="num">0.20</td>
-              <td>Максимальный штраф наверху кривой.</td>
+              <td class="mono">branchMasteryMinTechniques</td>
+              <td class="num">3 <span class="muted small">(1–30)</span></td>
+              <td>Ветки с меньшим числом техник слишком малы для среднего — они исключаются из
+                веткового освоения.</td>
             </tr>
             <tr>
               <td class="mono">meditationRadiusMax</td>
@@ -385,25 +428,15 @@
               <td>Дальность связи медитирующих клонов на полном освоении, в блоках (по умолчанию —
                 почти 32 чанка). Растёт по кубу освоения, начиная с 8 блоков.</td>
             </tr>
-            <tr>
-              <td class="mono">meditationPassiveAt</td>
-              <td class="num">0.95</td>
-              <td>Освоение медитации, после которого каждый медитирующий клон даёт бонус ёмкости даже
-                вне радиуса.</td>
-            </tr>
-            <tr>
-              <td class="mono">meditationPassiveCapacity</td>
-              <td class="num">25</td>
-              <td>Сколько чакры ёмкости добавляет такой «дальний» клон.</td>
-            </tr>
           </tbody>
         </table>
       </div>
       <div class="callout callout--note">
         <div class="callout__title">Штраф считается по уровню, а не по счётчику</div>
-        <p>Смерть отнимает долю <em>освоения</em> (от 3–5 % у середины до 10–20 % у верха), а затем
-          пересчитывает счётчик кастов назад — поэтому на высоком освоении пара смертей заметно
-          откатывает технику. Точная формула — на странице <a href="mastery.html#death">Освоение</a>.</p>
+        <p>Смерть отнимает <strong>0,5 % + 1 % от уровня освоения</strong> (на старте 0,5 п.п., на
+          полном освоении 1,5 п.п.), а затем пересчитывает счётчик кастов назад по кривой. Техника
+          на 90 % и выше ниже 90 % не падает — пол. Точная формула и таблица — на странице
+          <a href="mastery.html#death">Освоение</a>.</p>
       </div>
     </section>
 
@@ -734,9 +767,21 @@
               <td>Разрешает открывать Бьякуган и, вместе с ним, Вращение небес (оно требует глаза).</td>
             </tr>
             <tr>
-              <td class="mono">jouganEnabled</td>
+              <td class="mono">byakuganScreenEffects</td>
               <td class="num">true</td>
-              <td>Разрешает открывать Джоуган, а с ним — Пространственный шаг и Разрыв чакры.</td>
+              <td>Экранный декор Бьякугана: холодный выцветший грейд, вены и виньетка. Силуэты чакры
+                и узлы тенкецу — часть самого зрения и остаются при любом значении.</td>
+            </tr>
+            <tr>
+              <td class="mono">dharmaEyeEnabled</td>
+              <td class="num">true</td>
+              <td>Разрешает открывать Глаз Дхармы — базу техник Дхармы (врата, шов, размер).</td>
+            </tr>
+            <tr>
+              <td class="mono">tenseiganEnabled</td>
+              <td class="num">true</td>
+              <td>Разрешает открывать Тенсейган и его режим чакры: поглощение урона, сила, полёт,
+                хождение по воде и лаве.</td>
             </tr>
             <tr>
               <td class="mono">senriganEnabled</td>
