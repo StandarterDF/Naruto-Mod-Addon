@@ -182,8 +182,49 @@ def find_class_files():
     return idx
 
 
+def _balanced_inner(text, open_idx):
+    """Content between the '(' at open_idx and its matching ')' (None if unbalanced)."""
+    depth = 1
+    j = open_idx + 1
+    while j < len(text) and depth > 0:
+        c = text[j]
+        if c == "(":
+            depth += 1
+        elif c == ")":
+            depth -= 1
+        j += 1
+    if depth != 0:
+        return None
+    return text[open_idx + 1 : j - 1]
+
+
+def _split_top_commas(s):
+    """Split on commas that are not nested inside (), [] or {}."""
+    parts = []
+    depth = 0
+    cur = ""
+    for ch in s:
+        if ch in "([{":
+            depth += 1
+        elif ch in ")]}":
+            depth -= 1
+        if ch == "," and depth == 0:
+            parts.append(cur)
+            cur = ""
+        else:
+            cur += ch
+    if cur.strip():
+        parts.append(cur)
+    return [p.strip() for p in parts if p.strip()]
+
+
 def parse_registrations(text):
-    """Return list of (id, class_name)."""
+    """Return list of (id, class_name, ctor_arg).
+
+    ctor_arg is the raw constructor argument text for ``new Foo(...)`` registrations
+    (None for ``Foo::new`` method refs); it lets the price extractor follow a
+    ``Settings`` constant passed into the constructor.
+    """
     result = []
     # balanced-paren scan for ABILITY.register(
     i = 0
@@ -212,6 +253,7 @@ def parse_registrations(text):
         ability_id = idm.group(1)
         # class name
         class_name = None
+        ctor_arg = None
         # method ref: Foo::new
         mr = re.search(r"(\w+)\s*::\s*new", inner)
         if mr:
@@ -221,18 +263,313 @@ def parse_registrations(text):
             nr = re.search(r"new\s+(\w+)\s*\(", inner)
             if nr:
                 class_name = nr.group(1)
+                ctor_arg = _balanced_inner(text, start + nr.end() - 1)
         if class_name:
-            result.append((ability_id, class_name))
+            result.append((ability_id, class_name, ctor_arg))
         i = j
     return result
+
+
+# ---------------------------------------------------------------------------
+# Price extraction (Settings records, class constants, pool-share formulas)
+# ---------------------------------------------------------------------------
+
+MODE_CURVE_FILE = os.path.join(
+    ROOT,
+    "src",
+    "main",
+    "java",
+    "com",
+    "sekwah",
+    "narutoaddon",
+    "abilities",
+    "ModeResourceCurve.java",
+)
+
+
+def parse_mode_curves():
+    """{path: {"base": float, "ramp": float, "flat": float, "senin": bool}} from
+    ModeResourceCurve.CURVES. base/ramp are percentages of the pool per second."""
+    curves = {}
+    if not os.path.exists(MODE_CURVE_FILE):
+        return curves
+    text = io.open(MODE_CURVE_FILE, encoding="utf-8").read()
+    for m in re.finditer(
+        r'Map\.entry\(\s*"([a-z0-9_]+)"\s*,\s*new\s+Curve\(([^)]*)\)', text
+    ):
+        path = m.group(1)
+        args = [a.strip() for a in _split_top_commas(m.group(2))]
+        if len(args) < 4:
+            continue
+
+        def num(i):
+            try:
+                return float(_strip_suffixes(args[i]))
+            except (ValueError, IndexError):
+                return 0.0
+
+        curves[path] = {
+            "base": num(0),
+            "ramp": num(1),
+            "flat": num(4) if len(args) > 4 else 0.0,
+            "senin": args[3].lower().startswith("true"),
+        }
+    return curves
+
+
+def superclass_text(text, class_files):
+    """Source of the direct superclass, or None."""
+    m = re.search(r"class\s+\w+(?:<[^>]*>)?\s+extends\s+(\w+)", text)
+    if not m:
+        return None
+    path = class_files.get(m.group(1))
+    if not path:
+        return None
+    return io.open(path, encoding="utf-8").read()
+
+
+def parse_record_fields(text, rec_name="Settings"):
+    """[(type, name)] of a record's components, or (None, None)."""
+    m = re.search(r"record\s+" + re.escape(rec_name) + r"\s*\((.*?)\)\s*\{", text, re.S)
+    if not m:
+        return None, None
+    fields = []
+    for part in _split_top_commas(m.group(1)):
+        mm = re.match(r"([\w.<>]+)\s+(\w+)", part)
+        if mm:
+            fields.append((mm.group(1), mm.group(2)))
+    return rec_name, (fields or None)
+
+
+def settings_cost_index(fields):
+    """Index of the float/double component whose name carries a cost."""
+    for idx, (typ, name) in enumerate(fields):
+        if "cost" in name.lower() and typ.lower() in ("float", "double"):
+            return idx
+    return None
+
+
+def find_record_const_args(text, rec_name, const_name):
+    """Raw ``new RecName(...)`` argument list of a constant, or None."""
+    m = re.search(
+        re.escape(const_name) + r"\s*=\s*new\s+" + re.escape(rec_name) + r"\s*\(", text
+    )
+    if not m:
+        return None
+    return _balanced_inner(text, m.end() - 1)
+
+
+def extract_settings_price(text, super_text, ctor_arg, const_map):
+    """Chakra cost from a Settings record, or None.
+
+    Follows the Settings constant named by the registration constructor argument,
+    or by the constructor's ``super(...)`` call; the record may live in a superclass.
+    """
+    rec_name, fields = None, None
+    for src in (text, super_text):
+        if not src:
+            continue
+        rec_name, fields = parse_record_fields(src)
+        if rec_name:
+            break
+    if not rec_name or not fields:
+        return None
+    idx = settings_cost_index(fields)
+    if idx is None:
+        return None
+
+    const_name = None
+    if ctor_arg:
+        seg = ctor_arg.strip().split(".")[-1]
+        if re.fullmatch(r"[A-Z][A-Z0-9_]*", seg):
+            const_name = seg
+    if const_name is None:
+        for src in (text, super_text):
+            if not src:
+                continue
+            m = re.search(r"super\s*\(\s*(\w+)\s*\)", src)
+            if m:
+                const_name = m.group(1)
+                break
+    if const_name is None:
+        return None
+    for src in (text, super_text):
+        if not src:
+            continue
+        args = find_record_const_args(src, rec_name, const_name)
+        if args is None:
+            continue
+        vals = _split_top_commas(args)
+        if idx < len(vals):
+            v = _safe_eval(vals[idx], const_map)
+            if v is not None:
+                return v
+    return None
+
+
+def classify_cost_consts(const_list, const_map):
+    """(flat, per_tick, per_gate) cost constants by name; service ones excluded."""
+    flat, per_tick, per_gate = {}, {}, {}
+    for name, _raw in const_list:
+        v = const_map.get(name)
+        if v is None:
+            continue
+        u = name.upper()
+        if any(tok in u for tok in ("CREDIT", "FACTOR", "WEIGHT", "SHARE_TICKS")):
+            continue
+        if u.endswith("_PER_GATE"):
+            per_gate[name] = v
+        elif (
+            u.endswith("PER_TICK")
+            or u in ("DRAIN_PER_TICK", "PER_TICK", "UPKEEP")
+            or u.endswith("_UPKEEP")
+        ):
+            if u.endswith(("_MAX", "_MIN", "_BASE")):
+                continue
+            per_tick[name] = v
+        elif "COST" in u:
+            flat[name] = v
+    return flat, per_tick, per_gate
+
+
+def pick_per_tick(per_tick):
+    """The base per-tick price: an explicit chakra/cost/drain row wins, else the max."""
+    for pref in (
+        "CHAKRA_PER_TICK",
+        "COST_PER_TICK",
+        "DRAIN_PER_TICK",
+        "PER_TICK",
+        "UPKEEP",
+    ):
+        if pref in per_tick:
+            return per_tick[pref]
+    return max(per_tick.values())
+
+
+def pick_flat(flat):
+    """Flat price from COST constants, ignoring service rows (WORKER_COST etc.)."""
+    vals = {n: v for n, v in flat.items() if "WORKER" not in n.upper()}
+    return max(vals.values()) if vals else None
+
+
+def detect_charges_or_free(text):
+    """A non-chakra price: substitution charges, or a free cast when nothing is spent."""
+    m = re.search(r"useSubstitution\s*\(\s*(\d+)\s*\)", text)
+    if m:
+        return {
+            "kind": "charges",
+            "value": int(m.group(1)),
+            "source": "useSubstitution",
+        }
+    if re.search(r"useChakra", text):
+        return None
+    m = re.search(r"boolean\s+handleCost\s*\([^)]*\)\s*\{", text)
+    if not m:
+        return None
+    # body between the opening brace and its match
+    depth = 1
+    j = m.end()
+    while j < len(text) and depth > 0:
+        c = text[j]
+        if c == "{":
+            depth += 1
+        elif c == "}":
+            depth -= 1
+        j += 1
+    body = text[m.end() : j - 1]
+    if re.search(r"return\s+true", body):
+        return {"kind": "free", "value": 0, "source": "handleCost"}
+    return None
+
+
+def detect_pool_share(text, const_map):
+    """A ``getMaxChakra() * X`` share, resolved to the fraction X, or None."""
+    m = re.search(
+        r"getMaxChakra\(\)\s*\*\s*([A-Za-z_]\w*|[0-9]+(?:\.[0-9]+)?[fFdD]?)", text
+    )
+    if not m:
+        return None
+    tok = m.group(1)
+    if tok[0].isdigit():
+        v = _safe_eval(tok, {})
+    else:
+        v = const_map.get(tok)
+    if v is None or v <= 0 or v > 1:
+        return None
+    return v
+
+
+def ability_id_path(text):
+    """The ``new ResourceLocation("ns", "path")`` id of the class, or None."""
+    m = re.search(
+        r'new\s+ResourceLocation\(\s*"[a-z0-9_.]+"\s*,\s*"([a-z0-9_]+)"\s*\)', text
+    )
+    return m.group(1) if m else None
+
+
+def extract_price(text, const_list, const_map, ctor_arg, super_text, curves):
+    """Structured price for one ability, or None when nothing is derivable.
+
+    Priority: Settings record, flat COST constant, per-tick constant, per-gate
+    constant, substitution charge / free cast, mode-curve share, pool-share formula.
+    """
+    v = extract_settings_price(text, super_text, ctor_arg, const_map)
+    if v is not None:
+        if v == 0:
+            return {"kind": "free", "value": 0, "source": "settings"}
+        return {"kind": "flat", "value": v, "source": "settings"}
+
+    flat, per_tick, per_gate = classify_cost_consts(const_list, const_map)
+    if flat:
+        v = pick_flat(flat)
+        if v is not None:
+            return {"kind": "flat", "value": v, "source": "constants"}
+    if per_tick:
+        return {
+            "kind": "per_tick",
+            "value": pick_per_tick(per_tick),
+            "source": "constants",
+        }
+    if per_gate:
+        chakra = per_gate.get("CHAKRA_PER_GATE")
+        stamina = per_gate.get("STAMINA_PER_GATE")
+        if chakra is not None:
+            return {
+                "kind": "per_unit",
+                "value": chakra,
+                "unit": "gate",
+                "extra": stamina,
+                "source": "constants",
+            }
+
+    r = detect_charges_or_free(text)
+    if r:
+        return r
+
+    if "ModeResourceCurve.currentUpkeepPerTick" in text:
+        path = ability_id_path(text)
+        curve = curves.get(path) if path else None
+        if curve and curve["base"] > 0:
+            return {
+                "kind": "share",
+                "share": curve["base"] / 100.0,
+                "source": "mode curve",
+            }
+
+    share = detect_pool_share(text, const_map)
+    if share is not None:
+        return {"kind": "share", "share": share, "source": "formula"}
+
+    return None
 
 
 class_files = find_class_files()
 na_text = io.open(NARUTO_ABILITIES_FILE, encoding="utf-8").read()
 registrations = parse_registrations(na_text)
 
+curves = parse_mode_curves()
 abilities = {}
-for ability_id, class_name in registrations:
+for ability_id, class_name, ctor_arg in registrations:
     # find file
     fpath = class_files.get(class_name)
     rel_path = None
@@ -245,6 +582,8 @@ for ability_id, class_name in registrations:
         continue
     text = io.open(fpath, encoding="utf-8").read()
     const_list, const_map = parse_constants(text)
+    super_text = superclass_text(text, class_files)
+    price = extract_price(text, const_list, const_map, ctor_arg, super_text, curves)
 
     # cooldownTicks
     cooldown = None
@@ -328,6 +667,7 @@ for ability_id, class_name in registrations:
         "cooldownTicks": cooldown,
         "cost": cost,
         "costConstants": cost_consts,
+        "price": price,
         "damage": damage,
         "damageConstants": damage_consts,
         "radius": radius,

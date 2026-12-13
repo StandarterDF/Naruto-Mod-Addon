@@ -277,6 +277,67 @@ def format_cost(cost, ability: dict):
     return text
 
 
+def num_text(v) -> str:
+    """A number as a human string: 40 -> "40", 0.6 -> "0,6"."""
+    if isinstance(v, float) and v.is_integer():
+        return "%d" % int(v)
+    return ("%g" % v).replace(".", ",")
+
+
+def format_price(price):
+    """Human price from a structured facts price; None when nothing is derivable.
+
+    kinds: flat, per_tick, per_unit (gate), share (pool fraction), free, charges.
+    """
+    if not price:
+        return None
+    kind = price.get("kind")
+    if kind == "free":
+        return "\u0431\u0435\u0441\u043f\u043b\u0430\u0442\u043d\u043e"
+    if kind == "charges":
+        n = price.get("value")
+        if n is None:
+            return None
+        return "%d %s" % (
+            n,
+            plural_ru(
+                n,
+                "\u0437\u0430\u0440\u044f\u0434",
+                "\u0437\u0430\u0440\u044f\u0434\u0430",
+                "\u0437\u0430\u0440\u044f\u0434\u043e\u0432",
+            ),
+        )
+    if kind == "share":
+        s = price.get("share")
+        if s is None:
+            return None
+        return "\u0434\u043e\u043b\u044f \u043f\u0443\u043b\u0430 (~%s %%)" % num_text(
+            s * 100
+        )
+    if kind == "per_tick":
+        v = price.get("value")
+        if v is None:
+            return None
+        return num_text(v) + "/\u0442\u0438\u043a"
+    if kind == "per_unit":
+        v = price.get("value")
+        if v is None:
+            return None
+        extra = price.get("extra")
+        if extra is not None:
+            return "%s + %s/\u0432\u0440\u0430\u0442\u0430" % (
+                num_text(v),
+                num_text(extra),
+            )
+        return num_text(v) + "/\u0432\u0440\u0430\u0442\u0430"
+    if kind == "flat":
+        v = price.get("value")
+        if v is None:
+            return None
+        return num_text(v)
+    return None
+
+
 def desc_price_phrase(desc: str):
     """Honest cost phrase from the description when code has no price."""
     d = (desc or "").lower()
@@ -772,7 +833,6 @@ def main() -> int:
 
         activation = ab.get("activation") if ab else None
         cooldown_ticks = ab.get("cooldownTicks") if ab else None
-        facts_cost = ability_cost(ab) if ab else None
         damage = ab.get("damage") if ab else None
         damage_constants = (ab.get("damageConstants") or {}) if ab else {}
         radius = ab.get("radius") if ab else None
@@ -792,7 +852,7 @@ def main() -> int:
         lead = first_sentence(desc_clean)
         meta_desc = desc_clean[:160].strip()
 
-        facts_price = format_cost(facts_cost, ab) if (not variant) else None
+        facts_price = format_price(ab.get("price")) if (not variant) else None
         price_val, price_from_code = resolve_price(
             facts_price, jd_cost, desc_clean, variant
         )
