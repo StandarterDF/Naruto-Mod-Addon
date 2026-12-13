@@ -17,6 +17,7 @@ Usage:
 """
 
 import argparse
+import html as _html
 import io
 import json
 import re
@@ -315,6 +316,32 @@ def _auto_technique(
 # ---------------------------------------------------------------------------
 
 
+def parse_table_descs() -> dict[str, str]:
+    """{slug: "Что делает" cell text} from docs/techniques.html.
+
+    The table is the single lever for the page description: a hand edit of a
+    row's description cell wins over the stored ``desc``. Generated rows carry
+    only the first sentence of ``desc``, so they must not truncate it.
+    """
+    html = io.open(
+        _PROJECT_ROOT / "docs/techniques.html", encoding="utf-8", newline=""
+    ).read()
+    result: dict[str, str] = {}
+    for m in re.finditer(r"<tr>.*?</tr>", html, re.S):
+        row = m.group(0)
+        mm = re.search(r'<td><strong><a href="techniques/([a-z0-9_-]+)\.html">', row)
+        if not mm:
+            continue
+        cells = re.findall(r"<td[^>]*>(.*?)</td>", row, re.S)
+        if not cells:
+            continue
+        text = _html.unescape(re.sub(r"<[^>]+>", "", cells[-1]))
+        text = re.sub(r"\s+", " ", text).strip()
+        if text:
+            result[mm.group(1)] = text
+    return result
+
+
 def extract_jutsu_data() -> dict:
     """Run the registry-driven extraction pipeline."""
     facts = _read_json("docs/jutsu-facts.json")
@@ -365,6 +392,16 @@ def extract_jutsu_data() -> dict:
                 category_names,
             )
         )
+
+    # The table is the single lever for the "Что делает" text: when a row's
+    # description cell diverges from the stored desc, the table wins. Generated
+    # rows keep their full desc (their cell is only the first sentence).
+    table_descs = parse_table_descs()
+    for t in techniques:
+        cell = table_descs.get(t["slug"])
+        cur = t.get("desc") or ""
+        if cell and cell != cur and _first_sentence(cur) != cell:
+            t["desc"] = cell
 
     # Categories: existing order first, then any new ones (e.g. "Прочее").
     cat_order = [c["id"] for c in old_categories]
