@@ -143,9 +143,9 @@
           <p>Печать нужна только <strong>двум</strong> техникам и только до освоения. Мульти-клон
             (<span class="combo"><kbd>C</kbd><kbd>C</kbd><kbd>V</kbd><kbd>C</kbd></span>)
             и медитация (меню <kbd>J</kbd>)
-            тратят <strong>одну</strong> печать за каст — сколько бы клонов ни вышло. Обычный и чиби-клон
-            бесплатны, а на <strong>90% освоения</strong> техники печать становится не нужна и ей
-            (<code>sealFreeAt</code>).</p>
+            тратят <strong>одну</strong> печать за каст — сколько бы клонов ни вышло. Теневой клон
+            печати не тратит. У медитации на <strong>90% освоения</strong> печать становится не
+            нужна (<code>sealFreeAt</code>); мульти-клон платит её всегда, независимо от освоения.</p>
           <div class="tbl-wrap">
             <table class="tbl tbl--compact">
               <thead>
@@ -161,14 +161,6 @@
                   <td>пока жив клон</td>
                 </tr>
                 <tr>
-                  <td><strong>Чиби-клон</strong></td>
-                  <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>V</kbd><kbd>C</kbd><kbd>B</kbd></span></td>
-                  <td>не нужна</td>
-                  <td class="num">1 → 5</td>
-                  <td class="num">15 с</td>
-                  <td>пока жив клон</td>
-                </tr>
-                <tr>
                   <td><strong>Мульти-клон</strong></td>
                   <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>C</kbd><kbd>V</kbd><kbd>C</kbd></span></td>
                   <td><strong>1 за каст</strong></td>
@@ -181,7 +173,7 @@
                   <td class="nowrap"><span class="muted">меню J</span></td>
                   <td><strong>1 за каст</strong></td>
                   <td class="num">2</td>
-                  <td class="num">180 с</td>
+                  <td class="num">5 мин</td>
                   <td class="num">60 с</td>
                 </tr>
               </tbody>
@@ -196,7 +188,7 @@
       <details class="deep" id="q-clones-count">
         <summary>Сколько клонов выходит из одного каста?</summary>
         <div class="deep__body">
-          <p>Число растёт от <strong>освоения</strong> техники: теневой — 1 → 4, чиби — 1 → 5,
+          <p>Число растёт от <strong>освоения</strong> техники: теневой — 1 → 4,
             мульти — 4 → 10. Пока вилка мульти-клона не сомкнулась, точное число в ней выбирается
             случайно; у одиночных техник клоны выдаются строго по прогрессу. Медитация всегда даёт
             двух клонов.</p>
