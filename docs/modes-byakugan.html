@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Бьякуган — путь глаза — Naruto Mod</title>
+<meta name="description" content="Путь Бьякугана: как открыть глаз, круговое зрение и Мягкий кулак, техники ветки по освоению, удержание, клоны и что открывается дальше.">
+<meta name="theme-color" content="#0d0e12">
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="apple-touch-icon" href="assets/favicon.png">
+<link rel="stylesheet" href="style.css?v=9e6f9d0e">
+<script src="app.js" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#main">К содержимому</a>
+
+<!-- NAV:START -->
+<header class="site-head">
+  <div class="site-head__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__mark" aria-hidden="true">忍</span>
+      <span>Naruto Mod<span class="brand__sub">1.20.1 / Forge · вики форка</span></span>
+    </a>
+    <span class="site-head__spacer"></span>
+    <a class="head-link" href="techniques.html">Техники</a>
+    <a class="head-link" href="skills.html">Скилы</a>
+    <a class="head-link" href="faq.html">FAQ</a>
+    <div class="search" id="search">
+      <div class="search__field">
+        <span class="search__glyph" aria-hidden="true">⌕</span>
+        <input class="search__input" id="search-input" type="search" placeholder="Поиск: клоны, камуи, рецепт…" autocomplete="off" spellcheck="false" aria-label="Поиск по вики">
+        <span class="search__hint">Ctrl K</span>
+      </div>
+      <div class="search__panel" id="search-panel" role="listbox" aria-label="Результаты поиска"></div>
+    </div>
+  </div>
+</header>
+<!-- NAV:END -->
+
+<div class="layout">
+  <!-- SIDE:START -->
+<aside class="side" aria-label="Разделы вики">
+    <nav>
+      <div class="side__group">
+        <div class="side__label">Старт</div>
+        <a class="side__link" href="start.html">Первые 15 минут</a>
+        <a class="side__link" href="install.html">Установка</a>
+        <a class="side__link" href="get-techniques.html">Как получить технику</a>
+        <a class="side__link" href="index.html">Обзор</a>
+      </div>
+      <div class="side__group">
+        <div class="side__label">Играть</div>
+        <a class="side__link" href="basics.html">Основы</a>
+        <a class="side__link" href="techniques.html">Техники</a>
+        <a class="side__link" href="clones.html">Клоны и рабочие</a>
+      </div>
+      <div class="side__group">
+        <div class="side__label">Пути и режимы</div>
+        <a class="side__link" href="modes-sharingan.html">Шаринган</a>
+        <a class="side__link is-active" href="modes-byakugan.html" aria-current="page">Бьякуган</a>
+        <a class="side__link" href="modes-rinnegan.html">Риннеган</a>
+        <a class="side__link" href="modes-tenseigan.html">Тенсейган</a>
+        <a class="side__link" href="modes-senrigan.html">Сенриган</a>
+        <a class="side__link" href="modes-dharma.html">Глаз Дхармы</a>
+        <a class="side__link" href="modes.html">Сравнение режимов</a>
+        <a class="side__link" href="mode-damage.html">Урон режимов</a>
+      </div>
+      <div class="side__group">
+        <div class="side__label">Развитие</div>
+        <a class="side__link" href="skills.html">Дерево скилов</a>
+        <a class="side__link" href="mastery.html">Освоение</a>
+      </div>
+      <div class="side__group">
+        <div class="side__label">Справочник</div>
+        <a class="side__link" href="items.html">Предметы и рецепты</a>
+        <a class="side__link" href="world.html">Мир и Камуи</a>
+        <a class="side__link" href="structures.html">Постройки</a>
+        <a class="side__link" href="config.html">Настройки сервера</a>
+        <a class="side__link" href="faq.html">Вопросы</a>
+      </div>
+    </nav>
+    <p class="side__note">Версия мода <strong>1.9.0</strong> · Minecraft 1.20.1 · Forge 47.1.62.<br>Числа на страницах — из кода, а не из старых версий.</p>
+  </aside>
+<!-- SIDE:END -->
+
+  <main class="doc" id="main">
+    <header class="doc__head">
+      <div class="doc__kicker">Игра · режимы</div>
+      <h1>Бьякуган — путь глаза</h1>
+      <p class="doc__lead">
+        Бьякуган — глаз-стойка (комбо <code>313</code>): круговое зрение сквозь стены, чтение
+        чакры и тенкецу, Мягкий кулак (волновые удары, запечатывание каналов, опустошение чакры
+        цели). Прямого процента к урону не даёт — его ценность в зрении, контроле и ближнем бою,
+        урон ветки растёт с освоением. Ветка дерева — <strong>BYAKUGAN</strong>.
+      </p>
+      <div class="doc__meta">
+        <span>Стойка, комбо 313</span>
+        <span>Свиток обязателен</span>
+        <span>Конфиг: <code>dojutsu.byakuganEnabled</code></span>
+      </div>
+    </header>
+
+    <nav class="page-toc" aria-label="На этой странице">
+      <div class="page-toc__title">На этой странице</div>
+      <ol>
+        <li class="toc-l2"><a href="#path">Что это за путь</a></li>
+        <li class="toc-l2"><a href="#open">Как открыть</a></li>
+        <li class="toc-l2"><a href="#effects">Что даёт режим</a></li>
+        <li class="toc-l2"><a href="#upkeep">Удержание, цена, усталость</a></li>
+        <li class="toc-l2"><a href="#play">Как это играется</a></li>
+        <li class="toc-l2"><a href="#clones">Клоны и друзья</a></li>
+        <li class="toc-l2"><a href="#next">Что открывается дальше</a></li>
+      </ol>
+    </nav>
+
+    <section id="path">
+      <h2>Что это за путь</h2>
+      <p>
+        Ветка <strong>BYAKUGAN</strong> дерева скилов: глаз + 10 активов + дальний взгляд.
+        Роль: информация (зрение 16–32 блока, подсветка руд, дальний взгляд) и Мягкий кулак —
+        каждый удар рукой при открытом глазе запечатывает канал цели (tenketsu) и сливает её чакру.
+        Техники ветки: <a href="techniques/rotation.html">Вращение</a>,
+        <a href="techniques/circular_block.html">круговой блок</a>,
+        <a href="techniques/air_palm.html">воздушная ладонь</a>,
+        <a href="techniques/eight_trigrams_collapse.html">восемь триграмм</a>,
+        <a href="techniques/chakra_grip.html">хват чакры</a>,
+        <a href="techniques/palm_lance.html">копьё ладони</a>,
+        <a href="techniques/sixty_four_palms.html">64 ладони</a>,
+        <a href="techniques/juken_stance.html">стойка Мягкого кулака</a>,
+        очистка Мягкого кулака,
+        сонар.
+      </p>
+    </section>
+
+    <section id="open">
+      <h2>Как открыть</h2>
+      <ul>
+        <li><strong>Свиток обязателен</strong> (узел в списке <code>SCROLL_GATED</code>):
+          <code>scroll_byakugan</code>, без базы. Источники: сундук подземного зала святилища Нака,
+          тайник святилища Инари, археология (подозрительный песок и гравий), рыбалка, свитки
+          первого/второго круга, награды за испытания, ванильные сундуки первого круга — таблица на
+          <a href="get-techniques.html">«Как получить технику»</a>.</li>
+        <li><strong>Дерево:</strong> ветка BYAKUGAN, узел <code>byakugan_eye</code> (48 очков,
+          требует <code>byakugan_base</code>, свиток-гейт). Активы покупаются узлами без свитка.</li>
+        <li><strong>Вехи боссов:</strong> нет.</li>
+        <li><strong>Конфиг:</strong> <code>dojutsu.byakuganEnabled</code> (по умолчанию
+          <code>true</code>).</li>
+      </ul>
+    </section>
+
+    <section id="effects">
+      <h2>Что даёт режим</h2>
+      <p>
+        Глаз-стойка прямого процента к урону не даёт (строка
+        <a href="modes.html#table">сводной таблицы</a>: «свои пассивки»). Урон техник ветки растёт
+        с освоением: <code>masteredDamage = base × (1 + 0.75 × освоение)</code>.
+      </p>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr><th>Эффект</th><th>0 % освоения</th><th>100 % освоения</th></tr></thead>
+          <tbody>
+            <tr><td>Круговое зрение (узлы <code>byakugan_wide</code>/<code>wide2</code> по +8)</td><td>16 блоков</td><td>32 блока</td></tr>
+            <tr><td>Урон техник ветки (множитель)</td><td>×1</td><td>×1.75</td></tr>
+            <tr><td>Мягкий кулак: слив чакры / запечатывание канала</td><td>10 чакры / 60 тиков</td><td>10 чакры / 60 тиков</td></tr>
+            <tr><td>Волна Мягкого кулака (8 стамины за взмах, дальность 5)</td><td>×0.2 урона руки</td><td>×1.0 урона руки</td></tr>
+            <tr><td>Вращение: урон за удар (радиус 3)</td><td>2</td><td>3.5</td></tr>
+            <tr><td>Воздушная ладонь (дальность 20)</td><td>4</td><td>7</td></tr>
+            <tr><td>Копьё ладони: рывок / урон</td><td>5 блоков / 12</td><td>11 блоков / 12</td></tr>
+            <tr><td>64 ладони: урон за ладонь / число ладоней</td><td>1.5 / 2</td><td>2.625 / 64</td></tr>
+            <tr><td>Дальний взгляд (канал, зум)</td><td>~4×, 0.1 чакры/тик</td><td>~4×, 0.1 чакры/тик</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="small muted">
+        Пассивы без шкалы освоения: тенкецу-удар (моб получает Weakness + Mining Fatigue на 100
+        тиков), анатомический масштаб (счётчики убийств по типу моба, урон Мягкого кулака до ×5),
+        вражеский пул чакры (пороги дебаффов 75/50/25/10/0 %), хирургическое извлечение (копание
+        с Shift = шёлковое касание).
+      </p>
+    </section>
+
+    <section id="upkeep">
+      <h2>Удержание, цена, усталость</h2>
+      <p>
+        Удержание глаза — растущая кривая <code>ModeResourceCurve</code>: база <strong>0.08 %</strong>
+        максимума чакры, рампа <strong>0.00260 %/с</strong>, tau 60 с. Кривая стартует дешевле
+        регенерации, поэтому глаз не глушит её первые минуты; освоение замедляет рост, но не делает
+        глаз бесплатным. Если чакры не хватает — глаз гаснет и закрывает зависимые техники.
+      </p>
+      <p>
+        Отдельная плата у активов: Вращение 0.5/тик (канал), стойка Мягкого кулака 0.03/тик
+        (бесплатно при освоении ≥ 0.5), дальний взгляд 0.1/тик. Волна Мягкого кулака стоит стамины
+        (8 за взмах), а не чакры.
+      </p>
+      <p class="small muted">
+        Общие правила удержания режимов — <a href="modes.html#table">сводная таблица</a>;
+        процентный урон режимов и его конфиг — <a href="mode-damage.html">«Урон режимов»</a>.
+      </p>
+    </section>
+
+    <section id="play">
+      <h2>Как это играется</h2>
+      <p>
+        Базовый цикл: держи глаз открытым — видишь всё сквозь стены (16–32 блока), читаешь чакру
+        и руды (сонар), а в ближнем бою каждый удар рукой запечатывает канал цели на 60 тиков:
+        враг не может начать технику, а его чакра тает. Против кастеров это выключатель, против
+        мобов — Weakness + Mining Fatigue и слив чакры.
+      </p>
+      <p>
+        Мягкий кулак — дешёвый sustained-урон без оружия: волна за 8 стамины, урон растёт с зарядом
+        и освоением (до ×1.75), анатомический масштаб добавляет до ×5 за тип моба. Альтернатива —
+        плащи: они дают процент к урону и защиту, но платят чакрой и занимают слот тела; Бьякуган
+        слот тела не занимает и даёт информацию, а не множитель. Дальний взгляд (~4× зум) — инструмент
+        разведки, а не боя.
+      </p>
+    </section>
+
+    <section id="clones">
+      <h2>Клоны и друзья</h2>
+      <p>
+        Боевые клоны наследуют открытые глаза кастера: аура глаза и ёмкость синхронизируются
+        (<code>CloneModes</code>). Рабочие смены боевую ауру не носят, но скорость и шаг наследуют
+        от режимов кастера (<code>WorkerHaste</code>).
+      </p>
+      <p>
+        Друзья и союзники Мягким кулаком не задеваются (удар по другу не запечатывает канал и не
+        сливает чакру). Волна Мягкого кулака бьёт по враждебным телам в конусе 15°.
+      </p>
+    </section>
+
+    <section id="next">
+      <h2>Что открывается дальше</h2>
+      <ul>
+        <li><strong>Тенсейган</strong> — следующий глаз пути (своей страницы у него пока нет;
+          механика — в <a href="modes.html#table">сводной таблице</a>): требует <em>изученного</em>
+          Бьякугана (узел <code>tenseigan_eye</code> ← <code>ability:byakugan</code>), свиток
+          <code>scroll_tenseigan</code> (база — Бьякуган): сокровищницы городов Энда, библиотекарь
+          5-го уровня за 80 изумрудов, странствующий торговец за 96. При жёсткой прогрессии — веха
+          <strong>Иссушение</strong>. Тенсейган даёт полёт, −25 % входящего урона и 9 сфер истины.</li>
+        <li><strong><a href="techniques/six_paths_mode.html">Режим Шести Путей</a></strong> —
+          вершина обеих линий: требует изученный Риннеган <em>или</em> Тенсейган и активный этот
+          глаз, 100 сенина (75 при открытом Мудреце), вехи <code>six_paths_dragon</code> +
+          <code>warden_six_paths</code>.</li>
+        <li>Дхарма и Сенриган независимы от Бьякугана — их ветки не требуют этого глаза.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+
+<!-- FOOT:START -->
+<footer class="site-foot">
+  <div class="site-foot__inner">
+    <div class="site-foot__col">
+      <div class="site-foot__title">Вики</div>
+      <a href="index.html">Обзор</a>
+      <a href="install.html">Установка</a>
+      <a href="basics.html">Основы</a>
+      <a href="techniques.html">Техники</a>
+    </div>
+    <div class="site-foot__col">
+      <div class="site-foot__title">Режимы</div>
+      <a href="modes.html">Сравнение режимов</a>
+      <a href="mode-damage.html">Урон режимов</a>
+    </div>
+    <div class="site-foot__col">
+      <div class="site-foot__title">Развитие</div>
+      <a href="clones.html">Клоны и рабочие</a>
+      <a href="skills.html">Дерево скилов</a>
+      <a href="mastery.html">Освоение</a>
+    </div>
+    <div class="site-foot__col">
+      <div class="site-foot__title">Справочник</div>
+      <a href="items.html">Предметы и рецепты</a>
+      <a href="world.html">Мир и Камуи</a>
+      <a href="structures.html">Постройки</a>
+      <a href="config.html">Настройки</a>
+      <a href="faq.html">Вопросы</a>
+    </div>
+    <div class="site-foot__col">
+      <div class="site-foot__title">Ссылки</div>
+      <a href="https://github.com/StandarterDF/Naruto-Mod" rel="noopener">Исходники форка</a>
+      <a href="https://github.com/sekwah41/Naruto-Mod" rel="noopener">Оригинал Sekwah</a>
+    </div>
+  </div>
+  <div class="site-foot__tail">
+    Naruto Mod 1.9.0 · Minecraft 1.20.1 · Forge 47.1.62. Вики собрана по коду мода; на серверах
+    с изменённым конфигом числа могут отличаться.
+  </div>
+</footer>
+<!-- FOOT:END -->
+</body>
+</html>

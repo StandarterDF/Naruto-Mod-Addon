@@ -1,8 +1,8 @@
 {
   "generatedBy": "tools/jutsu_facts.py",
   "meta": {
-    "abilities": 178,
-    "skillNodes": 361,
+    "abilities": 172,
+    "skillNodes": 355,
     "scrollGated": 54,
     "warnings": []
   },
@@ -150,23 +150,6 @@
       "basic": true
     },
     "shadow_clone": {
-      "class": "ShadowCloneJutsuAbility",
-      "file": "src/main/java/com/sekwah/narutoaddon/abilities/jutsus/ShadowCloneJutsuAbility.java",
-      "activation": "INSTANT",
-      "cooldownTicks": null,
-      "cost": 75,
-      "costConstants": {
-        "WORKER_COST": 75
-      },
-      "damage": null,
-      "damageConstants": {},
-      "radius": 1.6,
-      "durationTicks": null,
-      "nature": null,
-      "noiseRadius": 24,
-      "basic": false
-    },
-    "chibi_shadow_clone": {
       "class": "ShadowCloneJutsuAbility",
       "file": "src/main/java/com/sekwah/narutoaddon/abilities/jutsus/ShadowCloneJutsuAbility.java",
       "activation": "INSTANT",
@@ -354,7 +337,8 @@
       "damage": 16.0,
       "damageConstants": {
         "MIN_DAMAGE": 4.0,
-        "MAX_DAMAGE": 16.0
+        "MAX_DAMAGE": 16.0,
+        "GRIP_PULSE_DAMAGE": 2.0
       },
       "radius": null,
       "durationTicks": null,
@@ -614,10 +598,10 @@
       "costConstants": {
         "COST_SHARE_TICKS": 20
       },
-      "damage": 20,
+      "damage": 22.5,
       "damageConstants": {
-        "DAMAGE_MIN": 2.0,
-        "DAMAGE_MAX": 18.0,
+        "DAMAGE_MIN": 8.0,
+        "DAMAGE_MAX": 22.5,
         "DAMAGE_INTERVAL": 20
       },
       "radius": 7.0,
@@ -957,7 +941,7 @@
         "DAMAGE": 6.0
       },
       "radius": 30.0,
-      "durationTicks": 60,
+      "durationTicks": 600,
       "nature": null,
       "noiseRadius": 0,
       "basic": false
@@ -966,7 +950,7 @@
       "class": "KuraiAbility",
       "file": "src/main/java/com/sekwah/narutoaddon/abilities/jutsus/KuraiAbility.java",
       "activation": "INSTANT",
-      "cooldownTicks": 600,
+      "cooldownTicks": 100,
       "cost": 45.0,
       "costConstants": {
         "COST": 45.0
@@ -1001,10 +985,8 @@
       "file": "src/main/java/com/sekwah/narutoaddon/abilities/jutsus/HaloHurricaneAbility.java",
       "activation": "INSTANT",
       "cooldownTicks": 400,
-      "cost": 80.0,
-      "costConstants": {
-        "COST": 80.0
-      },
+      "cost": null,
+      "costConstants": {},
       "damage": null,
       "damageConstants": {},
       "radius": null,
@@ -1260,10 +1242,8 @@
       "file": "src/main/java/com/sekwah/narutoaddon/abilities/jutsus/TailedBallAbility.java",
       "activation": "CHANNELED",
       "cooldownTicks": null,
-      "cost": 80.0,
-      "costConstants": {
-        "OPEN_COST": 80.0
-      },
+      "cost": null,
+      "costConstants": {},
       "damage": null,
       "damageConstants": {},
       "radius": null,
@@ -1892,6 +1872,23 @@
       "noiseRadius": null,
       "basic": false
     },
+    "dimension_expel": {
+      "class": "DimensionExpelAbility",
+      "file": "src/main/java/com/sekwah/narutoaddon/abilities/jutsus/DimensionExpelAbility.java",
+      "activation": "INSTANT",
+      "cooldownTicks": 100,
+      "cost": 30.0,
+      "costConstants": {
+        "COST": 30.0
+      },
+      "damage": null,
+      "damageConstants": {},
+      "radius": 32.0,
+      "durationTicks": null,
+      "nature": null,
+      "noiseRadius": null,
+      "basic": false
+    },
     "armor_collapse": {
       "class": "ArmorCollapseAbility",
       "file": "src/main/java/com/sekwah/narutoaddon/abilities/jutsus/ArmorCollapseAbility.java",
@@ -2319,40 +2316,6 @@
       "noiseRadius": 10,
       "basic": false
     },
-    "clone_decoy": {
-      "class": "DecoyCloneAbility",
-      "file": "src/main/java/com/sekwah/narutoaddon/abilities/jutsus/DecoyCloneAbility.java",
-      "activation": "INSTANT",
-      "cooldownTicks": 120,
-      "cost": 15.0,
-      "costConstants": {
-        "COST": 15.0
-      },
-      "damage": null,
-      "damageConstants": {},
-      "radius": 12,
-      "durationTicks": 160,
-      "nature": null,
-      "noiseRadius": 12,
-      "basic": false
-    },
-    "clone_medic": {
-      "class": "MedicCloneAbility",
-      "file": "src/main/java/com/sekwah/narutoaddon/abilities/jutsus/MedicCloneAbility.java",
-      "activation": "INSTANT",
-      "cooldownTicks": 600,
-      "cost": 55.0,
-      "costConstants": {
-        "COST": 55.0
-      },
-      "damage": null,
-      "damageConstants": {},
-      "radius": 8,
-      "durationTicks": 400,
-      "nature": null,
-      "noiseRadius": 8,
-      "basic": false
-    },
     "shuriken_shadow": {
       "class": "ShurikenShadowAbility",
       "file": "src/main/java/com/sekwah/narutoaddon/abilities/jutsus/ShurikenShadowAbility.java",
@@ -2423,76 +2386,6 @@
       "durationTicks": null,
       "nature": null,
       "noiseRadius": 0,
-      "basic": false
-    },
-    "clone_swap": {
-      "class": "CloneSwapAbility",
-      "file": "src/main/java/com/sekwah/narutoaddon/abilities/jutsus/CloneSwapAbility.java",
-      "activation": "INSTANT",
-      "cooldownTicks": 160,
-      "cost": 20.0,
-      "costConstants": {
-        "COST": 20.0
-      },
-      "damage": null,
-      "damageConstants": {},
-      "radius": 32.0,
-      "durationTicks": null,
-      "nature": null,
-      "noiseRadius": 12,
-      "basic": false
-    },
-    "water_clone": {
-      "class": "WaterCloneAbility",
-      "file": "src/main/java/com/sekwah/narutoaddon/abilities/jutsus/WaterCloneAbility.java",
-      "activation": "INSTANT",
-      "cooldownTicks": 160,
-      "cost": 35.0,
-      "costConstants": {
-        "COST": 35.0
-      },
-      "damage": 0.4,
-      "damageConstants": {
-        "DAMAGE_MULTIPLIER": 0.4
-      },
-      "radius": 24.0,
-      "durationTicks": 400,
-      "nature": null,
-      "noiseRadius": 12,
-      "basic": false
-    },
-    "mud_clone": {
-      "class": "MudCloneAbility",
-      "file": "src/main/java/com/sekwah/narutoaddon/abilities/jutsus/MudCloneAbility.java",
-      "activation": "INSTANT",
-      "cooldownTicks": 300,
-      "cost": 50.0,
-      "costConstants": {
-        "COST": 50.0
-      },
-      "damage": null,
-      "damageConstants": {},
-      "radius": 16,
-      "durationTicks": 300,
-      "nature": null,
-      "noiseRadius": 16,
-      "basic": false
-    },
-    "clay_clone": {
-      "class": "ClayCloneAbility",
-      "file": "src/main/java/com/sekwah/narutoaddon/abilities/jutsus/ClayCloneAbility.java",
-      "activation": "INSTANT",
-      "cooldownTicks": 500,
-      "cost": 65.0,
-      "costConstants": {
-        "COST": 65.0
-      },
-      "damage": null,
-      "damageConstants": {},
-      "radius": 20,
-      "durationTicks": 600,
-      "nature": null,
-      "noiseRadius": 20,
       "basic": false
     },
     "projectile_cut": {
@@ -2807,7 +2700,7 @@
       },
       "damage": null,
       "damageConstants": {},
-      "radius": 4.5,
+      "radius": null,
       "durationTicks": null,
       "nature": null,
       "noiseRadius": 0,
@@ -3216,8 +3109,8 @@
       ],
       "scrollGated": false
     },
-    "ability:chakra_whetstone": {
-      "path": "ken_chakra_whetstone",
+    "ability:field_repair": {
+      "path": "ken_field_repair",
       "branch": "KENJUTSU",
       "x": 2,
       "y": 0,
@@ -3646,76 +3539,10 @@
       ],
       "scrollGated": false
     },
-    "ability:clone_decoy": {
-      "path": "clone_decoy",
-      "branch": "CLONES",
-      "x": 2,
-      "y": 2,
-      "cost": 22,
-      "requires": [
-        "clone_drill"
-      ],
-      "scrollGated": false
-    },
-    "ability:clone_medic": {
-      "path": "clone_medic",
-      "branch": "CLONES",
-      "x": 3,
-      "y": 3,
-      "cost": 30,
-      "requires": [
-        "clone_drill"
-      ],
-      "scrollGated": false
-    },
-    "ability:clone_swap": {
-      "path": "clone_swap",
-      "branch": "CLONES",
-      "x": 2,
-      "y": 0,
-      "cost": 24,
-      "requires": [
-        "clone_focus"
-      ],
-      "scrollGated": false
-    },
-    "ability:water_clone": {
-      "path": "clone_water",
-      "branch": "CLONES",
-      "x": 4,
-      "y": 2,
-      "cost": 34,
-      "requires": [
-        "clone_drill"
-      ],
-      "scrollGated": false
-    },
-    "ability:mud_clone": {
-      "path": "clone_mud",
-      "branch": "CLONES",
-      "x": 0,
-      "y": 3,
-      "cost": 38,
-      "requires": [
-        "clone_vitality"
-      ],
-      "scrollGated": false
-    },
-    "ability:clay_clone": {
-      "path": "clone_clay",
-      "branch": "CLONES",
-      "x": 2,
-      "y": 5,
-      "cost": 46,
-      "requires": [
-        "clone_vitality"
-      ],
-      "scrollGated": false
-    },
     "ability:clone_sparring": {
       "path": "clone_sparring",
       "branch": "CLONES",
-      "x": 3,
+      "x": 2,
       "y": 0,
       "cost": 30,
       "requires": [
@@ -3726,8 +3553,8 @@
     "ability:clone_sacrifice": {
       "path": "clone_sacrifice",
       "branch": "CLONES",
-      "x": 0,
-      "y": 2,
+      "x": 1,
+      "y": 4,
       "cost": 34,
       "requires": [
         "clone_vitality"
@@ -3784,17 +3611,6 @@
       "x": 4,
       "y": 3,
       "cost": 18,
-      "requires": [
-        "clone_drill"
-      ],
-      "scrollGated": false
-    },
-    "ability:chibi_shadow_clone": {
-      "path": "clone_chibi",
-      "branch": "CLONES",
-      "x": 1,
-      "y": 3,
-      "cost": 34,
       "requires": [
         "clone_drill"
       ],
@@ -5754,8 +5570,8 @@
       ],
       "scrollGated": false
     },
-    "ken_chakra_whetstone": {
-      "path": "ken_chakra_whetstone",
+    "ken_field_repair": {
+      "path": "ken_field_repair",
       "branch": "KENJUTSU",
       "x": 2,
       "y": 0,
@@ -6497,17 +6313,6 @@
       ],
       "scrollGated": false
     },
-    "clone_decoy": {
-      "path": "clone_decoy",
-      "branch": "CLONES",
-      "x": 2,
-      "y": 2,
-      "cost": 22,
-      "requires": [
-        "clone_drill"
-      ],
-      "scrollGated": false
-    },
     "clone_medic": {
       "path": "clone_medic",
       "branch": "CLONES",
@@ -6519,54 +6324,10 @@
       ],
       "scrollGated": false
     },
-    "clone_swap": {
-      "path": "clone_swap",
-      "branch": "CLONES",
-      "x": 2,
-      "y": 0,
-      "cost": 24,
-      "requires": [
-        "clone_focus"
-      ],
-      "scrollGated": false
-    },
-    "clone_water": {
-      "path": "clone_water",
-      "branch": "CLONES",
-      "x": 4,
-      "y": 2,
-      "cost": 34,
-      "requires": [
-        "clone_drill"
-      ],
-      "scrollGated": false
-    },
-    "clone_mud": {
-      "path": "clone_mud",
-      "branch": "CLONES",
-      "x": 0,
-      "y": 3,
-      "cost": 38,
-      "requires": [
-        "clone_vitality"
-      ],
-      "scrollGated": false
-    },
-    "clone_clay": {
-      "path": "clone_clay",
-      "branch": "CLONES",
-      "x": 2,
-      "y": 5,
-      "cost": 46,
-      "requires": [
-        "clone_vitality"
-      ],
-      "scrollGated": false
-    },
     "clone_sparring": {
       "path": "clone_sparring",
       "branch": "CLONES",
-      "x": 3,
+      "x": 2,
       "y": 0,
       "cost": 30,
       "requires": [
@@ -6577,8 +6338,8 @@
     "clone_sacrifice": {
       "path": "clone_sacrifice",
       "branch": "CLONES",
-      "x": 0,
-      "y": 2,
+      "x": 1,
+      "y": 4,
       "cost": 34,
       "requires": [
         "clone_vitality"
@@ -6662,17 +6423,6 @@
       ],
       "scrollGated": false
     },
-    "clone_chibi": {
-      "path": "clone_chibi",
-      "branch": "CLONES",
-      "x": 1,
-      "y": 3,
-      "cost": 34,
-      "requires": [
-        "clone_drill"
-      ],
-      "scrollGated": false
-    },
     "clone_multi": {
       "path": "clone_multi",
       "branch": "CLONES",
@@ -6687,11 +6437,10 @@
     "clone_vitality": {
       "path": "clone_vitality",
       "branch": "CLONES",
-      "x": 1,
+      "x": 2,
       "y": 4,
       "cost": 26,
       "requires": [
-        "clone_chibi",
         "clone_multi"
       ],
       "scrollGated": false
@@ -6721,7 +6470,7 @@
     "clone_mastery": {
       "path": "clone_mastery",
       "branch": "CLONES",
-      "x": 3,
+      "x": 4,
       "y": 4,
       "cost": 40,
       "requires": [
@@ -6754,7 +6503,7 @@
     "clone_legend": {
       "path": "clone_legend",
       "branch": "CLONES",
-      "x": 2,
+      "x": 3,
       "y": 4,
       "cost": 42,
       "requires": [
@@ -6766,7 +6515,7 @@
     "clone_lifetime": {
       "path": "clone_lifetime",
       "branch": "CLONES",
-      "x": 3,
+      "x": 4,
       "y": 5,
       "cost": 36,
       "requires": [
@@ -6799,7 +6548,7 @@
     "labour_grit": {
       "path": "labour_grit",
       "branch": "CLONES",
-      "x": 7,
+      "x": 6,
       "y": 1,
       "cost": 13,
       "requires": [
@@ -6811,7 +6560,7 @@
       "path": "labour_chop",
       "branch": "CLONES",
       "x": 7,
-      "y": 2,
+      "y": 1,
       "cost": 18,
       "requires": [
         "labour_grit"
@@ -6821,8 +6570,8 @@
     "labour_mine": {
       "path": "labour_mine",
       "branch": "CLONES",
-      "x": 8,
-      "y": 1,
+      "x": 7,
+      "y": 2,
       "cost": 18,
       "requires": [
         "labour_grit"
@@ -6832,7 +6581,7 @@
     "labour_hunt": {
       "path": "labour_hunt",
       "branch": "CLONES",
-      "x": 7,
+      "x": 6,
       "y": 0,
       "cost": 18,
       "requires": [
@@ -6854,7 +6603,7 @@
     "labour_efficiency": {
       "path": "labour_efficiency",
       "branch": "CLONES",
-      "x": 6,
+      "x": 5,
       "y": 0,
       "cost": 13,
       "requires": [
@@ -6876,7 +6625,7 @@
     "labour_lifetime": {
       "path": "labour_lifetime",
       "branch": "CLONES",
-      "x": 5,
+      "x": 4,
       "y": 0,
       "cost": 13,
       "requires": [
@@ -6933,7 +6682,7 @@
       "y": 2,
       "cost": 19,
       "requires": [
-        "space_thread"
+        "space_anchor"
       ],
       "scrollGated": false
     },
@@ -8986,6 +8735,10 @@
         {
           "kind": "loot_modifier",
           "path": "loot_modifiers/scrolls_boss_guardian.json"
+        },
+        {
+          "kind": "loot_modifier",
+          "path": "loot_modifiers/scrolls_nether.json"
         }
       ]
     },
@@ -8996,6 +8749,10 @@
         {
           "kind": "loot_modifier",
           "path": "loot_modifiers/scrolls_boss_guardian.json"
+        },
+        {
+          "kind": "loot_modifier",
+          "path": "loot_modifiers/scrolls_nether.json"
         }
       ]
     },
@@ -9641,7 +9398,7 @@
       "warden_six_paths"
     ],
     "sage_mode": [
-      "warden"
+      "ender_dragon"
     ],
     "perfect_cloak": [
       "warden"
@@ -9942,12 +9699,6 @@
         "weight": null
       }
     ],
-    "kamui": [
-      {
-        "id": "sharingan",
-        "weight": null
-      }
-    ],
     "kamui_phasing": [
       {
         "id": "kamui",
@@ -10095,12 +9846,6 @@
     "shadow_clone": [
       {
         "id": "chakra_charge",
-        "weight": null
-      }
-    ],
-    "chibi_shadow_clone": [
-      {
-        "id": "shadow_clone",
         "weight": null
       }
     ],

@@ -12,7 +12,7 @@
 <meta property="og:title" content="Naruto Mod — вики (Minecraft 1.20.1 / Forge)">
 <meta property="og:description" content="Техники, клоны, дерево скилов и освоение — по коду версии 1.9.0.">
 <meta property="og:image" content="assets/narutologo.png">
-<link rel="stylesheet" href="style.css?v=784d5948">
+<link rel="stylesheet" href="style.css?v=9e6f9d0e">
 <script src="app.js" defer></script>
 <script src="recipes-data.js" defer></script>
 <script src="craft.js" defer></script>
@@ -20,6 +20,7 @@
 <body>
 <a class="skip-link" href="#main">К содержимому</a>
 
+<!-- NAV:START -->
 <header class="site-head">
   <div class="site-head__inner">
     <a class="brand" href="index.html">
@@ -40,23 +41,33 @@
     </div>
   </div>
 </header>
+<!-- NAV:END -->
 
 <div class="layout">
-  <aside class="side" aria-label="Разделы вики">
+  <!-- SIDE:START -->
+<aside class="side" aria-label="Разделы вики">
     <nav>
       <div class="side__group">
-        <div class="side__label">Начало</div>
-        <a class="side__link" href="index.html">Обзор</a>
+        <div class="side__label">Старт</div>
+        <a class="side__link" href="start.html">Первые 15 минут</a>
         <a class="side__link" href="install.html">Установка</a>
+        <a class="side__link" href="get-techniques.html">Как получить технику</a>
+        <a class="side__link is-active" href="index.html" aria-current="page">Обзор</a>
       </div>
       <div class="side__group">
-        <div class="side__label">Игра</div>
+        <div class="side__label">Играть</div>
         <a class="side__link" href="basics.html">Основы</a>
         <a class="side__link" href="techniques.html">Техники</a>
         <a class="side__link" href="clones.html">Клоны и рабочие</a>
       </div>
       <div class="side__group">
-        <div class="side__label">Режимы</div>
+        <div class="side__label">Пути и режимы</div>
+        <a class="side__link" href="modes-sharingan.html">Шаринган</a>
+        <a class="side__link" href="modes-byakugan.html">Бьякуган</a>
+        <a class="side__link" href="modes-rinnegan.html">Риннеган</a>
+        <a class="side__link" href="modes-tenseigan.html">Тенсейган</a>
+        <a class="side__link" href="modes-senrigan.html">Сенриган</a>
+        <a class="side__link" href="modes-dharma.html">Глаз Дхармы</a>
         <a class="side__link" href="modes.html">Сравнение режимов</a>
         <a class="side__link" href="mode-damage.html">Урон режимов</a>
       </div>
@@ -71,14 +82,12 @@
         <a class="side__link" href="world.html">Мир и Камуи</a>
         <a class="side__link" href="structures.html">Постройки</a>
         <a class="side__link" href="config.html">Настройки сервера</a>
-      </div>
-      <div class="side__group">
-        <div class="side__label">Ещё</div>
         <a class="side__link" href="faq.html">Вопросы</a>
       </div>
     </nav>
     <p class="side__note">Версия мода <strong>1.9.0</strong> · Minecraft 1.20.1 · Forge 47.1.62.<br>Числа на страницах — из кода, а не из старых версий.</p>
   </aside>
+<!-- SIDE:END -->
 
   <main class="doc" id="main">
     <header class="doc__head">
@@ -102,9 +111,52 @@
       </div>
     </header>
 
+    <section id="scenarios">
+      <h2 id="s-scenarios">Сценарии: выберите свой путь</h2>
+      <div class="cols">
+        <div class="panel">
+          <div class="panel__title">Я только поставил мод</div>
+          <p>Мод стоит, но техники не кастуются? Включите ниндзя-режим и повторите первые шаги.</p>
+          <p>
+            <a href="install.html#client">Установка</a> ·
+            <a href="basics.html#ninja">Ниндзя-режим</a> ·
+            <a href="start.html">Первые 15 минут</a>
+          </p>
+        </div>
+        <div class="panel">
+          <div class="panel__title">Хочу первую технику</div>
+          <p>Купите первый узел дерева и вызовите своего первого клона.</p>
+          <p>
+            <a href="skills.html#b-core">Ветка «Ядро»</a> ·
+            <a href="techniques.html#clones">Теневые клоны</a> ·
+            <a href="start.html">Первые 15 минут</a>
+          </p>
+        </div>
+        <div class="panel">
+          <div class="panel__title">Не понимаю комбо</div>
+          <p>Разберитесь, как <kbd>C</kbd>, <kbd>V</kbd> и <kbd>B</kbd> складываются в технику.</p>
+          <p>
+            <a href="#combo">Как читать комбо</a> ·
+            <a href="basics.html#types">Типы техник</a> ·
+            <a href="techniques.html">Техники</a>
+          </p>
+        </div>
+        <div class="panel">
+          <div class="panel__title">Хочу глаз или режим</div>
+          <p>Додзюцу и Режим Мудреца: что открывается и чем это кормится.</p>
+          <p>
+            <a href="techniques.html#dojutsu">Додзюцу</a> ·
+            <a href="techniques.html#senjutsu">Режим Мудреца</a> ·
+            <a href="modes.html">Сравнение режимов</a>
+          </p>
+        </div>
+      </div>
+    </section>
+
     <nav class="page-toc" aria-label="На этой странице">
       <div class="page-toc__title">На этой странице</div>
       <ol>
+        <li class="toc-l2"><a href="#scenarios">Сценарии</a></li>
         <li class="toc-l2"><a href="#start">С чего начать</a></li>
         <li class="toc-l2"><a href="#how">Как это работает</a></li>
         <li class="toc-l2"><a href="#keys">Клавиши</a></li>
@@ -334,6 +386,7 @@
   </main>
 </div>
 
+<!-- FOOT:START -->
 <footer class="site-foot">
   <div class="site-foot__inner">
     <div class="site-foot__col">
@@ -342,6 +395,11 @@
       <a href="install.html">Установка</a>
       <a href="basics.html">Основы</a>
       <a href="techniques.html">Техники</a>
+    </div>
+    <div class="site-foot__col">
+      <div class="site-foot__title">Режимы</div>
+      <a href="modes.html">Сравнение режимов</a>
+      <a href="mode-damage.html">Урон режимов</a>
     </div>
     <div class="site-foot__col">
       <div class="site-foot__title">Развитие</div>
@@ -353,6 +411,7 @@
       <div class="site-foot__title">Справочник</div>
       <a href="items.html">Предметы и рецепты</a>
       <a href="world.html">Мир и Камуи</a>
+      <a href="structures.html">Постройки</a>
       <a href="config.html">Настройки</a>
       <a href="faq.html">Вопросы</a>
     </div>
@@ -367,5 +426,6 @@
     с изменённым конфигом числа могут отличаться.
   </div>
 </footer>
+<!-- FOOT:END -->
 </body>
 </html>
