@@ -277,6 +277,32 @@ def format_cost(cost, ability: dict):
     return text
 
 
+def desc_price_phrase(desc: str):
+    """Honest cost phrase from the description when code has no price."""
+    d = (desc or "").lower()
+    if "бесплатно" in d:
+        return "бесплатно"
+    if "вся чакра" in d:
+        return "вся чакра"
+    if "% пула" in d or "доля пула" in d:
+        return "доля пула"
+    return None
+
+
+def resolve_price(facts_price, jd_cost, desc_clean, variant):
+    """(price_text, from_code). Never fall back to a stale manual number:
+    variants keep their manual cost; registered techniques without a code
+    price get an honest 'depends' phrase instead of a possibly-wrong digit."""
+    if facts_price:
+        return facts_price, True
+    if variant:
+        return jd_cost or "—", False
+    phrase = desc_price_phrase(desc_clean)
+    if phrase:
+        return phrase, False
+    return "зависит — см. описание", False
+
+
 _DIGIT_LETTERS = {"1": "C", "2": "V", "3": "B"}
 
 
@@ -710,6 +736,7 @@ def main() -> int:
             node = skills_by_path[sp]
         return node
 
+    manual_price_slugs = []
     expected_files = {}
     for tech in techniques:
         slug = tech["slug"]
@@ -766,7 +793,11 @@ def main() -> int:
         meta_desc = desc_clean[:160].strip()
 
         facts_price = format_cost(facts_cost, ab) if (not variant) else None
-        price_val = facts_price or jd_cost or "\u2014"
+        price_val, price_from_code = resolve_price(
+            facts_price, jd_cost, desc_clean, variant
+        )
+        if not price_from_code and price_val != "\u2014":
+            manual_price_slugs.append(slug)
 
         # how section
         how_parts = []
@@ -951,9 +982,10 @@ def main() -> int:
                 % esc(input_label(combo_input))
             )
         rows.append("<tr><td>\u0422\u0438\u043f</td><td>%s</td></tr>" % esc(jtype))
-        rows.append(
-            "<tr><td>\u0426\u0435\u043d\u0430</td><td>%s</td></tr>" % esc(price_val)
-        )
+        price_cell = esc(price_val)
+        if (not price_from_code) and (not variant) and price_val != "—":
+            price_cell += ' · <a href="../mastery.html">Освоение</a>'
+        rows.append("<tr><td>Цена</td><td>%s</td></tr>" % price_cell)
         if jd_cooldown:
             cd_val = jd_cooldown
         elif (not variant) and cooldown_ticks is not None:
@@ -1086,8 +1118,9 @@ def main() -> int:
                 cd_ticks = cooldown_ticks if cooldown_ticks is not None else "\u2014"
                 code_constants_html = (
                     '<details class="deep" id="code-constants"><summary>\u041a\u043e\u043d\u0441\u0442\u0430\u043d\u0442\u044b \u0432 \u043a\u043e\u0434\u0435</summary>'
-                    '<div class="deep__body"><p>\u041a\u043e\u043d\u0441\u0442\u0430\u043d\u0442\u044b \u0432 \u043a\u043e\u0434\u0435: %s, COOLDOWN=%s. '
-                    "\u042d\u0442\u043e \u043c\u043e\u0433\u0443\u0442 \u0431\u044b\u0442\u044c \u0446\u0435\u043d\u044b \u0434\u0440\u0443\u0433\u043e\u0433\u043e \u0440\u0435\u0436\u0438\u043c\u0430/\u0442\u0438\u043a\u0430.</p></div></details>"
+                    '<div class="deep__body"><p>Так выглядят константы в коде: %s, COOLDOWN=%s. '
+                    "Если число расходится с таблицей выше — верь таблице и описанию: "
+                    "они собраны из фактической цены, а не из этих констант.</p></div></details>"
                     % (esc(parts_c), esc(cd_ticks))
                 )
 
@@ -1497,6 +1530,13 @@ def main() -> int:
         print("link warnings (not found & not linked): %d" % len(link_warnings))
         for w in link_warnings[:20]:
             print("  -", w)
+    if manual_price_slugs:
+        print(
+            "warning: %d technique(s) show a price NOT taken from code constants "
+            "(manual data / 'depends'); verify against the game:"
+            % len(manual_price_slugs)
+        )
+        print("  " + ", ".join(sorted(manual_price_slugs)))
 
     print("pages: %d" % len(techniques))
     if write:
