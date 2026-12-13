@@ -148,6 +148,7 @@
         "golden_wheel",
         "gravity_drill",
         "juken_purge",
+        "mass_genjutsu",
         "orb_cocoon",
         "orb_shot",
         "otsutsuki_will",
@@ -264,9 +265,7 @@
     {
       "id": "other",
       "name": "Прочее",
-      "slugs": [
-        "mass_genjutsu"
-      ]
+      "slugs": []
     }
   ],
   "techniques": [
@@ -3353,8 +3352,8 @@
       "id": "mass_genjutsu",
       "name": "Риннеган: Массовое гендзюцу",
       "nameEn": "Rinnegan: Mass Genjutsu",
-      "categoryId": "other",
-      "category": "Прочее",
+      "categoryId": "dojutsu",
+      "category": "Додзюцу",
       "combo": "2322",
       "comboLetters": "VBVV",
       "comboInput": "tap",

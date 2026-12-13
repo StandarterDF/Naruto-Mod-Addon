@@ -154,6 +154,7 @@ PREFIX_CATEGORY: list[tuple[str, str]] = [
     ("orb_", "dojutsu"),
     ("golden_", "dojutsu"),
     ("gravity_", "dojutsu"),
+    ("mass_", "dojutsu"),
     ("water_", "elemental"),
     ("fire_", "elemental"),
     ("flame_", "elemental"),
