@@ -19,6 +19,7 @@ TECH_DIR = DOCS / "techniques"
 STYLE = DOCS / "style.css"
 DATA = DOCS / "jutsu-data.json"
 FACTS = DOCS / "jutsu-facts.json"
+MECH_DATA = DOCS / "jutsu-mechanics.json"
 LANG = ROOT / "src/main/resources/assets/narutoaddon/lang/ru_ru.json"
 SKILLS_TREE = DOCS / "skills-tree-data.js"
 BRANCH_TIERS_JAVA = (
@@ -612,6 +613,9 @@ def main() -> int:
 
     jdata = load_json(DATA)
     facts = load_json(FACTS)
+    # Hand-written mechanics blocks per slug; '__' keys are the file header.
+    mech_raw = load_json(MECH_DATA) if MECH_DATA.exists() else {}
+    mech_data = {k: v for k, v in mech_raw.items() if not str(k).startswith("__")}
     lang = load_json(LANG)
     js_nodes = load_js_nodes()
     branch_labels = load_js_branch_labels()
@@ -763,24 +767,6 @@ def main() -> int:
 
         facts_price = format_cost(facts_cost, ab) if (not variant) else None
         price_val = facts_price or jd_cost or "\u2014"
-
-        # badges
-        badges = []
-        combo_badge = (combo_letters + " " + combo).strip()
-        if combo_badge:
-            badges.append(
-                "<span>\u041a\u043e\u043c\u0431\u043e: %s</span>" % esc(combo_badge)
-            )
-        if combo_input:
-            badges.append(
-                "<span>\u0412\u0432\u043e\u0434: %s</span>"
-                % esc(input_label(combo_input))
-            )
-        if price_val and price_val != "\u2014":
-            badges.append("<span>\u0426\u0435\u043d\u0430: %s</span>" % esc(price_val))
-        if jd_cooldown and jd_cooldown != jd_cost:
-            badges.append("<span>\u041a\u0414: %s</span>" % esc(jd_cooldown))
-        badges_html = "\n      ".join(badges)
 
         # how section
         how_parts = []
@@ -1067,6 +1053,28 @@ def main() -> int:
         )
         rows_html = "\n          ".join(rows)
 
+        # badges: the quick-facts strip in the page header
+        badges = []
+        combo_badge = (combo_letters + " " + combo).strip()
+        if combo_badge:
+            badges.append(
+                "<span>\u041a\u043e\u043c\u0431\u043e: %s</span>" % esc(combo_badge)
+            )
+        if combo_input:
+            badges.append(
+                "<span>\u0412\u0432\u043e\u0434: %s</span>"
+                % esc(input_label(combo_input))
+            )
+        if price_val and price_val != "\u2014":
+            badges.append("<span>\u0426\u0435\u043d\u0430: %s</span>" % esc(price_val))
+        if jd_cooldown and jd_cooldown != jd_cost:
+            badges.append("<span>\u041a\u0414: %s</span>" % esc(jd_cooldown))
+        if node_cost_val != "\u2014":
+            badges.append(
+                "<span>\u0423\u0437\u0435\u043b: %s</span>" % esc(node_cost_val)
+            )
+        badges_html = "\n      ".join(badges)
+
         # code constants details (non-variant only)
         code_constants_html = ""
         if not variant and isinstance(ab, dict):
@@ -1095,6 +1103,29 @@ def main() -> int:
 
         # mechanics
         mech_parts = []
+        mdata = mech_data.get(slug) or {}
+        feels = [s for s in (mdata.get("feels") or []) if s]
+        limits = [s for s in (mdata.get("limits") or []) if s]
+        interactions = [s for s in (mdata.get("interactions") or []) if s]
+        if feels:
+            mech_parts.append(
+                "<h3>\u041a\u0430\u043a \u044d\u0442\u043e \u0438\u0433\u0440\u0430\u0435\u0442\u0441\u044f</h3>"
+            )
+            mech_parts.append("".join("<p>%s</p>" % esc(s) for s in feels))
+        if limits:
+            mech_parts.append(
+                "<h3>\u041e\u0433\u0440\u0430\u043d\u0438\u0447\u0435\u043d\u0438\u044f \u0438 \u043e\u0442\u043a\u0430\u0437\u044b</h3>"
+            )
+            mech_parts.append(
+                "<ul>" + "".join("<li>%s</li>" % esc(s) for s in limits) + "</ul>"
+            )
+        if interactions:
+            mech_parts.append(
+                "<h3>\u0412\u0437\u0430\u0438\u043c\u043e\u0434\u0435\u0439\u0441\u0442\u0432\u0438\u044f</h3>"
+            )
+            mech_parts.append(
+                "<ul>" + "".join("<li>%s</li>" % esc(s) for s in interactions) + "</ul>"
+            )
         if (not variant) and secret and secret_ok(secret):
             cleaned = secret.replace("`", "")
             mech_parts.append("<p>%s</p>" % esc(cleaned))
