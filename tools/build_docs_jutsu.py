@@ -512,6 +512,42 @@ _TOC_EXTRA = '<li class="toc-l2"><a href="#extra">Без комбо: прыжо�
 _TOC_OTHER = '<li class="toc-l2"><a href="#other">Прочее</a></li>'
 
 
+# Meta counters in docs/techniques.html header: section id -> display label,
+# in the order the spans appear. Counts are derived from the actual technique
+# rows of each section, so they never drift from the table.
+_META_LABELS: list[tuple[str, str]] = [
+    ("basics", "Основы"),
+    ("clones", "Клоны"),
+    ("defence", "Защита"),
+    ("elemental", "Стихии"),
+    ("space", "Пространство"),
+    ("body", "Тело и сендзюцу"),
+    ("dojutsu", "Додзюцу"),
+    ("illusion", "Иллюзии"),
+    ("taijutsu", "Тайдзюцу"),
+    ("seals", "Печати"),
+    ("sixpaths", "Шесть Путей"),
+    ("athletics", "Движение"),
+]
+
+
+def _update_meta_counters(html: str) -> str:
+    """Rewrite the doc__meta counters from the actual technique rows per section."""
+    sections = dict(re.findall(r'<section id="([a-z]+)">(.*?)</section>', html, re.S))
+    spans = []
+    for sid, label in _META_LABELS:
+        slugs = set(
+            re.findall(r'href="techniques/([a-z0-9_-]+)\.html"', sections.get(sid, ""))
+        )
+        spans.append("<span>%s: %d</span>" % (label, len(slugs)))
+    block = (
+        '<div class="doc__meta">\n        '
+        + "\n        ".join(spans)
+        + "\n      </div>"
+    )
+    return re.sub(r'<div class="doc__meta">.*?</div>', block, html, count=1, flags=re.S)
+
+
 def update_techniques_table() -> tuple[str, dict[str, int]]:
     """Append rows for techniques missing from docs/techniques.html.
 
@@ -579,6 +615,7 @@ def update_techniques_table() -> tuple[str, dict[str, int]]:
         m = re.search(r'<section id="other">.*?</section>', html, re.S)
         html = html[: m.start()] + _append_rows(m.group(0), rows) + html[m.end() :]
 
+    html = _update_meta_counters(html)
     return html, added
 
 
