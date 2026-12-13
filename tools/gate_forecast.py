@@ -1,81 +1,107 @@
-"""Forecast the eight gates' rising health drain and verify the published curve.
+"""Forecast the eight gates' rising health drain and verify the staged mastery curve.
 
 Analysis only - no game code is touched. The formulas mirror
 ``EightGatesAbility.currentDamagePerSecond`` / ``totalDamage`` so the numbers the
 owner approved in notes/research/progression/gates-rework.md sec 3 stay in step with
 the implementation:
 
-    x        = effectiveElapsed / ((1 + 3 * mastery) * rampSeconds)
-    DPS(t)   = growth * expm1(x) / (1 + 3 * mastery)
+    u        = min(1, mastery / FULL_LEVEL)
+    divisor  = 1 / (1 - u)          gates 1-3   (infinite at FULL_LEVEL: free)
+             = 1 + 5 * u^2          gates 4-7
+             = 1 + 3 * u^2          gate 8
+    base     = 18 * rampSeconds     (the window at zero mastery)
+    window   = base * divisor
+
+    x        = effectiveElapsed / (divisor * rampSeconds)
+    DPS(t)   = growth * expm1(x) / divisor
     total(t) = growth * rampSeconds * (expm1(x) - x)
 
 ``effectiveElapsed`` is the hold's own elapsed time plus the residual strain it
-started with. expm1 is used rather than exp(x) - 1 so the tiny early rates keep
-their precision; the exponent is clamped at 100, the same overflow guard the Java
-side uses, which is far beyond any reachable in-game value.
+started with, and it only advances while a *paying* tier is open: once the first
+three gates are free, wearing them is not a hold. expm1 is used rather than
+exp(x) - 1 so the tiny early rates keep their precision; the exponent is clamped at
+100, the same overflow guard the Java side uses.
 
 The published table is:
 
-    gate: (ramp_s, growth, target_s, first_whole_hp_s)
+    gate: (ramp_s, growth, target_zero_mastery_s, target_full_mastery_s)
 
-Target time is the safety close at 1 HP from 20 HP (19 HP of damage) on full
-mastery, no regeneration. ``--check`` re-verifies that table, its strict
-monotonicity, the 8th gate's 180-second target and the partial-mastery / regen
-regressions. The numbers are taken from gates-rework.md sec 3.2-3.4 and
-balance-change-plan.md sec 3.1.
+``target_full_mastery_s`` is ``None`` for gates 1-3 because they are free there.
+``--check`` re-verifies the table, the strict monotonicity of both ends, the
+eighth gate's 180-second ceiling, the free tiers and the partial-mastery / regen
+regressions. The numbers are taken from gates-rework.md sec 3.2-3.4.
 """
 
 import argparse
 import math
 
-# gates-rework.md sec 3.1/sec 3.3 now use this canonical divisor (1 + 3m) too;
-# the older DPS examples were twice as large. Target times in sec 3.2 and the
-# total-damage integral in sec 9 are the authoritative regression numbers.
-GATES = {
-    1: (1500.0, 1.9291e-10, 30.0 * 3600.0, 25.1 * 3600.0),
-    2: (500.0, 5.7874e-10, 10.0 * 3600.0, 8.4 * 3600.0),
-    3: (125.0, 2.3150e-9, 2.5 * 3600.0, 2.09 * 3600.0),
-    4: (33.33, 8.6811e-9, 40.0 * 60.0, 33.5 * 60.0),
-    5: (10.0, 2.8937e-8, 12.0 * 60.0, 10.0 * 60.0),
-    6: (5.83, 4.9606e-8, 7.0 * 60.0, 5.9 * 60.0),
-    7: (4.17, 6.9449e-8, 5.0 * 60.0, 4.2 * 60.0),
-    8: (2.5, 1.1575e-7, 180.0, 150.6),
-}
-
+FULL_LEVEL = 0.95
+FREE_GATES = 3
 SAFETY_DAMAGE = 19.0  # 20 HP down to the 1 HP floor
 MAX_EXPONENT = 100.0  # overflow guard shared with the Java implementation
 
+# gates-rework.md sec 3.2. growth = 19 / (ramp * (e^18 - 1 - 18)), so the safety
+# close lands exactly at x = 18 and ramp alone sets a tier's window.
+GATES = {
+    1: (33.333333, 8.681091e-9, 600.0, None),
+    2: (23.023599, 1.256840e-8, 414.4, None),
+    3: (15.902583, 1.819640e-8, 286.2, None),
+    4: (10.984041, 2.634456e-8, 197.7, 1186.3),
+    5: (7.586765, 3.814138e-8, 136.6, 819.4),
+    6: (5.240239, 5.522071e-8, 94.3, 565.9),
+    7: (3.619475, 7.994798e-8, 65.2, 390.9),
+    8: (2.5, 1.157479e-7, 45.0, 180.0),
+}
 
-def mastery_divisor(mastery):
-    return 1.0 + 3.0 * max(0.0, min(1.0, mastery))
+
+def mastery_share(mastery):
+    return max(0.0, min(1.0, mastery / FULL_LEVEL))
 
 
-def exponent(elapsed, ramp, mastery):
-    return min(MAX_EXPONENT, max(0.0, elapsed) / (mastery_divisor(mastery) * ramp))
+def mastery_divisor(gate, mastery):
+    u = mastery_share(mastery)
+    if gate <= FREE_GATES:
+        return math.inf if u >= 1.0 else 1.0 / (1.0 - u)
+    cap = 6.0 if gate < 8 else 4.0
+    return 1.0 + (cap - 1.0) * u * u
+
+
+def is_free(gate, mastery):
+    return math.isinf(mastery_divisor(gate, mastery))
+
+
+def exponent(elapsed, ramp, gate, mastery):
+    divisor = mastery_divisor(gate, mastery)
+    if math.isinf(divisor):
+        return 0.0
+    return min(MAX_EXPONENT, max(0.0, elapsed) / (divisor * ramp))
 
 
 def dps(gate, elapsed, mastery=1.0, strain=0.0):
     """Current damage per second at ``elapsed + strain`` effective seconds."""
     ramp, growth, _, _ = GATES[gate]
-    effective = elapsed + strain
-    return (
-        growth
-        * math.expm1(exponent(effective, ramp, mastery))
-        / mastery_divisor(mastery)
-    )
+    if is_free(gate, mastery):
+        return 0.0
+    x = exponent(elapsed + strain, ramp, gate, mastery)
+    return growth * math.expm1(x) / mastery_divisor(gate, mastery)
 
 
 def total(gate, elapsed, mastery=1.0, strain=0.0):
     """Damage integral from a fresh (or strain-shifted) start to ``elapsed``."""
     ramp, growth, _, _ = GATES[gate]
-    x = exponent(elapsed + strain, ramp, mastery)
+    if is_free(gate, mastery):
+        return 0.0
+    x = exponent(elapsed + strain, ramp, gate, mastery)
     return growth * ramp * (math.expm1(x) - x)
 
 
 def time_to_damage(gate, damage, mastery=1.0, regen=0.0):
     """Seconds until ``total(t) - regen * t`` reaches ``damage`` (bisection)."""
     ramp, _, _, _ = GATES[gate]
-    lo, hi = 0.0, 100.0 * mastery_divisor(mastery) * ramp
+    divisor = mastery_divisor(gate, mastery)
+    if math.isinf(divisor):
+        return math.inf
+    lo, hi = 0.0, 100.0 * divisor * ramp
     for _ in range(200):
         mid = (lo + hi) / 2.0
         if total(gate, mid, mastery) - regen * mid < damage:
@@ -86,6 +112,8 @@ def time_to_damage(gate, damage, mastery=1.0, regen=0.0):
 
 
 def fmt_duration(seconds):
+    if seconds == math.inf:
+        return "free"
     if seconds >= 3600.0:
         return f"{seconds / 3600.0:.2f} h"
     if seconds >= 60.0:
@@ -100,54 +128,87 @@ def close_enough(actual, expected, rel=0.015, abs_tol=0.5):
 def run_check():
     ok = True
 
-    # The older a gate is not allowed to be the safer it gets: strict decreasing
-    # target times from gate 1 through gate 8.
-    targets = [GATES[g][2] for g in range(1, 9)]
-    monotonic = all(a > b for a, b in zip(targets, targets[1:]))
+    # Zero mastery: the ladder must be strictly shorter with every gate, from ten
+    # minutes at the first to forty-five seconds at the eighth.
+    zero = [time_to_damage(g, SAFETY_DAMAGE, 0.0) for g in range(1, 9)]
+    monotonic = all(a > b for a, b in zip(zero, zero[1:]))
     ok &= monotonic
     print(
-        f"{'OK  ' if monotonic else 'FAIL'} monotonic targets: "
-        + " > ".join(fmt_duration(t) for t in targets)
+        f"{'OK  ' if monotonic else 'FAIL'} zero-mastery windows decreasing: "
+        + " > ".join(fmt_duration(t) for t in zero)
     )
 
-    # Every published target time, recomputed from the ramp/growth table.
     for gate, (_, _, target, _) in GATES.items():
-        computed = time_to_damage(gate, SAFETY_DAMAGE)
+        computed = time_to_damage(gate, SAFETY_DAMAGE, 0.0)
         passed = close_enough(computed, target)
         ok &= passed
         print(
-            f"{'OK  ' if passed else 'FAIL'} gate {gate}: safety close "
+            f"{'OK  ' if passed else 'FAIL'} gate {gate} at 0%: safety close "
             f"{computed:.2f}s, published {target:.2f}s"
         )
 
-    # The owner's headline requirement: eight gates on full mastery hold at
-    # least three minutes, with the calibrated target exactly 180 s.
-    eighth = time_to_damage(8, SAFETY_DAMAGE)
-    eighth_ok = (
-        close_enough(eighth, 180.0, rel=0.0, abs_tol=0.5) and eighth >= 180.0 - 0.5
+    # Fully mastered: gates 1-3 cost nothing, 4-7 are 1.5x their old windows and
+    # the eighth keeps its three-minute ceiling.
+    for gate, (_, _, _, target) in GATES.items():
+        computed = time_to_damage(gate, SAFETY_DAMAGE, FULL_LEVEL)
+        if target is None:
+            passed = math.isinf(computed) and dps(gate, 600.0, FULL_LEVEL) == 0.0
+            expected = "free"
+        else:
+            passed = close_enough(computed, target) and not math.isinf(computed)
+            expected = f"{target:.2f}s"
+        ok &= passed
+        print(
+            f"{'OK  ' if passed else 'FAIL'} gate {gate} at {FULL_LEVEL:.0%}: "
+            f"{fmt_duration(computed)}, published {expected}"
+        )
+
+    # Strictly shorter with every gate at full mastery too (free tiers excluded).
+    full = [time_to_damage(g, SAFETY_DAMAGE, FULL_LEVEL) for g in range(4, 9)]
+    full_monotonic = all(a > b for a, b in zip(full, full[1:]))
+    ok &= full_monotonic
+    print(
+        f"{'OK  ' if full_monotonic else 'FAIL'} full-mastery windows decreasing: "
+        + " > ".join(fmt_duration(t) for t in full)
     )
+
+    # The eighth gate's headline ceiling: exactly three minutes at full mastery.
+    eighth = time_to_damage(8, SAFETY_DAMAGE, FULL_LEVEL)
+    eighth_ok = close_enough(eighth, 180.0, rel=0.0, abs_tol=0.5)
     ok &= eighth_ok
     print(
         f"{'OK  ' if eighth_ok else 'FAIL'} 8th gate = 180 s at full mastery "
         f"({eighth:.3f}s)"
     )
 
-    # First whole point of health (the bar first visibly moves).
-    for gate, (_, _, _, first_hp) in GATES.items():
-        computed = time_to_damage(gate, 1.0)
-        passed = close_enough(computed, first_hp)
+    # The free tiers must switch on exactly at FULL_LEVEL, not one step earlier.
+    for gate in range(1, FREE_GATES + 1):
+        just_below = time_to_damage(gate, SAFETY_DAMAGE, FULL_LEVEL - 0.01)
+        free_now = time_to_damage(gate, SAFETY_DAMAGE, FULL_LEVEL)
+        passed = math.isfinite(just_below) and math.isinf(free_now)
         ok &= passed
         print(
-            f"{'OK  ' if passed else 'FAIL'} gate {gate}: first whole HP "
-            f"{computed:.2f}s, published {first_hp:.2f}s"
+            f"{'OK  ' if passed else 'FAIL'} gate {gate} free switch: "
+            f"{fmt_duration(just_below)} at {FULL_LEVEL - 0.01:.0%} -> "
+            f"{fmt_duration(free_now)} at {FULL_LEVEL:.0%}"
         )
 
-    # Partial mastery on gate 8: T(m) = T_full * (1 + 3m) / 4.
+    # First whole point of health on the first gate at zero mastery: the bar first
+    # visibly moves around eight and a half minutes in.
+    first_hp = time_to_damage(1, 1.0, 0.0)
+    first_ok = close_enough(first_hp, 502.0, rel=0.01, abs_tol=1.0)
+    ok &= first_ok
+    print(
+        f"{'OK  ' if first_ok else 'FAIL'} gate 1 first whole HP at 0%: "
+        f"{first_hp:.2f}s, published 502.00s"
+    )
+
+    # Partial mastery on gate 8: window = 45 s * (1 + 3u^2).
     for mastery, expected in (
-        (0.25, 78.8),
-        (0.5, 112.5),
-        (0.8, 153.0),
-        (0.9, 166.5),
+        (0.25, 54.3),
+        (0.5, 82.4),
+        (0.8, 140.7),
+        (0.9, 166.2),
         (1.0, 180.0),
     ):
         computed = time_to_damage(8, SAFETY_DAMAGE, mastery)
@@ -160,7 +221,7 @@ def run_check():
 
     # Regeneration from sec 3.4: the model lets a constant 2 HP/s run for the whole
     # hold, so the drain has to repay 19 + 2*t damage before the safety floor.
-    regen_time = time_to_damage(8, SAFETY_DAMAGE, 1.0, regen=2.0)
+    regen_time = time_to_damage(8, SAFETY_DAMAGE, FULL_LEVEL, regen=2.0)
     regen_ok = close_enough(regen_time, 211.5)
     ok &= regen_ok
     print(
@@ -168,16 +229,12 @@ def run_check():
         f"{regen_time:.2f}s, published 211.5s"
     )
 
-    # Strain hygiene: re-entering without rest starts further up the curve, a
-    # full 180 s rest at tau 180 brings it back to ~37% of the residue.
-    tau = 180.0
-    after_rest = 100.0 * math.exp(-180.0 / tau)
+    # Strain hygiene: re-entering without rest starts further up the curve.
     strain_ok = dps(8, 0.0) < dps(8, 90.0, strain=90.0)
     ok &= strain_ok
     print(
         f"{'OK  ' if strain_ok else 'FAIL'} strain: fresh DPS {dps(8, 0.0):.3g} "
-        f"< re-entry after 90 s {dps(8, 90.0, strain=90.0):.3g}; "
-        f"180 s rest keeps {after_rest:.1f}% of the residue"
+        f"< re-entry after 90 s {dps(8, 90.0, strain=90.0):.3g}"
     )
 
     if not ok:
@@ -190,21 +247,26 @@ def run_check():
 def run_table(args):
     mastery = max(0.0, min(1.0, args.mastery))
     gate = args.gate
-    ramp, growth, target, first_hp = GATES[gate]
-    print(f"gate {gate}: ramp {ramp} s, growth {growth:.4g}, mastery {mastery:.2f}")
+    ramp, growth, target, target_full = GATES[gate]
+    divisor = mastery_divisor(gate, mastery)
+    print(
+        f"gate {gate}: ramp {ramp} s, growth {growth:.4g}, mastery {mastery:.2f}, "
+        f"divisor {'free' if math.isinf(divisor) else f'{divisor:.3f}'}"
+    )
     if args.strain:
         print(f"residual strain {args.strain:.1f}s -> effective elapsed starts there")
     for seconds in args.times or [0.0, 30.0, 90.0, 120.0, 150.0, 180.0]:
         effective = seconds + args.strain
         print(
-            f"t={seconds:8.1f}s  x={exponent(effective, ramp, mastery):8.3f}  "
+            f"t={seconds:8.1f}s  x={exponent(effective, ramp, gate, mastery):8.3f}  "
             f"DPS={dps(gate, effective, mastery):12.6g}  "
             f"total={total(gate, effective, mastery):12.6g} HP"
         )
     close_time = time_to_damage(gate, SAFETY_DAMAGE, mastery)
     print(
         f"safety close: {close_time:.2f}s ({fmt_duration(close_time)}) "
-        f"vs published {fmt_duration(target)}, first HP {fmt_duration(first_hp)}"
+        f"vs published {fmt_duration(target)} at 0%, "
+        f"{fmt_duration(target_full) if target_full is not None else 'free'} at full"
     )
 
 

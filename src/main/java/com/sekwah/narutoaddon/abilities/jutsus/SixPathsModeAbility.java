@@ -31,10 +31,11 @@ import net.minecraft.world.entity.player.Player;
  * something a ninja simply leaves on.</p>
  *
  * <p>The mode carries up to eight Truth-Seeking Orbs. They are not items: each is a charge written
- * on the caster and spent by the three techniques built on them - {@link GudodamaLaunchAbility},
- * {@link GudodamaGuardAbility} and {@link GudodamaFormAbility}. The stock starts empty when the
- * ritual opens and mends one orb every ten seconds while the mode runs; spending the last one does
- * not close the mode, it only leaves the orb arts with nothing to shape until the stock recovers.
+ * on the caster and spent by the two techniques built on them - {@link GudodamaLaunchAbility} and
+ * {@link GudodamaFormAbility} - and by the death save of {@link GudodamaGuardAbility}, whose stance
+ * is what holds the orbs as plate. The stock starts empty when the ritual opens and mends one orb
+ * every ten seconds while the mode runs; spending the last one does not close the mode, it only
+ * leaves the orb arts with nothing to shape until the stock recovers.
  * The mode itself ends when its chakra upkeep can no longer be paid or the stance is dropped. The
  * tags and the flight, the healing and the immunities are enforced in {@code events/SixPathsEvents},
  * because those are consequences of the mode being up rather than things the ability does on a cast.</p>
@@ -230,6 +231,14 @@ public class SixPathsModeAbility extends Ability
         Ability will = NarutoAbilities.byId(OtsutsukiWillAbility.ID);
         if (will != null) {
             ToggleState.deactivate(player, ninjaData, will);
+        }
+        // The outer-path shell is the eye's lesser form: a body wearing the Six Paths is not a body
+        // carrying a shell, and the shell's own flight lease must go with it. Ending it through its
+        // own handler removes its armour, speed and wings in this same step; the Six Paths then lends
+        // its own wings, so flight is handed from one form to the other instead of stacking.
+        Ability shell = NarutoAbilities.byId(OuterPathArmorAbility.ID);
+        if (shell != null && ToggleState.isActive(ninjaData, OuterPathArmorAbility.ID)) {
+            ToggleState.deactivate(player, ninjaData, shell);
         }
         CompoundTag data = player.getPersistentData();
         long now = player.level().getGameTime();

@@ -5,6 +5,7 @@ import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutoaddon.friends.Friends;
 import com.sekwah.narutoaddon.item.ComboSwordItem;
 import com.sekwah.narutoaddon.item.NinjaTier;
+import com.sekwah.narutoaddon.util.WeaponArtDamage;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -168,7 +169,8 @@ public class KabutowariItem extends SwordItem {
                     HAMMER_SLOWNESS_TICKS, 2, false, true));
             breakShield(target);
             com.sekwah.narutoaddon.util.KillCredit.credit(player, target);
-            target.hurt(player.damageSources().playerAttack(player), damage);
+            target.hurt(player.damageSources().playerAttack(player),
+                    WeaponArtDamage.heavy(target, damage));
         }
 
         serverLevel.sendParticles(ParticleTypes.EXPLOSION,

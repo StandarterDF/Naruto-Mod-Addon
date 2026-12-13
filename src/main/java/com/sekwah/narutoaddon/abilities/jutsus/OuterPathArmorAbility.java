@@ -100,6 +100,14 @@ public class OuterPathArmorAbility extends Ability implements Ability.Toggled, A
                     .withStyle(ChatFormatting.RED), true);
             return false;
         }
+        // The shell is the eye's lesser form: the Six Paths body replaces it rather than wearing it.
+        // Refusing here also ends a shell that was somehow left running when the mode opened.
+        if (SixPathsModeAbility.isActive(player)) {
+            player.displayClientMessage(Component.translatable("jutsu.fail.rinnegan.six_paths",
+                    Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
+                    .withStyle(ChatFormatting.RED), true);
+            return false;
+        }
         float cost = this.masteryCost(ninjaData, COST_PER_TICK);
         if (ninjaData.getChakra() < cost) {
             player.displayClientMessage(Component.translatable("jutsu.fail.notenoughchakra",

@@ -16,6 +16,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
@@ -118,6 +119,16 @@ public class LeapAbility extends Ability {
      */
     private static boolean standsOnGround(Player player) {
         if (player.onGround()) {
+            return true;
+        }
+        // Water counts as a footing: walking on the surface (Water Walk) or swimming at the top of a
+        // body of water is still "на земле" as far as the leap is concerned, and refusing there read
+        // as a bug. Only open air stays refused.
+        if (player.isInWater() || player.isInWaterOrBubble()) {
+            return true;
+        }
+        if (player.level().getFluidState(player.blockPosition()).is(FluidTags.WATER)
+                || player.level().getFluidState(player.blockPosition().below()).is(FluidTags.WATER)) {
             return true;
         }
         return !player.level().noCollision(player, player.getBoundingBox().move(0d, -GROUND_PROBE, 0d));

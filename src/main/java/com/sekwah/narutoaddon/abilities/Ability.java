@@ -253,6 +253,9 @@ public abstract class Ability {
                 cost *= element.getSerializedName().equals(affinity) ? 0.9f : 1.1f;
             }
         }
+        // Armour chakra-efficiency is applied last, after every other price rule, so the cap in the
+        // armour event is the cap the caster actually sees.
+        cost *= ninjaData.getTechniqueCostMultiplier();
         return cost;
     }
 

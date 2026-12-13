@@ -133,6 +133,8 @@ public final class ModeHudOverlay {
             labels.add(label("senrigan"));
         }
         if (TenseiganAbility.isActive(ninjaData)) {
+            // The eye is a state, not a counter: its orbs sit behind the Six Paths halo unseen, so a
+            // number here would claim a resource the player cannot see on the body.
             labels.add(label("tenseigan"));
         }
         if (DharmaEyeAbility.isActive(ninjaData)) {
@@ -142,7 +144,8 @@ public final class ModeHudOverlay {
         // addon's set under its narutoaddon id, one opened with its combo sits in the base set under
         // the narutomod id, and a raw set lookup only ever saw one of the two.
         if (ToggleState.isActive(ninjaData, SixPathsModeAbility.ID)) {
-            labels.add(label("six_paths"));
+            labels.add(Component.translatable("naruto.gui.mode.six_paths_orbs",
+                    Math.max(0, ninjaData.getSixPathsOrbs())));
         }
         if (ToggleState.isActive(ninjaData, CurseSealOneAbility.ID)
                 || ToggleState.isActive(ninjaData, CurseSealTwoAbility.ID)) {

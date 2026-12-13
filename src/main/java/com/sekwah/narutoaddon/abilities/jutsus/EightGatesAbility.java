@@ -49,7 +49,9 @@ import java.util.UUID;
  * tick, but so slowly at first that the bar does not move. The rate rises exponentially with the
  * time spent inside, until even a strong regeneration loses: on full mastery the eighth gate
  * reaches the 1 HP safety floor in about three minutes (see the ramp/growth table in
- * gates-rework.md §3.2). Mastery stretches that whole curve fourfold. Healing is never forbidden
+ * gates-rework.md §3.2). Mastery is not one flat multiplier: every tier has its own curve, the
+ * first gate burns for ten minutes at zero mastery, and once the technique is fully mastered
+ * ({@link Mastery#FULL_LEVEL}) gates 1-3 cost no health at all while 4-8 still do. Healing is never forbidden
  * by the gates - the rising curve, not a heal ban, is what eventually wins. The eighth gate is
  * slightly weaker overall than Six Paths Mode (no flight, no regen, no spheres) but carries a very
  * high melee damage multiplier and a self-drain that clamps the caster at 1 HP and closes the gates
@@ -348,17 +350,19 @@ public class EightGatesAbility extends Ability implements Ability.Channeled {
     }
 
     /**
-     * Steepness and strength of the rising curve, indexed by gate number minus one. These are the
-     * published parameters from gates-rework.md §3.2: growth is picked so every tier reaches the
-     * 19 HP it takes to fall from 20 to the 1 HP floor at x = 18 on full mastery. The eighth gate's
-     * pair (2.5 s, 1.1575e-7) is the calibration that puts its ceiling at 180 seconds.
+     * Steepness and strength of the rising curve, indexed by gate number minus one. The ladder is
+     * the owner's staged system (gates-rework.md §3.2): at zero mastery the first gate closes on
+     * the 1 HP floor after ten minutes and every deeper gate is shorter, down to forty-five
+     * seconds at the eighth. Growth is not free — it is {@code 19 / (ramp * (e^18 - 1 - 18))},
+     * which keeps the published "19 HP at x = 18" calibration — so ramp alone sets a tier's window.
      */
     private static final double[] GATE_RAMP_SECONDS = {
-            1500.0d, 500.0d, 125.0d, 33.33d, 10.0d, 5.83d, 4.17d, 2.5d
+            33.333333d, 23.023599d, 15.902583d, 10.984041d,
+            7.586765d, 5.240239d, 3.619475d, 2.500000d
     };
     private static final double[] GATE_GROWTH = {
-            1.9291e-10d, 5.7874e-10d, 2.3150e-9d, 8.6811e-9d,
-            2.8937e-8d, 4.9606e-8d, 6.9449e-8d, 1.1575e-7d
+            8.681091e-9d, 1.256840e-8d, 1.819640e-8d, 2.634456e-8d,
+            3.814138e-8d, 5.522071e-8d, 7.994798e-8d, 1.157479e-7d
     };
 
     /**
@@ -369,39 +373,82 @@ public class EightGatesAbility extends Ability implements Ability.Channeled {
      */
     private static final double MAX_CURVE_EXPONENT = 100.0d;
 
-    /** Mastery stretches the whole curve: full mastery divides its growth rate by four. */
-    private static double masteryDivisor(float mastery) {
-        return 1.0d + 3.0d * Math.max(0.0d, Math.min(1.0d, mastery));
+    /**
+     * How many of the lowest gates stop costing health once the technique is fully mastered. These
+     * are the gates a ninja lives in: at {@link Mastery#FULL_LEVEL} they can be worn all day, while
+     * the fourth and deeper still burn.
+     */
+    private static final int FREE_GATES = 3;
+
+    /**
+     * The gates that cost nothing at this mastery. Deliberately a threshold rather than a very long
+     * curve: "worn all day" has to be an actual zero, not a timer nobody ever reaches.
+     */
+    public static int freeGatesFor(float mastery) {
+        return mastery >= Mastery.FULL_LEVEL - 1.0e-4f ? FREE_GATES : 0;
     }
 
-    /** The exponent x = effectiveElapsed / ((1 + 3m) * rampSeconds). */
+    /** Mastery measured against the "fully mastered" threshold, in 0..1. */
+    private static double masteryShare(float mastery) {
+        return Math.max(0.0d, Math.min(1.0d, mastery / Mastery.FULL_LEVEL));
+    }
+
+    /**
+     * How much longer a tier holds at this mastery; a tier's window is {@code base * divisor}.
+     *
+     * <p>The first three tiers run away to infinity at full mastery ({@code 1 / (1 - u)}), which is
+     * what makes them free. The fourth through seventh stop at six times their base — the old flat
+     * four, times the owner's 1.5 — and the eighth at four, so its ceiling stays three minutes. The
+     * growth is quadratic in mastery: early practice buys little, the last stretch buys the most.</p>
+     */
+    private static double masteryDivisor(int tier, float mastery) {
+        double u = masteryShare(mastery);
+        if (tier < FREE_GATES) {
+            return u >= 1.0d ? Double.POSITIVE_INFINITY : 1.0d / (1.0d - u);
+        }
+        double cap = tier < MAX_GATES - 1 ? 6.0d : 4.0d;
+        return 1.0d + (cap - 1.0d) * u * u;
+    }
+
+    /** The exponent x = effectiveElapsed / (masteryDivisor * rampSeconds). */
     private static double curveExponent(int gates, float mastery, float effectiveElapsed) {
         int tier = Math.min(MAX_GATES, Math.max(1, gates)) - 1;
-        double x = Math.max(0.0d, effectiveElapsed)
-                / (masteryDivisor(mastery) * GATE_RAMP_SECONDS[tier]);
+        double divisor = masteryDivisor(tier, mastery);
+        if (Double.isInfinite(divisor)) {
+            // A mastered low gate: no burn at all, so the curve never leaves zero.
+            return 0.0d;
+        }
+        double x = Math.max(0.0d, effectiveElapsed) / (divisor * GATE_RAMP_SECONDS[tier]);
         return Math.min(MAX_CURVE_EXPONENT, x);
     }
 
     /**
      * Health damage per second at the current effective elapsed time:
-     * {@code DPS = growth * expm1(x) / (1 + 3m)}. expm1 is used instead of exp(x) - 1 so the tiny
-     * early values (10^-8 HP/s on the eighth gate's first second) keep their precision.
+     * {@code DPS = growth * expm1(x) / masteryDivisor}. expm1 is used instead of exp(x) - 1 so the
+     * tiny early values keep their precision. A mastered gate 1-3 returns exactly zero.
      */
     public static float currentDamagePerSecond(int gates, float mastery, float effectiveElapsed) {
         int tier = Math.min(MAX_GATES, Math.max(1, gates)) - 1;
+        double divisor = masteryDivisor(tier, mastery);
+        if (Double.isInfinite(divisor)) {
+            return 0.0f;
+        }
         double dps = GATE_GROWTH[tier]
                 * Math.expm1(curveExponent(gates, mastery, effectiveElapsed))
-                / masteryDivisor(mastery);
+                / divisor;
         return (float) Math.min(dps, Float.MAX_VALUE);
     }
 
     /**
      * Integral of {@link #currentDamagePerSecond}, used by the forecast and by debug tooling:
      * {@code total = growth * ramp * (expm1(x) - x)}. Exposed so the numeric gate check and the game
-     * cannot drift apart.
+     * cannot drift apart. A mastered gate 1-3 never deals any damage.
      */
     public static double totalDamage(int gates, float mastery, float effectiveElapsed) {
         int tier = Math.min(MAX_GATES, Math.max(1, gates)) - 1;
+        if (Double.isInfinite(masteryDivisor(tier, mastery))) {
+            return 0.0d;
+        }
         double x = curveExponent(gates, mastery, effectiveElapsed);
         return GATE_GROWTH[tier] * GATE_RAMP_SECONDS[tier] * (Math.expm1(x) - x);
     }
@@ -724,9 +771,9 @@ public class EightGatesAbility extends Ability implements Ability.Channeled {
         if (player.tickCount % 20 == 0) {
             ninjaData.addStamina(2.0f);
         }
-        // The hold's own clock starts with the first gate and keeps running through gates 2-8;
-        // residual strain from earlier holds is frozen at entry, so one continuous hold is charged
-        // once instead of counting the same seconds twice.
+        // The clock and the entry strain are advanced by NinjaData#tickGateStrain, and only while a
+        // paying tier is open: the first three gates stop costing anything at full mastery, so
+        // wearing them never starts a burn and the fourth gate begins its own countdown.
         float mastery = Mastery.level(ninjaData, NarutoAbilities.EIGHT_GATES.getId());
         float effectiveElapsed = ninjaData.getGateEntryStrainSeconds()
                 + ninjaData.getGateElapsedSeconds();

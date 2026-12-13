@@ -253,7 +253,8 @@ public class ChakraMeditationJutsuAbility extends ShadowCloneJutsuAbility {
             // Sage mode runs on nature energy, but it cannot be refuelled while it is open - the
             // mode has to run down (see SageModeAbility), so a meditation held under it tops up the
             // ordinary chakra bar instead of feeding a pool that would otherwise never empty.
-            float refill = chakraRefillPerTick(clones.linked(), pairMastery);
+            float refill = chakraRefillPerTick(clones.linked(), pairMastery)
+                    * ninjaData.getEnchantChakraRegenMultiplier();
             // Mastery is earned by the chakra the clones actually put back into the bar, so a
             // meditation that keeps feeding counts for more than a single cast.
             float before = ninjaData.getChakra();
@@ -276,7 +277,8 @@ public class ChakraMeditationJutsuAbility extends ShadowCloneJutsuAbility {
     public static float chakraRefillPerTick(Player player, INinjaData ninjaData) {
         int linked = linkedChakraClones(player, ninjaData).linked();
         return chakraRefillPerTick(linked,
-                pairMastery(ninjaData, NarutoAbilities.CHAKRA_CHARGE.get()));
+                pairMastery(ninjaData, NarutoAbilities.CHAKRA_CHARGE.get()))
+                * ninjaData.getEnchantChakraRegenMultiplier();
     }
 
     /** The shared rate for an already counted number of linked clones and a known pair mastery. */

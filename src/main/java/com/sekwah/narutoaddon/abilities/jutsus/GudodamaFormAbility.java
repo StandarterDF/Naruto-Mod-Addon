@@ -26,9 +26,9 @@ import java.util.UUID;
  * <p>The black matter of an orb is shaped around the caster's arms: every blow lands with the weight
  * of it, and a share of whatever comes back is swallowed before it reaches the body. It is the
  * aggressive half of the three orb techniques - the throw is range, the guard is defence, this is
- * the brawl - and it is paid for in orbs on a mastery-scaled interval (three and a half seconds a
- * orb at no mastery, twelve and a half at full), so a caster who keeps it on through a long fight
- * will run the mode dry.</p>
+ * the brawl - and it is paid for in orbs on a mastery-scaled interval (eight seconds an orb at no
+ * mastery, twenty at full), so a caster who keeps it on through a long fight will run the mode
+ * dry.</p>
  *
  * <p>The damage bonus is a transient attribute modifier with a stable id, so re-applying it every
  * tick while the stance is up can never stack it; the mastery-scaled damage reduction is applied by
@@ -66,12 +66,12 @@ public class GudodamaFormAbility extends Ability implements Ability.Toggled, Abi
     /**
      * Ticks one orb lasts while the shape is worn, at no mastery and at full mastery.
      *
-     * <p>An unmastered caster gets three and a half seconds out of an orb; a mastered one holds the
-     * same orb for twelve and a half seconds. The stock itself is not touched, so the whole halo
-     * lasts roughly three and a half times longer once the shape is practised.</p>
+     * <p>An unmastered caster gets eight seconds out of an orb; a mastered one holds the
+     * same orb for twenty seconds. The stock itself is not touched, so the whole halo
+     * lasts two and a half times longer once the shape is practised.</p>
      */
-    private static final int ORB_INTERVAL_BASE = 70;
-    private static final int ORB_INTERVAL_MAX = 250;
+    private static final int ORB_INTERVAL_BASE = 160;
+    private static final int ORB_INTERVAL_MAX = 400;
 
     /** Tick the next orb is due. Written on the caster so the cost follows the stance, not the tick count. */
     public static final String NEXT_ORB_TAG = "narutomod:gudodama_form_next";

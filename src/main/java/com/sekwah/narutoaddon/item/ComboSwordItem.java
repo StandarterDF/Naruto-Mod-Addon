@@ -7,6 +7,7 @@ import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutoaddon.skills.Skill;
 import com.sekwah.narutoaddon.skills.SkillBranch;
 import com.sekwah.narutoaddon.skills.SkillTree;
+import com.sekwah.narutoaddon.item.weapons.KubikiribochoArt;
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -373,6 +374,15 @@ public class ComboSwordItem extends SwordItem {
         }
         if (hand == InteractionHand.MAIN_HAND && !hasArtUnlock(player, mainHand, this.requiredArt)) {
             return InteractionResultHolder.fail(mainHand);
+        }
+        // The Executioner's Blade sends its wave instead of raising a guard. Clones never reach
+        // this path - they keep their own block goal - so their guard is untouched.
+        if (hand == InteractionHand.MAIN_HAND && mainHand.is(NarutoItems.KUBIKIRIBOCHO.get())) {
+            if (!level.isClientSide) {
+                KubikiribochoArt.swing(player, mainHand);
+            }
+            player.swing(hand);
+            return InteractionResultHolder.consume(mainHand);
         }
         if (hand == InteractionHand.MAIN_HAND && !level.isClientSide) {
             com.sekwah.narutoaddon.abilities.jutsus.ParryAbility.raiseGuard(player);

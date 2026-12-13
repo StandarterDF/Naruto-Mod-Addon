@@ -40,27 +40,18 @@ from html.parser import HTMLParser
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import docs_nav
+
 DOCS = ROOT / "docs"
 OUT = DOCS / "search-index.js"
 STYLE = DOCS / "style.css"
 # The stylesheet link every page carries; the version query is rewritten to the current stamp.
 STYLE_LINK = re.compile(r'(href="(?:\.\./)*style\.css)(?:\?v=[^"]*)?(")')
 
-# The order pages appear in the sidebar, plus the short name the search results show for them.
-PAGE_NAMES = {
-    "index.html": "Обзор",
-    "install.html": "Установка",
-    "basics.html": "Основы",
-    "techniques.html": "Техники",
-    "clones.html": "Клоны и рабочие",
-    "skills.html": "Дерево скилов",
-    "mastery.html": "Освоение",
-    "items.html": "Предметы и рецепты",
-    "world.html": "Мир и Камуи",
-    "structures.html": "Постройки",
-    "config.html": "Настройки сервера",
-    "faq.html": "Вопросы и решения",
-}
+# The order pages appear in the sidebar, plus the short name the search results
+# show for them. Single source of truth: the sidebar menu in docs_nav.py.
+PAGE_NAMES = {slug + ".html": text for slug, text in docs_nav.page_list()}
 
 VOID = {
     "area",
@@ -434,6 +425,7 @@ def main() -> int:
 
     errors: list[str] = []
     warnings: list[str] = []
+    errors += docs_nav.page_errors(DOCS)
     known, extra = page_files()
     pages = [display_name(page, warnings) for page in known]
     pages += [display_name(page, warnings) for page in extra]

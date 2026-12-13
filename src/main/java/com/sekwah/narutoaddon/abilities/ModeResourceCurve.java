@@ -201,10 +201,10 @@ public final class ModeResourceCurve {
     private static final float TAILED_BALL_FLAT = 0.5f * 20.0f;
     private static final float UNIVERSAL_FORCE_FLAT = 2.0f * 20.0f;
     /**
-     * Base upkeep only. ShadowGrabAbility also charges 0.035 * the target's max health per tick;
-     * that variable part is reactive and is deliberately not included in the forecast rate.
+     * Base upkeep only. ShadowGrabAbility also charges 0.25 * (target max health / caster max health)
+     * per tick; that variable part is reactive and is deliberately not included in the forecast rate.
      */
-    private static final float SHADOW_GRAB_FLAT = 0.4f * 20.0f;
+    private static final float SHADOW_GRAB_FLAT = 0.2f * 20.0f;
 
     // Second review pass: two more channeled sources of constant upkeep.
     // Amaterasu's 150-point tap and its cooldown are one-off and stay out of this rate.
@@ -230,8 +230,12 @@ public final class ModeResourceCurve {
             Map.entry("rinnegan", new Curve(0.120f, 0.00400f, 90.0f, false)),
             Map.entry("dharma", new Curve(0.100f, 0.00400f, 90.0f, false)),
             Map.entry("dharma_eye", new Curve(0.100f, 0.00400f, 90.0f, false)),
-            Map.entry("curse_one", new Curve(0.080f, 0.00380f, 60.0f, false)),
-            Map.entry("curse_seal_one", new Curve(0.080f, 0.00300f, 60.0f, false)),
+            // Curse Seal I: the owner reported ~20 min of seal at zero mastery (pool 500, ~10/s
+            // regen) and wanted 5-10. The base moved 0.08 -> 0.09 and the ramp 0.003 -> 0.009;
+            // mode_forecast now shows 7:52 at 500/10 and 5:17 at 836/10, still climbing with
+            // mastery exactly as before.
+            Map.entry("curse_one", new Curve(0.090f, 0.00900f, 60.0f, false)),
+            Map.entry("curse_seal_one", new Curve(0.090f, 0.00900f, 60.0f, false)),
             Map.entry("curse_two", new Curve(0.100f, 0.00400f, 90.0f, false)),
             Map.entry("curse_seal_two", new Curve(0.100f, 0.00400f, 90.0f, false)),
             Map.entry("lightning", new Curve(0.100f, 0.00500f, 60.0f, false)),
@@ -329,7 +333,7 @@ public final class ModeResourceCurve {
             Map.entry("orb_shot", new Curve(0f, 0f, 30f, false, ORB_SHOT_FLAT, true)),
             Map.entry("tailed_ball", new Curve(0f, 0f, 30f, false, TAILED_BALL_FLAT, true)),
             Map.entry("universal_force", new Curve(0f, 0f, 30f, false, UNIVERSAL_FORCE_FLAT, true)),
-            // Base 8/s only: the 0.035 * target max health per tick surcharge is reactive.
+            // Base 4/s only: the ratio-based surcharge is reactive.
             Map.entry("shadow_grab", new Curve(0f, 0f, 30f, false, SHADOW_GRAB_FLAT, true)),
 
             // Second review pass: the tap cost/cooldown are one-off; only the hold is priced.

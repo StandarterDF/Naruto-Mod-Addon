@@ -9,6 +9,7 @@ import com.sekwah.narutoaddon.abilities.ModeResourceCurve;
 import com.sekwah.narutoaddon.abilities.ModeSynergyRules;
 import com.sekwah.narutoaddon.abilities.ToggleState;
 import com.sekwah.narutoaddon.abilities.jutsus.ChakraMeditationJutsuAbility;
+import com.sekwah.narutoaddon.abilities.jutsus.EightGatesAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.ChakraSensingAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.ChakraTransferAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.CloneSacrificeAbility;
@@ -203,6 +204,19 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
 
     @Sync
     private float chakraRegenBonus = 0.0f;
+
+    /**
+     * Multipliers the armour's regeneration enchantments put on natural recovery, 1.0 when no piece
+     * carries one. Recomputed from the worn set every tick by {@code NarutoArmorEvents}; server only,
+     * because the client never computes the pool's inflow.
+     */
+    private float enchantChakraRegenMultiplier = 1.0f;
+    private float enchantStaminaRegenMultiplier = 1.0f;
+    private float enchantSeninRegenMultiplier = 1.0f;
+
+    /** Armour chakra-efficiency multipliers on technique price and mode-fatigue build-up. */
+    private float techniqueCostMultiplier = 1.0f;
+    private float modeStrainMultiplier = 1.0f;
 
     /**
      * Chakra per second lent by a divided cloak, and how long that loan still has to run. Server only:
@@ -557,6 +571,14 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
     private static final float COMMON_TAU_SECONDS = 300.0f;
 
     /**
+     * Passive fatigue recovery is stretched tenfold. The owner reported that the fatigue of a
+     * spent mode was gone before the next fight, so rest was never a decision; both the per-mode
+     * strain ledgers and the shared pool now cool ten times slower. The gates keep their own tau
+     * table - their afterglow is tuned separately. Sleep still wipes everything.
+     */
+    private static final float REST_STRETCH = 10.0f;
+
+    /**
      * Extra ramp share the caster's living copies add to every curved mode, refreshed from
      * {@code CloneModeStrain} every {@link #CLONE_LOAD_INTERVAL_TICKS} ticks. Session only: the copies
      * are entities and are re-counted after a reload, so nothing about it belongs in the save file.
@@ -842,17 +864,53 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
 
     @Override
     public void setEnchantChakraBonus(float bonus) {
-        this.enchantChakraBonus = bonus;
+        this.enchantChakraBonus = Math.max(0.0f, bonus);
+    }
+
+    @Override
+    public float getEnchantChakraBonus() {
+        return this.enchantChakraBonus;
     }
 
     @Override
     public void setEnchantStaminaBonus(float bonus) {
-        this.enchantStaminaBonus = bonus;
+        this.enchantStaminaBonus = Math.max(0.0f, bonus);
+    }
+
+    @Override
+    public float getEnchantStaminaBonus() {
+        return this.enchantStaminaBonus;
     }
 
     @Override
     public void setEnchantSeninBonus(float bonus) {
-        this.enchantSeninBonus = bonus;
+        this.enchantSeninBonus = Math.max(0.0f, bonus);
+    }
+
+    @Override
+    public float getEnchantSeninBonus() {
+        return this.enchantSeninBonus;
+    }
+
+    /**
+     * The ceiling without the pool enchantment share. Everything else - configured base, tree,
+     * armour, eye, charge mastery, lent chakra and scroll bonuses - stays in, so the share is priced
+     * from the pool the ninja would have with the enchantment stripped off.
+     */
+    @Override
+    public float getBaseMaxChakra() {
+        return Math.max(0.0f, this.getMaxChakra() - this.enchantChakraBonus);
+    }
+
+    @Override
+    public float getBaseMaxStamina() {
+        return Math.max(0.0f, this.getMaxStamina() - this.enchantStaminaBonus);
+    }
+
+    /** A locked nature pool reads zero, so the enchantment cannot bank capacity before senjutsu. */
+    @Override
+    public float getBaseMaxSeninMana() {
+        return Math.max(0.0f, this.getMaxSeninMana() - this.enchantSeninBonus);
     }
 
     @Override
@@ -949,11 +1007,19 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
 
     /**
      * Advances the gates' session clock and strain once per server tick, open or closed. The clock
-     * is the primary state and always runs: it is what the rising damage curve charges, so turning
-     * the strain rule off must not stop it (or leave the DPS frozen at zero). Only the residual
-     * strain and its baseline depend on {@link NarutoConfig#gateStrainEnabled}. A fresh 0-to-1
-     * entry starts the clock and freezes the residue; sealing ends the clock but leaves the residue
-     * to cool with tau 60/120/180 s by tier (1-3, 4-5, 6-8).
+     * is the primary state and always runs while a paying gate is open: it is what the rising
+     * damage curve charges, so turning the strain rule off must not stop it (or leave the DPS frozen
+     * at zero). Only the residual strain and its baseline depend on
+     * {@link NarutoConfig#gateStrainEnabled}. A fresh 0-to-1 entry starts the clock and freezes the
+     * residue; sealing ends the clock but leaves the residue to cool with tau 60/120/180 s by tier
+     * (1-3, 4-5, 6-8).
+     *
+     * <p>Once the technique is fully mastered the first three gates cost nothing
+     * ({@link EightGatesAbility#freeGatesFor(float)}). Wearing only those does not advance the clock
+     * and does not feed strain or shared fatigue: it is not a hold at all, which is what lets a
+     * mastered ninja live in them. The clock starts, and the residue that cooled meanwhile is
+     * frozen, on the first tick of a paying gate, so opening the fourth after an hour in the first
+     * three begins a fresh burn instead of killing the caster on the spot.</p>
      */
     public void tickGateStrain(Player player) {
         boolean strainEnabled = NarutoConfig.gateStrainEnabled;
@@ -965,10 +1031,13 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
         }
         int gates = this.getGateCount();
         float dt = 1.0f / 20.0f;
+        float mastery = gates > 0
+                ? Math.max(0.0f, Mastery.level(this, NarutoAbilities.EIGHT_GATES.getId()))
+                : 0.0f;
+        // Free gates are a stance, not a hold: nothing burns while only they are open.
+        boolean paying = gates > EightGatesAbility.freeGatesFor(mastery);
         if (gates > 0) {
             if (!this.gateActiveLastTick) {
-                // First gate of a new hold: everything earned before is this hold's starting cost.
-                this.gateStrainBaseline = strainEnabled ? this.gateStrainSeconds : 0.0f;
                 this.gateStartedAt = player.level().getGameTime();
                 this.gateElapsedSeconds = 0.0f;
                 this.gateTier = gates;
@@ -976,12 +1045,21 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
                 // The deepest gate reached decides how long the afterglow lasts after sealing.
                 this.gateTier = gates;
             }
-            if (strainEnabled) {
-                float mastery = Math.max(0.0f,
-                        Mastery.level(this, NarutoAbilities.EIGHT_GATES.getId()));
-                this.gateStrainSeconds += dt / (1.0f + mastery);
+            if (paying) {
+                if (this.gateElapsedSeconds <= 0.0f) {
+                    // First paying tick of this hold: the residue that cooled while only the free
+                    // gates were worn is what this burn starts from. A paused burn keeps its own
+                    // baseline, so hopping in and out of the fourth gate buys no fresh start.
+                    this.gateStrainBaseline = strainEnabled ? this.gateStrainSeconds : 0.0f;
+                }
+                if (strainEnabled) {
+                    this.gateStrainSeconds += dt / (1.0f + mastery);
+                }
+                this.gateElapsedSeconds += dt;
+            } else if (strainEnabled) {
+                // Free gates do not burn the body, so the afterglow cools as if they were shut.
+                this.coolGateStrain(dt);
             }
-            this.gateElapsedSeconds += dt;
         } else {
             if (this.gateActiveLastTick) {
                 this.gateStartedAt = -1L;
@@ -989,18 +1067,22 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
                 this.gateDPS = 0.0f;
             }
             if (strainEnabled) {
-                float tau = gateRestTauSeconds(this.gateTier)
-                        * Math.max(0.01f, NarutoConfig.gateStrainTauScale);
-                this.gateStrainSeconds *= (float) Math.exp(-dt / tau);
-                if (this.gateStrainSeconds < STRAIN_EPSILON) {
-                    this.gateStrainSeconds = 0.0f;
-                }
+                this.coolGateStrain(dt);
             }
         }
-        // Shared fatigue is independent of the gates' own residual strain: opening any gate earns
-        // it even when gate strain is disabled, and switching between gates and modes cannot hide it.
-        this.accumulateCommonStrain(gates > 0, dt);
+        // Shared fatigue belongs to a real hold: wearing the free gates must not tax other modes.
+        this.accumulateCommonStrain(paying, dt);
         this.gateActiveLastTick = gates > 0;
+    }
+
+    /** Cools the gates' residual strain by one tick of the hold's rest tau. */
+    private void coolGateStrain(float dt) {
+        float tau = gateRestTauSeconds(this.gateTier)
+                * Math.max(0.01f, NarutoConfig.gateStrainTauScale);
+        this.gateStrainSeconds *= (float) Math.exp(-dt / tau);
+        if (this.gateStrainSeconds < STRAIN_EPSILON) {
+            this.gateStrainSeconds = 0.0f;
+        }
     }
 
     /** Rest tau in seconds after holding the given gate (gates-rework.md §3.5). */
@@ -1170,6 +1252,9 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
                 if (!ModeResourceCurve.isSenin(key)) {
                     strainPerTick *= ModeSynergyRules.sageUpkeepMultiplier(this);
                 }
+                // Chakra-efficiency armour slows the residual fatigue of every stance as well as
+                // its price, so a full set reaches the same 85 % ceiling on both channels.
+                strainPerTick *= this.modeStrainMultiplier;
                 this.modeStrain.merge(key, strainPerTick, Float::sum);
             }
             this.modesActiveLastTick.clear();
@@ -1181,7 +1266,7 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
                 if (active.contains(entry.getKey())) {
                     continue;
                 }
-                float tau = ModeResourceCurve.restTauSeconds(entry.getKey()) * tauScale;
+                float tau = ModeResourceCurve.restTauSeconds(entry.getKey()) * tauScale * REST_STRETCH;
                 float left = tau > 0.0f
                         ? entry.getValue() * (float) Math.exp(-dt / tau)
                         : 0.0f;
@@ -1209,7 +1294,7 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
             return;
         }
         if (active) {
-            this.commonStrainSeconds += dt * COMMON_ACCUM_PER_SECOND;
+            this.commonStrainSeconds += dt * COMMON_ACCUM_PER_SECOND * this.modeStrainMultiplier;
         }
     }
 
@@ -1219,7 +1304,7 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
             this.clearCommonStrain();
             return;
         }
-        float tau = COMMON_TAU_SECONDS * Math.max(0.01f, NarutoConfig.commonStrainTauScale);
+        float tau = COMMON_TAU_SECONDS * Math.max(0.01f, NarutoConfig.commonStrainTauScale) * REST_STRETCH;
         this.commonStrainSeconds *= (float) Math.exp(-dt / tau);
         if (this.commonStrainSeconds < STRAIN_EPSILON) {
             this.commonStrainSeconds = 0.0f;
@@ -1420,6 +1505,56 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
     @Override
     public void addChakraRegenBonus(float amount) {
         this.chakraRegenBonus += amount;
+    }
+
+    @Override
+    public float getEnchantChakraRegenMultiplier() {
+        return this.enchantChakraRegenMultiplier;
+    }
+
+    @Override
+    public void setEnchantChakraRegenMultiplier(float multiplier) {
+        this.enchantChakraRegenMultiplier = Math.max(0.0f, multiplier);
+    }
+
+    @Override
+    public float getEnchantStaminaRegenMultiplier() {
+        return this.enchantStaminaRegenMultiplier;
+    }
+
+    @Override
+    public void setEnchantStaminaRegenMultiplier(float multiplier) {
+        this.enchantStaminaRegenMultiplier = Math.max(0.0f, multiplier);
+    }
+
+    @Override
+    public float getEnchantSeninRegenMultiplier() {
+        return this.enchantSeninRegenMultiplier;
+    }
+
+    @Override
+    public void setEnchantSeninRegenMultiplier(float multiplier) {
+        this.enchantSeninRegenMultiplier = Math.max(0.0f, multiplier);
+    }
+
+    @Override
+    public float getTechniqueCostMultiplier() {
+        return this.techniqueCostMultiplier;
+    }
+
+    @Override
+    public void setTechniqueCostMultiplier(float multiplier) {
+        this.techniqueCostMultiplier = Math.max(0.0f, multiplier);
+    }
+
+    @Override
+    public float getModeStrainMultiplier() {
+        return this.modeStrainMultiplier;
+    }
+
+    @Override
+    public void setModeStrainMultiplier(float multiplier) {
+        this.modeStrainMultiplier = Math.max(0.0f, multiplier);
     }
 
     /**
@@ -2207,6 +2342,9 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
             if (player.isCreative()) {
                 staminaRegen *= CREATIVE_REGEN_MULTIPLIER;
             }
+            // The armour's regeneration enchantment accelerates the natural flow instead of topping
+            // the bar up: the same multiplier is read by the stamina the caster actually receives.
+            staminaRegen *= this.enchantStaminaRegenMultiplier;
             base.addStamina(staminaRegen);
         }
     }
@@ -2252,6 +2390,9 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
         if (player.isCreative()) {
             regen *= CREATIVE_REGEN_MULTIPLIER;
         }
+        // Armour regeneration enchants scale the flow, not the bar: a deep chakra pool gets a
+        // proportionally larger trickle, and a shallow nature-energy pool does not overflow.
+        regen *= this.enchantChakraRegenMultiplier;
         return regen;
     }
 

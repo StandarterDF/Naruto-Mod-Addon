@@ -5,6 +5,7 @@ import com.sekwah.narutoaddon.abilities.ModeFlight;
 import com.sekwah.narutoaddon.abilities.NarutoAbilities;
 import com.sekwah.narutoaddon.abilities.ToggleState;
 import com.sekwah.narutoaddon.abilities.jutsus.GudodamaFormAbility;
+import com.sekwah.narutoaddon.abilities.jutsus.GudodamaGuardAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.RinneganAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.SixPathsModeAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.TenseiganAbility;
@@ -212,7 +213,7 @@ public final class SixPathsEvents {
                 data.putLong(NEXT_ORB_TAG, now + SixPathsModeAbility.orbRegenIntervalTicks(ninjaData));
             }
         } else {
-            // A full halo has nothing to recharge, and the 30-second lock after a save must not
+            // A full halo has nothing to recharge, and the thirty-second lock after a save must not
             // bank a ready orb: either way the clock restarts when an orb can actually be gained.
             data.remove(NEXT_ORB_TAG);
         }
@@ -293,7 +294,7 @@ public final class SixPathsEvents {
         }
         if (tryOrbSave(player, event.getSource())) {
             event.setCanceled(true);
-        } else if (SixPathsModeAbility.isActive(player) && SixPathsModeAbility.orbs(player) <= 0) {
+        } else if (GudodamaGuardAbility.isActive(player) && SixPathsModeAbility.orbs(player) <= 0) {
             // Say it out loud instead of leaving a death that looks like the orbs were ignored.
             player.displayClientMessage(
                     Component.translatable("jutsu.six_paths.orb_empty").withStyle(ChatFormatting.RED), true);
@@ -323,6 +324,10 @@ public final class SixPathsEvents {
     /**
      * Spends one Truth-Seeking Orb to refuse a killing blow.
      *
+     * <p>Only the guard stance holds this save: the orbs are worn as a plate while it is up, and
+     * a caster who is not holding them is an ordinary body of the mode. The save costs the orbit of
+     * the orb as well - the halo does not regrow one for thirty seconds afterwards.</p>
+     *
      * @return whether the body was saved and an orb was actually taken.
      */
     private static boolean tryOrbSave(Player player, DamageSource source) {
@@ -331,7 +336,7 @@ public final class SixPathsEvents {
         if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             return false;
         }
-        if (!SixPathsModeAbility.isActive(player)) {
+        if (!SixPathsModeAbility.isActive(player) || !GudodamaGuardAbility.isActive(player)) {
             return false;
         }
         int orbs = SixPathsModeAbility.orbs(player);

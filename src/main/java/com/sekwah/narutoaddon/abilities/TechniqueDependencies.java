@@ -322,6 +322,7 @@ public final class TechniqueDependencies {
         independent("kamae");
         independent("blade_rain");
         independent("chakra_whetstone");
+        independent("field_repair");
         independent("kusa_giri");
         independent("kesa_giri");
         independent("bleeding_blade");

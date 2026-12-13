@@ -12,6 +12,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Mob;
@@ -25,9 +26,10 @@ import java.util.List;
  *
  * <p>It is a held technique, not a strike. While the seal is kept and the caster stands still, the
  * looked-at creature is rooted where it stands: its own goals are switched off, its legs are heavy,
- * and it cannot turn on the caster. The price grows with the body being held - a chicken costs
- * almost nothing and a hundred-health brute drains a pool in a few seconds - so the technique is a
- * question of whether the caster can afford to keep the thing they caught.</p>
+ * and it cannot turn on the caster. The price grows with how much stronger the body being held is
+ * than the caster - a chicken costs almost nothing, an equal costs a steady trickle, and a brute
+ * many times the caster's own size is what empties a pool - so the technique is a question of
+ * whether the caster can afford to keep the thing they caught.</p>
  *
  * <p>The hold is a mark on the victim, refreshed every tick. {@code ShadowGrabEvents} gives the body
  * its own mind back when the mark expires, which is what keeps a stopped server or a caster who
@@ -52,12 +54,21 @@ public class ShadowGrabAbility extends Ability implements Ability.Channeled {
     /** How far the shadow can reach. */
     private static final double RANGE = 16.0d;
 
-    /** Chakra paid to open the hold; the upkeep then scales with the victim's health. */
+    /** Chakra paid to open the hold; the upkeep then scales with the victim's health relative to the caster's. */
     private static final float OPEN_COST = 15.0f;
 
-    /** Base upkeep per tick plus a share of the victim's maximum health. */
-    private static final float BASE_UPKEEP = 0.4f;
-    private static final float UPKEEP_PER_HEALTH = 0.035f;
+    /**
+     * Upkeep per tick: a small base plus a share for every multiple of the caster's own maximum health
+     * the victim carries. A body of the same size as the caster is cheap to hold; a brute three times
+     * the caster's size costs a few points a tick; a boss of twenty times the caster's health hits the
+     * ceiling. The old formula read the victim's absolute health, so a modpack mob with three hundred
+     * health drained a thousand-point pool in seconds no matter how strong the caster was.
+     */
+    private static final float BASE_UPKEEP = 0.2f;
+    private static final float UPKEEP_PER_HEALTH_RATIO = 0.25f;
+
+    /** The comparison stops here: past this many times the caster's health the extra bulk is free. */
+    private static final float MAX_HEALTH_RATIO = 20.0f;
 
     private static final int CHAKRA_REGEN_DELAY = 10;
 
@@ -89,7 +100,7 @@ public class ShadowGrabAbility extends Ability implements Ability.Channeled {
                     .withStyle(ChatFormatting.RED), true);
             return false;
         }
-        float base = chargeAmount == 0 ? OPEN_COST : BASE_UPKEEP + target.getMaxHealth() * UPKEEP_PER_HEALTH;
+        float base = chargeAmount == 0 ? OPEN_COST : upkeepFor(player, target);
         float cost = this.masteryCost(ninjaData, base);
         if (ninjaData.getChakra() < cost) {
             player.displayClientMessage(Component.translatable("jutsu.fail.notenoughchakra",
@@ -98,6 +109,17 @@ public class ShadowGrabAbility extends Ability implements Ability.Channeled {
         }
         ninjaData.useChakra(cost, CHAKRA_REGEN_DELAY);
         return true;
+    }
+
+    /**
+     * @return chakra per tick the hold costs: the base plus the victim's health measured against the
+     *         caster's own, so a strength difference is what the price reflects rather than the raw
+     *         health bar of the target
+     */
+    private static float upkeepFor(Player caster, Mob target) {
+        float ratio = Mth.clamp(target.getMaxHealth() / Math.max(1.0f, caster.getMaxHealth()),
+                0.0f, MAX_HEALTH_RATIO);
+        return BASE_UPKEEP + UPKEEP_PER_HEALTH_RATIO * ratio;
     }
 
     @Override

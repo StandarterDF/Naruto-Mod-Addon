@@ -4,6 +4,7 @@ import com.sekwah.narutoaddon.abilities.jutsus.ByakuganAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.LimboAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.RinneganAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.SharinganAbility;
+import com.sekwah.narutoaddon.abilities.jutsus.SixPathsModeAbility;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutoaddon.entity.ShadowCloneEntity;
@@ -37,12 +38,6 @@ import java.util.UUID;
 @Mod.EventBusSubscriber(modid = "narutoaddon", bus = Mod.EventBusSubscriber.Bus.FORGE)
 public class SixPathsEsotericEvents {
 
-    /**
-     * Game-time mark the Six Paths mode writes on its caster; the esoteric techniques only read it.
-     * Keeping the name here means the techniques that need the gate cannot drift apart.
-     */
-    public static final String SIX_PATHS_UNTIL_TAG = "narutomod:six_paths_until";
-
     /** How far a dojutsu can pick a limbo shadow out of the air. */
     private static final double LIMBO_SIGHT_RANGE = 48.0d;
 
@@ -52,9 +47,19 @@ public class SixPathsEsotericEvents {
     /** How often the sight of nearby eyes is checked. */
     private static final int LIMBO_GLOW_REFRESH = 10;
 
-    /** @return whether the Six Paths mode is currently up on this caster. */
+    /**
+     * Whether the Six Paths mode is up on this caster right now.
+     *
+     * <p>The answer comes from the stance itself ({@link SixPathsModeAbility#isActive}), the same
+     * gate the Truth-Seeking Orbs use, not from the ritual's opening stamp. That stamp only lasts a
+     * minute, while the mode lives on its chakra upkeep for as long as the caster keeps paying, so
+     * reading it made every esoteric art refuse a body that was plainly wearing the mode once the
+     * minute was over.</p>
+     *
+     * @return whether the Six Paths mode is currently up on this caster.
+     */
     public static boolean isSixPathsActive(Player player) {
-        return player.getPersistentData().getLong(SIX_PATHS_UNTIL_TAG) > player.level().getGameTime();
+        return player != null && SixPathsModeAbility.isActive(player);
     }
 
     /**

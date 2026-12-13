@@ -70,6 +70,14 @@ public class ChibakuTenseiEntity extends Entity {
     private static final double MIN_RISE = 8.0d;
     private static final double MAX_RISE = 26.0d;
 
+    /**
+     * The highest the core climbs above the ground it was cast on, in blocks. The ability reads
+     * this when it checks that the column over the aim point has room for the whole climb.
+     */
+    public static double maxRise() {
+        return MAX_RISE;
+    }
+
     /** How far the pull reaches, as a multiple of the ball's own radius, and its floor. */
     private static final double PULL_REACH = 2.6d;
     private static final double MIN_PULL_REACH = 20.0d;

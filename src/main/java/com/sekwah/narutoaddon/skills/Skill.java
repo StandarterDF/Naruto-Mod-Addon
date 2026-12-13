@@ -289,8 +289,10 @@ public final class Skill {
                 SkillEffect.ATTACK_DAMAGE, 1f);
         node("ken_whetstone", SkillBranch.KENJUTSU, 2, 1, 24,
                 SkillEffect.STAMINA_REGEN, 0.3f, "kenjutsu");
-        unlock("ken_chakra_whetstone", SkillBranch.KENJUTSU, 2, 0, 26,
-                "ability:chakra_whetstone", "ken_whetstone");
+        // The blade is mended by one technique now: the old CVCC whetstone duplicated the VBVV field
+        // pass exactly, so the VBVV form is the one the tree teaches and the CVCC bind is gone.
+        unlock("ken_field_repair", SkillBranch.KENJUTSU, 2, 0, 26,
+                "ability:field_repair", "ken_whetstone");
         unlock("ken_kusa_giri", SkillBranch.KENJUTSU, 3, 2, 24,
                 "ability:kusa_giri", "ken_whetstone");
         unlock("ken_kesa_giri", SkillBranch.KENJUTSU, 1, 1, 26,

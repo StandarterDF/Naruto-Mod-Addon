@@ -11,15 +11,18 @@ import com.sekwah.narutoaddon.util.Targeting;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Chibaku Tensei: the Rinnegan's answer to a battlefield, shaped as a ball of its own ground.
@@ -92,6 +95,24 @@ public class ChibakuTenseiAbility extends Ability implements Ability.Channeled, 
      */
     private static final String OPENED_TAG = "narutoaddon:chibaku_opened";
 
+    /**
+     * The aim point of the channel, as it was last seen to be valid. The crosshair is free to
+     * move while the seals are held, but a point that has no room above it must not move the ball
+     * into stone: the last good point is kept instead, so the preview and the released ball agree.
+     */
+    private static final String AIM_X_TAG = "narutoaddon:chibaku_aim_x";
+    private static final String AIM_Y_TAG = "narutoaddon:chibaku_aim_y";
+    private static final String AIM_Z_TAG = "narutoaddon:chibaku_aim_z";
+
+    /** Game time of the last refusal message, so holding into a wall cannot spam the action bar. */
+    private static final String AIM_WARNING_TAG = "narutoaddon:chibaku_aim_warning";
+
+    /** How often, in ticks, the action bar may repeat the "no open sky" message. */
+    private static final int AIM_WARNING_INTERVAL = 20;
+
+    /** How far past the top of the ball the column is checked in dimensions without a sky. */
+    private static final double CLEARANCE_MARGIN = 2.0d;
+
     @Override
     public ActivationType activationType() {
         return ActivationType.CHANNELED;
@@ -147,6 +168,9 @@ public class ChibakuTenseiAbility extends Ability implements Ability.Channeled, 
             // loop hands a refused hold to performServer as "out of chakra", so a stale open mark
             // from an earlier channel must not let a ball be built from this refusal.
             player.getPersistentData().remove(OPENED_TAG);
+            // A new hold starts with no aim: a point left by an abandoned channel must not be
+            // reused by this one.
+            clearAim(player);
             // Only the first tick of a hold (and a tap) may be refused by the cooldown; a channel
             // that is already building its ball must not be interrupted by it.
             if (this.checkCooldown(player, ninjaData, this.getTranslationKey(ninjaData))) {
@@ -176,6 +200,17 @@ public class ChibakuTenseiAbility extends Ability implements Ability.Channeled, 
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW)), true);
             return false;
         }
+        // The ball is assembled out of the ground it is aimed at, so the point has to be under open
+        // sky (or, in a dimension without one, under a column tall enough for the climb). Checked
+        // before the seal is paid for: a cast that cannot be built must cost nothing.
+        if (firstTick && player.level() instanceof ServerLevel level) {
+            Vec3 aim = this.aimPoint(level, player);
+            if (!canBuildAt(level, aim)) {
+                this.warnNoSky(player);
+                return false;
+            }
+            storeAim(player, aim);
+        }
         ninjaData.useChakra(cost, 25);
         if (firstTick) {
             // The seal was paid for, so this channel is allowed to leave a ball behind when it ends.
@@ -197,6 +232,18 @@ public class ChibakuTenseiAbility extends Ability implements Ability.Channeled, 
         this.recordMasteryCredit(player, ninjaData, MASTERY_CREDIT_PER_TICK);
 
         Vec3 target = this.aimPoint(level, player);
+        if (canBuildAt(level, target)) {
+            storeAim(player, target);
+        } else {
+            // The crosshair drifted somewhere the ball cannot be assembled. Keep the last point
+            // that could, so the preview does not jump into stone and the released ball is built
+            // where the caster last had a real aim.
+            Vec3 locked = storedAim(player);
+            if (locked != null) {
+                target = locked;
+            }
+            this.warnNoSky(player);
+        }
         float radius = radiusFor(ticksChanneled) * masteryMultiplier(ninjaData);
         int steps = Mth.clamp(6 + ticksChanneled / 6, 6, 28);
         for (int i = 0; i < steps; i++) {
@@ -231,6 +278,10 @@ public class ChibakuTenseiAbility extends Ability implements Ability.Channeled, 
         if (!(player.level() instanceof ServerLevel level)) {
             return;
         }
+        // The channel fixed the aim point; read it before any early return so a refused or
+        // cancelled cast cannot leave a stale point behind for the next one.
+        Vec3 aim = storedAim(player);
+        clearAim(player);
         // Only a channel whose opening seal was really paid for may leave a ball behind. The base
         // loop also calls this after a refused upkeep tick, so without the mark a cast the server
         // turned down (cooldown, no chakra) would still put a ball in the sky.
@@ -252,7 +303,16 @@ public class ChibakuTenseiAbility extends Ability implements Ability.Channeled, 
         // nothing when it was only tapped.
         int held = Math.max(0, ticksActive);
         float power = powerFor(held);
-        Vec3 target = this.aimPoint(level, player);
+        if (aim == null) {
+            // No channel ever stored one (an old hold, or a path that skipped the first tick): the
+            // current crosshair is the only point left to try.
+            aim = this.aimPoint(level, player);
+        }
+        if (!canBuildAt(level, aim)) {
+            this.warnNoSky(player);
+            return;
+        }
+        Vec3 target = aim;
 
         // The shares of the target's maximum health the ball deals, scaled with mastery: the bite
         // from 2 % up to 3 %, the landing from 6 % up to 10 %.
@@ -285,20 +345,117 @@ public class ChibakuTenseiAbility extends Ability implements Ability.Channeled, 
     /**
      * The first free block above the ground under the crosshair, or a point a little ahead when the
      * caster is looking at the sky.
+     *
+     * <p>A block under the crosshair is taken as it is: the ball stands on the top of that block.
+     * Reading the column height here instead used to build the ball on the top of the world at the
+     * same x/z, so a cast aimed at a ledge, a cave floor or the side of a hill appeared on the
+     * mountain over the caster's head. Only a cast into open sky falls back to the column ahead,
+     * because there is no block to stand on.</p>
      */
     private Vec3 aimPoint(ServerLevel level, Player player) {
         BlockHitResult hit = Targeting.lookedAtBlock(player, AIM_RANGE);
-        int x;
-        int z;
         if (hit != null) {
-            x = hit.getBlockPos().getX();
-            z = hit.getBlockPos().getZ();
-        } else {
-            Vec3 ahead = player.position().add(player.getLookAngle().scale(AIM_FALLBACK));
-            x = Mth.floor(ahead.x);
-            z = Mth.floor(ahead.z);
+            BlockPos pos = hit.getBlockPos();
+            return new Vec3(pos.getX() + 0.5d, pos.getY() + 1.0d, pos.getZ() + 0.5d);
         }
+        Vec3 ahead = player.position().add(player.getLookAngle().scale(AIM_FALLBACK));
+        int x = Mth.floor(ahead.x);
+        int z = Mth.floor(ahead.z);
         int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
         return new Vec3(x + 0.5d, y, z + 0.5d);
+    }
+
+    /**
+     * Whether the ball can be built over {@code aim} without being assembled inside stone.
+     *
+     * <p>A dimension with sky light has a surface to ask: the aim point has to be on that surface
+     * (or above it), or under nothing but water, which is exactly the question "is there open sky
+     * over the place I aimed at?". Caves, roofed rooms, the underside of a mountain and the space
+     * under a floating island all fail it, and the cast is refused with a message instead of
+     * silently putting the ball on the mountain above. Dimensions without sky light (the Nether,
+     * the End) have no surface to ask, so the column is checked directly for enough room for the
+     * whole climb.</p>
+     */
+    private static boolean canBuildAt(ServerLevel level, Vec3 aim) {
+        BlockPos pos = BlockPos.containing(aim.x, aim.y, aim.z);
+        if (pos.getY() >= level.getMaxBuildHeight()) {
+            return false;
+        }
+        if (level.dimensionType().hasSkyLight()) {
+            int surface = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                    pos.getX(), pos.getZ());
+            if (pos.getY() >= surface) {
+                return true;
+            }
+            // The aim is under the column's surface: it may still be a legal cast if everything
+            // above it is fluid (a lake or the sea counts as open air for this purpose, and the
+            // ball is drawn, not dug). A solid block between the ground and the sky means the ball
+            // would be assembled inside it - a cave, a roofed room, the underside of a hill.
+            BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+            for (int y = pos.getY(); y < surface; y++) {
+                cursor.set(pos.getX(), y, pos.getZ());
+                BlockState state = level.getBlockState(cursor);
+                if (!state.getFluidState().isEmpty()) {
+                    continue;
+                }
+                if (!state.getCollisionShape(level, cursor).isEmpty()) {
+                    return false;
+                }
+            }
+            return true;
+        }
+        // The ball's underside sits a radius above the ground, the core climbs up to maxRise, and
+        // the shell ends a radius above the core: this is the column the whole movement needs.
+        double clearance = ChibakuTenseiEntity.maxRadius() * 2.0d
+                + ChibakuTenseiEntity.maxRise() + CLEARANCE_MARGIN;
+        int top = Math.min(level.getMaxBuildHeight() - 1, Mth.floor(aim.y + clearance));
+        BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+        for (int y = pos.getY(); y <= top; y++) {
+            cursor.set(pos.getX(), y, pos.getZ());
+            BlockState state = level.getBlockState(cursor);
+            if (!state.getCollisionShape(level, cursor).isEmpty()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** Stores the last aim point that could host the ball, for the rest of the channel. */
+    private static void storeAim(Player player, Vec3 aim) {
+        CompoundTag data = player.getPersistentData();
+        data.putDouble(AIM_X_TAG, aim.x);
+        data.putDouble(AIM_Y_TAG, aim.y);
+        data.putDouble(AIM_Z_TAG, aim.z);
+    }
+
+    /** @return the last valid aim point of this channel, or null when none was stored. */
+    @Nullable
+    private static Vec3 storedAim(Player player) {
+        CompoundTag data = player.getPersistentData();
+        if (!data.contains(AIM_X_TAG)) {
+            return null;
+        }
+        return new Vec3(data.getDouble(AIM_X_TAG), data.getDouble(AIM_Y_TAG),
+                data.getDouble(AIM_Z_TAG));
+    }
+
+    /** Drops the stored aim point, so it cannot leak into the next cast. */
+    private static void clearAim(Player player) {
+        CompoundTag data = player.getPersistentData();
+        data.remove(AIM_X_TAG);
+        data.remove(AIM_Y_TAG);
+        data.remove(AIM_Z_TAG);
+    }
+
+    /** Tells the caster why the ball cannot be built, at most once per second. */
+    private void warnNoSky(Player player) {
+        CompoundTag data = player.getPersistentData();
+        long now = player.level().getGameTime();
+        if (now - data.getLong(AIM_WARNING_TAG) < AIM_WARNING_INTERVAL) {
+            return;
+        }
+        data.putLong(AIM_WARNING_TAG, now);
+        player.displayClientMessage(Component.translatable("jutsu.fail.chibaku.nosky")
+                .withStyle(ChatFormatting.RED), true);
     }
 }

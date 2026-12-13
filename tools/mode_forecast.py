@@ -1,4 +1,4 @@
-﻿"""Forecast remaining mode time under rising drain plus residual strain.
+"""Forecast remaining mode time under rising drain plus residual strain.
 
 Analysis-only synthetic: no game code is touched. It mirrors the formulas from
 notes/research/progression/chakra-economy.md so the owner can check windows for
@@ -60,7 +60,7 @@ MODES = {
     "senrigan": (0.080, 0.00380, 60.0, "chakra", "simple eye"),
     "rinnegan": (0.120, 0.00400, 90.0, "chakra", "key of six paths"),
     "dharma": (0.100, 0.00400, 90.0, "chakra", "control eye"),
-    "curse_one": (0.080, 0.00380, 60.0, "chakra", "seal I"),
+    "curse_one": (0.090, 0.00900, 60.0, "chakra", "seal I"),
     "curse_two": (0.100, 0.00400, 90.0, "chakra", "seal II replaces seal I"),
     "lightning": (0.100, 0.00500, 60.0, "chakra", "lightning mode"),
     "chakra_cloak": (0.150, 0.00600, 90.0, "chakra", "cloak"),

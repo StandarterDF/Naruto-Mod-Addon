@@ -158,17 +158,30 @@ public record ModeAura(float red, float green, float blue, float alpha, float sc
     public static final int SAMEHADA_CLOAK = 21;
 
     /**
-     * The eight gates: the shell starts as a thin amber shimmer and ends as a blood-red shroud that
-     * pulses hard enough to read from across a field. The eighth gate cannot be sealed, so its look
-     * is meant to be unmistakable.
+     * The eight gates, one colour each, matching the canon reading of the aura: the first gate opens
+     * green, then blue, yellow, orange and red as the body heats up, and the last three run through
+     * violet and magenta into the blood-red shroud of the eighth, which cannot be sealed. Opacity,
+     * shell thickness and pulse amplitude still grow monotonically, so the colour never makes a
+     * lower gate look stronger than a higher one.
      */
     private static ModeAura gates(int gates) {
         int open = Mth.clamp(gates, 1, 8);
         return switch (open) {
-            case 1, 2 -> new ModeAura(1.00f, 0.62f, 0.18f, 0.26f, 1.035f, true, 0.05f, 0.10f);
-            case 3, 4 -> new ModeAura(1.00f, 0.42f, 0.12f, 0.30f, 1.038f, true, 0.07f, 0.12f);
-            case 5, 6 -> new ModeAura(1.00f, 0.20f, 0.10f, 0.34f, 1.042f, true, 0.09f, 0.14f);
-            case 7 -> new ModeAura(0.95f, 0.08f, 0.22f, 0.38f, 1.046f, true, 0.11f, 0.16f);
+            // I  — Opening: green.
+            case 1 -> new ModeAura(0.22f, 0.95f, 0.38f, 0.24f, 1.032f, true, 0.04f, 0.09f);
+            // II — Healing: blue.
+            case 2 -> new ModeAura(0.24f, 0.58f, 1.00f, 0.26f, 1.034f, true, 0.05f, 0.10f);
+            // III — Life: yellow.
+            case 3 -> new ModeAura(1.00f, 0.92f, 0.22f, 0.28f, 1.036f, true, 0.06f, 0.11f);
+            // IV — Pain: orange.
+            case 4 -> new ModeAura(1.00f, 0.60f, 0.12f, 0.30f, 1.038f, true, 0.07f, 0.12f);
+            // V — Closing: red-orange.
+            case 5 -> new ModeAura(1.00f, 0.30f, 0.10f, 0.32f, 1.040f, true, 0.08f, 0.13f);
+            // VI — Joy: violet.
+            case 6 -> new ModeAura(0.70f, 0.22f, 0.98f, 0.34f, 1.042f, true, 0.09f, 0.14f);
+            // VII — Wonder: magenta.
+            case 7 -> new ModeAura(0.96f, 0.14f, 0.66f, 0.38f, 1.046f, true, 0.11f, 0.16f);
+            // VIII — Death: blood red.
             default -> new ModeAura(0.90f, 0.03f, 0.10f, 0.42f, 1.050f, true, 0.13f, 0.18f);
         };
     }

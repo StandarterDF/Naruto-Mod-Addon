@@ -3,6 +3,7 @@ package com.sekwah.narutoaddon.events;
 import com.sekwah.narutoaddon.NarutoAddonMod;
 import com.sekwah.narutoaddon.friends.Friends;
 import com.sekwah.narutoaddon.item.weapons.KibaItem;
+import com.sekwah.narutoaddon.util.WeaponArtDamage;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -96,7 +97,10 @@ public final class KibaEvents {
                 continue;
             }
             com.sekwah.narutoaddon.util.KillCredit.credit(player, extra);
-            extra.hurt(level.damageSources().lightningBolt(), shock);
+            // The chain is the blade's passive art: the bodies it reaches away from the swing get
+            // the spread slice, while the body that was actually struck already carries the
+            // weapon's own melee slice.
+            extra.hurt(level.damageSources().lightningBolt(), WeaponArtDamage.spread(extra, shock));
             level.sendParticles(ParticleTypes.ELECTRIC_SPARK,
                     extra.getX(), extra.getY() + extra.getBbHeight() * 0.5d, extra.getZ(),
                     16, 0.4d, 0.4d, 0.4d, 0.05d);

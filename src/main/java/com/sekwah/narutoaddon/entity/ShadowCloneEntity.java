@@ -292,6 +292,16 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
      */
     private ItemStack ammo = ItemStack.EMPTY;
 
+    /**
+     * Kunai copied from the caster when the copy appeared. A clone may reach into the caster's knife
+     * pouch - including the Curios slots - but only for a copy: the caster's own kunai are never
+     * spent. The copy throws them at a target when it has no bow to hand.
+     */
+    private ItemStack kunaiAmmo = ItemStack.EMPTY;
+
+    /** The most kunai a copy carries: a pouch, not a warehouse. */
+    private static final int MAX_COPIED_KUNAI = 32;
+
     /** Whether the one post-summon top-up of the copied quiver has already been done. */
     private boolean ammoRefreshed;
 
@@ -392,6 +402,7 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
         } else {
             this.copyEquipment(owner);
             this.copyAmmo(owner);
+            this.copyKunai(owner);
             this.copyEffects(owner);
             this.explosive = isHoldingPaperBomb(owner);
         }
@@ -557,6 +568,17 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
                 total += stack.getCount();
             }
         }
+        // A quiver keeps its arrows inside the item, not as a loose stack, and it may be worn in a
+        // Curios slot rather than carried. The same copy rule applies: the clone gets a copy of the
+        // quiver's arrows once, and the caster keeps their own.
+        ItemStack quiverArrow = com.sekwah.narutoaddon.compat.QuiverCompat.firstArrow(owner);
+        int quiverCount = com.sekwah.narutoaddon.compat.QuiverCompat.countArrows(owner);
+        if (!quiverArrow.isEmpty() && quiverCount > 0) {
+            if (arrows.isEmpty()) {
+                arrows = quiverArrow;
+            }
+            total += quiverCount;
+        }
         if (!arrows.isEmpty() && total > 0) {
             // A quiver is a plain stack carried in the clone's data, and stacks are written with a
             // byte-sized count. Summing nine stacks of arrows can pass 127, which would wrap at the
@@ -565,6 +587,35 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
             arrows.setCount(Math.min(total, MAX_COPIED_ARROWS));
             this.ammo = arrows;
         }
+    }
+
+    /**
+     * Copies the caster's kunai, including those worn in the Curios slots. Like the copied quiver,
+     * this is a copy: the caster keeps every knife, and the clone spends from its own pouch, so a
+     * copy that has thrown its last kunai cannot keep drawing from the caster's belt.
+     */
+    private void copyKunai(Player owner) {
+        int total = 0;
+        for (ItemStack stack : owner.getInventory().items) {
+            if (isKunai(stack)) {
+                total += stack.getCount();
+            }
+        }
+        for (ItemStack stack : owner.getInventory().offhand) {
+            if (isKunai(stack)) {
+                total += stack.getCount();
+            }
+        }
+        total += com.sekwah.narutoaddon.compat.CuriosCompat.count(owner,
+                com.sekwah.narutoaddon.item.NarutoItems.KUNAI.get());
+        if (total > 0) {
+            this.kunaiAmmo = new ItemStack(com.sekwah.narutoaddon.item.NarutoItems.KUNAI.get(),
+                    Math.min(total, MAX_COPIED_KUNAI));
+        }
+    }
+
+    private static boolean isKunai(ItemStack stack) {
+        return !stack.isEmpty() && stack.is(com.sekwah.narutoaddon.item.NarutoItems.KUNAI.get());
     }
 
     /**
@@ -751,6 +802,34 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
         return !this.ammo.isEmpty() && this.ammo.getCount() > 0;
     }
 
+    /** @return whether the copy still has a kunai of its own to throw. */
+    public boolean hasThrowableKunai() {
+        return !this.kunaiAmmo.isEmpty() && this.kunaiAmmo.getCount() > 0;
+    }
+
+    /**
+     * Throws one copied kunai at the target. The blade is chakra-forged shadow steel, so it cannot be
+     * picked up: the copy spends its pouch and nothing ends up on the ground as loot.
+     */
+    public void throwKunaiAt(LivingEntity target) {
+        if (target == null || this.level().isClientSide || !this.hasThrowableKunai()) {
+            return;
+        }
+        com.sekwah.narutoaddon.entity.projectile.KunaiEntity kunai =
+                new com.sekwah.narutoaddon.entity.projectile.KunaiEntity(this.level(), this);
+        kunai.pickup = AbstractArrow.Pickup.CREATIVE_ONLY;
+        double x = target.getX() - this.getX();
+        double y = target.getY(0.3333333333333333d) - kunai.getY();
+        double z = target.getZ() - this.getZ();
+        double horizontal = Math.sqrt(x * x + z * z);
+        kunai.shoot(x, y + horizontal * 0.2d, z, 2.2f,
+                (float) (14 - this.level().getDifficulty().getId() * 4));
+        kunai.setBaseDamage(2.0d);
+        this.level().addFreshEntity(kunai);
+        this.playSound(SoundEvents.ARROW_SHOOT, 0.8f, 1.2f);
+        this.kunaiAmmo.shrink(1);
+    }
+
     /**
      * The hand holding the caster's ranged weapon (bow, crossbow or trident), or {@code null} when
      * the clone is not armed with one. The main hand wins, so a clone mirrors whichever of the two
@@ -801,7 +880,10 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
     public boolean wantsToShoot() {
         InteractionHand hand = this.getRangedWeaponHand();
         if (hand == null) {
-            return false;
+            // No bow to hand: the copy reaches for the kunai it copied from the caster's pouch. A copy
+            // already swinging a blade keeps the blade - the pouch is for empty hands.
+            return !(this.getMainHandItem().getItem() instanceof net.minecraft.world.item.SwordItem)
+                    && this.hasThrowableKunai() && this.canShootFromRange();
         }
         if (this.weaponNeedsArrows(this.getItemInHand(hand))) {
             if (!this.ammoOrRefresh()) {
@@ -814,6 +896,11 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
                 return false;
             }
         }
+        return this.canShootFromRange();
+    }
+
+    /** @return whether the current target is alive, attackable and outside melee reach. */
+    private boolean canShootFromRange() {
         LivingEntity target = this.getTarget();
         return target != null
                 && target.isAlive()
@@ -2226,6 +2313,7 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
             tag.putLong("ExpiresAt", this.expiresAtGameTime);
         }
         tag.put("Ammo", this.ammo.save(new CompoundTag()));
+        tag.put("Kunai", this.kunaiAmmo.save(new CompoundTag()));
         tag.putBoolean("Explosive", this.explosive);
         tag.putBoolean("Illusion", this.isIllusion());
         tag.putBoolean("Decoy", this.isDecoy());
@@ -2276,6 +2364,7 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
             this.setLifetime(savedLifetime);
         }
         this.ammo = tag.contains("Ammo") ? ItemStack.of(tag.getCompound("Ammo")) : ItemStack.EMPTY;
+        this.kunaiAmmo = tag.contains("Kunai") ? ItemStack.of(tag.getCompound("Kunai")) : ItemStack.EMPTY;
         this.explosive = tag.getBoolean("Explosive");
         this.setIllusion(tag.getBoolean("Illusion"));
         this.setDecoy(tag.getBoolean("Decoy"));

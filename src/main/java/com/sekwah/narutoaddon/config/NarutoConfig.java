@@ -123,6 +123,9 @@ public class NarutoConfig {
     private static final ForgeConfigSpec.BooleanValue CONFIG_BYAKUGAN_SCREEN_FX;
     public static boolean byakuganScreenFx;
 
+    private static final ForgeConfigSpec.BooleanValue CONFIG_HIDE_NEAR_CAMERA_PARTICLES;
+    public static boolean hideNearCameraParticles;
+
     private static final ForgeConfigSpec.BooleanValue CONFIG_DHARMA_EYE_ENABLED;
     public static boolean dharmaEyeEnabled;
 
@@ -917,6 +920,11 @@ public class NarutoConfig {
         CONFIG_KAMUI_VORTEX_INTENSITY = configBuilder
                 .comment("Strength multiplier of the Kamui swirl: 0 disables the distortion, 1 is the default look, 2 doubles it.")
                 .defineInRange("kamuiVortexIntensity", 1.0d, 0.0d, 3.0d);
+        CONFIG_HIDE_NEAR_CAMERA_PARTICLES = configBuilder
+                .comment("Hide particles that spawn right on top of the camera - body modes keep a few around the wearer,"
+                        + " and in first person those land over the middle of the screen. Only this viewer stops drawing"
+                        + " them; other players still see the aura. Turn off to see every particle again.")
+                .define("hideNearCameraParticles", true);
 
         configBuilder.pop();
 
@@ -969,6 +977,7 @@ public class NarutoConfig {
         sharinganEnabled = CONFIG_SHARINGAN_ENABLED.get();
         byakuganEnabled = CONFIG_BYAKUGAN_ENABLED.get();
         byakuganScreenFx = CONFIG_BYAKUGAN_SCREEN_FX.get();
+        hideNearCameraParticles = CONFIG_HIDE_NEAR_CAMERA_PARTICLES.get();
         dharmaEyeEnabled = CONFIG_DHARMA_EYE_ENABLED.get();
         tenseiganEnabled = CONFIG_TENSEIGAN_ENABLED.get();
         senriganEnabled = CONFIG_SENRIGAN_ENABLED.get();

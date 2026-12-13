@@ -7,6 +7,8 @@ import com.sekwah.narutoaddon.abilities.jutsus.WaterHandAbility;
 import com.sekwah.narutoaddon.entity.NarutoEntities;
 import com.sekwah.narutoaddon.friends.Friends;
 import com.sekwah.narutoaddon.util.ElementalStates;
+import com.sekwah.narutoaddon.util.ScalingDamage;
+import com.sekwah.narutoaddon.item.weapons.WeaponHealthDamageTable;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -39,7 +41,8 @@ import java.util.Set;
  *
  * <p>The entity itself never moves: it stands where it was drawn and the front is a function of
  * its age, so the flight is smooth on both sides with no packets. It is never saved - a wave lives
- * about a second - and it draws nothing itself; the arc is server-sent particles.</p>
+ * about a second. Most kinds draw nothing themselves and their arc is server-sent particles; the
+ * Executioner's Blade is drawn as a standing quad by {@code TravellingArcRenderer} instead.</p>
  */
 public class TravellingArcEntity extends Entity {
 
@@ -56,6 +59,9 @@ public class TravellingArcEntity extends Entity {
     /** The elemental waves: water extinguishes and pushes, flame burns and pushes. */
     public static final int KIND_WATER = 4;
     public static final int KIND_FIRE = 5;
+
+    /** The Executioner's Blade's vertical wave: a standing crescent, not a flat fan. */
+    public static final int KIND_KUBIKIRIBOCHO = 6;
 
     /** How fast the front advances, in blocks a tick: a smooth visible flight, not a snap. */
     private static final double SPEED = 0.5d;
@@ -128,6 +134,9 @@ public class TravellingArcEntity extends Entity {
         super(type, level);
         this.noPhysics = true;
         this.setNoGravity(true);
+        // The wave's box stays at the draw point while its crescent flies up to sixteen blocks
+        // ahead; without this the whole front would blink out as soon as the caster looked away.
+        this.noCulling = true;
     }
 
     public TravellingArcEntity(Level level, LivingEntity caster, double range, double arcCos,
@@ -149,6 +158,21 @@ public class TravellingArcEntity extends Entity {
     /** Marks one body the caster's hand already struck, so the wave passes it without a second bill. */
     public void setExemptEntity(int entityId) {
         this.exemptId = entityId;
+    }
+
+    /** @return whether this wave is the Executioner's Blade's standing crescent. */
+    public boolean isKubikiribocho() {
+        return this.entityData.get(DATA_KIND) == KIND_KUBIKIRIBOCHO;
+    }
+
+    /** @return how far the wave has reached from the draw point at the given partial tick, capped to range. */
+    public double frontDistance(float partialTick) {
+        return Math.min((this.age + partialTick) * SPEED, this.entityData.get(DATA_RANGE));
+    }
+
+    /** @return the full reach of this wave, in blocks. */
+    public float range() {
+        return this.entityData.get(DATA_RANGE);
     }
 
     @Override
@@ -231,6 +255,15 @@ public class TravellingArcEntity extends Entity {
     private boolean frontCuts(Entity entity, Vec3 origin, Vec3 direction, double traveled,
                               double range, double tanHalf) {
         Vec3 to = centreOf(entity).subtract(origin);
+        if (this.entityData.get(DATA_KIND) == KIND_KUBIKIRIBOCHO) {
+            double distance = to.dot(direction);
+            if (distance < 0.5d || distance > range
+                    || distance < traveled - SLICE_BEHIND || distance > traveled + SLICE_AHEAD) {
+                return false;
+            }
+            // The blade is tall, not wide: a body close to the plane of the crescent is cut.
+            return to.subtract(direction.scale(distance)).length() <= 2.6d;
+        }
         if (this.entityData.get(DATA_KIND) != KIND_JUKEN) {
             double distance = to.dot(direction);
             if (distance < 0.5d || distance > range
@@ -374,6 +407,18 @@ public class TravellingArcEntity extends Entity {
                 level.sendParticles(ParticleTypes.SMOKE, target.getX(), y, target.getZ(),
                         8, 0.2d, 0.25d, 0.2d, 0.02d);
             }
+        } else if (kind == KIND_KUBIKIRIBOCHO) {
+            // The wave carries the sword's own blow: the caster's attack damage plus the same
+            // percentage slice a real swing of the blade would take, so it is not a second, weaker
+            // rule for the same weapon.
+            float total = damage;
+            if (caster instanceof Player player) {
+                total += ScalingDamage.shareDamage(target,
+                        WeaponHealthDamageTable.share(player.getMainHandItem(), player));
+            }
+            Vec3 momentum = target.getDeltaMovement();
+            waveBlow(target, strikeSource(caster), total);
+            target.setDeltaMovement(momentum);
         } else if (kind == KIND_VACUUM) {
             // One blow, not two. The vacuum share used to land as a second hurt in the same tick,
             // which read as two hits on the victim and reset its invulnerability window; it is now
@@ -430,6 +475,12 @@ public class TravellingArcEntity extends Entity {
         Vec3 origin = this.position();
         double frontY = origin.y + direction.y * traveled - JUKEN_FRONT_DROP;
         Vec3 flat = flatHeading(direction);
+        if (this.entityData.get(DATA_KIND) == KIND_KUBIKIRIBOCHO && flat != null) {
+            // The standing crescent is drawn as a world-space quad by TravellingArcRenderer. Sending
+            // SWEEP_ATTACK here would stack vanilla's horizontal sprites along the vertical edge.
+            // A straight-up/down shot has no standing plane, so it falls through to the ring below.
+            return;
+        }
         if (flat == null) {
             // Straight up or down: there is no heading to fan across, so the front closes into a
             // ring around the aim instead of the motes stopping while the cut keeps running.

@@ -32,7 +32,7 @@ public class FieldRepairAbility extends Ability {
                     .withStyle(ChatFormatting.RED), true);
             return false;
         }
-        return ChakraWhetstoneAbility.pay(player, ninjaData);
+        return ChakraWhetstoneAbility.pay(player, ninjaData, this);
     }
 
     @Override

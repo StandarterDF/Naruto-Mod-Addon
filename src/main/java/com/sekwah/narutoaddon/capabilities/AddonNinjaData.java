@@ -212,9 +212,23 @@ public class AddonNinjaData implements INinjaData, net.minecraftforge.common.cap
     @Override
     public void setEnchantChakraBonus(float bonus) { addon.setEnchantChakraBonus(bonus); }
     @Override
+    public float getEnchantChakraBonus() { return addon.getEnchantChakraBonus(); }
+    @Override
     public void setEnchantStaminaBonus(float bonus) { addon.setEnchantStaminaBonus(bonus); }
     @Override
+    public float getEnchantStaminaBonus() { return addon.getEnchantStaminaBonus(); }
+    @Override
     public void setEnchantSeninBonus(float bonus) { addon.setEnchantSeninBonus(bonus); }
+    @Override
+    public float getEnchantSeninBonus() { return addon.getEnchantSeninBonus(); }
+    // The enchantment share is priced from the addon layer's own ceiling, not the base pool: the
+    // layer is where every capacity rule (tree, armour, eye, charge, scrolls) actually lives.
+    @Override
+    public float getBaseMaxChakra() { return addon.getBaseMaxChakra(); }
+    @Override
+    public float getBaseMaxStamina() { return addon.getBaseMaxStamina(); }
+    @Override
+    public float getBaseMaxSeninMana() { return addon.getBaseMaxSeninMana(); }
     @Override
     public boolean isGudodamaForm() { return addon.isGudodamaForm(); }
     @Override
@@ -259,6 +273,26 @@ public class AddonNinjaData implements INinjaData, net.minecraftforge.common.cap
     public float getChakraRegenBonus() { return addon.getChakraRegenBonus(); }
     @Override
     public void addChakraRegenBonus(float amount) { addon.addChakraRegenBonus(amount); }
+    @Override
+    public float getEnchantChakraRegenMultiplier() { return addon.getEnchantChakraRegenMultiplier(); }
+    @Override
+    public void setEnchantChakraRegenMultiplier(float multiplier) { addon.setEnchantChakraRegenMultiplier(multiplier); }
+    @Override
+    public float getEnchantStaminaRegenMultiplier() { return addon.getEnchantStaminaRegenMultiplier(); }
+    @Override
+    public void setEnchantStaminaRegenMultiplier(float multiplier) { addon.setEnchantStaminaRegenMultiplier(multiplier); }
+    @Override
+    public float getEnchantSeninRegenMultiplier() { return addon.getEnchantSeninRegenMultiplier(); }
+    @Override
+    public void setEnchantSeninRegenMultiplier(float multiplier) { addon.setEnchantSeninRegenMultiplier(multiplier); }
+    @Override
+    public float getTechniqueCostMultiplier() { return addon.getTechniqueCostMultiplier(); }
+    @Override
+    public void setTechniqueCostMultiplier(float multiplier) { addon.setTechniqueCostMultiplier(multiplier); }
+    @Override
+    public float getModeStrainMultiplier() { return addon.getModeStrainMultiplier(); }
+    @Override
+    public void setModeStrainMultiplier(float multiplier) { addon.setModeStrainMultiplier(multiplier); }
     @Override
     public void applySharedChakraRegen(float perSecond, int ticks) { addon.applySharedChakraRegen(perSecond, ticks); }
     @Override

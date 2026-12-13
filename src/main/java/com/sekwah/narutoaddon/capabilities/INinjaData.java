@@ -71,9 +71,26 @@ public interface INinjaData extends INBTSerializable<Tag> {
      */
     float getArmorChakraBonus();
     void setArmorChakraBonus(float bonus);
+
+    /**
+     * Capacity the pool enchantments add to the chakra bar, in points, as a share of the ceiling the
+     * ninja would have without them. Recomputed every tick from the worn armour and never written to
+     * disk.
+     */
+    float getEnchantChakraBonus();
     void setEnchantChakraBonus(float bonus);
+    float getEnchantStaminaBonus();
     void setEnchantStaminaBonus(float bonus);
+    float getEnchantSeninBonus();
     void setEnchantSeninBonus(float bonus);
+
+    /**
+     * The pool ceiling with the enchantment share taken back out. The share is always priced from
+     * this number, so the enchantment can never grow by feeding on its own bonus.
+     */
+    float getBaseMaxChakra();
+    float getBaseMaxStamina();
+    float getBaseMaxSeninMana();
 
     boolean isGudodamaForm();
 
@@ -164,6 +181,26 @@ public interface INinjaData extends INBTSerializable<Tag> {
     void addStaminaBonus(float amount);
     float getChakraRegenBonus();
     void addChakraRegenBonus(float amount);
+
+    /**
+     * Multiplier the armour's regeneration enchantments put on natural recovery, 1.0 when nothing is
+     * worn. Recomputed from the four armour slots every tick; it scales the rate rather than adding a
+     * flat amount, so a deep chakra pool and a shallow nature-energy pool both keep their own pace.
+     */
+    float getEnchantChakraRegenMultiplier();
+    void setEnchantChakraRegenMultiplier(float multiplier);
+    float getEnchantStaminaRegenMultiplier();
+    void setEnchantStaminaRegenMultiplier(float multiplier);
+    float getEnchantSeninRegenMultiplier();
+    void setEnchantSeninRegenMultiplier(float multiplier);
+
+    /** Multiplier on technique chakra costs from the chakra-efficiency enchantment; 1 = none. */
+    float getTechniqueCostMultiplier();
+    void setTechniqueCostMultiplier(float multiplier);
+
+    /** Multiplier on mode-fatigue accumulation from the same enchantment; 1 = none. */
+    float getModeStrainMultiplier();
+    void setModeStrainMultiplier(float multiplier);
 
     /**
      * A temporary chakra regeneration lent by another body - the divided cloak. In points per second,

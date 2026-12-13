@@ -47,12 +47,15 @@ public class TailedBallEntity extends AbstractNonGlowingHurtingProjectile {
     private static final int MAX_LIFE = 60;
 
     /** Direct hit damage at no charge and at full charge. A high art hits like one. */
-    private static final float MIN_DIRECT = 20.0f;
-    private static final float MAX_DIRECT = 60.0f;
+    private static final float MIN_DIRECT = 120.0f;
+    private static final float MAX_DIRECT = 360.0f;
 
-    /** Blast radius at no charge and at full charge. */
-    private static final float MIN_BLAST = 4.0f;
-    private static final float MAX_BLAST = 8.0f;
+    /** Every direct hit also takes this share of the target's maximum health. */
+    private static final float DIRECT_HEALTH_SHARE = 0.50f;
+
+    /** Blast radius at no charge and at full charge: the bomb is meant to deny a whole field. */
+    private static final float MIN_BLAST = 12.0f;
+    private static final float MAX_BLAST = 24.0f;
 
     /** Rendered sphere radius at no charge and at full charge. */
     private static final float MIN_SPHERE = 0.35f;
@@ -183,8 +186,15 @@ public class TailedBallEntity extends AbstractNonGlowingHurtingProjectile {
         Entity target = hitResult.getEntity();
         Entity owner = this.getOwner();
         if (target != owner && (owner == null || !Friends.isOwnSide(owner, target))) {
-            float damage = Mth.lerp(this.getPower(), MIN_DIRECT, MAX_DIRECT)
+            float flat = Mth.lerp(this.getPower(), MIN_DIRECT, MAX_DIRECT)
                     * this.getMasteryMultiplier();
+            // The beast bomb is the one art allowed past the shared 250-point percentage ceiling:
+            // it is meant to take half of any body, not a slice that stops growing with the bar.
+            // Only a living body has a maximum health to take a share of; anything else (boats,
+            // falling blocks) simply takes the flat blow.
+            float damage = target instanceof LivingEntity livingTarget
+                    ? Math.max(flat, livingTarget.getMaxHealth() * DIRECT_HEALTH_SHARE)
+                    : flat;
             target.hurt(NarutoDamageTypes.getDamageSource(level, NarutoDamageTypes.TAILED_BALL, this, owner), damage);
             if (owner instanceof LivingEntity living) {
                 this.doEnchantDamageEffects(living, target);

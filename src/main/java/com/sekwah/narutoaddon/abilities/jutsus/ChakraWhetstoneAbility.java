@@ -82,11 +82,20 @@ public class ChakraWhetstoneAbility extends Ability implements Ability.Cooldown 
      * @return true when the stamina was spent and a {@link #mend(Player, INinjaData)} should follow.
      */
     public static boolean pay(Player player, INinjaData ninjaData) {
+        return pay(player, ninjaData, NarutoAbilities.CHAKRA_WHETSTONE.get());
+    }
+
+    /**
+     * The same pass, named after the technique the caster actually pressed. The field pass borrows
+     * these rules, and its refusals must say "field repair", not the name of the technique that is no
+     * longer on the bar.
+     */
+    public static boolean pay(Player player, INinjaData ninjaData, Ability user) {
         ChakraWhetstoneAbility whetstone = NarutoAbilities.CHAKRA_WHETSTONE.get();
         ItemStack held = player.getMainHandItem();
         if (!(held.getItem() instanceof SwordItem)) {
             player.displayClientMessage(Component.translatable("jutsu.fail.chakra_whetstone.sword",
-                    Component.translatable(whetstone.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
+                    Component.translatable(user.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
                     .withStyle(ChatFormatting.RED), true);
             return false;
         }
@@ -94,14 +103,14 @@ public class ChakraWhetstoneAbility extends Ability implements Ability.Cooldown 
         // is refused here rather than after the stamina is gone.
         if (!held.isDamageableItem() || held.getDamageValue() <= 0) {
             player.displayClientMessage(Component.translatable("jutsu.fail.chakra_whetstone.whole",
-                    Component.translatable(whetstone.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
+                    Component.translatable(user.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
                     .withStyle(ChatFormatting.RED), true);
             return false;
         }
         float cost = whetstone.masteryCost(ninjaData, COST);
         if (ninjaData.getStamina() < cost) {
             player.displayClientMessage(Component.translatable("jutsu.fail.notenoughstamina",
-                    Component.translatable(whetstone.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW)), true);
+                    Component.translatable(user.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW)), true);
             return false;
         }
         ninjaData.useStamina(cost, STAMINA_REGEN_DELAY);

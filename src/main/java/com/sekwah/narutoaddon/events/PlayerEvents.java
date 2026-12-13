@@ -122,7 +122,8 @@ public class PlayerEvents {
                 // gathering technique has been used. Toneri's scarf triples it. It does not touch the
                 // active Senjutsu Charging technique, only this free per-tick regen.
                 float mastery = Mastery.level(ninjaData, com.sekwah.narutoaddon.abilities.NarutoAbilities.SENJUTSU_CHARGING.get());
-                float passiveSenin = Mth.lerp(mastery, PASSIVE_SENIN_MIN, PASSIVE_SENIN_MAX);
+                float passiveSenin = Mth.lerp(mastery, PASSIVE_SENIN_MIN, PASSIVE_SENIN_MAX)
+                        * ninjaData.getEnchantSeninRegenMultiplier();
                 if (com.sekwah.narutoaddon.item.ToneriScarfItem.hasScarf(player)) {
                     passiveSenin *= 3.0f;
                 }
