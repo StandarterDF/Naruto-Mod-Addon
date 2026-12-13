@@ -81,7 +81,7 @@ public final class SkillBranchTiers {
         NODE_TIERS.put("taijutsu_gate_tiger", 3);
         // KENJUTSU
         NODE_TIERS.put("ken_bleeding_blade", 2);
-        NODE_TIERS.put("ken_chakra_whetstone", 1);
+        NODE_TIERS.put("ken_field_repair", 1);
         NODE_TIERS.put("ken_elemental_edge", 3);
         NODE_TIERS.put("ken_hiramekarei", 4);
         NODE_TIERS.put("ken_kabutowari", 4);

@@ -11,12 +11,19 @@ import com.sekwah.narutoaddon.util.Targeting;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
+import net.minecraft.world.entity.boss.wither.WitherBoss;
+import net.minecraft.world.entity.monster.ElderGuardian;
+import net.minecraft.world.entity.monster.warden.Warden;
 import net.minecraft.world.entity.player.Player;
 
 /**
@@ -29,12 +36,11 @@ import net.minecraft.world.entity.player.Player;
  * caster strikes it, which is the whole shape of the technique: it buys a way past a guard rather
  * than a way through one, and the first blow has to be worth the ten minutes it ends.</p>
  *
- * <p>A mind that is too strong cannot be told something it does not already believe, so creatures
- * above two hundred and fifty health at first, or three hundred and seventy-five at full mastery,
- * are refused outright - whatever the creature is, with no exceptions for named bosses. The mark
- * itself is a timestamp and the caster's UUID in the creature's persistent data: the belief has to
- * survive the creature walking out of the loaded chunks and back, and no reference to a player
- * object should be held for that.
+ * <p>A mind that is too strong cannot be told something it does not already believe: creatures
+ * with more than fifty times the caster's own maximum health - five thousand percent - are refused,
+ * and a boss is refused outright whatever its bar says. The mark itself is a timestamp and the
+ * caster's UUID in the creature's persistent data: the belief has to survive the creature walking
+ * out of the loaded chunks and back, and no reference to a player object should be held for that.
  * {@code SharinganIllusionEvents} is what reads it on every target change.</p>
  */
 public class KotoamatsukamiAbility extends Ability implements Ability.Cooldown {
@@ -53,8 +59,12 @@ public class KotoamatsukamiAbility extends Ability implements Ability.Cooldown {
     /** UUID of the caster the creature was made to trust. */
     public static final String SOURCE_TAG = "narutomod:koto_source";
 
-    /** Health ceiling at zero mastery, growing to three hundred and seventy-five when mastered. */
-    private static final float MAX_TARGET_HEALTH = 250.0f;
+    /** How many times the caster's own maximum health a controllable mind may have: 5000%. */
+    private static final float TARGET_HEALTH_RATIO = 50.0f;
+
+    /** Forge's boss tag, so modpack bosses are refused as well as the vanilla ones. */
+    private static final TagKey<EntityType<?>> FORGE_BOSSES = TagKey.create(Registries.ENTITY_TYPE,
+            new ResourceLocation("forge", "bosses"));
 
     /** How far down the look ray the suggestion can be planted. Walls stop it, as they stop every eye. */
     private static final double RANGE = 10.0d;
@@ -111,9 +121,15 @@ public class KotoamatsukamiAbility extends Ability implements Ability.Cooldown {
                     .withStyle(ChatFormatting.RED), true);
             return false;
         }
-        // Checked before the chakra is taken: a player looking at a boss should lose nothing for
-        // the attempt, and finding out afterwards that it was never possible is the worse surprise.
-        if (isTooStrong(ninjaData, target)) {
+        // A boss is not a mind that can be told anything: the eye refuses it before the chakra is
+        // taken. Below that, the limit is relative to the caster's own body, not an absolute bar.
+        if (isBoss(target)) {
+            player.displayClientMessage(Component.translatable("jutsu.fail.kotoamatsukami.boss",
+                    Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
+                    .withStyle(ChatFormatting.RED), true);
+            return false;
+        }
+        if (isTooStrong(player, target)) {
             player.displayClientMessage(Component.translatable("jutsu.fail.kotoamatsukami.boss",
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
                     .withStyle(ChatFormatting.RED), true);
@@ -139,7 +155,7 @@ public class KotoamatsukamiAbility extends Ability implements Ability.Cooldown {
             return;
         }
         // The look was paid for a moment ago; the body can have died or been swapped since.
-        if (!isValidTarget(player, target) || isTooStrong(ninjaData, target)) {
+        if (!isValidTarget(player, target) || isBoss(target) || isTooStrong(player, target)) {
             return;
         }
 
@@ -177,11 +193,25 @@ public class KotoamatsukamiAbility extends Ability implements Ability.Cooldown {
     }
 
     /**
-     * One line, no exceptions: a mind is too set in its ways above its mastery-scaled health limit,
-     * whatever the creature happens to be.
+     * One line for ordinary bodies: a mind with more than {@link #TARGET_HEALTH_RATIO} times the
+     * caster's own maximum health is too set in its ways to be told anything. Bosses are refused
+     * separately by {@link #isBoss}, so this ratio can stay generous without turning a named boss
+     * into a follower.
      */
-    private boolean isTooStrong(INinjaData ninjaData, LivingEntity target) {
-        float maxHealth = Mastery.scaled(ninjaData, this, MAX_TARGET_HEALTH, 375.0f);
-        return target.getHealth() > maxHealth;
+    private boolean isTooStrong(Player caster, LivingEntity target) {
+        float maxHealth = caster.getMaxHealth() * TARGET_HEALTH_RATIO;
+        return target.getMaxHealth() > maxHealth;
+    }
+
+    /**
+     * @return whether the creature is a boss, which no suggestion may take: the Forge boss tag,
+     *         the vanilla boss classes, and the bodies a boss bar belongs to all count
+     */
+    private static boolean isBoss(LivingEntity target) {
+        return target.getType().is(FORGE_BOSSES)
+                || target instanceof WitherBoss
+                || target instanceof EnderDragon
+                || target instanceof Warden
+                || target instanceof ElderGuardian;
     }
 }

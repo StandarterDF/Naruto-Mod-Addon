@@ -471,6 +471,13 @@ remap = false)`), а не на инъекцию, если цель — форд�
 модификатор или эффект `DIG_SPEED`, посчитает тот же множитель дважды. Единственный
 модификатор, который мод должен писать на игрока, — `narutoaddon:mode_haste` с фиксированным UUID.
 
+**Лук не читает `ATTACK_SPEED`.** Заряд лука — это `useItemRemaining` в `LivingEntity`, и ускорять
+надо тик `updatingUsingItem`, а не `getUseItemRemainingTicks`: геттер пишется обратно в поле в
+`updateUsingItem` (`LivingEntity.java:2937`), и подмена геттера даёт разгон/срыв использования.
+`mixin/common/BowDrawSpeedMixin` списывает лишние тики в `HEAD updatingUsingItem` по множителю
+`ModeHasteRules#drawSpeedMultiplier = 1 + attackSpeedBonus/4`; этот же счётчик кормит выстрел,
+анимацию натяжения и predicate `pull`, поэтому они не расходятся.
+
 ## Transient-модификатор не сохраняется, а `PersistentData` — сохраняется
 
 `AttributeInstance#save()` пишет на диск **только `permanentModifiers`** (`mc_sources/...
@@ -581,6 +588,15 @@ Forge вызывает `LivingHurtEvent` в начале `LivingEntity#actuallyH
 `Ability.ShiftCloses` аддон-пакетом с `shift=true`; серверный `player.isShiftKeyDown()` остаётся
 только резервом для базового пути. Иначе Shift+нажатие то углубляет печать, то закрывает —
 в зависимости от того, успел ли sneak-пакет дойти до сервера.
+
+* **Конус дыхания считается от глаз и потому промахивается по земле.** `BreathCone.insideCone`
+  сравнивает направление на **центр блока** с полууглом `CONE_COS = 0.55` (~56°). Огонь, костёр или
+  кучка руды на земле в паре шагов или под ногами оказываются «круче» полуугла, хотя струя их
+  визуально накрывает: глаза на 1.62 блока выше ступней, и при взгляде вперёд угол до блока у ног
+  доходит до ~60–90°. Поэтому у воды два дополнительных правила: `BreathCone.inCorridor`
+  (`2 + 0.3·along` блока от линии прицела, до `range`) для руды и `BreathCone.forEachJetBlock`
+  (конус **или** коридор) для тушения огня. Если добавляешь блоку «попадание струёй», не ограничивайся
+  `forEachConeBlock`.
 
 
 

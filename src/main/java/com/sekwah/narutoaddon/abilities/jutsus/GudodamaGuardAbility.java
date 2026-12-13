@@ -1,36 +1,42 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.ToggleState;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
+import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutoaddon.config.NarutoConfig;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.Projectile;
 
-import java.util.List;
+import java.util.UUID;
 
 /**
- * The Truth-Seeking Orbs held as a shield.
+ * The Truth-Seeking Orbs held as a plate around the body.
  *
- * <p>An orb in orbit is not a wall; it is a small piece of nothing that eats what it meets. Anything
- * thrown at the caster inside three blocks is swallowed the moment it arrives, growing to four and
- * a half blocks with mastery, and the orb that swallowed it is spent. That is the whole trade of
- * the stance: it is perfect against a volley and cannot be held longer than the orbs last, so it is
- * a decision about when to open the guard rather than something to leave running.</p>
+ * <p>The stance no longer eats what is thrown at the caster: an orb is a piece of a god's own body
+ * and spending one on an arrow was a poor trade. What it does instead is the defensive half of the
+ * mode: the orbs lend the caster their own weight as plate (four armour at no mastery, eight at
+ * full), and while the stance is held a killing blow is taken by one orb instead of the body. The
+ * spent orb is the whole price of the save - and it also pauses the halo's regrowth for thirty
+ * seconds, so the guard cannot be chained through a long fight.</p>
  *
- * <p>The orbs it spends are the mode's shared stock, not a charge of the stance: the mode opens
- * with none and refills one every ten seconds, so a long volley can leave the ring with nothing to
- * eat while the upkeep still runs. The guard itself is ended by the mode closing or by its own
- * chakra upkeep running out - an empty stock does not switch it off.</p>
+ * <p>The orbs themselves are the mode's shared stock, not a charge of the stance: the mode opens
+ * with none and refills one every ten seconds, so a caster who spends them on attacks leaves the
+ * guard with nothing to save them with. The stance is ended by the mode closing or by its own
+ * chakra upkeep running out; an empty stock does not switch it off, it only leaves the graceful
+ * exit unarmed.</p>
  */
 public class GudodamaGuardAbility extends Ability implements Ability.Toggled, Ability.HandleEnded {
 
-    /** A ring of black spheres does not announce itself; the shots it eats do. */
+    /** A ring of black spheres does not announce itself; the blow it saves is what is heard. */
     @Override
     public int noiseRadius() {
         return 0;
@@ -42,12 +48,12 @@ public class GudodamaGuardAbility extends Ability implements Ability.Toggled, Ab
     private static final float COST_PER_TICK = 0.2f;
     private static final int CHAKRA_REGEN_DELAY = 10;
 
-    /** The bubble the orbs sweep, at no mastery and at full mastery. */
-    private static final double RADIUS_BASE = 3.0d;
-    private static final double RADIUS_MAX = 4.5d;
+    /** Armour the orbs lend, at no mastery and at full mastery. */
+    private static final double ARMOR_BASE = 4.0d;
+    private static final double ARMOR_MAX = 8.0d;
 
-    /** How often the sweep runs. A shot that arrives between sweeps is already inside the caster. */
-    private static final int SWEEP_INTERVAL = 5;
+    /** A stable id, so re-applying the plate every tick cannot stack it. */
+    private static final UUID ARMOR_MODIFIER_ID = UUID.fromString("4a7c2e91-6b3d-4f58-8e21-9c5d0a7f3b67");
 
     @Override
     public ActivationType activationType() {
@@ -80,46 +86,33 @@ public class GudodamaGuardAbility extends Ability implements Ability.Toggled, Ab
     @Override
     public void performServer(Player player, INinjaData ninjaData, int ticksActive) {
         this.recordMasteryCredit(player, ninjaData, MASTERY_CREDIT_PER_TICK);
+        applyArmor(player, ninjaData);
         if (!(player.level() instanceof ServerLevel level)) {
             return;
         }
-        double radius = Mastery.scaled(ninjaData, this, (float) RADIUS_BASE, (float) RADIUS_MAX);
         if (player.tickCount % 2 == 0) {
             level.sendParticles(ParticleTypes.END_ROD, player.getX(),
                     player.getY() + player.getBbHeight() * 0.5d, player.getZ(),
-                    8, radius * 0.5d, 0.55d, radius * 0.5d, 0.02d);
-        }
-        if (player.tickCount % SWEEP_INTERVAL == 0) {
-            swallow(level, player, radius);
+                    8, 0.9d, 0.55d, 0.9d, 0.02d);
         }
     }
 
-    /**
-     * Eats the shots inside the ring, one orb per shot, stopping when the orbs do. A volley larger
-     * than the remaining stock is only partly stopped - the guard is a stock of nothing, and it has
-     * to run out honestly.
-     */
-    private static void swallow(ServerLevel level, Player player, double radius) {
-        int orbs = SixPathsModeAbility.orbs(player);
-        if (orbs <= 0) {
+    /** Re-applied every tick, so mastery growth is applied and a lost plate comes back. */
+    private static void applyArmor(Player player, INinjaData ninjaData) {
+        AttributeInstance armor = player.getAttribute(Attributes.ARMOR);
+        if (armor == null) {
             return;
         }
-        List<Projectile> incoming = level.getEntitiesOfClass(Projectile.class,
-                player.getBoundingBox().inflate(radius),
-                projectile -> projectile.isAlive() && projectile.getOwner() != player);
-        for (Projectile projectile : incoming) {
-            if (orbs <= 0) {
-                break;
-            }
-            if (projectile.distanceToSqr(player) > radius * radius) {
-                continue;
-            }
-            level.sendParticles(ParticleTypes.SQUID_INK, projectile.getX(), projectile.getY(),
-                    projectile.getZ(), 8, 0.12d, 0.12d, 0.12d, 0.02d);
-            projectile.discard();
-            orbs--;
+        double amount = Mastery.scaled(ninjaData, ID, (float) ARMOR_BASE, (float) ARMOR_MAX);
+        AttributeModifier existing = armor.getModifier(ARMOR_MODIFIER_ID);
+        if (existing != null && Math.abs(existing.getAmount() - amount) < 1.0E-6d) {
+            return;
         }
-        SixPathsModeAbility.setOrbs(player, orbs);
+        if (existing != null) {
+            armor.removeModifier(ARMOR_MODIFIER_ID);
+        }
+        armor.addTransientModifier(new AttributeModifier(ARMOR_MODIFIER_ID, "narutoaddon:gudodama_guard",
+                amount, AttributeModifier.Operation.ADDITION));
     }
 
     /** The guard is mastered by the time it is held, so the tick credit is paid from the upkeep. */
@@ -129,11 +122,28 @@ public class GudodamaGuardAbility extends Ability implements Ability.Toggled, Ab
 
     @Override
     public void performToggleClient(Player player, INinjaData ninjaData) {
-        // The ring is drawn by the server; there is nothing to hold on the client.
+        // The plate is synced from the server; there is nothing to hold on the client.
     }
 
     @Override
     public void handleAbilityEnded(Player player, INinjaData ninjaData, int ticksActive) {
-        // Nothing was stored on the caster: the ring and the stock belong to the mode.
+        AttributeInstance armor = player.getAttribute(Attributes.ARMOR);
+        if (armor != null) {
+            armor.removeModifier(ARMOR_MODIFIER_ID);
+        }
+    }
+
+    /** @return whether the guard stance is up, asked by the death save in {@code SixPathsEvents}. */
+    public static boolean isActive(INinjaData ninjaData) {
+        return ninjaData != null && ToggleState.isActive(ninjaData, ID);
+    }
+
+    /** @return whether the guard stance is up for this caster. */
+    public static boolean isActive(Player player) {
+        if (player == null) {
+            return false;
+        }
+        INinjaData ninjaData = player.getCapability(NinjaCapabilityHandler.NINJA_DATA).resolve().orElse(null);
+        return isActive(ninjaData);
     }
 }

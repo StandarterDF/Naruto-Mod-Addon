@@ -3,6 +3,7 @@ package com.sekwah.narutoaddon.item.weapons;
 import com.sekwah.narutoaddon.friends.Friends;
 import com.sekwah.narutoaddon.item.ComboSwordItem;
 import com.sekwah.narutoaddon.item.NinjaTier;
+import com.sekwah.narutoaddon.util.WeaponArtDamage;
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -207,7 +208,10 @@ public class NuibariItem extends SwordItem {
         float bleed = bleedDamage(stack);
         long now = level.getGameTime();
         for (LivingEntity target : targets) {
-            strike(player, target, player.damageSources().playerAttack(player), damage);
+            // The line is a sweep, so it pays the spread slice: the first body also carries the
+            // ordinary weapon slice from its melee mark, and the rest would otherwise get none.
+            strike(player, target, player.damageSources().playerAttack(player),
+                    WeaponArtDamage.spread(target, damage));
             target.getPersistentData().putLong(THREAD_TAG, now + THREAD_DURATION);
             target.getPersistentData().putFloat(THREAD_DMG_TAG, bleed);
             target.getPersistentData().putUUID(THREAD_BY_TAG, player.getUUID());
@@ -304,7 +308,8 @@ public class NuibariItem extends SwordItem {
             long now = serverLevel.getGameTime();
             boolean threaded = target.getPersistentData().getLong(THREAD_TAG) > now;
             float damage = needleDamage(stack) + (threaded ? NEEDLE_THREAD_BONUS : 0.0f);
-            strike(player, target, player.damageSources().playerAttack(player), damage);
+            strike(player, target, player.damageSources().playerAttack(player),
+                    WeaponArtDamage.spread(target, damage));
             if (threaded) {
                 target.getPersistentData().putLong(THREAD_TAG, now + THREAD_DURATION);
                 target.getPersistentData().putFloat(THREAD_DMG_TAG, bleedDamage(stack));
@@ -363,7 +368,8 @@ public class NuibariItem extends SwordItem {
             }
             boolean threaded = target.getPersistentData().getLong(THREAD_TAG) > now;
             float damage = needle + (threaded ? NEEDLE_THREAD_BONUS : 0.0f);
-            strike(player, target, player.damageSources().playerAttack(player), damage);
+            strike(player, target, player.damageSources().playerAttack(player),
+                    WeaponArtDamage.spread(target, damage));
             target.getPersistentData().putLong(THREAD_TAG, now + THREAD_DURATION);
             target.getPersistentData().putFloat(THREAD_DMG_TAG, bleed);
             target.getPersistentData().putUUID(THREAD_BY_TAG, player.getUUID());

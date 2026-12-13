@@ -15,6 +15,7 @@ import com.sekwah.narutoaddon.entity.projectile.ExplosiveKunaiEntity;
 import com.sekwah.narutoaddon.entity.projectile.MinatoKunaiEntity;
 import com.sekwah.narutoaddon.entity.projectile.KunaiEntity;
 import com.sekwah.narutoaddon.entity.projectile.SenbonEntity;
+import com.sekwah.narutoaddon.entity.projectile.ShibukiBulletEntity;
 import com.sekwah.narutoaddon.entity.projectile.ShurikenEntity;
 import com.sekwah.narutoaddon.entity.projectile.SmokeBombEntity;
 import net.minecraft.world.entity.Entity;
@@ -73,8 +74,10 @@ public class NarutoEntities {
             EntityType.Builder.<ChakraOrbEntity>of(ChakraOrbEntity::new, MobCategory.MISC).fireImmune().sized(0.6F, 0.6F).clientTrackingRange(8).updateInterval(10));
 
     /**
-     * The travelling wind arc. It never moves and draws nothing itself - the front is a function
-     * of its age and the crescent is particles - so the box only has to exist for the dispatcher.
+     * The travelling wind arc. It never moves, and the front is a function of its age. Most kinds
+     * draw their crescent as server particles; the Executioner's Blade's standing crescent is a
+     * world-space quad in {@code TravellingArcRenderer}, so the box only has to exist for the
+     * dispatcher.
      */
     public static final RegistryObject<EntityType<TravellingArcEntity>> TRAVELLING_ARC = register("travelling_arc",
             EntityType.Builder.<TravellingArcEntity>of(TravellingArcEntity::new, MobCategory.MISC).sized(0.5F, 0.5F).clientTrackingRange(8).updateInterval(10));
@@ -114,6 +117,14 @@ public class NarutoEntities {
      */
     public static final RegistryObject<EntityType<SmokeBombEntity>> SMOKE_BOMB = register("smoke_bomb",
             EntityType.Builder.<SmokeBombEntity>of(SmokeBombEntity::new, MobCategory.MISC).sized(0.25F, 0.25F).clientTrackingRange(6).updateInterval(10));
+
+    /**
+     * Shibuki's slow blast shell. It is created by the sword's sneak art, never summoned or saved as
+     * an item, and it is immune to being hit; the small box is only for the renderer and collision.
+     */
+    public static final RegistryObject<EntityType<ShibukiBulletEntity>> SHIBUKI_BULLET = register("shibuki_bullet",
+            EntityType.Builder.<ShibukiBulletEntity>of(ShibukiBulletEntity::new, MobCategory.MISC)
+                    .fireImmune().noSummon().sized(0.35F, 0.35F).clientTrackingRange(8).updateInterval(2));
 
     /**
      * The invisible centre of the Chibaku Tensei ball. It carries no model and no hitbox work: the

@@ -5,22 +5,19 @@ import com.sekwah.narutoaddon.abilities.AbilityUnlocks;
 import com.sekwah.narutoaddon.abilities.NarutoAbilities;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
+import com.sekwah.narutoaddon.entity.projectile.ShibukiBulletEntity;
 import com.sekwah.narutoaddon.friends.Friends;
 import com.sekwah.narutoaddon.item.ComboSwordItem;
 import com.sekwah.narutoaddon.util.Targeting;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
+import com.sekwah.narutoaddon.util.WeaponArtDamage;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.block.DropExperienceBlock;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -33,9 +30,8 @@ import net.minecraft.world.phys.Vec3;
  * everything within two paces of the point is thrown, and nothing is cut at all. The sword is a
  * delivery, not an edge.</p>
  *
- * <p>Turned downward instead, the same charge is a miner's tool: a body pressed into the ground and
- * the blade swung into the stone opens a short tunnel without bringing a pickaxe. The stone is
- * broken out with its drops, because a tunnel that leaves nothing behind is a hole, not a passage.</p>
+ * <p>Sneaking and right-clicking instead looses the scroll itself: a shell that flies forward
+ * for ten seconds, bursting again and again as it goes, and stops only when a wall gets in its way.</p>
  *
  * <p>The scroll is not the same blade twice: it keeps a tally of everything it has killed, and every
  * one of those makes the charge heavier and, every fifth one, adds another charge to the ring.</p>
@@ -77,9 +73,7 @@ public class ShibukiAbility extends Ability {
     /** How hard the burst throws what it does not kill. */
     private static final double KNOCKBACK = 0.6d;
 
-    /** The tunnel: how deep it goes, and how tall it stands. */
-    private static final int TUNNEL_DEPTH = 4;
-    private static final int TUNNEL_HEIGHT = 2;
+    /** The blast shell is a projectile entity; see {@code ShibukiBulletEntity}. */
 
     /** @return what one charge of the scroll is worth after this many kills. */
     public static float burstDamage(int kills) {
@@ -122,8 +116,8 @@ public class ShibukiAbility extends Ability {
     }
 
     /**
-     * Sets the scroll off from the sword's right-click: a burst in front, or a short tunnel when
-     * sneaking. The node on the kenjutsu branch is the gate and stamina is the price.
+     * Sets the scroll off from the sword's right-click: a burst in front, or a flying shell
+     * when sneaking. The node on the kenjutsu branch is the gate and stamina is the price.
      *
      * @return true when the charge went off.
      */
@@ -151,7 +145,7 @@ public class ShibukiAbility extends Ability {
         Mastery.recordCast(player, ninjaData, NarutoAbilities.SHIBUKI.get());
         if (player.level() instanceof ServerLevel level) {
             if (player.isShiftKeyDown()) {
-                dig(level, player);
+                launchShell(level, player);
             } else {
                 burst(level, player);
             }
@@ -179,7 +173,8 @@ public class ShibukiAbility extends Ability {
                     > radius * radius) {
                 continue;
             }
-            target.hurt(player.damageSources().playerAttack(player), damage);
+            target.hurt(player.damageSources().playerAttack(player),
+                    WeaponArtDamage.heavy(target, damage));
             Vec3 away = target.position().subtract(centre);
             if (away.lengthSqr() < 1.0E-4d) {
                 away = player.getViewVector(1.0f);
@@ -219,47 +214,15 @@ public class ShibukiAbility extends Ability {
         return eye.add(player.getViewVector(1.0f).scale(FORWARD));
     }
 
-    /** The charge swung into the ground: a short passage through the stone, drops left in the world. */
-    private static void dig(ServerLevel level, Player player) {
-        Vec3 look = player.getViewVector(1.0f);
-        int stepX = Math.abs(look.x) >= Math.abs(look.z) ? (int) Math.signum(look.x) : 0;
-        int stepZ = stepX == 0 ? (int) Math.signum(look.z) : 0;
-        if (stepX == 0 && stepZ == 0) {
-            Direction facing = player.getDirection();
-            stepX = facing.getStepX();
-            stepZ = facing.getStepZ();
-        }
-
-        BlockPos cursor = player.blockPosition();
-        int dug = 0;
-        for (int depth = 0; depth < TUNNEL_DEPTH; depth++) {
-            cursor = cursor.offset(stepX, 0, stepZ);
-            for (int up = 0; up < TUNNEL_HEIGHT; up++) {
-                BlockPos pos = cursor.above(up);
-                BlockState state = level.getBlockState(pos);
-                if (!breakable(state) || !level.mayInteract(player, pos)) {
-                    continue;
-                }
-                level.destroyBlock(pos, true, player);
-                dug++;
-                level.sendParticles(ParticleTypes.EXPLOSION, pos.getX() + 0.5d, pos.getY() + 0.5d,
-                        pos.getZ() + 0.5d, 1, 0.2d, 0.2d, 0.2d, 0.0d);
-            }
-        }
-        if (dug > 0) {
-            level.playSound(null, player.getX(), player.getY(), player.getZ(),
-                    SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 0.8f, 0.8f);
-        }
-    }
-
-    /** @return whether the block is stone or ore, the two things this charge is meant for. */
-    private static boolean breakable(BlockState state) {
-        if (state.isAir() || state.hasBlockEntity() || !state.getFluidState().isEmpty()) {
-            return false;
-        }
-        return state.is(BlockTags.BASE_STONE_OVERWORLD)
-                || state.is(BlockTags.STONE_ORE_REPLACEABLES)
-                || state.getBlock() instanceof DropExperienceBlock;
+    /**
+     * Looses the scroll itself: a shell that flies forward for ten seconds, bursting on its way.
+     * It is a technique projectile, so the credit and the danger both stay with the caster.
+     */
+    private static void launchShell(ServerLevel level, Player player) {
+        ShibukiBulletEntity shell = new ShibukiBulletEntity(level, player);
+        level.addFreshEntity(shell);
+        level.playSound(null, player.getX(), player.getY(), player.getZ(),
+                SoundEvents.FIREWORK_ROCKET_LAUNCH, SoundSource.PLAYERS, 0.8f, 0.9f);
     }
 
     /** Anything alive is fair game except the caster, their allies and the untouchable. */

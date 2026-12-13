@@ -58,6 +58,7 @@ public class NarutoRenderEvents {
 
         event.registerEntityRenderer(NarutoEntities.SMOKE_CLOUD.get(), SmokeCloudRenderer::new);
         event.registerEntityRenderer(NarutoEntities.SMOKE_BOMB.get(), ThrownItemRenderer::new);
+        event.registerEntityRenderer(NarutoEntities.SHIBUKI_BULLET.get(), ShibukiShellRenderer::new);
 
         event.registerEntityRenderer(NarutoEntities.CHIBAKU_TENSEI.get(), ChibakuTenseiRenderer::new);
         event.registerEntityRenderer(NarutoEntities.DHARMA_CUBE.get(), DharmaCubeRenderer::new);

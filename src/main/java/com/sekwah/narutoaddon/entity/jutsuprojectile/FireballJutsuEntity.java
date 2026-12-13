@@ -136,10 +136,12 @@ public class FireballJutsuEntity extends AbstractHurtingProjectile {
 
             int flameRadius = 8;
             this.level().getEntities(this, this.getBoundingBox().inflate(flameRadius, flameRadius, flameRadius)).forEach(entity -> {
-                double distance = this.position().distanceToSqr(entity.position());
-                if(entity == this.getOwner()) {
-                    distance += 16;
+                // The fireball belongs to its caster: it must not set the thrower or their allies
+                // alight. Only the other side is burned; blocks still catch fire below.
+                if (com.sekwah.narutoaddon.friends.Friends.isOwnSide(this.getOwner(), entity)) {
+                    return;
                 }
+                double distance = this.position().distanceToSqr(entity.position());
                 // Remember increasing the division reduces the falloff (I keep accidentally moving it the wrong way)
                 Entity owner = this.getOwner();
                 LivingEntity livingOwner = owner instanceof LivingEntity living ? living : null;

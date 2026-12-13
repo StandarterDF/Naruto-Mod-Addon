@@ -72,23 +72,36 @@ public class GenjutsuEvents {
     /**
      * Puts a mob under the illusion. Server side only, callers are expected to have checked that the
      * mob is a sensible victim.
+     *
+     * @return whether the illusion actually landed; a mind already held is left alone
      */
-    public static void apply(Player caster, Mob victim, int duration) {
-        apply(caster, victim, duration, false);
+    public static boolean apply(Player caster, Mob victim, int duration) {
+        return apply(caster, victim, duration, false);
     }
 
     /**
      * The same, with the eye that laid it. A Rinnegan illusion is heavier: the victim is given the
      * eye's own strength and speed for as long as it holds, and the mind breaks - the body dies -
      * when it lets go. See {@link #breakUnderRinnegan}.
+     *
+     * @return whether the illusion actually landed. A victim that is already held is refused: a
+     *     second cast must never add its duration to the first one, or a held mass seal would stack
+     *     itself into a minute-long stare.
      */
-    public static void apply(Player caster, Mob victim, int duration, boolean rinnegan) {
+    public static boolean apply(Player caster, Mob victim, int duration, boolean rinnegan) {
         // Kai leaves a short window in which the mind refuses another illusion.
         if (victim.getPersistentData().getLong("narutomod:kai_immunity_until") > victim.level().getGameTime()) {
-            return;
+            return false;
         }
         CompoundTag data = victim.getPersistentData();
-        data.putLong(END_TAG, victim.level().getGameTime() + duration);
+        long now = victim.level().getGameTime();
+        if (data.getLong(END_TAG) > now && caster.getUUID().equals(parseUuid(data.getString(CASTER_TAG)))) {
+            // Already under this caster's illusion: one mind, one hold. This is what the owner saw
+            // as the timer growing every time the seal was pressed again while the mob was still
+            // held. Another caster may still take the mind over.
+            return false;
+        }
+        data.putLong(END_TAG, now + duration);
         data.putString(CASTER_TAG, caster.getUUID().toString());
         if (rinnegan) {
             data.putBoolean(RINNEGAN_TAG, true);
@@ -114,23 +127,32 @@ public class GenjutsuEvents {
                 apply(caster, vex, duration, rinnegan);
             }
         }
+        return true;
     }
 
-    /** Puts a player under the illusion. Only meaningful when the server allows it. */
-    public static void apply(Player caster, Player victim, int duration) {
+    /**
+     * Puts a player under the illusion. Only meaningful when the server allows it.
+     *
+     * @return whether the illusion actually landed
+     */
+    public static boolean apply(Player caster, Player victim, int duration) {
         // Server-wide switch: a caller that slipped past the ability's own check must not turn the
         // illusion on in a world that has refused it.
         if (!NarutoConfig.genjutsuOnPlayers) {
-            return;
+            return false;
         }
         if (victim.getTags().contains("narutomod:genjutsu_resistant")) {
-            return;
+            return false;
         }
         if (victim.getPersistentData().getLong("narutomod:kai_immunity_until") > victim.level().getGameTime()) {
-            return;
+            return false;
         }
         CompoundTag data = victim.getPersistentData();
-        data.putLong(END_TAG, victim.level().getGameTime() + duration);
+        long now = victim.level().getGameTime();
+        if (data.getLong(END_TAG) > now && caster.getUUID().equals(parseUuid(data.getString(CASTER_TAG)))) {
+            return false;
+        }
+        data.putLong(END_TAG, now + duration);
         data.putString(CASTER_TAG, caster.getUUID().toString());
         victim.addEffect(new MobEffectInstance(MobEffects.DARKNESS, duration, 0, false, true));
         victim.addEffect(new MobEffectInstance(MobEffects.CONFUSION, Math.min(duration, 160), 1, false, true));
@@ -139,6 +161,7 @@ public class GenjutsuEvents {
                     victim.getY() + victim.getBbHeight() * 0.8d, victim.getZ(),
                     24, 0.5d, 0.7d, 0.5d, 0.02d);
         }
+        return true;
     }
 
     /** Drops the illusion early. */

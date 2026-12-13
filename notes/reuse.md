@@ -24,10 +24,10 @@
 | Свои/чужие цели | `friends/Friends#isOwnSide`, `friends/Friends#areFriends` | Все AoE обязаны фильтровать союзников, клонов и креативных |
 | Что под прицелом | `util/Targeting#lookedAtEntity`, `#lookedAtBlock` | Не `player.pick` — он видит только блоки |
 | Тик по стаку в инвентаре | `Item#inventoryTick` | Огонь только на сервере (`level.isClientSide`), `selected` — признак «в руке» |
-| Частицы у игрока | `JutsuEffects` + `ServerLevel#sendParticles` | Только как короткий акцент; постоянный визуал режима — аура, не частицы |
+| Частицы у игрока | `JutsuEffects` + `ServerLevel#sendParticles` | Только как короткий акцент; постоянный визуал режима — аура, не частицы. Частицы ближе 0.6 блока к камере клиент не рисует (`mixin/client/NearCameraParticleMixin`, опция `hideNearCameraParticles`), поэтому спавн у тела в первом лице не закрывает обзор |
 | Синк поля на клиент | `@Sync` в `capabilities/NinjaData` + трекер в `trackers/` | Если поле нужно только владельцу; чужим — код ауры через `AuraBroadcast` |
 | Растущий upkeep режимов | `abilities/ModeResourceCurve.java` | Новая стойка — это строка `B`/`K`/`tau`; цена и таймер считаются из неё, а не константой `UPKEEP` |
-| Скорость атаки и копание | `abilities/ModeHasteRules.java` | Одна сумма и три капа (4.0 / 4 / ×8); не добавлять второй модификатор или ванильный `DIG_SPEED` |
+| Скорость атаки и копание | `abilities/ModeHasteRules.java` | Одна сумма и три капа (4.0 / 4 / ×8); не добавлять второй модификатор или ванильный `DIG_SPEED`. Любая активная стойка даёт минимум `MIN_STANCE_ATTACK = 0.10`, поэтому даже режим без своей строки чуть ускоряет замах и натяжение лука. Лук ускоряется тем же attack-speed через `mixin/common/BowDrawSpeedMixin`: множитель `1 + bonus/4`, лишние тики списываются из `useItemRemaining` |
 | Персональные босс-гейты | `progression/ProgressionRules.java` (`requiredBossMilestones`, `KNOWN_BOSS_MILESTONES`) + `AbilityUnlocks#purchaseBlockReason` | Флаги лежат в данных игрока (`claimBossMilestone`/`hasClaimedBossMilestone`), а не в мировых данных |
 | Прочитанные страницы и главы книги | `capabilities/guidebook/GuidebookData.java` | Тег `guidebook` в NBT и синк-снапшоте; глава открывается первой страницей из неё |
 | Чакра-батарея | `item/ChakraBatteryItem.java` | Заряд в NBT стека, общий бар через Curios, приоритет списания — батареи до пула |

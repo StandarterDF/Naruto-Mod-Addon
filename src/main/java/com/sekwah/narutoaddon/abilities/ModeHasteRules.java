@@ -56,6 +56,14 @@ public final class ModeHasteRules {
     /** Ceiling on the final digging multiplier, applied to the tool's own break speed. */
     public static final float MAX_DIG = 8.0f;
 
+    /**
+     * Every active stance gives at least this much action speed, even a stance with no row of its
+     * own: an eye, a utility toggle or a form that never claimed a swing speed should still make the
+     * hands a little quicker and the bow a little easier to draw. The number is small enough that a
+     * real combat mode still dominates the sum.
+     */
+    private static final float MIN_STANCE_ATTACK = 0.10f;
+
     /** One shared, fixed id: the only attack-speed modifier this mod writes on a player. */
     public static final UUID ATTACK_SPEED_MODIFIER_ID =
             UUID.fromString("b16f4a0e-6c2d-4a1f-9e7a-3d85c0f2b174");
@@ -199,6 +207,12 @@ public final class ModeHasteRules {
         // Tree nodes are learned once and do not carry a mastery curve of their own.
         attack += SkillTreeEvents.attackSpeedBonus(ninjaData);
 
+        // A stance with no row of its own still counts as a stance: every mode lifts the hands a
+        // little, so no open mode is left with a swing and a bow exactly as slow as bare hands.
+        if (hasAnyStance(ninjaData)) {
+            attack = Math.max(attack, MIN_STANCE_ATTACK);
+        }
+
         float cappedAttack = clamp(attack, MAX_ATTACK_SPEED);
         float cappedHaste = Math.min(MAX_HASTE, Math.max(0.0f, haste));
         float dig = Math.min(MAX_DIG, fistMultiplier * (1.0f + HASTE_DIG_STEP * cappedHaste));
@@ -213,6 +227,17 @@ public final class ModeHasteRules {
     /** @return the single digging multiplier used by the break-speed events. */
     public static float totalDig(INinjaData ninjaData) {
         return compute(ninjaData).dig;
+    }
+
+    /**
+     * How much faster a bow is drawn while a stance speeds the hands up, as a multiplier on the
+     * twenty-tick draw: the same action speed that shortens a melee swing, measured against vanilla's
+     * four swings per second. A mode worth +0.8 attack speed draws a bow about 20% faster; the
+     * Truth-Seeking form on top of Six Paths roughly halves the draw. The multiplier is read on
+     * both sides by {@code BowDrawSpeedMixin}, so the shot and the drawn bow agree.
+     */
+    public static float drawSpeedMultiplier(INinjaData ninjaData) {
+        return 1.0f + attackSpeedBonus(ninjaData) / 4.0f;
     }
 
     /**
@@ -307,6 +332,17 @@ public final class ModeHasteRules {
             return ninjaData.isSageMode();
         }
         return ToggleState.isActive(ninjaData, new ResourceLocation("narutoaddon", path));
+    }
+
+    /** @return whether any stance at all is up, including one with no attack-speed row. */
+    private static boolean hasAnyStance(INinjaData ninjaData) {
+        if (ninjaData == null) {
+            return false;
+        }
+        if (ninjaData.isSageMode() || ninjaData.getGateCount() > 0) {
+            return true;
+        }
+        return !ToggleState.activeToggles(ninjaData).isEmpty();
     }
 
     private static float clamp(float value, float max) {

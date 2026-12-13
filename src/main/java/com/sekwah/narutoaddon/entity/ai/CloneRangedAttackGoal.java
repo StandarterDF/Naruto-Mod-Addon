@@ -8,6 +8,7 @@ import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TridentItem;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.EnumSet;
 
@@ -37,6 +38,7 @@ public class CloneRangedAttackGoal extends Goal {
     private final ShadowCloneEntity clone;
     private final double speedModifier;
     private final int attackInterval;
+    private final double attackRadius;
     private final double attackRadiusSqr;
 
     private int attackTime = -1;
@@ -50,6 +52,7 @@ public class CloneRangedAttackGoal extends Goal {
         this.clone = clone;
         this.speedModifier = speedModifier;
         this.attackInterval = attackInterval;
+        this.attackRadius = attackRadius;
         this.attackRadiusSqr = attackRadius * attackRadius;
         this.setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK));
     }
@@ -138,13 +141,25 @@ public class CloneRangedAttackGoal extends Goal {
         }
         this.seeTime += canSee ? 1 : -1;
 
-        // Walk in until the target is in range, then hold position and strafe around it.
-        if (distanceSqr <= this.attackRadiusSqr && this.seeTime >= 20) {
-            this.clone.getNavigation().stop();
-            ++this.strafingTime;
-        } else {
+        // An archer holds the firing band. Outside it the clone closes in; inside it the clone
+        // stands and strafes; when the target gets too close it steps back out rather than shooting
+        // from inside a sword's reach. Line of sight only decides whether a shot may leave - gating
+        // the walk on it made a clone whose target kept dipping behind cover walk right up to them.
+        if (distanceSqr > this.attackRadiusSqr) {
             this.clone.getNavigation().moveTo(target, this.speedModifier);
             this.strafingTime = -1;
+        } else if (distanceSqr < this.attackRadiusSqr * 0.25d) {
+            Vec3 away = new Vec3(this.clone.getX() - target.getX(), 0.0d,
+                    this.clone.getZ() - target.getZ());
+            if (away.lengthSqr() < 1.0E-4d) {
+                away = new Vec3(1.0d, 0.0d, 0.0d);
+            }
+            Vec3 spot = target.position().add(away.normalize().scale(this.attackRadius * 0.8d));
+            this.clone.getNavigation().moveTo(spot.x, spot.y, spot.z, this.speedModifier);
+            this.strafingTime = -1;
+        } else {
+            this.clone.getNavigation().stop();
+            ++this.strafingTime;
         }
 
         if (this.strafingTime >= 20) {
@@ -174,6 +189,16 @@ public class CloneRangedAttackGoal extends Goal {
         if (hand == null) {
             if (this.clone.isUsingRangedWeapon()) {
                 this.clone.stopUsingItem();
+            }
+            // No bow: the copy throws the kunai it copied from the caster's pouch. There is no item
+            // to draw, so the throw cycle is paced by attackTime alone.
+            if (this.clone.hasThrowableKunai() && this.seeTime >= -60) {
+                if (this.attackTime <= 0) {
+                    this.clone.throwKunaiAt(target);
+                    this.attackTime = this.attackInterval;
+                } else {
+                    this.attackTime--;
+                }
             }
             return;
         }

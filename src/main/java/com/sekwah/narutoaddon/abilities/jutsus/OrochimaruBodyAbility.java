@@ -62,9 +62,9 @@ public class OrochimaruBodyAbility extends Ability implements Ability.Cooldown {
     /** Half of whatever is still in the pool, before mastery and skill discounts. */
     private static final float CHAKRA_FRACTION = 0.5f;
 
-    /** Share of the body's fatigue the shed skin carries off: a tenth first, three quarters mastered. */
-    private static final float STRAIN_RELIEF_BASE = 0.10f;
-    private static final float STRAIN_RELIEF_MAX = 0.75f;
+    /** Share of the body's fatigue the shed skin carries off: a twentieth first, a fifth mastered. */
+    private static final float STRAIN_RELIEF_BASE = 0.05f;
+    private static final float STRAIN_RELIEF_MAX = 0.20f;
 
     /** How long the shell of hardened chakra holds: five seconds at first, thirty when mastered. */
     private static final int SHELL_MIN_TICKS = 5 * 20;
@@ -152,10 +152,11 @@ public class OrochimaruBodyAbility extends Ability implements Ability.Cooldown {
         player.getPersistentData().putLong(SHELL_UNTIL_TAG, level.getGameTime() + shellTicks);
 
         // A new body starts with lighter books rather than empty ones: the shed skin carries off a
-        // tenth of every lingering strain at no mastery and three quarters at full, and repeated
+        // twentieth of every lingering strain at no mastery and a fifth at full, and repeated
         // replacements compound multiplicatively. Mode and hold baselines, shared fatigue and the
         // gates' afterglow are all relieved by NinjaData#relieveStrainFraction; the eye's own
-        // ledger is scaled by the same share.
+        // ledger is scaled by the same share. The relief was three quarters at full mastery, which
+        // turned one shed body into a full reset button; it is a nudge off the fatigue curve now.
         float relief = Mth.lerp(mastery, STRAIN_RELIEF_BASE, STRAIN_RELIEF_MAX);
         ninjaData.relieveStrainFraction(relief);
         SharinganAdvancedEvents.relieveStrain(player, relief);

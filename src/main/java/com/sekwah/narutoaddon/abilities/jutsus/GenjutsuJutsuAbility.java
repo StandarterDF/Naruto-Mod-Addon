@@ -125,6 +125,42 @@ public class GenjutsuJutsuAbility extends Ability implements Ability.Channeled {
         return ActivationType.CHANNELED;
     }
 
+    /**
+     * The technique announces itself on the action bar with the name of the mind it took
+     * ({@code jutsu.genjutsu.cast}). The generic "Вы применили %s" line would land on top of that and
+     * replace the only useful part of the message, so the generic one is switched off here.
+     */
+    @Override
+    public boolean logInChat() {
+        return false;
+    }
+
+    /**
+     * A non-mastered cast is aimed at a mind, not at the air: without a victim in the crosshair the
+     * hold never opens, so no cast can be paid for and announced while it does nothing. A mastered
+     * caster may open the seal with nothing in sight and sweep whatever walks into view later.
+     */
+    @Override
+    public boolean canStartChannel(Player player, INinjaData ninjaData) {
+        if (!super.canStartChannel(player, ninjaData)) {
+            return false;
+        }
+        if (this.masteryLevel(ninjaData) >= MASS_MASTERY) {
+            return true;
+        }
+        if (findTarget(player) != null || findPlayerTarget(player) != null) {
+            return true;
+        }
+        LivingEntity friend = aimedFriend(player);
+        Component refusal = friend != null
+                ? Component.translatable("jutsu.fail.genjutsu.friend",
+                        friend.getDisplayName().copy().withStyle(ChatFormatting.YELLOW))
+                : Component.translatable("jutsu.fail.genjutsu.notarget",
+                        Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW));
+        player.displayClientMessage(refusal.copy().withStyle(ChatFormatting.RED), true);
+        return false;
+    }
+
     @Override
     public boolean handleCost(Player player, INinjaData ninjaData, int chargeAmount) {
         boolean mass = this.masteryLevel(ninjaData) >= MASS_MASTERY;
@@ -132,11 +168,11 @@ public class GenjutsuJutsuAbility extends Ability implements Ability.Channeled {
         // Null while the server refuses illusions on players, see findPlayerTarget.
         Player playerTarget = findPlayerTarget(player);
         boolean opening = chargeAmount <= 0;
-        boolean tap = chargeAmount < 0;
-        // A tap needs something to take hold of; a held channel stays open even with nothing in
-        // sight yet, so the caster can sweep the illusion across whatever enters their view later.
-        if (tap && target == null && playerTarget == null
-                && !(mass && !findTargets(player, hpCap(ninjaData), player.isShiftKeyDown() ? 1 : MAX_MASS_TARGETS).isEmpty())) {
+        // A cast needs something to take hold of. `opening` also covers a hold that opens and is
+        // released inside one tick: that path never went through the tap branch and used to pay for
+        // an empty cast. A mastered (mass) caster is the exception - the seal may be opened and
+        // swept across whatever enters their sight afterwards.
+        if (opening && !mass && target == null && playerTarget == null) {
             // Three different reasons can leave the caster with nothing to take, and they deserve
             // three different answers: a friend under the gaze is not a missing target, and a player
             // under the gaze may be refused by the server rather than by the absence of a body.
@@ -214,7 +250,10 @@ public class GenjutsuJutsuAbility extends Ability implements Ability.Channeled {
         boolean rinnegan = RinneganAbility.isActive(ninjaData);
         duration = Math.round(duration * this.eyeDurationMultiplier(ninjaData));
         for (Mob target : findTargets(player, hpCap(ninjaData), limit)) {
-            GenjutsuEvents.apply(player, target, duration, rinnegan);
+            if (!GenjutsuEvents.apply(player, target, duration, rinnegan)) {
+                // Already held (or immune): the illusion did not land, so nothing is announced.
+                continue;
+            }
             tryTame(player, target);
             player.displayClientMessage(Component.translatable("jutsu.genjutsu.cast",
                     target.getDisplayName().copy().withStyle(ChatFormatting.LIGHT_PURPLE))
@@ -231,8 +270,7 @@ public class GenjutsuJutsuAbility extends Ability implements Ability.Channeled {
                 // Too much life in the mind to be held: the sweep simply passes over it.
                 playerVictim = null;
             }
-            if (playerVictim != null) {
-                GenjutsuEvents.apply(player, playerVictim, duration);
+            if (playerVictim != null && GenjutsuEvents.apply(player, playerVictim, duration)) {
                 player.displayClientMessage(Component.translatable("jutsu.genjutsu.cast",
                         playerVictim.getDisplayName().copy().withStyle(ChatFormatting.LIGHT_PURPLE))
                         .withStyle(ChatFormatting.DARK_PURPLE), true);
@@ -326,7 +364,9 @@ public class GenjutsuJutsuAbility extends Ability implements Ability.Channeled {
             if (taken >= limit) {
                 break;
             }
-            GenjutsuEvents.apply(caster, target, duration, rinnegan);
+            if (!GenjutsuEvents.apply(caster, target, duration, rinnegan)) {
+                continue;
+            }
             tryTame(caster, target);
             level.sendParticles(ParticleTypes.ENCHANT, target.getX(),
                     target.getY() + target.getBbHeight(), target.getZ(),

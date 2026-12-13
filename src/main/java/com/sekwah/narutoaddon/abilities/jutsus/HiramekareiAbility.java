@@ -11,6 +11,7 @@ import com.sekwah.narutoaddon.entity.ShadowCloneEntity;
 import com.sekwah.narutoaddon.friends.Friends;
 import com.sekwah.narutoaddon.item.ComboSwordItem;
 import com.sekwah.narutoaddon.item.weapons.TechniqueSwordItem;
+import com.sekwah.narutoaddon.util.WeaponArtDamage;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -322,7 +323,8 @@ public class HiramekareiAbility extends Ability {
             if (!canHit(player, target) || target.position().distanceTo(centre) > radius) {
                 continue;
             }
-            target.hurt(player.damageSources().playerAttack(player), damage);
+            target.hurt(player.damageSources().playerAttack(player),
+                    WeaponArtDamage.heavy(target, damage));
             Vec3 away = target.position().subtract(centre);
             if (away.lengthSqr() < 0.01d) {
                 away = player.getLookAngle().reverse();

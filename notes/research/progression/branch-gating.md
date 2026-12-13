@@ -175,7 +175,7 @@ threshold[5] = N   (ветка полностью куплена)
 | Узел | Tier | Обоснование |
 |---|---:|---|
 | `taijutsu_blade_parry` | 1 | раннее парирование |
-| `ken_chakra_whetstone` | 1 | базовое точило |
+| `ken_field_repair` | 1 | базовое точило |
 | `ken_kusa_giri` | 2 | ранние клинковые техники |
 | `ken_kesa_giri` | 2 | ранние клинковые техники |
 | `ken_kamae` | 2 | стойка |
@@ -543,7 +543,7 @@ requires-граф связный, нужное число узлов может 
   `otsutsuki_will`/`flesh_rupture`/`golden_wheel` (tier 4, ≥15 узлов) + майлстоун дракона.
 
 ### 7.3 Кендзюцу → великие мечи
-- Корень `kenjutsu` + `ken_whetstone` (passive) → `ken_chakra_whetstone`, `ken_kusa_giri`,
+- Корень `kenjutsu` + `ken_whetstone` (passive) → `ken_field_repair`, `ken_kusa_giri`,
   `ken_kesa_giri`, `ken_kamae`, `ken_bleeding_blade`, `taijutsu_bone_tools` (tier 1–2).
 - `ken_elemental_edge`, `taijutsu_vacuum_blade`, `taijutsu_camellia_dance` (tier 3, нужно ≥8 узлов).
 - Семь великих мечей (`ken_hiramekarei`, `ken_shibuki`, `ken_samehada`, `ken_kubikiribocho`,

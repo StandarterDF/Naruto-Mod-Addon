@@ -194,18 +194,21 @@ public class WaterBreathAbility extends AbstractBreathAbility {
     }
 
     /**
-     * Puts out every flame in the cone, on a budget of its own, before anything else is touched.
+     * Puts out every flame the jet reaches, on a budget of its own, before anything else is touched.
      *
      * <p>Fire, soul fire, lit campfires and candles are the things the owner aims the jet at; the old
      * single pass walked the cone from its corner and could spend all of its changes on mud and
-     * concrete before reaching the fire. The Nether is skipped: water boils away before it lands.</p>
+     * concrete before reaching the fire. The stream is wider than its cone, too: a block on the
+     * ground under the crosshair or at the caster's feet is at a steeper angle than the cone's
+     * half-angle, so the walk is the jet's own shape ({@link BreathCone#forEachJetBlock}) rather
+     * than the plain cone. The Nether is skipped: water boils away before it lands.</p>
      */
     private void extinguishFire(ServerLevel level, Player player, double range) {
         if (level.dimension() == Level.NETHER) {
             return;
         }
         int[] remaining = {MAX_FIRE_CHANGES};
-        forEachConeBlock(player, range, pos -> {
+        BreathCone.forEachJetBlock(player, range, CONE_COS, pos -> {
             if (remaining[0] <= 0) {
                 return;
             }
@@ -233,16 +236,17 @@ public class WaterBreathAbility extends AbstractBreathAbility {
     @Override
     protected void affectBlocks(ServerLevel level, Player player, float mastery) {
         double range = range(player, mastery);
-        // The stream visibly reaches 12 blocks, but the block work is capped at eight: walking a
-        // 25-block cube twice per pulse for a shovelful of dirt at the far end is a server hitch, and
-        // a fire more than eight blocks from the mouth is not what the jet is aimed at.
-        double effectRange = Math.min(range, 8.0d);
         // Water cannot reach the ground in the Nether: it boils away in the air before it lands, so
         // the breath still puts out burning creatures but changes no blocks there.
         boolean nether = level.dimension() == Level.NETHER;
         // Fire first and on its own budget: the conversion pass below can spend every change on
-        // dirt and farmland, which is exactly how a burning field survived a jet aimed at it.
-        this.extinguishFire(level, player, effectRange);
+        // dirt and farmland, which is exactly how a burning field survived a jet aimed at it. The
+        // fire pass keeps the full visible reach: it used to stop at eight blocks while the stream
+        // was drawn out to twelve, so a fire the water visibly reached was left burning.
+        this.extinguishFire(level, player, range);
+        // The material work stays on the shorter reach: walking the whole cube at the jet's far end
+        // for a shovelful of dirt is not worth the server time.
+        double effectRange = Math.min(range, 8.0d);
         int[] remaining = {MAX_BLOCK_CHANGES};
         // Only the block under the crosshair is panned. A jet that removes a random shovelful from
         // the whole cone is not something the caster can aim, and it makes a beach disappear without
@@ -368,16 +372,10 @@ public class WaterBreathAbility extends AbstractBreathAbility {
                     || !isOreItem(stack)) {
                 continue;
             }
-            Vec3 toDrop = drop.position().subtract(eye);
             // A jet is a corridor, not a narrow cone: a pile on the ground at the caster's feet is
             // still in the water, and the old angle test rejected anything steeply below the eye.
-            double along = toDrop.dot(look);
-            if (along < 0.0d || along > range) {
-                continue;
-            }
-            double sideSqr = toDrop.lengthSqr() - along * along;
-            double corridor = 2.0d + along * 0.3d;
-            if (sideSqr > corridor * corridor) {
+            // The same rule the fire pass uses lives in BreathCone.inCorridor.
+            if (!BreathCone.inCorridor(eye, look, drop.position(), range)) {
                 continue;
             }
             if (isNuggetOre(stack)) {

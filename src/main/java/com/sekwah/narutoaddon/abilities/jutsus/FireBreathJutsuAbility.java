@@ -64,9 +64,13 @@ public class FireBreathJutsuAbility extends Ability implements Ability.Channeled
     private static final double RANGE_MAX = 7.0d;
     private static final double CONE_COS = 0.55d;
 
-    /** Damage every {@link #DAMAGE_INTERVAL} ticks to anything caught in the cone, by mastery. */
-    private static final float DAMAGE_MIN = 2.0f;
-    private static final float DAMAGE_MAX = 18.0f;
+    /**
+     * Damage every {@link #DAMAGE_INTERVAL} ticks to anything caught in the cone, by mastery. The
+     * floor is deliberately high: at 0% the breath already hits for 8, so a fresh technique does not
+     * read as a tickle, while the ceiling still rewards practice.
+     */
+    private static final float DAMAGE_MIN = 8.0f;
+    private static final float DAMAGE_MAX = 22.5f;
     private static final int DAMAGE_INTERVAL = 20;
 
     /** How long a struck, not-soaked creature keeps burning. */

@@ -89,13 +89,6 @@ public class SenriganPulseAbility extends Ability implements Ability.Cooldown {
 
     private static final TagKey<Block> FORGE_ORES = BlockTags.create(new ResourceLocation("forge", "ores"));
 
-    /** Structure paths whose display name is provided through lang (naruto.structure.<path>). */
-    private static final Set<String> KNOWN_STRUCTURES = Set.of(
-            "village_plains", "village_desert", "village_savanna", "village_snowy", "village_taiga",
-            "mineshaft", "mineshaft_mesa", "stronghold", "fortress", "bastion", "monument", "mansion",
-            "ancient_city", "ruined_portal", "shipwreck", "desert_pyramid", "jungle_temple", "witch_hut",
-            "ocean_ruin", "trail_ruins", "end_city", "igloo", "pillager_outpost", "woodland_mansion");
-
     @Override
     public int noiseRadius() {
         return 0;
@@ -280,9 +273,9 @@ public class SenriganPulseAbility extends Ability implements Ability.Cooldown {
 
         serverPlayer.displayClientMessage(Component.translatable("jutsu.senrigan.pulse"), true);
 
-        // Structures nearby: chat message listing up to five unique structures within 5x5 chunks.
-        sendStructures(serverPlayer, level);
-        // And the same structures as world markers for a short reveal window: the pulse is a ping,
+        // Nearby structures are shown as world markers only. There used to be a chat line listing
+        // the five closest ones, but it duplicated the overlay and spammed the chat on every pulse.
+        // The pulse is a ping,
         // not a permanent overlay.
         SenriganStructureEvents.reveal(serverPlayer);
     }
@@ -411,102 +404,5 @@ public class SenriganPulseAbility extends Ability implements Ability.Cooldown {
             return ClientboundRevealPacket.KIND_ORE_DEBRIS;
         }
         return ClientboundRevealPacket.KIND_ORE_OTHER;
-    }
-
-    private static void sendStructures(ServerPlayer serverPlayer, ServerLevel level) {
-        ChunkPos centerChunk = serverPlayer.chunkPosition();
-        BlockPos origin = serverPlayer.blockPosition();
-        Map<String, StructureEntry> byPath = new HashMap<>();
-        for (int dx = -2; dx <= 2; dx++) {
-            for (int dz = -2; dz <= 2; dz++) {
-                int cx = centerChunk.x + dx;
-                int cz = centerChunk.z + dz;
-                LevelChunk chunk = level.getChunkSource().getChunkNow(cx, cz);
-                if (chunk == null) {
-                    continue;
-                }
-                for (Map.Entry<Structure, StructureStart> entry : chunk.getAllStarts().entrySet()) {
-                    Structure structure = entry.getKey();
-                    StructureStart start = entry.getValue();
-                    if (start == null || !start.isValid()) {
-                        continue;
-                    }
-                    ResourceLocation key = level.registryAccess()
-                            .registryOrThrow(Registries.STRUCTURE).getKey(structure);
-                    if (key == null) {
-                        continue;
-                    }
-                    String path = key.getPath();
-                    BlockPos centerPos = start.getBoundingBox().getCenter();
-                    double dist = Math.sqrt(origin.distSqr(centerPos));
-                    String dirSuffix = directionSuffix(centerPos.getX() - origin.getX(),
-                            centerPos.getZ() - origin.getZ());
-                    StructureEntry candidate = new StructureEntry(path, dist, dirSuffix);
-                    StructureEntry existing = byPath.get(path);
-                    if (existing == null || dist < existing.dist) {
-                        byPath.put(path, candidate);
-                    }
-                }
-            }
-        }
-        if (byPath.isEmpty()) {
-            return;
-        }
-        List<StructureEntry> entries = new ArrayList<>(byPath.values());
-        entries.sort(Comparator.comparingDouble(e -> e.dist));
-        if (entries.size() > 5) {
-            entries = new ArrayList<>(entries.subList(0, 5));
-        }
-
-        net.minecraft.network.chat.MutableComponent body = net.minecraft.network.chat.Component.empty();
-        boolean first = true;
-        for (StructureEntry e : entries) {
-            if (!first) {
-                body.append(net.minecraft.network.chat.Component.literal(", "));
-            }
-            first = false;
-            net.minecraft.network.chat.Component nameComponent = KNOWN_STRUCTURES.contains(e.path)
-                    ? net.minecraft.network.chat.Component.translatable("naruto.structure." + e.path)
-                    : net.minecraft.network.chat.Component.literal(formatPath(e.path));
-            int meters = (int) Math.round(e.dist);
-            net.minecraft.network.chat.Component entryComp = net.minecraft.network.chat.Component.translatable(
-                    "jutsu.senrigan.pulse.structure.entry",
-                    nameComponent,
-                    net.minecraft.network.chat.Component.translatable("jutsu.senrigan.pulse.distance", meters),
-                    net.minecraft.network.chat.Component.translatable("jutsu.senrigan.pulse.dir." + e.dirSuffix));
-            body.append(entryComp);
-        }
-        serverPlayer.sendSystemMessage(net.minecraft.network.chat.Component.translatable(
-                "jutsu.senrigan.pulse.structures", body));
-    }
-
-    private static String directionSuffix(int dx, int dz) {
-        double angle = Math.toDegrees(Math.atan2(dx, -dz));
-        if (angle < 0) {
-            angle += 360.0;
-        }
-        int oct = (int) Math.round(angle / 45.0) % 8;
-        return switch (oct) {
-            case 0 -> "n";
-            case 1 -> "ne";
-            case 2 -> "e";
-            case 3 -> "se";
-            case 4 -> "s";
-            case 5 -> "sw";
-            case 6 -> "w";
-            case 7 -> "nw";
-            default -> "n";
-        };
-    }
-
-    private static String formatPath(String path) {
-        String s = path.replace('_', ' ');
-        if (s.isEmpty()) {
-            return s;
-        }
-        return Character.toUpperCase(s.charAt(0)) + s.substring(1);
-    }
-
-    private record StructureEntry(String path, double dist, String dirSuffix) {
     }
 }

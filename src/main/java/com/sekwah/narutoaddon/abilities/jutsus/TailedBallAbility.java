@@ -51,8 +51,8 @@ public class TailedBallAbility extends Ability implements Ability.Channeled {
         return 0.5f;
     }
 
-    /** Chakra paid to open the sphere, before mastery, and every tick it is gathered. */
-    private static final float OPEN_COST = 80.0f;
+    /** The opening seal takes a third of the caster's maximum chakra; each gathered tick is cheap. */
+    private static final float OPENING_SHARE = 0.33f;
     private static final float UPKEEP = 0.5f;
 
     private static final int CHAKRA_REGEN_DELAY = 20;
@@ -99,7 +99,9 @@ public class TailedBallAbility extends Ability implements Ability.Channeled {
                     .withStyle(ChatFormatting.RED), true);
             return false;
         }
-        float cost = this.masteryCost(ninjaData, chargeAmount == 0 ? OPEN_COST : UPKEEP);
+        float cost = this.masteryCost(ninjaData, chargeAmount == 0
+                ? ninjaData.getMaxChakra() * OPENING_SHARE
+                : UPKEEP);
         if (ninjaData.getChakra() < cost) {
             player.displayClientMessage(Component.translatable("jutsu.fail.notenoughchakra",
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW)), true);

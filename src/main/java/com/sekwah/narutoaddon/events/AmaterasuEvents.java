@@ -33,6 +33,7 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraftforge.event.entity.living.LivingEvent;
+import net.minecraftforge.event.entity.living.LivingKnockBackEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.event.level.LevelEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -40,8 +41,10 @@ import net.minecraftforge.fml.common.Mod;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.WeakHashMap;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * The upkeep of Amaterasu: a body that is burning without being on fire.
@@ -136,6 +139,15 @@ public class AmaterasuEvents {
     private static final Map<Entity, Boolean> COATED = new WeakHashMap<>();
 
     /**
+     * Bodies whose black-flame bite is being dealt right now. Vanilla shoves any hurt that carries
+     * an entity away from that entity, and the flame's source carries the caster on purpose (kills,
+     * experience and the death message stay theirs). The bite marks the victim for the duration of
+     * its own {@code hurt} call, so the shove that call raises can be cancelled without taking the
+     * caster out of the source - a real blow landing at any other moment still pushes as usual.
+     */
+    private static final Set<Integer> BITING = ConcurrentHashMap.newKeySet();
+
+    /**
      * Fixes the black flame onto a creature. Server side only; callers check that the target is a
      * living, sensible one.
      */
@@ -174,7 +186,7 @@ public class AmaterasuEvents {
 
         // The ignition bite uses the same reading as every later bite: the flat part at this
         // mastery plus one percent of the health the victim has right now.
-        target.hurt(damageSource(level, caster),
+        bite(target, damageSource(level, caster),
                 flat + target.getHealth() * CURRENT_HEALTH_SHARE);
         level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, target.getX(),
                 target.getY() + target.getBbHeight() * 0.5d, target.getZ(),
@@ -494,7 +506,7 @@ public class AmaterasuEvents {
             // right now, so a 1000 HP body takes ~10+10 first and ~10+9.9 on the next bite.
             float flat = data.contains(DAMAGE_TAG) ? data.getFloat(DAMAGE_TAG) : MIN_BURN_DAMAGE;
             float damage = flat + entity.getHealth() * CURRENT_HEALTH_SHARE;
-            entity.hurt(damageSource(level, casterOf(level, data)), damage);
+            bite(entity, damageSource(level, casterOf(level, data)), damage);
         }
 
         if (level instanceof ServerLevel serverLevel && entity.tickCount % 3 == 0) {
@@ -503,6 +515,34 @@ public class AmaterasuEvents {
                     3, 0.3d, 0.35d, 0.3d, 0.01d);
         }
     }
+    /**
+     * Deals one black-flame bite without letting its own hurt shove the victim away.
+     *
+     * <p>The source carries the caster so the kill, its experience and the death message stay
+     * theirs; vanilla answers any source with an entity by knocking the victim back. The mark is
+     * held only for this call, so only the shove this bite raises is dropped.</p>
+     */
+    private static void bite(LivingEntity target, DamageSource source, float amount) {
+        BITING.add(target.getId());
+        try {
+            target.hurt(source, amount);
+        } finally {
+            BITING.remove(target.getId());
+        }
+    }
+
+    /** The flame burns a body where it stands: its own bite is damage, not a push. */
+    @SubscribeEvent
+    public static void onKnockBack(LivingKnockBackEvent event) {
+        LivingEntity entity = event.getEntity();
+        if (entity.level().isClientSide || !BITING.contains(entity.getId())) {
+            return;
+        }
+        event.setStrength(0.0f);
+        event.setRatioX(0.0d);
+        event.setRatioZ(0.0d);
+    }
+
     /** The caster's effective mastery of Amaterasu, or the middle of the curve when it cannot be read. */
     private static float masteryOf(Player caster) {
         if (caster == null) {

@@ -326,13 +326,11 @@ public final class AbilityUnlocks {
     public static String unlockKey(ResourceLocation abilityId) {
         String path = abilityId.getPath();
         // The extra VBVV forms reuse existing training instead of adding duplicate nodes:
-        // mass genjutsu is a Rinnegan art, field repair grows from Chakra Whetstone, and the
-        // expulsion out of the cube is the banish taught the other way round.
+        // mass genjutsu is a Rinnegan art and the expulsion out of the cube is the banish taught
+        // the other way round. Field repair is no longer an extra form: it is the only blade-mending
+        // technique left, so its own node (ability:field_repair) is the default answer below.
         if ("mass_genjutsu".equals(path)) {
             return "ability:rinnegan";
-        }
-        if ("field_repair".equals(path)) {
-            return "ability:chakra_whetstone";
         }
         if ("dimension_expel".equals(path)) {
             return "ability:dimension_banish";
@@ -453,6 +451,13 @@ public final class AbilityUnlocks {
             return SkillTree.hasUnlock(ninjaData.getSkillData().getUnlocked(), "ability:flame_fist");
         }
         String key = unlockKey(abilityId);
+        // Legacy saves: before 13.12.2026 the blade-mending node was ken_chakra_whetstone and it
+        // granted ability:chakra_whetstone. A caster who bought it keeps the field pass without
+        // paying for the renamed node a second time.
+        if ("field_repair".equals(abilityId.getPath())
+                && SkillTree.hasUnlock(ninjaData.getSkillData().getUnlocked(), "ability:chakra_whetstone")) {
+            return true;
+        }
         if (SkillTree.hasUnlock(ninjaData.getSkillData().getUnlocked(), key)) {
             // The technique itself is bought. It may still grow out of another one that lives in a
             // different branch (a suggestion is a genjutsu, Kamui is a Sharingan technique): the

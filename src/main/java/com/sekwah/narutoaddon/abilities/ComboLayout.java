@@ -80,7 +80,6 @@ public final class ComboLayout {
             "1123 chakra_marker",
             "1132 shadow_grab",
             "1133 clone_recall",
-            "1211 chakra_whetstone",
             "1221 wind_breath",
             "1223 clone_sacrifice",
             "1232 rinnegan_prison",
