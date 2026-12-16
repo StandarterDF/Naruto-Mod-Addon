@@ -19,7 +19,7 @@ setlocal
 title Naruto-Mod build ^& install
 cd /d "%~dp0"
 
-set "MODS=K:\Games\Minecraft\versions\Cisco's Fantasy Medieval RPG [Dragonfyre] 3C Beta(1)\mods"
+set "MODS=K:\Games\Minecraft\versions\Nomad Craft Epic Fight Beyond Ascension 3,10 nomad beyond\mods"
 
 rem Source pack that already has the base mod and SekCLib. Used only when the
 rem target pack does not have them yet; nothing is ever overwritten from here.

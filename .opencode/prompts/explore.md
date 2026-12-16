@@ -14,6 +14,8 @@
 
 1. `kanban_notes(action="list", query="<тема>")` → `get` нужной заметки (`include_body=false`,
    если нужен только список). Заметка отвечает «что это за система и где она живёт».
+   Если заметка не найдена — используй `suggestions` из ответа или путь/стем файла;
+   длинное тело читай порциями через `offset`/`max_chars`.
 2. `kanban_code(action="find", query="<вопрос>")` → далее `outline`/`symbol`/`explain`/
    `path`/`impact`: пути, символы и **диапазоны строк** без тела файла.
 3. `read` — только названные диапазоны, не файл целиком.
@@ -25,7 +27,8 @@
 
 Помни ограничения индекса: JSON-ресурсы/`lang`/`data`/`assets` в него не входят (для них
 grep); рёбра `EXTRACTED` — факт, `INFERRED`/`AMBIGUOUS` — проверять по строкам; если
-`git_head` в `kanban_code(status)` не равен текущему `HEAD` — сначала `reindex`.
+`git_head` в `kanban_code(status)` не равен текущему `HEAD` — сначала `reindex` (он
+инкрементальный; `force=true` не нужен).
 
 ## Git — только чтение
 

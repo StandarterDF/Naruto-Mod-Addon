@@ -72,7 +72,7 @@ MODES = {
         "chakra",
         "eye cap off past 90%; base fades to half, ramp cut so the max build ends under 30 min",
     ),
-    "kamui_phase": (0.250, 0.01600, 120.0, "chakra", "hard cap 120 s"),
+    "kamui_phase": (1.000, 0.05000, 120.0, "chakra", "hard cap 120 s"),
     "six_paths": (1.23100, 0.00394, 180.0, "chakra", "late 7-12 min"),
     "tenseigan": (
         0.280,

@@ -11,9 +11,12 @@
 Перед правкой:
 
 1. `kanban_agents(action="list")` → используй существующий `agent_id`, не регистрируй дубль.
-2. Если оркестратор дал `task_id` — `kanban_start_task(task_id)`: он вернёт бриф
+   **Во всех изменяющих вызовах передавай `agent_id="<твой id>"` явно** — stateless HTTP
+   не запоминает `kanban_agents(action="use")`, а без явного id сервер вернёт
+   `AGENT_NOT_IDENTIFIED`/`AGENT_AMBIGUOUS`.
+2. Если оркестратор дал `task_id` — `kanban_start_task(task_id, agent_id="<твой id>")`: он вернёт бриф
    (`scope_files`, `change_spec`, `verify_cmds`, `out_of_scope`, `budget`), `map_notes`,
-   уже известные факты и последние комментарии. Бриф — контракт.
+   уже известные факты, последние комментарии и `task_fingerprint`. Бриф — контракт.
 3. Контекст по коду — через `kanban_code` (`find`/`outline`/`symbol`/`impact`), а не grep.
    `grep`/`glob` — только ресурсы (`lang`, `data/`, `assets/`), `build.gradle`, логи,
    `_naruto_sources/`. `read` — только нужные диапазоны строк.
@@ -22,11 +25,13 @@
 
 Сдача:
 
-- `kanban_finish_task(criteria_evidence=[{index, evidence}], summary, verification,
-  files_changed, commit, move_to, if_unmodified_since)` — одним вызовом; evidence
-  обязательно (команда + результат), индексы критериев 1-based.
-- Если задача не твоя или стадии двигать нельзя — отчёт в `kanban_add_task_comment`.
-- Переиспользуемый факт о модуле — `kanban_notes(action="update", append_body=...)`,
+- `kanban_finish_task(agent_id="<твой id>", task_id=<id>, criteria_evidence=[{index, evidence}],
+  summary, verification, files_changed, commit, move_to, if_fingerprint)` — одним вызовом;
+  evidence обязательно для всех открытых критериев (команда + результат), индексы 1-based.
+  `if_fingerprint` бери из `start_task` (`if_unmodified_since` ломается от новых комментариев).
+- Если задача не твоя или стадии двигать нельзя — отчёт в
+  `kanban_add_task_comment(task_id, text, agent_id="<твой id>")`.
+- Переиспользуемый факт о модуле — `kanban_notes(action="update", note=..., append_body=...)`,
   детали конкретной задачи — в комментарий карточки.
 
 Не начинай с grep и не пересказывай карточку своими словами: если она противоречит
