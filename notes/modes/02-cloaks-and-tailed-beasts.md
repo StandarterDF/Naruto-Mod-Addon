@@ -336,7 +336,7 @@
 
 ### 9.2 Плащ чакры как гейт (`ChakraCloakAbility.leavesRoomFor`)
 
-Пока `chakra_cloak` активен, разрешены только:
+Пока активен чакра-плащ или хвостатый плащ (стадии 1–2), разрешены только:
 
 - сам `chakra_cloak`, `tailed_cloak`, `tailed_ball`,
 - `sage_mode`, `senjutsu_charging`,
@@ -344,18 +344,20 @@
 - всё из пакета `com.sekwah.narutoaddon.abilities.utility`.
 
 Всё остальное (включая другие плащи/режимы) отклоняется с
-`jutsu.fail.chakra_cloak.locked`.
+`jutsu.fail.chakra_cloak.locked`. **Совершенный плащ (стадия 3, `cloakStage == 3`) не ограничивает
+касты:** `leavesRoomFor` возвращает `true`, поэтому в нём можно открывать Риннеган и кастовать
+любые техники.
 
 ### 9.3 CloakEntry — рассеивание клонов и выключение режимов
 
 При открытии плаща ставится `ENTRY_TAG` (1/2/3); на следующем тике `enforce`:
 
-- stage ≤ 2 (chakra/tailed): рассеивает все клоны владельца.
-- stage 3 (perfect): клоны остаются.
-- Все стадии: выключает режимы из `MODES` (Sharingan, Byakugan, Rinnegan, Tenseigan, Senrigan,
-  DharmaEye, Susanoo, SusanooKagutsuchi, PerfectCloak, DividedCloak, SixPaths, LightningMode,
-  CurseSealOne/Two, OuterPathArmor, OtsutsukiWill), кроме «сохраняемых» для стадии, и закрывает
-  врата (`EightGatesAbility.close`), если они открыты.
+- stage ≤ 2 (chakra/tailed): рассеивает все клоны владельца, выключает режимы из `MODES`
+  (Sharingan, Byakugan, Rinnegan, Tenseigan, Senrigan, DharmaEye, Susanoo, SusanooKagutsuchi,
+  DividedCloak, SixPaths, LightningMode, CurseSealOne/Two, OuterPathArmor, OtsutsukiWill), кроме
+  «сохраняемых» для стадии, и закрывает врата (`EightGatesAbility.close`), если они открыты.
+- stage 3 (perfect): только снимает метку — клоны, глаза, вспомогательные стойки и `divided_cloak`
+  остаются; несовместимые major-режимы тела закрывает общий `ModeBus` при открытии плаща.
 
 ### 9.4 Совместимость плащей между собой
 
@@ -392,7 +394,7 @@
 
 ### 10.3 ModePower (множитель ручного урона)
 
-Пока открыт, добавляет долю к урону руки владельца (аддитивно, кап 0.60):
+Пока открыт, добавляет долю к урону руки владельца (аддитивно, кап +250 %, множитель до ×3.5):
 
 - Плащ чакры +0.10, Хвостатый +0.25 (0.10+0.15), Разделённый +0.10, Совершенный +0.25.
 - (Режим Мудреца +0.15, Шесть Путей **+0.20** — `util/ModePower.java:36`, Молния +0.10,

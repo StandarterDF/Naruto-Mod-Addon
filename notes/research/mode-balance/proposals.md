@@ -354,7 +354,7 @@ Freecam (неуязвимость за 2.0/тик), стакается с body-�
 | 6 | Врата 8: дрен 0.9 фиксированный, без mastery-скидки | `EightGatesAbility.drainPerSecond` | **оставить 0.9 фикс.** (P0 safety: кламп до 1 HP, автозакрытие), но добавить визуальное предупреждение/звук; опционально снизить до 0.75 при m=1 — решение владельца | P3 |
 | 7 | Двойные гейты (узел + активный глаз) для Kamui/Six Paths | `AbilityUnlocks`, `*Ability.canStartToggle` | оставить как defense-in-depth; документировать | P3 |
 | 8 | Совершенный плащ требует сосуд ≥40, но цепочка узлов неочевидна | `PerfectCloakAbility`, `SealVesselAbility` | показать требование в меню/tooltip; числа не менять | P3 |
-| 9 | Melee-атрибуты + ModePower = двойной рост урона | `ChakraCloakAbility`, `ModePower` | задумано; обновить метрики; опционально ввести кап суммарного melee-множителя 1.6 (уже есть MAX_BONUS=0.60) | P3 |
+| 9 | Melee-атрибуты + ModePower = двойной рост урона | `ChakraCloakAbility`, `ModePower` | задумано; обновить метрики; опционально ввести кап суммарного бонуса +250 % (уже есть `modeDamageCap=250`) | P3 |
 | 10 | Freecam Сенригана не major → неуязвимость + body-mode DPS | `ModeBus`, `SenriganFreecamAbility` | §4.4 | P1 |
 | 11 | Byakugan upkeep 0.4 → 0.1 (может стать «бесплатным») | `ByakuganAbility` | min upkeep **0.1 → 0.15** | P2 |
 | 12 | Плащ чакры 25/0.5 жёстче оригинала (15/0.2) | `ChakraCloakAbility` | рассмотреть **20/0.4** (компромисс) или конфиг-переключатель | P2 |

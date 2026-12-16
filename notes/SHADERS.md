@@ -8,8 +8,9 @@
 
 | Что | Файлы | Как работает | Ограничение |
 | --- | --- | --- | --- |
-| Пост-эффект Бьякугана | `assets/narutoaddon/shaders/post/byakugan.json`, `client/ByakuganPostEffect.java` | ванильный `color_convolve` + `blit`, грузится через `GameRenderer.loadEffect` | нет своего GLSL; нет динамических uniforms; только цветовая матрица |
+| Пост-эффект Бьякугана | `assets/narutoaddon/shaders/core/byakugan_grade.{json,vsh,fsh}`, `client/ByakuganPostEffect.java` | свой `ShaderInstance`, копия экрана в `TextureTarget`, fullscreen-квад в `AFTER_LEVEL`; fade по `ClientSensingData` | не использует `GameRenderer.postEffect` (Terramity чистит его каждый тик); под шейдерпаком пропускается |
 | Вихрь Камуи | `shaders/core/kamui_swirl.{json,vsh,fsh}`, `client/vortex/KamuiVortexRenderer.java` | копия экрана в `TextureTarget`, ручной fullscreen-quad в `AFTER_LEVEL` | геометрия и копирование экрана зашиты в рендерер |
+| Тело Бьякугана сквозь стены | `shaders/core/byakugan_body.{json,vsh,fsh}`, `client/renderer/SensingEspRenderer.java` | `POSITION_COLOR_NORMAL`, `ViewMat`/`Time`/`CameraY`; fresnel-контур и поток чакры по нормали квада | фолбэк на `POSITION_COLOR` под шейдерпаком/при ошибке загрузки |
 | Небо sky-блока | `shaders/core/narutoaddon_sky.*`, `client/sky/SkyBlockSky.java`, `client/renderer/SkyBlockRenderer.java` | `POSITION`-шейдер, сэмплит off-screen небо по проекции | нет нормалей, времени суток и облачной параллакс-логики |
 
 Всё остальное нарисовано обычными `RenderType`, текстурами, `energySwirl` и ванильными

@@ -254,7 +254,7 @@ threshold[5] = N   (ветка полностью куплена)
 | `labour_fish` | 3 |
 | `clone_storage` | 4 |
 
-### 5.12 SPACE (6 unlock)
+### 5.12 SPACE (7 unlock)
 | Узел | Tier |
 |---|---:|
 | `space_silencer` | 1 |
@@ -263,6 +263,7 @@ threshold[5] = N   (ветка полностью куплена)
 | `space_adaptation` | 0 |
 | `space_kamui` | 0 |
 | `space_phasing` | 0 |
+| `space_workbench` | 0 |
 
 Примечание (03.12.2026): `space_pull` теперь висит на `space_anchor`, а не на `space_thread`, чтобы цепочка
 Камуи (`space_anchor → space_pull → space_kamui`) не проходила через tier-2 нить. Сам `space_thread`

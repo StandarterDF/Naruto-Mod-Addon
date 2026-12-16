@@ -598,5 +598,50 @@ Forge вызывает `LivingHurtEvent` в начале `LivingEntity#actuallyH
   (конус **или** коридор) для тушения огня. Если добавляешь блоку «попадание струёй», не ограничивайся
   `forEachConeBlock`.
 
+## Жареный дроп мобов: `is_on_fire` читается в момент лут-ролла, поэтому огонь надо ставить ДО урона
+
+Ванильные лут-таблицы животных (cow/pig/chicken/sheep/rabbit, hoglin) жарят мясо функцией
+`minecraft:furnace_smelt` под условием `entity_properties.flags.is_on_fire`, то есть
+`Entity#isOnFire()` = `remainingFireTicks > 0`. Флаг проверяется внутри `dropAllDeathLoot`, который
+вызывается из `LivingEntity#die` прямо в том же вызове `hurt`. Отсюда правило: если техника должна
+оставить после смертельного удара жареную еду, `setSecondsOnFire(...)` ставится **перед** `hurt`, а не
+после и не под `if (target.isAlive())` — иначе одноударное добивание отдаёт сырое мясо. Так исправлено
+огненное дыхание (`FireBreathJutsuAbility#scorch`). У Аматерасу ванильного огня нет вообще (`ignite`
+гасит его и держит свой таймер), поэтому там работает глобальный лут-модификатор
+`narutoaddon:smelt_burning_drops` (`loot/SmeltBurningDropsModifier`): он жарит, если тело `isOnFire()`,
+горит чёрным пламенем **или** убито огненным типом урона (`fire_breath`, `amaterasu`, `fireball`,
+`in_fire`/`on_fire`/`lava`/`hot_floor`), и ищет рецепт через `util/Smeltable` (SMELTING → SMOKING →
+CAMPFIRE_COOKING), потому что у модовой еды часто нет именно печного рецепта.
+
+## Жарка предметов на полу: поштучно и с бюджетом, а не «весь стак сразу»
+
+`util/GroundCooking` — общая механика для двух огней. `GroundCooking.accrue(current, perPass)` копит
+**дробный** бюджет (`cap = max(1, perPass)`, чтобы простой без целей не превращался в мгновенный
+залп), `GroundCooking.cook` снимает со стака **по одной единице** и спавнит готовый предмет рядом,
+остаток остаётся лежать. Дыхание огня (`FireBreathJutsuAbility#cookDroppedFood`) берёт только еду
+(`stack.isEdible() || result.isEdible()`) и разгоняется с 0.2 шт/с (1 за 5 с) на 0 % до 3 шт/с на
+100 %; чёрный конус Аматерасу (`AmaterasuAbility#cookDroppedItems`) плавит **любой** предмет с
+рецептом и идёт с 3 до 10 шт/с. Оба пульсируют раз в `SMELT_INTERVAL = 10` тиков, а не каждый тик;
+кандидаты ищутся через `BreathCone.inJet` (конус + коридор), иначе стопка под ногами ниже угла
+конуса и не попадает. Готовка на «тап» (мгновенный пуск) намеренно не делается: темп — свойство
+удерживаемого пламени.
+
+## `#forge:is_dense`/`#forge:is_sparse` — это **все измерения**, а не только надмир
+
+Forge определяет эти теги как родительские: `#forge:is_dense/overworld` + optional
+`#forge:is_dense/nether` + optional `#forge:is_dense/end` (то же у `is_sparse`). Если пак (у нас —
+`RegionsUnexploredForge-0.5.6+1.20.1.jar` и `endergetic-1.20.1-5.0.1.jar`) определяет
+`forge:is_dense/end` или `forge:is_sparse/end`, то **любая** структура, у которой в
+`worldgen/biome/has_structure/*.json` стоит `#forge:is_dense`, начинает генерироваться в Энде (и так
+же с nether-субтегом — в Нижнем мире). Так наши данжи и святыни попали в Энд. Лечение: в тегах
+структур использовать только `/overworld`-варианты (`#forge:is_dense/overworld`,
+`#forge:is_sparse/overworld`) либо явные теги/биомы. То же правило для будущих структур: перед
+добавлением `#forge:is_*` проверить в jar'е Forge, не является ли он родителем с end/nether
+субтегами. `#minecraft:is_forest/taiga/jungle/savanna/badlands/hill/mountain/beach` и
+`#forge:is_plains/snowy/coniferous/mountain/slope/peak` в паке остаются чисто надмирными.
+
+## Полёт по `mayfly` и двойной прыжок: ванильный double-tap перехватывает второй прыжок
+
+Когда стойка выдаёт `mayfly` (Полёт Сенригана, Тенсейган, Шесть Путей, Печать II, Внешняя броня), ванильный `LocalPlayer#aiStep` сам включает `flying` на второе нажатие прыжка, если оно попало в окно `jumpTriggerTime` (7 тиков после первого). Внешне это «иногда двойной прыжок начинает списывать чакру»: `SenriganFlightAbility.isHoldingUp` видит `flying && !onGround` и списывает 0.3/тик, причём быстрое нажатие уходит в ванильную ветку (`flag9=true`), а медленное — в аддонский double jump. Лечение в `mixin/client/LocalPlayerMixin`: `@Redirect` на `isSwimming()` в ветке переключения полёта (ordinal 2 в `aiStep`) возвращает `true`, когда нажатие реально совершит аддонский двойной прыжок при активном `senrigan_flight`; ветка пропускается, `flag9` остаётся `false`, и срабатывает обычный блок double jump. Полёт включается следующим нажатием прыжка в воздухе после израсходованного двойного прыжка (флаг `doubleJumpSpentInAir` + `mayfly`), как в ванильной ветке, так и в блоке double jump (чтобы не зависеть от окна 7 тиков). Если другой мод тоже сделает `@Redirect` на этот вызов, наш `require = 0` молча отключится — тогда баг вернётся, но клиент не упадёт.
 
 

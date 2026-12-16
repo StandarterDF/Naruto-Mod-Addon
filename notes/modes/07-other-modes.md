@@ -171,7 +171,7 @@ Divided — сосуд >0; чужие режимы закрываются по M
 
 - `narutoaddon:susanoo` (`3321` click, кривая 0.18 % / 0.0032 %, база ×0.5 на полном освоении, tau 120 с) и
   `narutoaddon:susanoo_kagutsuchi` (retoggle, 0.4/тик — плоская цена, строки в кривой нет).
-- `narutoaddon:kamui_phasing` (`1131`, кривая 0.25 % / 0.016 %, tau 120 с) — фазирование,
+- `narutoaddon:kamui_phasing` (`1131`, кривая 1.0 % / 0.05 %, tau 120 с) — фазирование,
   **major**, макс. фаза 120 с + 1 с материализации.
 - `narutoaddon:outer_armor` (`3121` click, 0.4/тик) — внешняя броня.
 - `narutoaddon:projectile_reflect` (`3121` click, 0.4/тик) — отражение снарядов.
@@ -230,7 +230,7 @@ Divided — сосуд >0; чужие режимы закрываются по M
 
 ### Пространственные трансформации
 
-- `narutoaddon:kamui_phasing` (`1131`, кривая 0.25 % / 0.016 %, tau 120 с) — фазирование, major,
+- `narutoaddon:kamui_phasing` (`1131`, кривая 1.0 % / 0.05 %, tau 120 с) — фазирование, major,
   макс. фаза 120 с (не КД).
 - `narutoaddon:dimension_step` (`3121` shift, instant) - портал.
 - `narutoaddon:dimension_banish` (`3113` shift, instant) — изгнание.

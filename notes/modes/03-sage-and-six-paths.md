@@ -40,6 +40,8 @@ maxSenin = NarutoConfig.maxSeninMana (100.0)
 
 - `PASSIVE_SENIN_MIN = 0.002` .. `PASSIVE_SENIN_MAX = 0.01` за тик, линейно по мастерству
   `SenjutsuCharging`.
+- Узел `sage_flow` (`SkillEffect.SENIN_REGEN`, +0.5) и зачарование `senin_regen` умножают этот
+  пассивный приток (как и множитель зачарования у обычной чакры/стамины).
 - Шарф Тонери утраивает: `×3`.
 
 ### 1.3. Активный сбор — `SenjutsuChargingAbility`
@@ -180,7 +182,11 @@ maxSenin = NarutoConfig.maxSeninMana (100.0)
   читает тот же множитель через `currentDrainPerSecond`/`forecastQuadratic`, поэтому таймер совпадает
   с сервером. Гейт `tools/check_mode_ceiling.py` по-прежнему считает **базовые** кривые без Сенина:
   под открытым Сенином 30-минутный потолок намеренно может быть превышен.
-- `ModePower`: `+0.15` к урону (cap общего бонуса режимов 0.60).
+- `ModePower`: `+0.15` к урону (кап общего бонуса режимов +250 %, множитель до ×3.5).
+- **Восемь врат не закрывают Режим Мудреца (15.12.2026).** `ModeSynergyRules.closeAllForGates`
+  больше не вызывает `SageModeAbility.endForGates` (метод удалён), а `gatesAllowToggle` пропускает
+  `sage_mode`. Оба состояния сосуществуют: врата по-прежнему снимают телесные/глазные/вспомогательные
+  стойки, но Сенин остаётся и продолжает жечь сенин-пул.
 
 ### 2.7. Бафы (эффекты)
 
@@ -238,7 +244,7 @@ maxSenin = NarutoConfig.maxSeninMana (100.0)
 - Узлы: `sage_core` (SENIN_MANA +25, стоимость 10), `body_senjutsu` (unlock senjutsu_charging, 24),
   `sage_mana` (SENIN_MANA +50, 9), `sage_gather` (SENIN_MANA_REGEN +0.4, 8),
   `sage_entry` (SAGE_ENTRY +0.3, 10), `body_enlighten` (MAX_CHAKRA +20, 11),
-  `body_sage_mode` (unlock sage_mode, 30).
+  `sage_flow` (SENIN_REGEN +0.5, 16, требует `sage_gather`), `body_sage_mode` (unlock sage_mode, 30).
 
 ---
 
@@ -320,7 +326,7 @@ maxSenin = NarutoConfig.maxSeninMana (100.0)
 | Регенерация HP | **5.0 каждые 160 тиков** (`REGEN_INTERVAL = 160`, `REGEN_PER_BEAT = 5`) — 0.625 HP/с вместо прежних 15 HP/с | — |
 | Очищение | каждые 20 тиков: poison, wither, slow, blindness, darkness, fire, chill (ElementalStates) | — |
 | Шаг | 2.0 блока (STEP_GREAT_MODE) | — |
-| ModePower | **+0.20** к урону (`util/ModePower.java:36`, cap 0.60) | — |
+| ModePower | **+0.20** к урону (`util/ModePower.java`, кап +250 %) | — |
 | Тело в `ModeHasteRules` | +0.80 к скорости атаки и **+2 haste** (`LATE`, `LATE_BODY_HASTE`) | — |
 
 Дополнительно:

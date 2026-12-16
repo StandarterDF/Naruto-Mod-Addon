@@ -64,7 +64,7 @@
 | `1131` | kamui_phasing — Камуи: Фазовое тело |
 | `1132` | shadow_grab — Теневое подчинение |
 | `1133` | clone_recall — Призыв: Возврат клонов |
-| `1211` | _свободно_ (бывший `chakra_whetstone`, удалён 13.12.2026: дублировал VBVV-ремонт) |
+| `1211` | chakra_workbench — Чакра-верстак (бывший `chakra_whetstone`, затем свободный слот) |
 | `1213` | chibi_shadow_clone — Дзюцу Мини Теневого Клона |
 | `1221` | wind_breath — Стиль Ветра - Ветряное Дыхание |
 | `1223` | clone_sacrifice — Техника жертвы клоном |
@@ -76,7 +76,7 @@
 | `1313` | clay_clone — Техника глиняного клона |
 | `1321` | face_swap — Гендзюцу: Подмена лица |
 | `1322` | kirin — Стихия Молнии — Кирин |
-| `1323` | fire_breath — Стиль Огня - Огненное Дыхание |
+| `1323` | fire_breath — Огненное Дыхание (без Шарингана); amaterasu — Аматэрасу (с открытым Шаринганом) |
 | `1331` | gate_elephant — Восемь врат: Вечерний слон |
 | `1332` | gate_peacock — Восемь врат: Утренний павлин |
 | `2113` | gate_tiger — Восемь врат: Дневной тигр |
@@ -127,7 +127,7 @@
 | Комбо | Требование | Тап | Shift | Удержание |
 | --- | --- | --- | --- | --- |
 | `13` | — | water_bullet — Водяная пуля | — | water_breath — Стиль Воды - Водяное Дыхание |
-| `23` | — | chakra_adhesion — Сцепление чакрой | — | chakra_thread — Чакра-нить |
+| `23` | — | chakra_adhesion — Сцепление чакрой | — | — (чакра-нить на отдельной клавише `R`, удержание) |
 | `133` | — | flame_wave — Огненная волна | — | flame_fist — Огненный кулак (toggle) |
 | `211` | — | water_wave — Водяная волна | — | water_hand — Водяная рука (toggle) |
 | `2311` | — | ore_excavation — Стиль Земли: Рудокоп | — | ore_vein_mining — Стиль Земли: Живая кирка |
@@ -141,13 +141,13 @@
 | `3113` | dharma_eye | black_rod_throw — Дхарма: Чёрный стержень | — | — |
 | `3113` | six_paths_mode | gudodama_launch — Сфера Истины: бросок | gudodama_form — Сфера Истины: форма | gudodama_launch — Сфера Истины: бросок |
 | `3113` | tenseigan | orb_shot — Тенсейган: Выстрел сферой | orb_cocoon — Тенсейган: Кокон сфер | orb_shot — Тенсейган: Выстрел сферой |
-| `3113` | sharingan | kagutsuchi — Кагуцути | — | amaterasu — Аматэрасу |
+| `3113` | sharingan | kotoamatsukami — Котоамацуками | kagutsuchi — Кагуцути | — |
 | `3113` | rinnegan | asura_missiles — Путь Асуры: Самонаводящиеся снаряды | — | universal_force — Вселенская Сила |
 | `3113` | senrigan | senrigan_sight — Взор Сенригана | senrigan_freecam — Сенриган: Взгляд Странника | — |
 | `3121` | byakugan | air_palm — Пустая ладонь | eight_trigrams_collapse — Обрушение горы | chakra_grip — Хватка чакры |
 | `3121` | dharma_eye | sewing_pocket — Дхарма: Шовный карман | — | sewing_lock — Дхарма: Шовный замок |
 | `3121` | tenseigan | projectile_reflect — Тенсейган: Отражение | gravity_press — Тенсейган: Пресс | telekinesis_loot — Тенсейган: Телекинез |
-| `3121` | sharingan | illusory_double — Иллюзорный двойник | izanagi — Идзанаги | kotoamatsukami — Котоамацуками |
+| `3121` | sharingan | illusory_double — Иллюзорный двойник | izanagi — Идзанаги | — |
 | `3121` | rinnegan | outer_armor — Внешний Путь: Оболочка Чакры | item_attraction — Сила притяжения | momoshiki_absorption — Поглощение Момошики |
 | `3121` | senrigan | senrigan_evasion — Уклонение Сенригана | senrigan_world — Сенриган: Власть над Миром | — |
 | `3211` | — | mokuton_growth — Стихия Дерева: Рост | — | wood_breath — Стиль Дерева - Дыхание Роста |
@@ -155,7 +155,7 @@
 | `3321` | dharma_eye | size_shift — Дхарма: Размер | cube_summon — Дхарма: Куб | size_shift — Дхарма: Размер |
 | `3321` | tenseigan | otsutsuki_will — Тенсейган: Воля Оцуцуки | — | golden_wheel — Тенсейган: Золотое колесо |
 | `3122` | tenseigan | gravity_well — Тенсейган: Гравитационный колодец | — | gravity_drill — Тенсейган: Гравитационный бур |
-| `3321` | sharingan | susanoo — Сусано | tsukuyomi — Цукуёми | — |
+| `3321` | sharingan | susanoo — Сусано | — | — |
 | `3321` | rinnegan | limbo — Лимб: Пограничная тюрьма | — | chakra_transfer — Печать передачи |
 | `3321` | senrigan | senrigan_flight — Полёт Сенригана | senrigan_guidance — Наводка Сенригана | — |
 
@@ -173,15 +173,15 @@
 | `3112` тап | juken_stance | flesh_rupture | kurai | black_rod | armor_collapse | senrigan_pulse |
 | `3112` шифт | juken_purge | — | suggestion | naraka_path | — | senrigan_deathmark |
 | `3112` удержание | sixty_four_palms | zero_gravity | chakra_trail | outer_chains | space_drill | senrigan_deathstep |
-| `3113` тап | rotation | orb_shot | kagutsuchi | asura_missiles | black_rod_throw | senrigan_sight |
-| `3113` шифт | circular_block | orb_cocoon | — | — | — | senrigan_freecam |
-| `3113` удержание | rotation | orb_shot | amaterasu | universal_force | — | — |
+| `3113` тап | rotation | orb_shot | kotoamatsukami | asura_missiles | black_rod_throw | senrigan_sight |
+| `3113` шифт | circular_block | orb_cocoon | kagutsuchi | — | — | senrigan_freecam |
+| `3113` удержание | rotation | orb_shot | — | universal_force | — | — |
 | `3121` тап | air_palm | projectile_reflect | illusory_double | outer_armor | sewing_pocket | senrigan_evasion |
 | `3121` шифт | eight_trigrams_collapse | gravity_press | izanagi | item_attraction | — | senrigan_world |
-| `3121` удержание | chakra_grip | telekinesis_loot | kotoamatsukami | momoshiki_absorption | sewing_lock | — |
+| `3121` удержание | chakra_grip | telekinesis_loot | — | momoshiki_absorption | sewing_lock | — |
 | `3321` тап | palm_lance | otsutsuki_will | susanoo | limbo | size_shift | senrigan_flight |
-| `3321` шифт | byakugan_sonar | gravity_well | tsukuyomi | — | cube_summon | senrigan_guidance |
-| `3321` удержание | — | golden_wheel | izanami | chakra_transfer | size_shift | — |
+| `3321` шифт | byakugan_sonar | gravity_well | — | — | cube_summon | senrigan_guidance |
+| `3321` удержание | — | golden_wheel | — | chakra_transfer | size_shift | — |
 
 Слот `3113` делится Тенсейганом и режимом 6 путей: `gudodama_launch` / `gudodama_form` идут первыми в списке групп и выигрывают, пока режим 6 путей активен. Режим может дожить до смены глаза, поэтому на время его работы слот `3113` принадлежит шарам 6 путей, а не текущему глазу. `gudodama_guard` слот больше не занимает: у щита своё комбо `2313` и `ComboGroup.require("gudodama_guard", "six_paths_mode")`, поэтому в меню он появляется только при открытом режиме.
 
@@ -214,4 +214,4 @@
 
 На одно базовое комбо можно повесить несколько групп: `BY_COMBO` хранит `List<Group>`, `ComboGroup.require("technique", "toggle")` помечает технику доступной только при активном глазе/режиме, а `resolve(..., INinjaData)` перебирает группы в порядке регистрации — первая подходящая и задаёт приоритет. Сервер повторяет проверку в `ComboRequirement` (activate-пакет с исключением для выключения стойки, channel-пакет только для `START`). Меню техник (`JutsuScreen#buildEntries`) показывает только технику работающего глаза: `requirementActive` скрывает и группы, и собственные комбо с `require` (kamui, kamui_phasing, amenominaka, animal_path, rinbo_hengoku, six_paths_mode добавлены в таблицу), а `tick()` пересобирает список при смене набора открытых глаз/режимов.
 `ComboGroup#resolveForCast` (клиент, `mixin/client/ComboModifierMixin`) — отдельный порядок **для ответа игроку**: рука работающего глаза/режима побеждает даже невыученной (сервер назовёт, что разблокировать — `jutsu.fail.notunlocked`), пустой слот работающего глаза даёт `jutsu.fail.combo.noarm` вместо тишины, а без открытого глаза берётся выученная рука (сервер скажет, какой глаз нужен), затем любая. `STOP` канала всегда шлётся по запомненной на `START` руке (`narutoaddon$holdArm`) — иначе закрытый в удержании глаз оставлял канал висеть навсегда.
-Меню J: у группы строка на каждую **изученную** руку с пометкой `Shift`/`Hold`; если техника в группе повторяется в двух слотах (`rotation`/`rotation`, `size_shift`/`size_shift`, `orb_shot`/`orb_shot`) — одна строка. Пустые слоты: Byakugan `3321` (hold), Dharma `3112` (shift), `3113` (hold), Tenseigan `3112` (shift), Sharingan `3113` (shift), Rinnegan `3113`/`3321` (shift), Senrigan `3113`/`3121`/`3321` (hold), `23` (shift). У каждой руки групп есть узел в дереве; у волн `water_wave`/`flame_wave` это тот же узел, что и у соответствующей стойки.
+Меню J: у группы строка на каждую **изученную** руку с пометкой `Shift`/`Hold`; если техника в группе повторяется в двух слотах (`rotation`/`rotation`, `size_shift`/`size_shift`, `orb_shot`/`orb_shot`) — одна строка. Пустые слоты: Byakugan `3321` (hold), Dharma `3112` (shift), `3113` (hold), Tenseigan `3112` (shift), Sharingan `3113` (hold) и `3321` (shift/hold), Rinnegan `3113`/`3321` (shift), Senrigan `3113`/`3121`/`3321` (hold). Комбо `23` теперь одиночное (`chakra_adhesion`), потому что у чакра-нити своя клавиша. У каждой руки групп есть узел в дереве; у волн `water_wave`/`flame_wave` это тот же узел, что и у соответствующей стойки.
