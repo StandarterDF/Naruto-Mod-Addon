@@ -31,8 +31,8 @@ import net.minecraft.world.phys.Vec3;
  *
  * <p>The pass is shared: {@link #pay(Player, INinjaData)} and {@link #mend(Player, INinjaData)} are
  * the whole check/pay and check/repair halves, so another technique can borrow exactly this
- * behaviour without a second copy of the rules. The Kamui keys do that when no eye is open - see
- * {@link KamuiJutsuAbility}.</p>
+ * behaviour without a second copy of the rules. The field repair technique does that - see
+ * {@link FieldRepairAbility}.</p>
  */
 public class ChakraWhetstoneAbility extends Ability implements Ability.Cooldown {
 

@@ -239,6 +239,25 @@ public class GenjutsuEvents {
         return data.getLong(END_TAG) > player.level().getGameTime();
     }
 
+    /**
+     * @return whether this caster already holds the mob's mind right now. Mirrors the rule in
+     *     {@link #apply(Player, Mob, int, boolean)}: an unfinished illusion of the same caster is a
+     *     refusal, while another caster may still take the mind over. Callers use this before paying
+     *     for a cast, so a second tap is refused with a reason instead of being paid for and wasted.
+     */
+    public static boolean isHeldBy(Mob mob, Player caster) {
+        CompoundTag data = mob.getPersistentData();
+        return data.getLong(END_TAG) > mob.level().getGameTime()
+                && caster.getUUID().equals(parseUuid(data.getString(CASTER_TAG)));
+    }
+
+    /** @return whether this caster already holds the player's mind right now. */
+    public static boolean isHeldBy(Player victim, Player caster) {
+        CompoundTag data = victim.getPersistentData();
+        return data.getLong(END_TAG) > victim.level().getGameTime()
+                && caster.getUUID().equals(parseUuid(data.getString(CASTER_TAG)));
+    }
+
     /** @return the illusion's end time, or 0 when the mob is not affected. */
     public static long getEnd(Mob mob) {
         return mob.getPersistentData().getLong(END_TAG);

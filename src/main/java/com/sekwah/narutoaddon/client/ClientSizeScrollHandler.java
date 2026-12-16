@@ -15,9 +15,10 @@ import net.minecraftforge.fml.common.Mod;
 /**
  * Swallows the mouse wheel while the size dial is open and turns it into size steps.
  *
- * <p>The dial's state is read from the synced toggle set rather than from a client-side flag: the
- * server is the only place the stance can end (chakra ran out, the eye closed, the caster switched
- * it off), and a local flag would keep eating the wheel after it did.</p>
+ * <p>The dial's state is read from the currently channeled ability
+ * ({@link SizeShiftAbility#isDialOpen}) rather than from a client-side flag: the server is the only
+ * place the stance can end (chakra ran out, the eye closed, the caster switched it off), and a local
+ * flag would keep eating the wheel after it did.</p>
  */
 @Mod.EventBusSubscriber(modid = "narutoaddon", bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
 public final class ClientSizeScrollHandler {

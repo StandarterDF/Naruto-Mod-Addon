@@ -1,5 +1,6 @@
 package com.sekwah.narutoaddon.events;
 
+import com.sekwah.narutoaddon.abilities.jutsus.WaterHandAbility;
 import com.sekwah.narutoaddon.abilities.utility.WaterWalkAbility;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
@@ -14,9 +15,10 @@ import net.minecraftforge.fml.common.Mod;
  *
  * <p>Lava asks for its damage inside {@code Entity#baseTick} before the ability's own tick can put
  * the fire out, so holding the surface only would still cost health on every step. The contact hit
- * is refused here instead: a caster who is holding Water Walking takes no lava damage, exactly as a
- * caster standing on water takes no drowning damage from the blocks under their feet. The toggle is
- * the only gate - there is no second stance and no separate lava mode.</p>
+ * is refused here instead: a caster who is holding both Water Walking and the water hand takes no
+ * lava damage, exactly as a caster standing on water takes no drowning damage from the blocks under
+ * their feet. The water hand is the passive film and Water Walking is what puts the feet down, so
+ * either one alone is not enough - the pair is the gate.</p>
  */
 @Mod.EventBusSubscriber(modid = "narutoaddon", bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class WaterWalkEvents {
@@ -33,7 +35,7 @@ public final class WaterWalkEvents {
             return;
         }
         INinjaData data = player.getCapability(NinjaCapabilityHandler.NINJA_DATA).resolve().orElse(null);
-        if (data == null || !WaterWalkAbility.isActive(data)) {
+        if (data == null || !WaterWalkAbility.isActive(data) || !WaterHandAbility.isActive(data)) {
             return;
         }
         event.setCanceled(true);

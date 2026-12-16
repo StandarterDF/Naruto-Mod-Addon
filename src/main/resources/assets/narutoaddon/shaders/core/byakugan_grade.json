@@ -1,0 +1,16 @@
+{
+  "blend": {
+    "func": "add",
+    "srcrgb": "one",
+    "dstrgb": "zero"
+  },
+  "vertex": "narutoaddon:byakugan_grade",
+  "fragment": "narutoaddon:byakugan_grade",
+  "attributes": [ "Position", "UV0" ],
+  "samplers": [
+    { "name": "Sampler0" }
+  ],
+  "uniforms": [
+    { "name": "Fade", "type": "float", "count": 1, "values": [ 1.0 ] }
+  ]
+}

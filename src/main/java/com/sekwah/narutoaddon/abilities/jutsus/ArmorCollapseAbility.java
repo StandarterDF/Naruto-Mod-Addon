@@ -33,7 +33,8 @@ public class ArmorCollapseAbility extends Ability implements Ability.Cooldown {
     /** Base hit on top of the armour strip; mastery raises it to twenty-seven. */
     private static final float DAMAGE = 18.0f;
 
-    /** Share of the target's max health; paid in full, with no absolute ceiling. */
+    /** Share of the target's max health; like every percentage hit the share is capped at
+     *  ScalingDamage.PERCENT_CAP (250), while the flat part is never cut. */
     private static final float SHARE_BASE = 0.04f;
     private static final float SHARE_MAX = 0.06f;
 
@@ -59,7 +60,13 @@ public class ArmorCollapseAbility extends Ability implements Ability.Cooldown {
             return false;
         }
         Entity looked = Targeting.softTarget(player, 4.0d, e -> e instanceof LivingEntity);
-        if (!(looked instanceof LivingEntity)) {
+        if (!(looked instanceof LivingEntity target)) {
+            player.displayClientMessage(Component.translatable("jutsu.fail.armor_collapse.notarget",
+                    Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW)), true);
+            return false;
+        }
+        // An ally is refused before any chakra is spent, so a mis-aim never costs the caster.
+        if (com.sekwah.narutoaddon.friends.Friends.isOwnSide(player, target)) {
             player.displayClientMessage(Component.translatable("jutsu.fail.armor_collapse.notarget",
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW)), true);
             return false;
@@ -95,7 +102,8 @@ public class ArmorCollapseAbility extends Ability implements Ability.Cooldown {
             }
         }
         target.hurt(level.damageSources().playerAttack(player),
-                ScalingDamage.percentOrFlat(target, damage, share));
+                ScalingDamage.percentOrFlat(target,
+                        com.sekwah.narutoaddon.util.ChakraScaling.scaleFlat(ninjaData, damage), share));
         target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 300, 1));
         level.sendParticles(ParticleTypes.CRIT, target.getX(),
                 target.getY() + target.getBbHeight() * 0.5d, target.getZ(),

@@ -169,7 +169,9 @@ public class GravityWellAbility extends Ability implements Ability.Cooldown {
                     if (!isHostile(level, well, target)) {
                         continue;
                     }
-                    float amount = ScalingDamage.percentOrFlat(target, well.damage, well.share);
+                    float amount = ScalingDamage.percentOrFlat(target,
+                            com.sekwah.narutoaddon.util.ChakraScaling.scaleFlat(owner, well.damage),
+                            well.share);
                     if (owner != null) {
                         target.hurt(owner.damageSources().playerAttack(owner), amount);
                     } else {

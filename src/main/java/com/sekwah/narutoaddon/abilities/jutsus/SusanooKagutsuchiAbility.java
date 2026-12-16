@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.ModeResourceCurve;
 import com.sekwah.narutoaddon.abilities.ToggleState;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import net.minecraft.ChatFormatting;
@@ -38,9 +39,8 @@ public class SusanooKagutsuchiAbility extends Ability implements Ability.Toggled
     /** Game time at which the black cage stops burning; refreshed every active tick. */
     public static final String UNTIL_TAG = "narutomod:susanoo_kagutsuchi_until";
 
-    /** Chakra paid to pull the flame over the ribs, before mastery, and every tick it is worn. */
+    /** Chakra paid to pull the flame over the ribs, one time, before mastery. */
     private static final float OPEN_COST = 25.0f;
-    private static final float UPKEEP = 0.4f;
 
     private static final int CHAKRA_REGEN_DELAY = 10;
 
@@ -77,13 +77,23 @@ public class SusanooKagutsuchiAbility extends Ability implements Ability.Toggled
             return false;
         }
         boolean opening = player.getPersistentData().getLong(UNTIL_TAG) <= player.level().getGameTime();
-        float cost = this.masteryCost(ninjaData, opening ? OPEN_COST : UPKEEP);
+        // The opening is a one-off price; the worn stage drains on the shared curve (mastery is
+        // already inside it), the same split the ribs under it use.
+        float cost = opening ? this.masteryCost(ninjaData, OPEN_COST)
+                : ModeResourceCurve.currentUpkeepPerTick(ID, ninjaData);
         if (ninjaData.getChakra() < cost) {
             player.displayClientMessage(Component.translatable("jutsu.fail.notenoughchakra",
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW)), true);
             return false;
         }
         ninjaData.useChakra(cost, CHAKRA_REGEN_DELAY);
+        if (opening) {
+            // The black cage is opened over the ribs once: full share to this stage, half to the
+            // Susanoo it is worn over (the stage requires Susanoo, so the parent is the ribs, not
+            // the eye). The opening price is 25, which the strain scale reads as small.
+            ninjaData.addModeStrainSeconds(ID, 0.5f);
+            ninjaData.addModeStrainSeconds(new ResourceLocation("narutoaddon", "susanoo"), 0.25f);
+        }
         return true;
     }
 

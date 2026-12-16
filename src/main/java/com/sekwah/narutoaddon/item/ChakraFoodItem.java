@@ -23,7 +23,7 @@ import java.util.List;
  * rather than eating whatever is at hand. Amounts are small on purpose; food is a preparation, not
  * a replacement for charging.</p>
  *
- * <p>Any food listed in the {@code narutomod:chakra_food} tag also gives a little chakra even if it
+ * <p>Any food listed in the {@code narutoaddon:chakra_food} tag also gives a little chakra even if it
  * is not one of these dishes, so a datapack can add its own cooking without touching code.</p>
  */
 public class ChakraFoodItem extends Item {

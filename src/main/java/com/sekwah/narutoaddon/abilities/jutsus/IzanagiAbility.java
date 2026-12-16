@@ -146,6 +146,12 @@ public class IzanagiAbility extends Ability implements Ability.Cooldown {
             return false;
         }
         ninjaData.useChakra(cost, 20);
+        // The eye spends itself on a moment that did not happen: full share to Sharingan (120,
+        // large class), and half again to the Six Paths body when that mode is also up.
+        ninjaData.addModeStrainSeconds(new ResourceLocation("narutoaddon", "sharingan"), 5.0f);
+        if (SixPathsModeAbility.isActive(player)) {
+            ninjaData.addModeStrainSeconds(new ResourceLocation("narutoaddon", "six_paths_mode"), 2.5f);
+        }
         return true;
     }
 

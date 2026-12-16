@@ -33,7 +33,8 @@ public class CarryArmsMixin {
         if (limbSwing == 0.0f && limbSwingAmount == 0.0f && ageInTicks == 0.0f
                 && netHeadYaw == 0.0f && headPitch == 0.0f) {
             // The first-person hand model is set up with a zeroed pose; bending it there makes the
-            // arm in front of the camera jump around. The same heuristic is used by PlayerModelMixin.
+            // arm in front of the camera jump around. PlayerModelMixin uses the same zero-pose
+            // heuristic, minus limbSwingAmount.
             return;
         }
         if (player.isVisuallySwimming() || player.isFallFlying()) {

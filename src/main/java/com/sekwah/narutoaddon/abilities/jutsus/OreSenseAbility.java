@@ -36,8 +36,9 @@ import java.util.Map;
  * <p>This is not the chakra sense with a different filter. That one reads living things and
  * structures and is held open; this one reads blocks, is a single pulse with a cooldown instead of
  * an upkeep, and is deliberately short lived. The server walks the loaded sections within reach once
- * at the moment of casting and sends the positions it found; the client draws the boxes for five
- * seconds and then the picture is gone. Nothing is kept current, so an ore that is mined after the
+ * at the moment of casting and sends the positions it found; the client draws the boxes for three
+ * seconds at no mastery and six when mastered
+ * ({@link #BASE_DURATION}, {@link #MASTER_DURATION}) and then the picture is gone. Nothing is kept current, so an ore that is mined after the
  * pulse was cast simply stays drawn until it fades - a fair trade for not scanning the world every
  * tick.</p>
  *

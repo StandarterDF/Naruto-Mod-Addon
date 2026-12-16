@@ -11,7 +11,7 @@ import net.minecraft.server.level.ServerPlayer;
  * Works out and announces promotions.
  *
  * <p>The check is cheap and only looks at counters the ninja already keeps, so it runs on the normal
- * player tick, throttled to once a second. A promotion is one-way: dying or forgetting a technique
+ * player tick, throttled to once every two seconds. A promotion is one-way: dying or forgetting a technique
  * does not take a rank back, which is how a village would treat it and keeps the advancement chain
  * from flickering.</p>
  */
@@ -20,7 +20,7 @@ public final class NinjaRanks {
     /** The four bosses that count as milestones, matching {@code events/BossMilestoneEvents}. */
     private static final String[] MILESTONES = {"ender_dragon", "wither", "elder_guardian", "warden"};
 
-    /** Promotions are checked once a second; nothing about them is urgent. */
+    /** Promotions are checked every two seconds (40 ticks); nothing about them is urgent. */
     public static final int CHECK_INTERVAL = 40;
 
     private NinjaRanks() {
@@ -55,7 +55,7 @@ public final class NinjaRanks {
             return;
         }
         int skills = ninjaData.getSkillData().getUnlocked().size();
-        int bosses = bossMilestones(ninjaData);
+        int bosses = bossMilestoneCount(ninjaData);
         NinjaRank target = NinjaRank.GENIN;
         for (NinjaRank rank : NinjaRank.values()) {
             if (rank.isReached(skills, bosses)) {
@@ -79,7 +79,11 @@ public final class NinjaRanks {
                 .withStyle(ChatFormatting.YELLOW), false);
     }
 
-    private static int bossMilestones(INinjaData ninjaData) {
+    /**
+     * How many of the four tracked boss milestones this ninja has claimed (0..4). Shared with the
+     * loot side, where the drop chance of scrolls grows with the bosses already beaten.
+     */
+    public static int bossMilestoneCount(INinjaData ninjaData) {
         int count = 0;
         for (String milestone : MILESTONES) {
             if (ninjaData.hasClaimedBossMilestone(milestone)) {

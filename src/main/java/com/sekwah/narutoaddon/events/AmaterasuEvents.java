@@ -53,7 +53,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * fire resistance potion, and the whole point of the black flame is that none of those help. So the
  * burn is a timer of its own, written into the victim's persistent data and worked through here:
  * every second it takes a flat bite (5–10 by mastery) plus one percent of the victim's current
- * health, with its own damage type, and after ten seconds it goes out, leaving only smoke. A victim
+ * health, with its own damage type, and it burns for six to fourteen minutes depending on mastery
+ * (MIN_DURATION / MAX_DURATION) before it goes out, leaving only smoke. A victim
  * that dies or is unloaded takes the tag with it, so nothing has to be cleaned up on the way out.</p>
  *
  * <p>The caster is remembered by UUID so kills are credited to them. If they log out mid-burn the
@@ -187,7 +188,8 @@ public class AmaterasuEvents {
         // The ignition bite uses the same reading as every later bite: the flat part at this
         // mastery plus one percent of the health the victim has right now.
         bite(target, damageSource(level, caster),
-                flat + target.getHealth() * CURRENT_HEALTH_SHARE);
+                com.sekwah.narutoaddon.util.ChakraScaling.scaleFlat(caster, flat)
+                        + target.getHealth() * CURRENT_HEALTH_SHARE);
         level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, target.getX(),
                 target.getY() + target.getBbHeight() * 0.5d, target.getZ(),
                 24, 0.45d, 0.45d, 0.45d, 0.02d);
@@ -505,7 +507,8 @@ public class AmaterasuEvents {
             // The flat part was fixed at ignition; the share is read from the health the victim has
             // right now, so a 1000 HP body takes ~10+10 first and ~10+9.9 on the next bite.
             float flat = data.contains(DAMAGE_TAG) ? data.getFloat(DAMAGE_TAG) : MIN_BURN_DAMAGE;
-            float damage = flat + entity.getHealth() * CURRENT_HEALTH_SHARE;
+            float damage = com.sekwah.narutoaddon.util.ChakraScaling.scaleFlat(casterOf(level, data), flat)
+                    + entity.getHealth() * CURRENT_HEALTH_SHARE;
             bite(entity, damageSource(level, casterOf(level, data)), damage);
         }
 

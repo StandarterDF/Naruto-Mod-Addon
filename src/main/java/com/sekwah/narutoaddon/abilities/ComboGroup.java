@@ -28,7 +28,7 @@ import java.util.Map;
  * <p>A slot may be empty: the jutsu menu lists only the click technique of a group and describes the
  * other two in its tooltip, so a branch does not have to invent a third technique just to fill a
  * row. A technique that is one idea rather than a group of three keeps its own combo instead: the
- * Byakugan eye sits in its group's click slot, and the Dharma size dial owns {@code 3211} alone.</p>
+ * Byakugan eye sits in its group's click slot, and the Dharma size dial owns {@code 3321} alone.</p>
  */
 public final class ComboGroup {
 
@@ -94,9 +94,12 @@ public final class ComboGroup {
         // eye's base combos: they are contextual donors below, cast on a tap only while the eye is
         // open and no stronger technique claims the combo.
         group(3112L, "kurai", null, "chakra_trail");
-        group(3113L, "kagutsuchi", null, "amaterasu");
+        // The old BCCB hold was Amaterasu; that art moved to CBVB, so the same keys now carry the
+        // gentler eye: Kotoamatsukami on the tap and Kagutsuchi on shift. Amaterasu keeps its two
+        // readings (a tap fixes the black flame, a hold breathes it) on its own combo below.
+        group(3113L, "kotoamatsukami", "kagutsuchi", null);
         group(3121L, "illusory_double", "izanagi", null);
-        group(3321L, "susanoo", "kotoamatsukami", null);
+        group(3321L, "susanoo", null, null);
 
         // Branch 5 - Rinnegan. Two channeled techniques keep their own combos: the grid has only
         // four hold slots and the branch has six channels; the taps moved to the contextual donors.
@@ -112,9 +115,9 @@ public final class ComboGroup {
         group(3113L, "senrigan_freecam", "senrigan_sight", null);
         group(3121L, "senrigan_evasion", "senrigan_world", null);
         group(3321L, "senrigan_flight", null, null);
-        // The grip under the feet and the line thrown from the hand are two halves of one cast:
-        // a tap holds, a held press throws.
-        group(23L, "chakra_adhesion", null, "chakra_thread");
+        // The chakra thread is no longer the hold arm of the adhesion combo: it has its own
+        // keybind (press starts the line, release lets it go), so the old two-key combo keeps only
+        // the stance and is a plain entry in the layout.
 
         // VBVV is one key layout with three mutually exclusive techniques. Kamui keeps the hold arm;
         // the Rinnegan and no-eye forms are taps only, so holding with either of them open does not
@@ -156,6 +159,13 @@ public final class ComboGroup {
         // Elemental techniques that are one idea worked two ways: a tap does the small, instant
         // form and holding the last key does the sustained one. They used to be two combos each,
         // which made the menu read as duplicates and left the breath to be discovered by chance.
+        //
+        // CBVB is Amaterasu while the Sharingan is open and the fire breath otherwise. The eye's
+        // group is registered first, so an open eye claims the combo for both its readings: a tap
+        // fixes the black flame on a target, a hold breathes it. The donor below is the plain fire
+        // breath that used to own these keys, and only answers with the eye shut.
+        group(1323L, "amaterasu", null, "amaterasu");
+        group(1323L, "fire_breath", null, "fire_breath");
         group(13L, "water_bullet", null, "water_breath");
         group(3211L, "mokuton_growth", null, "wood_breath");
         // The hand pairs are the same split: a tap sends a wave, holding wears the stance.

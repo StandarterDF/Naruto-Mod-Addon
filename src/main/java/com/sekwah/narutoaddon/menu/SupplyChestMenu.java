@@ -1,7 +1,9 @@
 package com.sekwah.narutoaddon.menu;
 
+import com.sekwah.narutoaddon.abilities.jutsus.SenriganSightAbility;
 import com.sekwah.narutoaddon.network.PacketHandler;
 import com.sekwah.narutoaddon.network.s2c.ClientboundSupplyChestPacket;
+import com.sekwah.narutoaddon.util.SenriganPossessionLock;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
@@ -37,9 +39,11 @@ import java.util.Arrays;
  * logic.</p>
  *
  * <p>Nothing may be <em>put into</em> the chest by hand: it is the workers' delivery box, and a
- * caster only looks inside to take what they brought. Every click that would insert - a held stack
- * on a slot, a shift-click from the inventory, a hotbar swap, a creative clone - is simply ignored,
- * while taking still works as it always did.</p>
+ * caster only looks inside to take what they brought. The one exception is a caster wearing a
+ * Senrigan-possessed clone body: that borrowed body can use the chest like an ordinary chest, taking
+ * from it and putting things back into it. Every other click that would insert - a held stack on a
+ * slot, a shift-click from the inventory, a hotbar swap, a creative clone - is simply ignored, while
+ * taking still works as it always did.</p>
  */
 public class SupplyChestMenu extends AbstractContainerMenu {
 
@@ -52,7 +56,7 @@ public class SupplyChestMenu extends AbstractContainerMenu {
     /** How many rows fit on screen at once; anywhere past these is reached by scrolling. */
     public static final int MAX_VISIBLE_ROWS = 3;
 
-    /** Layout of the vanilla double chest sheet, taken straight from a six row chest. */
+    /** Layout of the vanilla chest sheet: three chest rows, three inventory rows and the hotbar. */
     public static final int CHEST_Y = 18;
     public static final int IMAGE_WIDTH = 176;
     /** Where the caster's inventory starts on a full three row window. */
@@ -325,16 +329,32 @@ public class SupplyChestMenu extends AbstractContainerMenu {
         return true;
     }
 
+    /** Whether this caster is currently in a borrowed clone body and may put things into the chest. */
+    private boolean canDeposit() {
+        return SenriganPossessionLock.isPossessing(this.player);
+    }
+
     @Override
     public void clicked(int slotId, int button, ClickType clickType, Player player) {
         if (slotId >= 0 && slotId < this.windowSize) {
             switch (clickType) {
-                case PICKUP -> this.takeFromWindow(slotId, button);
+                case PICKUP -> {
+                    if (this.canDeposit() && !this.getCarried().isEmpty()) {
+                        this.putFromHand(slotId, button);
+                    } else {
+                        this.takeFromWindow(slotId, button);
+                    }
+                }
                 case QUICK_MOVE -> this.takeFromChest(slotId);
                 case THROW -> this.throwFromChest(slotId, button, player);
+                case SWAP -> {
+                    if (this.canDeposit()) {
+                        this.putFromHotbar(slotId, button);
+                    }
+                }
                 default -> {
-                    // Dragging, hotbar swaps, creative clones: all of them could put something in,
-                    // and nothing may go in, so they are all dropped on the floor.
+                    // Dragging, creative clones: all of them could put something in; only ordinary
+                    // clicks, shift-clicks and hotbar swaps deposit while possessing a clone.
                 }
             }
             return;
@@ -347,9 +367,13 @@ public class SupplyChestMenu extends AbstractContainerMenu {
         if (index >= 0 && index < this.windowSize) {
             this.takeFromChest(index);
         } else if (index >= this.windowSize && index < this.slots.size()) {
-            // A shift-click in the caster's own inventory just shuffles it about; it never reaches
-            // the chest, which is take-only.
-            this.moveWithinInventory(index);
+            if (this.canDeposit()) {
+                this.putFromInventory(index);
+            } else {
+                // A shift-click in the caster's own inventory just shuffles it about; it never
+                // reaches the chest, which is take-only outside a possessed clone.
+                this.moveWithinInventory(index);
+            }
         }
         return ItemStack.EMPTY;
     }
@@ -368,7 +392,8 @@ public class SupplyChestMenu extends AbstractContainerMenu {
 
     /**
      * Takes from a chest slot into the caster's hand. Unlike a vanilla chest there is no putting
-     * back: a click with a stack already in hand does nothing at all.
+     * back: a click with a stack already in hand only tops it up when it is the same kind and
+     * still below the carry limit.
      */
     private void takeFromWindow(int windowSlot, int button) {
         int real = this.realSlot(windowSlot);
@@ -400,6 +425,111 @@ public class SupplyChestMenu extends AbstractContainerMenu {
             }
             this.broadcastChanges();
         }
+    }
+
+    /**
+     * Puts the stack in hand into a chest slot. Only reachable while the caster wears a
+     * Senrigan-possessed clone body; the server performs the move and syncs the result back.
+     */
+    private void putFromHand(int windowSlot, int button) {
+        if (this.player.level().isClientSide) {
+            return;
+        }
+        ItemStack carried = this.getCarried();
+        if (carried.isEmpty() || SenriganSightAbility.isBorrowedCopy(carried)) {
+            return;
+        }
+        int requested = button == 0 ? carried.getCount() : 1;
+        if (this.depositIntoSlot(this.realSlot(windowSlot), carried, requested) <= 0) {
+            return;
+        }
+        this.setCarried(carried.isEmpty() ? ItemStack.EMPTY : carried);
+        this.afterDeposit();
+    }
+
+    /** Number-key swap: puts the selected hotbar stack into a chest slot while possessing. */
+    private void putFromHotbar(int windowSlot, int hotbarIndex) {
+        if (this.player.level().isClientSide || hotbarIndex < 0 || hotbarIndex > 8) {
+            return;
+        }
+        ItemStack hotbar = this.player.getInventory().getItem(hotbarIndex);
+        if (hotbar.isEmpty() || SenriganSightAbility.isBorrowedCopy(hotbar)) {
+            return;
+        }
+        if (this.depositIntoSlot(this.realSlot(windowSlot), hotbar, hotbar.getCount()) <= 0) {
+            return;
+        }
+        this.player.getInventory().setChanged();
+        this.afterDeposit();
+    }
+
+    /** Shift-click from the caster's inventory into the chest while possessing. */
+    private void putFromInventory(int index) {
+        if (this.player.level().isClientSide) {
+            return;
+        }
+        Slot slot = this.slots.get(index);
+        ItemStack stack = slot.getItem();
+        if (stack.isEmpty() || SenriganSightAbility.isBorrowedCopy(stack)) {
+            return;
+        }
+        ItemStack leftover = this.container.insert(stack);
+        int moved = stack.getCount() - leftover.getCount();
+        if (moved <= 0) {
+            return;
+        }
+        stack.setCount(leftover.getCount());
+        if (stack.isEmpty()) {
+            slot.setByPlayer(ItemStack.EMPTY);
+        } else {
+            slot.setChanged();
+        }
+        if (!this.shiftHeld) {
+            this.container.compactAndSort();
+        }
+        this.broadcastChanges();
+    }
+
+    /**
+     * Moves up to {@code requested} of {@code source} into one chest slot.
+     *
+     * @return how many items were actually moved.
+     */
+    private int depositIntoSlot(int real, ItemStack source, int requested) {
+        if (source.isEmpty() || SenriganSightAbility.isBorrowedCopy(source)
+                || real < 0 || real >= this.container.getContainerSize()) {
+            return 0;
+        }
+        int amount = this.container.getAmount(real);
+        if (amount > 0 && !SupplyChestContainer.sameKind(this.container.getItem(real), source)) {
+            return 0;
+        }
+        if (amount <= 0) {
+            ItemStack ghost = this.container.getItem(real);
+            if (this.container.isFrozen() && !ghost.isEmpty()
+                    && !SupplyChestContainer.sameKind(ghost, source)) {
+                return 0;
+            }
+        }
+        int room = MAX_AMOUNT - amount;
+        int move = Math.min(room, requested);
+        if (move <= 0) {
+            return 0;
+        }
+        if (amount > 0) {
+            this.container.addAmount(real, move);
+        } else {
+            this.container.setEntry(real, source, move);
+        }
+        source.shrink(move);
+        return move;
+    }
+
+    private void afterDeposit() {
+        if (!this.shiftHeld) {
+            this.container.compactAndSort();
+        }
+        this.broadcastChanges();
     }
 
     /** Shift-click from a chest slot: tips the whole amount out into the caster's own inventory. */

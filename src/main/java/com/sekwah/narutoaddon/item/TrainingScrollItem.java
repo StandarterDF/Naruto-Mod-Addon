@@ -63,6 +63,14 @@ public class TrainingScrollItem extends Item {
     /** Experience one scroll pays once there is nothing left to learn from it. */
     private static final int FULL_EXPERIENCE = 40;
 
+    /**
+     * Roll weights for a random technique scroll: an art the opener has not unlocked is twice as
+     * likely as one they own. Both weights are equal (1:1) once nothing new is left, which keeps a
+     * fully learned ninja's scrolls spread evenly instead of piling onto a few arts.
+     */
+    private static final int KNOWN_WEIGHT = 1;
+    private static final int UNKNOWN_WEIGHT = 2;
+
     /** Every technique a scroll may name, built once from the registered abilities with a tree node. */
     private static List<ResourceLocation> pool;
 
@@ -79,11 +87,43 @@ public class TrainingScrollItem extends Item {
 
     /** A scroll about a random technique that has a node in the tree. */
     public static ItemStack randomScroll(RandomSource random) {
+        return randomScroll(random, null);
+    }
+
+    /**
+     * A scroll about a random technique that has a node in the tree.
+     *
+     * <p>A flat roll over every technique would name one the caster already knows almost every time
+     * (the pool is over two hundred arts), which reads as a useless drop even though the item is
+     * fine. When the opener is known, an art they have not unlocked is given twice the weight of one
+     * they own: they still can draw a duplicate, just less often. Once everything is unlocked the
+     * two weights meet and the roll is uniform again, so a finished ninja is not handed the same few
+     * arts over and over.</p>
+     */
+    public static ItemStack randomScroll(RandomSource random, @Nullable Player player) {
         List<ResourceLocation> known = pool();
         if (known.isEmpty()) {
             return new ItemStack(NarutoItems.TECHNIQUE_SCROLL.get());
         }
-        return create(known.get(random.nextInt(known.size())));
+        INinjaData data = player == null ? null
+                : player.getCapability(NinjaCapabilityHandler.NINJA_DATA).orElse(null);
+        if (data == null) {
+            return create(known.get(random.nextInt(known.size())));
+        }
+        int total = 0;
+        int[] weights = new int[known.size()];
+        for (int i = 0; i < known.size(); i++) {
+            weights[i] = AbilityUnlocks.isUnlocked(data, known.get(i)) ? KNOWN_WEIGHT : UNKNOWN_WEIGHT;
+            total += weights[i];
+        }
+        int roll = random.nextInt(total);
+        for (int i = 0; i < known.size(); i++) {
+            roll -= weights[i];
+            if (roll < 0) {
+                return create(known.get(i));
+            }
+        }
+        return create(known.get(known.size() - 1));
     }
 
     /** The technique this stack is about, or null when it names none. */

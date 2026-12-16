@@ -24,9 +24,10 @@ import net.minecraft.world.phys.Vec3;
  * The blade held ready between blows rather than swung.
  *
  * <p>A swordsman who has learned to read a fight does not need to be faster than the arm coming at
- * them, only to have the edge already where that arm will be. While the stance is up a share of
- * every blow that lands - a sword, a fist or an arrow - is turned aside on the flat of the blade and
- * answered with a cut of the caster's own, paid for out of stamina per parry rather than per second.
+ * them, only to have the edge already where that arm will be. While the blade is raised the next
+ * blow that lands - a sword, a fist or an arrow - is turned aside on the flat of the blade and
+ * answered with a cut of the caster's own; the guard is spent when it meets a blow, and each raise
+ * is paid for out of stamina.
  * The blade has to be in the hand for any of it: sheath the sword and the guard is gone.</p>
  *
  * <p>An arrow can be knocked out of the air but cannot be cut back, so a parried projectile only

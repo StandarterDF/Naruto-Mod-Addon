@@ -29,13 +29,15 @@ import net.minecraft.world.phys.Vec3;
 /**
  * Summons copies of the caster which fight for them, see {@link ShadowCloneEntity}.
  *
- * <p>The same class backs all three versions of the technique (normal, chibi and multi shadow
- * clone), they only differ in their {@link Settings}.</p>
+ * <p>The same class backs all three versions of the technique (normal, multi and meditating shadow
+ * clone), they only differ in their {@link Settings}. A chibi copy is not a version of its own:
+ * untrained casters (mastery below ten percent) sometimes roll one at random, see
+ * {@link #performServer}.</p>
  *
  * <p>Casting any of these while sneaking summons workers instead of fighters: no talisman to craft,
  * just hold the shift key as you make the seal. The clones come out ready to work rather than fight
  * and walk off to farm, mine or chop around themselves. The item in the caster's main hand - which
- * has to be a tool at all for the summon to be allowed - decides which of the four it is, see
+ * has to be a tool at all for the summon to be allowed - decides which of the five it is, see
  * {@link WorkerJob}.</p>
  */
 public class ShadowCloneJutsuAbility extends Ability implements Ability.Cooldown {
@@ -52,8 +54,9 @@ public class ShadowCloneJutsuAbility extends Ability implements Ability.Cooldown
      * Tunables for one version of the technique.
      *
      * <p>{@code combo} uses the same hand seal encoding as the rest of the mod, where the digits
-     * match the jutsu keys (1 = key 1, 2 = key 2, 3 = key 3). These are the combos from the 1.7.10
-     * mod: cbbv for the shadow clone, cbvv for the chibi version and cbbvbc for the multi version.</p>
+     * match the jutsu keys (1 = key 1, 2 = key 2, 3 = key 3). The combos these settings carry:
+     * 1221 for the shadow clone, 111132 for the multi version and 12222 for the meditating pair;
+     * the chibi roll is not a combo of its own.</p>
      *
      * <p>{@code masteryMaxClones} is the number of clones the technique grows to at full mastery. A
      * technique whose base spread is a single clone ({@code minClones == maxClones == 1}) hands that
@@ -76,14 +79,14 @@ public class ShadowCloneJutsuAbility extends Ability implements Ability.Cooldown
             new Settings(1221L, 40f, 1, 1, 4, 20 * 25, false, false, false, 2.0d, 0.3d, 20 * 3, 20 * 2);
 
     /**
-     * C B B V B C - the expensive one, a small army. It starts as a handful and grows to a full ten
+     * C C C C V B - the expensive one, a small army. It starts as a handful and grows to a full ten
      * as the caster masters it, and it burns a chakra seal until then.
      */
     public static final Settings MULTI_SHADOW_CLONE_SETTINGS =
             new Settings(111132L, 80f, 4, 5, 10, 20 * 25, false, false, true, 2.0d, 0.3d, 20 * 10, 20 * 5);
 
     /**
-     * C B B C - two clones left behind to meditate, see
+     * C B B B B - two clones left behind to meditate, see
      * {@code ChakraMeditationJutsuAbility#tickAura(Player)}. They neither move nor fight (their
      * speed and damage are zero and their goals are skipped), so all they do is sit there and feed
      * the caster chakra while they last. They are the one clone that is supposed to be a long term

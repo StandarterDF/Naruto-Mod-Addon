@@ -2,25 +2,32 @@ package com.sekwah.narutoaddon.loot;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import com.sekwah.narutoaddon.capabilities.INinjaData;
+import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutoaddon.config.NarutoConfig;
 import com.sekwah.narutoaddon.item.NarutoItems;
 import com.sekwah.narutoaddon.item.StatScrollItem;
 import com.sekwah.narutoaddon.item.TrainingScrollItem;
+import com.sekwah.narutoaddon.ranks.NinjaRanks;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.EnchantedBookItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentInstance;
 import net.minecraft.world.level.storage.loot.LootContext;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 import net.minecraftforge.common.loot.LootModifier;
 import net.minecraftforge.registries.ForgeRegistries;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
@@ -29,13 +36,19 @@ import java.util.List;
  *
  * <p>It exists so the mod's own things - scrolls above all - can turn up in vanilla chests without
  * replacing the vanilla tables. One modifier is placed per tier of dungeon (see the JSON under
- * {@code data/narutomod/loot_modifiers/}), each with its own list of tables and its own odds; the
+ * {@code data/narutoaddon/loot_modifiers/}), each with its own list of tables and its own odds; the
  * deeper the structure, the better the list behind the roll.</p>
  *
  * <p>The roll is luck aware: the Luck effect (and anything else that raises
  * {@link LootContext#getLuck()}) adds {@link #luckBonus()} to the chance per point, so a lucky ninja
  * finds more. That is the one line of luck handling the whole loot side needs - the tables are
  * otherwise plain data.</p>
+ *
+ * <p>A row may also scale with the opener's progress: {@code milestone_bonus} is added to the chance
+ * for every tracked boss the player has already beaten (up to four). The roll happens when the chest
+ * is opened and the opener is part of the loot context, so a ninja who has cleared the dragons,
+ * the Wither, the guardian and the Warden simply finds more scrolls than a fresh genin - the tables
+ * stay the same and nothing has to be re-generated.</p>
  */
 public class AddLootModifier extends LootModifier {
 
@@ -45,7 +58,9 @@ public class AddLootModifier extends LootModifier {
                     Codec.FLOAT.optionalFieldOf("chance", 1.0f).forGetter(AddLootModifier::chance),
                     Codec.FLOAT.optionalFieldOf("luck_bonus", 0.05f).forGetter(AddLootModifier::luckBonus),
                     Codec.INT.optionalFieldOf("min", 1).forGetter(AddLootModifier::min),
-                    Codec.INT.optionalFieldOf("max", 1).forGetter(AddLootModifier::max)
+                    Codec.INT.optionalFieldOf("max", 1).forGetter(AddLootModifier::max),
+                    Codec.FLOAT.optionalFieldOf("milestone_bonus", 0.0f)
+                            .forGetter(AddLootModifier::milestoneBonus)
             )).apply(instance, AddLootModifier::new));
 
     private final List<WeightedItem> entries;
@@ -53,15 +68,17 @@ public class AddLootModifier extends LootModifier {
     private final float luckBonus;
     private final int min;
     private final int max;
+    private final float milestoneBonus;
 
     public AddLootModifier(LootItemCondition[] conditions, List<WeightedItem> entries, float chance,
-                           float luckBonus, int min, int max) {
+                           float luckBonus, int min, int max, float milestoneBonus) {
         super(conditions);
         this.entries = List.copyOf(entries);
         this.chance = chance;
         this.luckBonus = luckBonus;
         this.min = Math.max(0, min);
         this.max = Math.max(this.min, max);
+        this.milestoneBonus = milestoneBonus;
     }
 
     public List<WeightedItem> entries() {
@@ -84,6 +101,11 @@ public class AddLootModifier extends LootModifier {
         return this.max;
     }
 
+    /** Extra chance per boss milestone the opener has claimed; zero for rows that do not scale. */
+    public float milestoneBonus() {
+        return this.milestoneBonus;
+    }
+
     @NotNull
     @Override
     protected ObjectArrayList<ItemStack> doApply(ObjectArrayList<ItemStack> generatedLoot, LootContext context) {
@@ -94,7 +116,8 @@ public class AddLootModifier extends LootModifier {
             return generatedLoot;
         }
         RandomSource random = context.getRandom();
-        float effective = this.chance + this.luckBonus * Math.max(0f, context.getLuck());
+        float effective = this.chance + this.luckBonus * Math.max(0f, context.getLuck())
+                + this.milestoneBonus * bossMilestones(context);
         if (random.nextFloat() >= Mth.clamp(effective, 0f, 1f)) {
             return generatedLoot;
         }
@@ -117,14 +140,40 @@ public class AddLootModifier extends LootModifier {
                 stack = statScroll.createRolled();
             } else if (picked.item() == NarutoItems.TECHNIQUE_SCROLL.get()) {
                 // The technique scroll is one item for every technique, so the roll decides which
-                // technique it names rather than the JSON entry.
-                stack = TrainingScrollItem.randomScroll(random);
+                // technique it names rather than the JSON entry. The opener is passed along so the
+                // scroll leans towards arts they do not know yet (see TrainingScrollItem).
+                stack = TrainingScrollItem.randomScroll(random, opener(context));
             } else {
                 stack = new ItemStack(picked.item(), count);
             }
             generatedLoot.add(stack);
         }
         return generatedLoot;
+    }
+
+    /**
+     * The ninja who is opening this loot, directly or through a clone that works for them. Fishing
+     * clones put themselves in {@code THIS_ENTITY} and their caster in {@code KILLER_ENTITY}, so both
+     * places have to be checked or a worker's catch would ignore the owner's progress.
+     */
+    @Nullable
+    private static Player opener(LootContext context) {
+        Entity entity = context.getParamOrNull(LootContextParams.THIS_ENTITY);
+        if (entity instanceof Player player) {
+            return player;
+        }
+        Entity killer = context.getParamOrNull(LootContextParams.KILLER_ENTITY);
+        return killer instanceof Player player ? player : null;
+    }
+
+    /** How many tracked boss milestones the opener has claimed; zero when there is no ninja. */
+    private static int bossMilestones(LootContext context) {
+        Player player = opener(context);
+        if (player == null) {
+            return 0;
+        }
+        INinjaData data = player.getCapability(NinjaCapabilityHandler.NINJA_DATA).orElse(null);
+        return data == null ? 0 : NinjaRanks.bossMilestoneCount(data);
     }
 
     /** Rolls one entry from the list by weight; a weight of zero or less is simply never picked. */

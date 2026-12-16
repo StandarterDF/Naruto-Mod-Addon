@@ -194,7 +194,8 @@ public class BoneBulletsAbility extends Ability implements Ability.Channeled {
             // every shard after the first inside the same window was silently dropped, which is why
             // the technique landed about one shot in five.
             target.invulnerableTime = 0;
-            target.hurt(shardSource(player), damage);
+            target.hurt(shardSource(player),
+                    com.sekwah.narutoaddon.util.ChakraScaling.scaleFlat(ninjaData, damage));
             Vec3 impact = centreOf(target);
             level.sendParticles(ParticleTypes.CRIT, impact.x, impact.y, impact.z,
                     IMPACT_PARTICLES, 0.15d, 0.15d, 0.15d, 0.02d);

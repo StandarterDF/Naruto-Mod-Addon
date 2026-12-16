@@ -23,7 +23,7 @@ import java.util.Set;
  */
 public class MountainCollapseAbility extends Ability implements Ability.Cooldown {
 
-    /** Eight palms landing in a row carry a long way. */
+    /** Ten palms landing in a row carry a long way. */
     @Override
     public int noiseRadius() {
         return 18;
@@ -78,6 +78,8 @@ public class MountainCollapseAbility extends Ability implements Ability.Cooldown
             return false;
         }
         ninjaData.useChakra(cost, CHAKRA_REGEN_DELAY);
+        // Ten palms in a row is a real push on the eye: mid share to Byakugan (45).
+        ninjaData.addModeStrainSeconds(new ResourceLocation("narutoaddon", "byakugan"), 2.0f);
         return true;
     }
 
@@ -108,7 +110,8 @@ public class MountainCollapseAbility extends Ability implements Ability.Cooldown
         }
 
         for (LivingEntity target : struck) {
-            target.hurt(player.damageSources().playerAttack(player), damage);
+            target.hurt(player.damageSources().playerAttack(player),
+                    com.sekwah.narutoaddon.util.ChakraScaling.scaleFlat(ninjaData, damage));
             target.setDeltaMovement(target.getDeltaMovement().x, 0.8d, target.getDeltaMovement().z);
             target.hurtMarked = true;
         }

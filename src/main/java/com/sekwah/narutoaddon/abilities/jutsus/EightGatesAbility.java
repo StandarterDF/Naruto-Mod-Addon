@@ -209,13 +209,14 @@ public class EightGatesAbility extends Ability implements Ability.Channeled {
         }
 
         // The gates own the whole body while they burn: opening one tears off every stance they
-        // cannot share with - body modes, eyes, auxiliary constructs and Sage. The gate count is a
-        // counter rather than a toggle, so the regular one-body rule never saw it; doing this only on
-        // the first gate (eyes) and the eighth (cloaks) let a caster open a gate first and then lay
-        // the rest of the modes on top of it.
+        // cannot share with - body modes, eyes, auxiliary constructs and rival whole-body forms.
+        // Sage Mode is a non-body state and is deliberately kept alongside the gates. The gate count
+        // is a counter rather than a toggle, so the regular one-body rule never saw it; doing this
+        // only on the first gate (eyes) and the eighth (cloaks) let a caster open a gate first and
+        // then lay the rest of the modes on top of it.
         ModeSynergyRules.closeAllForGates(player, ninjaData);
 
-        // Gate of Healing: the body re-energises, so a quarter of the missing stamina comes back.
+        // Gate of Healing: the body re-energises, so a quarter of the maximum stamina comes back.
         if (gates == 2) {
             ninjaData.addStamina(ninjaData.getMaxStamina() * 0.25f);
         }
@@ -653,7 +654,10 @@ public class EightGatesAbility extends Ability implements Ability.Channeled {
             return;
         }
         float cap = wallCapFor(gates) * target.getMaxHealth();
-        float damage = Math.min(wallBonusFor(gates), cap);
+        // The capacity multiplier lands on the flat wall bonus only; the cap is a share of the
+        // target's maximum health and stays unscaled.
+        float flat = com.sekwah.narutoaddon.util.ChakraScaling.scaleFlat(caster, wallBonusFor(gates));
+        float damage = Math.min(flat, cap);
         if (damage < 1.0f) {
             damage = 1.0f;
         }
@@ -916,15 +920,18 @@ public class EightGatesAbility extends Ability implements Ability.Channeled {
      * <p>The gate counter is session state and is not saved, so a relog starts with every gate shut.
      * The buffs, however, are ordinary mob effects and <em>are</em> saved: whatever was left of their
      * last ten seconds came back with the player, with no gate open to explain it. The attack bonus
-     * is a transient modifier and is gone by then, but its stale remembered value must go too. This
-     * removes only the gate's own buffs - they are applied invisible, while a potion keeps its swirl -
-     * so nothing the player drank is touched.</p>
+     * is a transient modifier and is gone by then, but its stale remembered value must go too, and so
+     * must any backlash still banked for the next beat - the debt is owed to open gates, and with no
+     * gate open after the relog there is nothing to owe it to. This removes only the gate's own
+     * buffs - they are applied invisible, while a potion keeps its swirl - so nothing the player
+     * drank is touched.</p>
      */
     public static void clearLeftovers(Player player) {
         if (player.getAttribute(Attributes.ATTACK_DAMAGE) != null) {
             player.getAttribute(Attributes.ATTACK_DAMAGE).removeModifier(GATE_ATTACK_DAMAGE_MODIFIER_UUID);
         }
         player.getPersistentData().remove("narutomod:eight_gates_attack_bonus");
+        player.getPersistentData().remove(GATE_BACKLASH_BANK_TAG);
         clearInvisible(player, MobEffects.MOVEMENT_SPEED);
         clearInvisible(player, MobEffects.JUMP);
         clearInvisible(player, MobEffects.DAMAGE_RESISTANCE);
@@ -949,7 +956,8 @@ public class EightGatesAbility extends Ability implements Ability.Channeled {
             if (e == player || !e.isAlive() || e.isSpectator() || com.sekwah.narutoaddon.friends.Friends.isOwnSide(player, e)) {
                 continue;
             }
-            e.hurt(player.damageSources().playerAttack(player), damage);
+            e.hurt(player.damageSources().playerAttack(player),
+                    com.sekwah.narutoaddon.util.ChakraScaling.scaleFlat(player, damage));
             Vec3 away = e.position().subtract(player.position());
             if (away.lengthSqr() < 1.0e-4d) {
                 away = new Vec3(0.0d, 0.0d, 1.0d);

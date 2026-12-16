@@ -246,7 +246,7 @@ public class SamuraiDojoPiece extends StructurePiece {
         // 6. Two-tier Japanese roof (DEEPSLATE_TILE_STAIRS and DEEPSLATE_TILE_SLAB)
         this.buildRoof(level, box, random, cx, groundY, cz);
 
-        // 7. Courtyard (South of the dojo, dz = 0..12)
+        // 7. Courtyard (South of the dojo, dz = 0..10)
         this.buildCourtyard(level, box, random, cx, groundY, cz);
     }
 
@@ -359,7 +359,7 @@ public class SamuraiDojoPiece extends StructurePiece {
             }
         }
 
-        // Top of the second tier at dy = 10..11 with DEEPSLATE_TILE_SLAB
+        // Top of the second tier: DEEPSLATE_TILES at dy = 10, DEEPSLATE_TILE_SLAB at dy = 11
         for (int dx = -6; dx <= 6; dx++) {
             for (int dz = -9; dz <= -7; dz++) {
                 this.set(level, box, cx + dx, groundY + 10, cz + dz, DEEPSLATE_TILES);

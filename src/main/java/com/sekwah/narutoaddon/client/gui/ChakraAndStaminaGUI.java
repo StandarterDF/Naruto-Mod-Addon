@@ -70,7 +70,7 @@ public class ChakraAndStaminaGUI implements PlayerGUI {
                 (int) (chakraColor.getBlue() * darkenFactor))).getValue();
 
 
-        // Charka Bar underlay
+        // Chakra Bar underlay
         int chakraWidth = (int) (barWidth * currentChakraPercent);
         // stack, x, y, tx, ty, width, height, textureWidth, textureHeight
         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);

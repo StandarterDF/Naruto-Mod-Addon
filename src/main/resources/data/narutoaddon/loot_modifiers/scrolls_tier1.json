@@ -71,14 +71,11 @@
     {
       "item": "narutoaddon:scroll_byakugan",
       "weight": 1
-    },
-    {
-      "item": "narutoaddon:scroll_workbench",
-      "weight": 1
     }
   ],
   "chance": 0.1,
   "luck_bonus": 0.05,
+  "milestone_bonus": 0.02,
   "min": 1,
   "max": 1
 }

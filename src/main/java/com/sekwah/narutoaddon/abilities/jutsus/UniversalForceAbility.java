@@ -173,7 +173,8 @@ public class UniversalForceAbility extends Ability implements Ability.Channeled 
         target.fallDistance = 0.0f;
         if (ticksChanneled % PULL_DAMAGE_INTERVAL == 0) {
             target.hurt(level.damageSources().indirectMagic(player, player),
-                    Mastery.scaledBonus(ninjaData, this, PULL_DAMAGE));
+                    com.sekwah.narutoaddon.util.ChakraScaling.scaleFlat(ninjaData,
+                            Mastery.scaledBonus(ninjaData, this, PULL_DAMAGE)));
         }
 
         if (ticksChanneled % 4 == 0) {
@@ -202,7 +203,8 @@ public class UniversalForceAbility extends Ability implements Ability.Channeled 
             target.push(away.x, PUSH_LIFT, away.z);
             target.hurtMarked = true;
             target.fallDistance = 0.0f;
-            target.hurt(level.damageSources().indirectMagic(player, player), pushDamage);
+            target.hurt(level.damageSources().indirectMagic(player, player),
+                    com.sekwah.narutoaddon.util.ChakraScaling.scaleFlat(player, pushDamage));
             level.sendParticles(ParticleTypes.CLOUD, target.getX(),
                     target.getY() + target.getBbHeight() * 0.5d, target.getZ(),
                     6, 0.3d, 0.3d, 0.3d, 0.05d);

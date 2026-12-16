@@ -83,7 +83,7 @@ public class KusaGiriAbility extends Ability implements Ability.Cooldown, Abilit
     /** Half of the 80 degree fan the blade covers. */
     private static final double HALF_ANGLE_DEGREES = 40.0d;
 
-    /** How many motes are drawn along the stroke, whatever it found. */
+    /** Reserved mote count along the stroke; unused — the visual is drawn by TravellingArcEntity. */
     private static final int SWEEP_PARTICLES = 8;
 
     @Override

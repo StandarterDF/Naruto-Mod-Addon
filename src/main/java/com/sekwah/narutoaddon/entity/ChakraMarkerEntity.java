@@ -174,11 +174,6 @@ public class ChakraMarkerEntity extends Mob {
         if (ninjaData == null) {
             return;
         }
-        // A log left by the Senrigan deathmark is not the chakra marker and has no id on the player,
-        // so it is recognised by the deathmark coordinate instead.
-        if (this.standsAt(level, ninjaData.getDeathmarkLoc(), ninjaData.getDeathmarkDimension())) {
-            return;
-        }
         // A log from before the id was recorded: fall back to the saved coordinate. A tagged log
         // whose id no longer matches is an old half and is dropped even if it stands on the spot.
         if (!tagged && this.standsAt(level, ninjaData.getMarkerLoc(), ninjaData.getMarkerDimension())) {
@@ -250,13 +245,8 @@ public class ChakraMarkerEntity extends Mob {
         }
         player.getCapability(com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler.NINJA_DATA)
                 .ifPresent(data -> {
-                    if (this.level() instanceof ServerLevel level
-                            && this.standsAt(level, data.getDeathmarkLoc(), data.getDeathmarkDimension())) {
-                        data.setDeathmarkLoc(null, null);
-                    } else {
-                        player.getPersistentData().remove(ENTITY_TAG);
-                        data.setMarkerLoc(null, null);
-                    }
+                    player.getPersistentData().remove(ENTITY_TAG);
+                    data.setMarkerLoc(null, null);
                 });
         this.discard();
         return true;

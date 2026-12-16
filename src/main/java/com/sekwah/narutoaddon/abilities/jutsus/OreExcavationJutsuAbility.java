@@ -18,6 +18,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -151,13 +152,50 @@ public class OreExcavationJutsuAbility extends Ability {
      * <p>A "vein" is a run of the same ore block touching each other, which is how ores generate:
      * a diamond vein does not turn into coal half way. Following the block rather than the tag is
      * what keeps two unrelated seams that happen to touch from being treated as one.</p>
+     *
+     * <p>The look ray stops at the first block, and in a mine that is usually the stone in front of
+     * the seam, not the seam itself. That made the technique report a successful cast and then do
+     * nothing: the seed was stone, so no vein was walked. When the looked block is not an ore at
+     * all, the five-block cube around the look is searched for the nearest ore instead. If the
+     * looked block <em>is</em> an ore the pickaxe cannot break, the fallback is deliberately not
+     * used - the caster aimed at that seam, and the answer is "this pickaxe is not good enough",
+     * not a random coal block behind them.</p>
      */
     private List<BlockPos> collectVeins(ServerLevel level, Player player, ItemStack tool) {
         List<BlockPos> vein = new ArrayList<>();
         Set<BlockPos> seen = new HashSet<>();
         BlockHitResult looked = Targeting.lookedAtBlock(player, RADIUS);
+        BlockPos centre = looked != null ? looked.getBlockPos() : player.blockPosition();
         if (looked != null) {
-            this.followVein(level, looked.getBlockPos(), tool, vein, seen);
+            BlockState lookedState = level.getBlockState(centre);
+            if (lookedState.is(ORES)) {
+                // Aimed at a seam: only that seam, even when the held tool is too weak for it.
+                this.followVein(level, centre, tool, vein, seen);
+                return vein;
+            }
+        }
+
+        // Aimed at stone, dirt or air: find the closest seam in the cube the technique claims to
+        // reach, then walk that one out. Ties go to the block closest to the crosshair point, so a
+        // wall with two seams does not pick the one behind the caster.
+        BlockPos seed = null;
+        double best = Double.MAX_VALUE;
+        Vec3 aim = looked != null ? looked.getLocation() : player.getEyePosition();
+        for (BlockPos pos : BlockPos.betweenClosed(
+                centre.offset(-RADIUS, -RADIUS, -RADIUS),
+                centre.offset(RADIUS, RADIUS, RADIUS))) {
+            BlockState state = level.getBlockState(pos);
+            if (!state.is(ORES) || !tool.isCorrectToolForDrops(state)) {
+                continue;
+            }
+            double distance = aim.distanceToSqr(pos.getX() + 0.5d, pos.getY() + 0.5d, pos.getZ() + 0.5d);
+            if (distance < best) {
+                best = distance;
+                seed = pos.immutable();
+            }
+        }
+        if (seed != null) {
+            this.followVein(level, seed, tool, vein, seen);
         }
         return vein;
     }

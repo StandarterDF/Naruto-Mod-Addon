@@ -1,7 +1,6 @@
 package com.sekwah.narutoaddon.abilities;
 
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
-import com.sekwah.narutoaddon.abilities.utility.ChakraFistAbility;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.config.NarutoConfig;
 import net.minecraft.resources.ResourceLocation;
@@ -38,10 +37,12 @@ import java.util.Map;
  * grows linearly with time it passes any finite inflow, so a finite hold is a mathematical property
  * of every curve row rather than a special case.</p>
  *
- * <p>Constant-drain techniques are the exception: the chakra fist, water walk and the listed
- * flat-rate toggles/channels pay a fixed number of chakra points, so their rows carry an absolute
- * per-second rate instead of a percentage. They have no ramp and are priced the same at every pool
- * size, and their payment holds the post-spend regeneration pause down while they are up.</p>
+ * <p>Constant-drain techniques are the exception: water walk, silence, chakra adhesion, body
+ * adaptation and the listed flat-rate channels pay a fixed number of chakra points, so their rows
+ * carry an absolute per-second rate instead of a percentage. They have no ramp and are priced the
+ * same at every pool size, and their payment holds the post-spend regeneration pause down while
+ * they are up. The toggles converted from flat rates to curves below keep their old point price as
+ * the base percentage of a 500-point pool.</p>
  */
 public final class ModeResourceCurve {
 
@@ -112,20 +113,13 @@ public final class ModeResourceCurve {
     private static final float COMMON_CAP_SECONDS = 200.0f;
 
     /**
-     * Flat, absolute rates for stances priced in chakra points rather than as a share of the pool.
-     * A percentage row would make a big bar pay proportionally more for the exact same service;
-     * these rows always cost the same number of points per second.
-     *
-     * <p>Chakra fist: {@link ChakraFistAbility#DRAIN_PER_TICK} = 0.02/tick, held every tick, so
-     * 0.02 * 20 = 0.4/s. Water walk is priced live by {@code NinjaData#updateModeForecast} from
-     * {@code WaterWalkAbility#chargedUpkeepPerTick}, because its price depends on where the caster
-     * stands: 1.0/tick on a fast push-up, 0.12/tick on a steady surface and nothing on dry ground.
-     * The row below carries the steady-surface value as a reference for {@code tools/mode_forecast.py}
-     * - the live path never reads it. Neither ability's cost, cooldown or payment path is changed
-     * here.</p>
+     * Flat, absolute rates for the few stances still priced in chakra points rather than as a share
+     * of the pool: water walk (priced live by {@code NinjaData#updateModeForecast}), silence,
+     * chakra adhesion (also priced live), body adaptation and the clone sacrifice channel. A
+     * percentage row would make a big bar pay proportionally more for the exact same service; these
+     * rows always cost the same number of points per second. The toggles that were converted to
+     * curved rows keep their old point price as the base percentage of a 500-point pool.
      */
-    private static final float CHAKRA_FIST_FLAT_PER_SECOND =
-            ChakraFistAbility.DRAIN_PER_TICK * 20.0f;
     private static final float WATER_WALK_FLAT_PER_SECOND = 0.12f * 20.0f;
 
     /*
@@ -137,31 +131,13 @@ public final class ModeResourceCurve {
      * stamina) are deliberately absent.
      */
     // Toggles, reported by ToggleState in either namespace.
-    private static final float SENRIGAN_FREECAM_FLAT = 2.0f * 20.0f;
-    private static final float SENRIGAN_GUIDANCE_FLAT = 0.4f * 20.0f;
-    private static final float SENRIGAN_EVASION_FLAT = 0.5f * 20.0f;
-    // Airborne base; standing on the ground costs 0.1/tick instead.
-    private static final float SENRIGAN_FLIGHT_FLAT = 0.3f * 20.0f;
     private static final float SILENCE_FLAT = 0.2f * 20.0f;
-    private static final float JUKEN_STANCE_FLAT = 0.03f * 20.0f;
-    // Six chakra per ten ticks, paid only while the toggle has healing to do.
-    private static final float CHAKRA_REGENERATION_FLAT = 6.0f * 20.0f / 10.0f;
-    // Empty-field base; each attracted item adds another 0.5/tick.
-    private static final float ITEM_ATTRACTION_FLAT = 0.1f * 20.0f;
-    // Unweighted base; the carried beast's weight multiplies this upkeep.
-    private static final float BEAST_CARRY_FLAT = 0.15f * 20.0f;
     private static final float CLONE_SACRIFICE_FLAT = 0.2f * 20.0f;
-    private static final float CLONE_SPARRING_FLAT = 0.4f * 20.0f;
+    // Grip base; the forecast reads the live price from ChakraAdhesionAbility and pays nothing
+    // while the toggle is up but the caster is not pressed into a surface.
     private static final float CHAKRA_ADHESION_FLAT = 0.15f * 20.0f;
     // Normal-terrain base; standing in lava costs 0.5/tick instead.
     private static final float BODY_ADAPTATION_FLAT = 0.2f * 20.0f;
-    private static final float ELEMENTAL_EDGE_FLAT = 0.2f * 20.0f;
-    private static final float SIZE_EXPANSION_FLAT = 0.35f * 20.0f;
-    private static final float GUDODAMA_GUARD_FLAT = 0.2f * 20.0f;
-    private static final float OUTER_ARMOR_FLAT = 0.4f * 20.0f;
-    private static final float PROJECTILE_REFLECT_FLAT = 0.4f * 20.0f;
-    private static final float SUSANOO_KAGUTSUCHI_FLAT = 0.4f * 20.0f;
-    private static final float ORE_VEIN_MINING_FLAT = 0.05f * 20.0f;
 
     // Channeled techniques: they never appear in activeToggles, the forecast reads them from
     // getCurrentlyChanneledAbility. Kamui here is the channel, not the kamui_phasing body mode.
@@ -220,8 +196,7 @@ public final class ModeResourceCurve {
     private static final Map<String, Curve> CURVES = Map.ofEntries(
             Map.entry("utility", UTILITY),
             Map.entry("divided_cloak", UTILITY),
-            Map.entry("chakra_fist", new Curve(0.0f, 0.0f, 30.0f, false,
-                    CHAKRA_FIST_FLAT_PER_SECOND, true)),
+            Map.entry("chakra_fist", new Curve(0.08f, 0.0010f, 60.0f, false)),
             Map.entry("water_walk", new Curve(0.0f, 0.0f, 30.0f, false,
                     WATER_WALK_FLAT_PER_SECOND, true)),
             Map.entry("sharingan", new Curve(0.100f, 0.00380f, 60.0f, false)),
@@ -242,14 +217,20 @@ public final class ModeResourceCurve {
             Map.entry("lightning_mode", new Curve(0.100f, 0.00500f, 60.0f, false)),
             Map.entry("chakra_cloak", new Curve(0.150f, 0.00600f, 90.0f, false)),
             Map.entry("tailed_cloak", new Curve(0.200f, 0.00800f, 120.0f, false)),
-            // Susanoo: the owner's "5 minutes at 94% Sharingan, want 2-3x" row. With the eye past
-            // ENDLESS_HOLD_MASTERY the burnout no longer ends the hold, so the ramp is the only
-            // limiter: it is cut to 40% (hold roughly doubles) and the starting price fades to half
-            // at full mastery. The ceiling build (1200 chakra, 23.6/s, 19 clones) still ends just
-            // under 30 minutes, which is the owner's cap; a slower ramp than this breaks it.
+            // Susanoo: the owner's "5 minutes at 94% Sharingan, want 2-3x" row. The eye no longer
+            // burns out on a clock - it burns out on accumulated strain (see SusanooAbility) - so
+            // the ramp is the chakra-side limiter: it is cut to 40% (hold roughly doubles) and the
+            // starting price fades to half at full mastery. The ceiling build (1200 chakra, 23.6/s,
+            // 19 clones) still ends just under 30 minutes, which is the owner's cap; a slower ramp
+            // than this breaks it.
             Map.entry("susanoo", new Curve(0.180f, 0.00320f, 120.0f, false, 0.0f, false, 0.5f)),
-            Map.entry("kamui_phase", new Curve(0.250f, 0.01600f, 120.0f, false)),
-            Map.entry("kamui_phasing", new Curve(0.250f, 0.01600f, 120.0f, false)),
+            // Kamui phasing: the old row (0.25% + 0.016%/s^2) was almost entirely covered by
+            // ordinary regeneration, so a caster could sit in the phased body for minutes and pay
+            // nothing visible. The body is intangible, which is worth a real price: 1% of the pool
+            // per second at the start, ramping at 0.05%/s^2, so the drain is felt at once and the
+            // hold still ends on its own.
+            Map.entry("kamui_phase", new Curve(1.000f, 0.05000f, 120.0f, false)),
+            Map.entry("kamui_phasing", new Curve(1.000f, 0.05000f, 120.0f, false)),
             // Six Paths is the owner's "7 minutes at 0% to 12 minutes at 100%" row: a high starting
             // price near the strongest inflow, and a gentle ramp that overtakes it at the end of the
             // window. Calibrated with tools/mode_hold_report.py on the 23.6/s build.
@@ -274,29 +255,30 @@ public final class ModeResourceCurve {
             Map.entry("sage", SAGE),
             Map.entry("sage_mode", SAGE),
 
-            // Constant-drain toggles: no ramp, the flat rate above, regeneration pinned while held.
-            Map.entry("senrigan_freecam", new Curve(0f, 0f, 30f, false, SENRIGAN_FREECAM_FLAT, true)),
-            Map.entry("senrigan_guidance", new Curve(0f, 0f, 30f, false, SENRIGAN_GUIDANCE_FLAT, true)),
-            Map.entry("senrigan_evasion", new Curve(0f, 0f, 30f, false, SENRIGAN_EVASION_FLAT, true)),
-            Map.entry("senrigan_flight", new Curve(0f, 0f, 30f, false, SENRIGAN_FLIGHT_FLAT, true)),
+            // The toggles below are curved rows now: the old flat point prices were calibrated
+            // against a 500-point pool, so each keeps its base as a percentage of the pool and
+            // gains a ramp and a cooling tau by weight. Regeneration runs underneath them again -
+            // pinsRegen is false, which is the point of the conversion.
+            Map.entry("senrigan_freecam", new Curve(8.00f, 0.0030f, 90.0f, false)),
+            Map.entry("senrigan_guidance", new Curve(1.60f, 0.0030f, 90.0f, false)),
+            Map.entry("senrigan_evasion", new Curve(2.00f, 0.0030f, 90.0f, false)),
+            Map.entry("senrigan_flight", new Curve(1.20f, 0.0030f, 90.0f, false)),
             Map.entry("silence", new Curve(0f, 0f, 30f, false, SILENCE_FLAT, true)),
-            Map.entry("juken_stance", new Curve(0f, 0f, 30f, false, JUKEN_STANCE_FLAT, true)),
-            Map.entry("chakra_regeneration", new Curve(0f, 0f, 30f, false,
-                    CHAKRA_REGENERATION_FLAT, true)),
-            Map.entry("item_attraction", new Curve(0f, 0f, 30f, false, ITEM_ATTRACTION_FLAT, true)),
-            Map.entry("beast_carry", new Curve(0f, 0f, 30f, false, BEAST_CARRY_FLAT, true)),
+            Map.entry("juken_stance", new Curve(0.12f, 0.0010f, 60.0f, false)),
+            Map.entry("chakra_regeneration", new Curve(2.40f, 0.0050f, 120.0f, false)),
+            Map.entry("item_attraction", new Curve(0.40f, 0.0010f, 60.0f, false)),
+            Map.entry("beast_carry", new Curve(0.60f, 0.0030f, 90.0f, false)),
             Map.entry("clone_sacrifice", new Curve(0f, 0f, 30f, false, CLONE_SACRIFICE_FLAT, true)),
-            Map.entry("clone_sparring", new Curve(0f, 0f, 30f, false, CLONE_SPARRING_FLAT, true)),
+            Map.entry("clone_sparring", new Curve(1.60f, 0.0030f, 90.0f, false)),
             Map.entry("chakra_adhesion", new Curve(0f, 0f, 30f, false, CHAKRA_ADHESION_FLAT, true)),
             Map.entry("body_adaptation", new Curve(0f, 0f, 30f, false, BODY_ADAPTATION_FLAT, true)),
-            Map.entry("elemental_edge", new Curve(0f, 0f, 30f, false, ELEMENTAL_EDGE_FLAT, true)),
-            Map.entry("size_expansion", new Curve(0f, 0f, 30f, false, SIZE_EXPANSION_FLAT, true)),
-            Map.entry("gudodama_guard", new Curve(0f, 0f, 30f, false, GUDODAMA_GUARD_FLAT, true)),
-            Map.entry("outer_armor", new Curve(0f, 0f, 30f, false, OUTER_ARMOR_FLAT, true)),
-            Map.entry("projectile_reflect", new Curve(0f, 0f, 30f, false, PROJECTILE_REFLECT_FLAT, true)),
-            Map.entry("susanoo_kagutsuchi", new Curve(0f, 0f, 30f, false,
-                    SUSANOO_KAGUTSUCHI_FLAT, true)),
-            Map.entry("ore_vein_mining", new Curve(0f, 0f, 30f, false, ORE_VEIN_MINING_FLAT, true)),
+            Map.entry("elemental_edge", new Curve(0.80f, 0.0030f, 90.0f, false)),
+            Map.entry("size_expansion", new Curve(1.40f, 0.0030f, 90.0f, false)),
+            Map.entry("gudodama_guard", new Curve(0.80f, 0.0030f, 90.0f, false)),
+            Map.entry("outer_armor", new Curve(1.60f, 0.0030f, 90.0f, false)),
+            Map.entry("projectile_reflect", new Curve(1.60f, 0.0030f, 90.0f, false)),
+            Map.entry("susanoo_kagutsuchi", new Curve(1.60f, 0.0030f, 90.0f, false)),
+            Map.entry("ore_vein_mining", new Curve(0.20f, 0.0010f, 60.0f, false)),
 
             // Constant-drain channels: same row shape; the forecast reads them from the channel id.
             Map.entry("chakra_transfer", new Curve(0f, 0f, 30f, false, CHAKRA_TRANSFER_FLAT, true)),
@@ -413,7 +395,7 @@ public final class ModeResourceCurve {
         }
         if (curve.senin) {
             // The sage keeps a steep beginner burn, but mastery now buys most of its relief in
-            // the first half of the bar instead of the last: 19.2x at zero, 1x at full.
+            // the first half of the bar instead of the last: 120x at zero, 1x at full.
             float m = Math.max(0.0f, Math.min(1.0f, mastery));
             base *= 1.0f + (SAGE_BEGINNER_MULT - 1.0f)
                     * (float) Math.pow(1.0f - m, SAGE_MASTERY_EXPONENT);

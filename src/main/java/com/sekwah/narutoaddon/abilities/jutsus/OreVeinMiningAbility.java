@@ -2,6 +2,7 @@ package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.ToggleState;
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.ModeResourceCurve;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.util.ToolKind;
 import net.minecraft.ChatFormatting;
@@ -16,7 +17,8 @@ import net.minecraft.world.entity.player.Player;
  * <p>While it is on, every ore the caster breaks by hand takes its whole vein with it. The first
  * block is the ordinary swing - the world breaks it, the pickaxe wears, the drop falls - and the
  * rest of the connected seam is pulled out for chakra per block. That is the difference between the
- * two techniques: the older one is a spell paid up front for every seam in reach, this one is a
+ * two techniques: the older one is a spell that pays an opening price and then charges per block
+ * for the one seam it reaches, this one is a
  * habit that costs nothing until a vein actually opens.</p>
  *
  * <p>The stance has no visible body of its own. The work is done by {@code OreVeinEvents} on the
@@ -31,9 +33,6 @@ public class OreVeinMiningAbility extends Ability implements Ability.Toggled, Ab
     }
 
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "ore_vein_mining");
-
-    /** Chakra burnt per tick to keep the stance up. */
-    private static final float UPKEEP = 0.05f;
 
     private static final int CHAKRA_REGEN_DELAY = 20;
 
@@ -65,7 +64,8 @@ public class OreVeinMiningAbility extends Ability implements Ability.Toggled, Ab
                     .withStyle(ChatFormatting.RED), true);
             return false;
         }
-        float cost = this.masteryCost(ninjaData, UPKEEP);
+        // The stance drains on the shared curve (mastery is already inside it).
+        float cost = ModeResourceCurve.currentUpkeepPerTick(ID, ninjaData);
         if (ninjaData.getChakra() < cost) {
             return false;
         }

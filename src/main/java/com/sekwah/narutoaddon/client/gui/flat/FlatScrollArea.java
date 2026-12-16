@@ -61,6 +61,11 @@ public final class FlatScrollArea {
         this.offset = Mth.clamp(this.offset, 0, maxOffset());
     }
 
+    /** Jumps to a pixel offset, clamped to the scrollable range. */
+    public void setOffset(int offset) {
+        this.offset = Mth.clamp(offset, 0, maxOffset());
+    }
+
     public void begin(GuiGraphics graphics) {
         graphics.enableScissor(this.x, this.y, this.x + this.width, this.y + this.height);
     }

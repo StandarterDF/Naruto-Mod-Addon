@@ -149,8 +149,8 @@ public final class TechniqueMarkEvents {
         if (!victim.level().isClientSide && victim.getPersistentData().contains(SLEEP)) {
             wake(victim);
         }
-        // The drunken sway: one blow in four goes past the caster, one in seven of the caster's own
-        // blows lands nowhere. Rolled before anything else so the rest of the pipeline sees a clean
+        // The drunken sway: one blow in four goes past the caster, roughly one in seven of the
+        // caster's own blows lands nowhere. Rolled before anything else so the rest of the pipeline sees a clean
         // hit or none at all.
         long now = victim.level().getGameTime();
         if (victim instanceof Player swaying
@@ -249,7 +249,7 @@ public final class TechniqueMarkEvents {
     /**
      * Holds the non-living things the stasis froze - arrows, lit charges, falling blocks - and gives
      * their gravity back when the seam closes. They are not {@link LivingEntity}s, so the living tick
-     * above never sees them; this pass is cheap because it only looks at a level every ten ticks.
+     * above never sees them; this pass is cheap because it only looks at a level every twenty ticks.
      */
     @SubscribeEvent
     public static void onLevelTick(TickEvent.LevelTickEvent event) {

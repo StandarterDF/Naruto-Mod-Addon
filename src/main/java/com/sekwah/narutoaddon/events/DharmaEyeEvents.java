@@ -22,7 +22,7 @@ import net.minecraftforge.fml.common.Mod;
  * <ul>
  *   <li>{@link MobEffects#MOVEMENT_SPEED} I, re-applied while the eye is open; the eye's damage is
  *       the configured percent in {@code ModePower}, not a flat Strength effect;</li>
- *   <li>incoming damage ×0.90, or ×0.85 once the caster has grown past 3× - Sukunahikona shrinks
+ *   <li>incoming damage ×0.90, or ×0.85 once the caster is 3× or larger - Sukunahikona shrinks
  *       part of the blow as it arrives;</li>
  *   <li>one health every four seconds at 3× or larger: a body of that mass simply closes small
  *       wounds.</li>

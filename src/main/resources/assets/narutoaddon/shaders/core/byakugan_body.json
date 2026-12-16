@@ -1,0 +1,25 @@
+{
+  "blend": {
+    "func": "add",
+    "srcrgb": "srcalpha",
+    "dstrgb": "one"
+  },
+  "vertex": "narutoaddon:byakugan_body",
+  "fragment": "narutoaddon:byakugan_body",
+  "attributes": [ "Position", "Color", "Normal" ],
+  "samplers": [
+    { "name": "OwnDepth" }
+  ],
+  "uniforms": [
+    { "name": "ModelViewMat", "type": "matrix4x4", "count": 16, "values": [ 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0 ] },
+    { "name": "ProjMat", "type": "matrix4x4", "count": 16, "values": [ 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0 ] },
+    { "name": "ViewMat", "type": "matrix4x4", "count": 16, "values": [ 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0 ] },
+    { "name": "ColorModulator", "type": "float", "count": 4, "values": [ 1.0, 1.0, 1.0, 1.0 ] },
+    { "name": "Time", "type": "float", "count": 1, "values": [ 0.0 ] },
+    { "name": "CameraY", "type": "float", "count": 1, "values": [ 0.0 ] },
+    { "name": "Fill", "type": "float", "count": 1, "values": [ 0.72 ] },
+    { "name": "Mode", "type": "float", "count": 1, "values": [ 0.0 ] },
+    { "name": "Viewport", "type": "float", "count": 2, "values": [ 1.0, 1.0 ] },
+    { "name": "DepthBias", "type": "float", "count": 1, "values": [ 0.0 ] }
+  ]
+}

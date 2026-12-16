@@ -159,7 +159,8 @@ public class ServerAbilityChannelPacket {
                                 .withStyle(ChatFormatting.RED), true);
                         return;
                     }
-                    // Just check if its
+                    // Channeled abilities: START records the hold, STOP releases and pays it,
+                    // MIN_ACTIVATE may fire below the minimum charge.
                     if (ability.activationType() == Ability.ActivationType.CHANNELED) {
                         if (msg.status == ChannelStatus.START) {
                             ninjaData.setCurrentlyChanneledAbility(player, ability);
@@ -200,7 +201,12 @@ public class ServerAbilityChannelPacket {
                                         player.level().playSound(null, player, ability.castingSound(), SoundSource.PLAYERS, 0.5f, 1.0f);
                                     }
                                     ability.emitNoise(player);
-                                    player.displayClientMessage(Component.translatable("jutsu.cast", Component.translatable(ability.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW)).withStyle(ChatFormatting.GREEN), true);
+                                    // A technique that speaks for itself (genjutsu names the mind it
+                                    // took) turns the generic line off; it must stay off on this
+                                    // path too, or a refused cast still looks like a success.
+                                    if (ability.logInChat()) {
+                                        player.displayClientMessage(Component.translatable("jutsu.cast", Component.translatable(ability.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW)).withStyle(ChatFormatting.GREEN), true);
+                                    }
                                     com.sekwah.narutoaddon.util.TechniqueDamage.run(player, ability,
                                             () -> ability.performServer(player, ninjaData, -1));
                                     ability.recordMastery(player, ninjaData);

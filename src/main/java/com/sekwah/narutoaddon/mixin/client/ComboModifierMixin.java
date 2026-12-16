@@ -62,6 +62,20 @@ public class ComboModifierMixin {
                                             com.sekwah.narutomod.network.c2s.ServerAbilityChannelPacket.ChannelStatus status,
                                             CallbackInfoReturnable<Boolean> ci) {
         if (ComboGroup.byCombo(combo) == null) {
+            // A lone channeled technique (genjutsu and similar) normally travels in the base
+            // packet, whose MIN_ACTIVATE branch prints the generic "Вы применили %s!" without
+            // asking logInChat(). Route a technique that opted out of that line through the
+            // addon packet instead: it checks logInChat() and keeps the technique's own message
+            // (genjutsu names the mind it took) as the only one on the action bar.
+            ResourceLocation loneId = com.sekwah.narutomod.abilities.NarutoAbilities.COMBO_MAP.get(combo);
+            Ability loneAbility = loneId == null ? null : NarutoAbilities.byId(loneId);
+            if (loneAbility != null
+                    && loneAbility.activationType() == Ability.ActivationType.CHANNELED
+                    && !loneAbility.logInChat()) {
+                PacketHandler.sendToServer(new ServerAbilityChannelPacket(loneId,
+                        ServerAbilityChannelPacket.ChannelStatus.valueOf(status.name())));
+                ci.setReturnValue(true);
+            }
             return;
         }
         switch (status) {

@@ -73,6 +73,8 @@ public class CircularBlockAbility extends Ability implements Ability.Cooldown {
             return false;
         }
         ninjaData.useChakra(cost, CHAKRA_REGEN_DELAY);
+        // The guard is a light touch on the eye: small share to Byakugan (20).
+        ninjaData.addModeStrainSeconds(new ResourceLocation("narutoaddon", "byakugan"), 0.5f);
         return true;
     }
 

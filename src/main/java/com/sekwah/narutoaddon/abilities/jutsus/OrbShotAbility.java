@@ -23,12 +23,13 @@ import java.util.UUID;
  * Tenseigan branch: the Truth-Seeking Orbs of the halo behind the caster, thrown as one sphere.
  *
  * <p>A tap throws a single orb. Holding the same keys gathers: every second one more orb is pulled
- * out of the ring into the sphere forming in front of the caster, up to all six, and letting go
+ * out of the ring into the sphere forming in front of the caster, up to all nine
+ * ({@link TenseiganAbility#MAX_ORBS}), and letting go
  * throws everything at once. The ring is therefore a real resource - the halo behind the back
  * visibly empties as the sphere is fed, and regrows one orb every 75 ticks (3.75 s) while the eye
  * is open.</p>
  *
- * <p>The shot's damage scales with the number of orbs inside it, so a full six-orb sphere hits six
+ * <p>The shot's damage scales with the number of orbs inside it, so a full nine-orb sphere hits nine
  * times as hard as a single orb, while its blast grows more gently so it stays a strike rather than
  * a crater.</p>
  */
@@ -102,7 +103,7 @@ public class OrbShotAbility extends Ability implements Ability.Channeled, Abilit
 
     /**
      * The gathering: one more orb is pulled out of the halo every second and merged into the sphere
-     * ahead of the caster, up to the six the ring holds.
+     * ahead of the caster, up to the nine the ring holds.
      */
     @Override
     public void handleChannelling(Player player, INinjaData ninjaData, int ticksChanneled) {
@@ -164,7 +165,7 @@ public class OrbShotAbility extends Ability implements Ability.Channeled, Abilit
     }
 
     /**
-     * Throws the sphere. Damage grows with the orbs inside it - six orbs hit six times as hard -
+     * Throws the sphere. Damage grows with the orbs inside it - nine orbs hit nine times as hard -
      * while the radius and the number of blasts grow more gently.
      */
     private void fire(Player player, INinjaData ninjaData, ServerLevel level, int gathered) {

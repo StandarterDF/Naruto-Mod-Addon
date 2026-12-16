@@ -12,8 +12,8 @@ import net.minecraft.world.entity.LivingEntity;
  * modpack boss with a five-digit health bar those numbers stop mattering, the same way the
  * techniques did before the floor was added.</p>
  *
- * <p>The share is deliberately smaller than the weapons' own melee slice (1.2-2.5 %): an art can
- * catch a whole group in one cast, and most of them can be repeated every few seconds. It is paid
+ * <p>The shares are kept small next to the weapons' own melee slice (0.15-2.5 % by weapon): an art
+ * can catch a whole group in one cast, and most of them can be repeated every few seconds. It is paid
  * per target and per hit, so a sweep of ten bodies pays ten small slices rather than one huge one,
  * and the absolute ceiling is the one every other percentage hit uses,
  * {@link ScalingDamage#PERCENT_CAP}. A body below {@link #MIN_TARGET_HEALTH} is left to the flat

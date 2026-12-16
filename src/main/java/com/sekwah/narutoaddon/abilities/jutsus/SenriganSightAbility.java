@@ -1,11 +1,17 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.AbilityUnlocks;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
+import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutoaddon.config.NarutoConfig;
 import com.sekwah.narutoaddon.entity.ShadowCloneEntity;
+import com.sekwah.narutoaddon.menu.SupplyChestContainer;
+import com.sekwah.narutoaddon.network.PacketHandler;
+import com.sekwah.narutoaddon.network.s2c.ClientboundSenriganPossessionPacket;
 import com.sekwah.narutoaddon.util.Targeting;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
@@ -22,13 +28,19 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 /**
  * The Senrigan's true sight: the caster steps out of their own body and into one of their clones.
@@ -39,12 +51,18 @@ import java.util.List;
  * is remembered in the caster's persistent data; there is no timer, so the possession lasts until it
  * is given up or the borrowed body is destroyed.</p>
  *
- * <p>A killing blow does not kill the caster: it breaks the hold and puts them back in their own
- * body at the health they left it with. Damage that bypasses invulnerability (the void, {@code /kill})
- * is deliberately not stopped - that is not a body being destroyed, that is the world ending.</p>
+ * <p>While possessing, the caster wears the clone's body for real: a transient maximum-health
+ * modifier makes the player's maximum health equal to the clone's maximum, and the visible bar shows
+ * the health the clone actually had left. Damage that gets through armour, enchantments and
+ * absorption drains that bar for real. A blow that would empty it does not kill the caster and does
+ * not spend a totem: the blow is cancelled and the caster is sent home instead. Damage that bypasses
+ * invulnerability (the void, {@code /kill}) is deliberately not stopped - that is not a body being
+ * destroyed, that is the world ending.</p>
  *
- * <p>Casting the technique again returns the caster home, and that half is free so a caster whose eye
- * has closed or whose chakra has run dry can never be stranded in a clone.</p>
+ * <p>Coming home removes the modifier, restores the caster's own inventory, effects and absorption,
+ * and puts them back at the health they left their body with. Casting the technique again returns the
+ * caster home, and that half is free so a caster whose eye has closed or whose chakra has run dry can
+ * never be stranded in a clone.</p>
  */
 public class SenriganSightAbility extends Ability {
 
@@ -69,6 +87,16 @@ public class SenriganSightAbility extends Ability {
     private static final String HOME_Z = "Z";
     private static final String HOME_DIMENSION = "Dimension";
     private static final String HOME_HEALTH = "Health";
+    /**
+     * The borrowed body's current health, mirrored into the home tag so a re-login, respawn or
+     * dimension change restores the same visible bar the caster left. The bar itself shows the
+     * clone's real health for the whole possession; damage drains it directly.
+     */
+    private static final String HOME_BODY_HEALTH = "BodyHealth";
+    /** The borrowed body's maximum health (the clone's maximum), worn as a transient modifier. */
+    private static final String HOME_BODY_MAX = "BodyMax";
+    /** The caster's personal absorption, put aside while possessing and returned on the way out. */
+    private static final String HOME_ABSORPTION = "Absorption";
     private static final String HOME_YAW = "Yaw";
     private static final String HOME_PITCH = "Pitch";
     private static final String HOME_INVENTORY = "Inventory";
@@ -77,18 +105,39 @@ public class SenriganSightAbility extends Ability {
     private static final String HOME_FIRE = "Fire";
     private static final String HOME_FROZEN = "Frozen";
     private static final String HOME_AIR = "Air";
+    /** Where the borrowed clone stood; anything that does not go to the chest falls there. */
+    private static final String HOME_CLONE_X = "CloneX";
+    private static final String HOME_CLONE_Y = "CloneY";
+    private static final String HOME_CLONE_Z = "CloneZ";
+    /** Whether the borrowed body arrived with an item in its main hand worth locking in place. */
+    private static final String HOME_LOCK_MAIN = "LockMainSlot";
+
+    /**
+     * Fixed UUID of the transient maximum-health modifier worn while possessing a clone. Transient,
+     * so it is never written to NBT and cannot leak into a save; it is lost on re-login and
+     * re-applied by {@link #resyncPossession}.
+     */
+    private static final UUID BODY_HEALTH_MODIFIER_ID =
+            UUID.fromString("3f9c2a1e-7b4d-4e5a-9c8b-1d2e3f4a5b6c");
+
+    /**
+     * Marks every item that was copied from the clone as borrowed gear. Those stacks are discarded
+     * when the possession ends (the caster's real gear comes back from {@link #HOME_INVENTORY}), so
+     * they can never be mistaken for loot or duplicated through the supply chest.
+     */
+    private static final String BORROWED_COPY_TAG = "narutomod:senriganBorrowed";
+
+    /** The technique that makes the caster's supply chest reachable from a clone. */
+    private static final ResourceLocation STORAGE_CHEST_ID =
+            new ResourceLocation("narutoaddon", "storage_chest");
 
     /**
      * The borrowed body's gear goes into the same slots it occupies on a player: the hotbar's first
-     * slot (selected while possessing), armour, and the off hand. Slots 2 and up are left empty for
-     * whatever the caster picks up, and those pickups come home with them.
+     * slot (selected while possessing), armour, and the off hand. Anything picked up while wearing
+     * the body is sorted out by the borrowed-copy mark, not by the slot it happened to land in.
      */
     private static final int BODY_MAIN_SLOT = 0;
     private static final int BODY_AMMO_SLOT = 1;
-    private static final int FIRST_PICKUP_SLOT = 2;
-
-    /** Armour slots start here in {@code Inventory}; everything below is main inventory and hotbar. */
-    private static final int FIRST_ARMOUR_SLOT = 36;
 
     @Override
     public int noiseRadius() {
@@ -131,6 +180,9 @@ public class SenriganSightAbility extends Ability {
             return false;
         }
         ninjaData.useChakra(cost, 10);
+        // Stepping into a clone is a real spend on the eye: mid share to Senrigan (40). The free
+        // "come home" path returns earlier and pays nothing.
+        ninjaData.addModeStrainSeconds(new ResourceLocation("narutoaddon", "senrigan"), 2.0f);
         return true;
     }
 
@@ -164,8 +216,14 @@ public class SenriganSightAbility extends Ability {
         home.putDouble(HOME_Z, player.getZ());
         home.putString(HOME_DIMENSION, level.dimension().location().toString());
         home.putFloat(HOME_HEALTH, player.getHealth());
+        home.putFloat(HOME_BODY_HEALTH, Math.max(1.0f, clone.getHealth()));
+        home.putFloat(HOME_BODY_MAX, clone.getMaxHealth());
         home.putFloat(HOME_YAW, player.getYRot());
         home.putFloat(HOME_PITCH, player.getXRot());
+        home.putDouble(HOME_CLONE_X, clone.getX());
+        home.putDouble(HOME_CLONE_Y, clone.getY());
+        home.putDouble(HOME_CLONE_Z, clone.getZ());
+        home.putBoolean(HOME_LOCK_MAIN, !clone.getItemBySlot(EquipmentSlot.MAINHAND).isEmpty());
         home.put(HOME_INVENTORY, player.getInventory().save(new ListTag()));
         home.putInt(HOME_SELECTED, player.getInventory().selected);
         ListTag effects = new ListTag();
@@ -179,12 +237,17 @@ public class SenriganSightAbility extends Ability {
         home.putInt(HOME_FIRE, player.getRemainingFireTicks());
         home.putInt(HOME_FROZEN, player.getTicksFrozen());
         home.putInt(HOME_AIR, player.getAirSupply());
-        player.getPersistentData().put(HOME_TAG, home);
+        // Absorption is part of the body too: the caster's personal absorption is put aside here
+        // and the clone's own (usually none) is worn instead; it comes back on the way out.
+        home.putFloat(HOME_ABSORPTION, player.getAbsorptionAmount());
 
         // The point of a possession is that the caster wears the clone, not that they stand where it
         // stood: the borrowed body brings its own gear, its own wounds and its own effects. What the
         // caster's body was carrying is put aside in the tag above and comes back on the way out.
+        // The tag goes on only after takeBody so the first-hotbar-slot lock does not block our own
+        // write of the clone's weapon into slot 0.
         takeBody(player, clone);
+        player.getPersistentData().put(HOME_TAG, home);
 
         Vec3 spot = clone.position();
         player.teleportTo(level, spot.x, spot.y, spot.z, player.getYRot(), player.getXRot());
@@ -198,6 +261,7 @@ public class SenriganSightAbility extends Ability {
                 SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 1.0f, 0.7f);
         player.displayClientMessage(Component.translatable("jutsu.senrigan.possess")
                 .withStyle(ChatFormatting.GREEN), true);
+        sendPossessionState(player, true);
     }
 
     /** Dresses the caster in the clone's gear and sets the borrowed body's health and effects. */
@@ -209,26 +273,39 @@ public class SenriganSightAbility extends Ability {
         copyTo(player, clone, EquipmentSlot.MAINHAND, BODY_MAIN_SLOT);
         // The off hand has a fixed player slot, so the clone's off hand goes there rather than into a
         // hotbar slot; the ammo sits in the second hotbar slot instead.
-        player.setItemSlot(EquipmentSlot.OFFHAND, clone.getItemBySlot(EquipmentSlot.OFFHAND).copy());
+        player.setItemSlot(EquipmentSlot.OFFHAND,
+                borrowedCopy(clone.getItemBySlot(EquipmentSlot.OFFHAND)));
         for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST,
                 EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
-            player.setItemSlot(slot, clone.getItemBySlot(slot).copy());
+            ItemStack armor = borrowedCopy(clone.getItemBySlot(slot));
+            if (!armor.isEmpty()) {
+                // The clone's armour is a disposable copy of the caster's gear. Binding it to the
+                // borrowed body keeps it from being taken off (and kept) while possessing, which
+                // otherwise duplicates the caster's real armour back home.
+                armor.enchant(Enchantments.BINDING_CURSE, 1);
+            }
+            player.setItemSlot(slot, armor);
         }
         ItemStack ammo = clone.getAmmo();
         if (!ammo.isEmpty()) {
-            inventory.setItem(BODY_AMMO_SLOT, ammo.copy());
+            inventory.setItem(BODY_AMMO_SLOT, borrowedCopy(ammo));
         }
 
-        player.setHealth(Mth.clamp(clone.getHealth(), 1.0f, player.getMaxHealth()));
         player.removeAllEffects();
         for (MobEffectInstance effect : clone.getActiveEffects()) {
             player.addEffect(new MobEffectInstance(effect));
         }
+        // The caster wears the clone's body for real: its maximum health becomes the player's
+        // maximum for the duration of the possession (transient modifier, never saved), and the
+        // visible bar shows the health the clone actually had left. Damage drains it for real.
+        applyBodyHealthModifier(player, clone.getMaxHealth());
+        player.setHealth(Math.max(1.0f, clone.getHealth()));
         // The borrowed body is a chakra construct and does not heal on its own, so the clone's
         // wounds stay open: a possession is a risk, not a free refill at full health.
         player.setRemainingFireTicks(clone.getRemainingFireTicks());
         player.setTicksFrozen(clone.getTicksFrozen());
         player.setAirSupply(clone.getAirSupply());
+        player.setAbsorptionAmount(clone.getAbsorptionAmount());
         player.inventoryMenu.broadcastChanges();
     }
 
@@ -236,8 +313,24 @@ public class SenriganSightAbility extends Ability {
                                int inventorySlot) {
         ItemStack stack = clone.getItemBySlot(slot);
         if (!stack.isEmpty()) {
-            player.getInventory().setItem(inventorySlot, stack.copy());
+            player.getInventory().setItem(inventorySlot, borrowedCopy(stack));
         }
+    }
+
+    /** Copies borrowed gear with the mark that separates it from real loot when the body is left. */
+    private static ItemStack borrowedCopy(ItemStack stack) {
+        if (stack.isEmpty()) {
+            return ItemStack.EMPTY;
+        }
+        ItemStack copy = stack.copy();
+        copy.getOrCreateTag().putBoolean(BORROWED_COPY_TAG, true);
+        return copy;
+    }
+
+    /** @return whether {@code stack} is one of the disposable copies taken from the clone's body. */
+    public static boolean isBorrowedCopy(ItemStack stack) {
+        return !stack.isEmpty() && stack.hasTag()
+                && stack.getTag().getBoolean(BORROWED_COPY_TAG);
     }
 
     /**
@@ -251,17 +344,18 @@ public class SenriganSightAbility extends Ability {
         }
         CompoundTag home = data.getCompound(HOME_TAG);
         data.remove(HOME_TAG);
+        // The borrowed body's maximum health goes first: the caster's own maximum is what the
+        // restored health below is clamped against, and the modifier must be gone before the
+        // respawn path in clear() ever sees it.
+        removeBodyHealthModifier(player);
 
-        ResourceLocation dimension = ResourceLocation.tryParse(home.getString(HOME_DIMENSION));
-        MinecraftServer server = player.getServer();
-        ServerLevel target = server == null || dimension == null ? null
-                : server.getLevel(ResourceKey.create(Registries.DIMENSION, dimension));
+        ServerLevel target = resolveHomeLevel(player, home);
         if (target == null) {
             // A dimension that no longer exists is not worth a crash: the caster keeps their feet
             // and simply comes back where they are.
             target = player.serverLevel();
         }
-        restoreBody(player, home);
+        List<ItemStack> loot = restoreBody(player, home);
         player.teleportTo(target, home.getDouble(HOME_X), home.getDouble(HOME_Y), home.getDouble(HOME_Z),
                 home.getFloat(HOME_YAW), home.getFloat(HOME_PITCH));
         player.setDeltaMovement(Vec3.ZERO);
@@ -270,6 +364,10 @@ public class SenriganSightAbility extends Ability {
             float health = Mth.clamp(home.getFloat(HOME_HEALTH), 1.0f, player.getMaxHealth());
             player.setHealth(health);
         }
+        if (home.contains(HOME_ABSORPTION)) {
+            player.setAbsorptionAmount(home.getFloat(HOME_ABSORPTION));
+        }
+        deliverLoot(player, home, loot, target);
 
         if (player.level() instanceof ServerLevel level) {
             level.sendParticles(ParticleTypes.REVERSE_PORTAL, player.getX(),
@@ -280,34 +378,44 @@ public class SenriganSightAbility extends Ability {
         }
         player.displayClientMessage(Component.translatable("jutsu.senrigan.return")
                 .withStyle(ChatFormatting.GREEN), true);
+        sendPossessionState(player, false);
+    }
+
+    /** The dimension the caster's own body was left in, falling back to where they stand now. */
+    private static ServerLevel resolveHomeLevel(Player player, CompoundTag home) {
+        ResourceLocation dimension = ResourceLocation.tryParse(home.getString(HOME_DIMENSION));
+        MinecraftServer server = player.getServer();
+        ServerLevel target = server == null || dimension == null ? null
+                : server.getLevel(ResourceKey.create(Registries.DIMENSION, dimension));
+        if (target != null) {
+            return target;
+        }
+        return player.level() instanceof ServerLevel level ? level : null;
     }
 
     /**
      * Gives the caster their own inventory and effects back.
      *
-     * <p>Anything picked up while wearing the borrowed body sits in slots 2 and up and is carried
-     * home; the clone's own gear in the body slots is discarded, because it was a copy to begin
-     * with. Also called on death, before vanilla drops the inventory, so the real items are the ones
-     * that fall - never a pile of clone copies while the original is stuck in a tag.</p>
+     * <p>Everything picked up while wearing the borrowed body is collected as loot by its missing
+     * borrowed-copy mark, regardless of which slot it landed in, and is returned to the caller for
+     * routing (supply chest or ground at the clone's spot); the clone's own gear is discarded,
+     * because it was a copy to begin with. Also called on death, before vanilla drops the inventory,
+     * so the real items are the ones that fall - never a pile of clone copies while the original is
+     * stuck in a tag.</p>
      */
-    private static void restoreBody(Player player, CompoundTag home) {
+    private static List<ItemStack> restoreBody(Player player, CompoundTag home) {
+        List<ItemStack> loot = new ArrayList<>();
         if (home.contains(HOME_INVENTORY, Tag.TAG_LIST)) {
             Inventory inventory = player.getInventory();
-            List<ItemStack> carried = new ArrayList<>();
-            for (int slot = FIRST_PICKUP_SLOT; slot < FIRST_ARMOUR_SLOT; slot++) {
+            for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
                 ItemStack stack = inventory.getItem(slot);
-                if (!stack.isEmpty()) {
-                    carried.add(stack.copy());
+                if (!stack.isEmpty() && !isBorrowedCopy(stack)) {
+                    loot.add(stack.copy());
                 }
             }
             inventory.clearContent();
             inventory.load(home.getList(HOME_INVENTORY, Tag.TAG_COMPOUND));
             inventory.selected = Mth.clamp(home.getInt(HOME_SELECTED), 0, 8);
-            for (ItemStack stack : carried) {
-                if (!inventory.add(stack)) {
-                    player.drop(stack, false);
-                }
-            }
             player.inventoryMenu.broadcastChanges();
         }
         if (home.contains(HOME_EFFECTS, Tag.TAG_LIST)) {
@@ -326,6 +434,38 @@ public class SenriganSightAbility extends Ability {
         player.setRemainingFireTicks(home.getInt(HOME_FIRE));
         player.setTicksFrozen(home.getInt(HOME_FROZEN));
         player.setAirSupply(home.getInt(HOME_AIR));
+        return loot;
+    }
+
+    /**
+     * Sends what the borrowed body collected to its destination: the supply chest when the caster has
+     * learned it, otherwise (and for anything the chest refuses) the ground where the clone stood.
+     */
+    private static void deliverLoot(Player player, CompoundTag home, List<ItemStack> loot,
+                                    ServerLevel dropLevel) {
+        if (loot.isEmpty()) {
+            return;
+        }
+        SupplyChestContainer chest = null;
+        if (player instanceof ServerPlayer serverPlayer) {
+            INinjaData ninjaData = serverPlayer.getCapability(NinjaCapabilityHandler.NINJA_DATA).orElse(null);
+            if (ninjaData != null && AbilityUnlocks.isUnlocked(ninjaData, STORAGE_CHEST_ID)) {
+                chest = ninjaData.getSupplyChest();
+            }
+        }
+        double x = home.contains(HOME_CLONE_X) ? home.getDouble(HOME_CLONE_X) : home.getDouble(HOME_X);
+        double y = home.contains(HOME_CLONE_Y) ? home.getDouble(HOME_CLONE_Y) : home.getDouble(HOME_Y);
+        double z = home.contains(HOME_CLONE_Z) ? home.getDouble(HOME_CLONE_Z) : home.getDouble(HOME_Z);
+        for (ItemStack stack : loot) {
+            if (stack.isEmpty()) {
+                continue;
+            }
+            ItemStack leftover = chest == null ? stack : chest.insert(stack);
+            if (!leftover.isEmpty() && dropLevel != null) {
+                Block.popResource(dropLevel,
+                        new BlockPos(Mth.floor(x), Mth.floor(y), Mth.floor(z)), leftover);
+            }
+        }
     }
 
     /** Drops the remembered body, restoring what it carried, for a caster who died while away. */
@@ -336,12 +476,104 @@ public class SenriganSightAbility extends Ability {
         }
         CompoundTag home = data.getCompound(HOME_TAG);
         data.remove(HOME_TAG);
-        restoreBody(player, home);
+        // Death while possessing: drop the borrowed body's maximum health before the respawn, or
+        // the new player would inherit a maximum of 1/40.
+        removeBodyHealthModifier(player);
+        List<ItemStack> loot = restoreBody(player, home);
+        deliverLoot(player, home, loot, resolveHomeLevel(player, home));
+        if (player instanceof ServerPlayer serverPlayer && serverPlayer.connection != null) {
+            sendPossessionState(serverPlayer, false);
+        }
+    }
+
+    /** Tells the client whether possession is active and whether the first hotbar slot is locked. */
+    public static void sendPossessionState(ServerPlayer player, boolean possessing) {
+        PacketHandler.sendToPlayer(new ClientboundSenriganPossessionPacket(
+                possessing, possessing && isMainSlotLocked(player)), player);
+    }
+
+    /**
+     * Mirrors a blow that got through into the home tag's body-health pool.
+     *
+     * <p>The visible bar now shows the borrowed body's real health, so vanilla damage drains it
+     * directly; this only keeps {@link #HOME_BODY_HEALTH} in step so a re-login, respawn or
+     * dimension change restores the same bar the caster left. Called after vanilla armour,
+     * enchantment and absorption reductions, so a blow the armour stopped costs nothing.</p>
+     */
+    public static void recordBodyDamage(ServerPlayer player, float amount) {
+        CompoundTag data = player.getPersistentData();
+        if (!data.contains(HOME_TAG) || amount <= 0.0f) {
+            return;
+        }
+        CompoundTag home = data.getCompound(HOME_TAG);
+        float bodyHealth = Math.max(1.0f, home.getFloat(HOME_BODY_HEALTH));
+        home.putFloat(HOME_BODY_HEALTH, Math.max(0.0f, bodyHealth - amount));
+    }
+
+    /**
+     * Makes the player's maximum health equal to {@code targetMax} for as long as the transient
+     * modifier is worn. Transient, so it is never written to NBT and cannot leak into a save; it
+     * is lost on re-login and re-applied by {@link #resyncPossession}.
+     */
+    private static void applyBodyHealthModifier(Player player, float targetMax) {
+        AttributeInstance maxHealth = player.getAttribute(Attributes.MAX_HEALTH);
+        if (maxHealth == null) {
+            return;
+        }
+        maxHealth.removeModifier(BODY_HEALTH_MODIFIER_ID);
+        double amount = targetMax - maxHealth.getValue();
+        if (amount != 0.0d) {
+            maxHealth.addTransientModifier(new AttributeModifier(BODY_HEALTH_MODIFIER_ID,
+                    "senrigan borrowed body", amount, AttributeModifier.Operation.ADDITION));
+        }
+    }
+
+    /** Drops the borrowed body's maximum health, restoring the player's own maximum. */
+    private static void removeBodyHealthModifier(Player player) {
+        AttributeInstance maxHealth = player.getAttribute(Attributes.MAX_HEALTH);
+        if (maxHealth != null) {
+            maxHealth.removeModifier(BODY_HEALTH_MODIFIER_ID);
+        }
+    }
+
+    /**
+     * Re-establishes the borrowed body after a login, respawn or dimension change, where the
+     * transient maximum-health modifier is gone but the home tag survives. A caster still
+     * possessing wears the clone's maximum and current health again; one who is not gets no
+     * modifier at all. A save written before the body maximum existed falls back to the player's
+     * own maximum and current health, so old saves never break the entry.
+     */
+    public static void resyncPossession(Player player) {
+        CompoundTag data = player.getPersistentData();
+        if (!data.contains(HOME_TAG)) {
+            removeBodyHealthModifier(player);
+            return;
+        }
+        CompoundTag home = data.getCompound(HOME_TAG);
+        float bodyMax = home.contains(HOME_BODY_MAX) ? home.getFloat(HOME_BODY_MAX) : player.getMaxHealth();
+        applyBodyHealthModifier(player, bodyMax);
+        float bodyHealth = home.contains(HOME_BODY_HEALTH) ? home.getFloat(HOME_BODY_HEALTH) : player.getHealth();
+        player.setHealth(Mth.clamp(bodyHealth, 1.0f, player.getMaxHealth()));
+        if (home.contains(HOME_ABSORPTION)) {
+            player.setAbsorptionAmount(home.getFloat(HOME_ABSORPTION));
+        }
     }
 
     /** @return whether this caster is currently standing in a borrowed body. */
     public static boolean isPossessing(Player player) {
         return player.getPersistentData().contains(HOME_TAG);
+    }
+
+    /**
+     * @return whether the borrowed body's first hotbar slot is locked. A clone summoned with an
+     *         empty main hand has no weapon copy to protect, so the slot is not locked.
+     */
+    public static boolean isMainSlotLocked(Player player) {
+        CompoundTag data = player.getPersistentData();
+        if (!data.contains(HOME_TAG)) {
+            return false;
+        }
+        return data.getCompound(HOME_TAG).getBoolean(HOME_LOCK_MAIN);
     }
 
     /** The caster's own shadow clone under the crosshair, or null when they are not looking at one. */

@@ -21,7 +21,8 @@ import net.minecraft.world.item.trading.Merchant;
  *
  * <p>An open Sharingan can plant one small thought in a mind that is already fixed on the caster -
  * <em>this one is not here</em> - and the creature drops what it was doing. It does not become a
- * friend and it is not held still: it simply forgets the caster for eight seconds, and the fight it
+ * friend and it is not held still: it simply forgets the caster for eight seconds, and up to twelve
+ * at full mastery, and the fight it
  * was in has to be started again from the beginning. A creature too strong to have a mind worth
  * bending, measured by a body that can take a hundred points of punishment, shrugs it off.</p>
  *

@@ -207,6 +207,7 @@ public class JutsuScreen extends Screen {
             Map.entry("kamui", Category.SHARINGAN),
             Map.entry("kamui_phasing", Category.SHARINGAN),
             Map.entry("chakra_thread", Category.SPACE),
+            Map.entry("chakra_workbench", Category.SPACE),
 
             Map.entry("senjutsu_charging", Category.SAGE),
             Map.entry("sage_mode", Category.SAGE),
@@ -640,8 +641,8 @@ public class JutsuScreen extends Screen {
             this.minecraft.popGuiLayer();
         }).pos(centreX - 49, top + 210).size(BUTTON_WIDTH, 20).build());
 
-        // The list can be narrowed to what this caster has actually learned. Off by default: the
-        // full list is what tells a new ninja what there is to buy in the tree.
+        // The list can be narrowed to what this caster has actually learned. On by default: the
+        // list opens showing only what this caster can already cast.
         onlyUnlockedButton = this.addRenderableWidget(Button.builder(onlyUnlockedLabel(), (button) -> {
             onlyUnlocked = !onlyUnlocked;
             this.rebuildPages();
@@ -1373,18 +1374,6 @@ public class JutsuScreen extends Screen {
     }
 
     /**
-     * The reference card for the row under the pointer: what the technique is, how it is cast, and
-     * what the row itself cannot say - the activation type and the click hints. Drawn as a tooltip
-     * rather than permanent lines so the list stays readable and the explanation appears exactly
-     * where it applies.
-     *
-     * <p>Only techniques the caster has actually learned are described; a locked row shows its name,
-     * its kind and the line that says to unlock it in the skill tree, and the tree itself is where
-     * the lesson is read. Showing a locked technique's full text here read as if it were already
-     * available, and a group row dumped the description of every arm - including the ones the caster
-     * had not bought - on top of the one they could cast.</p>
-     */
-    /**
      * The techniques this one grows from, named under its description. Only the names are shown: the
      * percentage already on the row is the already-multiplied result, and the weights would read as
      * arithmetic homework rather than a hint.
@@ -1443,6 +1432,18 @@ public class JutsuScreen extends Screen {
                 .withStyle(ChatFormatting.GOLD));
     }
 
+    /**
+     * The reference card for the row under the pointer: what the technique is, how it is cast, and
+     * what the row itself cannot say - the activation type and the click hints. Drawn as a tooltip
+     * rather than permanent lines so the list stays readable and the explanation appears exactly
+     * where it applies.
+     *
+     * <p>Only techniques the caster has actually learned are described; a locked row shows its name,
+     * its kind and the line that says to unlock it in the skill tree, and the tree itself is where
+     * the lesson is read. Showing a locked technique's full text here read as if it were already
+     * available, and a group row dumped the description of every arm - including the ones the caster
+     * had not bought - on top of the one they could cast.</p>
+     */
     private void renderHoverTooltip(GuiGraphics guiGraphics, int mouseX, int mouseY) {
         if (!this.ninjaModeEnabled || this.pages == null || this.entries == null) {
             return;

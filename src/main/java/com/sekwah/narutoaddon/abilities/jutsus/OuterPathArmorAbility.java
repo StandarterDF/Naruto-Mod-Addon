@@ -2,6 +2,7 @@ package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
 import com.sekwah.narutoaddon.abilities.ModeFlight;
+import com.sekwah.narutoaddon.abilities.ModeResourceCurve;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.config.NarutoConfig;
@@ -42,9 +43,6 @@ public class OuterPathArmorAbility extends Ability implements Ability.Toggled, A
     }
 
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "outer_armor");
-
-    /** What the shell costs for every tick it is worn. */
-    private static final float COST_PER_TICK = 0.4f;
 
     /** Ticks before the caster's own regeneration resumes after paying for the shell. */
     private static final int CHAKRA_REGEN_DELAY = 10;
@@ -88,6 +86,19 @@ public class OuterPathArmorAbility extends Ability implements Ability.Toggled, A
     }
 
     @Override
+    public boolean canStartToggle(Player player, INinjaData ninjaData) {
+        if (!super.canStartToggle(player, ninjaData)) {
+            return false;
+        }
+        // Wearing the shell feeds the stance and the eye that wears it once. The gate is the
+        // Rinnegan (the handleCost refuses the Six Paths body), so the parent is the eye, not the
+        // Sharingan; the stance drains per tick, so the opening is read as mid class.
+        ninjaData.addModeStrainSeconds(ID, 2.0f);
+        ninjaData.addModeStrainSeconds(new ResourceLocation("narutoaddon", "rinnegan"), 1.0f);
+        return true;
+    }
+
+    @Override
     public boolean handleCost(Player player, INinjaData ninjaData, int chargeAmount) {
         if (!NarutoConfig.rinneganEnabled) {
             player.displayClientMessage(Component.translatable("jutsu.fail.rinnegan.disabled")
@@ -108,7 +119,8 @@ public class OuterPathArmorAbility extends Ability implements Ability.Toggled, A
                     .withStyle(ChatFormatting.RED), true);
             return false;
         }
-        float cost = this.masteryCost(ninjaData, COST_PER_TICK);
+        // The shell drains on the shared curve (mastery is already inside it).
+        float cost = ModeResourceCurve.currentUpkeepPerTick(ID, ninjaData);
         if (ninjaData.getChakra() < cost) {
             player.displayClientMessage(Component.translatable("jutsu.fail.notenoughchakra",
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW)), true);

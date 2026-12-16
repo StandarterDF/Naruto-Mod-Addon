@@ -167,7 +167,7 @@ public final class SenriganOreRegistry {
                 .orElse(namespace);
     }
 
-    /** Kept for callers that build a tag key by hand; not used by the scan itself. */
+    /** Currently unused; kept for callers that build a tag key by hand. */
     public static TagKey<Block> tag(String path) {
         return TagKey.create(Registries.BLOCK, new ResourceLocation("forge", path));
     }

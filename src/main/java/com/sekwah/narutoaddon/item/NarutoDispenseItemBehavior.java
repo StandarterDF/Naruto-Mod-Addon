@@ -16,7 +16,8 @@ import net.minecraft.world.level.block.DispenserBlock;
 public class NarutoDispenseItemBehavior {
 
     /**
-     * Dispense the specified stack, play the dispense sound and spawn particles. {@link DispenseItemBehavior#bootStrap()}
+     * Registers the addon's projectile dispense behaviors - kunai, shuriken, explosive kunai and
+     * senbon - with the dispenser block, so dispensers fire them like vanilla arrows.
      */
     public static void register() {
         DispenserBlock.registerBehavior(NarutoItems.KUNAI.get(), new AbstractProjectileDispenseBehavior() {

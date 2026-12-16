@@ -30,10 +30,14 @@ public final class CuriosCompat {
 
     /** The public handler interface; looking the method up here avoids package-private impl classes. */
     private static final String HANDLER = "top.theillusivec4.curios.api.type.capability.ICuriosItemHandler";
+    private static final String STACKS_HANDLER =
+            "top.theillusivec4.curios.api.type.inventory.ICurioStacksHandler";
 
     /** Cached lookups; a failure is remembered, so a missing or renamed API is not retried every tick. */
     private static Method inventoryMethod;
     private static Method equippedMethod;
+    private static Method stacksHandlerMethod;
+    private static Method stacksMethod;
     private static boolean broken;
 
     private CuriosCompat() {
@@ -63,6 +67,46 @@ public final class CuriosCompat {
     /** @return whether one of this item is worn in a curio slot. */
     public static boolean has(Player player, Item item) {
         return count(player, item) > 0;
+    }
+
+    /**
+     * @return whether one of this item is worn in a specific curio slot type, such as {@code charm}
+     *     (the amulet slot) or {@code necklace}.
+     */
+    public static boolean hasInSlot(Player player, String slotId, Item item) {
+        if (broken || player == null || slotId == null || item == null || !isLoaded()) {
+            return false;
+        }
+        try {
+            Object handler = handler(player);
+            if (handler == null) {
+                return false;
+            }
+            if (stacksHandlerMethod == null) {
+                stacksHandlerMethod = Class.forName(HANDLER).getMethod("getStacksHandler", String.class);
+            }
+            Object optional = stacksHandlerMethod.invoke(handler, slotId);
+            if (!(optional instanceof java.util.Optional<?> found) || found.isEmpty()) {
+                return false;
+            }
+            if (stacksMethod == null) {
+                stacksMethod = Class.forName(STACKS_HANDLER).getMethod("getStacks");
+            }
+            Object stacks = stacksMethod.invoke(found.get());
+            if (!(stacks instanceof IItemHandler inventory)) {
+                return false;
+            }
+            for (int slot = 0; slot < inventory.getSlots(); slot++) {
+                ItemStack stack = inventory.getStackInSlot(slot);
+                if (!stack.isEmpty() && stack.is(item)) {
+                    return true;
+                }
+            }
+            return false;
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError failure) {
+            broken = true;
+            return false;
+        }
     }
 
     /**
@@ -145,19 +189,12 @@ public final class CuriosCompat {
     }
 
     /** @return the equipped-curios inventory, or null when Curios is absent or the lookup failed. */
-    private static IItemHandler equipped(Player player) {        if (broken || player == null || !isLoaded()) {
+    private static IItemHandler equipped(Player player) {
+        if (broken || player == null || !isLoaded()) {
             return null;
         }
         try {
-            if (inventoryMethod == null) {
-                Class<?> api = Class.forName(API);
-                inventoryMethod = api.getMethod("getCuriosInventory", LivingEntity.class);
-            }
-            Object optional = inventoryMethod.invoke(null, player);
-            if (!(optional instanceof LazyOptional<?> lazy)) {
-                return null;
-            }
-            Object handler = lazy.resolve().orElse(null);
+            Object handler = handler(player);
             if (handler == null) {
                 return null;
             }
@@ -172,5 +209,18 @@ public final class CuriosCompat {
             broken = true;
             return null;
         }
+    }
+
+    /** @return the Curios item handler capability on the player, or null when Curios is absent. */
+    private static Object handler(Player player) throws ReflectiveOperationException {
+        if (inventoryMethod == null) {
+            Class<?> api = Class.forName(API);
+            inventoryMethod = api.getMethod("getCuriosInventory", LivingEntity.class);
+        }
+        Object optional = inventoryMethod.invoke(null, player);
+        if (!(optional instanceof LazyOptional<?> lazy)) {
+            return null;
+        }
+        return lazy.resolve().orElse(null);
     }
 }

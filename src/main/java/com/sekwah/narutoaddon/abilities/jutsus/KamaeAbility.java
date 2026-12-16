@@ -190,7 +190,7 @@ public class KamaeAbility extends Ability implements Ability.Toggled, Ability.Ha
         }
 
         // The middle guard is the one the plate cannot give: it is given as an effect, refreshed
-        // with a short duration so it is gone within a second of the blade being lowered.
+        // with a short duration (60 ticks) so it is gone within three seconds of the blade being lowered.
         if (stance == MIDDLE && player.tickCount % EFFECT_REFRESH == 0) {
             player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE,
                     EFFECT_DURATION, 0, false, false, true));
@@ -273,7 +273,7 @@ public class KamaeAbility extends Ability implements Ability.Toggled, Ability.Ha
     @Override
     public void handleAbilityEnded(Player player, INinjaData ninjaData, int ticksActive) {
         stripModifiers(player);
-        // The middle guard's resistance was given a second of life rather than stripped here, so a
+        // The middle guard's resistance was given three seconds of life rather than stripped here, so a
         // potion the caster has drunk is not taken with it.
         player.getPersistentData().remove(UNTIL_TAG);
         player.getPersistentData().remove(OPEN_TAG);

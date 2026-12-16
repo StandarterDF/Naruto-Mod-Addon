@@ -54,6 +54,9 @@ public class SenriganDeathmarkAbility extends Ability implements Ability.Toggled
             return false;
         }
         this.registerCooldown(player, ninjaData, key);
+        // Marking a target costs no chakra (handleCost is free), so the eye gets the small share.
+        // The mark has no row of its own, so the share goes to the Senrigan once, not twice.
+        ninjaData.addModeStrainSeconds(new ResourceLocation("narutoaddon", "senrigan"), 0.5f);
         return true;
     }
 

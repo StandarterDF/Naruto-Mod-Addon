@@ -4,7 +4,9 @@ import com.sekwah.narutoaddon.abilities.Ability;
 import com.sekwah.narutoaddon.abilities.jutsus.SenriganAbility;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.config.NarutoConfig;
-import com.sekwah.narutoaddon.entity.ChakraMarkerEntity;
+import com.sekwah.narutoaddon.entity.DeathmarkLogEntity;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -72,9 +74,8 @@ public class SenriganDeathstepAbility extends Ability implements Ability.Cooldow
                             .withStyle(ChatFormatting.RED), true);
             return false;
         }
-        ResourceLocation markerDim = ninjaData.getDeathmarkDimension();
-        if (markerDim == null || !markerDim.equals(player.level().dimension().location())) {
-            player.displayClientMessage(Component.translatable("jutsu.fail.wrongdimension",
+        if (ninjaData.getDeathmarkDimension() == null) {
+            player.displayClientMessage(Component.translatable("jutsu.fail.nomarker",
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
                             .withStyle(ChatFormatting.RED), true);
             return false;
@@ -86,6 +87,8 @@ public class SenriganDeathstepAbility extends Ability implements Ability.Cooldow
             return false;
         }
         ninjaData.useChakra(cost, CHAKRA_REGEN_DELAY);
+        // Stepping to the mark is a real spend on the eye: mid share to Senrigan (40).
+        ninjaData.addModeStrainSeconds(new ResourceLocation("narutoaddon", "senrigan"), 2.0f);
         return true;
     }
 
@@ -116,6 +119,10 @@ public class SenriganDeathstepAbility extends Ability implements Ability.Cooldow
         this.discardOwnedMarkers(targetLevel, target, 4.0d, serverPlayer);
 
         ninjaData.setDeathmarkLoc(null, null);
+        serverPlayer.getPersistentData().remove(DeathmarkLogEntity.ENTITY_TAG);
+
+        // Five seconds of Resistance V after arriving, so the way back is not cut short.
+        serverPlayer.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 20 * 5, 4, false, true, true));
 
         ServerLevel level = serverPlayer.serverLevel();
         level.sendParticles(ParticleTypes.PORTAL, serverPlayer.getX(), serverPlayer.getY() + 1.0d, serverPlayer.getZ(),
@@ -126,12 +133,7 @@ public class SenriganDeathstepAbility extends Ability implements Ability.Cooldow
     }
 
     private void discardOwnedMarkers(ServerLevel level, Vec3 center, double radius, ServerPlayer owner) {
-        for (ChakraMarkerEntity marker : level.getEntitiesOfClass(ChakraMarkerEntity.class,
-                new AABB(center, center).inflate(radius))) {
-            if (marker.isOwnedBy(owner)) {
-                marker.discard();
-            }
-        }
+        DeathmarkLogEntity.discardOwnedNear(level, center, radius, owner);
     }
 
     private ServerLevel markerLevel(Player player, ResourceLocation dimension) {

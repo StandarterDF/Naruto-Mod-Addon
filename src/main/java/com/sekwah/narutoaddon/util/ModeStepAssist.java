@@ -103,12 +103,13 @@ public final class ModeStepAssist {
     /**
      * The height for a body whose player object is at hand.
      *
-     * <p>The lightning charge is the one stance that also keeps its own mark while it runs
-     * ({@link LightningModeAbility#isActive(Player)}). The toggle set is the normal source of truth,
-     * but the charge can be held through the base mod's pipeline while the addon layer has no entry,
-     * and a body that is visibly crackling should still walk over a block. Asking the mark as well
-     * makes the step follow the mode rather than the bookkeeping; the two are checked together and
-     * only the one-block tier is added here, so no other stance is raised by this.</p>
+     * <p>The lightning charge and the Samehada cloak each keep their own mark while they run
+     * ({@link LightningModeAbility#isActive(Player)}, {@code SamehadaItem#isCloakActive} on either
+     * hand). The toggle set is the normal source of truth, but a mode can be held through the base
+     * mod's pipeline while the addon layer has no entry, and a body that is visibly crackling or
+     * wearing a cloak should still walk over a block. Asking the marks as well makes the step follow
+     * the mode rather than the bookkeeping; they are checked together and only the one-block tier
+     * is added here, so no other stance is raised by this.</p>
      */
     public static float stepHeight(Player player, INinjaData data) {
         float height = stepHeight(data);

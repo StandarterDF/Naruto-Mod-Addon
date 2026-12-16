@@ -46,16 +46,14 @@ import java.util.UUID;
 
 /**
  * The consequences of the dharma sewing techniques: a portal that has been sewn shut, a door that
- * has been sewn to its frame, and a caster whose steps the world does not hear.
+ * has been sewn to its frame, a pearl refused at a sealed portal, a sewing pocket that closes when
+ * its time is up, and a death inside the dharma dimension that sends the caster home.
  *
  * <p>Blocks cannot carry data the way an entity can, so the two block techniques keep their state in
  * the server's memory: the position of every seam, what was there before it was sewn, and when the
  * seam lets go. The sweeps here are the other half of those casts - the techniques write, this class
  * restores, expires and refuses. Nothing is persisted on purpose: a seal is a moment, not a change to
  * the world, and losing the table on shutdown only means a portal keeps whatever state the save has.</p>
- *
- * <p>The silent step belongs here for the same reason: it is a tag the game event dispatcher reads,
- * and the tag is only true while the eye that pays for it is open.</p>
  */
 @Mod.EventBusSubscriber(modid = "narutoaddon", bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class SewingEvents {
@@ -344,7 +342,7 @@ public final class SewingEvents {
     }
 
     // ---------------------------------------------------------------------------------------------
-    // Silent step
+    // Sewing pocket
     // ---------------------------------------------------------------------------------------------
 
     @SubscribeEvent

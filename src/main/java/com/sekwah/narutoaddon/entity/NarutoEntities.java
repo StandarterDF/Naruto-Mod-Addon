@@ -15,7 +15,6 @@ import com.sekwah.narutoaddon.entity.projectile.ExplosiveKunaiEntity;
 import com.sekwah.narutoaddon.entity.projectile.MinatoKunaiEntity;
 import com.sekwah.narutoaddon.entity.projectile.KunaiEntity;
 import com.sekwah.narutoaddon.entity.projectile.SenbonEntity;
-import com.sekwah.narutoaddon.entity.projectile.ShibukiBulletEntity;
 import com.sekwah.narutoaddon.entity.projectile.ShurikenEntity;
 import com.sekwah.narutoaddon.entity.projectile.SmokeBombEntity;
 import net.minecraft.world.entity.Entity;
@@ -50,7 +49,6 @@ public class NarutoEntities {
     public static final RegistryObject<EntityType<ShurikenEntity>> SHURIKEN = register("shuriken",
             EntityType.Builder.<ShurikenEntity>of(ShurikenEntity::new, MobCategory.MISC).sized(0.5F, 0.5F).setTrackingRange(8));
 
-    // func_233608_b_ is updateInterval
     public static final RegistryObject<EntityType<PaperBombEntity>> PAPER_BOMB = register("paper_bomb",
             EntityType.Builder.<PaperBombEntity>of(PaperBombEntity::new, MobCategory.MISC).fireImmune().sized(0.5F, 0.5F).setTrackingRange(10).clientTrackingRange(10));
 
@@ -64,8 +62,8 @@ public class NarutoEntities {
             EntityType.Builder.<RasenshurikenJutsuEntity>of(RasenshurikenJutsuEntity::new, MobCategory.MISC).fireImmune().sized(0.6F, 0.6F).clientTrackingRange(6).updateInterval(10));
 
     /**
-     * The thrown Tailed Beast Bomb. Sized to hold the largest sphere it can draw: a full charge
-     * throws a ball a block across.
+     * The thrown Tailed Beast Bomb. The rendered sphere grows to a radius of 1.0 at full charge
+     * (a two-block-wide ball); the hitbox is sized 1.2 to cover it.
      */
     public static final RegistryObject<EntityType<TailedBallEntity>> TAILED_BALL = register("tailed_ball",
             EntityType.Builder.<TailedBallEntity>of(TailedBallEntity::new, MobCategory.MISC).fireImmune().sized(1.2F, 1.2F).clientTrackingRange(8).updateInterval(10));
@@ -105,6 +103,13 @@ public class NarutoEntities {
             EntityType.Builder.<ChakraMarkerEntity>of(ChakraMarkerEntity::new, MobCategory.MISC).fireImmune().sized(0.5F, 1.0F).clientTrackingRange(10));
 
     /**
+     * The separate log left at the place of death by the Senrigan deathmark. A distinct entity type
+     * so it never replaces or consumes the chakra marker log.
+     */
+    public static final RegistryObject<EntityType<DeathmarkLogEntity>> DEATHMARK_LOG = register("deathmark_log",
+            EntityType.Builder.<DeathmarkLogEntity>of(DeathmarkLogEntity::new, MobCategory.MISC).fireImmune().sized(0.5F, 1.0F).clientTrackingRange(10));
+
+    /**
      * The bank of smoke left by the smoke screen technique. It carries no model and is never summoned,
      * only created by the technique, so it only needs a box wide enough to hold the area it hides.
      */
@@ -119,14 +124,6 @@ public class NarutoEntities {
             EntityType.Builder.<SmokeBombEntity>of(SmokeBombEntity::new, MobCategory.MISC).sized(0.25F, 0.25F).clientTrackingRange(6).updateInterval(10));
 
     /**
-     * Shibuki's slow blast shell. It is created by the sword's sneak art, never summoned or saved as
-     * an item, and it is immune to being hit; the small box is only for the renderer and collision.
-     */
-    public static final RegistryObject<EntityType<ShibukiBulletEntity>> SHIBUKI_BULLET = register("shibuki_bullet",
-            EntityType.Builder.<ShibukiBulletEntity>of(ShibukiBulletEntity::new, MobCategory.MISC)
-                    .fireImmune().noSummon().sized(0.35F, 0.35F).clientTrackingRange(8).updateInterval(2));
-
-    /**
      * The invisible centre of the Chibaku Tensei ball. It carries no model and no hitbox work: the
      * ball around it is drawn by the renderer, so the box only has to be big enough not to matter.
      * The tracking range is the widest the game allows, because the ball is meant to be seen across
@@ -139,8 +136,9 @@ public class NarutoEntities {
             EntityType.Builder.<DharmaCubeEntity>of(DharmaCubeEntity::new, MobCategory.MISC).fireImmune().sized(2.0F, 2.0F).clientTrackingRange(16).updateInterval(2));
 
     /**
-     * One visual block of an earth wall climbing out of the ground. It carries no hitbox and is never
-     * summoned by the player: the technique spawns it just before the real block is placed.
+     * One visual block of an earth wall climbing out of the ground. It is not pickable
+     * ({@code EarthWallEntity#isPickable} returns false) and is never summoned by the player: the
+     * technique spawns it just before the real block is placed.
      */
     public static final RegistryObject<EntityType<EarthWallEntity>> EARTH_WALL = register("earth_wall",
             EntityType.Builder.<EarthWallEntity>of(EarthWallEntity::new, MobCategory.MISC).fireImmune().noSummon().sized(1.0F, 1.0F).clientTrackingRange(10).updateInterval(10));
@@ -158,6 +156,7 @@ public class NarutoEntities {
         event.put(SUBSTITUTION_LOG.get(), SubstitutionLogEntity.createAttributes().build());
         event.put(SHADOW_CLONE.get(), ShadowCloneEntity.createAttributes().build());
         event.put(CHAKRA_MARKER.get(), ChakraMarkerEntity.createAttributes().build());
+        event.put(DEATHMARK_LOG.get(), DeathmarkLogEntity.createAttributes().build());
         event.put(MIND_BODY_DUMMY.get(), MindBodyDummyEntity.createAttributes().build());
     }
 

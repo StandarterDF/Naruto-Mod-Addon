@@ -24,9 +24,8 @@ import java.util.List;
  * caster when it cuts peaceful creatures. Mirrors the base mod's Samehada behaviour, but lives
  * under the addon's own namespace and namespace of registries.
  *
- * <p>Mastery tracking for the feeding roll is intentionally simplified here (constant chance) because
- * the base mod's Mastery.recordCredit(ResourceLocation, ...) overload is not available in the
- * 1.11.0 jar the addon compiles against.</p>
+ * <p>Mastery tracking for the feeding roll is intentionally simplified here to a constant chance:
+ * the feeding roll pays nothing into mastery.</p>
  */
 public class SamehadaItem extends ComboSwordItem {
 

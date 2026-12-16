@@ -23,9 +23,10 @@ import java.util.List;
  *
  * <p>It borrows the same view matrix the chakra sense captured at {@code AFTER_PARTICLES}, and draws
  * after the level for the same reason: that is late enough that the boxes sit over the terrain
- * instead of being hidden by it. Each mark is a wireframe cube on its block, all of them in the same
- * bright colour: the pulse reports presence, so telling coal from diamond by colour is exactly what
- * the caster has to do themselves. The whole picture fades out over the last second of the pulse in
+ * instead of being hidden by it. Each mark is a wireframe cube on its block: the ore pulse is drawn
+ * in one bright colour and the Byakugan vein in its own blue, so the two senses stay distinguishable;
+ * telling one ore from another by colour is exactly what the caster has to do themselves. The whole
+ * picture fades out over the last second of the pulse in
  * {@link ClientOreSenseData}, so the boxes dissolve rather than blink off.</p>
  *
  * <p>The boxes are drawn with the depth test off, not with the depth buffer cleared. A shader pack

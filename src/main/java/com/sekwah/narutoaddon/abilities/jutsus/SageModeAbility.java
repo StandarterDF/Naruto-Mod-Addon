@@ -112,14 +112,16 @@ public class SageModeAbility extends Ability {
     private static final int EFFECT_REFRESH = 10;
 
     /**
-     * Mastery at which each of the mode's perks first appears, and where the two that grow get their
-     * second step. A beginner who barely holds the mode gets nothing but a little speed and a slower
-     * burn; strength, then toughness, then the leap and finally regeneration are all earned by using
-     * it. This is deliberate - opening the gate for the first time should not hand over the whole
-     * list at once.
+     * Mastery at which each of the mode's perks first appears. A beginner who barely holds the mode
+     * gets nothing but a little speed and a slower burn; speed doubles at {@link #SPEED_UP_AT}, then
+     * toughness, then the leap and finally the slow mend are all earned by using it. Damage is the
+     * mode-wide percent in ModePower, not a Strength effect. This is deliberate - opening the gate
+     * for the first time should not hand over the whole list at once.
      */
     private static final float SPEED_UP_AT = 0.6f;
+    /** Unused: strength was folded into the mode-wide damage percent in ModePower. */
     private static final float STRENGTH_AT = 0.15f;
+    /** Unused: strength was folded into the mode-wide damage percent in ModePower. */
     private static final float STRENGTH_UP_AT = 0.6f;
     private static final float RESISTANCE_AT = 0.35f;
     private static final float JUMP_AT = 0.5f;
@@ -157,10 +159,13 @@ public class SageModeAbility extends Ability {
     private static final double SENSE_RADIUS = 15.0d;
     private static final double SENSE_RADIUS_MASTER = 15.0d;
 
-    /** Mastery at which the perception widens to its full reach. */
+    /**
+     * Mastery at which the perception switches to its master radius. Both radii are fifteen, so the
+     * sense does not actually widen; the switch is kept for a future radius bump.
+     */
     private static final float SENSE_UP_AT = 0.85f;
 
-    /** Standing still this long counts as rooted, doubling the perception radius. */
+    /** Unused: the rooted-perception doubling was removed; the still count is written but never read. */
     private static final int STILL_TICKS = 20;
 
     /** Squared distance per tick under which the caster counts as not moving. */
@@ -322,22 +327,6 @@ public class SageModeAbility extends Ability {
         ninjaData.resetModeElapsed(ID);
         clearPerks(player);
         player.displayClientMessage(Component.translatable("jutsu.sage.end").withStyle(ChatFormatting.YELLOW), true);
-    }
-
-    /**
-     * Ends the mode because the open gates are burning the body from the inside. This is a clean
-     * release, not the dry-pool collapse: no frog transformation and no re-entry lock. The gates
-     * themselves already refuse every stance while they are open, so a lock would only outlive the
-     * cause.
-     */
-    public static void endForGates(Player player, INinjaData ninjaData) {
-        if (ninjaData != null && ninjaData.isSageMode()) {
-            end(player, ninjaData);
-            // The mode has a flag and a toggle entry; ending it by hand removes both. Clearing the
-            // entry here keeps the next press a fresh start instead of a no-op close of a stance that
-            // is no longer running.
-            ToggleState.clear(ninjaData, ID);
-        }
     }
 
     /**
@@ -585,8 +574,9 @@ public class SageModeAbility extends Ability {
     }
 
     /**
-     * Counts how long the caster has stood on one spot, for the rooted perception. Movement over a
-     * sixth of a block resets the count; anything under it lets it grow, capped well past caring.
+     * Counts how long the caster has stood on one spot. Movement over 0.15 blocks resets the count;
+     * anything under it lets it grow, capped well past caring. The count is only written for future
+     * readers - {@link #stillTicks} has no callers and the perception does not use it.
      */
     private static void trackStillness(Player player) {
         CompoundTag data = player.getPersistentData();

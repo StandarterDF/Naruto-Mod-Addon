@@ -468,7 +468,7 @@ public final class TechniqueDependencies {
     /**
      * The skill-tree branch a technique belongs to, or null for the basics that no board owns. The
      * tree is the source of truth: a node says where it sits, and every registered ability has one.
-     * The only additions are the two scroll-only techniques with no node.
+     * The only addition is the single scroll-only technique with no node (kirin).
      */
     public static SkillBranch branchOf(ResourceLocation ability) {
         if (ability == null) {

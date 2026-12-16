@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.NarutoAbilities;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.config.NarutoConfig;
@@ -27,6 +28,11 @@ import net.minecraft.world.phys.Vec3;
  * sides - server side here and client side in {@code ClientAdhesionHandler} - because a player's
  * velocity is theirs to send, and a nudge that only lives on the server is thrown away by the client
  * on the next movement packet.</p>
+ *
+ * <p>The price follows the same flag as the motion: chakra and stamina are paid only on the ticks
+ * the caster is actually pressed into a surface. An enabled stance that is not holding anything is
+ * free, and a free tick does not re-arm the regeneration pause - otherwise leaving the toggle on
+ * would quietly drain both bars while the caster walked on flat ground.</p>
  */
 public class ChakraAdhesionAbility extends Ability implements Ability.Toggled, Ability.HandleEnded {
     /**
@@ -40,17 +46,22 @@ public class ChakraAdhesionAbility extends Ability implements Ability.Toggled, A
 
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "chakra_adhesion");
 
-    /** Chakra burnt for every tick the hold is kept. */
+    /** Chakra burnt for every tick the grip is held. */
     private static final float CHAKRA_PER_TICK = 0.15f;
-    /** Stamina burnt for every tick the hold is kept. */
+    /** Stamina burnt for every tick the grip is held. */
     private static final float STAMINA_PER_TICK = 0.1f;
     private static final int STAMINA_REGEN_DELAY = 10;
 
     private static final int CHAKRA_REGEN_DELAY = 10;
 
-    /** How fast the caster rises, in blocks per tick, from untrained to fully mastered. */
-    private static final double BASE_CLIMB_SPEED = 0.12d;
-    private static final double MASTERY_CLIMB_SPEED = 0.08d;
+    /**
+     * How fast the caster rises, in blocks per tick, from untrained to fully mastered. The base is
+     * a little faster than the old 0.12 so the stance does not feel like a crawl at zero mastery,
+     * and the mastery part is doubled: the full climb is 0.30/tick (six blocks a second) against
+     * the old 0.20. Practice has to be felt on a wall, not just measured in a tooltip.
+     */
+    private static final double BASE_CLIMB_SPEED = 0.14d;
+    private static final double MASTERY_CLIMB_SPEED = 0.16d;
 
     @Override
     public ActivationType activationType() {
@@ -64,6 +75,14 @@ public class ChakraAdhesionAbility extends Ability implements Ability.Toggled, A
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
                     .withStyle(ChatFormatting.RED), true);
             return false;
+        }
+        // Nothing is charged while there is nothing to hold. The base pipeline runs handleCost for
+        // every enabled toggle on every tick and only then calls performServer, so without this gate
+        // the stance would burn chakra and stamina while the caster simply stood on flat ground.
+        // A free tick must not re-arm the regeneration pause either: paying zero but still delaying
+        // the trickle would leave the bars falling for as long as the toggle is left on.
+        if (!isGripping(player)) {
+            return true;
         }
         float cost = this.masteryCost(ninjaData, CHAKRA_PER_TICK);
         if (ninjaData.getChakra() < cost) {
@@ -84,19 +103,38 @@ public class ChakraAdhesionAbility extends Ability implements Ability.Toggled, A
     }
 
     /**
-     * Climbs the caster up whatever they are pressed against. Only the vertical part of the motion is
-     * touched, so the sideways speed they carried into the wall keeps working along it.
+     * Whether the caster is pressed into a surface this tick - the same flag the climb itself is
+     * built on, so the price and the effect always answer the same question. Hanging motionless
+     * without pushing into the wall is not a grip: there is no climb and therefore no bill.
      */
+    public static boolean isGripping(Player player) {
+        return player.horizontalCollision;
+    }
+
+    /**
+     * The chakra this tick really costs after mastery, or zero when there is nothing to hold. The
+     * mode forecast reads this instead of the stored flat average, otherwise its countdown would
+     * keep running down while the caster walks on flat ground and pays nothing.
+     */
+    public static float chargedUpkeepPerTick(INinjaData ninjaData, Player player) {
+        if (!isGripping(player)) {
+            return 0.0f;
+        }
+        return NarutoAbilities.CHAKRA_ADHESION.get().masteryCost(ninjaData, CHAKRA_PER_TICK);
+    }
+
     /**
      * The stance is a toggle now: the climb is applied every tick it stays up, on both sides. Mastery
      * is credited per active tick rather than per activation.
      */
     @Override
     public void performServer(Player player, INinjaData ninjaData, int ticksActive) {
-        this.recordMasteryCredit(player, ninjaData, MASTERY_CREDIT_PER_TICK);
         if (!player.horizontalCollision) {
             return;
         }
+        // Mastery is credited for the time the wall actually holds the caster, not for switching the
+        // stance on and leaving it running while walking on flat ground.
+        this.recordMasteryCredit(player, ninjaData, MASTERY_CREDIT_PER_TICK);
         Vec3 motion = player.getDeltaMovement();
         player.setDeltaMovement(motion.x, climbSpeed(ninjaData), motion.z);
         // The client owns its own velocity; without this the nudge would be overwritten next tick.

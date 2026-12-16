@@ -60,6 +60,10 @@ public class JukenPurgeAbility extends Ability implements Ability.Cooldown {
             return false;
         }
         ninjaData.useChakra(cost, 20);
+        // A successful cast feeds the eye that wears it once. The price is 40, which the strain
+        // scale reads as mid class — the same share Mountain Collapse pays, more than the light
+        // eye techniques pay.
+        ninjaData.addModeStrainSeconds(new ResourceLocation("narutoaddon", "byakugan"), 2.0f);
         return true;
     }
 
@@ -86,7 +90,8 @@ public class JukenPurgeAbility extends Ability implements Ability.Cooldown {
             target.removeEffect(effect.getEffect());
         }
         target.hurt(level.damageSources().playerAttack(player),
-                Mastery.scaledBonus(ninjaData, this, DAMAGE));
+                com.sekwah.narutoaddon.util.ChakraScaling.scaleFlat(ninjaData,
+                        Mastery.scaledBonus(ninjaData, this, DAMAGE)));
         level.sendParticles(ParticleTypes.CRIT, target.getX(),
                 target.getY() + target.getBbHeight() * 0.5d, target.getZ(),
                 8, 0.2d, 0.2d, 0.2d, 0.1d);

@@ -60,7 +60,11 @@ public class PerfectCloakAbility extends Ability implements Ability.Toggled, Abi
     /** A stable id, so the same modifier is re-applied rather than stacked. */
     private static final UUID DAMAGE_MODIFIER_ID = UUID.fromString("c4e07a83-59b1-42df-8a6e-0d73f2b41c96");
 
-    /** Force on top of the body's own damage, at no mastery and at full mastery. */
+    /**
+     * Unused: the flat attack points the cloak used to add. {@link #applyModifier} is never called
+     * - the cloak no longer adds flat attack damage (see the comment in {@link #performServer});
+     * the damage bonus is the mode-wide percent in ModePower. Kept for reference.
+     */
     private static final double DAMAGE_BONUS = 10.0d;
     private static final double DAMAGE_BONUS_MAX = 15.0d;
 
@@ -289,7 +293,10 @@ public class PerfectCloakAbility extends Ability implements Ability.Toggled, Abi
                 SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 0.6f, 0.7f);
     }
 
-    /** Re-applied every tick so a lost modifier comes back and mastery keeps its amount current. */
+    /**
+     * Unused: never called - the cloak no longer adds flat attack points (see the comment in
+     * {@link #performServer}). Kept for reference.
+     */
     private void applyModifier(Player player, INinjaData ninjaData) {
         AttributeInstance damage = player.getAttribute(Attributes.ATTACK_DAMAGE);
         if (damage == null) {

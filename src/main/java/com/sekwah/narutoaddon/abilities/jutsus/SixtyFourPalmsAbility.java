@@ -145,6 +145,10 @@ public class SixtyFourPalmsAbility extends Ability implements Ability.Channeled,
             return false;
         }
         ninjaData.useChakra(cost, 20);
+        // The opening tick of the volley feeds the eye once; the upkeep ticks that follow are not.
+        if (chargeAmount == 0) {
+            ninjaData.addModeStrainSeconds(new ResourceLocation("narutoaddon", "byakugan"), 0.5f);
+        }
         return true;
     }
 
@@ -274,7 +278,7 @@ public class SixtyFourPalmsAbility extends Ability implements Ability.Channeled,
             float damage = ps.damage() + target.getArmorValue() * 0.15f;
             com.sekwah.narutoaddon.util.TechniqueDamage.hurtAs(target,
                     caster != null ? caster.damageSources().playerAttack(caster) : level.damageSources().magic(),
-                    damage, "sixty_four_palms");
+                    com.sekwah.narutoaddon.util.ChakraScaling.scaleFlat(caster, damage), "sixty_four_palms");
             // Only a caster who has learned the Byakugan's reading of the inner pool reaches it.
             if (caster != null) {
                 INinjaData casterData = caster.getCapability(NinjaCapabilityHandler.NINJA_DATA)

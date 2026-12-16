@@ -23,9 +23,12 @@ import java.util.UUID;
  * anyone who touches it.
  *
  * <p>The mode grows from one and a half times the caster's speed to three times as the technique is
- * practised, and it leaves a wake of sparks. Its upkeep is heavier than the settled cost until a
- * quarter of the mode is learned, then stays there: after that point mastery only buys speed, never
- * a cheaper charge. It also turns the caster into a live circuit: a melee attacker is answered with
+ * practised, and it leaves a wake of sparks. Its upkeep is a rising curve, not a settled price: it
+ * starts at a tenth of the pool per second and climbs with every second held (the ramp keeps
+ * climbing at full strength), so the hold always ends; mastery softens the starting price and
+ * slows the clock (held time counts as elapsed/(1+mastery)), but never buys a cheaper charge at
+ * full mastery. Under a clear sky the whole curve is paid at triple. It also turns the caster into
+ * a live circuit: a melee attacker is answered with
  * a shock of its own, once per mastery-scaled cooldown, see {@code ModeSealEvents}. That retaliation
  * is the whole point - a lightning user is meant to be a bad thing to hit - and it costs nothing beyond the
  * upkeep.</p>

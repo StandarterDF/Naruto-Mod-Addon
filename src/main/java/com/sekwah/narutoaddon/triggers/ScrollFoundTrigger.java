@@ -11,10 +11,10 @@ import net.minecraft.server.level.ServerPlayer;
 import javax.annotation.Nullable;
 
 /**
- * Fired the first time a scroll is read, whether it teaches a technique or is a duplicate.
+ * Fired every time a scroll is read, whether it teaches a technique or is a duplicate.
  *
- * <p>An instance may name one scroll (its ability id, e.g. {@code "scroll": "narutomod:kamui"}) or
- * accept any scroll by leaving the field out.</p>
+ * <p>An instance may name one scroll (its knowledge id, e.g. {@code "scroll": "narutoaddon:kamui_phasing"})
+ * or accept any scroll by leaving the field out.</p>
  */
 public class ScrollFoundTrigger extends SimpleCriterionTrigger<ScrollFoundTrigger.TriggerInstance> {
 

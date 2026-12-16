@@ -15,6 +15,7 @@ import net.minecraft.Util;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderStateShard;
@@ -86,7 +87,25 @@ public final class SenriganThreatOverlay {
     /** Loot icons shown on the card before the rest become a "+N". */
     private static final int MAX_LOOT_ICONS = 4;
 
+    /** How often the nearby-body list is rebuilt, in client ticks; marks are still built every frame. */
+    private static final int SCAN_INTERVAL_TICKS = 2;
+
+    /** Extra reach of the cached query so a fast-moving caster does not outrun the scan between refreshes. */
+    private static final double SCAN_MARGIN = 6.0d;
+
+    /** Upper bound on floating names one frame may draw; the nearest bodies win. */
+    private static final int MAX_NAME_LABELS = 12;
+
     private static final int FULL_BRIGHT = 0xF000F0;
+
+    /**
+     * Nearby living bodies, refreshed every {@link #SCAN_INTERVAL_TICKS} ticks. The per-frame pass
+     * still checks liveness, distance and the crosshair against the fresh positions, so movement stays
+     * smooth; only the world query itself is throttled.
+     */
+    private static final List<LivingEntity> nearbyCache = new ArrayList<>();
+    private static ClientLevel scannedLevel;
+    private static int scanTtl;
 
     /**
      * The body the crosshair is on, or null. Written once per frame by {@link #render} and read by
@@ -168,7 +187,16 @@ public final class SenriganThreatOverlay {
         if (ninjaData == null || !SenriganAbility.isActive(ninjaData)) {
             ClientThreatDrops.clear();
             focusedEntity = null;
+            clearScan();
+        } else if (scanTtl > 0) {
+            scanTtl--;
         }
+    }
+
+    private static void clearScan() {
+        nearbyCache.clear();
+        scannedLevel = null;
+        scanTtl = 0;
     }
 
     @SubscribeEvent
@@ -180,6 +208,7 @@ public final class SenriganThreatOverlay {
         if (mc.level == null || mc.player == null || mc.options.hideGui) {
             ClientThreatDrops.clear();
             focusedEntity = null;
+            clearScan();
             return;
         }
         INinjaData ninjaData = mc.player.getCapability(NinjaCapabilityHandler.NINJA_DATA).resolve().orElse(null);
@@ -187,6 +216,7 @@ public final class SenriganThreatOverlay {
                 || !com.sekwah.narutoaddon.client.senrigan.SenriganVisionSettings.get().showsThreats()) {
             ClientThreatDrops.clear();
             focusedEntity = null;
+            clearScan();
             return;
         }
 
@@ -196,8 +226,15 @@ public final class SenriganThreatOverlay {
         Vec3 look = new Vec3(forward.x(), forward.y(), forward.z());
         float partial = event.getPartialTick();
 
-        List<LivingEntity> nearby = mc.level.getEntitiesOfClass(LivingEntity.class,
-                mc.player.getBoundingBox().inflate(RANGE), entity -> entity != mc.player);
+        if (scanTtl <= 0 || scannedLevel != mc.level) {
+            nearbyCache.clear();
+            nearbyCache.addAll(mc.level.getEntitiesOfClass(LivingEntity.class,
+                    mc.player.getBoundingBox().inflate(RANGE + SCAN_MARGIN),
+                    entity -> entity != mc.player && !(entity instanceof ArmorStand)));
+            scannedLevel = mc.level;
+            scanTtl = SCAN_INTERVAL_TICKS;
+        }
+        List<LivingEntity> nearby = nearbyCache;
         if (nearby.isEmpty()) {
             focusedEntity = null;
             return;
@@ -310,7 +347,7 @@ public final class SenriganThreatOverlay {
             any = true;
         }
         if (!any) {
-            builder.end();
+            builder.endOrDiscardIfEmpty();
             return;
         }
 
@@ -328,15 +365,40 @@ public final class SenriganThreatOverlay {
      * once per frame by {@link #crowdCounts(List)}.</p>
      */
     private static void drawNames(Minecraft mc, PoseStack pose, Vec3 cam, List<Mark> marks, int[] neighbours) {
-        Font font = mc.font;
-        MultiBufferSource.BufferSource buffer = mc.renderBuffers().bufferSource();
-        boolean any = false;
-
+        // Keep the nearest MAX_NAME_LABELS bodies that are allowed a name. In a large crowd the
+        // rest stay as diamonds: a wall of identical far-away labels costs text batches and reads
+        // no better than a marker.
+        int[] chosen = new int[MAX_NAME_LABELS];
+        int chosenCount = 0;
         for (int i = 0; i < marks.size(); i++) {
             Mark mark = marks.get(i);
             if (mark.entity() == focusedEntity || neighbours[i] >= CROWD_LIMIT) {
                 continue;
             }
+            if (chosenCount < MAX_NAME_LABELS) {
+                chosen[chosenCount++] = i;
+            } else {
+                int farthest = 0;
+                for (int j = 1; j < MAX_NAME_LABELS; j++) {
+                    if (marks.get(chosen[j]).distance() > marks.get(chosen[farthest]).distance()) {
+                        farthest = j;
+                    }
+                }
+                if (mark.distance() < marks.get(chosen[farthest]).distance()) {
+                    chosen[farthest] = i;
+                }
+            }
+        }
+        if (chosenCount == 0) {
+            return;
+        }
+
+        Font font = mc.font;
+        MultiBufferSource.BufferSource buffer = mc.renderBuffers().bufferSource();
+        boolean any = false;
+
+        for (int c = 0; c < chosenCount; c++) {
+            Mark mark = marks.get(chosen[c]);
             float size = 0.075f + (float) mark.distance() * 0.0018f;
             String name = font.plainSubstrByWidth(mark.entity().getDisplayName().getString(), LABEL_WIDTH);
             int alpha = Mth.clamp((int) (mark.fade() * 0.75f * 255f), 0, 255);

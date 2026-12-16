@@ -159,7 +159,10 @@ public final class ClientRevealData {
         return Math.min(1f, remaining / FADE_OUT_TICKS) * Math.min(1f, remaining / total + 0.35f);
     }
 
-    /** Whether a block position is currently part of the picture. Used by the field's HP overlay. */
+    /**
+     * Whether a block position is currently part of the picture. No caller uses it yet; it is kept
+     * as a public membership query over the live markers.
+     */
     public static boolean holds(BlockPos pos) {
         for (ClientboundRevealPacket.Marker marker : markers()) {
             if (marker.pos().equals(pos)) {

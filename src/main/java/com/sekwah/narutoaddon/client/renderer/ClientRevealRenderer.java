@@ -17,7 +17,9 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.util.Mth;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
@@ -27,6 +29,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import org.joml.Matrix4f;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -141,7 +144,7 @@ public final class ClientRevealRenderer {
         List<ClientboundRevealPacket.Marker> markers = ClientRevealData.markers();
         if (markers != cachedMarkers) {
             cachedMarkers = markers;
-            cachedClusters = XrayClusterer.cluster(markers);
+            cachedClusters = XrayClusterer.cluster(markers, oreGroups(mc, markers));
             cachedKinds = XrayClusterer.kindsByPos(markers);
         }
         LAST_VIEW.set(SensingEspRenderer.viewMatrix());
@@ -237,6 +240,30 @@ public final class ClientRevealRenderer {
             modelView.popPose();
             RenderSystem.applyModelViewMatrix();
         }
+    }
+
+    /**
+     * Gives every "other ore" block its real block id as a cluster group, so different modded ores
+     * that touch are not merged into one vein. Vanilla ores keep their dedicated kind bytes.
+     */
+    private static Map<Long, Long> oreGroups(Minecraft mc, List<ClientboundRevealPacket.Marker> markers) {
+        if (mc.level == null) {
+            return Map.of();
+        }
+        Map<Long, Long> groups = new HashMap<>();
+        for (ClientboundRevealPacket.Marker marker : markers) {
+            if (marker.kind() != ClientboundRevealPacket.KIND_ORE_OTHER) {
+                continue;
+            }
+            BlockState state = mc.level.getBlockState(marker.pos());
+            if (state.isAir()) {
+                continue;
+            }
+            int blockId = BuiltInRegistries.BLOCK.getId(state.getBlock());
+            groups.put(marker.pos().asLong(),
+                    ((long) marker.kind() << 32) ^ (blockId & 0xffffffffL));
+        }
+        return groups;
     }
 
     private static void emitFace(BufferBuilder builder, Matrix4f view,
@@ -365,6 +392,7 @@ public final class ClientRevealRenderer {
             case ClientboundRevealPacket.KIND_LAVA -> new float[]{1.00f, 0.38f, 0.12f};
             case ClientboundRevealPacket.KIND_MECHANISM -> new float[]{0.55f, 1.00f, 0.45f};
             case ClientboundRevealPacket.KIND_CONTAINER -> new float[]{1.00f, 0.72f, 0.25f};
+            case ClientboundRevealPacket.KIND_PAPER_BOMB -> new float[]{1.00f, 0.30f, 0.24f};
             case ClientboundRevealPacket.KIND_ORE_COAL -> new float[]{0.45f, 0.45f, 0.45f};
             case ClientboundRevealPacket.KIND_ORE_IRON -> new float[]{216f / 255f, 175f / 255f, 147f / 255f};
             case ClientboundRevealPacket.KIND_ORE_COPPER -> new float[]{224f / 255f, 127f / 255f, 79f / 255f};

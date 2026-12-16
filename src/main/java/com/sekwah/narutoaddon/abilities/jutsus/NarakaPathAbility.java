@@ -132,6 +132,8 @@ public class NarakaPathAbility extends Ability implements Ability.Cooldown {
             return false;
         }
         ninjaData.useChakra(cost, CHAKRA_REGEN_DELAY);
+        // The court is a real spend on the eye: mid share to Rinnegan (60).
+        ninjaData.addModeStrainSeconds(new ResourceLocation("narutoaddon", "rinnegan"), 2.0f);
         return true;
     }
 

@@ -116,6 +116,8 @@ public class TsukuyomiAbility extends Ability implements Ability.Cooldown {
             return false;
         }
         ninjaData.useChakra(cost, 20);
+        // The cast feeds the eye's fatigue once (90 chakra, mid class).
+        ninjaData.addModeStrainSeconds(new ResourceLocation("narutoaddon", "sharingan"), 2.0f);
         return true;
     }
 
@@ -143,7 +145,9 @@ public class TsukuyomiAbility extends Ability implements Ability.Cooldown {
             mob.setNoAi(true);
         }
         com.sekwah.narutoaddon.util.KillCredit.credit(player, target);
-        target.hurt(player.damageSources().magic(), Mastery.scaledBonus(ninjaData, this, DAMAGE));
+        target.hurt(player.damageSources().magic(),
+                com.sekwah.narutoaddon.util.ChakraScaling.scaleFlat(ninjaData,
+                        Mastery.scaledBonus(ninjaData, this, DAMAGE)));
 
         // The illusion itself has no shape outside the victim's head, so the only thing to see is
         // the chakra of the eye pouring into it: a dark violet crown over the body.

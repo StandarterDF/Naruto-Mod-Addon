@@ -42,7 +42,7 @@ import java.util.UUID;
  * left alone.</p>
  *
  * <p>The wall grows while the technique is held: the first channel tick raises knee-high earth and
- * every ten ticks or so another layer follows, so the caster can watch the barrier climb. A tap
+ * every twenty ticks or so another layer follows, so the caster can watch the barrier climb. A tap
  * raises a low ridge instead. Each block is first a {@link EarthWallEntity} that slides up out of
  * the ground, and only when it has arrived does it become a real block - vanilla blocks cannot move,
  * so the animation and the collision are split in two.</p>

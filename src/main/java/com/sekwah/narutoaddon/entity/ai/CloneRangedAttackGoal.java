@@ -18,7 +18,8 @@ import java.util.EnumSet;
  * <p>Vanilla's {@code RangedBowAttackGoal} and {@code RangedCrossbowAttackGoal} both only accept
  * {@code Monster}s, so the approach, strafe and charge logic is repeated here for
  * {@link ShadowCloneEntity}. One goal covers all three weapons because they only differ in how long
- * the clone has to hold the trigger and what leaves the weapon in the end.</p>
+ * the clone has to hold the trigger and what leaves the weapon in the end; with no bow in hand at
+ * all the same goal paces the thrown kunai instead.</p>
  *
  * <p>Two rules are clone specific: a bow or crossbow spends the arrows the clone copied from its
  * caster (which is why the clone pops once that quiver runs dry), and the clone never shoots at

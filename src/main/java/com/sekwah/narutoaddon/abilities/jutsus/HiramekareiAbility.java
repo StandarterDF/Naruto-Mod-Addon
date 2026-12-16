@@ -36,7 +36,7 @@ import java.util.List;
  *
  * <p>The sword is not a sword in the usual sense. It is a slab of a blade wide enough to be a shield,
  * and what it is for is weight: everything the caster lands while it is up in both hands comes down
- * half again as hard, because the mass behind the blow is the technique. A ninja who can hold it up
+ * a third harder (1.35x), because the mass behind the blow is the technique. A ninja who can hold it up
  * long enough to matter can also swing it into the ground, and anything standing on stone or ore
  * loses the ground it was standing on.</p>
  *
@@ -324,7 +324,8 @@ public class HiramekareiAbility extends Ability {
                 continue;
             }
             target.hurt(player.damageSources().playerAttack(player),
-                    WeaponArtDamage.heavy(target, damage));
+                    WeaponArtDamage.heavy(target,
+                            com.sekwah.narutoaddon.util.ChakraScaling.scaleFlat(player, damage)));
             Vec3 away = target.position().subtract(centre);
             if (away.lengthSqr() < 0.01d) {
                 away = player.getLookAngle().reverse();

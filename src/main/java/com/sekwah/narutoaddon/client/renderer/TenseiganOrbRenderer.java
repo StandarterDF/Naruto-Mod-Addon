@@ -151,9 +151,9 @@ public final class TenseiganOrbRenderer {
             double pz = centerZ + rightZ * cos;
 
             // Outer glow first, then the bright core inside it.
-            TruthSeekerOrbModel.renderSphere(poseStack, consumer, px, py, pz, shellRadius,
+            TruthSeekerOrbModel.renderHaloSphere(poseStack, consumer, px, py, pz, shellRadius,
                     0xF000F0, RED, GREEN, BLUE, 0.35f);
-            TruthSeekerOrbModel.renderSphere(poseStack, consumer, px, py, pz, coreRadius,
+            TruthSeekerOrbModel.renderHaloSphere(poseStack, consumer, px, py, pz, coreRadius,
                     0xF000F0, RED, GREEN, BLUE, 1.0f);
         }
 

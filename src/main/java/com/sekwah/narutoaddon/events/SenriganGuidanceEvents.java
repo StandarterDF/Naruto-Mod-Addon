@@ -50,7 +50,7 @@ public final class SenriganGuidanceEvents {
         return GUIDED_BY_LEVEL.computeIfAbsent(level.dimension(), key -> new HashSet<>());
     }
 
-    /** Cone half-angle for guidance: targets must lie within about 30 degrees of the crosshair. */
+    /** Cone half-angle for guidance: targets must lie within about 35 degrees of the crosshair. */
     private static final double GUIDANCE_CONE_COS = 0.82d;
 
     private static final String GUIDED_TAG = "narutomod:senriganGuided";

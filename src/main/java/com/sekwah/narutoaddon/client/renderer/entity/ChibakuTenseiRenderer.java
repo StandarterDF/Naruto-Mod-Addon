@@ -72,7 +72,7 @@ public class ChibakuTenseiRenderer extends EntityRenderer<ChibakuTenseiEntity> {
     /** How long the last block takes to leave the ground, in ticks. */
     private static final int ASSEMBLY_TICKS = 200;
 
-    /** Logs the palette and the launch ring once per ball; useful while tuning the look. */
+    /** Logs the palette and the launch ring once per ball. Currently enabled, so this also logs every 20 ticks while a ball is alive; consider turning it off for release builds. */
     private static final boolean DEBUG_PALETTE = true;
 
     /** How far out on the ground a block is torn from, as a multiple of the ball's radius. */

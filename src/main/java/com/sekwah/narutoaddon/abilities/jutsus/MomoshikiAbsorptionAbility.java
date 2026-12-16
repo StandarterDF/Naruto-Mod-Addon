@@ -92,6 +92,10 @@ public class MomoshikiAbsorptionAbility extends Ability implements Ability.Chann
             return false;
         }
         ninjaData.useChakra(cost, CHAKRA_REGEN_DELAY);
+        // The opening tick of the held palm feeds the eye once; the upkeep ticks that follow are not.
+        if (chargeAmount == 0) {
+            ninjaData.addModeStrainSeconds(new ResourceLocation("narutoaddon", "rinnegan"), 0.5f);
+        }
         return true;
     }
 

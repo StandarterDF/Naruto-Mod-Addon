@@ -175,7 +175,8 @@ public class RasenganJutsuAbility extends Ability implements Ability.Channeled {
             // The stream is not a hit, it is the chakra grinding the body: a small pulse that the
             // shared technique attribution still counts, so the floor of maximum health applies to it.
             float pulse = GRIP_PULSE_DAMAGE * (0.5f + power) * (1.0f + 0.5f * mastery);
-            TechniqueDamage.hurtAs(target, player.damageSources().playerAttack(player), pulse, "rasengan");
+            TechniqueDamage.hurtAs(target, player.damageSources().playerAttack(player),
+                    com.sekwah.narutoaddon.util.ChakraScaling.scaleFlat(ninjaData, pulse), "rasengan");
             target.setLastHurtByMob(player);
             // The resistance makes this a no-op, but a body that lost the modifier (respawn, another
             // mod clearing attributes) must not be thrown out of the grip by its own pulse.
@@ -391,7 +392,8 @@ public class RasenganJutsuAbility extends Ability implements Ability.Channeled {
                 entity -> entity != player && !Friends.isOwnSide(player, entity)
                         && !(entity instanceof Player other
                         && (other.isCreative() || other.isSpectator())))) {
-            target.hurt(player.damageSources().playerAttack(player), damage);
+            target.hurt(player.damageSources().playerAttack(player),
+                    com.sekwah.narutoaddon.util.ChakraScaling.scaleFlat(ninjaData, damage));
             Vec3 away = target.position().subtract(player.position());
             if (away.lengthSqr() > 0.0001d) {
                 away = away.normalize().scale(push);

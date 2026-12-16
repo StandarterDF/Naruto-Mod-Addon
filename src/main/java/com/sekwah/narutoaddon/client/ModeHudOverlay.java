@@ -24,9 +24,13 @@ import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutoaddon.config.NarutoConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.player.Player;
+import org.joml.Matrix4f;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RenderGuiOverlayEvent;
 import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
@@ -76,7 +80,18 @@ public final class ModeHudOverlay {
 
     private static final int LABEL_COLOUR = 0xFFF2F2F2;
 
+    /** Default GUI lightmap value used by {@code GuiGraphics#drawString}. */
+    private static final int GUI_LIGHT = 15728880;
+
     private static final Component SEPARATOR = Component.literal(", ");
+
+    /**
+     * Last rendered block. Rebuilding the label list and measuring every candidate line costs a
+     * little on every frame; the labels only actually change when one of the synced values in
+     * {@link #stateKey} changes or the language is reloaded, so the baked lines are kept until then.
+     */
+    private static String cachedKey = "";
+    private static FormattedCharSequence[] cachedLines = new FormattedCharSequence[0];
 
     private ModeHudOverlay() {
     }
@@ -98,15 +113,74 @@ public final class ModeHudOverlay {
         if (ninjaData == null || !ninjaData.isNinjaModeEnabled()) {
             return;
         }
-        List<Component> labels = activeLabels(player, ninjaData);
-        if (labels.isEmpty()) {
+        String key = stateKey(player, ninjaData, minecraft);
+        if (!key.equals(cachedKey)) {
+            cachedKey = key;
+            List<Component> labels = activeLabels(player, ninjaData);
+            if (labels.isEmpty()) {
+                cachedLines = new FormattedCharSequence[0];
+                return;
+            }
+            List<Component> wrapped = wrap(minecraft.font, labels);
+            FormattedCharSequence[] baked = new FormattedCharSequence[wrapped.size()];
+            for (int line = 0; line < baked.length; line++) {
+                baked[line] = wrapped.get(line).getVisualOrderText();
+            }
+            cachedLines = baked;
+        }
+        if (cachedLines.length == 0) {
             return;
         }
-        List<Component> lines = wrap(minecraft.font, labels);
-        for (int line = 0; line < lines.size(); line++) {
-            event.getGuiGraphics().drawString(minecraft.font, lines.get(line),
-                    X, Y + line * LINE_HEIGHT, LABEL_COLOUR, true);
+        GuiGraphics guiGraphics = event.getGuiGraphics();
+        Font font = minecraft.font;
+        Matrix4f matrix = guiGraphics.pose().last().pose();
+        MultiBufferSource buffer = guiGraphics.bufferSource();
+        for (int line = 0; line < cachedLines.length; line++) {
+            font.drawInBatch(cachedLines[line], X, Y + line * LINE_HEIGHT, LABEL_COLOUR, true,
+                    matrix, buffer, Font.DisplayMode.NORMAL, 0, GUI_LIGHT);
         }
+        guiGraphics.flush();
+    }
+
+    /**
+     * Compact snapshot of every live value the block shows, plus the active language (translation
+     * text and therefore line width change on a language reload). Two equal keys always produce the
+     * same lines; anything visible changing produces a different key.
+     */
+    private static String stateKey(Player player, INinjaData ninjaData, Minecraft minecraft) {
+        boolean sixPaths = ToggleState.isActive(ninjaData, SixPathsModeAbility.ID);
+        boolean kamui = ToggleState.isActive(ninjaData, KamuiPhaseAbility.ID);
+        int kamuiSeconds = -1;
+        if (kamui) {
+            int maxSeconds = NarutoConfig.kamuiPhaseMaxSeconds;
+            kamuiSeconds = maxSeconds <= 0 ? 0
+                    : Math.max(0, maxSeconds - (int) Math.floor(ninjaData.getModeElapsedSeconds(KamuiPhaseAbility.ID)));
+        }
+        StringBuilder key = new StringBuilder(64);
+        key.append(GateCounterOverlay.gatesOpen(player, ninjaData)).append(',')
+                .append(ByakuganAbility.isActive(ninjaData)).append(',')
+                .append(SharinganAbility.isActive(ninjaData)).append(',')
+                .append(RinneganAbility.isActive(ninjaData)).append(',')
+                .append(SenriganAbility.isActive(ninjaData)).append(',')
+                .append(TenseiganAbility.isActive(ninjaData)).append(',')
+                .append(DharmaEyeAbility.isActive(ninjaData)).append(',')
+                .append(sixPaths).append(':').append(sixPaths ? ninjaData.getSixPathsOrbs() : -1).append(',')
+                .append(ToggleState.isActive(ninjaData, CurseSealOneAbility.ID)
+                        || ToggleState.isActive(ninjaData, CurseSealTwoAbility.ID)).append(',')
+                .append(ToggleState.isActive(ninjaData, ChakraCloakAbility.ID)).append(',')
+                .append(ToggleState.isActive(ninjaData, TailedCloakAbility.ID)).append(',')
+                .append(ToggleState.isActive(ninjaData, DividedCloakAbility.ID)).append(',')
+                .append(ToggleState.isActive(ninjaData, PerfectCloakAbility.ID)).append(',')
+                .append(ninjaData.getSealVesselIntegrity()).append(',')
+                .append(ToggleState.isActive(ninjaData, LightningModeAbility.ID)).append(',')
+                .append(kamui).append(':').append(kamuiSeconds).append(',')
+                .append(GudodamaFormAbility.isActive(ninjaData) ? 1
+                        : (SusanooAbility.isActive(ninjaData) || SusanooKagutsuchiAbility.isActive(ninjaData)) ? 2 : 0).append(',')
+                .append(ninjaData.isSageMode()).append(',')
+                .append(ninjaData.getNightVisionTicks() > 0).append(',')
+                .append(ninjaData.getRestedTimer() / 20).append(',')
+                .append(minecraft.getLanguageManager().getSelected());
+        return key.toString();
     }
 
     /**

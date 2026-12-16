@@ -27,17 +27,18 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * The first time a ninja brings down one of the world's great monsters, the village sends them a
- * scroll.
+ * The first time a ninja helps bring down one of the world's great monsters, the deed is recorded
+ * as a milestone: a claimed flag in their ninja data plus an advancement. No scroll or item is
+ * handed out here - the milestone itself is the reward, and the personal Wither sword unlock
+ * ({@link #WITHER_SWORD_MILESTONE}) gates a weapon drop elsewhere.
  *
  * <p>These are milestones rather than loot: each is paid once per ninja, which is why the claimed
  * id is written into their ninja data. A second Ender Dragon is just a fight; the first one is the
- * story beat. The scrolls chosen are the expensive ones - a boss should hand over something a
- * village cannot sell.</p>
+ * story beat.</p>
  *
- * <p>Reward is no longer tied to the killing blow. Instead every participant whose share of the
- * boss's taken damage is at least {@link #PARTICIPATION_THRESHOLD} receives the scroll, provided
- * they have not claimed this milestone before.</p>
+ * <p>Reward is not tied to the killing blow. Instead every participant whose share of the boss's
+ * taken damage is at least {@link #PARTICIPATION_THRESHOLD} claims the milestone, provided they
+ * have not claimed it before.</p>
  */
 @Mod.EventBusSubscriber(modid = "narutoaddon", bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class BossMilestoneEvents {

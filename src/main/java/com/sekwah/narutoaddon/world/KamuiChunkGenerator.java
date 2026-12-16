@@ -31,12 +31,14 @@ import java.util.concurrent.Executor;
  * <p>Obito's void is a field of grey blocks of about the same height, and this is that field told in
  * the smallest way possible: every {@link #PLATFORM_PITCH} blocks a {@link #PLATFORM_SIZE} by
  * {@link #PLATFORM_SIZE} square pillar is raised. The first pillar is the low field the caster steps
- * into. From there the average height climbs smoothly with distance while a random difference is
- * added between neighbours, growing as the field is left behind: near the entrance the steps are a
- * single block and the field can be walked, far out they are five to eight blocks and the field is a
- * broken range. Nothing grows above {@link #PILLAR_HEIGHT_MAX}. The very bottom row is bedrock, so
- * the field cannot be mined out from underneath the casters, and everything above it is plain
- * stone.</p>
+ * into. For the first five hundred blocks the average height climbs smoothly with distance while a
+ * random difference is added between neighbours, growing as the field is left behind: near the
+ * entrance the steps are a single block and the field can be walked, farther out they are five to
+ * eight blocks and the field is a broken range. Beyond that the climb levels off into a soft
+ * plateau instead of hitting a hard ceiling, and a broad deterministic ridge noise keeps the far
+ * field rolling up and down so it never turns into a field of identical columns. Nothing grows
+ * above {@link #PILLAR_HEIGHT_MAX} (64), as before. The very bottom row is bedrock, so the field
+ * cannot be mined out from underneath the casters, and everything above it is plain stone.</p>
  *
  * <p>Nothing else is generated - no ore, no caves, no creatures, and deliberately no biome
  * features either ({@link #applyBiomeDecoration} does nothing). Vanilla would otherwise decorate the
@@ -76,6 +78,18 @@ public class KamuiChunkGenerator extends ChunkGenerator {
     /** From this distance out the random part between neighbours has its full range. */
     private static final double ROUGH_RADIUS = 220.0d;
 
+    /** The first stretch keeps the original linear climb; past it the average eases to a plateau. */
+    private static final double PLATEAU_RADIUS = 500.0d;
+    private static final double PLATEAU_AVERAGE = 52.0d;
+    private static final double PLATEAU_SCALE = 600.0d;
+
+    /** How far the broad ridge noise can lift or drop the far field, and how fast it fades in. */
+    private static final double MAX_RIDGE = 9.0d;
+    private static final double RIDGE_FADE_BLOCKS = 400.0d;
+
+    /** One value-noise cell spans this many pillars, so a ridge runs for well over a hundred blocks. */
+    private static final double RIDGE_CELL_PILLARS = 18.0d;
+
     /**
      * How far the random part can lift or drop one pillar. Two neighbours can therefore differ by
      * twice this, so a far step is five to eight blocks: a wall, not a staircase.
@@ -98,12 +112,16 @@ public class KamuiChunkGenerator extends ChunkGenerator {
     /**
      * @return how many blocks tall the pillar at (x, z) is; only meaningful on a pillar.
      *
-     * <p>The field is a smooth average plus a random difference between neighbours. The average
-     * rises with distance from the first pillar - one block every ten blocks of the way out - and
-     * the random part is zero near the entrance and grows with distance. The start therefore stays
-     * a field a body can walk across (neighbours differ by at most one block), while the far field
-     * is a broken range with five-to-eight block steps. Nothing grows above
-     * {@link #PILLAR_HEIGHT_MAX}.</p>
+     * <p>The field is a smooth average plus a random difference between neighbours. Up to
+     * {@link #PLATEAU_RADIUS} the average keeps the original linear rise - one block every ten
+     * blocks of the way out - and the random part is zero near the entrance and grows with
+     * distance. The start therefore stays a field a body can walk across (neighbours differ by at
+     * most one block), while the near far field is a broken range with five-to-eight block steps.
+     * Past that radius the average eases down towards a lower plateau instead of slamming into
+     * the height ceiling, and a broad value-noise ridge (fading in over the next four hundred
+     * blocks) rolls the far field up and down for hundreds of blocks at a time within the same
+     * {@link #PILLAR_HEIGHT_MAX} ceiling. The height therefore keeps varying no matter how far a
+     * caster walks, while the far pillars still stay at or below the original 64-block limit.</p>
      *
      * <p>The random value is a hash of the pillar's own indices, not a seeded RNG: it is the same
      * in every chunk, in every session and whatever order the chunks are generated in, so the
@@ -113,12 +131,47 @@ public class KamuiChunkGenerator extends ChunkGenerator {
         int pillarX = Math.floorDiv(x, PLATFORM_PITCH);
         int pillarZ = Math.floorDiv(z, PLATFORM_PITCH);
         double distance = Math.hypot(pillarX, pillarZ) * PLATFORM_PITCH;
-        double average = PILLAR_HEIGHT_LOW + distance * RISE_PER_BLOCK;
+        double average;
+        if (distance <= PLATEAU_RADIUS) {
+            average = PILLAR_HEIGHT_LOW + distance * RISE_PER_BLOCK;
+        } else {
+            double plateau = PILLAR_HEIGHT_LOW + PLATEAU_RADIUS * RISE_PER_BLOCK;
+            average = plateau + (PLATEAU_AVERAGE - plateau)
+                    * (1.0d - Math.exp(-(distance - PLATEAU_RADIUS) / PLATEAU_SCALE));
+        }
+        double ridgeFade = smoothstep((distance - PLATEAU_RADIUS) / RIDGE_FADE_BLOCKS);
+        double ridge = (valueNoise(pillarX / RIDGE_CELL_PILLARS, pillarZ / RIDGE_CELL_PILLARS) * 2.0d - 1.0d)
+                * MAX_RIDGE * ridgeFade;
         double roughness = Math.max(0.0d, Math.min(1.0d,
                 (distance - CALM_RADIUS) / (ROUGH_RADIUS - CALM_RADIUS)));
         double jitter = (unitHash(pillarX, pillarZ) * 2.0d - 1.0d) * MAX_JITTER * roughness;
-        long height = Math.round(average + jitter);
+        long height = Math.round(average + ridge + jitter);
         return (int) Math.max(PILLAR_HEIGHT_LOW, Math.min(PILLAR_HEIGHT_MAX, height));
+    }
+
+    /** Hermite clamp for 0..1, used to fade the broad ridge in past the plateau radius. */
+    private static double smoothstep(double value) {
+        double x = Math.max(0.0d, Math.min(1.0d, value));
+        return x * x * (3.0d - 2.0d * x);
+    }
+
+    /**
+     * Smooth deterministic value noise in {@code [0, 1)} over the pillar grid. Corners come from
+     * the same splitmix hash as the per-pillar jitter, so the ridge field is pure arithmetic and
+     * stays identical across sessions and chunk orders too.
+     */
+    private static double valueNoise(double x, double z) {
+        int x0 = (int) Math.floor(x);
+        int z0 = (int) Math.floor(z);
+        double fx = smoothstep(x - x0);
+        double fz = smoothstep(z - z0);
+        double row0 = lerp(unitHash(x0, z0), unitHash(x0 + 1, z0), fx);
+        double row1 = lerp(unitHash(x0, z0 + 1), unitHash(x0 + 1, z0 + 1), fx);
+        return lerp(row0, row1, fz);
+    }
+
+    private static double lerp(double from, double to, double t) {
+        return from + (to - from) * t;
     }
 
     /**

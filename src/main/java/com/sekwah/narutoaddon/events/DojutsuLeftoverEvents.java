@@ -22,20 +22,16 @@ import net.minecraftforge.fml.common.Mod;
 import java.util.List;
 
 /**
- * The consequences that outlive the cast of the dojutsu techniques in this block: a cut that lands,
- * a rod that keeps working, a body that stays out of phase, and a death the far eye refuses to
- * forget.
+ * The consequences that outlive the cast of the dojutsu techniques in this block: a rod that keeps
+ * holding a body's chakra, and the glow that shows it.
  *
  * <p>Every one of these is a mark first and an effect second. The techniques write a tag and walk
  * away; this class reads it on the next relevant tick and does the work. That keeps the ability
  * classes small, keeps the server the only authority for anything that changes a body, and means a
  * mark written just before a crash still means something when the world comes back.</p>
  *
- * <p>The phase flags are the one thing that has to run on both sides. Vanilla resets
- * {@code noPhysics} at the top of {@code Player#tick}, and the client would otherwise push the caster
- * back out of every block the server is letting them pass through. It runs at
- * {@link EventPriority#HIGHEST} so it lands after the Kamui upkeep, which also touches the same field
- * for a different stance.</p>
+ * <p>The rod drain and glow run on the server side only, at the default event priority. The phase
+ * flags of the Kamui techniques live in {@link PhasingSyncEvents}, not here.</p>
  */
 @Mod.EventBusSubscriber(modid = "narutoaddon", bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class DojutsuLeftoverEvents {
@@ -62,6 +58,19 @@ public final class DojutsuLeftoverEvents {
             return;
         }
         Player player = event.player;
+        // A body pierced by the rod of the outer path loses its chakra slowly until the mark
+        // expires: half a point a second, and the regeneration delay keeps the pool from refilling.
+        CompoundTag drain = player.getPersistentData();
+        if (drain.contains("narutomod:black_rod_drain_until")) {
+            long until = drain.getLong("narutomod:black_rod_drain_until");
+            if (until <= player.level().getGameTime() || !player.isAlive()) {
+                drain.remove("narutomod:black_rod_drain_until");
+                drain.remove("narutomod:black_rod_drain_caster");
+            } else {
+                player.getCapability(NinjaCapabilityHandler.NINJA_DATA)
+                        .ifPresent(data -> data.useChakra(0.025f, 20));
+            }
+        }
         if (player.tickCount % ROD_INTERVAL != 0) {
             return;
         }

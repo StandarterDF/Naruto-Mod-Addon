@@ -45,7 +45,7 @@ import java.util.Set;
 /**
  * Operator-only testing commands, under {@code /naruto debug}.
  *
- * <p>The mod has a lot of progression - a 195 node skill tree, scrolls, per-technique mastery - and
+ * <p>The mod has a lot of progression - a 169 node skill tree, scrolls, per-technique mastery - and
  * checking a single late-game technique in a fresh world used to mean grinding for it first. These
  * commands let the person testing (or the server owner on their own world) skip that: hand out
  * points, open the whole tree, set mastery, refill the pools and drop every cooldown.</p>
@@ -416,7 +416,7 @@ public final class NarutoDebugCommand {
                 + (data.isLegacyProgression() ? ", legacy=" + data.getLegacyGateCap() : "") + ")"));
         ResourceLocation channel = data.getCurrentlyChanneledAbility();
         lines.add(Component.literal("channel: " + (channel == null ? "none" : channel.toString())));
-        lines.add(Component.literal("windows: " + windows(player)));
+        lines.add(Component.literal("windows: " + windows(player, data)));
         lines.add(Component.literal(ModeStepAssist.debugLine(player, data)));
         lines.add(Component.literal("hands: main=" + player.getMainHandItem().getItem()
                 + " using=" + player.isUsingItem()));
@@ -475,15 +475,21 @@ public final class NarutoDebugCommand {
         return String.join(" ", parts);
     }
 
-    private static String windows(ServerPlayer player) {
+    private static String windows(ServerPlayer player, INinjaData data) {
         long now = player.level().getGameTime();
         long parry = player.getPersistentData().getLong("narutoaddon:parry_until");
         long cocoon = player.getPersistentData().getLong("narutoaddon:cocoon_until");
+        // The ribs no longer carry a clock: the eye gives out on accumulated strain, so the print
+        // shows the ledger against the burnout threshold and the strain-forecast of the hold.
         return "parry_until=" + (parry - now) + "t cocoon_until=" + (cocoon - now) + "t"
                 + " susanoo_until=" + (player.getPersistentData().getLong(
                         com.sekwah.narutoaddon.abilities.jutsus.SusanooAbility.UNTIL_TAG) - now) + "t"
                 + " susanoo_guard=" + player.getPersistentData().getFloat(
                         com.sekwah.narutoaddon.abilities.jutsus.SusanooAbility.SHIELD_TAG)
+                + " susanoo_strain=" + Math.round(
+                        data.getLiveModeStrainSeconds(com.sekwah.narutoaddon.abilities.jutsus.SusanooAbility.ID))
+                + " susanoo_hold=" + Math.round(
+                        com.sekwah.narutoaddon.abilities.jutsus.SusanooAbility.remainingHoldSeconds(player, data)) + "s"
                 + " kagutsuchi_until=" + (player.getPersistentData().getLong(
                         com.sekwah.narutoaddon.abilities.jutsus.SusanooKagutsuchiAbility.UNTIL_TAG) - now) + "t"
                 + " izanagi_armed=" + player.getPersistentData().getBoolean("narutomod:izanagi_armed");

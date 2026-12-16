@@ -2,6 +2,7 @@ package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.ToggleState;
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.ModeResourceCurve;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import net.minecraft.network.chat.Component;
@@ -16,7 +17,7 @@ public class ProjectileReflectAbility extends Ability implements Ability.Toggled
 
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "projectile_reflect");
 
-    private static final float COST_PER_TICK = 0.4f;
+    /** Ticks before the caster's own regeneration resumes after paying for the stance. */
     private static final int CHAKRA_REGEN_DELAY = 10;
 
     /** Base reflection reach and outgoing speed, before mastery is applied. */
@@ -38,7 +39,8 @@ public class ProjectileReflectAbility extends Ability implements Ability.Toggled
         if (!TenseiganAbility.requireOpen(player, ninjaData, this)) {
             return false;
         }
-        float cost = this.masteryCost(ninjaData, COST_PER_TICK);
+        // The stance drains on the shared curve (mastery is already inside it).
+        float cost = ModeResourceCurve.currentUpkeepPerTick(ID, ninjaData);
         if (ninjaData.getChakra() < cost) {
             player.displayClientMessage(Component.translatable("jutsu.fail.notenoughchakra",
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(net.minecraft.ChatFormatting.YELLOW)), true);

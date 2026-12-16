@@ -134,6 +134,12 @@ public class KuraiAbility extends Ability implements Ability.Cooldown {
             return false;
         }
         ninjaData.useChakra(cost, 20);
+        // The eye puts out the lights: full share to Sharingan (45, mid class), half again to the
+        // Six Paths body when that mode is also up.
+        ninjaData.addModeStrainSeconds(new ResourceLocation("narutoaddon", "sharingan"), 2.0f);
+        if (SixPathsModeAbility.isActive(player)) {
+            ninjaData.addModeStrainSeconds(new ResourceLocation("narutoaddon", "six_paths_mode"), 1.0f);
+        }
         return true;
     }
 

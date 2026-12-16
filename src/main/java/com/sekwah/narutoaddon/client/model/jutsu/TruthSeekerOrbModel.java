@@ -8,8 +8,9 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
  * The Truth-Seeking Orb: a hand-sized sphere of solid black chakra.
  *
  * <p>One piece of geometry shared by everything that wears the look: the halo behind a Six Paths
- * caster (see {@code SixPathsOrbRenderer}) and the thrown Tailed Beast Bomb (see
- * {@code TailedBallRenderer}). It is drawn with the black concrete texture and a white vertex
+ * caster ({@code SixPathsOrbRenderer}), the Tenseigan halo ({@code TenseiganOrbRenderer}), the
+ * thrown Tailed Beast Bomb ({@code TailedBallRenderer}) and the chakra orb projectile
+ * ({@code ChakraOrbRenderer}). It is drawn with the black concrete texture and a white vertex
  * colour, so the sphere comes out flat black, and fullbright, so it reads as chakra rather than
  * stone even at night.</p>
  */
@@ -17,6 +18,14 @@ public final class TruthSeekerOrbModel {
 
     private static final int LAT_SEGMENTS = 8;
     private static final int LON_SEGMENTS = 12;
+
+    /**
+     * Detail used by the body-sized halo orbs. They are only about 0.18 blocks in radius (0.36
+     * across), so the full sphere spends triangles nobody can see; at this size the coarser mesh
+     * reads the same while drawing half the vertices. The big projectiles keep the full mesh.
+     */
+    private static final int HALO_LAT_SEGMENTS = 6;
+    private static final int HALO_LON_SEGMENTS = 8;
 
     private TruthSeekerOrbModel() {
     }
@@ -51,17 +60,43 @@ public final class TruthSeekerOrbModel {
                                     double cx, double cy, double cz,
                                     double radius, int packedLight,
                                     float red, float green, float blue, float alpha) {
-        for (int lat = 0; lat < LAT_SEGMENTS; lat++) {
-            double lat0 = Math.PI * (-0.5d + (double) lat / LAT_SEGMENTS);
-            double lat1 = Math.PI * (-0.5d + (double) (lat + 1) / LAT_SEGMENTS);
+        renderSphere(poseStack, consumer, cx, cy, cz, radius, packedLight, red, green, blue, alpha,
+                LAT_SEGMENTS, LON_SEGMENTS);
+    }
+
+    /** Low-detail variant of {@link #renderSphere} for the small halo orbs behind a caster. */
+    public static void renderHaloSphere(PoseStack poseStack, VertexConsumer consumer,
+                                        double cx, double cy, double cz,
+                                        double radius, int packedLight) {
+        renderSphere(poseStack, consumer, cx, cy, cz, radius, packedLight, 1.0f, 1.0f, 1.0f, 1.0f,
+                HALO_LAT_SEGMENTS, HALO_LON_SEGMENTS);
+    }
+
+    /** Low-detail tinted variant of {@link #renderSphere} for the small halo orbs behind a caster. */
+    public static void renderHaloSphere(PoseStack poseStack, VertexConsumer consumer,
+                                        double cx, double cy, double cz,
+                                        double radius, int packedLight,
+                                        float red, float green, float blue, float alpha) {
+        renderSphere(poseStack, consumer, cx, cy, cz, radius, packedLight, red, green, blue, alpha,
+                HALO_LAT_SEGMENTS, HALO_LON_SEGMENTS);
+    }
+
+    private static void renderSphere(PoseStack poseStack, VertexConsumer consumer,
+                                     double cx, double cy, double cz,
+                                     double radius, int packedLight,
+                                     float red, float green, float blue, float alpha,
+                                     int latSegments, int lonSegments) {
+        for (int lat = 0; lat < latSegments; lat++) {
+            double lat0 = Math.PI * (-0.5d + (double) lat / latSegments);
+            double lat1 = Math.PI * (-0.5d + (double) (lat + 1) / latSegments);
             double z0 = Math.sin(lat0);
             double zr0 = Math.cos(lat0);
             double z1 = Math.sin(lat1);
             double zr1 = Math.cos(lat1);
 
-            for (int lon = 0; lon < LON_SEGMENTS; lon++) {
-                double lon0 = 2 * Math.PI * (double) lon / LON_SEGMENTS;
-                double lon1 = 2 * Math.PI * (double) (lon + 1) / LON_SEGMENTS;
+            for (int lon = 0; lon < lonSegments; lon++) {
+                double lon0 = 2 * Math.PI * (double) lon / lonSegments;
+                double lon1 = 2 * Math.PI * (double) (lon + 1) / lonSegments;
 
                 double x00 = cx + radius * zr0 * Math.cos(lon0);
                 double y00 = cy + radius * z0;

@@ -10,7 +10,7 @@ import java.util.Optional;
 
 public class RamenStandStructure extends Structure {
 
-    /** Half the footprint, used for the site survey and for the piece's bounding box. */
+    /** Radius used for the site survey and the piece's bounding box; the built footprint is 9x7. */
     public static final int RADIUS = 8;
 
     /** How far a sampled point of the footprint may sit from the ground under the centre. */

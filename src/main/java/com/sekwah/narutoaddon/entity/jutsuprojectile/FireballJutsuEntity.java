@@ -23,9 +23,9 @@ import net.minecraft.world.phys.HitResult;
 public class FireballJutsuEntity extends AbstractHurtingProjectile {
 
     public int time;
-    // Ticks in rain before destroying
+    // Total ticks before the fireball self-destructs; water or rain decrements it faster.
     public int lifeSpan = 70;
-    // For now flat but may want to alter or make customisable later
+    // Unused: never read anywhere in the codebase.
     public float explosionPower = 2;
 
     public static final float INITIAL_SCALE = 0.1f;
@@ -161,7 +161,9 @@ public class FireballJutsuEntity extends AbstractHurtingProjectile {
                     if (entity instanceof LivingEntity livingTarget) {
                         ElementalPower.applyStateEffects(livingTarget, Nature.FIRE);
                     }
-                    entity.hurt(NarutoDamageTypes.getDamageSource(this.level(), NarutoDamageTypes.FIREBALL, this, livingOwner), fireDamage);
+                    entity.hurt(NarutoDamageTypes.getDamageSource(this.level(), NarutoDamageTypes.FIREBALL, this, livingOwner),
+                            com.sekwah.narutoaddon.util.ChakraScaling.scaleFlat(
+                                    owner instanceof net.minecraft.world.entity.player.Player p ? p : null, fireDamage));
                     this.doEnchantDamageEffects(livingOwner, entity);
                 }
             });

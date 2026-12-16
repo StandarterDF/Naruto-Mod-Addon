@@ -71,15 +71,16 @@ public class NarutoItems {
     public static final RegistryObject<Item> POISONED_NEEDLES = ITEMS.register("poisoned_needles",
             () -> new PoisonedNeedleItem(new Item.Properties().stacksTo(16)));
 
-    /**
-     * A crafting table folded into a scroll: the field kit of a ninja who cannot carry a bench.
-     */
-    public static final RegistryObject<Item> SCROLL_WORKBENCH = ITEMS.register("scroll_workbench",
-            () -> new ScrollWorkbenchItem(new Item.Properties().stacksTo(1)));
-
     /** A scrap of lore found in chests: it tells a story and is then gone. */
     public static final RegistryObject<Item> NINJA_NOTE = ITEMS.register("ninja_note",
             () -> new NinjaNoteItem(new Item.Properties().stacksTo(16)));
+
+    /**
+     * The shinobi handbook: the guidebook a new ninja wakes up with, now a mod item with its own
+     * chapter screen instead of a vanilla written book. See {@link ShinobiHandbookItem}.
+     */
+    public static final RegistryObject<Item> SHINOBI_HANDBOOK = ITEMS.register("shinobi_handbook",
+            () -> new ShinobiHandbookItem(new Item.Properties().stacksTo(1)));
 
     /** Training weights: heavier steps and a heavier stamina bill, for the body that wants the work. */
     public static final RegistryObject<Item> TRAINING_WEIGHTS = ITEMS.register("training_weights",
@@ -109,17 +110,17 @@ public class NarutoItems {
      * what they give is chakra and the body, not armour points.
      */
     /** A village headband helps its ninja keep hold of their chakra. */
-    private static final NarutoArmorItem.Bonus HEADBAND_BONUS = new NarutoArmorItem.Bonus(0.0f, 0.0f, 0.4f);
+    private static final NarutoArmorItem.Bonus HEADBAND_BONUS = new NarutoArmorItem.Bonus(0.0f, 0.0f, 0.10f);
     /** An ANBU mask is worn by shinobi trained to hold far more than they show. */
     private static final NarutoArmorItem.Bonus ANBU_MASK_BONUS = new NarutoArmorItem.Bonus(30.0f, 0.0f, 0.0f);
     /** The standard flak jacket takes a hit so its wearer does not have to. */
     private static final NarutoArmorItem.Bonus FLAK_BONUS = new NarutoArmorItem.Bonus(0.0f, 2.0f, 0.0f);
     /** The jonin flak is built over the same idea with better plate. */
     private static final NarutoArmorItem.Bonus JONIN_FLAK_BONUS = new NarutoArmorItem.Bonus(0.0f, 4.0f, 0.0f);
-    /** ANBU field armour: a little less plate than a flak, a little more chakra discipline. */
-    private static final NarutoArmorItem.Bonus ANBU_ARMOR_BONUS = new NarutoArmorItem.Bonus(20.0f, 2.0f, 0.2f);
+    /** ANBU field armour: the same health as a flak, plus chakra capacity and a share of chakra regen. */
+    private static final NarutoArmorItem.Bonus ANBU_ARMOR_BONUS = new NarutoArmorItem.Bonus(20.0f, 2.0f, 0.05f);
     /** The Akatsuki cloak: S-rank chakra, and plenty of it. */
-    private static final NarutoArmorItem.Bonus AKATSUKI_BONUS = new NarutoArmorItem.Bonus(50.0f, 0.0f, 0.5f);
+    private static final NarutoArmorItem.Bonus AKATSUKI_BONUS = new NarutoArmorItem.Bonus(50.0f, 0.0f, 0.12f);
 
     public static final RegistryObject<Item> RED_ANBU_MASK = com.sekwah.narutomod.item.NarutoItems.RED_ANBU_MASK;
 
@@ -159,8 +160,8 @@ public class NarutoItems {
      * <p>Masks, flak jackets, the ANBU field armour and the Akatsuki cloak are the base mod's items,
      * so they cannot carry a {@link NarutoArmorItem.Bonus} on the item itself - their class is the
      * base one, which has no such field. Without this table those pieces would give nothing at all,
-     * and the mod's armour would be plain plate. Headbands are registered here and keep their bonus
-     * on the item, so they are not listed.</p>
+     * and the mod's armour would be plain plate. The village headbands are aliased base items too
+     * so they are registered in the same table below.</p>
      *
      * <p>Called from {@code NarutoAddonMod#commonSetup}, after the registries are frozen, because
      * {@code RegistryObject#get()} is only answerable by then.</p>
@@ -209,7 +210,8 @@ public class NarutoItems {
     }
 
     /**
-     * Field rations: chakra and stamina back instantly, plus a short burst of speed and haste.
+     * Field rations: chakra and stamina back instantly, a short burst of speed and haste, and a short
+     * regeneration on top.
      */
     public static final RegistryObject<Item> MILITARY_PILLS = ITEMS.register("military_pills",
             () -> new MilitaryPillItem(new Item.Properties().stacksTo(16)
@@ -489,7 +491,7 @@ public class NarutoItems {
     private static final NarutoArmorItem.Bonus SAND_HEADBAND_BONUS = new NarutoArmorItem.Bonus(0.0f, 2.0f, 0.0f);
     private static final NarutoArmorItem.Bonus ROCK_HEADBAND_BONUS = new NarutoArmorItem.Bonus(0.0f, 4.0f, 0.0f);
     private static final NarutoArmorItem.Bonus CLOUD_HEADBAND_BONUS = new NarutoArmorItem.Bonus(25.0f, 0.0f, 0.0f);
-    private static final NarutoArmorItem.Bonus MIST_HEADBAND_BONUS = new NarutoArmorItem.Bonus(0.0f, 0.0f, 0.7f);
+    private static final NarutoArmorItem.Bonus MIST_HEADBAND_BONUS = new NarutoArmorItem.Bonus(0.0f, 0.0f, 0.15f);
     private static final NarutoArmorItem.Bonus SOUND_HEADBAND_BONUS = new NarutoArmorItem.Bonus(40.0f, 0.0f, 0.0f);
 
     // Headbands are the base mod's items: it registers all 27 of them and fills its own headband tab,

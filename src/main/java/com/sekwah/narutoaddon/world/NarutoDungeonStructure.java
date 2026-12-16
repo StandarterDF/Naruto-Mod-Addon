@@ -12,7 +12,7 @@ import java.util.Optional;
 
 /**
  * Two hand-made ruins that generate out of vanilla blocks: a collapsed training ground and an
- * abandoned outpost. Both are entered through their chests (one is guarded by paper bomb traps) and
+ * abandoned outpost. Both are entered through their chests (both are guarded by paper bomb traps) and
  * both are meant to be found with a treasure map as much as by wandering.
  *
  * <p>They are {@link Structure}s rather than tree features because the layout is a building that has

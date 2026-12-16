@@ -123,7 +123,9 @@ public class PlayerEvents {
                 // active Senjutsu Charging technique, only this free per-tick regen.
                 float mastery = Mastery.level(ninjaData, com.sekwah.narutoaddon.abilities.NarutoAbilities.SENJUTSU_CHARGING.get());
                 float passiveSenin = Mth.lerp(mastery, PASSIVE_SENIN_MIN, PASSIVE_SENIN_MAX)
-                        * ninjaData.getEnchantSeninRegenMultiplier();
+                        * ninjaData.getEnchantSeninRegenMultiplier()
+                        * (1.0f + SkillTree.bonus(ninjaData.getSkillData().getUnlocked(),
+                                SkillEffect.SENIN_REGEN));
                 if (com.sekwah.narutoaddon.item.ToneriScarfItem.hasScarf(player)) {
                     passiveSenin *= 3.0f;
                 }
@@ -189,7 +191,7 @@ public class PlayerEvents {
     }
 
     /**
-     * Any food in the {@code narutomod:chakra_food} tag gives a small amount of chakra on the last
+     * Any food in the {@code narutoaddon:chakra_food} tag gives a small amount of chakra on the last
      * bite, on top of whatever the dish itself does.
      *
      * <p>The tag is the extension point: a datapack can list another mod's meal and it will feed a
@@ -271,7 +273,8 @@ public class PlayerEvents {
     /**
      * Respawning builds a brand new player with no attribute modifiers on it, so anything written
      * onto the caster's attributes has to be put back by hand. The chakra shield is the only one at
-     * the moment, and death takes it with it.
+     * the moment, and death takes it with it; death also re-applies the skill tree's health bonuses
+     * and sets the body to full health.
      *
      * <p>Runs last on purpose: the capability is copied onto the new player by another handler, and
      * reading the pool before that has happened would see an empty one.</p>
@@ -381,8 +384,6 @@ public class PlayerEvents {
         }
     }
 
-    // Handle if they have some agility perk or leaps.
-    //
     /**
      * Chakra no Ukemi: stamina spent so a landing is taken on the legs rather than the spine.
      *

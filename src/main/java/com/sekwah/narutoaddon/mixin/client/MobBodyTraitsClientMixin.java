@@ -1,5 +1,6 @@
 package com.sekwah.narutoaddon.mixin.client;
 
+import com.sekwah.narutoaddon.abilities.jutsus.WaterHandAbility;
 import com.sekwah.narutoaddon.abilities.mindtransfer.MindBodyAbilities;
 import com.sekwah.narutoaddon.abilities.utility.WaterWalkAbility;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
@@ -70,7 +71,7 @@ public abstract class MobBodyTraitsClientMixin {
             return;
         }
         INinjaData data = player.getCapability(NinjaCapabilityHandler.NINJA_DATA).resolve().orElse(null);
-        if (WaterWalkAbility.isActive(data)) {
+        if (WaterWalkAbility.isActive(data) && WaterHandAbility.isActive(data)) {
             cir.setReturnValue(true);
         }
     }

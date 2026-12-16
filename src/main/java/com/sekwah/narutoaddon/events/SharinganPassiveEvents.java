@@ -41,7 +41,7 @@ import java.util.UUID;
  * {@code noPhysics}, so it still sticks into that wall like any other arrow.</p>
  *
  * <p>The chance is rolled once, when the arrow leaves the bow. Rolling it per tick would turn a
- * twenty-per-cent trick into a certainty within half a second.</p>
+ * ten-to-thirty-five-per-cent trick into a certainty within half a second.</p>
  */
 @Mod.EventBusSubscriber(modid = "narutoaddon", bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class SharinganPassiveEvents {

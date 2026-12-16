@@ -1,0 +1,27 @@
+{
+  "type": "narutoaddon:add_loot",
+  "conditions": [
+    {
+      "condition": "minecraft:all_of",
+      "terms": [
+        { "condition": "narutoaddon:table_path", "contains": ["chests/"] },
+        { "condition": "narutoaddon:player_milestone", "milestone": "warden" }
+      ]
+    }
+  ],
+  "entries": [
+    { "item": "narutoaddon:technique_scroll", "weight": 26 },
+    { "item": "narutoaddon:scroll_chakra", "weight": 20 },
+    { "item": "narutoaddon:chakra_seal", "weight": 10 },
+    { "item": "narutoaddon:scroll_stamina", "weight": 8 },
+    { "item": "narutoaddon:scroll_vitality", "weight": 8 },
+    { "item": "narutoaddon:scroll_strength", "weight": 5 },
+    { "item": "narutoaddon:scroll_chakra_regen", "weight": 1 },
+    { "item": "narutoaddon:scroll_stamina_regen", "weight": 1 }
+  ],
+  "chance": 0.3,
+  "luck_bonus": 0.04,
+  "milestone_bonus": 0.01,
+  "min": 1,
+  "max": 1
+}

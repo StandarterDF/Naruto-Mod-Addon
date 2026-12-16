@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.ModeResourceCurve;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.abilities.JutsuEffects;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
@@ -51,11 +52,8 @@ public class ItemAttractionAbility extends Ability implements Ability.Toggled, A
     /** How many motes are drawn along each item's path, and how far apart they sit. */
     private static final int TRAIL_POINTS = 8;
 
-    /** Chakra burnt per item held in the field each tick. */
+    /** Chakra burnt per item held in the field each tick, on top of the stance curve. */
     private static final float COST_PER_ITEM = 0.5f;
-
-    /** Chakra burnt even when the field is empty, so the stance is not left on for free. */
-    private static final float IDLE_COST = 0.1f;
 
     private static final int CHAKRA_REGEN_DELAY = 10;
 
@@ -83,6 +81,9 @@ public class ItemAttractionAbility extends Ability implements Ability.Toggled, A
             return false;
         }
         this.registerCooldown(player, ninjaData, key);
+        // Switching the pull on feeds the eye once. The stance drains per item per tick, so the
+        // opening itself is the small share.
+        ninjaData.addModeStrainSeconds(new ResourceLocation("narutoaddon", "rinnegan"), 0.5f);
         return true;
     }
 
@@ -97,7 +98,9 @@ public class ItemAttractionAbility extends Ability implements Ability.Toggled, A
             return false;
         }
         int items = nearbyItems(player, ninjaData).size();
-        float cost = this.masteryCost(ninjaData, IDLE_COST + COST_PER_ITEM * items);
+        // The empty-field upkeep is the stance curve (mastery is already inside it); every item
+        // in the field adds its own flat pull price on top, as reactive work.
+        float cost = ModeResourceCurve.currentUpkeepPerTick(ID, ninjaData) + COST_PER_ITEM * items;
         if (ninjaData.getChakra() < cost) {
             if (player.tickCount % 20 == 0) {
                 player.displayClientMessage(Component.translatable("jutsu.fail.notenoughchakra",

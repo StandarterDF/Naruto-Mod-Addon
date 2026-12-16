@@ -13,11 +13,12 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
 
 /**
- * Carrier-only stub for the far sight's combo group.
+ * The far sight: a held stance that pulls the world closer, registered as its own technique
+ * ({@code NarutoAbilities.BYAKUGAN_FARSIGHT}).
  *
- * <p>This class remains registered <b>only</b> as an internal carrier of combo groups
- * ({@code ComboGroup.CARRIER}); it is not castable by itself. The zoom itself is part of the
- * {@link ByakuganAbility} stance, and there is no separate "far sight" technique any more.</p>
+ * <p>It is castable on its own: a channelled stance paid tick by tick in {@link #handleCost}, gated
+ * on the Byakugan being learned, with an upkeep row in ModeResourceCurve. The eye only has to be
+ * known, not open - reading far away is the Byakugan's use, not another eye.</p>
  */
 public class ByakuganFarsightAbility extends Ability implements Ability.Channeled, Ability.HandleEnded {
 
@@ -68,6 +69,10 @@ public class ByakuganFarsightAbility extends Ability implements Ability.Channele
             return false;
         }
         ninjaData.useChakra(cost, CHAKRA_REGEN_DELAY);
+        // The opening tick of the reading feeds the eye once; the upkeep ticks that follow are not.
+        if (chargeAmount == 0) {
+            ninjaData.addModeStrainSeconds(new ResourceLocation("narutoaddon", "byakugan"), 0.5f);
+        }
         return true;
     }
 

@@ -92,6 +92,34 @@ public class ChakraFeedingAbility extends Ability implements Ability.Channeled, 
     private static final int SATURATION_EFFECT_TICKS = 60;
     private static final int SATURATION_REFRESH_TICKS = 20;
 
+    /**
+     * Food value (the same number that goes into the reserve: {@code nutrition * (1 + 2 * saturation)})
+     * that buys one whole cast of mastery once the mastery pace is applied. Thirty-two points is a
+     * little under three loaves of bread, so 1200 points of food - the amount a real world eats
+     * through - is worth about fifty casts instead of the four percent the old time-only credit paid.
+     *
+     * <p>Mastery used to be earned only for the seconds the hold was kept, which made the food
+     * irrelevant and a full bar cost over an hour of standing still; the work this technique exists
+     * for is digesting, so the work is what teaches it.</p>
+     */
+    private static final float FOOD_POINTS_PER_CAST = 32.0f;
+
+    /**
+     * Reserve points the stance has to actually spend (hunger or saturation restored) for one cast,
+     * at half the rate of digesting by hand: keeping the bars up is real use of the technique, but
+     * the food still has to be broken down first, so it must not be the faster road to mastery.
+     */
+    private static final float FEED_POINTS_PER_CAST = FOOD_POINTS_PER_CAST * 2.0f;
+
+    /**
+     * A cast's worth of credit for this many points of food. Divided by {@link Mastery#PACE} because
+     * every credit is halved again at the mastery funnel; without that the promised rate would be
+     * half of what the player is told.
+     */
+    private static float creditFor(float points, float pointsPerCast) {
+        return points / (pointsPerCast * Mastery.PACE);
+    }
+
     @Override
     public int noiseRadius() {
         return 0;
@@ -147,9 +175,10 @@ public class ChakraFeedingAbility extends Ability implements Ability.Channeled, 
         if (player.level().isClientSide) {
             return;
         }
-        // Mastery is paid for the time the technique is held, not for the tap that switches it on.
-        this.recordMasteryCredit(player, ninjaData, MASTERY_CREDIT_PER_TICK);
-
+        // Mastery is not paid for the seconds the hold is kept: an empty-handed hold does no work,
+        // and the old time-only credit made a full bar cost over an hour of standing still while the
+        // food the technique is about did not matter at all. Credit comes from the food absorbed
+        // (see absorb) and from the reserve the stance actually spends (see feed).
         CompoundTag data = player.getPersistentData();
         if (ticksChanneled == 0) {
             // A fresh hold always waits a full interval for its first item, and says what the pack
@@ -208,7 +237,7 @@ public class ChakraFeedingAbility extends Ability implements Ability.Channeled, 
         }
     }
 
-    /** A tap is not a cast worth mastery; the hold already earned it tick by tick. */
+    /** A tap is not a cast worth mastery; the food it digests already paid in {@link #absorb}. */
     @Override
     public void recordMastery(Player player, INinjaData ninjaData) {
     }
@@ -287,28 +316,39 @@ public class ChakraFeedingAbility extends Ability implements Ability.Channeled, 
         boolean hungry = food.getFoodLevel() < FULL_FOOD_LEVEL;
         boolean dry = food.getSaturationLevel() < Math.min(FULL_SATURATION, food.getFoodLevel());
         boolean restored = false;
+        float spent = 0.0f;
 
         if (hungry && reserve >= HUNGER_COST) {
             // Hunger is a whole number, so it goes a point at a time.
             food.setFoodLevel(food.getFoodLevel() + 1);
             reserve -= HUNGER_COST;
+            spent += HUNGER_COST;
             restored = true;
         }
         // Vanilla spends saturation twice over while a caster is hurt: on the healing tick and on
         // every hit that lands, even a blocked one. Topping saturation back up in a fight turned the
         // reserve into an endless healing-and-exhaustion engine and ate a loaf every few seconds, so
         // saturation is only restored out of combat and at full health. Hunger is always kept up.
+        // Sage Mode deliberately pins saturation at zero every tick (see SageModeAbility#applyBody),
+        // so topping it up while the mode is up would burn the reserve on a value that is wiped
+        // immediately; the mode already keeps the hunger bar frozen, so just skip saturation there.
         boolean calm = !player.isHurt() && player.getHealth() >= player.getMaxHealth();
         float cap = Math.min(FULL_SATURATION, food.getFoodLevel());
         float missingSaturation = cap - food.getSaturationLevel();
-        if (calm && dry && reserve > 0.0f) {
+        if (calm && dry && reserve > 0.0f && !ninjaData.isSageMode()) {
             float added = Math.min(missingSaturation, reserve / SATURATION_COST);
             food.setSaturation(food.getSaturationLevel() + added);
             reserve -= added * SATURATION_COST;
+            spent += added * SATURATION_COST;
             restored = true;
         }
 
         ninjaData.setFoodReserve(Math.max(0.0f, reserve));
+        if (spent > 0.0f) {
+            // Keeping the bars up is real use of the technique - the stance used to teach nothing at
+            // all while it worked, which is exactly the "always on and still four percent" report.
+            this.recordMasteryCredit(player, ninjaData, creditFor(spent, FEED_POINTS_PER_CAST));
+        }
         if (reserve <= 0.0f || (!restored && hungry)) {
             // Either the last bite just went down, or what is left cannot buy even one point of
             // hunger. A low saturation bar in a fight is not a reason to switch the feeding off.
@@ -366,6 +406,8 @@ public class ChakraFeedingAbility extends Ability implements Ability.Channeled, 
         double value = properties.getNutrition() * (1.0d + properties.getSaturationModifier() * 2.0d);
         meal.shrink(1);
         ninjaData.setFoodReserve(ninjaData.getFoodReserve() + (float) value);
+        // The food is the work: every point of it that reaches the reserve also teaches the seal.
+        this.recordMasteryCredit(player, ninjaData, creditFor((float) value, FOOD_POINTS_PER_CAST));
         this.showReserve(player, ninjaData);
     }
 

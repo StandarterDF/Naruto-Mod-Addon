@@ -38,9 +38,9 @@ public class BoneBladeItem extends SwordItem {
     public static final int MAX_CHARGES = 8;
 
     /**
-     * Mastery at which the blade carries {@link #CHARGES_AT_MASTERED}, and the hard cap a finished
-     * technique grows to. The blade is the Kaguya's own body, so it grows with the dance: a beginner
-     * gets a few cuts, a master gets a small fight's worth.
+     * Mastery at which the blade carries {@link #CHARGES_AT_BOOST} cuts, and the hard cap a finished
+     * technique grows to ({@link #CHARGES_AT_MASTERED}). The blade is the Kaguya's own body, so it
+     * grows with the dance: a beginner gets a few cuts, a master gets a small fight's worth.
      */
     private static final float CHARGES_BOOST_AT = 0.90f;
     private static final int CHARGES_AT_BOOST = 32;
@@ -48,12 +48,12 @@ public class BoneBladeItem extends SwordItem {
 
     /**
      * How many strikes a blade grown at the given mastery carries. From the base eight up to
-     * thirty-two at 95%, then a final doubling to sixty-four at the cap of the curve.
+     * thirty-two at {@link #CHARGES_BOOST_AT} (90%), then on to sixty-four at 95%.
      */
     public static int chargesFor(float mastery) {
         float level = Math.max(0.0f, Math.min(1.0f, mastery));
         if (level >= 0.95f) {
-            // The mastery curve stops just short of one; 99% is the practical "finished" point.
+            // The mastery curve stops just short of one; 95% is the practical "finished" point.
             return CHARGES_AT_MASTERED;
         }
         if (level <= CHARGES_BOOST_AT) {

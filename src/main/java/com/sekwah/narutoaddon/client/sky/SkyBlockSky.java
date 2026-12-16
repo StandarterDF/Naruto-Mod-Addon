@@ -125,8 +125,9 @@ public final class SkyBlockSky {
             return;
         }
         // The picture is sampled through screen coordinates, so it does not need the full window:
-        // half of a 4K frame is still a sharp sky and a quarter of the memory and fill cost. The old
-        // full-window target was a large native allocation that stayed for the whole session.
+        // the caps are 1280x720, about a third of a 4K frame per axis and a ninth of the area,
+        // which is still a sharp sky. The old full-window target was a large native allocation
+        // that stayed for the whole session.
         int targetWidth = Math.max(1, Math.min(windowWidth, MAX_TARGET_WIDTH));
         int targetHeight = Math.max(1, Math.min(windowHeight, MAX_TARGET_HEIGHT));
         if (target == null || width != targetWidth || height != targetHeight) {

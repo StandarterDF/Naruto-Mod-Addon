@@ -32,10 +32,15 @@ import com.sekwah.narutoaddon.entity.ShadowCloneEntity;
 import com.sekwah.narutoaddon.skills.SkillTree;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
@@ -45,7 +50,10 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.registries.ForgeRegistries;
 
+import java.util.HashSet;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -140,25 +148,108 @@ public final class CloneModes {
      * sage's chakra fights the way the caster's does. Harmful effects are left alone: a clone is
      * meant to mirror what the caster has switched on, not to inherit poison.
      */
+    private static final String BORROWED_TAG = "narutoaddon:clone_borrowed_effects";
+
     public static void shareEffects(ShadowCloneEntity clone) {
         Player caster = clone.getOwner();
         if (caster == null) {
             return;
         }
+        CompoundTag tag = clone.getPersistentData();
+        ListTag stored = tag.getList(BORROWED_TAG, Tag.TAG_STRING);
+        Set<ResourceLocation> borrowed = new HashSet<>();
+        for (int i = 0; i < stored.size(); i++) {
+            ResourceLocation id = ResourceLocation.tryParse(stored.getString(i));
+            if (id != null) {
+                borrowed.add(id);
+            }
+        }
+
+        Set<ResourceLocation> stillBorrowed = new HashSet<>();
+        // Effects the copy borrowed earlier follow the caster both ways: when the caster's stance ends
+        // or its amplifier changes (gates -> sage -> nothing), the old bonus must not linger on the
+        // clone until its copied duration runs out. Only tracked borrowed effects are cleared here,
+        // so a clone's own water breathing, fire resistance or ally buffs are left alone.
+        for (ResourceLocation id : borrowed) {
+            MobEffect effect = ForgeRegistries.MOB_EFFECTS.getValue(id);
+            if (effect == null) {
+                continue;
+            }
+            MobEffectInstance casterEffect = caster.getEffect(effect);
+            if (casterEffect == null || !casterEffect.getEffect().isBeneficial()) {
+                clone.removeEffect(effect);
+                continue;
+            }
+            MobEffectInstance current = clone.getEffect(effect);
+            if (current == null || current.getAmplifier() != casterEffect.getAmplifier()) {
+                if (current != null) {
+                    clone.removeEffect(effect);
+                }
+                clone.addEffect(new MobEffectInstance(casterEffect));
+            } else if (current.getDuration() < casterEffect.getDuration()) {
+                clone.addEffect(new MobEffectInstance(casterEffect));
+            }
+            stillBorrowed.add(id);
+        }
+
+        // Hand over effects the caster has that the clone is missing or carries weaker.
         for (MobEffectInstance effect : caster.getActiveEffects()) {
             if (!effect.getEffect().isBeneficial()) {
                 continue;
             }
-            MobEffectInstance current = clone.getEffect(effect.getEffect());
-            if (current != null && current.getAmplifier() >= effect.getAmplifier()) {
+            ResourceLocation id = ForgeRegistries.MOB_EFFECTS.getKey(effect.getEffect());
+            if (id == null || stillBorrowed.contains(id)) {
                 continue;
             }
+            MobEffectInstance current = clone.getEffect(effect.getEffect());
+            if (current != null && current.getAmplifier() > effect.getAmplifier()) {
+                // The copy has a stronger effect of its own; do not downgrade it to the caster's.
+                continue;
+            }
+            if (current != null && current.getAmplifier() == effect.getAmplifier()) {
+                if (current.getDuration() < effect.getDuration()) {
+                    clone.addEffect(new MobEffectInstance(effect));
+                }
+                continue;
+            }
+            if (current != null) {
+                clone.removeEffect(effect.getEffect());
+            }
             clone.addEffect(new MobEffectInstance(effect));
+            stillBorrowed.add(id);
+        }
+
+        if (stillBorrowed.isEmpty()) {
+            tag.remove(BORROWED_TAG);
+        } else {
+            ListTag list = new ListTag();
+            for (ResourceLocation id : stillBorrowed) {
+                list.add(StringTag.valueOf(id.toString()));
+            }
+            tag.put(BORROWED_TAG, list);
         }
     }
 
-    /** Ticks between effect handovers: cheap enough to keep up, slow enough not to spam the clone. */
-    public static final int EFFECT_INTERVAL = 40;
+    /** Records an effect copied at spawn as borrowed from the caster, so the mirror can remove it later. */
+    public static void markBorrowed(ShadowCloneEntity clone, MobEffectInstance effect) {
+        ResourceLocation id = ForgeRegistries.MOB_EFFECTS.getKey(effect.getEffect());
+        if (id == null) {
+            return;
+        }
+        CompoundTag tag = clone.getPersistentData();
+        ListTag stored = tag.getList(BORROWED_TAG, Tag.TAG_STRING);
+        for (int i = 0; i < stored.size(); i++) {
+            if (id.toString().equals(stored.getString(i))) {
+                return;
+            }
+        }
+        ListTag list = stored.copy();
+        list.add(StringTag.valueOf(id.toString()));
+        tag.put(BORROWED_TAG, list);
+    }
+
+    /** Ticks between effect handovers: once a second keeps mode entry/exit close to the caster. */
+    public static final int EFFECT_INTERVAL = 20;
 
     /** Ticks between aura frames, matched to the eye auras drawn around a player. */
     public static final int AURA_INTERVAL = 6;
@@ -226,7 +317,7 @@ public final class CloneModes {
      */
     private static final float OUTER_ARMOR_CLONE_MULTIPLIER = 0.8f;
 
-    /** The will lends twenty points of life; a copy carries half of that as its body. */
+    /** The will lends forty points of life; a copy carries half of that as its body. */
     private static final float OTSUTSUKI_WILL_GUARD = 20.0f;
 
     /**
@@ -416,7 +507,7 @@ public final class CloneModes {
     private static final UUID LIGHTNING_SPEED_ID = UUID.fromString("4d7a1e93-6b28-4c05-8f7a-2e9d1b6c3a58");
     private static final UUID FORM_ATTACK_ID = UUID.fromString("2b6d9f14-8e25-4c73-b1a0-5f3c7d9e2a86");
 
-    /** Lightning mode's pace, from a half again to three times at full mastery, in steps. */
+    /** Lightning mode's pace, from half to double at full mastery, in steps. */
     private static final double LIGHTNING_SPEED_MIN = 0.5d;
     private static final double LIGHTNING_SPEED_MAX = 2.0d;
     private static final double LIGHTNING_SPEED_STEP = 0.05d;
@@ -644,7 +735,8 @@ public final class CloneModes {
         }
         tag.putLong(ZAP_TAG, now + ZAP_COOLDOWN);
         KillCredit.creditHelper(clone, living);
-        living.hurt(clone.damageSources().magic(), ZAP_DAMAGE);
+        living.hurt(clone.damageSources().magic(),
+                com.sekwah.narutoaddon.util.ChakraScaling.scaleFlat(dataOf(clone), ZAP_DAMAGE));
         if (clone.level() instanceof ServerLevel level) {
             level.sendParticles(ParticleTypes.ELECTRIC_SPARK,
                     living.getX(), living.getY() + living.getBbHeight() * 0.6d, living.getZ(),

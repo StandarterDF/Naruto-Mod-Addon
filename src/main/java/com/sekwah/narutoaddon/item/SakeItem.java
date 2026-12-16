@@ -23,7 +23,7 @@ import java.util.List;
  * <p>Drinking sets a short "drunk" window on the player's persistent data. The fist stance reads that
  * window when it is switched on, so a caster has to have had a drink before they can sway. The
  * nausea is part of the bargain - it makes the world swim for a while, which is exactly the unsteady
- * footing the style is built on - and the strength is the warmth of the drink.</p>
+ * footing the style is built on. Nothing else is gained from the drink.</p>
  */
 public class SakeItem extends Item {
 

@@ -156,7 +156,8 @@ public class ChakraOrbEntity extends AbstractNonGlowingHurtingProjectile {
                 && (owner == null || !Friends.isOwnSide(owner, target));
         if (valid) {
             DamageSource source = NarutoDamageTypes.getDamageSource(level, NarutoDamageTypes.TAILED_BALL, this, owner);
-            target.hurt(source, this.damage);
+            target.hurt(source, com.sekwah.narutoaddon.util.ChakraScaling.scaleFlat(
+                    owner instanceof net.minecraft.world.entity.player.Player p ? p : null, this.damage));
         }
         this.explode(level);
     }
@@ -213,7 +214,9 @@ public class ChakraOrbEntity extends AbstractNonGlowingHurtingProjectile {
                 continue;
             }
             com.sekwah.narutoaddon.util.TechniqueDamage.hurtAs(target,
-                    level.damageSources().indirectMagic(owner, owner), this.damage,
+                    level.damageSources().indirectMagic(owner, owner),
+                    com.sekwah.narutoaddon.util.ChakraScaling.scaleFlat(
+                            owner instanceof net.minecraft.world.entity.player.Player p ? p : null, this.damage),
                     this.getStyle() == 1 ? "orb_shot" : "gudodama_launch");
             if (this.tagOrbLaunch) {
                 target.getPersistentData().putBoolean("narutomod:orb_launch_kill", true);

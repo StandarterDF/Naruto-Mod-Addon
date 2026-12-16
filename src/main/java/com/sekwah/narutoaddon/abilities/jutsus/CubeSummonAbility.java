@@ -55,7 +55,7 @@ public class CubeSummonAbility extends Ability implements Ability.Cooldown {
     /** Base landing damage; mastery increases it to thirty-nine. */
     private static final float DAMAGE = 26.0f;
 
-    /** Share of the target's max health the cube takes; paid in full, with no ceiling. */
+    /** Share of the target's max health the cube takes; the percent part is capped by ScalingDamage.PERCENT_CAP. */
     private static final float SHARE_BASE = 0.07f;
     private static final float SHARE_MAX = 0.10f;
 
@@ -82,6 +82,8 @@ public class CubeSummonAbility extends Ability implements Ability.Cooldown {
             return false;
         }
         ninjaData.useChakra(cost, 20);
+        // Summoning the cube is a real spend on the eye: mid share to Dharma Eye (60).
+        ninjaData.addModeStrainSeconds(new ResourceLocation("narutoaddon", "dharma_eye"), 2.0f);
         return true;
     }
 

@@ -11,21 +11,19 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
 
 /**
- * The ninja's call: every clone that can hear it snaps back to the caster's side.
+ * The ninja's dismissal: every clone that can hear it is popped where it stands.
  *
  * <p>Clones are meant to be left behind - a worker posted at a mine or a treeline - and the one thing
- * that makes leaving them behind annoying is not knowing where they wandered off to. This pulls them
- * all home in one cast, fighters and workers alike. Meditating clones are deliberately left where they
- * are: they are sitting still by design, and dragging them across the map would only undo the
- * meditation.</p>
+ * that makes leaving them behind annoying is not knowing where they wandered off to. This dismisses
+ * them all in one cast, fighters, workers and meditating clones alike: they puff into smoke, a worker
+ * hands its harvest straight to the caster, and a meditating clone drops its link and settles into the
+ * rest that follows a meditation, so nothing is lost by calling them off.</p>
  *
- * <p>A clone in a chunk nobody has loaded is not reachable - there is no entity there to move, it is
+ * <p>A clone in a chunk nobody has loaded is not reachable - there is no entity there to pop, it is
  * only remembered by the save - so the call reaches as far as the loaded world does. Anything nearer
  * than that answers at once.</p>
  */
@@ -39,7 +37,6 @@ public class CloneRecallAbility extends Ability implements Ability.Cooldown {
     }
 
 
-
     /** Chakra for one call. */
     private static final float CHAKRA_COST = 30.0f;
 
@@ -48,8 +45,8 @@ public class CloneRecallAbility extends Ability implements Ability.Cooldown {
     /** How far away a clone can be and still hear the call, in blocks. */
     private static final double CALL_RANGE = 256.0d;
 
-    /** How far out from the caster a returning clone is placed, in blocks. */
-    private static final double ARRIVE_RADIUS = 2.5d;
+    /** How wide the smoke ring around the caster is, in blocks. */
+    private static final double PUFF_RADIUS = 2.5d;
 
     @Override
     public ActivationType activationType() {
@@ -64,7 +61,7 @@ public class CloneRecallAbility extends Ability implements Ability.Cooldown {
     @Override
     public boolean handleCost(Player player, INinjaData ninjaData, int chargeAmount) {
         float cost = this.masteryCost(ninjaData, CHAKRA_COST);
-        // Nothing to call home: the cast is refused here so the caster is not charged for a shout
+        // Nothing to dismiss: the cast is refused here so the caster is not charged for a shout
         // that no clone hears.
         if (!hasClones(player, ninjaData)) {
             player.displayClientMessage(Component.translatable("jutsu.recall.none")
@@ -90,59 +87,34 @@ public class CloneRecallAbility extends Ability implements Ability.Cooldown {
                     .withStyle(ChatFormatting.GRAY), true);
             return;
         }
-        int index = 0;
-        double arriveRadius = Mastery.scaledBonus(ninjaData, this, (float) ARRIVE_RADIUS);
         for (ShadowCloneEntity clone : clones) {
-            Vec3 arrival = findArrival(level, player, clone, index, clones.size(), arriveRadius);
+            // dispel() is the same pop a timed-out clone gets: smoke, the poof, a worker's harvest
+            // handed over, and a meditating clone's link dropped and rest started.
             clone.getNavigation().stop();
             clone.setTarget(null);
-            clone.teleportTo(arrival.x, arrival.y, arrival.z);
-            clone.setDeltaMovement(Vec3.ZERO);
-            clone.fallDistance = 0.0f;
-            index++;
+            clone.dispel();
         }
         if (level instanceof ServerLevel serverLevel) {
             serverLevel.sendParticles(ParticleTypes.CLOUD, player.getX(), player.getY() + 0.2d, player.getZ(),
-                    20, arriveRadius, 0.3d, arriveRadius, 0.02d);
+                    20, PUFF_RADIUS, 0.3d, PUFF_RADIUS, 0.02d);
         }
         player.displayClientMessage(Component.translatable("jutsu.recall.count", clones.size())
                 .withStyle(ChatFormatting.AQUA), true);
     }
 
     /**
-     * The clones a call would actually reach: own, awake and inside the shout's range. Chunks that
-     * are not loaded have no entity to move, so they cannot answer either.
+     * The clones a call would actually reach: own, alive and inside the shout's range. Meditating
+     * clones answer as well - the call dismisses them rather than dragging them anywhere. Chunks that
+     * are not loaded have no entity to pop, so they cannot answer either.
      */
     private static List<ShadowCloneEntity> findClones(Player player, INinjaData ninjaData) {
         double callRange = Mastery.scaledBonus(ninjaData, NarutoAbilities.CLONE_RECALL.getId(), (float) CALL_RANGE);
         return player.level().getEntitiesOfClass(ShadowCloneEntity.class,
                 player.getBoundingBox().inflate(callRange),
-                clone -> clone.isOwnedBy(player) && !clone.isMeditating());
+                clone -> clone.isOwnedBy(player) && clone.isAlive());
     }
 
     private static boolean hasClones(Player player, INinjaData ninjaData) {
         return !findClones(player, ninjaData).isEmpty();
-    }
-
-    /**
-     * Finds an open spot for a returning clone: a ring around the caster, widening out until somewhere
-     * the clone's own body fits is found, so a recalled clone is not dropped inside a wall to pop.
-     */
-    private static Vec3 findArrival(Level level, Player player, ShadowCloneEntity clone, int index, int total,
-            double arriveRadius) {
-        int steps = Math.max(1, total);
-        for (int ring = 1; ring <= 3; ring++) {
-            double radius = arriveRadius * ring;
-            for (int step = 0; step < steps; step++) {
-                double angle = (Math.PI * 2.0d / steps) * (index + step);
-                Vec3 candidate = new Vec3(player.getX() + Math.cos(angle) * radius, player.getY(),
-                        player.getZ() + Math.sin(angle) * radius);
-                AABB box = clone.getBoundingBox().move(candidate.subtract(clone.position()));
-                if (level.noCollision(clone, box)) {
-                    return candidate;
-                }
-            }
-        }
-        return player.position();
     }
 }

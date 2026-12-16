@@ -67,7 +67,14 @@ public class BlackRodThrowAbility extends Ability implements Ability.Cooldown {
             return false;
         }
         Entity looked = Targeting.softTarget(player, RANGE, e -> e instanceof LivingEntity);
-        if (!(looked instanceof LivingEntity)) {
+        if (!(looked instanceof LivingEntity target)) {
+            player.displayClientMessage(Component.translatable("jutsu.fail.black_rod_throw.notarget",
+                    Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
+                            .withStyle(ChatFormatting.RED), true);
+            return false;
+        }
+        // An ally is refused before any chakra is spent, so a mis-aim never costs the caster.
+        if (com.sekwah.narutoaddon.friends.Friends.isOwnSide(player, target)) {
             player.displayClientMessage(Component.translatable("jutsu.fail.black_rod_throw.notarget",
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
                             .withStyle(ChatFormatting.RED), true);
@@ -101,7 +108,8 @@ public class BlackRodThrowAbility extends Ability implements Ability.Cooldown {
         }
         float damage = Mastery.scaledBonus(ninjaData, this, DAMAGE);
         int pinTicks = Mastery.scaledTicks(ninjaData, this, PIN_TICKS);
-        target.hurt(level.damageSources().playerAttack(player), damage);
+        target.hurt(level.damageSources().playerAttack(player),
+                com.sekwah.narutoaddon.util.ChakraScaling.scaleFlat(ninjaData, damage));
         // The rod strikes the inner pool only for a caster who has learned to read it.
         if (EnemyChakra.canReach(ninjaData)) {
             EnemyChakra.drain(target, 20.0f);

@@ -67,7 +67,8 @@ public abstract class AbstractElementalWaveAbility extends Ability implements Ab
         }
         float mastery = Mastery.level(ninjaData, masteryId());
         double range = BASE_RANGE + RANGE_PER_MASTERY * mastery;
-        float damage = BASE_DAMAGE + (DAMAGE_MAX - BASE_DAMAGE) * mastery;
+        float damage = com.sekwah.narutoaddon.util.ChakraScaling.scaleFlat(ninjaData,
+                BASE_DAMAGE + (DAMAGE_MAX - BASE_DAMAGE) * mastery);
         double arcCos = Math.cos(Math.toRadians(CONE_DEGREES / 2.0d));
         level.addFreshEntity(new TravellingArcEntity(level, player, range, arcCos, damage,
                 waveKind(), false, 0, 0.0f));

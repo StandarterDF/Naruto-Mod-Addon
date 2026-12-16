@@ -17,7 +17,10 @@ import com.sekwah.narutoaddon.network.s2c.ClientboundFriendNoticePacket;import c
 import com.sekwah.narutoaddon.network.s2c.ClientboundOreSensePacket;
 import com.sekwah.narutoaddon.network.s2c.ClientboundOreVeinPacket;
 import com.sekwah.narutoaddon.network.s2c.ClientboundRevealPacket;
+import com.sekwah.narutoaddon.network.s2c.ClientboundPaperBombOwnersPacket;
 import com.sekwah.narutoaddon.network.s2c.ClientboundSensingPacket;
+import com.sekwah.narutoaddon.network.s2c.ClientboundEnemyChakraPacket;
+import com.sekwah.narutoaddon.network.s2c.ClientboundSenriganPossessionPacket;
 import com.sekwah.narutoaddon.network.s2c.ClientboundThreatDropsPacket;
 import com.sekwah.narutoaddon.network.s2c.SyncSenriganStructuresPacket;
 import com.sekwah.narutoaddon.network.s2c.ClientboundSizePacket;
@@ -57,9 +60,9 @@ public class PacketHandler {
      * SyncSenriganStructuresPacket and ServerKamuiTravelPacket at the end of the list;
      * "3" - ClientboundSizePacket gains a leading entity id and ServerKamuiTravelPacket gains a
      * leading {@code boolean close} (the target UUID follows only when it is a travel pick, not a
-     * close report); "4" - appends ClientboundOrbStatePacket for viewer-side orb halos; "5" - appends KamuiVortexS2CPacket for the Kamui swirl post effect; "6" - KamuiVortexS2CPacket replaces its trailing {@code boolean emerge} with a {@code varint phase} (absorb / emerge / held); "7" - appends ServerboundTargetLockPacket (combo-start target lock hint); "8" - appends ServerSupplyChestShiftPacket (the supply chest freezes while Shift is held).</p>
+     * close report); "4" - appends ClientboundOrbStatePacket for viewer-side orb halos; "5" - appends KamuiVortexS2CPacket for the Kamui swirl post effect; "6" - KamuiVortexS2CPacket replaces its trailing {@code boolean emerge} with a {@code varint phase} (absorb / emerge / held); "7" - appends ServerboundTargetLockPacket (combo-start target lock hint); "8" - appends ServerSupplyChestShiftPacket (the supply chest freezes while Shift is held); "9" - appends ClientboundPaperBombOwnersPacket (the placer's own paper bombs are drawn opaque); "10" - appends ClientboundEnemyChakraPacket (the Byakugan scales a body's picture with its hidden chakra reserve); "11" - appends ClientboundSenriganPossessionPacket (the client mirrors the first-hotbar-slot lock while possessing a clone); "12" - ClientboundSenriganPossessionPacket gains a second boolean (whether the main-hand slot is actually locked).</p>
      */
-    public static final String PROTOCOL_VERSION = "8";
+    public static final String PROTOCOL_VERSION = "12";
 
     public static final SimpleChannel NARUTO_CHANNEL = NetworkRegistry.ChannelBuilder
             .named(new ResourceLocation(NarutoAddonMod.MOD_ID, "naruto_data"))
@@ -116,6 +119,9 @@ public class PacketHandler {
         NARUTO_CHANNEL.registerMessage(getPacketID(), KamuiVortexS2CPacket.class, KamuiVortexS2CPacket::encode, KamuiVortexS2CPacket::decode, KamuiVortexS2CPacket.Handler::handle);
         NARUTO_CHANNEL.registerMessage(getPacketID(), ServerboundTargetLockPacket.class, ServerboundTargetLockPacket::encode, ServerboundTargetLockPacket::decode, ServerboundTargetLockPacket.Handler::handle);
         NARUTO_CHANNEL.registerMessage(getPacketID(), ServerSupplyChestShiftPacket.class, ServerSupplyChestShiftPacket::encode, ServerSupplyChestShiftPacket::decode, ServerSupplyChestShiftPacket.Handler::handle);
+        NARUTO_CHANNEL.registerMessage(getPacketID(), ClientboundPaperBombOwnersPacket.class, ClientboundPaperBombOwnersPacket::encode, ClientboundPaperBombOwnersPacket::decode, ClientboundPaperBombOwnersPacket.Handler::handle);
+        NARUTO_CHANNEL.registerMessage(getPacketID(), ClientboundEnemyChakraPacket.class, ClientboundEnemyChakraPacket::encode, ClientboundEnemyChakraPacket::decode, ClientboundEnemyChakraPacket.Handler::handle);
+        NARUTO_CHANNEL.registerMessage(getPacketID(), ClientboundSenriganPossessionPacket.class, ClientboundSenriganPossessionPacket::encode, ClientboundSenriganPossessionPacket::decode, ClientboundSenriganPossessionPacket.Handler::handle);
     }
 
     private static int packetId = 0;

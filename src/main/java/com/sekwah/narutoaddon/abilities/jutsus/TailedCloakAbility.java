@@ -72,8 +72,9 @@ public class TailedCloakAbility extends Ability implements Ability.Toggled, Abil
 
     private static final int CHAKRA_REGEN_DELAY = 10;
 
-    /** How often the tail sweeps, how far it reaches and how hard it lands. */
+    /** How often the tail sweeps. */
     private static final int SWEEP_INTERVAL = 20;
+    /** Unused: the sweep reach is computed in {@link #sweepRadius(float)} from literals (3.0 at no mastery, 5.0 at full). */
     private static final double SWEEP_RADIUS = 5.0d;
     /** Damage of the tail sweep at no mastery and at full mastery: it grows with the tail. */
     private static final float SWEEP_DAMAGE_MIN = 8.0f;
@@ -206,7 +207,8 @@ public class TailedCloakAbility extends Ability implements Ability.Toggled, Abil
                 target -> Friends.isAggressor(player, target));
         for (LivingEntity target : targets) {
             com.sekwah.narutoaddon.util.KillCredit.credit(player, target);
-            target.hurt(player.damageSources().magic(), damage);
+            target.hurt(player.damageSources().magic(),
+                    com.sekwah.narutoaddon.util.ChakraScaling.scaleFlat(player, damage));
             if (target.isAlive()) {
                 target.knockback(0.4d, target.getX() - player.getX(), target.getZ() - player.getZ());
             }

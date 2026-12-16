@@ -25,8 +25,8 @@ import net.minecraft.world.entity.player.Player;
  * ability to see.</p>
  *
  * <p>The cloud is left where it is cast, so the caster has to step out of it; that is the escape. It
- * lasts eight seconds before mastery and up to twelve seconds at full mastery, and hostile players
- * caught inside are darkened unless the server asks for the mob-only version.</p>
+ * lasts eight seconds before mastery and up to twelve seconds at full mastery, and every player
+ * but the caster caught inside is darkened, unless the server asks for the mob-only version.</p>
  */
 public class SmokeScreenAbility extends Ability implements Ability.Cooldown {
     /**

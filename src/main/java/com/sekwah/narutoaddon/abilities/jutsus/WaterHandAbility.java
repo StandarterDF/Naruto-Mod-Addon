@@ -33,9 +33,11 @@ import java.util.UUID;
  * one that falls short, and it pushes what it touches back the way a wave does. The same film keeps
  * the caster wet, lets them breathe and move like a dolphin, and puts out fire on their body.</p>
  *
- * <p>Walking on lava is not part of this stance: the surface under the feet belongs to the
- * water-walking toggle, which carries the caster over water and lava alike (see
- * {@link WaterWalkAbility}).</p>
+ * <p>Walking on lava is a pair, not a single stance. The hand is the passive half: while it is worn
+ * the film also wraps the boots and keeps the heat off them. It moves nobody on its own. The active
+ * half is {@link WaterWalkAbility}, which is what puts the feet on the surface; with the hand down
+ * that toggle carries the caster over water only, and with Water Walking off the hand never lifts a
+ * foot off lava. Both have to be running.</p>
  *
  * <p>The reach is a transient attribute while the stance is up, and the push is read off the mark by
  * the melee hook: a technique cannot see a blow, so it can only leave word that it is there. Both go

@@ -31,28 +31,6 @@ import java.util.List;
 public class ShadowCloneEvents {
 
     /**
-     * A caster's own swing pops their clone: it is the quickest way to dismiss one that is in the
-     * way, and it is how clones were cleared in 1.7.10.
-     *
-     * <p>This runs off the click rather than off the damage so it cannot be swallowed on the way.
-     * A clone copies the caster's offhand and keeps that shield up while it fights, and a blocked
-     * blow deals no damage at all - so a caster trying to dismiss a clone that was busy would find
-     * every swing stopped by their own shield. Weakness or a hit that works out to zero would skip
-     * the damage call the same way. Popping the clone here means the gesture always works.</p>
-     *
-     * <p>The event also fires on the client; only the server may pop anything, or the smoke and the
-     * poof sound would play twice.</p>
-     */
-    /**
-     * A clone carrying a totem of undying survives the blow that would have popped it, once.
-     *
-     * <p>The totem cannot be handled in {@code die()}: by the time that runs the clone has already
-     * taken the lethal damage and is on its way out, so restoring health there would spend the
-     * totem and still pop the clone in the same breath. Instead the blow is caught here, before the
-     * damage is applied, exactly where vanilla checks a player's totem. A blow from the caster is
-     * the exception: their own hand always pops a clone, totem or not.</p>
-     */
-    /**
      * The copy wears the caster's defensive stances as a small guard of its own, and the rest of the
      * body the modes lend: a read by the Sharingan, the Wheel of Dharma, the gates' hardening, the
      * outer shell, the lightning charge's answer. A clone has one point of health and no capability,
@@ -80,12 +58,26 @@ public class ShadowCloneEvents {
         CloneModes.mitigateBlow(clone, event);
     }
 
+    /**
+     * A clone carrying a totem of undying survives the blow that would have popped it, once.
+     *
+     * <p>The totem cannot be handled in {@code die()}: by the time that runs the clone has already
+     * taken the lethal damage and is on its way out, so restoring health there would spend the
+     * totem and still pop the clone in the same breath. Instead the blow is caught here, before the
+     * damage is applied, exactly where vanilla checks a player's totem. A blow from the caster is
+     * the exception: their own hand always pops a clone, totem or not.</p>
+     */
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onLethalDamage(LivingDamageEvent event) {
         if (!(event.getEntity() instanceof ShadowCloneEntity clone)) {
             return;
         }
         if (clone.level().isClientSide || event.isCanceled()) {
+            return;
+        }
+        // Same rule as vanilla checkTotemDeathProtection: /kill and anything else that bypasses
+        // invulnerability cannot be bought off with a totem.
+        if (event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             return;
         }
         // Final damage this blow carries: only a blow that would actually pop the clone spends a
@@ -102,6 +94,19 @@ public class ShadowCloneEvents {
         event.setCanceled(true);
     }
 
+    /**
+     * A caster's own swing pops their clone: it is the quickest way to dismiss one that is in the
+     * way, and it is how clones were cleared in 1.7.10.
+     *
+     * <p>This runs off the click rather than off the damage so it cannot be swallowed on the way.
+     * A clone copies the caster's offhand and keeps that shield up while it fights, and a blocked
+     * blow deals no damage at all - so a caster trying to dismiss a clone that was busy would find
+     * every swing stopped by their own shield. Weakness or a hit that works out to zero would skip
+     * the damage call the same way. Popping the clone here means the gesture always works.</p>
+     *
+     * <p>The event also fires on the client; only the server may pop anything, or the smoke and the
+     * poof sound would play twice.</p>
+     */
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onAttackOwnClone(AttackEntityEvent event) {
         Player caster = event.getEntity();

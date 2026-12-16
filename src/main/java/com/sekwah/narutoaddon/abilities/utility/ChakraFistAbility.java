@@ -2,6 +2,7 @@ package com.sekwah.narutoaddon.abilities.utility;
 
 import com.sekwah.narutoaddon.abilities.ToggleState;
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.ModeResourceCurve;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import net.minecraft.ChatFormatting;
@@ -74,12 +75,6 @@ public class ChakraFistAbility extends Ability implements Ability.Toggled, Abili
     }
 
     /**
-     * Chakra per tick just for holding the stance. Public so the mode-timer forecast can price the
-     * stance with the exact same rate; the payment here is unchanged.
-     */
-    public static final float DRAIN_PER_TICK = 0.02f;
-
-    /**
      * The stance keeps natural regeneration pinned down, that is part of what it costs. Turning it
      * off, and breaking enough blocks, push the delay out.
      */
@@ -118,7 +113,9 @@ public class ChakraFistAbility extends Ability implements Ability.Toggled, Abili
      */
     @Override
     public boolean handleCost(Player player, INinjaData ninjaData, int chargeAmount) {
-        float cost = this.masteryCost(ninjaData, DRAIN_PER_TICK);
+        // The stance drains on the shared curve: mastery is already inside it through the
+        // t/(1+m) session clock, so no masteryCost is layered on top.
+        float cost = ModeResourceCurve.currentUpkeepPerTick(ID, ninjaData);
         if (ninjaData.getChakra() < cost) {
             player.displayClientMessage(Component.translatable("jutsu.fail.notenoughchakra",
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW)), true);

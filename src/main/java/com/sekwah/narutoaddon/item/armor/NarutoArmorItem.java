@@ -34,13 +34,15 @@ public class NarutoArmorItem extends ArmorItem implements IShouldHideNameplate {
      *
      * @param chakraCapacity       extra points of maximum chakra.
      * @param maxHealth            extra points of health, in half hearts.
-     * @param chakraRegenPerSecond chakra poured back into the caster every second.
+     * @param chakraRegenFraction  share of the natural chakra recovery the piece adds, as a fraction
+     *                             (0.10 = +10 %); summed with the tree and scroll shares and applied
+     *                             to the natural flow before the enchantment multiplier.
      */
-    public record Bonus(float chakraCapacity, float maxHealth, float chakraRegenPerSecond) {
+    public record Bonus(float chakraCapacity, float maxHealth, float chakraRegenFraction) {
         public static final Bonus NONE = new Bonus(0.0f, 0.0f, 0.0f);
 
         public boolean isEmpty() {
-            return chakraCapacity == 0.0f && maxHealth == 0.0f && chakraRegenPerSecond == 0.0f;
+            return chakraCapacity == 0.0f && maxHealth == 0.0f && chakraRegenFraction == 0.0f;
         }
     }
 
@@ -76,8 +78,8 @@ public class NarutoArmorItem extends ArmorItem implements IShouldHideNameplate {
             tooltip.add(Component.translatable("narutomod.armor.bonus.health", amount(this.bonus.maxHealth()))
                     .withStyle(ChatFormatting.RED));
         }
-        if (this.bonus.chakraRegenPerSecond() > 0.0f) {
-            tooltip.add(Component.translatable("narutomod.armor.bonus.regen", amount(this.bonus.chakraRegenPerSecond()))
+        if (this.bonus.chakraRegenFraction() > 0.0f) {
+            tooltip.add(Component.translatable("narutomod.armor.bonus.regen", percent(this.bonus.chakraRegenFraction()))
                     .withStyle(ChatFormatting.GREEN));
         }
     }
@@ -85,6 +87,11 @@ public class NarutoArmorItem extends ArmorItem implements IShouldHideNameplate {
     /** Prints a whole number without a trailing ".0". */
     private static String amount(float value) {
         return value == Math.round(value) ? String.valueOf(Math.round(value)) : String.valueOf(value);
+    }
+
+    /** Turns a fraction into the whole percentage the tooltip shows, rounded rather than truncated. */
+    private static String percent(float fraction) {
+        return (int) Math.round(fraction * 100.0f) + "%";
     }
 
     @Nullable

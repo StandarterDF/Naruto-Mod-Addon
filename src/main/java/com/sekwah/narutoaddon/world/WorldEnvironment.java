@@ -40,7 +40,8 @@ public final class WorldEnvironment {
 
     /**
      * How fast nature energy gathers here. Thin in the Nether, absent in the End (there is no life
-     * to draw it from), rich in a living forest or jungle, poor in a desert or on open water.
+     * to draw it from), rich in a living forest, jungle or taiga, thin on ocean, beach, badlands
+     * or savanna, average everywhere else.
      */
     public static float senjutsuMultiplier(Player player) {
         Level level = player.level();

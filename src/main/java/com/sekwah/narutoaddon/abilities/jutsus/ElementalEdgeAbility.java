@@ -2,6 +2,7 @@ package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
 import com.sekwah.narutoaddon.abilities.JutsuEffects;
+import com.sekwah.narutoaddon.abilities.ModeResourceCurve;
 import com.sekwah.narutoaddon.abilities.NarutoAbilities;
 import com.sekwah.narutoaddon.abilities.Nature;
 import com.sekwah.narutoaddon.abilities.ToggleState;
@@ -35,8 +36,9 @@ import java.util.UUID;
  * state that element makes - burning, soaked through, or dried out by the wind.</p>
  *
  * <p>The element is read from the caster every blow rather than fixed at the cast, so a ninja who
- * changes their nature keeps the stance and it follows them. Earth and wood have no state to leave
- * that the body does not already have, so those two cut with the chakra alone.</p>
+ * changes their nature keeps the stance and it follows them. Earth and wood leave no burning or
+ * soaking state behind: earth weighs the victim down with weakness, wood slows them and drains a
+ * little chakra.</p>
  */
 public class ElementalEdgeAbility extends Ability implements Ability.Toggled, Ability.HandleEnded, Ability.Retoggle {
 
@@ -60,8 +62,7 @@ public class ElementalEdgeAbility extends Ability implements Ability.Toggled, Ab
     private static final UUID LIGHTNING_SPEED_ID = UUID.fromString("a7c3e1f2-9b4d-4a6e-8f1c-2d5b7e9a3c6f");
     private static final double LIGHTNING_SPEED_BONUS = 0.05d;
 
-    /** Chakra paid for every tick the stance is up. */
-    private static final float COST_PER_TICK = 0.2f;
+    /** Ticks before the caster's own regeneration resumes after paying for the stance. */
     private static final int CHAKRA_REGEN_DELAY = 10;
 
     /**
@@ -131,7 +132,8 @@ public class ElementalEdgeAbility extends Ability implements Ability.Toggled, Ab
         if (Nature.byId(ninjaData.getNatureAffinity()) == null) {
             return false;
         }
-        float cost = this.masteryCost(ninjaData, COST_PER_TICK);
+        // The stance drains on the shared curve (mastery is already inside it).
+        float cost = ModeResourceCurve.currentUpkeepPerTick(ID, ninjaData);
         if (ninjaData.getChakra() < cost) {
             player.displayClientMessage(Component.translatable("jutsu.fail.notenoughchakra",
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW)), true);
@@ -147,7 +149,7 @@ public class ElementalEdgeAbility extends Ability implements Ability.Toggled, Ab
         this.recordMasteryCredit(player, ninjaData, MASTERY_CREDIT_PER_TICK);
         player.getPersistentData().putLong(UNTIL_TAG, player.level().getGameTime() + MARK_GRACE);
 
-        // While the lightning edge is up, the caster moves faster.
+        // The wood edge makes the caster lighter on their feet: a small speed bonus while it is up.
         Nature nature = Nature.byId(ninjaData.getNatureAffinity());
         applyLightningSpeed(player, nature == Nature.WOOD, ninjaData);
 
@@ -176,7 +178,8 @@ public class ElementalEdgeAbility extends Ability implements Ability.Toggled, Ab
         com.sekwah.narutoaddon.util.KillCredit.credit(caster, victim);
         victim.invulnerableTime = 0;
         float elementDamage = Mastery.scaledBonus(data, NarutoAbilities.ELEMENTAL_EDGE.get(), ELEMENT_DAMAGE);
-        victim.hurt(caster.damageSources().magic(), elementDamage);
+        victim.hurt(caster.damageSources().magic(),
+                com.sekwah.narutoaddon.util.ChakraScaling.scaleFlat(data, elementDamage));
 
         switch (nature) {
             case FIRE -> setOnFire(victim,

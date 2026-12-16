@@ -112,6 +112,11 @@ public class RotationAbility extends Ability implements Ability.Channeled {
             return false;
         }
         ninjaData.useChakra(cost, CHAKRA_REGEN_DELAY);
+        // A successful activation feeds the eye once: the tap (25) and the opening tick of the hold
+        // are both small; the upkeep ticks that follow are not charged.
+        if (chargeAmount <= 0) {
+            ninjaData.addModeStrainSeconds(new ResourceLocation("narutoaddon", "byakugan"), 0.5f);
+        }
         return true;
     }
 
@@ -198,7 +203,8 @@ public class RotationAbility extends Ability implements Ability.Channeled {
                         continue;
                     }
                     target.hurt(player.damageSources().playerAttack(player),
-                            ByakuganAbility.masteredDamage(ninjaData, this, DAMAGE));
+                            com.sekwah.narutoaddon.util.ChakraScaling.scaleFlat(ninjaData,
+                                    ByakuganAbility.masteredDamage(ninjaData, this, DAMAGE)));
                     Vec3 away = target.position().subtract(player.position());
                     if (away.lengthSqr() < 0.01d) {
                         away = player.getLookAngle().reverse();

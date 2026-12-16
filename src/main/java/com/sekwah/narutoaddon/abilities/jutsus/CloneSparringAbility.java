@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.ModeResourceCurve;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
@@ -52,9 +53,7 @@ public class CloneSparringAbility extends Ability implements Ability.Toggled, Ab
      */
     private static final double LEASH = 12.0d;
 
-    /** Chakra burnt for every tick the spar is kept up. */
-    private static final float CHAKRA_PER_TICK = 0.4f;
-
+    /** Ticks before the caster's own regeneration resumes after paying for the spar. */
     private static final int CHAKRA_REGEN_DELAY = 10;
 
     /**
@@ -129,7 +128,8 @@ public class CloneSparringAbility extends Ability implements Ability.Toggled, Ab
             return false;
         }
 
-        float cost = this.masteryCost(ninjaData, CHAKRA_PER_TICK);
+        // The spar drains on the shared curve (mastery is already inside it).
+        float cost = ModeResourceCurve.currentUpkeepPerTick(ID, ninjaData);
         if (ninjaData.getChakra() < cost) {
             if (opening) {
                 player.displayClientMessage(Component.translatable("jutsu.fail.notenoughchakra",

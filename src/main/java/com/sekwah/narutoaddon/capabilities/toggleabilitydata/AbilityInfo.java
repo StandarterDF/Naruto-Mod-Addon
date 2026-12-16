@@ -6,7 +6,8 @@ import com.sekwah.narutoaddon.registries.NarutoRegistries;
 import java.util.Objects;
 
 /**
- * Tracks the ability and how long it has been active for (server side)
+ * Currently unused: no code references this class, and {@link #activeTime} is never incremented.
+ * Kept for reference only.
  */
 public class AbilityInfo {
 

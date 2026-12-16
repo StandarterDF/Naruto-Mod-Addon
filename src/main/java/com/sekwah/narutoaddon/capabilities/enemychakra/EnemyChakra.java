@@ -1,9 +1,13 @@
 package com.sekwah.narutoaddon.capabilities.enemychakra;
 
 import com.sekwah.narutoaddon.capabilities.INinjaData;
+import com.sekwah.narutoaddon.network.PacketHandler;
+import com.sekwah.narutoaddon.network.s2c.ClientboundEnemyChakraPacket;
 import com.sekwah.narutoaddon.skills.SkillTree;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraftforge.network.PacketDistributor;
 
 /**
  * Hidden chakra pool attached to any living entity (mob or player), stored in the entity's persistent
@@ -64,20 +68,46 @@ public final class EnemyChakra {
 
     public static void drain(LivingEntity e, float amount) {
         float current = pool(e);
-        current = Math.max(0.0f, current - amount);
-        e.getPersistentData().putFloat(KEY_CHAKRA, current);
+        float next = Math.max(0.0f, current - amount);
+        e.getPersistentData().putFloat(KEY_CHAKRA, next);
         e.getPersistentData().putLong(KEY_HIT_AT, e.level().getGameTime());
+        if (next != current) {
+            syncRatio(e);
+        }
     }
 
     public static void restore(LivingEntity e, float amount) {
         float current = pool(e);
         float m = max(e);
-        current = Math.min(m, current + amount);
-        e.getPersistentData().putFloat(KEY_CHAKRA, current);
+        float next = Math.min(m, current + amount);
+        if (next == current) {
+            return;
+        }
+        e.getPersistentData().putFloat(KEY_CHAKRA, next);
+        syncRatio(e);
     }
 
     public static void reset(LivingEntity e) {
-        e.getPersistentData().putFloat(KEY_CHAKRA, max(e));
+        float m = max(e);
+        if (pool(e) == m) {
+            return;
+        }
+        e.getPersistentData().putFloat(KEY_CHAKRA, m);
+        syncRatio(e);
+    }
+
+    /**
+     * Pushes the current ratio to every client that tracks this body, so the Byakugan can dim its
+     * picture as the pool drains and drop the body from the through-wall view once it is empty.
+     * Client-side changes are never authoritative and do not broadcast.
+     */
+    private static void syncRatio(LivingEntity e) {
+        if (e.level().isClientSide || !(e.level() instanceof ServerLevel)) {
+            return;
+        }
+        PacketHandler.NARUTO_CHANNEL.send(
+                PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> e),
+                new ClientboundEnemyChakraPacket(e.getId(), ratio(e)));
     }
 
     public static int tier(float ratio) {

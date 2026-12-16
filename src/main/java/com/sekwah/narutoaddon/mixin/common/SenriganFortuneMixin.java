@@ -27,7 +27,8 @@ import java.util.List;
 
 /**
  * Passive effect of the Senrigan stance "Luck's Gaze": grants Fortune III to
- * block drops while the stance is open.
+ * block drops while the stance is open. A tool that already carries Fortune III or better needs no
+ * help and is left alone.
  *
  * <p>The drops are computed here rather than by calling {@link Block#getDrops} with the lucky copy.
  * That static method is the very one this mixin hooks, so calling it re-entered the hook, and when

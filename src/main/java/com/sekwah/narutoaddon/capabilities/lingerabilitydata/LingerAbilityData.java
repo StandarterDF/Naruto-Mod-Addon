@@ -12,12 +12,11 @@ import java.util.HashSet;
 import java.util.Objects;
 
 /**
- * Tracks ability references and other information for the server side.
+ * Tracks which lingering abilities are currently active, server side only.
  *
- * On client side the ticks tracked will be since the client knows the ability is active.
- * Do not use it for reliable triggering for effects or behavior when the user is not the player itssself.
- *
- * Try to keep as much behavior solely to server side as you can.
+ * Holds just a set of ability registry names ({@link #abilities}); no tick counters are kept here.
+ * The add/remove helpers also print the enable/disable chat line and run the ability's
+ * {@code handleAbilityEnded} hook, so keep as much behavior on the server side as you can.
  */
 public class LingerAbilityData {
 

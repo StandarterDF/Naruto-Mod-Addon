@@ -119,6 +119,8 @@ public class KirinAbility extends Ability implements Ability.Cooldown {
             return false;
         }
         ninjaData.useChakra(cost, CHAKRA_REGEN_DELAY);
+        // Calling the bolt is a real spend on the mode: mid share to Lightning Mode (100).
+        ninjaData.addModeStrainSeconds(new ResourceLocation("narutoaddon", "lightning_mode"), 2.0f);
         // Opened on the cast, not on the hit: the charge has to survive from the seals all the way
         // to the bolt. The remaining grace simply runs out if the strike never lands.
         player.getPersistentData().putLong(STORM_GRACE_TAG,
@@ -162,7 +164,7 @@ public class KirinAbility extends Ability implements Ability.Cooldown {
                 level.addFreshEntity(bolt);
             }
             float total = damage + (ElementalStates.isWet(target) ? WET_BONUS_DAMAGE : 0.0f);
-            target.hurt(source, total);
+            target.hurt(source, com.sekwah.narutoaddon.util.ChakraScaling.scaleFlat(ninjaData, total));
         }
         // The charge is spent on the storm, not kept as a free speed boost after the burst. Going
         // through the shared end path takes the mark, the speed modifier and both toggle sets with

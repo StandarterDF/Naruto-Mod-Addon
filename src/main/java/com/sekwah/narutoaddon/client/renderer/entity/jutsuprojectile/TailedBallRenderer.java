@@ -15,8 +15,8 @@ import net.minecraft.resources.ResourceLocation;
  * charge the caster put in.
  *
  * <p>The geometry is the shared {@link TruthSeekerOrbModel} sphere, so the bomb in flight is the
- * same black ball as the halo behind a Six Paths caster - only bigger, and fullbright so it reads
- * at night.</p>
+ * same black ball as the halo behind a Six Paths caster - only bigger. Unlike the Six Paths halo,
+ * which forces fullbright light, the bomb in flight is lit with the entity's own packed light.</p>
  */
 public class TailedBallRenderer extends EntityRenderer<TailedBallEntity> {
 

@@ -30,10 +30,10 @@ import java.util.Map;
  * registry path - so a strong technique can be made genuinely strong without touching its class.
  * Entries that already exist there mirror the numbers the technique computes on its own, so the
   * floor never quietly raises an art that was already balanced against maximum health. The heavy
-  * single-hit arts - the Gudodama launch,Rasenshuriken,Kirin and the Tailed Beast Ball - now carry
+  * single-hit arts - the Gudodama launch, Kirin and the Tailed Beast Ball - now carry
   * their own entries here instead of riding on the default floor. Everything
  * without an entry uses {@link #DEFAULT}: half a percent of the target's maximum health per hit,
- * paid in full with no absolute ceiling.</p>
+ * paid in full up to the ceiling every percentage hit shares, {@link ScalingDamage#PERCENT_CAP}.</p>
  *
  * <p>Attribution has two roads. A technique that computes its damage synchronously inside
  * {@code performServer} runs inside {@link #run}, which leaves the technique's path on a thread-local

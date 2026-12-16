@@ -5,7 +5,6 @@
     { "item": "minecraft:feather" }
   ],
   "result": {
-    "item": "minecraft:written_book",
-    "nbt": "{title:\"Shinobi Handbook\",author:\"The Village\",generation:0,pages:[],Guidebook:1b}"
+    "item": "narutoaddon:shinobi_handbook"
   }
 }

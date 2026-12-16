@@ -29,10 +29,10 @@ import net.minecraft.world.entity.player.Player;
  *
  * <p>It also rests everything that had been wearing the body down: the residual strain of held
  * modes and open gates, the shared fatigue they leave behind, and the Sharingan's strain ledger are
- * all relieved. The relief scales with mastery - a tenth of the current load at first, three
- * quarters at full - and repeated replacements compound, so the technique reads as a decision to
+ * all relieved. The relief scales with mastery - a twentieth of the current load at first, a fifth
+ * at full - and repeated replacements compound, so the technique reads as a decision to
  * start over rather than as a free reset. That is what the long cooldown is for - three minutes,
- * halved only by living in the technique.</p>
+ * halved by mastery and cut to a fifth while the Six Paths mode is worn.</p>
  *
  * <p>The price is paid out of what is left: half of whatever chakra remains, and the technique
  * refuses to start unless the pool still holds a tenth of its maximum. It is therefore always
@@ -99,6 +99,8 @@ public class OrochimaruBodyAbility extends Ability implements Ability.Cooldown {
 
         float cost = this.masteryCost(ninjaData, ninjaData.getChakra() * CHAKRA_FRACTION);
         ninjaData.useChakra(cost, 20);
+        // Shedding the body feeds the Six Paths mode once (the price is a share of the current pool).
+        ninjaData.addModeStrainSeconds(new ResourceLocation("narutoaddon", "six_paths_mode"), 2.0f);
         return true;
     }
 

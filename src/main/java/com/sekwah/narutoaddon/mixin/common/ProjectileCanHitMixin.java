@@ -23,14 +23,16 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  *
  * <p>Senrigan evasion is a stance that lets everything pass; the Sharingan version is a read of the
  * incoming shot with a chance to slip it. Both work here, at the point where a projectile decides
- * whether it registers a hit at all, so nothing downstream ever sees the body as wounded.</p>
+ * whether it registers a hit at all, so nothing downstream ever sees the body as wounded. Senrigan
+ * evasion charges its {@code hitCost} in chakra on each pass; when the caster cannot pay, the stance
+ * is removed silently.</p>
  */
 @Mixin(Projectile.class)
 public abstract class ProjectileCanHitMixin {
 
     private static final String EVADED_TAG = "narutomod:senriganEvaded";
 
-    /** Marks the moment the Sharingan dodge fired, so its particles are not repeated per tick. */
+    /** Marks the moment the Sharingan dodge fired, so its particles are not repeated within the 10-tick window. */
     private static final String DODGE_TAG = "narutomod:sharinganDodged";
 
     /** Cached dodge decision for this projectile: player id in the high half, result in the low bit. */

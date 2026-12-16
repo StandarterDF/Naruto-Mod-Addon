@@ -19,7 +19,7 @@ import net.minecraftforge.network.PacketDistributor;
  */
 public class SenriganWorldDominionAbility extends Ability {
 
-    /** And act of dominion is rare; the menu alone no longer counts. */
+    /** An act of dominion is rare; the menu alone no longer counts. */
     @Override
     public float masteryGain() {
         return 6.0f;
@@ -66,6 +66,8 @@ public class SenriganWorldDominionAbility extends Ability {
             return false;
         }
         ninjaData.useChakra(cost, 20);
+        // Opening the panel is a light touch on the eye: small share to Senrigan (20).
+        ninjaData.addModeStrainSeconds(new ResourceLocation("narutoaddon", "senrigan"), 0.5f);
         return true;
     }
 

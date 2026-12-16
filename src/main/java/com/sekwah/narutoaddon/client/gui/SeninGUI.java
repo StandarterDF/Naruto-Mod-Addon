@@ -49,7 +49,7 @@ public class SeninGUI implements PlayerGUI {
      */
     private int seninRemainingSeconds;
 
-    /** Nature needed to open the mode, drawn as a tick on the bar while it is closed. */
+    /** Nature needed to open the mode. Kept for reference; the entry price tick is no longer drawn over the bar. */
     private float entryThreshold;
 
     public SeninGUI(Minecraft minecraft) {

@@ -53,8 +53,9 @@ import java.util.List;
 public final class TailedBeastEvents {
 
     /**
-     * One point of vessel wears off every three seconds. A hundred points over the six thousand ticks
-     * the seal is written for is the same span, so the clock and the integrity run out together.
+     * One point of vessel wears off every three seconds at no mastery. The span scales with the same
+     * duration factor as the seal's clock, so a hundred points always cover the whole written time
+     * and the clock and the integrity run out together at every mastery level.
      */
     private static final int SEAL_DECAY_INTERVAL = 60;
 
@@ -64,7 +65,7 @@ public final class TailedBeastEvents {
     /** How often the frenzy's red chakra is drawn over the caster. */
     private static final int FRENZY_PARTICLE_INTERVAL = 4;
 
-    /** A beast has two arms, and they strike two bodies at most. */
+    /** A beast has four arms, and they strike four bodies at most. */
     private static final int ARMS = 4;
 
     private TailedBeastEvents() {
@@ -137,7 +138,11 @@ public final class TailedBeastEvents {
                     .withStyle(ChatFormatting.RED), true);
             return;
         }
-        if (player.tickCount % SEAL_DECAY_INTERVAL == 0) {
+        // The wear runs on the same duration factor as the seal's clock, so the integrity and the
+        // clock reach zero together whatever the mastery level.
+        int decayInterval = Math.max(1, Math.round(SEAL_DECAY_INTERVAL
+                * Mastery.durationFactor(ninjaData, SealVesselAbility.ID)));
+        if (player.tickCount % decayInterval == 0) {
             SealVesselAbility.spendIntegrity(player, 1);
         }
         if (player.tickCount % SealVesselAbility.HELD_CREDIT_INTERVAL == 0) {
@@ -184,7 +189,8 @@ public final class TailedBeastEvents {
                         && !(target instanceof Player other && other.isCreative()));
         for (LivingEntity target : caught) {
             com.sekwah.narutoaddon.util.KillCredit.credit(player, target);
-            target.hurt(player.damageSources().magic(), damage);
+            target.hurt(player.damageSources().magic(),
+                    com.sekwah.narutoaddon.util.ChakraScaling.scaleFlat(ninjaData, damage));
         }
         if (!caught.isEmpty()) {
             level.sendParticles(ParticleTypes.SWEEP_ATTACK, player.getX(),
@@ -240,7 +246,8 @@ public final class TailedBeastEvents {
             LivingEntity target = near.get(i);
             com.sekwah.narutoaddon.util.KillCredit.credit(player, target);
             target.hurt(player.damageSources().magic(),
-                    PerfectCloakAbility.armDamage(target, mastery));
+                    com.sekwah.narutoaddon.util.ChakraScaling.scaleFlat(player,
+                            PerfectCloakAbility.armDamage(target, mastery)));
             level.sendParticles(ParticleTypes.SWEEP_ATTACK,
                     target.getX(), target.getY() + target.getBbHeight() * 0.5d, target.getZ(),
                     1, 0.0d, 0.0d, 0.0d, 0.0d);
@@ -273,7 +280,8 @@ public final class TailedBeastEvents {
         // The plain cloak's tail is the weakest of the three arms and grows the least: the tailed
         // cloak and the perfect cloak are meant to be steps up from it.
         com.sekwah.narutoaddon.util.KillCredit.credit(player, target);
-        target.hurt(player.damageSources().magic(), 3.0f + 3.0f * cloakMastery);
+        target.hurt(player.damageSources().magic(),
+                com.sekwah.narutoaddon.util.ChakraScaling.scaleFlat(player, 3.0f + 3.0f * cloakMastery));
         level.sendParticles(ParticleTypes.SWEEP_ATTACK, target.getX(),
                 target.getY() + target.getBbHeight() * 0.5d, target.getZ(),
                 1, 0.0d, 0.0d, 0.0d, 0.0d);

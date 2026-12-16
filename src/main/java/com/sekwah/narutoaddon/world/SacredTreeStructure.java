@@ -31,7 +31,7 @@ public class SacredTreeStructure extends Structure {
     /**
      * How far a sampled point of the footprint may sit from the ground under the trunk.
      *
-     * <p>Five blocks over an eighteen-wide footprint is a strict demand in taiga and hilly country:
+     * <p>Five blocks over a nineteen-wide footprint is a strict demand in taiga and hilly country:
      * the tree was the last structure still sitting more than a kilometre out in a world of exactly
      * that terrain. The piece cuts and floors its own clearing, so a gentle slope is not a reason to
      * refuse the site - seven is what the shrines and the camp already use.</p>

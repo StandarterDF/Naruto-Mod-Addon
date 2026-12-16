@@ -241,7 +241,8 @@ public abstract class Ability {
     protected float masteryCost(INinjaData ninjaData, float baseCost) {
         float cost = Mastery.cost(ninjaData, this, baseCost);
         // A larger pool is behind every seal, so a technique drawn from it costs a little more;
-        // the same capacity is paid back as extra damage by ChakraScaling.damageFactor.
+        // the same capacity multiplier (k) is paid back as extra flat damage at each technique's
+        // flat damage site, see ChakraScaling.factor.
         cost *= ChakraScaling.costFactor(ninjaData);
         Nature element = this.nature();
         if (ninjaData.isSageMode()) {
@@ -269,7 +270,7 @@ public abstract class Ability {
     }
 
     /**
-     * How much Sage Mode takes off this technique's chakra price. The default tenth off is the
+     * How much Sage Mode takes off this technique's chakra price. The default fifth off (0.8) is the
      * ordinary nature-energy discount; the tailed beast techniques are built on the beast's chakra
      * already sitting in the vessel, so a sage in that state pays half.
      */
@@ -390,7 +391,7 @@ public abstract class Ability {
      * then plays itself, it has to be aimed and held by the caster while it burns chakra. At the old
      * rate (the general {@link #MASTERY_CREDIT_PER_TICK}) reaching the halfway point took twenty
      * minutes of continuous holding, so the technique that is most useful for furnaces and cooking
-     * was also the slowest to improve. This rate makes one second of held flame worth roughly half
+     * was also the slowest to improve. This rate makes one second of held flame worth roughly a quarter
      * an ordinary cast: the halfway point lands at about two and a half minutes of real breathing,
      * and the last quarter at about eleven.</p>
      */

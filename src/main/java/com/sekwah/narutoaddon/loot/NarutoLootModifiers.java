@@ -31,6 +31,10 @@ public final class NarutoLootModifiers {
     public static final RegistryObject<Codec<AddLootModifier>> ADD_LOOT =
             SERIALIZERS.register("add_loot", () -> AddLootModifier.CODEC);
 
+    /** Roasts a body's food when the black flame killed it, see {@link SmeltBurningDropsModifier}. */
+    public static final RegistryObject<Codec<SmeltBurningDropsModifier>> SMELT_BURNING_DROPS =
+            SERIALIZERS.register("smelt_burning_drops", () -> SmeltBurningDropsModifier.CODEC);
+
     /** Matches loot tables by fragments of their id, see {@link LootTablePathCondition}. */
     public static final RegistryObject<LootItemConditionType> TABLE_PATH =
             CONDITIONS.register("table_path", () -> new LootItemConditionType(new LootTablePathCondition.Serializer()));

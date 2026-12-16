@@ -149,16 +149,9 @@ public final class KamuiVortexRenderer {
         if (main.width <= 0 || main.height <= 0) {
             return;
         }
-        if (target == null || targetWidth != main.width || targetHeight != main.height) {
-            if (target != null) {
-                target.destroyBuffers();
-            }
-            target = new TextureTarget(main.width, main.height, false, Minecraft.ON_OSX);
-            target.setFilterMode(GL11.GL_LINEAR);
-            targetWidth = main.width;
-            targetHeight = main.height;
-        }
-
+        // Save the GL state before creating/resizing the scratch target: RenderTarget._resize()
+        // leaves framebuffer 0 and depth test enabled, so reading the previous state afterwards
+        // would restore the wrong framebuffer for the rest of the frame.
         boolean depthTest = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
         boolean blend = GL11.glIsEnabled(GL11.GL_BLEND);
         boolean cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
@@ -169,60 +162,82 @@ public final class KamuiVortexRenderer {
         final float[] prevColorMask = new float[4];
         GL11.glGetFloatv(GL11.GL_COLOR_WRITEMASK, prevColorMask);
 
+        if (target == null || targetWidth != main.width || targetHeight != main.height) {
+            if (target != null) {
+                target.destroyBuffers();
+            }
+            target = new TextureTarget(main.width, main.height, false, Minecraft.ON_OSX);
+            target.setFilterMode(GL11.GL_LINEAR);
+            targetWidth = main.width;
+            targetHeight = main.height;
+        }
+        if (target.frameBufferId < 0 || target.getColorTextureId() < 0) {
+            restoreState(prevFbo, prevShader, depthTest, blend, cull, scissor, depthWrite, prevColorMask);
+            return;
+        }
+
         float intensity = NarutoConfig.kamuiVortexIntensity;
         float aspect = (float) main.width / (float) main.height;
 
-        RenderSystem.disableDepthTest();
-        RenderSystem.depthMask(false);
-        RenderSystem.disableBlend();
-        RenderSystem.disableCull();
-        RenderSystem.disableScissor();
-        RenderSystem.colorMask(true, true, true, true);
+        try {
+            RenderSystem.disableDepthTest();
+            RenderSystem.depthMask(false);
+            RenderSystem.disableBlend();
+            RenderSystem.disableCull();
+            RenderSystem.disableScissor();
+            RenderSystem.colorMask(true, true, true, true);
 
-        for (Resolved res : resolved) {
-            KamuiVortexManager.Vortex vortex = res.vortex;
-            float amp = vortex.amplitude(partialTick);
-            if (amp <= 0.001f) {
-                continue;
+            for (Resolved res : resolved) {
+                KamuiVortexManager.Vortex vortex = res.vortex;
+                float amp = vortex.amplitude(partialTick);
+                if (amp <= 0.001f) {
+                    continue;
+                }
+
+                // Copy what is on screen right now: with several vortices every pass warps the
+                // result of the previous one instead of overwriting it.
+                copyMainToBuffer(main, target);
+
+                float maxStrength = vortex.isEmerge() ? -vortex.maxStrength : vortex.maxStrength;
+                float strength = maxStrength * amp * intensity;
+                float pull = Mth.clamp(0.70f * amp * intensity, 0.0f, 1.0f);
+                float darken = Mth.clamp(0.90f * amp * Math.min(intensity, 1.0f), 0.0f, 1.0f);
+                // The spin runs with the amplitude, so it winds up as the swirl bites and winds
+                // down instead of freezing when the swirl lets go. It keeps turning the same way: a
+                // release inherits the angle it had reached, so nothing snaps back to zero on screen.
+                float spin = vortex.spinAngle(partialTick);
+
+                RenderSystem.setShader(() -> shader);
+                // Point both the shader sampler (bound by ShaderInstance#apply) and texture unit 0
+                // (the immediate-draw shader texture slot) at the copied screen, so neither path can
+                // leave the last game atlas bound to Sampler0.
+                RenderSystem.setShaderTexture(0, target.getColorTextureId());
+                shader.setSampler("Sampler0", target.getColorTextureId());
+                setUniform(shader, "Center", res.centerU, res.centerV);
+                setUniform(shader, "Radius", res.radius);
+                setUniform(shader, "Aspect", aspect);
+                setUniform(shader, "Strength", strength);
+                setUniform(shader, "Spin", spin);
+                setUniform(shader, "Pull", pull);
+                setUniform(shader, "Darken", darken);
+
+                Tesselator tesselator = Tesselator.getInstance();
+                BufferBuilder buffer = tesselator.getBuilder();
+                buffer.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
+                buffer.vertex(-1.0, -1.0, 0.0).uv(0.0f, 0.0f).endVertex();
+                buffer.vertex(1.0, -1.0, 0.0).uv(1.0f, 0.0f).endVertex();
+                buffer.vertex(1.0, 1.0, 0.0).uv(1.0f, 1.0f).endVertex();
+                buffer.vertex(-1.0, 1.0, 0.0).uv(0.0f, 1.0f).endVertex();
+                BufferUploader.drawWithShader(buffer.end());
             }
-
-            // Copy what is on screen right now: with several vortices every pass warps the result
-            // of the previous one instead of overwriting it.
-            copyMainToBuffer(main, target);
-
-            float maxStrength = vortex.isEmerge() ? -vortex.maxStrength : vortex.maxStrength;
-            float strength = maxStrength * amp * intensity;
-            float pull = Mth.clamp(0.70f * amp * intensity, 0.0f, 1.0f);
-            float darken = Mth.clamp(0.90f * amp * Math.min(intensity, 1.0f), 0.0f, 1.0f);
-            // The spin runs with the amplitude, so it winds up as the swirl bites and winds down
-            // instead of freezing when the swirl lets go. It keeps turning the same way: a release
-            // inherits the angle it had reached, so nothing snaps back to zero on screen.
-            float spin = vortex.spinAngle(partialTick);
-
-            RenderSystem.setShader(() -> shader);
-            // Point both the shader sampler (bound by ShaderInstance#apply) and texture unit 0 (the
-            // immediate-draw shader texture slot) at the copied screen, so neither path can leave
-            // the last game atlas bound to Sampler0.
-            RenderSystem.setShaderTexture(0, target.getColorTextureId());
-            shader.setSampler("Sampler0", target.getColorTextureId());
-            setUniform(shader, "Center", res.centerU, res.centerV);
-            setUniform(shader, "Radius", res.radius);
-            setUniform(shader, "Aspect", aspect);
-            setUniform(shader, "Strength", strength);
-            setUniform(shader, "Spin", spin);
-            setUniform(shader, "Pull", pull);
-            setUniform(shader, "Darken", darken);
-
-            Tesselator tesselator = Tesselator.getInstance();
-            BufferBuilder buffer = tesselator.getBuilder();
-            buffer.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
-            buffer.vertex(-1.0, -1.0, 0.0).uv(0.0f, 0.0f).endVertex();
-            buffer.vertex(1.0, -1.0, 0.0).uv(1.0f, 0.0f).endVertex();
-            buffer.vertex(1.0, 1.0, 0.0).uv(1.0f, 1.0f).endVertex();
-            buffer.vertex(-1.0, 1.0, 0.0).uv(0.0f, 1.0f).endVertex();
-            BufferUploader.drawWithShader(buffer.end());
+        } finally {
+            restoreState(prevFbo, prevShader, depthTest, blend, cull, scissor, depthWrite, prevColorMask);
         }
+    }
 
+    private static void restoreState(int prevFbo, ShaderInstance prevShader, boolean depthTest,
+                                     boolean blend, boolean cull, boolean scissor, boolean depthWrite,
+                                     float[] prevColorMask) {
         GlStateManager._depthMask(depthWrite);
         GlStateManager._colorMask(prevColorMask[0] > 0f, prevColorMask[1] > 0f, prevColorMask[2] > 0f, prevColorMask[3] > 0f);
         GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, prevFbo);
@@ -231,6 +246,8 @@ public final class KamuiVortexRenderer {
         }
         if (depthTest) {
             RenderSystem.enableDepthTest();
+        } else {
+            RenderSystem.disableDepthTest();
         }
         // ShaderInstance#apply() applies the shader's own blend mode, which re-enables blending,
         // so both branches have to be restored explicitly.
@@ -241,6 +258,8 @@ public final class KamuiVortexRenderer {
         }
         if (cull) {
             RenderSystem.enableCull();
+        } else {
+            RenderSystem.disableCull();
         }
         if (scissor) {
             GlStateManager._enableScissorTest();
@@ -252,15 +271,21 @@ public final class KamuiVortexRenderer {
     /**
      * Blits the main target colour buffer into the scratch target and leaves the main target bound
      * for writing, so the swirl quad can be drawn over it.
+     *
+     * <p>Everything goes through {@link GlStateManager} rather than raw {@code GL30} calls on
+     * purpose: Oculus keeps its own shadow of the bound framebuffer and cancels a bind it believes
+     * is already in place, and a raw bind desynchronises that shadow. A desynced shadow then
+     * swallows a later, legitimate bind - including the ones of the Byakugan passes - and the next
+     * clear lands on the wrong target.</p>
      */
     private static void copyMainToBuffer(RenderTarget main, TextureTarget copy) {
         int w = main.width;
         int h = main.height;
-        GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, main.frameBufferId);
-        GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, copy.frameBufferId);
-        GL30.glBlitFramebuffer(0, 0, w, h, 0, 0, w, h, GL11.GL_COLOR_BUFFER_BIT, GL11.GL_LINEAR);
+        GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, main.frameBufferId);
+        GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, copy.frameBufferId);
+        GlStateManager._glBlitFrameBuffer(0, 0, w, h, 0, 0, w, h, GL11.GL_COLOR_BUFFER_BIT, GL11.GL_LINEAR);
         // Leave both read and draw framebuffer on the main target again.
-        GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, main.frameBufferId);
+        GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, main.frameBufferId);
         main.bindWrite(false);
     }
 

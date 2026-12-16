@@ -35,10 +35,10 @@ public class CloneModeAuraLayer extends RenderLayer<ShadowCloneEntity, PlayerMod
                        float limbSwing, float limbSwingAmount, float partialTick,
                        float ageInTicks, float netHeadYaw, float headPitch) {
         ModeAura aura = ModeAura.fromCode(clone.getAuraCode());
-        if (aura == null) {
+        if (aura == null || !CloneRenderLod.showAura(clone)) {
             return;
         }
         ModeAuraLayer.drawShell(this.getParentModel(), poseStack, buffer, aura,
-                aura.alphaAt(ageInTicks), ageInTicks);
+                aura.alphaAt(ageInTicks), ageInTicks, CloneRenderLod.fullAura(clone));
     }
 }

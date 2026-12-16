@@ -22,8 +22,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * was available to ninjas who never bought the tree's node.</p>
  *
  * <p>Disarming the base's flag on its own server tick is what leaves exactly one trigger. The flag is
- * set true in one place only ({@code updateDataServer}, at its tail, when the caster is on the
- * ground) and is never written to the save file, so a tail injection on that same method is enough;
+ * set true in two places - at the tail of {@code updateDataServer} when the caster is on the ground,
+ * and by the base's {@code WaterWalkAbility} when its steady water-walk check passes - and is never
+ * written to the save file, so a tail injection on {@code updateDataServer} clears it every server
+ * tick and disarms both writers;
  * the client sees the false through the base's sync tracker ({@code equals} compares exactly this
  * field) and its mixin stops firing. The base's {@code DoubleJumpAbility} stays registered - nothing
  * else in the base casts it, the combo map has no entry for it - it simply has no flag to pass its

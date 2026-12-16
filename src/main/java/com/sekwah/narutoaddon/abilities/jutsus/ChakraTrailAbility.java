@@ -100,6 +100,8 @@ public class ChakraTrailAbility extends Ability implements Ability.Cooldown {
             return false;
         }
         ninjaData.useChakra(cost, 20);
+        // The mark is a light touch on the eye: small share to Sharingan (30).
+        ninjaData.addModeStrainSeconds(new ResourceLocation("narutoaddon", "sharingan"), 0.5f);
         return true;
     }
 

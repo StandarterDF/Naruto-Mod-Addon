@@ -117,8 +117,15 @@ public final class SharinganAdvancedEvents {
     /** What one cast of a Mangekyo technique costs the eye, on top of the chakra. */
     private static final int STRAIN_PER_CAST = 8;
 
-    /** What a whole second of standing inside the Susanoo costs the eye. */
-    private static final int STRAIN_PER_SUSANOO_SECOND = 1;
+    /**
+     * At this much Sharingan mastery the ledger no longer blinds the eye at all: neither the warning
+     * blindness at the blind threshold nor the blindness a forced shutdown pays. Below it the eye
+     * pays both, as the notes promise.
+     */
+    private static final float BLINDLESS_MASTERY = 0.9f;
+
+    /** What a forced shutdown of the eye costs its sight: ten seconds, halved by mastery. */
+    private static final int CLOSE_BLIND_TICKS = 200;
 
     /** How long the eye rests between single points of recovery. */
     private static final int STRAIN_RECOVERY_TICKS = 100;
@@ -129,7 +136,8 @@ public final class SharinganAdvancedEvents {
     /** How often the style marks are swept for stale pairs. */
     private static final int ADAPT_SWEEP_TICKS = 20;
 
-    /** How far an illusion pulls a mob's attention away from its caster. */
+    /** Unused: how far an illusion pulls a mob's attention away from its caster. The live read is
+     * {@link com.sekwah.narutoaddon.abilities.jutsus.SharinganAbility#illusoryTauntRange}. */
     private static final double ILLUSORY_TAUNT_RANGE = 16.0d;
 
     /**
@@ -405,21 +413,15 @@ public final class SharinganAdvancedEvents {
         for (ResourceLocation technique : MANGEKYO) {
             running |= countCast(ninjaData, data, technique, now, gain);
         }
-        if (SusanooAbility.isActive(ninjaData)) {
-            running = true;
-            // A practised eye carries the same second of Susanoo more cheaply. The interval stretches
-            // instead of the amount shrinking, so the ledger stays whole numbers.
-            int interval = Math.max(20, Math.round(20.0f / gain));
-            if (player.tickCount % interval == 0) {
-                addStrain(data, now, STRAIN_PER_SUSANOO_SECOND);
-            }
-        }
+        // Standing inside the Susanoo is no longer billed here: the payment moved to the mode's own
+        // strain ledger (NinjaData.tickModeStrain), which is what SusanooAbility burns out on.
 
         int strain = data.getInt(STRAIN_TAG);
-        if (strain >= blindThreshold(ninjaData)) {
+        if (strain >= blindThreshold(ninjaData) && mastery < BLINDLESS_MASTERY) {
             // Held open above the threshold, the eye stops seeing: refreshed so it stays shut while
             // the strain is still high, and left to run out on its own once it has been rested.
-            // A mastered eye also loses its sight for longer when it finally gives.
+            // A mastered eye also loses its sight for longer when it finally gives. A ninety-percent
+            // eye never pays this warning at all.
             int blindTicks = STRAIN_BLIND_TICKS + Math.round(40.0f * mastery);
             player.addEffect(new MobEffectInstance(MobEffects.BLINDNESS,
                     blindTicks, 0, false, false));
@@ -495,14 +497,22 @@ public final class SharinganAdvancedEvents {
 
     /**
      * The eye has been burnt to its limit: it shuts itself, the ribs go with it and the caster is
-     * left blind for a while. What is left of the strain stays on the books, so an eye that is
-     * forced open again does not start from a clean slate.
+     * left blind for a while - unless the eye is past {@link #BLINDLESS_MASTERY}, which never pays
+     * blindness from the ledger at all. What is left of the strain stays on the books, so an eye
+     * that is forced open again does not start from a clean slate.
      */
     private static void closeBurntOutEye(Player player, INinjaData ninjaData, CompoundTag data) {
         data.putInt(STRAIN_TAG, Math.round(closeThreshold(ninjaData) * STRAIN_AFTER_CLOSE_SHARE));
         data.putLong(STRAIN_USED_TAG, player.level().getGameTime());
         player.displayClientMessage(Component.translatable("jutsu.sharingan.strain")
                 .withStyle(ChatFormatting.RED), true);
+        float mastery = sharinganMastery(ninjaData);
+        if (mastery < BLINDLESS_MASTERY) {
+            // The shutdown itself costs sight, and a practised eye loses less of it: the same shape
+            // Susanoo's burnout pays.
+            int blindTicks = Math.round(CLOSE_BLIND_TICKS * (1.0f - 0.5f * mastery));
+            player.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, blindTicks, 0, false, true));
+        }
         closeStance(player, ninjaData, SusanooAbility.ID);
         closeStance(player, ninjaData, SharinganAbility.ID);
     }
@@ -564,7 +574,7 @@ public final class SharinganAdvancedEvents {
     // The illusion: its lifetime, and the attention it steals.
     // ---------------------------------------------------------------------------------------------
 
-    /** The copy comes apart where it stands once its six seconds are up. */
+    /** The copy comes apart where it stands once its fifteen seconds are up. */
     @SubscribeEvent
     public static void onLivingTick(LivingEvent.LivingTickEvent event) {
         LivingEntity entity = event.getEntity();

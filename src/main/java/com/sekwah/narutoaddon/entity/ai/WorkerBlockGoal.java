@@ -27,10 +27,12 @@ import java.util.function.Predicate;
  * The shift a worker clone works: it walks to the nearest block of its kind around itself and takes
  * it.
  *
- * <p>All three jobs (farming, mining, chopping) share the same loop of finding a target, walking to
- * it and taking it; only what counts as a target and what happens when the worker gets there differ.
- * The subclasses supply those two with {@link #matches(BlockState)} and
- * {@link #plan(ServerLevel, BlockPos)}, and declare which {@link WorkerJob} they belong to.</p>
+ * <p>The block jobs (farming, mining, chopping, hunting) share the same loop of finding a target,
+ * walking to it and taking it; only what counts as a target and what happens when the worker gets
+ * there differ. The subclasses supply those two with {@link #matches(BlockState)} and
+ * {@link #plan(ServerLevel, BlockPos)}, and declare which {@link WorkerJob} they belong to. Fishing
+ * is the exception: {@code WorkerFishGoal} extends {@link Goal} directly and runs its own cast
+ * loop.</p>
  *
  * <p>A take is spread over several ticks: a lumberjack hands over the whole trunk at once and the
  * goal then brings it down a log at a time, so a tree falls piece by piece instead of blinking out.

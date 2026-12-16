@@ -168,11 +168,6 @@ public final class RinneganExtraEvents {
         entity.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, CHAIN_EFFECT_DURATION, 0, false, true));
     }
 
-    /**
-     * The shell's modifiers are taken off when its mark runs out. Normally {@code handleAbilityEnded}
-     * does this on the same tick the stance ends; this is the belt to that pair of braces, for a
-     * body that lost its capability or left before the stance could be closed properly.
-     */
     /** A prison summon is taken back when its time is up; while alive it serves its jailer. Released prisoners are under genjutsu and never target each other. */
     private static void upkeepPrison(LivingEntity entity, CompoundTag data, long now) {
         if (!data.getBoolean(RinneganPrisonAbility.PRISON_TAG)) {
@@ -219,6 +214,11 @@ public final class RinneganExtraEvents {
         }
     }
 
+    /**
+     * The shell's modifiers are taken off when its mark runs out. Normally {@code handleAbilityEnded}
+     * does this on the same tick the stance ends; this is the belt to that pair of braces, for a
+     * body that lost its capability or left before the stance could be closed properly.
+     */
     private static void upkeepShell(LivingEntity entity, CompoundTag data, long now) {
         if (!(entity instanceof Player player) || !data.contains(OuterPathArmorAbility.UNTIL_TAG)) {
             return;

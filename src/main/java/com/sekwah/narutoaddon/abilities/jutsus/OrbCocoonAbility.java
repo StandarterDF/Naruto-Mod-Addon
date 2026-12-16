@@ -58,6 +58,8 @@ public class OrbCocoonAbility extends Ability implements Ability.Cooldown {
             return false;
         }
         ninjaData.useChakra(cost, CHAKRA_REGEN_DELAY);
+        // The cocoon is a real spend on the eye: mid share to Tenseigan (60).
+        ninjaData.addModeStrainSeconds(new ResourceLocation("narutoaddon", "tenseigan"), 2.0f);
         return true;
     }
 

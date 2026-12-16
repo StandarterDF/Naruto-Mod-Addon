@@ -192,9 +192,11 @@ public class TailedBallEntity extends AbstractNonGlowingHurtingProjectile {
             // it is meant to take half of any body, not a slice that stops growing with the bar.
             // Only a living body has a maximum health to take a share of; anything else (boats,
             // falling blocks) simply takes the flat blow.
+            float scaledFlat = com.sekwah.narutoaddon.util.ChakraScaling.scaleFlat(
+                    owner instanceof net.minecraft.world.entity.player.Player p ? p : null, flat);
             float damage = target instanceof LivingEntity livingTarget
-                    ? Math.max(flat, livingTarget.getMaxHealth() * DIRECT_HEALTH_SHARE)
-                    : flat;
+                    ? Math.max(scaledFlat, livingTarget.getMaxHealth() * DIRECT_HEALTH_SHARE)
+                    : scaledFlat;
             target.hurt(NarutoDamageTypes.getDamageSource(level, NarutoDamageTypes.TAILED_BALL, this, owner), damage);
             if (owner instanceof LivingEntity living) {
                 this.doEnchantDamageEffects(living, target);

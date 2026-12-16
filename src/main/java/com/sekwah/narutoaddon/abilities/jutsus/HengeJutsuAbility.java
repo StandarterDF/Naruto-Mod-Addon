@@ -150,7 +150,7 @@ public class HengeJutsuAbility extends Ability implements Ability.Cooldown {
             return;
         }
         // A failed sage wears a frog's legs: high jumps while the form lasts. Handed out with
-        // the standard twenty-second hold and taken back off in clear, so the bar never flickers.
+        // the standard ten-second hold (200 ticks) and taken back off in clear, so the bar never flickers.
         if (com.sekwah.narutoaddon.util.FrogState.isFrog(ninjaData)) {
             player.addEffect(new net.minecraft.world.effect.MobEffectInstance(
                     net.minecraft.world.effect.MobEffects.JUMP, 200, 1, false, false, true));

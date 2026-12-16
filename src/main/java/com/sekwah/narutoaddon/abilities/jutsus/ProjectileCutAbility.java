@@ -78,7 +78,8 @@ public class ProjectileCutAbility extends Ability implements Ability.Cooldown {
             return;
         }
         double range = Mastery.scaledBonus(ninjaData, this, (float) RANGE);
-        float damage = Mastery.scaledBonus(ninjaData, this, DAMAGE);
+        float damage = com.sekwah.narutoaddon.util.ChakraScaling.scaleFlat(ninjaData,
+                Mastery.scaledBonus(ninjaData, this, DAMAGE));
         TravellingArcEntity wave = new TravellingArcEntity(level, player, range, ARC_DOT, damage,
                 TravellingArcEntity.KIND_CUT, true, 0, 0.0f);
         level.addFreshEntity(wave);

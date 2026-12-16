@@ -7,6 +7,7 @@ import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.damagetypes.NarutoDamageTypes;
 import com.sekwah.narutoaddon.util.ElementalStates;
 import com.sekwah.narutoaddon.util.FurnaceHeat;
+import com.sekwah.narutoaddon.util.GroundCooking;
 import com.sekwah.narutoaddon.mixin.common.CampfireAccessor;
 import com.sekwah.narutoaddon.world.WorldEnvironment;
 import net.minecraft.ChatFormatting;
@@ -17,22 +18,21 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
-import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.RecipeType;
-import net.minecraft.world.item.crafting.SmeltingRecipe;
 import net.minecraft.world.level.block.AbstractCandleBlock;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CampfireBlock;
 import net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity;
 import net.minecraft.world.level.block.entity.CampfireBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
-import java.util.Optional;
+import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
 
 /**
  * A jet of burning chakra breathed out in front of the caster: a cone of flame held open for as long
@@ -48,8 +48,8 @@ import java.util.Optional;
  * through the world by itself, and a soaked creature is dried by it rather than ignited - see
  * {@link #scorch(ServerLevel, Player, float)}. What it does to the world in front of it - a wet
  * sponge dries, candles and campfires catch, snow and ice melt, a cauldron dries out, food on the
- * ground cooks, and a furnace or a campfire is driven along without fuel - is described in
- * {@link #applyBlockHeat(ServerLevel, Player, float)}.</p>
+ * ground browns a piece at a time, and a furnace or a campfire is driven along without fuel - is
+ * described in {@link #applyBlockHeat(ServerLevel, Player, float)}.</p>
  */
 public class FireBreathJutsuAbility extends Ability implements Ability.Channeled {
 
@@ -95,6 +95,18 @@ public class FireBreathJutsuAbility extends Ability implements Ability.Channeled
     private static final int HEAT_INTERVAL = 5;
     private static final int MAX_BLOCK_CHANGES = 24;
 
+    /**
+     * How often food on the ground is considered, and how fast the breath roasts it, in items per
+     * second: one item every five seconds at the lowest mastery, three a second at the highest.
+     * The budget is fractional, so the slow end still lands one item after five seconds of flame.
+     */
+    private static final int SMELT_INTERVAL = 10;
+    private static final float COOK_RATE_MIN = 0.2f;
+    private static final float COOK_RATE_MAX = 3.0f;
+
+    /** Each caster's fractional cooking budget, so a slow roast carries across the breath pulses. */
+    private static final Map<Player, Double> COOK_BUDGET = new WeakHashMap<>();
+
     @Override
     public ActivationType activationType() {
         return ActivationType.CHANNELED;
@@ -122,6 +134,7 @@ public class FireBreathJutsuAbility extends Ability implements Ability.Channeled
         float mastery = this.masteryLevel(ninjaData);
         if (ticksChanneled == 0) {
             level.playSound(null, player, SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 0.7f, 1.0f);
+            COOK_BUDGET.remove(player);
         }
         emitFlame(level, player, mastery);
         if (ticksChanneled % HEAT_INTERVAL == 0) {
@@ -129,6 +142,8 @@ public class FireBreathJutsuAbility extends Ability implements Ability.Channeled
         }
         if (ticksChanneled % DAMAGE_INTERVAL == 0) {
             scorch(level, player, mastery);
+        }
+        if (ticksChanneled % SMELT_INTERVAL == 0) {
             cookDroppedFood(level, player, mastery);
         }
         // Fire breath is lived in, not cast: its mastery comes from the time the flame is actually on.
@@ -146,7 +161,6 @@ public class FireBreathJutsuAbility extends Ability implements Ability.Channeled
             emitFlame(level, player, mastery);
             applyBlockHeat(level, player, mastery);
             scorch(level, player, mastery);
-            cookDroppedFood(level, player, mastery);
         }
     }
 
@@ -197,47 +211,51 @@ public class FireBreathJutsuAbility extends Ability implements Ability.Channeled
             // target bonus, so every fire technique reads the same numbers.
             boolean soaked = ElementalStates.isWet(target);
             float dealt = baseDamage * ElementalPower.damageFactor(player, target, Nature.FIRE);
-            target.hurt(NarutoDamageTypes.getDamageSource(level, NarutoDamageTypes.FIRE_BREATH, player),
-                    dealt);
-            ElementalPower.applyStateEffects(target, Nature.FIRE);
-            if (target.isAlive() && !soaked) {
-                // The breath is flame, so it clings: longer as the technique is mastered.
+            // The flame clings before the blow lands, not after it: when the breath takes the last
+            // of the health, the body still carries the vanilla fire flag while its loot table is
+            // rolled, and the furnace_smelt function there turns meat into steaks. Setting it after
+            // the hurt is too late - a corpse is no longer alive, so the guard skipped it and a
+            // one-hit kill dropped raw meat. A soaked target is dried instead and never catches.
+            if (!soaked) {
                 target.setSecondsOnFire(burnSeconds);
             }
+            target.hurt(NarutoDamageTypes.getDamageSource(level, NarutoDamageTypes.FIRE_BREATH, player),
+                    com.sekwah.narutoaddon.util.ChakraScaling.scaleFlat(player, dealt));
+            ElementalPower.applyStateEffects(target, Nature.FIRE);
         }
     }
 
     /**
-     * Cooks food that is lying on the ground in the cone, using the vanilla smelting recipes rather
-     * than a hardcoded list: anything that a furnace would turn into something else and that is
-     * edible to begin with gets roasted, with the stack size preserved.
+     * Browns the food lying on the ground in the cone, one piece at a time. Ore and sand are left
+     * alone - this is the breath of a fire, and a fire cooks a meal, while the black flame of
+     * Amaterasu is the one that smelts anything a furnace would. The pace grows with mastery: one
+     * item every five seconds at the lowest, three a second at the highest, and the unfinished
+     * fraction is kept so a slow roast does not reset between pulses. Items under the crosshair are
+     * caught too, through the same jet shape the water breath uses, because a pile at the caster's
+     * feet sits below the angle of the cone.
      */
     private static void cookDroppedFood(ServerLevel level, Player player, float mastery) {
+        float rate = Mth.lerp(mastery, COOK_RATE_MIN, COOK_RATE_MAX);
+        double perPass = rate * SMELT_INTERVAL / 20.0d;
+        double budget = GroundCooking.accrue(COOK_BUDGET.getOrDefault(player, 0.0d), perPass);
+        int allowance = (int) Math.floor(budget);
+        if (allowance <= 0) {
+            COOK_BUDGET.put(player, budget);
+            return;
+        }
         Vec3 eye = player.getEyePosition();
         Vec3 look = player.getViewVector(1.0f);
         double range = range(player, mastery);
         Vec3 centre = eye.add(look.scale(range * 0.5d));
-        for (ItemEntity item : level.getEntitiesOfClass(ItemEntity.class,
-                new net.minecraft.world.phys.AABB(centre, centre).inflate(range),
+        List<ItemEntity> items = level.getEntitiesOfClass(ItemEntity.class,
+                new AABB(centre, centre).inflate(range),
                 entity -> entity.isAlive() && !entity.getItem().isEmpty()
-                        && entity.getItem().isEdible()
-                        && BreathCone.insideCone(eye, look, entity.position(), range, CONE_COS))) {
-            ItemStack stack = item.getItem();
-            Optional<SmeltingRecipe> recipe = level.getRecipeManager()
-                    .getRecipeFor(RecipeType.SMELTING, new SimpleContainer(stack), level);
-            if (recipe.isEmpty()) {
-                continue;
-            }
-            ItemStack cooked = recipe.get().getResultItem(level.registryAccess()).copy();
-            if (cooked.isEmpty()) {
-                continue;
-            }
-            cooked.setCount(stack.getCount());
-            item.setItem(cooked);
-            level.playSound(null, item.getX(), item.getY(), item.getZ(),
-                    SoundEvents.FIRE_EXTINGUISH, SoundSource.NEUTRAL, 0.4f, 1.4f);
-            level.sendParticles(ParticleTypes.SMOKE, item.getX(), item.getY() + 0.2d, item.getZ(),
-                    4, 0.15d, 0.15d, 0.15d, 0.01d);
+                        && BreathCone.inJet(eye, look, entity.position(), range, CONE_COS));
+        int cooked = GroundCooking.cook(level, items, allowance, true);
+        COOK_BUDGET.put(player, budget - cooked);
+        if (cooked > 0) {
+            level.playSound(null, player.getX(), player.getY(), player.getZ(),
+                    SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, 0.35f, 1.4f);
         }
     }
 

@@ -21,14 +21,21 @@
     "common.BaseArmorMaterialRepairMixin",
     "common.BasePacketChannelVersionMixin",
     "common.CampfireAccessor",
+    "common.LiquidBlockSurfaceMixin",
     "common.LivingEntityJumpingAccessor",
     "common.PlayerDimensionsMixin",
+    "common.PaperBombOwnerStepMixin",
+    "common.PlayerArmorBarrierMixin",
     "common.PlayerJumpPowerMixin",
     "common.GameEventDispatcherMixin",
     "common.ProjectileCanHitMixin",
     "common.ToggleAbilityDataGateMixin",
     "common.TripWireBlockMixin",
     "common.SenriganFortuneMixin",
+    "common.SenriganInventoryLockMixin",
+    "common.SenriganMenuLockMixin",
+    "common.SenriganServerDropLockMixin",
+    "common.SenriganSlotLockMixin",
     "common.MobBodyTraitsMixin",
     "common.NearestAttackableTargetGoalMixin",
     "common.LookAtPlayerGoalMixin",
@@ -36,7 +43,7 @@
     "common.TargetGoalAccessMixin",
     "common.SuggestedTradeMixin"
   ],
-  "client": ["client.BaseKeyHandlerAccessor", "client.BasePacketHandlerSendGuardMixin", "client.CameraSizeMixin", "client.CarryArmsMixin", "client.ChakraBarTimerMixin", "client.ChakraBatteryHudMixin", "client.ComboModifierMixin", "client.FreecamCameraMixin", "client.KeyHandlerMixin", "client.LocalPlayerMixin", "client.PlayerModelMixin", "client.NearCameraParticleMixin", "client.PlayerRendererScaleMixin", "client.MobBodyTraitsClientMixin", "client.PhasingBodyRenderMixin", "client.PhasingFogMixin", "client.PhasingLevelRenderMixin", "client.PhasingScreenEffectMixin", "client.SenriganFocusGlowMixin"],
+  "client": ["client.BaseKeyHandlerAccessor", "client.BasePacketHandlerSendGuardMixin", "client.CameraSizeMixin", "client.CarryArmsMixin", "client.ChakraBarTimerMixin", "client.ChakraBatteryHudMixin", "client.ComboModifierMixin", "client.FreecamCameraMixin", "client.KeyHandlerMixin", "client.LocalPlayerMixin", "client.PlayerModelMixin", "client.NearCameraParticleMixin", "client.PlayerRendererScaleMixin", "client.MobBodyTraitsClientMixin", "client.PaperBombHiddenMixin", "client.PhasingBodyRenderMixin", "client.PhasingFogMixin", "client.PhasingLevelRenderMixin", "client.PhasingScreenEffectMixin", "client.SenriganFocusGlowMixin", "client.SenriganLocalDropLockMixin"],
   "injectors": {
     "defaultRequire": 1
   }

@@ -404,6 +404,10 @@ public class AddonNinjaData implements INinjaData, net.minecraftforge.common.cap
     @Override
     public void setModeStrainSeconds(ResourceLocation modeId, float seconds) { addon.setModeStrainSeconds(modeId, seconds); }
     @Override
+    public void addModeStrainSeconds(ResourceLocation modeId, float seconds) { addon.addModeStrainSeconds(modeId, seconds); }
+    @Override
+    public float getLiveModeStrainSeconds(ResourceLocation modeId) { return addon.getLiveModeStrainSeconds(modeId); }
+    @Override
     public float getPeakModeStrainSeconds() { return addon.getPeakModeStrainSeconds(); }
     @Override
     public void clearModeStrain() { addon.clearModeStrain(); }

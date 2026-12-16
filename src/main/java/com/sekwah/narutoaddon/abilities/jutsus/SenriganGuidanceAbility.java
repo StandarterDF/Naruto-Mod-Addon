@@ -2,7 +2,7 @@ package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.ToggleState;
 import com.sekwah.narutoaddon.abilities.Ability;
-import com.sekwah.narutoaddon.abilities.mastery.Mastery;
+import com.sekwah.narutoaddon.abilities.ModeResourceCurve;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.config.NarutoConfig;
 import net.minecraft.ChatFormatting;
@@ -19,12 +19,6 @@ public class SenriganGuidanceAbility extends Ability implements Ability.Toggled,
 
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "senrigan_guidance");
 
-    /** Chakra burnt for every tick the guidance is held up. */
-    private static final float PASSIVE_DRAIN = 0.4f;
-
-    /** Chakra burnt for every tick at full mastery. */
-    private static final float PASSIVE_DRAIN_MAX = 0.27f;
-
     private static final int CHAKRA_REGEN_DELAY = 10;
 
     @Override
@@ -35,6 +29,18 @@ public class SenriganGuidanceAbility extends Ability implements Ability.Toggled,
     @Override
     public ActivationType activationType() {
         return ActivationType.TOGGLE;
+    }
+
+    @Override
+    public boolean canStartToggle(Player player, INinjaData ninjaData) {
+        if (!super.canStartToggle(player, ninjaData)) {
+            return false;
+        }
+        // Switching guidance on feeds the stance and the eye that wears it once. The stance drains
+        // per tick, so the opening is read as mid class.
+        ninjaData.addModeStrainSeconds(ID, 2.0f);
+        ninjaData.addModeStrainSeconds(new ResourceLocation("narutoaddon", "senrigan"), 1.0f);
+        return true;
     }
 
     @Override
@@ -50,7 +56,8 @@ public class SenriganGuidanceAbility extends Ability implements Ability.Toggled,
                             .withStyle(ChatFormatting.RED), true);
             return false;
         }
-        float cost = Mastery.scaled(ninjaData, this, PASSIVE_DRAIN, PASSIVE_DRAIN_MAX);
+        // The guidance drains on the shared curve (mastery is already inside it).
+        float cost = ModeResourceCurve.currentUpkeepPerTick(ID, ninjaData);
         if (ninjaData.getChakra() < cost) {
             player.displayClientMessage(Component.translatable("jutsu.fail.notenoughchakra",
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW)), true);

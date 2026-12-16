@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.ModeResourceCurve;
 import com.sekwah.narutoaddon.abilities.ToggleState;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
@@ -44,8 +45,7 @@ public class GudodamaGuardAbility extends Ability implements Ability.Toggled, Ab
 
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "gudodama_guard");
 
-    /** Chakra paid per tick to keep the ring turning. */
-    private static final float COST_PER_TICK = 0.2f;
+    /** Ticks before the caster's own regeneration resumes after paying for the ring. */
     private static final int CHAKRA_REGEN_DELAY = 10;
 
     /** Armour the orbs lend, at no mastery and at full mastery. */
@@ -61,6 +61,18 @@ public class GudodamaGuardAbility extends Ability implements Ability.Toggled, Ab
     }
 
     @Override
+    public boolean canStartToggle(Player player, INinjaData ninjaData) {
+        if (!super.canStartToggle(player, ninjaData)) {
+            return false;
+        }
+        // Raising the plate feeds the stance and the Six Paths that hold it up once. The guard
+        // drains per tick, so the opening is read as mid class.
+        ninjaData.addModeStrainSeconds(ID, 2.0f);
+        ninjaData.addModeStrainSeconds(new ResourceLocation("narutoaddon", "six_paths_mode"), 1.0f);
+        return true;
+    }
+
+    @Override
     public boolean handleCost(Player player, INinjaData ninjaData, int chargeAmount) {
         if (!NarutoConfig.rinneganEnabled && !NarutoConfig.tenseiganEnabled) {
             player.displayClientMessage(Component.translatable("jutsu.fail.six_paths.eye.disabled")
@@ -73,7 +85,8 @@ public class GudodamaGuardAbility extends Ability implements Ability.Toggled, Ab
                     .withStyle(ChatFormatting.RED), true);
             return false;
         }
-        float cost = this.masteryCost(ninjaData, COST_PER_TICK);
+        // The ring drains on the shared curve (mastery is already inside it).
+        float cost = ModeResourceCurve.currentUpkeepPerTick(ID, ninjaData);
         if (ninjaData.getChakra() < cost) {
             player.displayClientMessage(Component.translatable("jutsu.fail.notenoughchakra",
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW)), true);

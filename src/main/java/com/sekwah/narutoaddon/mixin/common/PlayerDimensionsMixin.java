@@ -31,8 +31,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * head of the drawn model instead of inside the chest. An earlier version flattened the eye to
  * {@code sqrt(scale)} above normal size to make a giant hit mobs at its feet; that fixed the aim
  * by moving the viewpoint into the torso, which is not what the player sees. Reach now grows
- * faster than the eye ({@code (scale - 1) * 2.5}, so a five-times body aims from 8.1 blocks and
- * reaches 13), which keeps those mobs inside the ray without moving the camera. The eye height is
+ * faster than the eye - {@code EntitySize} adds a {@code (scale - 1) * 2.5} reach modifier, so a
+ * five-times body aims from 8.1 blocks and reaches 13 - which keeps those mobs inside the ray
+ * without moving the camera. The eye height is
  * also what the server uses for line of sight, projectiles and reach, so both sides aim from the
  * same point.</p>
  */

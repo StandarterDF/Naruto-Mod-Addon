@@ -75,6 +75,8 @@ public class PlayerGenjutsuAbility extends Ability implements Ability.Cooldown {
             return false;
         }
         ninjaData.useChakra(cost, 20);
+        // The illusion on a mind is a real spend on the eye: mid share to Rinnegan (40).
+        ninjaData.addModeStrainSeconds(new ResourceLocation("narutoaddon", "rinnegan"), 2.0f);
         return true;
     }
 

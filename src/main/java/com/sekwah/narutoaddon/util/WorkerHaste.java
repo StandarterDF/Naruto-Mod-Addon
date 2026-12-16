@@ -37,8 +37,8 @@ import java.util.UUID;
  *     <li><b>Work speed</b> scales the shift's timers - the walk-up-and-take loop, the pause between
  *     swings, the walk to the next spot - so a buffed worker really brings in more per minute. Every
  *     stance has its own price in the table below: the gates climb their own per-gate ladder (a
- *     fully mastered eighth gate is worth over three times a bare shift, a fifth gate about one and
- *     a half), while Six Paths and the perfect cloak are one big body each.</li>
+ *     fully mastered eighth gate is worth over three times a bare shift, a fifth gate about seventy
+ *     percent more), while Six Paths and the perfect cloak are one big body each.</li>
  *     <li><b>Movement</b> copies the caster's actual speed ratio (attribute plus effects, so Speed
  *     from the gates and the cloaks is included) onto the worker's own movement attribute, capped at
  *     three quarters again of the copy's own pace so a twenty-strong squad does not outrun its own

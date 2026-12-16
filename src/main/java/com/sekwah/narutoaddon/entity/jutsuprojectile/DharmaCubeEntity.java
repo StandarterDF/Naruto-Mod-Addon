@@ -120,7 +120,12 @@ public class DharmaCubeEntity extends Entity {
             if (this.owner != null && target.getUUID().equals(this.owner)) {
                 continue;
             }
-            target.hurt(source, ScalingDamage.percentOrFlat(target, this.damage, this.share));
+            // Allies of the caster are not crushed by the cube, same rule as the other Dharma hits.
+            if (caster != null && com.sekwah.narutoaddon.friends.Friends.isOwnSide(caster, target)) {
+                continue;
+            }
+            target.hurt(source, ScalingDamage.percentOrFlat(target,
+                    com.sekwah.narutoaddon.util.ChakraScaling.scaleFlat(caster, this.damage), this.share));
         }
         level.sendParticles(ParticleTypes.SMOKE, this.getX(), this.getY() + 1.0d, this.getZ(),
                 30, 1.5d, 1.5d, 1.5d, 0.1d);

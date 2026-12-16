@@ -32,7 +32,7 @@ public class TenseiganAbility extends AbstractDojutsuAbility {
      */
     public static final int MAX_ORBS = 9;
 
-    /** Ticks it takes the halo to regrow one spent orb. */
+    /** Unused: {@link #orbRegenTicks(INinjaData)} scales the regrow time from literals (75 ticks at no mastery down to 50 at full). */
     public static final int ORB_REGEN_TICKS = 75;
 
     /** @return ticks between orb regrows at the caster's current mastery. */

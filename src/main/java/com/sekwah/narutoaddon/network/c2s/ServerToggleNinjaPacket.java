@@ -16,7 +16,9 @@ import net.minecraftforge.network.NetworkEvent;
 import java.util.function.Supplier;
 
 /**
- * Tells the server that the user is entering jutsu keys
+ * Toggles the player's ninja mode on the server (ninjaData.setIsNinja). When the player
+ * becomes a ninja for the first time, the handler also hands out the ninja handbook; the
+ * saved handbook flag keeps a toggle off-and-on from printing free books.
  */
 public class ServerToggleNinjaPacket {
 

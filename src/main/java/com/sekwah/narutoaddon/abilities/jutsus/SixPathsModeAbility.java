@@ -63,8 +63,10 @@ public class SixPathsModeAbility extends Ability
 
     /**
      * The extra upkeep the Six Paths Sage combination pays on top of its own body curve. The extra
-     * row lives in {@link ModeResourceCurve} as {@code six_paths_sage_extra} (0.02% of the pool per
-     * second); together with the body's 0.28% that is the planned 0.30% total.
+     * row lives in {@link ModeResourceCurve} as {@code six_paths_sage_extra}: a base of 0.02% of
+     * the pool per second plus a ramp of 0.008% per second squared. The body's own row
+     * ({@code six_paths_mode}) starts at 1.231% of the pool per second and ramps at 0.00394% per
+     * second squared, and the sage pays both curves on top of each other.
      */
     public static final ResourceLocation SAGE_EXTRA_ID =
             new ResourceLocation("narutoaddon", "six_paths_sage_extra");
@@ -195,8 +197,9 @@ public class SixPathsModeAbility extends Ability
         }
         // The one-off ritual is nature energy and was paid when the mode opened; every tick after it
         // is upkeep on the rising chakra curve, with no regeneration pause refreshed each tick. A
-        // sage's body is more expensive to hold together: the combination pays a second curve's
-        // base (0.02% max/s) on top of the mode's own 0.28%, for 0.30% in total.
+        // sage's body is more expensive to hold together: the combination pays the second curve
+        // (six_paths_sage_extra: 0.02% of the pool per second plus its ramp) on top of the mode's
+        // own row (six_paths_mode: 1.231% of the pool per second at zero mastery, ramping).
         float cost = ModeResourceCurve.currentUpkeepPerTick(ID, ninjaData);
         if (ninjaData.isSageMode()) {
             cost += ModeResourceCurve.currentUpkeepPerTick(SAGE_EXTRA_ID, ninjaData);

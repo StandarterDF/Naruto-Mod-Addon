@@ -41,7 +41,7 @@ public class FlatSlider extends AbstractSliderButton {
         }
     }
 
-    /** The current 0..1 value. {@code AbstractSliderButton} keeps its own field private. */
+    /** The current 0..1 value. {@code AbstractSliderButton} keeps its own field protected. */
     public double value() {
         return this.value;
     }

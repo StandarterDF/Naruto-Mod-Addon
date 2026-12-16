@@ -2,7 +2,7 @@ package com.sekwah.narutoaddon.item;
 
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
-import com.sekwah.narutoaddon.capabilities.guidebook.GuidebookChapters;
+import com.sekwah.narutoaddon.capabilities.guidebook.GuidebookCatalog;
 import com.sekwah.narutoaddon.capabilities.guidebook.GuidebookData;
 import com.sekwah.narutoaddon.capabilities.guidebook.GuidebookProgress;
 import net.minecraft.nbt.CompoundTag;
@@ -18,22 +18,21 @@ import net.minecraft.world.item.Items;
 import javax.annotation.Nullable;
 
 /**
- * The little book a new ninja wakes up with, now a live view of the player's journal.
+ * Factory and migration helper for the handbook item.
  *
- * <p>It is a vanilla written book, so it reads in the normal book screen and can be kept, copied or
- * thrown away - no custom GUI, no menu to remember. The first six pages are the guide itself, followed
- * by a live progression checklist; every chapter opened by a torn note adds one page with the full
- * explanation. The text lives in the language files, so the book reads in the player's own language
- * instead of being frozen in whichever one the server happened to use.</p>
+ * <p>The handbook itself is {@link ShinobiHandbookItem}: a mod item that opens
+ * {@code HandbookScreen}, where every chapter is rebuilt from {@link GuidebookData} on the client.
+ * This class only creates the stack and keeps old saves working.</p>
  *
- * <p>The pages are only a view. Rebuilding them from {@link GuidebookData} and the reader's ninja
- * capability on craft, on right click and after reading a note means a lost or overwritten book never
- * loses the journal, while a book somebody else picked up is never filled with the wrong player's
- * notes.</p>
+ * <p>Books from older builds are vanilla written books with the {@link #GUIDEBOOK_TAG} marker and
+ * the whole journal frozen into their pages. They are still recognised and refreshed - a lost
+ * journal cannot be restored from a book that no longer receives new pages - and the guidebook
+ * recipe converts them: written book plus a feather gives the new item, so a legacy handbook is one
+ * craft away from the real screen.</p>
  */
 public final class NinjaHandbook {
 
-    /** Introductory pages that are always present, see {@code naruto.book.pageN}. */
+    /** Introductory paragraphs shown in the handbook's introduction chapter. */
     public static final int STATIC_PAGES = 6;
 
     /** Vanilla refuses to open a written book with more than a hundred pages. */
@@ -42,58 +41,65 @@ public final class NinjaHandbook {
     private static final String OWNER_TAG = "Owner";
     private static final String OWNER_NAME_TAG = "OwnerName";
 
-    /** Marker the recraft recipe carries, so the craft handler only rewrites our own book. */
+    /** Marker the legacy written book carried, so the craft and refresh handlers only touch our book. */
     public static final String GUIDEBOOK_TAG = "Guidebook";
+
+    /** Title the legacy written book was created with; older saves have no marker but do have this. */
+    private static final String LEGACY_TITLE = "Shinobi Handbook";
 
     private NinjaHandbook() {
     }
 
-    /** Creates a fresh, owner-bound handbook from the reader's journal. */
+    /** Creates a fresh handbook for the reader. */
     public static ItemStack create(GuidebookData data, Player player) {
-        ItemStack stack = new ItemStack(Items.WRITTEN_BOOK);
-        CompoundTag tag = stack.getOrCreateTag();
-        tag.putString("title", "Shinobi Handbook");
-        tag.putString("author", "The Village");
-        tag.putInt("generation", 0);
-        tag.putBoolean(GUIDEBOOK_TAG, true);
-        if (player != null) {
-            tag.putString(OWNER_TAG, player.getUUID().toString());
-            tag.putString(OWNER_NAME_TAG, player.getName().getString());
-        }
-        writePages(tag, data, ninjaData(player));
+        ItemStack stack = new ItemStack(NarutoItems.SHINOBI_HANDBOOK.get());
+        bindOwner(stack, player);
         return stack;
     }
 
+    /** @return true when the stack is the mod's own handbook item. */
+    public static boolean isHandbook(ItemStack stack) {
+        return stack.is(NarutoItems.SHINOBI_HANDBOOK.get());
+    }
+
+    /** @return true when the stack is a handbook written by a build before the custom screen. */
+    public static boolean isLegacyHandbook(ItemStack stack) {
+        if (!stack.is(Items.WRITTEN_BOOK)) {
+            return false;
+        }
+        CompoundTag tag = stack.getTag();
+        return tag != null && (tag.getBoolean(GUIDEBOOK_TAG) || LEGACY_TITLE.equals(tag.getString("title")));
+    }
+
     /**
-     * Rewrites the pages of a handbook the player actually owns. Older books with no owner tag are
-     * claimed by the reader, the same way the chakra battery binds itself on first use.
+     * Brings a handbook the player owns up to date. The new item needs nothing - its screen reads
+     * the journal live - so only legacy written books still have their pages rewritten.
      *
      * @return true when anything was rewritten
      */
     public static boolean refresh(ItemStack stack, GuidebookData data, Player player) {
-        if (!stack.is(Items.WRITTEN_BOOK) || player == null) {
+        if (player == null) {
             return false;
         }
-        CompoundTag current = stack.getTag();
-        if (current == null || (!current.getBoolean(GUIDEBOOK_TAG)
-                && !"Shinobi Handbook".equals(current.getString("title")))) {
+        if (isHandbook(stack)) {
+            bindOwner(stack, player);
+            return false;
+        }
+        if (!isLegacyHandbook(stack)) {
             return false;
         }
         CompoundTag tag = stack.getOrCreateTag();
         if (tag.contains(OWNER_TAG) && !tag.getString(OWNER_TAG).equals(player.getUUID().toString())) {
             return false;
         }
-        if (!tag.contains(OWNER_TAG)) {
-            tag.putString(OWNER_TAG, player.getUUID().toString());
-            tag.putString(OWNER_NAME_TAG, player.getName().getString());
-        }
+        bindOwner(stack, player);
         tag.putBoolean(GUIDEBOOK_TAG, true);
         ListTag before = tag.getList("pages", Tag.TAG_STRING);
         writePages(tag, data, ninjaData(player));
         return !before.equals(tag.getList("pages", Tag.TAG_STRING));
     }
 
-    /** Rebuilds every owned handbook in the pack and ender chest after journal or progression changes. */
+    /** Rebuilds every legacy handbook in the pack and ender chest after journal or progression changes. */
     public static void refreshOwnedInInventory(Player player, GuidebookData data) {
         for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
             ItemStack stack = player.getInventory().getItem(slot);
@@ -111,6 +117,17 @@ public final class NinjaHandbook {
         }
     }
 
+    /** Writes the owner tags on a stack; a handbook without an owner is simply unbound. */
+    private static void bindOwner(ItemStack stack, @Nullable Player player) {
+        if (player == null) {
+            return;
+        }
+        CompoundTag tag = stack.getOrCreateTag();
+        tag.putString(OWNER_TAG, player.getUUID().toString());
+        tag.putString(OWNER_NAME_TAG, player.getName().getString());
+    }
+
+    /** Legacy only: renders the old written-book pages, so old saves keep a readable fallback. */
     private static void writePages(CompoundTag tag, GuidebookData data, @Nullable INinjaData ninjaData) {
         ListTag pages = new ListTag();
         for (int i = 1; i <= STATIC_PAGES && pages.size() < MAX_PAGES; i++) {
@@ -123,18 +140,15 @@ public final class NinjaHandbook {
             pages.add(page(progressPage));
         }
         if (data != null) {
-            for (String chapter : GuidebookChapters.CHAPTERS) {
+            for (GuidebookCatalog.Chapter chapter : GuidebookCatalog.visible(ninjaData)) {
                 if (pages.size() >= MAX_PAGES) {
                     break;
                 }
-                if (!data.hasChapter(chapter)) {
-                    continue;
-                }
                 net.minecraft.network.chat.MutableComponent heading =
-                        Component.translatable("naruto.guide.chapter." + chapter + ".title")
+                        Component.translatable(chapter.titleKey())
                                 .copy().withStyle(net.minecraft.ChatFormatting.BOLD);
                 pages.add(page(heading.append(Component.literal("\n\n"))
-                        .append(Component.translatable("naruto.guide.chapter." + chapter + ".text"))));
+                        .append(Component.translatable(chapter.summaryKey()))));
             }
         }
         tag.put("pages", pages);

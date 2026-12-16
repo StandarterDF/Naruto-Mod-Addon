@@ -87,6 +87,8 @@ public class AirPalmAbility extends Ability implements Ability.Cooldown {
             return false;
         }
         ninjaData.useChakra(cost, CHAKRA_REGEN_DELAY);
+        // The palm is a light push on the eye: small share to Byakugan (25).
+        ninjaData.addModeStrainSeconds(new ResourceLocation("narutoaddon", "byakugan"), 0.5f);
         return true;
     }
 
@@ -125,7 +127,8 @@ public class AirPalmAbility extends Ability implements Ability.Cooldown {
 
         if (target != null) {
             target.hurt(player.damageSources().playerAttack(player),
-                    ByakuganAbility.masteredDamage(ninjaData, this, DAMAGE));
+                    com.sekwah.narutoaddon.util.ChakraScaling.scaleFlat(ninjaData,
+                            ByakuganAbility.masteredDamage(ninjaData, this, DAMAGE)));
             target.knockback(knockback(ninjaData), player.getX() - target.getX(), player.getZ() - target.getZ());
             target.hurtMarked = true;
             if (target instanceof Mob mob) {

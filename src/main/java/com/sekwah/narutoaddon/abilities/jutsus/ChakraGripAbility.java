@@ -86,6 +86,8 @@ public class ChakraGripAbility extends Ability implements Ability.Channeled, Abi
                 return false;
             }
             this.grips.put(player.getUUID(), target.getUUID());
+            // Opening the grip on the first tick feeds the eye once (the upkeep per tick is small).
+            ninjaData.addModeStrainSeconds(new ResourceLocation("narutoaddon", "byakugan"), 0.5f);
             return true;
         }
 
@@ -124,7 +126,8 @@ public class ChakraGripAbility extends Ability implements Ability.Channeled, Abi
 
         if (ticksChanneled > 0 && ticksChanneled % 10 == 0) {
             target.hurt(player.damageSources().playerAttack(player),
-                    Mastery.scaledBonus(ninjaData, this, DAMAGE_PER_PULSE));
+                    com.sekwah.narutoaddon.util.ChakraScaling.scaleFlat(ninjaData,
+                            Mastery.scaledBonus(ninjaData, this, DAMAGE_PER_PULSE)));
         }
 
         Vec3 start = player.getEyePosition();

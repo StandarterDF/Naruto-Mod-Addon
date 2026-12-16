@@ -3,8 +3,10 @@ package com.sekwah.narutoaddon.abilities.utility;
 import com.sekwah.narutoaddon.abilities.Ability;
 import com.sekwah.narutoaddon.abilities.NarutoAbilities;
 import com.sekwah.narutoaddon.abilities.ToggleState;
+import com.sekwah.narutoaddon.abilities.jutsus.WaterHandAbility;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
+import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -18,18 +20,20 @@ import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Chakra under the feet, spread over any liquid that can hold a body.
+ * Chakra under the feet, spread over water and - with the water hand - over lava.
  *
- * <p>Water Walking is the one toggle: while it is held the caster runs across water and, without a
- * second technique or stance, across lava as well. Lava is the same trick done on a hotter surface -
- * the film holds the feet up and keeps the boots from catching - so it is paid for and mastered at
- * the same rate as walking on water. Nothing about it is switched on separately.</p>
+ * <p>Water Walking is the mechanism: while the toggle is held the caster runs across water. Lava is
+ * the same trick done on a hotter surface, but the film alone is not enough to survive it: the
+ * caster has to be wearing the water hand as well. The hand is the passive part (a film of water
+ * over the arm and boots), and this toggle is what actually puts the feet on the surface. With the
+ * hand down, lava is just lava and Water Walking carries the caster over water only.</p>
  *
  * <p>Lava is not handled with the water bob. The water pushes (the probe at {@code y - 0.47}) are
  * what makes a body hop a little as it crosses; on lava that reads as bouncing over a hot floor and
  * still lets the surface lap at the feet. On lava the body is simply held level: the fall is
  * stopped, the feet are put on the surface, and only a body that is actually inside the lava is
- * lifted out. Fire is cleared every tick the film is doing that work.</p>
+ * lifted out. Fire is cleared every tick the pair is doing that work. The price is the same as on
+ * water, and the water hand keeps paying its own upkeep as usual.</p>
  */
 public class WaterWalkAbility extends Ability implements Ability.Toggled {
 
@@ -113,20 +117,24 @@ public class WaterWalkAbility extends Ability implements Ability.Toggled {
     public record WaterChecks(boolean steadyCheck, boolean pushUpFast, boolean pushUpNormal, boolean overLava) {}
 
     public static WaterChecks checkSteadyNormalFastPush(Player player) {
-
+        INinjaData data = player.getCapability(NinjaCapabilityHandler.NINJA_DATA).resolve().orElse(null);
+        // Lava needs both halves of the trick: Water Walking puts the feet on the surface, the
+        // water hand keeps the boots from catching. The hand alone is a passive film and moves
+        // nobody; Water Walking alone never treats lava as walkable.
+        boolean lavaAllowed = WaterHandAbility.isActive(data);
 
         int blockX = (int)Math.floor(player.getX());
         int blockZ = (int)Math.floor(player.getZ());
         final int block1 = (int) Math.round(player.getY() - 0.56f);
-        FluidState steadyFluid = walkableFluid(player.level(), new BlockPos(blockX, block1, blockZ));
+        FluidState steadyFluid = walkableFluid(player.level(), new BlockPos(blockX, block1, blockZ), lavaAllowed);
         boolean steadyCheck = steadyFluid != null;
 
         int block2 = (int) Math.round(player.getY());
         int beforeBlock2 = (int) Math.round(player.yo);
-        FluidState fastFluid = walkableFluid(player.level(), new BlockPos(blockX, block2, blockZ));
+        FluidState fastFluid = walkableFluid(player.level(), new BlockPos(blockX, block2, blockZ), lavaAllowed);
         boolean pushUpFast = fastFluid != null;
         if(player.level().isClientSide() && player.yo > player.getY() && !isLava(steadyFluid)) {
-            boolean beforeYCheck = walkableFluid(player.level(), new BlockPos(blockX, beforeBlock2, blockZ)) != null;
+            boolean beforeYCheck = walkableFluid(player.level(), new BlockPos(blockX, beforeBlock2, blockZ), lavaAllowed) != null;
             if(!beforeYCheck && steadyCheck && player.yo - player.getY() < 0.9f) {
                 Vec3 vec = player.getDeltaMovement();
                 player.lerpMotion(vec.x(), 0, vec.z());
@@ -137,7 +145,7 @@ public class WaterWalkAbility extends Ability implements Ability.Toggled {
         }
 
         int block3 = (int) Math.round(player.getY() - 0.47f);
-        FluidState normalFluid = walkableFluid(player.level(), new BlockPos(blockX, block3, blockZ));
+        FluidState normalFluid = walkableFluid(player.level(), new BlockPos(blockX, block3, blockZ), lavaAllowed);
         boolean pushUpNormal = normalFluid != null;
 
         boolean overLava = isLava(steadyFluid) || isLava(fastFluid) || isLava(normalFluid);
@@ -210,12 +218,15 @@ public class WaterWalkAbility extends Ability implements Ability.Toggled {
     /**
      * The liquid a foot can be held on at this spot, or null for anything else.
      *
-     * <p>Water and lava are both walked by the same stance; a solid block in the way (ice, a closed
-     * trapdoor, waterlogged stairs) still refuses, exactly as water walking always did.</p>
+     * <p>Water is always walkable by this stance. Lava is walkable only when {@code lavaAllowed} is
+     * set, which the caller answers from the water hand toggle; a solid block in the way (ice, a
+     * closed trapdoor, waterlogged stairs) still refuses, exactly as water walking always did.</p>
      */
-    private static FluidState walkableFluid(Level level, BlockPos blockPos) {
+    private static FluidState walkableFluid(Level level, BlockPos blockPos, boolean lavaAllowed) {
         FluidState fluidState = level.getFluidState(blockPos);
-        if (!fluidState.is(FluidTags.WATER) && !fluidState.is(FluidTags.LAVA)) {
+        boolean walkable = fluidState.is(FluidTags.WATER)
+                || (lavaAllowed && fluidState.is(FluidTags.LAVA));
+        if (!walkable) {
             return null;
         }
         BlockState blockState = level.getBlockState(blockPos);
@@ -227,7 +238,8 @@ public class WaterWalkAbility extends Ability implements Ability.Toggled {
     }
 
     public boolean triggerWaterWalk(Level level, BlockPos blockPos) {
-        return walkableFluid(level, blockPos) != null;
+        // No player here, so no water hand to answer for: water only.
+        return walkableFluid(level, blockPos, false) != null;
     }
 
     @Override

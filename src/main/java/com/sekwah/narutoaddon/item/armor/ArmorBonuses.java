@@ -10,11 +10,12 @@ import java.util.Map;
 /**
  * The armour bonuses of pieces this mod does not own as a class.
  *
- * <p>A bonus normally rides on {@link NarutoArmorItem} itself, which is how the headbands carry
- * theirs. The ANBU masks, the flak jackets, the ANBU field armour and the Akatsuki cloak, however,
- * are registered by the base 1.8.1 and only aliased here, so their item is an instance of the base
- * class and has no bonus field at all. Without this table those pieces would give nothing, which is
- * exactly the difference between "kit" and "plate" that the fork's armour is built around.</p>
+ * <p>Every piece that uses this table - the village headbands, the ANBU masks, the flak jackets,
+ * the ANBU field armour and the Akatsuki cloak - is an item of the base 1.8.1 aliased in
+ * {@code item/NarutoItems}, so its class has no bonus field at all. {@code NarutoItems#registerArmorBonuses}
+ * fills this table once, and the armour events read from it. Without this table those pieces would
+ * give nothing, which is exactly the difference between "kit" and "plate" that the fork's armour is
+ * built around.</p>
  *
  * <p>The table is filled once, after the registries are frozen, from {@code item/NarutoItems}, and is
  * keyed by item instance because that is what a lookup from an {@link ItemStack} can answer without

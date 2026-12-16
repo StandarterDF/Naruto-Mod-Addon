@@ -270,11 +270,6 @@
         },
         {
           "type": "minecraft:item",
-          "name": "narutoaddon:scroll_workbench",
-          "weight": 1
-        },
-        {
-          "type": "minecraft:item",
           "name": "narutomod:fabric_reinforced",
           "weight": 5,
           "functions": [

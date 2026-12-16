@@ -2,6 +2,7 @@ package com.sekwah.narutoaddon.item;
 
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
+import com.sekwah.narutoaddon.capabilities.guidebook.GuidebookCatalog;
 import com.sekwah.narutoaddon.capabilities.guidebook.GuidebookChapters;
 import com.sekwah.narutoaddon.capabilities.guidebook.GuidebookData;
 import com.sekwah.narutoaddon.config.NarutoConfig;
@@ -29,9 +30,10 @@ import java.util.List;
  *
  * <p>Every scrap carries a page the reader has not seen yet. The journal of pages read is kept in
  * the player's ninja data rather than in the paper: a box of scraps reads like a hundred different
- * hands writing about the same school rather than the same page six times, and the first page of a
- * chapter also opens that chapter in the handbook. Once all 388 pages are known a scrap shows a
- * familiar one again and pays more experience, unless the server turns repeat rewards off.</p>
+ * hands writing about the same school rather than the same page six times. A page never opens its
+ * chapter by itself - it waits in the journal and is printed once the reader's own progression
+ * opens that chapter. Once all 388 pages are known a scrap shows a familiar one again and pays more
+ * experience, unless the server turns repeat rewards off.</p>
  *
  * <p>Both the title and the pages are translation keys held in the language files, so a scrap found
  * on a Russian server reads in Russian. See {@code narutomod.note.title} and
@@ -63,8 +65,9 @@ public class NinjaNoteItem extends Item {
         if (level.isClientSide) {
             return InteractionResultHolder.sidedSuccess(stack, true);
         }
-        GuidebookData book = player.getCapability(NinjaCapabilityHandler.NINJA_DATA)
-                .resolve().map(INinjaData::getGuidebookData).orElse(null);
+        INinjaData ninjaData = player.getCapability(NinjaCapabilityHandler.NINJA_DATA)
+                .resolve().orElse(null);
+        GuidebookData book = ninjaData == null ? null : ninjaData.getGuidebookData();
         if (book == null) {
             return InteractionResultHolder.fail(stack);
         }
@@ -85,7 +88,7 @@ public class NinjaNoteItem extends Item {
         }
 
         String chapter = GuidebookChapters.chapterForNote(note);
-        boolean chapterWasOpen = book.hasChapter(chapter);
+        boolean chapterOpen = GuidebookCatalog.isOpen(ninjaData, chapter);
         if (firstReading) {
             book.markRead(note);
             // A scrap is worth carrying home: the first reading pays a handful of experience,
@@ -110,8 +113,11 @@ public class NinjaNoteItem extends Item {
                 .withStyle(ChatFormatting.GOLD), false);
         player.displayClientMessage(Component.translatable("narutomod.note." + note)
                 .withStyle(ChatFormatting.GRAY), false);
-        if (firstReading && !chapterWasOpen && !chapter.isEmpty()) {
-            player.displayClientMessage(Component.translatable("narutomod.note.journal_unlocked",
+        if (firstReading && !chapter.isEmpty()) {
+            // A page never opens a chapter by itself: it waits in the journal and is printed when the
+            // reader's own progression opens the chapter it belongs to.
+            player.displayClientMessage(Component.translatable(chapterOpen
+                            ? "narutomod.note.saved_open" : "narutomod.note.saved",
                     Component.translatable("naruto.guide.chapter." + chapter + ".title"))
                     .withStyle(ChatFormatting.AQUA), false);
         }
@@ -134,6 +140,8 @@ public class NinjaNoteItem extends Item {
                                  TooltipFlag flag) {
         super.appendHoverText(stack, level, tooltip, flag);
         tooltip.add(Component.translatable("item.narutoaddon.ninja_note.hint")
+                .withStyle(ChatFormatting.DARK_GRAY));
+        tooltip.add(Component.translatable("item.narutoaddon.ninja_note.journal")
                 .withStyle(ChatFormatting.DARK_GRAY));
     }
 

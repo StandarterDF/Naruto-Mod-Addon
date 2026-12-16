@@ -27,8 +27,8 @@ public class GreatSwordDrops {
     private static final float DROP_CHANCE = 0.10f;
 
     /**
-     * The seven blades. Their registry objects are read inside the event rather than at class load,
-     * when the item registry may still be filling.
+     * The seven blades. The Suppliers are captured at class load; the registry objects themselves are
+     * resolved with {@code .get()} inside the event, when the item registry may still be filling.
      */
     private static final List<Supplier<? extends Item>> SWORDS = List.of(
             NarutoItems.SAMEHADA,

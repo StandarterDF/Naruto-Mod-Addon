@@ -40,7 +40,7 @@ import java.util.UUID;
  * <p>Numbers are from {@code balance-change-plan.md §3.3} and {@code gates-rework.md §7}: fist
  * +0.10 and the code multiplier 1.2→2.5, a simple eye +0.20/+1, a late eye (Tenseigan, Dharma)
  * +0.80/+2, an intermediate body +0.40…0.60/+1 (the tailed cloak +2), a late body +0.80…1.00/+2,
- * Sage as a body +0.80/+2, the Truth-Seeking form +3.00/+1, the Otsutsuki will +1.50/+1, and {@code 0.25 * gates} with
+ * Sage as a body +0.80/+2, the Truth-Seeking form +3.00/+1, the Otsutsuki will +2.00/+1.5, and {@code 0.25 * gates} with
  * +1 haste point on gates 1–4 and +2 on 5–8. At full mastery Six Paths plus the form, fist and an
  * eye reach 4.1 raw attack speed and are capped at 4.0; their four haste points give
  * {@code 2.5 * 1.8 = 4.5x} digging.</p>

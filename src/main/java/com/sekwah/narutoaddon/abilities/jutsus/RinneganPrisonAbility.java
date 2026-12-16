@@ -84,6 +84,8 @@ public class RinneganPrisonAbility extends Ability implements Ability.Channeled,
                 return false;
             }
             ninjaData.useChakra(cost, 20);
+            // The tap is the priced cast (80, mid class); the held channel is free and pays nothing.
+            ninjaData.addModeStrainSeconds(new ResourceLocation("narutoaddon", "rinnegan"), 2.0f);
         }
         return true;
     }

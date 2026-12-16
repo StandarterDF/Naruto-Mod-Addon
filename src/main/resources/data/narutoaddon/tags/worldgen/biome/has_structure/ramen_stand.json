@@ -8,8 +8,8 @@
     "#minecraft:is_jungle",
     "#minecraft:is_beach",
     "#forge:is_plains",
-    "#forge:is_dense",
-    "#forge:is_sparse",
+    "#forge:is_dense/overworld",
+    "#forge:is_sparse/overworld",
     "minecraft:beach",
     "minecraft:snowy_beach"
   ]

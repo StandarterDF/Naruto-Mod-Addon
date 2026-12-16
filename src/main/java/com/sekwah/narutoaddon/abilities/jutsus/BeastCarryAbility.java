@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.ModeResourceCurve;
 import com.sekwah.narutoaddon.abilities.NarutoAbilities;
 import com.sekwah.narutoaddon.abilities.ToggleState;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
@@ -80,8 +81,7 @@ public class BeastCarryAbility extends Ability implements Ability.Toggled, Abili
     /** Close enough to grab: a little beyond arm's reach, no further. */
     private static final double RANGE = 4.0d;
 
-    /** Chakra per tick while the creature is held, before the weight multiplier and mastery. */
-    private static final float COST_PER_TICK = 0.15f;
+    /** Ticks the post-spend regeneration pause waits after paying for the grip. */
     private static final int CHAKRA_REGEN_DELAY = 10;
 
     /** How much the weight of the body multiplies the upkeep. */
@@ -148,7 +148,10 @@ public class BeastCarryAbility extends Ability implements Ability.Toggled, Abili
         }
 
         float weight = beast != null ? weightOf(beast) : weight(player);
-        float cost = this.masteryCost(ninjaData, COST_PER_TICK * (1.0f + weight * COST_WEIGHT_FACTOR));
+        // The grip drains on the shared curve (mastery is already inside it), multiplied by the
+        // weight of the body so a horse costs far more than a chicken.
+        float cost = ModeResourceCurve.currentUpkeepPerTick(ID, ninjaData)
+                * (1.0f + weight * COST_WEIGHT_FACTOR);
         if (ninjaData.getChakra() < cost) {
             player.displayClientMessage(Component.translatable("jutsu.fail.notenoughchakra",
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW)), true);

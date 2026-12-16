@@ -138,9 +138,11 @@ public class GatePeacockAbility extends Ability implements Ability.Cooldown {
                 // out. Without that only the first of the eight would count.
                 com.sekwah.narutoaddon.util.KillCredit.credit(player, target);
                 target.invulnerableTime = 0;
-                target.hurt(player.damageSources().playerAttack(player), physical);
+                target.hurt(player.damageSources().playerAttack(player),
+                        com.sekwah.narutoaddon.util.ChakraScaling.scaleFlat(ninjaData, physical));
                 target.invulnerableTime = 0;
-                target.hurt(player.damageSources().magic(), magic);
+                target.hurt(player.damageSources().magic(),
+                        com.sekwah.narutoaddon.util.ChakraScaling.scaleFlat(ninjaData, magic));
 
                 Vec3 at = target.position().add(0.0d, target.getBbHeight() * 0.6d, 0.0d);
                 level.sendParticles(ParticleTypes.FLAME, at.x, at.y, at.z,

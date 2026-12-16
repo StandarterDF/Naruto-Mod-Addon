@@ -117,7 +117,8 @@ public class WaterBulletJutsuEntity extends AbstractNonGlowingHurtingProjectile 
                     ? ElementalPower.damageFactor(livingOwner, livingTarget, Nature.WATER) : 1.0f;
             float damage = Mth.lerp(this.mastery, DIRECT_DAMAGE_MIN, DIRECT_DAMAGE_MAX) * factor;
             entity.hurt(NarutoDamageTypes.getDamageSource(this.level(), NarutoDamageTypes.WATER_BULLET, this, entity1),
-                    damage);
+                    com.sekwah.narutoaddon.util.ChakraScaling.scaleFlat(
+                            entity1 instanceof net.minecraft.world.entity.player.Player p ? p : null, damage));
             if (entity instanceof LivingEntity living) {
                 ElementalPower.applyStateEffects(living, Nature.WATER);
             }
@@ -163,7 +164,9 @@ public class WaterBulletJutsuEntity extends AbstractNonGlowingHurtingProjectile 
                         float damage = (Mth.lerp(this.mastery, SPLASH_DAMAGE_MIN, SPLASH_DAMAGE_MAX)
                                 - (float) (distance / 4f)) * factor;
                         if(damage > 0) {
-                            entity.hurt(NarutoDamageTypes.getDamageSource(this.level(), NarutoDamageTypes.WATER_BULLET, this, owner), damage);
+                            entity.hurt(NarutoDamageTypes.getDamageSource(this.level(), NarutoDamageTypes.WATER_BULLET, this, owner),
+                                    com.sekwah.narutoaddon.util.ChakraScaling.scaleFlat(
+                                            owner instanceof net.minecraft.world.entity.player.Player p ? p : null, damage));
                             if (owner instanceof LivingEntity) {
                                 this.doEnchantDamageEffects((LivingEntity)owner, entity);
                             }

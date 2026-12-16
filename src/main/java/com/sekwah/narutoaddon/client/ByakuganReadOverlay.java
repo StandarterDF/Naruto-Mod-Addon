@@ -8,6 +8,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -50,6 +51,7 @@ public final class ByakuganReadOverlay {
         }
 
         float radius = ByakuganAbility.visionRadius(data);
+        float partial = event.getPartialTick();
         Vec3 cam = event.getCamera().getPosition();
 
         List<LivingEntity> entities = mc.level.getEntitiesOfClass(
@@ -90,9 +92,15 @@ public final class ByakuganReadOverlay {
             // Same rule as the Senrigan card: the lines run downward from the anchor, so the anchor
             // sits a whole card height above the head instead of planting the first line on it.
             float cardHeight = (2 + (line3.isEmpty() ? 0 : 1)) * font.lineHeight;
-            double dx = entity.getX() - cam.x;
-            double dy = entity.getY() + entity.getBbHeight() + 0.35D + cardHeight * 0.025D - cam.y;
-            double dz = entity.getZ() - cam.z;
+            // Same interpolation the level's entity pass uses (xOld -> current position): entity.getX()
+            // only advances once per tick, which would leave the card stepping at 20 Hz behind a model
+            // that renders smoothly at the game's frame rate.
+            double ex = Mth.lerp(partial, entity.xOld, entity.getX());
+            double ey = Mth.lerp(partial, entity.yOld, entity.getY());
+            double ez = Mth.lerp(partial, entity.zOld, entity.getZ());
+            double dx = ex - cam.x;
+            double dy = ey + entity.getBbHeight() + 0.35D + cardHeight * 0.025D - cam.y;
+            double dz = ez - cam.z;
 
             poseStack.pushPose();
             poseStack.translate((float) dx, (float) dy, (float) dz);

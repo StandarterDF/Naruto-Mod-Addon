@@ -80,7 +80,8 @@ public class GravityPressAbility extends Ability implements Ability.Cooldown {
                 e -> e != player && e.isAlive() && !e.isRemoved() && !e.isSpectator()
                         && !(e instanceof Player other && (other.isCreative() || other.isSpectator()))
                         && !com.sekwah.narutoaddon.friends.Friends.isOwnSide(player, e))) {
-            float amount = ScalingDamage.percentOrFlat(entity, damage, share);
+            float amount = ScalingDamage.percentOrFlat(entity,
+                    com.sekwah.narutoaddon.util.ChakraScaling.scaleFlat(ninjaData, damage), share);
             entity.hurt(player.damageSources().playerAttack(player), amount);
             entity.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, slowdownDuration, 4));
             entity.addEffect(new MobEffectInstance(MobEffects.DIG_SLOWDOWN, slowdownDuration, 0));

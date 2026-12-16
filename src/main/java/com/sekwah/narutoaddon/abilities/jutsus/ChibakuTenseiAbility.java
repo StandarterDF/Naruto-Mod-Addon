@@ -215,6 +215,8 @@ public class ChibakuTenseiAbility extends Ability implements Ability.Channeled, 
         if (firstTick) {
             // The seal was paid for, so this channel is allowed to leave a ball behind when it ends.
             player.getPersistentData().putBoolean(OPENED_TAG, true);
+            // The opening seal feeds the eye once (the ball drinks per tick after it).
+            ninjaData.addModeStrainSeconds(new ResourceLocation("narutoaddon", "rinnegan"), 2.0f);
         }
         return true;
     }

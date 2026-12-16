@@ -13,6 +13,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RenderGuiOverlayEvent;
@@ -131,7 +132,14 @@ public final class XrayLabelsOverlay {
             if (found != null && !found.icon().isEmpty()) {
                 icon = found.icon().copy();
             } else {
-                icon = ClientRevealData.iconFor(cluster.kind());
+                // The coarse kind byte cannot name a modded ore: every ore outside the vanilla
+                // families shares KIND_ORE_OTHER, so iconFor(kind) would label moonstone as
+                // whichever ore happened to be scanned first (for example zinc). Read the real
+                // block at the cluster instead and fall back to the kind icon only if it is gone.
+                icon = representativeItem(mc, cluster);
+                if (icon.isEmpty()) {
+                    icon = ClientRevealData.iconFor(cluster.kind());
+                }
             }
             Component name = icon.isEmpty()
                     ? Component.translatable("jutsu.senrigan.pulse.label.unknown")
@@ -194,8 +202,8 @@ public final class XrayLabelsOverlay {
             int x = Mth.clamp(label.screenX() - width / 2, 4, maxX);
             int y = Mth.clamp(label.screenY() - height - 10, 4, maxY);
 
-            // Two veins on one sightline project onto the same pixels; the nearest card wins and
-            // the rest are skipped instead of stacking unreadable text on top of each other.
+            // The list above is already cut to the single nearest card, so this guard never fires;
+            // it only keeps cards from stacking unreadable text if more than one is ever drawn.
             if (overlaps(placed, x, y, width, height)) {
                 continue;
             }
@@ -241,8 +249,27 @@ public final class XrayLabelsOverlay {
         }
     }
 
+    /** The item of the real block under a cluster, so its card carries its own name and icon. */
+    private static ItemStack representativeItem(Minecraft mc, XrayClusterer.Cluster cluster) {
+        if (mc.level == null) {
+            return ItemStack.EMPTY;
+        }
+        for (BlockPos pos : cluster.blocks()) {
+            BlockState state = mc.level.getBlockState(pos);
+            if (state.isAir()) {
+                continue;
+            }
+            ItemStack stack = new ItemStack(state.getBlock().asItem());
+            if (!stack.isEmpty()) {
+                return stack;
+            }
+        }
+        return ItemStack.EMPTY;
+    }
+
     /** Axis-aligned rectangle overlap, used to keep projected cards from piling up. */
-    private static boolean overlaps(List<int[]> placed, int x, int y, int width, int height) {        for (int[] rect : placed) {
+    private static boolean overlaps(List<int[]> placed, int x, int y, int width, int height) {
+        for (int[] rect : placed) {
             if (x < rect[0] + rect[2] && x + width > rect[0]
                     && y < rect[1] + rect[3] && y + height > rect[1]) {
                 return true;

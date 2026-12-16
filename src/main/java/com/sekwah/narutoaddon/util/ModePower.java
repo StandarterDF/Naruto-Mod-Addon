@@ -51,8 +51,8 @@ public final class ModePower {
         if (data.isSageMode()) {
             bonus += NarutoConfig.modeDamageSage;
         }
-        // Six Paths is the top sustainable mode: by default it matches the 8th Gate's melee
-        // multiplier while also scaling techniques.
+        // Six Paths is the top sustainable mode: it adds its own damage bonus (eighty percent by
+        // default) while also scaling techniques.
         if (SixPathsModeAbility.isActive(caster)) {
             bonus += NarutoConfig.modeDamageSixPaths;
         }

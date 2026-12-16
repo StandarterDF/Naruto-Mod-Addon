@@ -21,8 +21,8 @@ import net.minecraft.world.inventory.MenuType;
 /**
  * Dharma Sewing Pocket: a purse cut into the seam beside the caster, the size of an ender chest.
  *
- * <p>An ender chest is a place rather than an object - every one of them opens the same nine and
- * twenty slots, and the caster's own stash is already there. The eye only has to find the seam the
+ * <p>An ender chest is a place rather than an object - every one of them opens the same twenty-seven
+ * slots, and the caster's own stash is already there. The eye only has to find the seam the
  * chest hangs on and hold it open, so nothing is carried and nothing is duplicated: the technique
  * opens the caster's own ender inventory, with the same contents as the chest at home, and closes it
  * again on its own.</p>

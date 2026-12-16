@@ -118,7 +118,8 @@ public class NinjaCapabilityHandler {
             player.getCapability(NINJA_DATA).ifPresent(data -> {
                 if(event.side.isServer()) {
                     // Creative no longer refills the pool every tick: it regenerates ten times as
-                    // fast instead (see NinjaData#updateDataServer), so a creative caster still has
+                    // fast instead (CREATIVE_REGEN_MULTIPLIER applied in NinjaData#currentChakraRegenPerTick,
+                    // reached from updateAddonLayer via creditBonusRegen), so a creative caster still has
                     // to pay for what they cast and gets the bar back quickly rather than instantly.
                     data.updateDataServer(player);
                     if (event.player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {

@@ -420,6 +420,21 @@ public interface INinjaData extends INBTSerializable<Tag> {
     void setModeStrainSeconds(ResourceLocation modeId, float seconds);
 
     /**
+     * Adds residual strain to a mode on top of what it already carries, in equivalent active
+     * seconds; negative additions are ignored. The hold baseline is left alone - this only feeds the
+     * live counter the next tick cools or reads.
+     */
+    void addModeStrainSeconds(ResourceLocation modeId, float seconds);
+
+    /**
+     * @return the live accumulated strain of a mode right now, in equivalent active seconds - this
+     * hold's own ramp plus whatever earlier holds left behind. Unlike {@link #getModeStrainSeconds},
+     * which freezes the residue at the start of a hold for the curve, this is the number that grows
+     * while the stance is up.
+     */
+    float getLiveModeStrainSeconds(ResourceLocation modeId);
+
+    /**
      * The largest residual strain any mode is still carrying, in equivalent active seconds. Used by
      * the mode line to show what the last holds left behind, whether or not those modes are on now.
      */

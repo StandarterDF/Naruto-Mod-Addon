@@ -26,6 +26,10 @@ import java.util.UUID;
  * <p>Damage is taken out of the shield pool before it ever reaches the caster, point for point, and
  * the armour display is kept in step so the caster can watch it being eaten away. See
  * {@link ChakraShieldAbility}.</p>
+ *
+ * <p>While the shield holds points and the caster's mastery of Chakra Shield is at least
+ * {@code TOUGHNESS_MASTERY} (0.8), the caster also wears a +8 armour toughness bonus; it is added
+ * and removed as the shield empties or refills.</p>
  */
 @Mod.EventBusSubscriber(modid = NarutoAddonMod.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public class ChakraShieldEvents {

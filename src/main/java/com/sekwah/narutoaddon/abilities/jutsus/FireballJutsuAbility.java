@@ -12,7 +12,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * More of a slight speed boost than an actual dash
+ * The fireball technique: a fire projectile shot along the caster's look, on a short cooldown.
  */
 public class FireballJutsuAbility extends Ability implements Ability.Cooldown {
     /**

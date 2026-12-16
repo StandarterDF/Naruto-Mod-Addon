@@ -56,8 +56,9 @@ public final class Targeting {
     }
 
     /**
-     * The entity a player is aiming at, with a little forgiveness: the exact crosshair target first,
-     * then the closest body inside a narrow cone around it.
+     * The entity a player is aiming at, with a little forgiveness: a validated {@link TargetingLock}
+     * target wins first, then the exact crosshair target, then the closest body inside a narrow cone
+     * around it.
      *
      * <p>Never through walls. A target hiding behind a block is not picked even when it sits inside
      * the cone. Senrigan Guidance deliberately bypasses this and must not use it.</p>

@@ -47,7 +47,8 @@ public class AkimichiPillItem extends Item {
     private static final int CURRY_STRENGTH_TICKS = 20 * 30;
     /** How long the chili strength and flight last, in ticks (10 s). */
     private static final int CHILI_DURATION_TICKS = 20 * 10;
-    /** Critical exhaustion after the chili pill, in ticks (30 s). */
+    /** Critical exhaustion after the chili pill, in ticks (30 s). Unused: {@code AkimichiPillEvents}
+     *  hardcodes the same {@code 20 * 30} when it applies the effect. */
     private static final int CRITICAL_EXHAUSTION_TICKS = 20 * 30;
 
     /** How much of the eater's damage each pill adds, as a fraction: +100%, +300%, +1000%. */

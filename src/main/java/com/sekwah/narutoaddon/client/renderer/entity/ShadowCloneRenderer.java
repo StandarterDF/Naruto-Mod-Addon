@@ -13,10 +13,12 @@ import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.ItemInHandRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
+import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
 import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
 import net.minecraft.client.resources.DefaultPlayerSkin;
@@ -25,6 +27,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -78,8 +81,8 @@ public class ShadowCloneRenderer extends LivingEntityRenderer<ShadowCloneEntity,
                 new HumanoidModel<>(context.bakeLayer(ModelLayers.PLAYER_INNER_ARMOR));
         HumanoidModel<ShadowCloneEntity> outerArmor =
                 new HumanoidModel<>(context.bakeLayer(ModelLayers.PLAYER_OUTER_ARMOR));
-        this.addLayer(new HumanoidArmorLayer<>(this, innerArmor, outerArmor, context.getModelManager()));
-        this.addLayer(new ItemInHandLayer<>(this, context.getItemInHandRenderer()));
+        this.addLayer(new CloneArmorLayer(this, innerArmor, outerArmor, context));
+        this.addLayer(new CloneItemInHandLayer(this, context.getItemInHandRenderer()));
         // The caster's stance, worn by the copy as well. Same shell as a real player gets, read from
         // the code the server synced onto the clone (see CloneModeAuraLayer for why it is synced).
         this.addLayer(new CloneModeAuraLayer(this));
@@ -179,14 +182,44 @@ public class ShadowCloneRenderer extends LivingEntityRenderer<ShadowCloneEntity,
     }
 
     /**
+     * Client tick the tag winner was last computed for; the scan runs once per tick, not per frame.
+     */
+    private static long tagScanTime = Long.MIN_VALUE;
+
+    /**
+     * Level the last scan belonged to, so a dimension change with a repeated game time rescans.
+     */
+    private static Object tagScanLevel;
+
+    /**
+     * Entity id of the single clone allowed to show its countdown tag right now, or -1.
+     */
+    private static int tagWinnerId = -1;
+
+    /**
      * Clones are meant to be indistinguishable from their caster, so a name tag floating over them
      * would defeat the point of the technique - unless the caster is actually looking at the copy.
      * Then the tag is shown with the time it has left, which is the one thing a clone's owner needs
      * to know: how long a meditation pair has, or how soon a summoned body will pop.
+     *
+     * <p>Only one copy - the nearest one under the crosshair or beside the viewer - gets the tag.
+     * Deciding that per entity meant a ray cast and a text batch for every copy in a crowd; picking
+     * one winner once per client tick keeps the readout while capping the cost of a large squad.</p>
      */
     @Override
     protected boolean shouldShowName(ShadowCloneEntity entity) {
-        return isLookedAt(entity);
+        Minecraft mc = Minecraft.getInstance();
+        LocalPlayer player = mc.player;
+        if (player == null || mc.level == null) {
+            return false;
+        }
+        long gameTime = mc.level.getGameTime();
+        if (tagScanTime != gameTime || tagScanLevel != mc.level) {
+            tagScanTime = gameTime;
+            tagScanLevel = mc.level;
+            tagWinnerId = findLookedAtClone(mc, player);
+        }
+        return tagWinnerId == entity.getId();
     }
 
     /**
@@ -207,35 +240,97 @@ public class ShadowCloneRenderer extends LivingEntityRenderer<ShadowCloneEntity,
     }
 
     /**
-     * Whether the viewer is looking at this copy right now.
+     * The copy the viewer is looking at right now, or -1.
      *
      * <p>Not {@code crosshairPickEntity}: that only reaches melee range, while a meditating pair is
      * usually watched from a few blocks away. A cone around the view vector and a line of sight test
-     * do the same job at a useful distance, and keep the tags off every clone on the field.</p>
+     * do the same job at a useful distance, and keep the tags off every clone on the field. When
+     * several copies pass the test, the nearest one wins.</p>
      */
-    private static boolean isLookedAt(ShadowCloneEntity entity) {
-        LocalPlayer player = Minecraft.getInstance().player;
-        if (player == null) {
-            return false;
-        }
+    private static int findLookedAtClone(Minecraft mc, LocalPlayer player) {
         Vec3 eye = player.getEyePosition();
-        double distanceSqr = entity.distanceToSqr(eye);
-        if (distanceSqr > NAME_RANGE * NAME_RANGE) {
-            return false;
+        Vec3 view = player.getViewVector(1.0f);
+        double maxSqr = NAME_RANGE * NAME_RANGE;
+        ShadowCloneEntity best = null;
+        double bestDistance = Double.MAX_VALUE;
+        for (Entity candidate : mc.level.entitiesForRendering()) {
+            if (!(candidate instanceof ShadowCloneEntity clone) || !clone.isAlive() || clone.isRemoved()) {
+                continue;
+            }
+            double distanceSqr = clone.distanceToSqr(eye);
+            if (distanceSqr > maxSqr || distanceSqr >= bestDistance) {
+                continue;
+            }
+            boolean inView;
+            if (distanceSqr <= CLOSE_RANGE * CLOSE_RANGE) {
+                inView = true;
+            } else {
+                Vec3 toEntity = clone.getBoundingBox().getCenter().subtract(eye);
+                if (toEntity.lengthSqr() < 1.0e-4d) {
+                    inView = true;
+                } else {
+                    inView = view.dot(toEntity.normalize()) >= LOOK_COS;
+                }
+            }
+            if (!inView) {
+                continue;
+            }
+            // The tag is read by every player who can see the copy, not only by its caster: the data
+            // it reads is synced on the entity, and this check is per viewer.
+            if (player.hasLineOfSight(clone)) {
+                bestDistance = distanceSqr;
+                best = clone;
+            }
         }
-        // The tag is read by every player who can see the copy, not only by its caster: the data it
-        // reads is synced on the entity, and this check is per viewer.
-        if (distanceSqr <= CLOSE_RANGE * CLOSE_RANGE) {
-            return player.hasLineOfSight(entity);
+        return best == null ? -1 : best.getId();
+    }
+
+    /**
+     * Armour layer that respects the clone distance budget. A copy in a large squad loses its armour
+     * layer once it is far enough away that the pieces are only a couple of pixels tall.
+     */
+    private static final class CloneArmorLayer
+            extends HumanoidArmorLayer<ShadowCloneEntity, PlayerModel<ShadowCloneEntity>, HumanoidModel<ShadowCloneEntity>> {
+
+        private CloneArmorLayer(ShadowCloneRenderer renderer, HumanoidModel<ShadowCloneEntity> innerModel,
+                                HumanoidModel<ShadowCloneEntity> outerModel, EntityRendererProvider.Context context) {
+            super(renderer, innerModel, outerModel, context.getModelManager());
         }
-        Vec3 toEntity = entity.getBoundingBox().getCenter().subtract(eye);
-        if (toEntity.lengthSqr() < 1.0e-4d) {
-            return true;
+
+        @Override
+        public void render(PoseStack poseStack, MultiBufferSource buffer, int packedLight,
+                           ShadowCloneEntity clone, float limbSwing, float limbSwingAmount, float partialTick,
+                           float ageInTicks, float netHeadYaw, float headPitch) {
+            if (!CloneRenderLod.showArmor(clone)) {
+                return;
+            }
+            super.render(poseStack, buffer, packedLight, clone, limbSwing, limbSwingAmount, partialTick,
+                    ageInTicks, netHeadYaw, headPitch);
         }
-        if (player.getViewVector(1.0f).dot(toEntity.normalize()) < LOOK_COS) {
-            return false;
+    }
+
+    /**
+     * Item-in-hand layer with the same distance budget: item models are the heaviest layer per clone,
+     * and a held blade is indistinguishable from a tiny smudge in a far-away squad.
+     */
+    private static final class CloneItemInHandLayer
+            extends ItemInHandLayer<ShadowCloneEntity, PlayerModel<ShadowCloneEntity>> {
+
+        private CloneItemInHandLayer(RenderLayerParent<ShadowCloneEntity, PlayerModel<ShadowCloneEntity>> renderer,
+                                     ItemInHandRenderer itemInHandRenderer) {
+            super(renderer, itemInHandRenderer);
         }
-        return player.hasLineOfSight(entity);
+
+        @Override
+        public void render(PoseStack poseStack, MultiBufferSource buffer, int packedLight,
+                           ShadowCloneEntity clone, float limbSwing, float limbSwingAmount, float partialTick,
+                           float ageInTicks, float netHeadYaw, float headPitch) {
+            if (!CloneRenderLod.showItems(clone)) {
+                return;
+            }
+            super.render(poseStack, buffer, packedLight, clone, limbSwing, limbSwingAmount, partialTick,
+                    ageInTicks, netHeadYaw, headPitch);
+        }
     }
 
     @Override

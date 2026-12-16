@@ -8,9 +8,17 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 
+/**
+ * World-space render stage hooks for the addon. Currently a placeholder: the handler gathers the
+ * camera, projection, pose stack and buffer source at {@code AFTER_LEVEL} but draws nothing yet.
+ */
 public class NarutoWorldRenderEvents {
 
 
+    /**
+     * No-op placeholder at {@code AFTER_LEVEL}: it collects the camera, projection, pose stack and
+     * buffer source but renders nothing.
+     */
     @SubscribeEvent
     public static void renderLevelLast(RenderLevelStageEvent event) {
         if(event.getStage() != RenderLevelStageEvent.Stage.AFTER_LEVEL) {

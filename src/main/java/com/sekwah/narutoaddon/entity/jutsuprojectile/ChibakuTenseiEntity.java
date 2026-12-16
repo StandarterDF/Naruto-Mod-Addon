@@ -530,7 +530,9 @@ public class ChibakuTenseiEntity extends Entity {
         // ball, which also keeps the knockback pointing out of the core instead of sideways from
         // the point on the ground the entity sits on.
         float flat = damage * this.getMasteryMultiplier();
-        float amount = ScalingDamage.percentOrFlat(target, flat, share);
+        float amount = ScalingDamage.percentOrFlat(target,
+                com.sekwah.narutoaddon.util.ChakraScaling.scaleFlat(
+                        caster instanceof net.minecraft.world.entity.player.Player p ? p : null, flat), share);
         target.invulnerableTime = 0;
         target.hurt(NarutoDamageTypes.getDamageSource(level, NarutoDamageTypes.CHIBAKU_TENSEI,
                 this, caster, this.ballCenter(0.0f)), amount);
@@ -556,7 +558,10 @@ public class ChibakuTenseiEntity extends Entity {
             double falloff = Math.max(0.0d, 1.0d - distance / reach);
             float flat = (float) (Mth.lerp(this.getPower(), MIN_IMPACT_DAMAGE, MAX_IMPACT_DAMAGE)
                     * (0.25d + 0.75d * falloff) * this.getMasteryMultiplier());
-            float damage = ScalingDamage.percentOrFlat(target, flat, this.getImpactShare());
+            float damage = ScalingDamage.percentOrFlat(target,
+                    com.sekwah.narutoaddon.util.ChakraScaling.scaleFlat(
+                            caster instanceof net.minecraft.world.entity.player.Player p ? p : null, flat),
+                    this.getImpactShare());
             target.hurt(source, damage);
 
             Vec3 push = target.position().subtract(x, y, z);

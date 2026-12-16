@@ -39,9 +39,10 @@ import java.util.List;
  *
  * <p>The chakra cloak and the tail raised out of it are a full-body shell: there is no room in them
  * to shape a copy of the body, so putting either on dismisses every clone the caster already has
- * standing and shuts down the other modes the shell leaves no room for. Keeping copies on the field
- * while wearing a tail is the settled cloak's privilege - the third form is dense enough for the
- * beast's chakra to hold a copy together, so it does not dispel them.
+ * standing and shuts down the other modes the shell leaves no room for. The settled cloak (stage 3)
+ * is the agreement rather than the cage: it neither dismisses clones nor closes eyes, auxiliary
+ * stances or other modes. Incompatible body modes are still handled by {@code ModeBus}, which is
+ * the general one-body-one-major-mode rule, not a cloak-entry restriction.
  *
  * <p>The work is deferred by one tick on purpose. The opening tick runs inside the ability's own
  * upkeep, which walks the toggle set; ending a stance from there would edit the set the loop is
@@ -166,6 +167,11 @@ public final class CloakEntry {
         }
         tag.remove(ENTRY_TAG);
 
+        // The settled cloak does not carry the restrictions of the two shells below it: clones stay
+        // and the eyes, auxiliary stances and other modes the caster already had stay open too.
+        if (stage == STAGE_PERFECT) {
+            return;
+        }
         if (stage <= STAGE_TAILED) {
             dispelOwnClones(player);
         }
@@ -196,6 +202,7 @@ public final class CloakEntry {
      * Switches off every mode the shell leaves no room for. The cloak that was just opened, the tail
      * it grew out of and sage mode stay; the eight gates are not a toggle and are not closed
      * indirectly by a cloak - a cloak never shuts the eighth gate, it only closes gates 1-7.
+     * The settled cloak never reaches this method: {@link #enforce} returns before it.
      */
     private static void closeModes(Player player, INinjaData data, int stage) {
         for (ResourceLocation id : MODES) {
@@ -225,7 +232,7 @@ public final class CloakEntry {
         if (stage == STAGE_TAILED) {
             return matches(id, ChakraCloakAbility.ID) || matches(id, TailedCloakAbility.ID);
         }
-        return matches(id, PerfectCloakAbility.ID);
+        return matches(id, PerfectCloakAbility.ID) || matches(id, DividedCloakAbility.ID);
     }
 
     private static boolean matches(ResourceLocation first, ResourceLocation second) {

@@ -137,7 +137,8 @@ public class GateTigerAbility extends Ability implements Ability.Cooldown {
         // health as well: otherwise the percentage alone made them take the full hit.
         float share = SHARE_PER_SCALE * scale * (primary ? 1.0f : 0.5f);
         target.hurt(caster.damageSources().playerAttack(caster),
-                ScalingDamage.percentOrFlat(target, damage, share));
+                ScalingDamage.percentOrFlat(target,
+                        com.sekwah.narutoaddon.util.ChakraScaling.scaleFlat(caster, damage), share));
         target.knockback(KNOCKBACK, target.getX() - caster.getX(), target.getZ() - caster.getZ());
         target.hurtMarked = true;
         level.sendParticles(ParticleTypes.CLOUD, target.getX(),

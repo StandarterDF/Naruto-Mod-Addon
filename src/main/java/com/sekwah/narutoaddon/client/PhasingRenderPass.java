@@ -12,8 +12,8 @@ import net.minecraftforge.fml.common.Mod;
  * silhouette in the inventory preview, which is drawn through the same
  * {@code LivingEntityRenderer#render} after the level has been rendered. Vanilla's own stage events
  * bracket the world pass exactly - {@code AFTER_SKY} fires before the entities and {@code AFTER_LEVEL}
- * when the level is done - so a single flag is enough and cannot leak between frames, because both
- * ends are written every frame.</p>
+ * when the level is done - so a single flag is enough. It is written only when those two stages
+ * fire, so a frame that skips the level pass leaves the flag unchanged until the next world pass.</p>
  */
 @Mod.EventBusSubscriber(value = Dist.CLIENT, modid = "narutoaddon", bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class PhasingRenderPass {

@@ -35,7 +35,8 @@ public final class MindMorphClient {
                 || !ClientMorphData.has(minecraft.player.getId())) {
             lastUse = false;
             return;
-        }        // Only into the air: right-clicking a block or a creature must keep its ordinary meaning.
+        }
+        // Only into the air: right-clicking a block or a creature must keep its ordinary meaning.
         boolean use = minecraft.options.keyUse.isDown()
                 && minecraft.screen == null
                 && (minecraft.hitResult == null || minecraft.hitResult.getType() == HitResult.Type.MISS);

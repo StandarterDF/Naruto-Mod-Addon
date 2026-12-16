@@ -279,12 +279,14 @@ public final class KenjutsuTaijutsuEvents {
             // The wound keeps no attacker - that is what stops it re-entering the cut hook that
             // opened it - so the owner written down at the cut is credited here instead. Without
             // this, a bleed that finished a mob dropped no experience at all.
+            Player bleedOwner = null;
             if (entity.level() instanceof ServerLevel level && data.hasUUID(CamelliaDanceAbility.BLEED_BY_TAG)) {
-                Player owner = level.getServer().getPlayerList()
+                bleedOwner = level.getServer().getPlayerList()
                         .getPlayer(data.getUUID(CamelliaDanceAbility.BLEED_BY_TAG));
-                com.sekwah.narutoaddon.util.KillCredit.credit(owner, entity);
+                com.sekwah.narutoaddon.util.KillCredit.credit(bleedOwner, entity);
             }
-            entity.hurt(entity.damageSources().magic(), BLEED_DAMAGE);
+            entity.hurt(entity.damageSources().magic(),
+                    com.sekwah.narutoaddon.util.ChakraScaling.scaleFlat(bleedOwner, BLEED_DAMAGE));
         }
     }
 

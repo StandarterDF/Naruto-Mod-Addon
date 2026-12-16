@@ -8,6 +8,7 @@ import com.sekwah.narutoaddon.abilities.CloneModeStrain;
 import com.sekwah.narutoaddon.abilities.ModeResourceCurve;
 import com.sekwah.narutoaddon.abilities.ModeSynergyRules;
 import com.sekwah.narutoaddon.abilities.ToggleState;
+import com.sekwah.narutoaddon.abilities.jutsus.ChakraAdhesionAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.ChakraMeditationJutsuAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.EightGatesAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.ChakraSensingAbility;
@@ -16,8 +17,8 @@ import com.sekwah.narutoaddon.abilities.jutsus.CloneSacrificeAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.KamuiPhaseAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.OuterPathChainsAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.SageModeAbility;
+import com.sekwah.narutoaddon.abilities.jutsus.SenriganFlightAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.SixPathsModeAbility;
-import com.sekwah.narutoaddon.abilities.jutsus.SusanooAbility;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.abilities.utility.ChakraChargeAbility;
 import com.sekwah.narutoaddon.abilities.utility.WaterWalkAbility;
@@ -32,7 +33,6 @@ import com.sekwah.narutoaddon.capabilities.toggleabilitydata.ToggleAbilityData;
 import com.sekwah.narutoaddon.config.NarutoConfig;
 import com.sekwah.narutoaddon.effect.NarutoEffects;
 import com.sekwah.narutoaddon.events.GenjutsuEvents;
-import com.sekwah.narutoaddon.events.NarutoArmorEvents;
 import com.sekwah.narutoaddon.gameevents.NarutoGameEvents;
 import com.sekwah.narutoaddon.item.ChakraBatteryItem;
 import com.sekwah.narutoaddon.menu.SupplyChestContainer;
@@ -126,6 +126,7 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
      * Nature energy capacity handed out by an open eye, see {@code RinneganAbility}. Same rules as
      * {@link #eyeChakraBonus}.
      */
+    @Sync(minTicks = 1)
     private float eyeSeninBonus;
 
     /**
@@ -167,10 +168,11 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
     private float gateElapsedSeconds;
 
     /**
-     * Residual strain left by earlier holds, in equivalent active seconds. While the gates are
-     * open it grows by one mastery-scaled tick per tick; while they are closed it cools with
-     * exp(-rest / tau). {@link #gateStrainBaseline} freezes that residue at the start of a hold so
-     * the rising curve charges the current hold once (the same pattern the modes use).
+     * Residual strain left by earlier holds, in equivalent active seconds of the rising curve.
+     * While the gates are open it grows by one tick per tick (mastery already lengthens the curve
+     * through its divisor, so it must not shrink the residue as well); while they are closed it
+     * cools with exp(-rest / tau). {@link #gateStrainBaseline} freezes that residue at the start of
+     * a hold so the rising curve charges the current hold once (the same pattern the modes use).
      */
     private float gateStrainSeconds;
     private float gateStrainBaseline;
@@ -181,7 +183,8 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
     private float gateDPS;
 
     /**
-     * If the player should have access to all the ninja shit
+     * Whether ninja mode is enabled for the player, granting access to all ninja abilities and
+     * techniques. Synced globally so every viewer can see the mode state.
      */
     @Sync(syncGlobally = true)
     private boolean ninjaModeEnabled;
@@ -213,6 +216,13 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
     private float enchantChakraRegenMultiplier = 1.0f;
     private float enchantStaminaRegenMultiplier = 1.0f;
     private float enchantSeninRegenMultiplier = 1.0f;
+
+    /**
+     * The worn armour's recovery share, summed every tick by {@code NarutoArmorEvents} and applied to
+     * the natural chakra flow's additive pool (tree + armour + scroll) in
+     * {@link #currentChakraRegenPerTick}. Server only: the client never computes the pool's inflow.
+     */
+    private float armorChakraRegenFraction = 0.0f;
 
     /** Armour chakra-efficiency multipliers on technique price and mode-fatigue build-up. */
     private float techniqueCostMultiplier = 1.0f;
@@ -366,7 +376,8 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
     /**
      * If the player can double jump, will be updated by underlying values server side.
      *
-     * Will be true if the player has enough chakra as well as
+     * The flag is re-armed server side whenever the player is back on the ground (see
+     * {@link #updateAddonLayer}); a frog never re-arms it, since a toad cannot make a second leap.
      */
     private DoubleJumpData doubleJumpData;
 
@@ -689,6 +700,12 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
     private static final String STAMINA_BONUS_TAG = "staminaBonus";
     private static final String CHAKRA_REGEN_BONUS_TAG = "chakraRegenBonus";
     private static final String STAMINA_REGEN_BONUS_TAG = "staminaRegenBonus";
+    /**
+     * Marks saves whose regen bonuses are already fractions. Older saves stored flat points per
+     * second in the two tags above; on load those are converted (/20, clamped to the new caps) and
+     * this flag is written, so the conversion happens exactly once and never re-applies.
+     */
+    private static final String REGEN_FRACTIONS_TAG = "regenFractionsV2";
     private static final String VITALITY_BONUS_TAG = "vitalityBonus";
     private static final String STRENGTH_BONUS_TAG = "strengthBonus";
     private static final String NATURE_AFFINITY_TAG = "natureAffinity";
@@ -757,7 +774,8 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
      * times quicker. That keeps creative mode useful for testing a technique's cost without making
      * every bar meaningless.
      */
-    private static final float CREATIVE_REGEN_MULTIPLIER = 10.0f;    private final LazyOptional<INinjaData> holder = LazyOptional.of(() -> this);
+    private static final float CREATIVE_REGEN_MULTIPLIER = 10.0f;
+    private final LazyOptional<INinjaData> holder = LazyOptional.of(() -> this);
 
     @Override
     public float getChakra() {
@@ -1053,7 +1071,11 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
                     this.gateStrainBaseline = strainEnabled ? this.gateStrainSeconds : 0.0f;
                 }
                 if (strainEnabled) {
-                    this.gateStrainSeconds += dt / (1.0f + mastery);
+                    // Store the real elapsed seconds, not dt/(1+mastery): mastery already widens the
+                    // damage curve with its divisor, so halving the residue as well made an exhausted
+                    // master re-enter almost as if the hold had never happened. One second spent in
+                    // the gates is one second of effective elapsed time on the next entry.
+                    this.gateStrainSeconds += dt;
                 }
                 this.gateElapsedSeconds += dt;
             } else if (strainEnabled) {
@@ -1340,6 +1362,33 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
         }
     }
 
+    /**
+     * Adds residual strain to a mode on top of what it already carries, in equivalent active
+     * seconds; negative additions are ignored. The hold baseline is left alone - this only feeds
+     * the live counter the next tick cools or reads.
+     */
+    public void addModeStrainSeconds(ResourceLocation modeId, float seconds) {
+        ResourceLocation key = canonicalModeId(modeId);
+        if (key == null || seconds <= 0.0f) {
+            return;
+        }
+        this.modeStrain.merge(key, seconds, Float::sum);
+    }
+
+    /**
+     * @return the live accumulated strain of a mode right now, in equivalent active seconds - this
+     * hold's own ramp plus whatever earlier holds left behind. Unlike {@link #getModeStrainSeconds},
+     * which freezes the residue at the start of a hold for the curve, this is the number that grows
+     * while the stance is up: the one a burnout threshold is measured against.
+     */
+    public float getLiveModeStrainSeconds(ResourceLocation modeId) {
+        if (!NarutoConfig.modeStrainEnabled || modeId == null) {
+            return 0.0f;
+        }
+        ResourceLocation key = canonicalModeId(modeId);
+        return key == null ? 0.0f : this.modeStrain.getOrDefault(key, 0.0f);
+    }
+
     /** Clears every mode's strain and hold baseline at once, so a rested ninja starts cheap. */
     public void clearModeStrain() {
         this.modeStrain.clear();
@@ -1535,6 +1584,11 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
     @Override
     public void setEnchantSeninRegenMultiplier(float multiplier) {
         this.enchantSeninRegenMultiplier = Math.max(0.0f, multiplier);
+    }
+
+    /** Sets the worn armour's recovery share, summed by {@code NarutoArmorEvents} every tick. */
+    public void setArmorChakraRegenFraction(float fraction) {
+        this.armorChakraRegenFraction = Math.max(0.0f, fraction);
     }
 
     @Override
@@ -2319,10 +2373,9 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
             base.addChakra(chakraRegen);
         }
 
-        float staminaRegen = (NarutoConfig.overrideBasePool ? NarutoConfig.staminaRegen : 0.0f)
-                + (SkillTree.bonus(this.skillData.getUnlocked(), SkillEffect.STAMINA_REGEN)
-                        + this.trainingWeightsRegenBonus
-                        + this.staminaRegenBonus) / 20.0f;
+        // Config is per tick; the weights and scroll shares are no longer flat additions, they join
+        // the additive pool below and scale this base.
+        float staminaRegen = (NarutoConfig.overrideBasePool ? NarutoConfig.staminaRegen : 0.0f);
         if (staminaRegen > 0.0f && staminaReady) {
             // Running dry leaves the body winded for a few seconds: the bar comes back at half rate,
             // which is what makes spending the last point a decision rather than a formality.
@@ -2342,6 +2395,12 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
             if (player.isCreative()) {
                 staminaRegen *= CREATIVE_REGEN_MULTIPLIER;
             }
+            // The tree's stamina-regen nodes, the training weights' hard-won recovery and the scroll
+            // share are additive percentages of the natural flow, applied before the enchantment
+            // multiplier: the same fractions scale whatever the base rate is.
+            staminaRegen *= 1.0f
+                    + SkillTree.bonus(this.skillData.getUnlocked(), SkillEffect.STAMINA_REGEN)
+                    + this.trainingWeightsRegenBonus + this.staminaRegenBonus;
             // The armour's regeneration enchantment accelerates the natural flow instead of topping
             // the bar up: the same multiplier is read by the stamina the caster actually receives.
             staminaRegen *= this.enchantStaminaRegenMultiplier;
@@ -2367,11 +2426,11 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
         if (base == null || !base.isNinjaModeEnabled() || this.getGateCount() > 0) {
             return 0.0f;
         }
-        // Config is per tick; the tree, scroll and cloak bonuses are per second, hence the /20.
+        // Config is per tick; the cloak loan is per second, hence the /20. The scroll and armour
+        // shares are no longer flat additions: they join the additive pool below and scale this base.
         float shared = this.sharedChakraRegenTicks > 0 ? this.sharedChakraRegen : 0.0f;
         float regen = (NarutoConfig.overrideBasePool ? NarutoConfig.chakraRegen : 0.0f)
-                + (SkillTree.bonus(this.skillData.getUnlocked(), SkillEffect.CHAKRA_REGEN)
-                        + this.chakraRegenBonus + shared) / 20.0f;
+                + shared / 20.0f;
         // Ruptured tenketsu and genjutsu stop the caster from gathering chakra at all.
         if (regen <= 0.0f || !chakraReady
                 || player.getPersistentData().getLong("narutomod:node_rupture_until")
@@ -2390,6 +2449,10 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
         if (player.isCreative()) {
             regen *= CREATIVE_REGEN_MULTIPLIER;
         }
+        // Tree, armour and scroll shares are additive percentages of the natural flow, applied
+        // before the enchantment multiplier: the same fractions scale whatever the base rate is.
+        regen *= 1.0f + SkillTree.bonus(this.skillData.getUnlocked(), SkillEffect.CHAKRA_REGEN)
+                + this.armorChakraRegenFraction + this.chakraRegenBonus;
         // Armour regeneration enchants scale the flow, not the bar: a deep chakra pool gets a
         // proportionally larger trickle, and a shallow nature-energy pool does not overflow.
         regen *= this.enchantChakraRegenMultiplier;
@@ -2481,12 +2544,29 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
                     && player.getHealth() >= player.getMaxHealth()) {
                 continue;
             }
+            // Senrigan flight is free while the caster is not actually flying: the stance lends
+            // the wings, but the eye only holds the body up (and only charges for it) in the air.
+            if ("senrigan_flight".equals(modeId.getPath())
+                    && !SenriganFlightAbility.isHoldingUp(player)) {
+                continue;
+            }
             // Water walk is priced from its live upkeep, not the stored average: it only charges
             // while the film is actually carrying the caster over a liquid, 1.0/tick on a fast
             // push-up and 0.12/tick on a steady surface, and nothing on dry ground. Every paid tick
             // also re-arms the regeneration pause, so a paid row pins the trickle.
             if ("water_walk".equals(modeId.getPath())) {
                 float upkeep = WaterWalkAbility.chargedUpkeepPerTick(this, player);
+                if (upkeep > 0.0f) {
+                    drainPerSecond += upkeep * 20.0f;
+                    regenPinned = true;
+                }
+                continue;
+            }
+            // Adhesion is priced the same way: the stance only pays while the caster is pressed into
+            // a surface and climbing it, and nothing while the toggle is merely left running on flat
+            // ground. The stored flat row would keep the countdown moving in that idle case.
+            if ("chakra_adhesion".equals(modeId.getPath())) {
+                float upkeep = ChakraAdhesionAbility.chargedUpkeepPerTick(this, player);
                 if (upkeep > 0.0f) {
                     drainPerSecond += upkeep * 20.0f;
                     regenPinned = true;
@@ -2592,18 +2672,19 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
         }
         // A clone pair feeds the bar every tick regardless of the pause, gates or the mode's price.
         float meditationPerTick = ChakraMeditationJutsuAbility.chakraRefillPerTick(player, this);
-        float armourPerSecond = NarutoArmorEvents.passiveChakraRegenPerSecond(player);
-        return (Math.max(0.0f, passivePerTick) + Math.max(0.0f, meditationPerTick)) * 20.0f
-                + Math.max(0.0f, armourPerSecond);
+        // The armour's recovery share now lives inside the passive trickle's additive pool, so it is
+        // already carried by passivePerTick; no separate top-up, which would double-count it.
+        return (Math.max(0.0f, passivePerTick) + Math.max(0.0f, meditationPerTick)) * 20.0f;
     }
 
     /**
      * The wall-clock lifetime some modes carry on top of their chakra price. A stance with its own
      * expiry ends while the pool may still be full, so promising a longer hold from chakra alone
-     * would be a lie. Kamui closes itself after {@link NarutoConfig#kamuiPhaseMaxSeconds}, the
-     * Susanoo ribs burn the eye out after their hold window, the clone sacrifice runs out with its
-     * copy, and the two long channels stop themselves after their own tick budget; every other row
-     * ends only when the pool does.
+     * would be a lie. Kamui closes itself after {@link NarutoConfig#kamuiPhaseMaxSeconds}, the clone
+     * sacrifice runs out with its copy, and the two long channels stop themselves after their own
+     * tick budget; every other row ends only when the pool does. The Susanoo stages are not here
+     * anymore: their eye gives out on accumulated strain, which the chakra forecast already prices
+     * through the mode's own ramp, and the stage holds while the stance is up.
      *
      * @return seconds the stance can still stay up, or positive infinity when chakra is the only limit
      */
@@ -2614,8 +2695,6 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
             String path = modeId.getPath();
             if ("kamui_phase".equals(path)) {
                 cap = Math.min(cap, this.kamuiPhaseRemainingSeconds(player));
-            } else if ("susanoo".equals(path) || "susanoo_kagutsuchi".equals(path)) {
-                cap = Math.min(cap, SusanooAbility.remainingHoldSeconds(player, this));
             } else if ("clone_sacrifice".equals(path)) {
                 cap = Math.min(cap, CloneSacrificeAbility.remainingHoldSeconds(player, this));
             } else if ("chakra_transfer".equals(path)) {
@@ -2780,6 +2859,7 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
         nbt.putFloat(STAMINA_BONUS_TAG, this.staminaBonus);
         nbt.putFloat(CHAKRA_REGEN_BONUS_TAG, this.chakraRegenBonus);
         nbt.putFloat(STAMINA_REGEN_BONUS_TAG, this.staminaRegenBonus);
+        nbt.putBoolean(REGEN_FRACTIONS_TAG, true);
         nbt.putInt(VITALITY_BONUS_TAG, this.vitalityBonus);
         nbt.putInt(STRENGTH_BONUS_TAG, this.strengthBonus);
         // The reserve the food-feeding technique builds up is a resource, not a session state: a
@@ -2987,8 +3067,21 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
             this.menuClickAll = compoundTag.getBoolean(MENU_CLICK_ALL_TAG);
             this.chakraBonus = compoundTag.getFloat(CHAKRA_BONUS_TAG);
             this.staminaBonus = compoundTag.getFloat(STAMINA_BONUS_TAG);
-            this.chakraRegenBonus = compoundTag.getFloat(CHAKRA_REGEN_BONUS_TAG);
-            this.staminaRegenBonus = compoundTag.getFloat(STAMINA_REGEN_BONUS_TAG);
+            if (compoundTag.contains(CHAKRA_REGEN_BONUS_TAG)
+                    && !compoundTag.getBoolean(REGEN_FRACTIONS_TAG)) {
+                // Legacy save: the regen bonuses were flat points per second. Convert to fractions
+                // (/20) and clamp to the new scroll caps, so a hoard of old flow scrolls cannot
+                // overshoot the new pool. The flag is written on the next save, so this runs once.
+                this.chakraRegenBonus = Math.min(
+                        com.sekwah.narutoaddon.item.StatScrollItem.Stat.CHAKRA_REGEN.cap,
+                        compoundTag.getFloat(CHAKRA_REGEN_BONUS_TAG) / 20.0f);
+                this.staminaRegenBonus = Math.min(
+                        com.sekwah.narutoaddon.item.StatScrollItem.Stat.STAMINA_REGEN.cap,
+                        compoundTag.getFloat(STAMINA_REGEN_BONUS_TAG) / 20.0f);
+            } else {
+                this.chakraRegenBonus = compoundTag.getFloat(CHAKRA_REGEN_BONUS_TAG);
+                this.staminaRegenBonus = compoundTag.getFloat(STAMINA_REGEN_BONUS_TAG);
+            }
             this.vitalityBonus = compoundTag.getInt(VITALITY_BONUS_TAG);
             this.strengthBonus = compoundTag.getInt(STRENGTH_BONUS_TAG);
             this.foodReserve = Math.max(compoundTag.getFloat(FOOD_RESERVE_TAG), 0.0f);

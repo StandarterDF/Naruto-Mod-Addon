@@ -178,7 +178,8 @@ public class WaterBreathAbility extends AbstractBreathAbility {
             }
             if (target.isSensitiveToWater()) {
                 com.sekwah.narutoaddon.util.KillCredit.credit(player, target);
-                target.hurt(level.damageSources().drown(), baseDamage * factor);
+                target.hurt(level.damageSources().drown(),
+                        com.sekwah.narutoaddon.util.ChakraScaling.scaleFlat(player, baseDamage * factor));
                 level.sendParticles(ParticleTypes.CLOUD,
                         target.getX(), target.getY() + target.getBbHeight() * 0.5d, target.getZ(),
                         6, 0.3d, 0.3d, 0.3d, 0.02d);

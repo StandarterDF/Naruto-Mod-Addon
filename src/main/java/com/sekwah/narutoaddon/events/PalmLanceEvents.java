@@ -91,7 +91,8 @@ public final class PalmLanceEvents {
                 .inflate(PalmLanceAbility.STRIKE_RADIUS);
         for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, sweep,
                 entity -> canStrike(player, entity))) {
-            target.hurt(player.damageSources().playerAttack(player), damage);
+            target.hurt(player.damageSources().playerAttack(player),
+                    com.sekwah.narutoaddon.util.ChakraScaling.scaleFlat(data, damage));
             target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,
                     slowTicks, 0, false, true));
             target.hurtMarked = true;

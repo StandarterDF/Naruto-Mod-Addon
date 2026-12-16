@@ -31,8 +31,8 @@ import java.util.UUID;
  * The vessel's chakra pulled out thin and shared: a cloak that covers the caster's side rather than
  * the caster alone.
  *
- * <p>It does very little for one body - a couple of points of armour, a point of force, a little
- * speed and a slow mend - and that is the point. What it is for is a squad: everybody standing close
+ * <p>It does very little for one body - a couple of points of armour, a little speed and a slow
+ * mend - and that is the point. What it is for is a squad: everybody standing close
  * enough to be under the caster's shadow is under the same cloak, and the chakra of a sealed beast
  * is enough to keep a line of ninja standing. An ally is not merely hardened by it, the way the canon
  * shared cloak worked: their wounds close, their blows land harder while the caster is learned
@@ -72,9 +72,10 @@ public class DividedCloakAbility extends Ability implements Ability.Toggled, Abi
     private static final UUID SPEED_MODIFIER_ID = UUID.fromString("2f5c81a4-6d17-4a0e-9c3b-8e4d7a13b5c2");
 
     /**
-     * What the cloak gives the caster, at no mastery and at full mastery. The armour and the force
-     * grow with the technique; the speed is a fraction of the body's own pace rather than a flat
-     * bonus, so it never fights with boots or another stance.
+     * What the cloak gives the caster, at no mastery and at full mastery. The armour grows with the
+     * technique; the speed is a fraction of the body's own pace rather than a flat bonus, so it
+     * never fights with boots or another stance. The force pair is not given to the caster at all -
+     * allies carry the harder blows as a DAMAGE_BOOST effect instead (see {@link #share}).
      */
     private static final double ARMOUR_MIN = 2.0d;
     private static final double ARMOUR_MAX = 4.0d;
@@ -187,9 +188,9 @@ public class DividedCloakAbility extends Ability implements Ability.Toggled, Abi
         applyModifiers(player, mastery);
         if (opening || player.tickCount % EFFECT_REFRESH == 0) {
             // Visible and not ambient, refreshed every half second: a short ambient effect re-sent
-            // every tick froze the HUD timer and made the icons flicker. The caster's own speed,
-            // armour and force are attribute modifiers instead, so ending the cloak can take back
-            // exactly what it handed out and never strip a potion in the process.
+            // every tick froze the HUD timer and made the icons flicker. The caster's own speed and
+            // armour are attribute modifiers instead, so ending the cloak can take back exactly what
+            // it handed out and never strip a potion in the process.
             player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, EFFECT_DURATION, 0, false, false, true));
         }
         player.getPersistentData().putLong(UNTIL_TAG, now + MARK_GRACE);

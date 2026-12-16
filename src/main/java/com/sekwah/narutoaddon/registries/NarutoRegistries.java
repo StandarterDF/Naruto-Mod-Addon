@@ -9,7 +9,7 @@ import net.minecraftforge.registries.RegistryBuilder;
 
 /**
  * can be retrieved using GameRegistry.findRegistry
- * e.g. GameRegistry.findRegistry(Jutsu.class)
+ * e.g. GameRegistry.findRegistry(Ability.class)
  */
 public class NarutoRegistries {
 

@@ -76,8 +76,12 @@ public final class Mastery {
      * as much. Kept apart from {@link #gainMultiplier}, which is the unsaved testing speed, because
      * this one is part of the balance and has to reach existing worlds too. Scrolls are not scaled:
      * they name a percentage of the bar and keep giving exactly that.</p>
+     *
+     * <p>Public because a few techniques quote their pace to the player in real units ("one cast per
+     * thirty-two points of food"). Those call sites divide by this factor before handing the credit
+     * over, or the number they promise would be halved again at the funnel.</p>
      */
-    private static final float PACE = 0.5f;
+    public static final float PACE = 0.5f;
 
     /** The current testing multiplier on mastery gains. */
     public static float gainMultiplier() {

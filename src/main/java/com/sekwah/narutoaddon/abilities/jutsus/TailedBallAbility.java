@@ -121,8 +121,6 @@ public class TailedBallAbility extends Ability implements Ability.Channeled {
         if (!(player.level() instanceof ServerLevel level)) {
             return;
         }
-        this.recordMasteryCredit(player, ninjaData, MASTERY_CREDIT_PER_TICK);
-
         drawGrowingSphere(level, player, ticksChanneled);
 
         if (ticksChanneled >= CHARGE_TICKS) {
@@ -187,6 +185,10 @@ public class TailedBallAbility extends Ability implements Ability.Channeled {
         level.addFreshEntity(bomb);
         level.playSound(null, player.getX(), player.getY(), player.getZ(),
                 SoundEvents.TRIDENT_THROW, SoundSource.PLAYERS, 1.0f, 0.8f);
+        // A thrown bomb is one completed cast, whether it left at full charge or on an early
+        // release. Credit is paid here, where the sphere actually leaves the hand, so a hold that
+        // fizzles below MIN_CHARGE earns nothing and a full bomb is not split across ticks.
+        this.recordMasteryCredit(player, ninjaData, 1.0f);
     }
 
     /**
@@ -207,8 +209,8 @@ public class TailedBallAbility extends Ability implements Ability.Channeled {
     }
 
     /**
-     * A sphere is not a cast, it is a hold: the gathering is credited per tick above and the release
-     * is not a second cast.
+     * The cast is credited when the sphere is actually thrown in {@link #fire}; the channel release
+     * packet must not pay a second time, and a fizzled hold must not pay at all.
      */
     @Override
     public void recordMastery(Player player, INinjaData ninjaData) {

@@ -38,7 +38,9 @@ import java.util.function.Consumer;
  */
 public abstract class AbstractBreathAbility extends Ability implements Ability.Channeled {
 
-    /** Chakra burned for every tick a breath is held, as a share of the pool rather than a flat number. */
+    /** Divisor for the held price: each tick of a hold costs one twentieth of the per-second chakra
+     *  cost ({@link #handleCost} pays {@code perSecond / COST_SHARE_TICKS}), so a second of breath
+     *  costs what one cast of a one-shot technique costs. */
     protected static final int COST_SHARE_TICKS = 20;
 
     protected static final int CHAKRA_REGEN_DELAY = 20;

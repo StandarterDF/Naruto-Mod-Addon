@@ -14,14 +14,15 @@ import net.minecraft.world.entity.player.Player;
  * them lands.
  *
  * <p>The technique is not a shield and not a heal. It is a body double held ready, and it is spent
- * the way a substitution is spent - at the last moment, on a hit that would otherwise have ended the
- * fight. The copy pops, the caster is left standing on the edge of death, and if there is no copy
- * left in reach then there is nothing between the blow and the caster.</p>
+ * the way a substitution is spent - at the last moment, on the blow that would have ended the fight
+ * once armor and resistances have been spent. The copy pops, the caster is left standing on the edge
+ * of death, and if there is no copy left in reach then there is nothing between the blow and the
+ * caster.</p>
  *
  * <p>The price has two parts on purpose. Opening the seal is expensive because the stance is only
  * worth holding when a fight is about to go badly, and the upkeep is trivial so the cost of a long
  * hold is the chakra it keeps out of everything else. Nothing here decides what counts as lethal -
- * that is the damage hook in {@code SummonMedicineEvents}, which reads {@link #SACRIFICE_UNTIL_KEY}.</p>
+ * that is the post-armor damage hook in {@code SummonMedicineEvents}, which reads {@link #SACRIFICE_UNTIL_KEY}.</p>
  */
 public class CloneSacrificeAbility extends Ability implements Ability.Toggled, Ability.HandleEnded {
 

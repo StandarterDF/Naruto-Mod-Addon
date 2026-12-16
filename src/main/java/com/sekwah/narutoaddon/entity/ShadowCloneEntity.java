@@ -102,6 +102,7 @@ import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.phys.Vec3;
+import com.sekwah.narutoaddon.abilities.jutsus.WaterHandAbility;
 import com.sekwah.narutoaddon.abilities.utility.WaterWalkAbility;
 import net.minecraftforge.network.NetworkHooks;
 
@@ -172,6 +173,14 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
      * counts as being in the liquid, which drives swimming animation and camera height.
      */
     private static final EntityDataAccessor<Boolean> DATA_WATER_WALKING =
+            SynchedEntityData.defineId(ShadowCloneEntity.class, EntityDataSerializers.BOOLEAN);
+
+    /**
+     * Whether the copy may stand on lava this tick. Unlike water, lava needs both halves of the
+     * caster's trick - Water Walking and the water hand - so the copy keeps its own synced answer
+     * instead of borrowing the water flag.
+     */
+    private static final EntityDataAccessor<Boolean> DATA_LAVA_WALKING =
             SynchedEntityData.defineId(ShadowCloneEntity.class, EntityDataSerializers.BOOLEAN);
 
     /** Whether a fishing worker currently has its line in the water; drives the arm pose and line. */
@@ -317,6 +326,9 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
      */
     private boolean explosive;
 
+    /** True when the caster wore a totem of undying in the Curios charm (amulet) slot at spawn. */
+    private boolean curioTotem;
+
     /** Where a worker was put down; kept as a record of the summoning spot. */
     private BlockPos workerHome;
 
@@ -404,6 +416,10 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
             this.copyAmmo(owner);
             this.copyKunai(owner);
             this.copyEffects(owner);
+            // A totem worn in Curios' charm (amulet) slot counts the same as one held in hand: the
+            // copy gets its own single save and the caster keeps the worn charm.
+            this.curioTotem = com.sekwah.narutoaddon.compat.CuriosCompat.hasInSlot(owner, "charm",
+                    Items.TOTEM_OF_UNDYING);
             this.explosive = isHoldingPaperBomb(owner);
         }
     }
@@ -429,6 +445,7 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
         this.entityData.define(DATA_SENIN_MEDITATION, false);
         this.entityData.define(DATA_WORKER, false);
         this.entityData.define(DATA_WATER_WALKING, false);
+        this.entityData.define(DATA_LAVA_WALKING, false);
         this.entityData.define(DATA_FISHING, false);
         this.entityData.define(DATA_FISHING_POS, BlockPos.ZERO);
         this.entityData.define(DATA_WORK_SWING, false);
@@ -542,7 +559,15 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
         for (EquipmentSlot slot : COPIED_SLOTS) {
             ItemStack stack = owner.getItemBySlot(slot);
             if (!stack.isEmpty()) {
-                this.setItemSlot(slot, stack.copy());
+                ItemStack copy = stack.copy();
+                // A clone copies the fact of holding a totem, not the whole stack: a creative
+                // caster with 64 totems must not turn every copy into a body that survives 64
+                // lethal blows. One save is what the handbook promises and what the vanilla
+                // animation shows.
+                if (copy.is(Items.TOTEM_OF_UNDYING)) {
+                    copy.setCount(1);
+                }
+                this.setItemSlot(slot, copy);
             }
             // Nothing may drop if the clone is somehow killed the normal way.
             this.setDropChance(slot, 0.0f);
@@ -661,6 +686,7 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
                 continue;
             }
             this.addEffect(new MobEffectInstance(effect));
+            CloneModes.markBorrowed(this, effect);
         }
     }
 
@@ -929,6 +955,13 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
     private boolean waterWalking;
 
     /**
+     * Whether the copy is standing on lava this tick. Lava requires both of the caster's toggles
+     * (Water Walking and the water hand), so it cannot reuse {@link #waterWalking}. Read from
+     * {@link #DATA_LAVA_WALKING} on the client, written by the server in {@link #aiStep()}.
+     */
+    private boolean lavaWalking;
+
+    /**
      * What the last {@code WATER} pathfinding malus was set to, so the override is written only
      * when the flag flips. {@link BlockPathTypes#WATER} is {@code 8.0f} by default, which is what
      * a clone had before this feature existed; {@code 0.0f} makes the pathfinder prefer the water
@@ -1150,6 +1183,7 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
         if (this.level().isClientSide) {
             // Read before super: the same tick's travel and render must see the server's answer.
             this.waterWalking = this.entityData.get(DATA_WATER_WALKING);
+            this.lavaWalking = this.entityData.get(DATA_LAVA_WALKING);
         } else {
             boolean desired = (this.casterWaterWalks() || NarutoConfig.clonesWaterWalk)
                     && !this.isWorker() && !this.diving && !this.surfacing;
@@ -1158,6 +1192,12 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
                 this.entityData.set(DATA_WATER_WALKING, desired);
             }
             this.applyWaterWalkPathfinding(desired);
+            boolean lava = this.casterLavaWalks()
+                    && !this.isWorker() && !this.diving && !this.surfacing;
+            if (lava != this.lavaWalking) {
+                this.lavaWalking = lava;
+                this.entityData.set(DATA_LAVA_WALKING, lava);
+            }
         }
         super.aiStep();
     }
@@ -1185,6 +1225,9 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
         if ((this.waterWalking || this.diving) && type == BlockPathTypes.WATER) {
             return 0.0f;
         }
+        if (this.lavaWalking && type == BlockPathTypes.LAVA) {
+            return 0.0f;
+        }
         return super.getPathfindingMalus(type);
     }
 
@@ -1199,31 +1242,50 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
     }
 
     /**
-     * The copy walks the surface of water and lava while its caster walks them.
+     * @return whether the caster is holding both halves of the lava trick: Water Walking, which
+     *     puts the feet down, and the water hand, whose film keeps the boots from catching.
+     */
+    private boolean casterLavaWalks() {
+        Player owner = this.getOwner();
+        if (owner == null) {
+            return false;
+        }
+        INinjaData data = owner.getCapability(NinjaCapabilityHandler.NINJA_DATA).resolve().orElse(null);
+        return data != null && WaterWalkAbility.isActive(data) && WaterHandAbility.isActive(data);
+    }
+
+    /**
+     * The copy walks the surface of water, and of lava only while its caster holds both halves.
      *
      * <p>Vanilla's {@code LiquidBlock} gives a full collision top to any body whose
      * {@code canStandOnFluid} answers yes, which is the same hook a strider uses. Returning true for
-     * both liquids keeps the clone on the surface instead of swimming through it, and the pathfinder
-     * reads the same answer, so a following clone takes the water route rather than diving into it.</p>
+     * the liquid keeps the clone on the surface instead of swimming through it, and the pathfinder
+     * reads the same answer, so a following clone takes the route rather than diving into it. Water
+     * and lava are separate answers because the caster needs one toggle for water and two for
+     * lava.</p>
      */
     @Override
     public boolean canStandOnFluid(FluidState fluid) {
         if (super.canStandOnFluid(fluid)) {
             return true;
         }
-        return this.waterWalking && (fluid.is(FluidTags.WATER) || fluid.is(FluidTags.LAVA));
+        if (fluid.is(FluidTags.WATER)) {
+            return this.waterWalking;
+        }
+        return fluid.is(FluidTags.LAVA) && this.lavaWalking;
     }
 
     /**
      * The film keeps the copy from burning on the lava it is standing on.
      *
      * <p>Lava hurts every body whose bounding box touches it, and a body held on the surface still
-     * clips the top of the block. The caster's Water Walking puts that fire out, so the copy does the
-     * same instead of popping from the heat a moment after stepping onto the lake.</p>
+     * clips the top of the block. The caster's Water Walking and water hand together put that fire
+     * out, so the copy does the same instead of popping from the heat a moment after stepping onto
+     * the lake.</p>
      */
     @Override
     public void lavaHurt() {
-        if (this.waterWalking) {
+        if (this.lavaWalking) {
             this.clearFire();
             return;
         }
@@ -1245,7 +1307,7 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
 
     @Override
     public boolean isInLava() {
-        return !this.waterWalking && super.isInLava();
+        return !this.lavaWalking && super.isInLava();
     }
 
     @Override
@@ -1384,11 +1446,12 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
      * <p>A worker cut down hands its bag over the same way a timed out one does: at once, so it is
      * plain that every worker carries its own harvest.</p>
      *
-     * <p>A clone that was holding a totem of undying in either hand activates it the same way a
-     * player would: the lethal blow is turned aside before it lands, the totem is consumed, and the
-     * clone is left standing on one heart with regeneration, absorption and fire resistance. The
-     * totem does not protect the clone from its caster: the summoner can always pop a clone by hand,
-     * regardless of equipped totems. See {@code ShadowCloneEvents#onLethalDamage}.</p>
+     * <p>A clone that was holding a totem of undying in either hand, or whose caster wore one in the
+     * Curios charm (amulet) slot when the copy was made, activates it the same way a player would:
+     * the lethal blow is turned aside before it lands, the totem is consumed, and the clone is left
+     * standing on one heart with regeneration, absorption and fire resistance. The totem does not
+     * protect the clone from its caster: the summoner can always pop a clone by hand, regardless of
+     * equipped totems. See {@code ShadowCloneEvents#onLethalDamage}.</p>
      */
     @Override
     public void die(DamageSource damageSource) {
@@ -1399,29 +1462,44 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
     }
 
     /**
-     * Spends a totem from the clone's hands and pays out its protection, vanilla style. The caller
-     * has already established that the blow would have been lethal and that it did not come from
-     * the caster.
+     * Spends a totem from the clone's hands (or the Curios charm totem copied at spawn) and pays out
+     * its protection, vanilla style. The caller has already established that the blow would have
+     * been lethal and that it did not come from the caster.
      *
      * @return true if a totem was spent, false if the clone was carrying none
      */
     public boolean useTotemOfUndying() {
+        boolean spent = false;
         for (InteractionHand hand : InteractionHand.values()) {
             ItemStack stack = this.getItemInHand(hand);
             if (!stack.is(Items.TOTEM_OF_UNDYING)) {
                 continue;
             }
+            EquipmentSlot slot = hand == InteractionHand.MAIN_HAND
+                    ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND;
             stack.shrink(1);
-            this.setHealth(1.0f);
-            this.setRemainingFireTicks(0);
-            this.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 900, 1));
-            this.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 100, 1));
-            this.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 800, 0));
-            // The vanilla totem animation: particles and the chime are drawn by every client.
-            this.level().broadcastEntityEvent(this, (byte) 35);
-            return true;
+            // Write the emptied slot back explicitly so the equipment tracker notices a change in
+            // the same beat and the client drops the totem from the clone's hand.
+            this.setItemSlot(slot, stack.isEmpty() ? ItemStack.EMPTY : stack);
+            spent = true;
+            break;
         }
-        return false;
+        if (!spent) {
+            if (!this.curioTotem) {
+                return false;
+            }
+            this.curioTotem = false;
+        }
+        this.setHealth(1.0f);
+        this.removeAllEffects();
+        this.setRemainingFireTicks(0);
+        this.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 900, 1));
+        this.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 100, 1));
+        this.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 800, 0));
+        // The vanilla totem animation: byte 35 makes every client draw the totem particles and
+        // play the chime, exactly as it does for a saved player.
+        this.level().broadcastEntityEvent(this, (byte) 35);
+        return true;
     }
 
     /** Whether this blow came from the caster who summoned the clone. */
@@ -2315,6 +2393,7 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
         tag.put("Ammo", this.ammo.save(new CompoundTag()));
         tag.put("Kunai", this.kunaiAmmo.save(new CompoundTag()));
         tag.putBoolean("Explosive", this.explosive);
+        tag.putBoolean("CurioTotem", this.curioTotem);
         tag.putBoolean("Illusion", this.isIllusion());
         tag.putBoolean("Decoy", this.isDecoy());
         tag.putBoolean("Worker", this.isWorker());
@@ -2366,6 +2445,7 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
         this.ammo = tag.contains("Ammo") ? ItemStack.of(tag.getCompound("Ammo")) : ItemStack.EMPTY;
         this.kunaiAmmo = tag.contains("Kunai") ? ItemStack.of(tag.getCompound("Kunai")) : ItemStack.EMPTY;
         this.explosive = tag.getBoolean("Explosive");
+        this.curioTotem = tag.getBoolean("CurioTotem");
         this.setIllusion(tag.getBoolean("Illusion"));
         this.setDecoy(tag.getBoolean("Decoy"));
         this.hunter = tag.getBoolean("Hunter");

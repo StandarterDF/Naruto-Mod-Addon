@@ -28,8 +28,9 @@ import net.minecraftforge.network.NetworkHooks;
  * inside. It costs nothing, since it is a look rather than a cast.</p>
  *
  * <p>Holding the last key of the combo instead of tapping it summons a small item-collector clone:
- * one hit point, no fight, standing still for a minute and pulling dropped items into the caster's
- * inventory. Tap for the chest, hold for the collector.</p>
+ * one hit point, no fight, standing still for a minute and pulling dropped items into its own bag.
+ * When the clone pops, the bag goes to the caster's supply chest if that has been learned, otherwise
+ * it falls on the ground where the clone stood. Tap for the chest, hold for the collector.</p>
  */
 public class StorageChestAbility extends Ability implements Ability.Channeled, Ability.Cooldown {
 

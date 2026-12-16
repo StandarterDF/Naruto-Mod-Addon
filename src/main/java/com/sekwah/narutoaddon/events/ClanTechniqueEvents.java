@@ -95,7 +95,9 @@ public final class ClanTechniqueEvents {
         // The second hit carries no entity, so it cannot come back through this hook and cut again.
         // The owner is still written onto the victim, so a kill it lands stays the caster's.
         com.sekwah.narutoaddon.util.KillCredit.credit(caster, victim);
-        victim.hurt(attacker.damageSources().magic(), total * CamelliaDanceAbility.ARMOUR_BYPASS);
+        victim.hurt(attacker.damageSources().magic(),
+                com.sekwah.narutoaddon.util.ChakraScaling.scaleFlat(ninjaData,
+                        total * CamelliaDanceAbility.ARMOUR_BYPASS));
     }
 
     /** A caster, a worn body or a mannequin that dies closes the hold before anything is left stranded. */

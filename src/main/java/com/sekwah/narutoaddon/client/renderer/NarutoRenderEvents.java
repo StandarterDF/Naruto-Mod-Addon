@@ -26,8 +26,8 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * Example of new entity render events
- * https://github.com/MinecraftForge/MinecraftForge/blob/1.17.x/src/test/java/net/minecraftforge/debug/client/rendering/EntityRendererEventsTest.java
+ * The addon's real client registration: entity renderers, model layer definitions, the resource
+ * reload listener that dresses the armour items, and the body aura layer over both player skins.
  */
 @Mod.EventBusSubscriber(value=Dist.CLIENT, modid="narutoaddon", bus= Mod.EventBusSubscriber.Bus.MOD)
 public class NarutoRenderEvents {
@@ -55,10 +55,10 @@ public class NarutoRenderEvents {
         event.registerEntityRenderer(NarutoEntities.MIND_BODY_DUMMY.get(), MindBodyDummyRenderer::new);
 
         event.registerEntityRenderer(NarutoEntities.CHAKRA_MARKER.get(), ChakraMarkerRenderer::new);
+        event.registerEntityRenderer(NarutoEntities.DEATHMARK_LOG.get(), DeathmarkLogRenderer::new);
 
         event.registerEntityRenderer(NarutoEntities.SMOKE_CLOUD.get(), SmokeCloudRenderer::new);
         event.registerEntityRenderer(NarutoEntities.SMOKE_BOMB.get(), ThrownItemRenderer::new);
-        event.registerEntityRenderer(NarutoEntities.SHIBUKI_BULLET.get(), ShibukiShellRenderer::new);
 
         event.registerEntityRenderer(NarutoEntities.CHIBAKU_TENSEI.get(), ChibakuTenseiRenderer::new);
         event.registerEntityRenderer(NarutoEntities.DHARMA_CUBE.get(), DharmaCubeRenderer::new);

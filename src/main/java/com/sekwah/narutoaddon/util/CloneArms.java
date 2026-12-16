@@ -89,7 +89,8 @@ public final class CloneArms {
         KillCredit.creditHelper(clone, target);
         // Anonymous chakra, exactly like the caster's own tail: the arm is chakra shaped into a
         // blow, not a hand, so it must not re-enter the hit hooks that would multiply it again.
-        target.hurt(clone.damageSources().magic(), 3.0f + 3.0f * mastery);
+        target.hurt(clone.damageSources().magic(),
+                com.sekwah.narutoaddon.util.ChakraScaling.scaleFlat(data, 3.0f + 3.0f * mastery));
         level.sendParticles(ParticleTypes.SWEEP_ATTACK, target.getX(),
                 target.getY() + target.getBbHeight() * 0.5d, target.getZ(),
                 1, 0.0d, 0.0d, 0.0d, 0.0d);
@@ -109,7 +110,8 @@ public final class CloneArms {
         boolean struck = false;
         for (LivingEntity target : targets) {
             KillCredit.creditHelper(clone, target);
-            target.hurt(clone.damageSources().magic(), damage);
+            target.hurt(clone.damageSources().magic(),
+                    com.sekwah.narutoaddon.util.ChakraScaling.scaleFlat(data, damage));
             if (target.isAlive()) {
                 target.knockback(0.4d, target.getX() - clone.getX(), target.getZ() - clone.getZ());
             }
@@ -137,7 +139,8 @@ public final class CloneArms {
             LivingEntity target = near.get(i);
             KillCredit.creditHelper(clone, target);
             target.hurt(clone.damageSources().magic(),
-                    PerfectCloakAbility.armDamage(target, mastery));
+                    com.sekwah.narutoaddon.util.ChakraScaling.scaleFlat(data,
+                            PerfectCloakAbility.armDamage(target, mastery)));
             level.sendParticles(ParticleTypes.SWEEP_ATTACK,
                     target.getX(), target.getY() + target.getBbHeight() * 0.5d, target.getZ(),
                     1, 0.0d, 0.0d, 0.0d, 0.0d);

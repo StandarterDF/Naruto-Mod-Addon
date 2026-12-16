@@ -125,7 +125,7 @@ public class InariShrinePiece extends StructurePiece {
         // 2. Perimeter fence at dx, dz = +-20 with stone pillars every 6 blocks and south entrance.
         this.buildPerimeterFence(level, box, cx, groundY, cz);
 
-        // 3. Sacred path (sando) from dz = +20 to dz = +5 with curbs and roadside flora.
+        // 3. Sacred path (sando) from dz = +22 to dz = +1 with curbs and roadside flora.
         this.buildSacredPath(level, box, random, cx, groundY, cz);
 
         // 4. Four pairs of stone lanterns (toro) along the path, with one weathered/broken lantern.
@@ -142,7 +142,7 @@ public class InariShrinePiece extends StructurePiece {
         this.buildFoxStatue(level, box, cx - 9, groundY, cz - 2, false);
         this.buildFoxStatue(level, box, cx + 9, groundY, cz - 2, true);
 
-        // 7. Haiden (15x11 worship hall) raised by 2 blocks, with stone stairs and two-tiered roof.
+        // 7. Haiden (15x9 worship hall) raised by 2 blocks, with stone stairs and two-tiered roof.
         this.buildHaidenAndRoof(level, box, random, cx, groundY, cz);
         this.buildStoneStaircase(level, box, cx, groundY, cz);
 
@@ -306,7 +306,7 @@ public class InariShrinePiece extends StructurePiece {
         int rightInnerX = cx + halfWidth;
         int rightOuterX = cx + halfWidth + 1;
 
-        // 3x3 stone brick / andesite platform under each 2x2 pillar with a stone brick slab curb
+        // 3x2 stone brick / andesite platform under each 2x2 pillar with a stone brick slab curb
         for (int pillarCenterX : new int[]{leftInnerX, rightInnerX}) {
             for (int dx = -2; dx <= 2; dx++) {
                 for (int dz = -1; dz <= 2; dz++) {
@@ -491,7 +491,8 @@ public class InariShrinePiece extends StructurePiece {
 
     private void buildHaidenAndRoof(WorldGenLevel level, BoundingBox box, RandomSource random,
                                     int cx, int groundY, int cz) {
-        // 1. Plinth: 17x13 (dx = -8..+8, dz = -15..-3), protruding 1 block past the 15x11 walls.
+        // 1. Plinth: 17x13 (dx = -8..+8, dz = -15..-3), protruding past the 15x9 walls
+        // (1 block on the north and sides, 3 blocks on the south).
         // Raised by 2 blocks (groundY and groundY + 1), with CHISELED_POLISHED_BLACKSTONE trim.
         for (int dx = -8; dx <= 8; dx++) {
             for (int dz = -15; dz <= -3; dz++) {
@@ -573,7 +574,7 @@ public class InariShrinePiece extends StructurePiece {
             }
         }
 
-        // 4. Eight perimeter CRIMSON_STEM columns of height 6 with POLISHED_BLACKSTONE_SLAB capitals
+        // 4. Nine perimeter CRIMSON_STEM columns of height 6 with POLISHED_BLACKSTONE_SLAB capitals
         int[][] columns = new int[][]{
                 {-7, -14}, {0, -14}, {7, -14},
                 {-7, -10}, {7, -10},

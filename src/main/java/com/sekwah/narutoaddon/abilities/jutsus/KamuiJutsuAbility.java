@@ -99,7 +99,7 @@ public class KamuiJutsuAbility extends Ability implements Ability.Channeled {
 
 
 
-    /** The pocket dimension, see {@code data/narutomod/dimension/kamui.json}. */
+    /** The pocket dimension, see {@code data/narutoaddon/dimension/kamui.json}. */
     public static final ResourceKey<Level> KAMUI_DIMENSION =
             ResourceKey.create(Registries.DIMENSION, new ResourceLocation("narutoaddon", "kamui"));
 
@@ -280,6 +280,13 @@ public class KamuiJutsuAbility extends Ability implements Ability.Channeled {
             return false;
         }
         ninjaData.useChakra(cost, CHAKRA_REGEN_DELAY);
+        // A successful activation feeds the eye once: the tap is the priced step (80, mid), the held
+        // drag opens on the first tick (4 per tick, small).
+        if (chargeAmount < 0) {
+            ninjaData.addModeStrainSeconds(new ResourceLocation("narutoaddon", "sharingan"), 2.0f);
+        } else if (chargeAmount == 0) {
+            ninjaData.addModeStrainSeconds(new ResourceLocation("narutoaddon", "sharingan"), 0.5f);
+        }
         return true;
     }
 

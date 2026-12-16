@@ -102,6 +102,8 @@ public class IllusoryDoubleAbility extends Ability implements Ability.Cooldown {
             return false;
         }
         ninjaData.useChakra(cost, CHAKRA_REGEN_DELAY);
+        // The phantom is shaped out of the eye: full share to Sharingan (40, mid class).
+        ninjaData.addModeStrainSeconds(new ResourceLocation("narutoaddon", "sharingan"), 2.0f);
         return true;
     }
 

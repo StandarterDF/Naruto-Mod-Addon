@@ -162,17 +162,17 @@ public final class Skill {
         node("chakra_pinnacle", SkillBranch.CORE, 2, -2, 36,
                 SkillEffect.MAX_CHAKRA, 50f, "chakra_deep");
         node("chakra_flow", SkillBranch.CORE, 1, -1, 11,
-                SkillEffect.CHAKRA_REGEN, 0.4f, "root");
+                SkillEffect.CHAKRA_REGEN, 0.20f, "root");
         node("chakra_stream", SkillBranch.CORE, 2, -1, 17,
-                SkillEffect.CHAKRA_REGEN, 0.5f, "chakra_flow");
+                SkillEffect.CHAKRA_REGEN, 0.25f, "chakra_flow");
         node("chakra_current", SkillBranch.CORE, 3, -1, 24,
-                SkillEffect.CHAKRA_REGEN, 0.6f, "chakra_stream");
+                SkillEffect.CHAKRA_REGEN, 0.30f, "chakra_stream");
         node("control_flow", SkillBranch.CORE, 4, -1, 16,
-                SkillEffect.CHAKRA_REGEN, 0.4f, "chakra_current");
+                SkillEffect.CHAKRA_REGEN, 0.20f, "chakra_current");
         node("control_meditation", SkillBranch.CORE, 4, -2, 23,
-                SkillEffect.CHAKRA_REGEN, 0.5f, "control_flow");
+                SkillEffect.CHAKRA_REGEN, 0.25f, "control_flow");
         node("chakra_ocean", SkillBranch.CORE, 3, -2, 42,
-                SkillEffect.CHAKRA_REGEN, 0.9f, "control_meditation");
+                SkillEffect.CHAKRA_REGEN, 0.45f, "control_meditation");
         node("control_focus", SkillBranch.CORE, 1, 0, 10,
                 SkillEffect.COST_REDUCTION, 0.02f, "root");
         node("control_efficient", SkillBranch.CORE, 2, 0, 14,
@@ -206,7 +206,7 @@ public final class Skill {
         node("agility_legend", SkillBranch.ATHLETICS, 3, 2, 42,
                 SkillEffect.MOVEMENT_SPEED, 0.012f, "agility_gale");
         node("endurance", SkillBranch.ATHLETICS, 0, 0, 12,
-                SkillEffect.STAMINA_REGEN, 0.2f);
+                SkillEffect.STAMINA_REGEN, 0.08f);
         unlock("agility_shuriken_shadow", SkillBranch.CLONES, 1, 1, 20,
                 "ability:shuriken_shadow", "clone_focus");
         unlock("agility_beast_carry", SkillBranch.ATHLETICS, 0, 1, 24,
@@ -240,15 +240,15 @@ public final class Skill {
         node("body_reservoir", SkillBranch.ATHLETICS, -4, -1, 44,
                 SkillEffect.MAX_STAMINA, 60f, "body_ironlungs");
         node("body_endurance", SkillBranch.ATHLETICS, -1, 0, 16,
-                SkillEffect.STAMINA_REGEN, 0.4f, "endurance");
+                SkillEffect.STAMINA_REGEN, 0.16f, "endurance");
         node("agility_breath", SkillBranch.ATHLETICS, -2, 0, 16,
-                SkillEffect.STAMINA_REGEN, 0.4f, "body_endurance");
+                SkillEffect.STAMINA_REGEN, 0.16f, "body_endurance");
         node("agility_grip", SkillBranch.ATHLETICS, -2, 1, 25,
-                SkillEffect.STAMINA_REGEN, 0.3f, "agility_breath");
+                SkillEffect.STAMINA_REGEN, 0.12f, "agility_breath");
         node("body_steady", SkillBranch.ATHLETICS, -2, 2, 27,
-                SkillEffect.STAMINA_REGEN, 0.4f, "agility_grip");
+                SkillEffect.STAMINA_REGEN, 0.16f, "agility_grip");
         node("body_heart", SkillBranch.ATHLETICS, -2, 3, 45,
-                SkillEffect.STAMINA_REGEN, 0.5f, "body_steady");
+                SkillEffect.STAMINA_REGEN, 0.20f, "body_steady");
         unlock("agility_jump", SkillBranch.ATHLETICS, 1, 1, 20,
                 "ability:double_jump", "endurance");
         node("endurance_jump", SkillBranch.ATHLETICS, 1, 2, 21,
@@ -274,7 +274,7 @@ public final class Skill {
         unlock("body_fist", SkillBranch.TAIJUTSU, 0, -2, 15,
                 "ability:chakra_fist", "tech_body");
         node("body_balance", SkillBranch.TAIJUTSU, 0, 1, 40,
-                SkillEffect.STAMINA_REGEN, 0.3f, "taijutsu");
+                SkillEffect.STAMINA_REGEN, 0.12f, "taijutsu");
         unlock("taijutsu_projectile_cut", SkillBranch.TAIJUTSU, 3, -1, 26,
                 "ability:projectile_cut", "agility_fury");
         unlock("taijutsu_drunken_fist", SkillBranch.TAIJUTSU, 2, 1, 32,
@@ -288,7 +288,7 @@ public final class Skill {
         node("kenjutsu", SkillBranch.KENJUTSU, 1, 0, 10,
                 SkillEffect.ATTACK_DAMAGE, 1f);
         node("ken_whetstone", SkillBranch.KENJUTSU, 2, 1, 24,
-                SkillEffect.STAMINA_REGEN, 0.3f, "kenjutsu");
+                SkillEffect.STAMINA_REGEN, 0.12f, "kenjutsu");
         // The blade is mended by one technique now: the old CVCC whetstone duplicated the VBVV field
         // pass exactly, so the VBVV form is the one the tree teaches and the CVCC bind is gone.
         unlock("ken_field_repair", SkillBranch.KENJUTSU, 2, 0, 26,
@@ -329,7 +329,7 @@ public final class Skill {
         unlock("taijutsu_bone_tools", SkillBranch.KENJUTSU, 0, 0, 24,
                 "ability:bone_tools", "kenjutsu");
         node("body_current", SkillBranch.TAIJUTSU, -1, 2, 28,
-                SkillEffect.STAMINA_REGEN, 0.2f, "body_balance");
+                SkillEffect.STAMINA_REGEN, 0.08f, "body_balance");
         unlock("taijutsu_flame_fist", SkillBranch.TAIJUTSU, -2, 2, 30,
                 "ability:flame_fist", "body_current");
         unlock("taijutsu_water_hand", SkillBranch.TAIJUTSU, -1, 3, 26,
@@ -345,13 +345,13 @@ public final class Skill {
         //
         // MEDICINE - Medicine: feeding, regeneration and the chakra shield.
         node("technique", SkillBranch.MEDICINE, 0, 1, 15,
-                SkillEffect.CHAKRA_REGEN, 0.5f);
+                SkillEffect.CHAKRA_REGEN, 0.25f);
         unlock("body_feeding", SkillBranch.MEDICINE, 1, 1, 21,
                 "ability:chakra_feeding", "technique");
         unlock("body_shield", SkillBranch.MEDICINE, -1, 2, 40,
                 "ability:chakra_shield", "technique");
         node("body_flow", SkillBranch.MEDICINE, 0, 2, 37,
-                SkillEffect.CHAKRA_REGEN, 0.4f, "technique", "body_shield");
+                SkillEffect.CHAKRA_REGEN, 0.20f, "technique", "body_shield");
         unlock("body_regen", SkillBranch.MEDICINE, 0, 3, 45,
                 "ability:chakra_regeneration", "body_flow", "body_shield");
 
@@ -364,7 +364,7 @@ public final class Skill {
         // survive them. Their own board keeps the taijutsu tab readable; they are a special
         // technique, not a section of the tree of their own.
         node("gates_core", SkillBranch.GATES, 0, 0, 25,
-                SkillEffect.STAMINA_REGEN, 0.3f);
+                SkillEffect.STAMINA_REGEN, 0.12f);
         node("gates_stamina", SkillBranch.GATES, 0, 1, 22,
                 SkillEffect.MAX_STAMINA, 30f, "gates_core");
         node("gates_stamina2", SkillBranch.GATES, 0, 2, 30,
@@ -376,7 +376,7 @@ public final class Skill {
         unlock("taijutsu_gate_tiger", SkillBranch.GATES, -1, 1, 52,
                 "ability:gate_tiger", "body_eight_gates");
         node("gates_flow", SkillBranch.GATES, -1, 2, 28,
-                SkillEffect.STAMINA_REGEN, 0.2f, "taijutsu_gate_tiger");
+                SkillEffect.STAMINA_REGEN, 0.08f, "taijutsu_gate_tiger");
         unlock("taijutsu_gate_elephant", SkillBranch.GATES, -2, 0, 60,
                 "ability:gate_elephant", "body_eight_gates");
 
@@ -413,11 +413,11 @@ public final class Skill {
         unlock("elem_ore_excavation", SkillBranch.EARTH, 1, 0, 10,
                 "ability:ore_excavation", "elem_delving");
         node("elem_prospect", SkillBranch.EARTH, 1, 1, 40,
-                SkillEffect.STAMINA_REGEN, 0.2f, "elem_ore_excavation");
+                SkillEffect.STAMINA_REGEN, 0.08f, "elem_ore_excavation");
         unlock("elem_ore_vein", SkillBranch.EARTH, 1, 2, 70,
                 "ability:ore_vein_mining", "elem_prospect");
         node("elem_delving", SkillBranch.EARTH, 0, 0, 20,
-                SkillEffect.STAMINA_REGEN, 0.3f);
+                SkillEffect.STAMINA_REGEN, 0.12f);
         unlock("elem_wide_dig", SkillBranch.EARTH, 0, 1, 18,
                 "ability:wide_dig", "elem_delving");
         unlock("elem_ore_sense", SkillBranch.EARTH, -1, 0, 18,
@@ -450,11 +450,11 @@ public final class Skill {
         unlock("elem_mokuton_growth", SkillBranch.WOOD, 1, -1, 26,
                 "ability:mokuton_growth", "elem_growth");
         node("elem_bloom", SkillBranch.WOOD, 0, 1, 32,
-                SkillEffect.CHAKRA_REGEN, 0.4f, "elem_sap");
+                SkillEffect.CHAKRA_REGEN, 0.20f, "elem_sap");
         unlock("elem_wood_breath", SkillBranch.WOOD, 0, 2, 47,
                 "ability:wood_breath", "elem_bloom");
         node("elem_sap", SkillBranch.WOOD, 0, 0, 14,
-                SkillEffect.CHAKRA_REGEN, 0.2f);
+                SkillEffect.CHAKRA_REGEN, 0.10f);
 
         // =====================================================================================
         // 3. SPECIAL TECHNIQUES - clones, space, the mind and senjutsu.
@@ -507,7 +507,7 @@ public final class Skill {
         unlock("labour_worker", SkillBranch.CLONES, 5, 1, 18,
                 "worker:farm", "labour_hands");
         node("labour_grit", SkillBranch.CLONES, 6, 1, 13,
-                SkillEffect.STAMINA_REGEN, 0.3f, "labour_worker");
+                SkillEffect.STAMINA_REGEN, 0.12f, "labour_worker");
         unlock("labour_chop", SkillBranch.CLONES, 7, 1, 18,
                 "worker:chop", "labour_grit");
         unlock("labour_mine", SkillBranch.CLONES, 7, 2, 18,
@@ -527,6 +527,10 @@ public final class Skill {
         // SPACE - Space: the marker, the thread, body adaptation and Kamui.
         node("space_anchor", SkillBranch.SPACE, 0, 1, 10,
                 SkillEffect.COST_REDUCTION, 0.02f);
+        // The field workbench is the most mundane use of a seal: a table folded into chakra.
+        // Deliberately cheap and right after the anchor so every build can reach it.
+        unlock("space_workbench", SkillBranch.SPACE, 1, 0, 10,
+                "ability:chakra_workbench", "space_anchor");
         unlock("space_marker", SkillBranch.SPACE, 1, 1, 10,
                 "ability:chakra_marker", "space_anchor");
         unlock("space_thread", SkillBranch.SPACE, 0, 2, 10,
@@ -578,7 +582,7 @@ public final class Skill {
         node("mind_illusion", SkillBranch.MIND, -1, -3, 30,
                 SkillEffect.COOLDOWN_REDUCTION, 0.03f, "mind_smoke");
         node("mind_eyes", SkillBranch.MIND, 1, -1, 11,
-                SkillEffect.CHAKRA_REGEN, 0.2f, "mind_sensing");
+                SkillEffect.CHAKRA_REGEN, 0.10f, "mind_sensing");
         //
         // SAGE - Senjutsu: nature energy, its gathering and Sage Mode.
         node("sage_core", SkillBranch.SAGE, 1, 0, 10,
@@ -589,6 +593,8 @@ public final class Skill {
                 SkillEffect.SENIN_MANA, 50f, "body_senjutsu");
         node("sage_gather", SkillBranch.SAGE, 2, 1, 8,
                 SkillEffect.SENIN_MANA_REGEN, 0.4f, "body_senjutsu");
+        node("sage_flow", SkillBranch.SAGE, 1, 2, 16,
+                SkillEffect.SENIN_REGEN, 0.25f, "sage_gather");
         node("sage_entry", SkillBranch.SAGE, 2, 2, 10,
                 SkillEffect.SAGE_ENTRY, 0.3f, "sage_gather");
         node("body_enlighten", SkillBranch.SAGE, 3, 2, 11,
@@ -622,7 +628,7 @@ public final class Skill {
         // SHARINGAN - the copy wheel: what it reads, its own capacity, and the black flame that
         // hangs off a training node rather than off the eye itself.
         node("sharingan_base", SkillBranch.SHARINGAN, 0, 0, 24,
-                SkillEffect.CHAKRA_REGEN, 0.2f);
+                SkillEffect.CHAKRA_REGEN, 0.10f);
         unlock("mind_intent_reading", SkillBranch.SHARINGAN, -1, -1, 28,
                 "mechanic:intent_reading", "sharingan_base");
         node("sharingan_tomoe", SkillBranch.SHARINGAN, -1, 0, 28,
@@ -662,7 +668,7 @@ public final class Skill {
         node("sharingan_genjutsu", SkillBranch.SHARINGAN, 0, 1, 30,
                 SkillEffect.MAX_CHAKRA, 20f, "sharingan_base");
         node("sharingan_mangekyo", SkillBranch.SHARINGAN, -1, 1, 34,
-                SkillEffect.CHAKRA_REGEN, 0.15f, "sharingan_genjutsu");
+                SkillEffect.CHAKRA_REGEN, 0.08f, "sharingan_genjutsu");
         node("sharingan_shape", SkillBranch.SHARINGAN, 2, 0, 36,
                 SkillEffect.COST_REDUCTION, 0.03f, "sharingan_flame");
         unlock("sharingan_kagutsuchi", SkillBranch.SHARINGAN, 3, 0, 72,
@@ -671,7 +677,7 @@ public final class Skill {
         // BYAKUGAN - the all-seeing eye: sight first, then the palms that answer what the sight
         // finds. The spin hangs off a training node, as every technique does.
         node("byakugan_base", SkillBranch.BYAKUGAN, 0, 0, 24,
-                SkillEffect.CHAKRA_REGEN, 0.2f);
+                SkillEffect.CHAKRA_REGEN, 0.10f);
         node("byakugan_veins", SkillBranch.BYAKUGAN, -1, 0, 28,
                 SkillEffect.MAX_CHAKRA, 15f, "byakugan_eye");
         node("byakugan_sight", SkillBranch.BYAKUGAN, 2, -1, 30,
@@ -741,7 +747,7 @@ public final class Skill {
         node("eye_senin", SkillBranch.RINNEGAN, -1, -1, 30,
                 SkillEffect.SENIN_MANA, 25f, "eye_pool");
         node("eye_focus", SkillBranch.RINNEGAN, 1, 0, 18,
-                SkillEffect.CHAKRA_REGEN, 0.2f, "eye_rinn");
+                SkillEffect.CHAKRA_REGEN, 0.10f, "eye_rinn");
         unlock("eye_rinnegan", SkillBranch.RINNEGAN, 2, 0, 64,
                 "ability:rinnegan", "eye_focus");
         node("eye_force", SkillBranch.RINNEGAN, 2, -1, 26,
@@ -810,7 +816,7 @@ public final class Skill {
         // open the eye, train the sight, then learn to step the viewpoint through the caster's own
         // clones and to hold the body in the air on chakra.
         node("senrigan_base", SkillBranch.SENRIGAN, 0, 0, 24,
-                SkillEffect.CHAKRA_REGEN, 0.2f);
+                SkillEffect.CHAKRA_REGEN, 0.10f);
         node("senrigan_focus", SkillBranch.SENRIGAN, -1, 0, 26,
                 SkillEffect.MAX_CHAKRA, 20f, "senrigan_base");
         unlock("senrigan_eye", SkillBranch.SENRIGAN, -2, 0, 48,
@@ -843,7 +849,7 @@ public final class Skill {
         // =====================================================================================
         // 4b. DHARMA - the matter eye: portals, sewing and size control.
         node("dharma_base", SkillBranch.DHARMA, -1, 0, 24,
-                SkillEffect.CHAKRA_REGEN, 0.2f);
+                SkillEffect.CHAKRA_REGEN, 0.10f);
         unlock("dharma_eye", SkillBranch.DHARMA, 0, 1, 48,
                 "ability:dharma_eye", "dharma_base");
         unlock("dharma_gate", SkillBranch.DHARMA, 1, 0, 56,
@@ -896,7 +902,7 @@ public final class Skill {
         // =====================================================================================
         // 4c. TENSEIGAN - gravity and the chakra mode.
         node("tenseigan_base", SkillBranch.TENSEIGAN, 0, 0, 24,
-                SkillEffect.CHAKRA_REGEN, 0.2f);
+                SkillEffect.CHAKRA_REGEN, 0.10f);
         unlock("tenseigan_eye", SkillBranch.TENSEIGAN, 1, 0, 48,
                 "ability:tenseigan", "tenseigan_base");
         node("tenseigan_traj_focus", SkillBranch.TENSEIGAN, 1, -1, 24,
@@ -1042,7 +1048,7 @@ public final class Skill {
     /**
      * Branch-development tier this unlock node requires before it can be bought.
      * Passive/root nodes return 0 (no branch gate). The actual table lives in
-     * {@link SkillBranchTiers}; keeping it out of the constructor keeps all 361
+     * {@link SkillBranchTiers}; keeping it out of the constructor keeps all 357
      * existing node declarations unchanged.
      */
     public int requiredBranchTier() {

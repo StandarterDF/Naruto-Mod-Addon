@@ -26,13 +26,13 @@ import java.util.UUID;
 
 /**
  * The outer path, used as a leash: the caster holds their hands out and invisible chains pin
- * everything in front of them to the spot.
+ * everything around them within reach to the spot.
  *
  * <p>Chains are a good answer to a group because they do not take the group out of the fight - a
  * chained body can still swing, still cast and still block. What it cannot do is close the gap or
  * run away, which is exactly the moment the caster's other paths want. The chains catch every body
- * that stands inside the cone of the caster's gaze at once: this is an aimed technique, but one
- * that does not stop short at a handful of targets.</p>
+ * that stands within reach at once ({@link #canCatch} checks distance only, there is no cone):
+ * this is an aimed technique, but one that does not stop short at a handful of targets.</p>
  *
  * <p>The chains are paid for as they are held - a large opening price and a trickle for every tick
  * afterwards - so a caster cannot leave a group pinned for free while they do something else.</p>
@@ -51,10 +51,10 @@ public class OuterPathChainsAbility extends Ability implements Ability.Channeled
     private static final float BASE_COST = 50.0f;
     private static final float COST_PER_TICK = 1.5f;
 
-    /** How far the cone reaches. Mastery extends the base sixteen blocks to twenty. */
+    /** How far the chains reach. Mastery extends the base sixteen blocks to twenty. */
     private static final double RANGE = 16.0d;
 
-    /** Cosine of half the cone: ~60 degrees total, wide enough to sweep a group in one cast. */
+    /** Unused: the chains are thrown around the caster, not in a cone - {@link #canCatch} checks distance only. */
     private static final double CONE_DOT = 0.5d;
 
     /** How long one hold may run before the caster has to throw the chains again. */
@@ -150,6 +150,10 @@ public class OuterPathChainsAbility extends Ability implements Ability.Channeled
             return false;
         }
         ninjaData.useChakra(cost, CHAKRA_REGEN_DELAY);
+        // The opening tick throws the chains (base cost 50, mid class); the upkeep ticks are not.
+        if (chargeAmount == 0) {
+            ninjaData.addModeStrainSeconds(new ResourceLocation("narutoaddon", "rinnegan"), 2.0f);
+        }
         return true;
     }
 
@@ -211,7 +215,7 @@ public class OuterPathChainsAbility extends Ability implements Ability.Channeled
     public void recordMastery(Player player, INinjaData ninjaData) {
     }
 
-    /** Everything living, hostile to the caster, and inside the cone the gaze cuts out. */
+    /** Everything living, hostile to the caster, and within reach. */
     private List<LivingEntity> targets(Player caster, INinjaData ninjaData) {
         double range = Mastery.scaled(ninjaData, this, (float) RANGE, 20.0f);
         return caster.level().getEntitiesOfClass(LivingEntity.class,

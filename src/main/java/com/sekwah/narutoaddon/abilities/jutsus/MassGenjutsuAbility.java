@@ -52,6 +52,8 @@ public class MassGenjutsuAbility extends Ability {
             return false;
         }
         ninjaData.useChakra(cost, 20);
+        // The sweep is a light touch on the eye: small share to Rinnegan (35).
+        ninjaData.addModeStrainSeconds(new ResourceLocation("narutoaddon", "rinnegan"), 0.5f);
         return true;
     }
 

@@ -873,7 +873,7 @@ public class NarutoConfig {
         CONFIG_BYAKUGAN_ENABLED = configBuilder.comment("Can players open the Byakugan? It costs chakra every tick and shows every living body in a short bubble through the walls; Rotation is built on it.")
                 .define("byakuganEnabled", true);
 
-        CONFIG_BYAKUGAN_SCREEN_FX = configBuilder.comment("Draw the Byakugan's screen dressing: the cold washed-out grade, the vein overlay and the vignette. The chakra silhouettes and tenketsu are part of the view itself and stay either way.")
+        CONFIG_BYAKUGAN_SCREEN_FX = configBuilder.comment("Draw the Byakugan's screen dressing: the cold washed-out grade, the vein overlay and the vignette. The chakra silhouettes are part of the view itself and stay either way.")
                 .define("byakuganScreenEffects", true);
 
         CONFIG_DHARMA_EYE_ENABLED = configBuilder.comment("Can players open the Dharma eye? It costs chakra every tick and is the base of the Dharma techniques (portals, sewing, size).")
@@ -1059,7 +1059,7 @@ public class NarutoConfig {
      * <p>The base mod owns the pools (chakra, stamina, substitutions live in its capability and its
      * HUD), and its own defaults come from a later, rebalanced build of the mod: 100 chakra and 3
      * substitutions. Everything in this addon - technique costs, the charge technique's per-point
-     * mastery, the "bar is full" checks, the 240 chakra the skill tree hands out - is balanced around
+     * mastery, the "bar is full" checks, the 830 chakra the skill tree hands out - is balanced around
      * 25 chakra and one substitution, so on a fresh install with the base's numbers the pools are
      * four times what the techniques expect and nothing costs anything. Copying the baked values is
      * enough: the base re-reads its static fields every tick ({@code NinjaData#getConfigData}), so

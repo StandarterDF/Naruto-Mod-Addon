@@ -419,7 +419,10 @@ public class RasenshurikenJutsuEntity extends AbstractNonGlowingHurtingProjectil
                     target.setLastHurtByMob(livingOwner);
                 }
                 target.hurt(NarutoDamageTypes.getDamageSource(level, NarutoDamageTypes.WIND_RELEASE, this, owner),
-                        ScalingDamage.percentPlusFlat(target, flat, share));
+                        ScalingDamage.percentPlusFlat(target,
+                                com.sekwah.narutoaddon.util.ChakraScaling.scaleFlat(
+                                        owner instanceof net.minecraft.world.entity.player.Player p ? p : null, flat),
+                                share));
                 Vec3 push = target.position().subtract(centre);
                 if (push.lengthSqr() > 1.0E-6d) {
                     push = push.normalize().scale(0.5d + 0.5d * this.power);
@@ -455,6 +458,10 @@ public class RasenshurikenJutsuEntity extends AbstractNonGlowingHurtingProjectil
      */
     private float directDamage(Entity entity) {
         float flat = DIRECT_DAMAGE * this.power * this.masteryDamageMultiplier;
+        // The capacity multiplier lands on the flat part only, before the share is added: the share
+        // of maximum health is never scaled (same rule as the burst path above).
+        flat = com.sekwah.narutoaddon.util.ChakraScaling.scaleFlat(
+                this.getOwner() instanceof net.minecraft.world.entity.player.Player p ? p : null, flat);
         if (!(entity instanceof LivingEntity living)) {
             return flat;
         }
@@ -578,7 +585,10 @@ public class RasenshurikenJutsuEntity extends AbstractNonGlowingHurtingProjectil
                 target.setLastHurtByMob(livingOwner);
             }
             target.hurt(NarutoDamageTypes.getDamageSource(level, NarutoDamageTypes.WIND_RELEASE, this, owner),
-                    ScalingDamage.percentPlusFlat(target, damage, share));
+                    ScalingDamage.percentPlusFlat(target,
+                            com.sekwah.narutoaddon.util.ChakraScaling.scaleFlat(
+                                    owner instanceof net.minecraft.world.entity.player.Player p ? p : null, damage),
+                            share));
             if (this.isSageThrow()) {
                 // Nature's field slows what it catches for two seconds. No extra damage is dealt:
                 // the empowerment is control, not a hidden damage multiplier.

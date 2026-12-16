@@ -18,7 +18,8 @@ import net.minecraft.world.inventory.Slot;
  *
  * <p>The window is built at its full height for the size the chest had when it was opened and never
  * changes shape, so a chest that keeps growing past the visible rows does not move anything on screen;
- * the mouse wheel (or the little bar on the right) scrolls the rest into view, and the server keeps
+ * the mouse wheel scrolls the rest into view - the little bar on the right only shows where the
+ * scroll is - and the server keeps
  * the client's idea of the chest's size up to date so newly filled rows are always reachable. The
  * sheet is vanilla's own double chest texture, cut to the right
  * height, so nothing about the interface around it changes, and the world behind is not dimmed the

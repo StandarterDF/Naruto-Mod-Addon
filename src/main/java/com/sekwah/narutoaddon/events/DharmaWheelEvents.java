@@ -17,7 +17,9 @@ import net.minecraftforge.fml.common.Mod;
 import static net.minecraftforge.fml.common.Mod.EventBusSubscriber.Bus.FORGE;
 
 /**
- * Server-side handling for the "Wheel of Dharma" passive: adapt to a damage type after the first hit.
+ * Server-side handling for the "Wheel of Dharma" passive: a damage type that has hit the caster
+ * before is adapted, and further hits of an adapted type are halved (×0.5) while the adaptation
+ * window is open.
  */
 @Mod.EventBusSubscriber(modid = "narutoaddon", bus = FORGE)
 public final class DharmaWheelEvents {

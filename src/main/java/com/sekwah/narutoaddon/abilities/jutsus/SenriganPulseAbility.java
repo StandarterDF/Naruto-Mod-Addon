@@ -7,6 +7,7 @@ import com.sekwah.narutoaddon.config.NarutoConfig;
 import com.sekwah.narutoaddon.events.SenriganStructureEvents;
 import com.sekwah.narutoaddon.network.PacketHandler;
 import com.sekwah.narutoaddon.network.s2c.ClientboundRevealPacket;
+import com.sekwah.narutomod.block.weapons.PaperBombBlock;
 import net.minecraftforge.network.PacketDistributor;
 
 import net.minecraft.ChatFormatting;
@@ -128,6 +129,8 @@ public class SenriganPulseAbility extends Ability implements Ability.Cooldown {
             return false;
         }
         ninjaData.useChakra(cost, CHAKRA_REGEN_DELAY);
+        // The pulse is a real spend on the eye: mid share to Senrigan (80).
+        ninjaData.addModeStrainSeconds(new ResourceLocation("narutoaddon", "senrigan"), 2.0f);
         return true;
     }
 
@@ -180,6 +183,13 @@ public class SenriganPulseAbility extends Ability implements Ability.Cooldown {
             }
             BlockState state = level.getBlockState(pos);
             Block block = state.getBlock();
+            if (block instanceof PaperBombBlock) {
+                // Placed paper bombs are deliberately translucent and visually near-invisible for
+                // other players; the pulse marks them as traps in their own warning colour.
+                mechanisms.add(new ClientboundRevealPacket.Marker(pos.immutable(), ClientboundRevealPacket.KIND_PAPER_BOMB));
+                icons.putIfAbsent(ClientboundRevealPacket.KIND_PAPER_BOMB, block.asItem().getDefaultInstance());
+                continue;
+            }
             if (block instanceof LeverBlock || block instanceof ButtonBlock
                     || block instanceof PressurePlateBlock || block instanceof TripWireHookBlock
                     || block instanceof PistonBaseBlock || block instanceof PistonHeadBlock

@@ -134,10 +134,9 @@ public class GateElephantAbility extends Ability implements Ability.Cooldown {
             costRatio = 0.0f;
         }
         float healthCost = player.getMaxHealth() * costRatio;
-        float newHealth = player.getHealth() - healthCost;
-        if (newHealth < 1.0f) {
-            newHealth = 1.0f;
-        }
+        // Only ever lowers the health bar: a body already below one heart is not lifted back up by
+        // the technique's own cost.
+        float newHealth = Math.min(player.getHealth(), Math.max(1.0f, player.getHealth() - healthCost));
         player.setHealth(newHealth);
     }
 
@@ -145,7 +144,8 @@ public class GateElephantAbility extends Ability implements Ability.Cooldown {
     private static void shockwave(ServerLevel level, Player caster, LivingEntity target, float scale) {
         float share = SHARE_PER_SCALE * scale;
         target.hurt(caster.damageSources().playerAttack(caster),
-                ScalingDamage.percentOrFlat(target, DAMAGE * scale, share));
+                ScalingDamage.percentOrFlat(target,
+                        com.sekwah.narutoaddon.util.ChakraScaling.scaleFlat(caster, DAMAGE * scale), share));
         target.knockback(PUSH, target.getX() - caster.getX(), target.getZ() - caster.getZ());
         // The lift is set after the knockback so the body leaves the ground whatever the shove did
         // to its height; a shockwave that only rolled bodies along the floor would not be one.

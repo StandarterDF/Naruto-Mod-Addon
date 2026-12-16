@@ -193,8 +193,8 @@ public class ChakraMeditationJutsuAbility extends ShadowCloneJutsuAbility {
      * start of the technique and a real flow once it is mastered. The pair is levelled by the
      * chakra it restores, so a practised caster gets more out of the same two clones.
      */
-    private static final float CHAKRA_MIN_PER_CLONE = 0.2f;
-    private static final float CHAKRA_MAX_PER_CLONE = 0.5f;
+    private static final float CHAKRA_MIN_PER_CLONE = 0.05f;
+    private static final float CHAKRA_MAX_PER_CLONE = 0.10f;
 
     /**
      * How much mastery one unit of restored chakra is worth, as a multiplier on

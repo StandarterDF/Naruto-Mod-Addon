@@ -26,15 +26,10 @@ import java.util.List;
 /**
  * The Asura path: the caster's arm opens and three seekers leave it.
  *
- * <p>There is no projectile entity here. A missile is a promise that a body will be struck a
- * moment from now, so the technique hands the server three timed strikes and draws the flight
- * itself with end rods. That keeps the seeker out of the world's collision and damage pipelines:
- * it cannot be deflected, it cannot break a block, and it cannot be caught by anything that hunts
- * entities - all it can do is arrive.</p>
- *
- * <p>The three targets are the nearest creatures the caster is not on the side of, each struck a
- * quarter of a second after the one before it, so the volley reads as three separate arrivals
- * rather than a single burst.</p>
+ * <p>There is no projectile entity and no timed strike: {@link #performServer} hands the caster
+ * three ASURA_MISSILE items to keep in the inventory, and each one is thrown at a target by hand
+ * ({@code item/AsuraMissileItem} spends it through {@link #fireOne}). The caster chooses when and
+ * whom to strike; the end-rod flight is only a visual trail.</p>
  */
 public class AsuraMissilesAbility extends Ability implements Ability.Cooldown {
 
@@ -53,7 +48,8 @@ public class AsuraMissilesAbility extends Ability implements Ability.Cooldown {
     /** How far the seekers may look for a body. */
     private static final double RANGE = 24.0d;
 
-    /** One seeker per target, and never more than this many. */
+    /** Unused: the old volley capped one seeker per body at this many (the dead {@link #targets}
+     *  helper scaled it up to four at full mastery). The hand-thrown missiles replaced the volley. */
     private static final int MAX_TARGETS = 3;
 
     /** What one arrival takes out of the body it finds: this much at no mastery... */
@@ -62,7 +58,8 @@ public class AsuraMissilesAbility extends Ability implements Ability.Cooldown {
     /** ...plus this much per point of mastery, so 30 at full mastery. */
     private static final float DAMAGE_PER_MASTERY = 20.0f;
 
-    /** Ticks between the three arrivals: 5, 10 and 15 after the cast. */
+    /** Unused: the old staggered arrivals (5, 10 and 15 ticks after the cast); the hand-thrown
+     *  missiles replaced the timed volley. */
     private static final int ARRIVAL_STAGGER = 5;
 
     /** How many motes are drawn along a seeker's flight. */
@@ -101,6 +98,8 @@ public class AsuraMissilesAbility extends Ability implements Ability.Cooldown {
             return false;
         }
         ninjaData.useChakra(cost, CHAKRA_REGEN_DELAY);
+        // The missiles are a real spend on the eye: mid share to Rinnegan (55).
+        ninjaData.addModeStrainSeconds(new ResourceLocation("narutoaddon", "rinnegan"), 2.0f);
         return true;
     }
 
@@ -123,9 +122,9 @@ public class AsuraMissilesAbility extends Ability implements Ability.Cooldown {
     }
 
     /**
-     * The nearest living creatures the caster is not on the side of, closest first. Spectators and
-     * creative players are skipped everywhere in the mod for the same reason: they are not part of
-     * the fight.
+     * Unused helper: the hand-thrown missiles replaced the volley. It would have picked the nearest
+     * living creatures the caster is not on the side of, closest first. Spectators and creative
+     * players are skipped everywhere in the mod for the same reason: they are not part of the fight.
      */
     private List<LivingEntity> targets(Player caster, INinjaData ninjaData) {
         return caster.level().getEntitiesOfClass(LivingEntity.class,
@@ -158,8 +157,13 @@ public class AsuraMissilesAbility extends Ability implements Ability.Cooldown {
         if (caster.level() != level || target.level() != level || !target.isAlive()) {
             return;
         }
+        // The same side check the volley uses: a seeker never strikes an ally of its caster.
+        if (!canStrike(caster, target)) {
+            return;
+        }
         drawTrail(level, caster, target);
-        TechniqueDamage.hurtAs(target, level.damageSources().indirectMagic(caster, caster), damage(caster), "asura_missiles");
+        TechniqueDamage.hurtAs(target, level.damageSources().indirectMagic(caster, caster),
+                com.sekwah.narutoaddon.util.ChakraScaling.scaleFlat(caster, damage(caster)), "asura_missiles");
         level.sendParticles(ParticleTypes.END_ROD, target.getX(),
                 target.getY() + target.getBbHeight() * 0.5d, target.getZ(),
                 12, 0.25d, 0.25d, 0.25d, 0.02d);

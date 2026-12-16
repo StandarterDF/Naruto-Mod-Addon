@@ -8,18 +8,26 @@ import com.sekwah.narutoaddon.abilities.jutsus.BreathCone;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.config.NarutoConfig;
 import com.sekwah.narutoaddon.events.AmaterasuEvents;
+import com.sekwah.narutoaddon.util.GroundCooking;
 import com.sekwah.narutoaddon.util.Targeting;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+
+import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
 
 /**
  * Amaterasu: the black flame that is willed onto a target rather than thrown at it.
@@ -27,7 +35,8 @@ import net.minecraft.world.phys.Vec3;
  * <p>Cast through an open Sharingan, it fixes on the creature the caster is looking at and sets it
  * burning with a fire that is not fire. The flame does not care about water, rain or a fire
  * resistance potion, because it is not burning the body - it is a chakra fire that gnaws at it for
- * ten minutes and then goes out on its own. See {@link AmaterasuEvents} for the burn itself.</p>
+ * six to fourteen minutes (lerped by mastery) and then goes out on its own. See {@link AmaterasuEvents}
+ * for the burn itself.</p>
  *
  * <p>The price is deliberately steep: one cast is meant to be a decision, not a rotation. The black
  * flame is not a thrown fire but a bonfire's worth of chakra forced onto a body, so it burns a large
@@ -37,8 +46,10 @@ import net.minecraft.world.phys.Vec3;
  * is looking at: that single furnace is stoked far past vanilla speed, and with real fuel it is
  * bellows-driven at twice that pace, burning the fuel twice as fast. A modded furnace with a block
  * entity of its own is driven by ticking it several times per level tick instead, so its progress
- * and its own fuel burn both run faster. Like every power built on an eye it refuses to cast
- * without the eye open.</p>
+ * and its own fuel burn both run faster. The held cone is also a fire for anything it covers: items
+ * lying on the ground melt one by one, three a second at the first rank and ten at full mastery, and
+ * unlike the fire breath it does not care whether they are food. Like every power built on an eye it
+ * refuses to cast without the eye open.</p>
  */
 public class AmaterasuAbility extends Ability implements Ability.Cooldown, Ability.Channeled {
 
@@ -57,6 +68,19 @@ public class AmaterasuAbility extends Ability implements Ability.Cooldown, Abili
      * of this: it is a held technique and has no cooldown of its own. */
     private static final float COST = 150.0f;
     private static final int COOLDOWN = 400;
+
+    /**
+     * The held cone is a fire too: it melts what lies on the ground a piece at a time. The pace is
+     * three items a second from the first rank and ten at full mastery, and the budget is fractional
+     * so the output is spread across the pulses instead of arriving as one lump.
+     */
+    private static final int SMELT_INTERVAL = 10;
+    private static final float COOK_RATE_MIN = 3.0f;
+    private static final float COOK_RATE_MAX = 10.0f;
+
+    /** The cone the black flame fills while held, and each caster's cooking budget across pulses. */
+    private static final double COOK_CONE_COS = 0.7d;
+    private static final Map<Player, Double> COOK_BUDGET = new WeakHashMap<>();
 
     @Override
     public ActivationType activationType() {
@@ -128,6 +152,13 @@ public class AmaterasuAbility extends Ability implements Ability.Cooldown, Abili
             return false;
         }
         ninjaData.useChakra(cost, 20);
+        // A successful activation feeds the eye's fatigue once: the tap is the priced cast (150),
+        // the held breath opens its stance on the first tick (2 per tick). Neither repeats per tick.
+        if (chargeAmount < 0) {
+            ninjaData.addModeStrainSeconds(new ResourceLocation("narutoaddon", "sharingan"), 5.0f);
+        } else if (chargeAmount == 0) {
+            ninjaData.addModeStrainSeconds(new ResourceLocation("narutoaddon", "sharingan"), 0.5f);
+        }
         return true;
     }
 
@@ -139,6 +170,7 @@ public class AmaterasuAbility extends Ability implements Ability.Cooldown, Abili
         if (ticksChanneled == 0) {
             level.playSound(null, player, net.minecraft.sounds.SoundEvents.BLAZE_SHOOT,
                     net.minecraft.sounds.SoundSource.PLAYERS, 1.0f, 0.8f);
+            COOK_BUDGET.remove(player);
         }
         // Visual black-flame beam: a solid stream from the eye that dies on the first block. The
         // stream used to be drawn out to the full 24 blocks regardless, so it painted over walls and
@@ -182,8 +214,41 @@ public class AmaterasuAbility extends Ability implements Ability.Cooldown, Abili
             if (hit1 != null) {
                 AmaterasuEvents.heatFurnace(level, hit1.getBlockPos(), Mastery.level(ninjaData, this));
             }
+            cookDroppedItems(level, player, reach, Mastery.level(ninjaData, this));
         }
         this.recordMasteryCredit(player, ninjaData, MASTERY_CREDIT_PER_TICK);
+    }
+
+    /**
+     * Melts what the black cone covers, one piece at a time. Unlike the fire breath, which only
+     * browns a meal, this is a furnace's worth of heat: ore becomes an ingot, sand becomes glass,
+     * clay becomes brick. The pace is three items a second at the first rank, ten at full mastery,
+     * and the leftover fraction is carried between pulses so the output streams out instead of
+     * arriving as one lump.
+     */
+    private static void cookDroppedItems(ServerLevel level, Player player, double reach, float mastery) {
+        float rate = Mth.lerp(mastery, COOK_RATE_MIN, COOK_RATE_MAX);
+        double perPass = rate * SMELT_INTERVAL / 20.0d;
+        double budget = GroundCooking.accrue(COOK_BUDGET.getOrDefault(player, 0.0d), perPass);
+        int allowance = (int) Math.floor(budget);
+        if (allowance <= 0) {
+            COOK_BUDGET.put(player, budget);
+            return;
+        }
+        Vec3 eye = player.getEyePosition();
+        Vec3 look = player.getViewVector(1.0f);
+        Vec3 centre = eye.add(look.scale(reach * 0.5d));
+        List<ItemEntity> items = level.getEntitiesOfClass(ItemEntity.class,
+                new AABB(centre, centre).inflate(reach),
+                entity -> entity.isAlive() && !entity.getItem().isEmpty()
+                        && BreathCone.inJet(eye, look, entity.position(), reach, COOK_CONE_COS));
+        int cooked = GroundCooking.cook(level, items, allowance, false);
+        COOK_BUDGET.put(player, budget - cooked);
+        if (cooked > 0) {
+            level.playSound(null, player.getX(), player.getY(), player.getZ(),
+                    net.minecraft.sounds.SoundEvents.FIRE_EXTINGUISH,
+                    net.minecraft.sounds.SoundSource.PLAYERS, 0.4f, 1.2f);
+        }
     }
 
     /**
@@ -210,9 +275,9 @@ public class AmaterasuAbility extends Ability implements Ability.Cooldown, Abili
             return;
         }
         // The black flame is a furnace's worth of heat: only the machine under the caster's crosshair
-        // is driven far past its usual speed for half a minute, the way the fire breath stokes a
-        // furnace. This is done before the entity check so a tap aimed at a furnace works without a
-        // victim.
+        // is driven far past its usual speed for twenty seconds up to a minute (lerped by mastery),
+        // the way the fire breath stokes a furnace. This is done before the entity check so a tap
+        // aimed at a furnace works without a victim.
         net.minecraft.world.phys.BlockHitResult hit2 = Targeting.lookedAtBlock(player, 8.0d);
         if (hit2 != null) {
             AmaterasuEvents.heatFurnace(level, hit2.getBlockPos(), Mastery.level(ninjaData, this));

@@ -17,7 +17,9 @@ import net.minecraftforge.network.NetworkEvent;
 import java.util.function.Supplier;
 
 /**
- * Tells the server that the user is entering jutsu keys
+ * Tells the server that the user is performing hand seals (keys 1-3 map to SEAL_A/B/C).
+ * The handler only plays the seal sound to nearby ninjas and fires the casting game
+ * event; it does not trigger any ability.
  */
 public class ServerJutsuCastingPacket {
 

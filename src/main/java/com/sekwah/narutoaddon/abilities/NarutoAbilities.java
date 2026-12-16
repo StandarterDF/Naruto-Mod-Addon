@@ -128,6 +128,7 @@ import com.sekwah.narutoaddon.abilities.jutsus.SenriganPulseAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.SenriganWorldDominionAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.SenriganSightAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.MomoshikiAbsorptionAbility;
+import com.sekwah.narutoaddon.abilities.jutsus.ChakraWorkbenchAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.StorageChestAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.ShurikenShadowAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.ShadowGrabAbility;
@@ -400,6 +401,13 @@ public class NarutoAbilities {
      */
     public static final RegistryObject<ChakraThreadAbility> CHAKRA_THREAD =
             ABILITY.register("chakra_thread", ChakraThreadAbility::new);
+
+    /**
+     * The field crafting table shaped out of chakra, replacing the old workbench scroll.
+     * See {@link ChakraWorkbenchAbility}.
+     */
+    public static final RegistryObject<ChakraWorkbenchAbility> CHAKRA_WORKBENCH =
+            ABILITY.register("chakra_workbench", ChakraWorkbenchAbility::new);
 
     /**
      * A held jet of burning chakra: it hurts whatever is caught in the cone but sets nothing alight,
@@ -1120,13 +1128,6 @@ public class NarutoAbilities {
     }
 
     /**
-     * Resolves an ability id in either namespace.
-     *
-     * <p>The addon registers its abilities under {@code narutoaddon}, while {@code Ability#ID}
-     * constants and scroll knowledge are written in the {@code narutomod} namespace, so a plain
-     * registry lookup by id misses every technique that the base 1.8.1 does not have.</p>
-     */
-    /**
      * The registry id of an addon ability, for code that holds the instance and needs the key.
      *
      * @return the id, or null when the ability is not in this layer`s registry.
@@ -1138,6 +1139,13 @@ public class NarutoAbilities {
         return NarutoRegistries.ABILITIES.getKey(ability);
     }
 
+    /**
+     * Resolves an ability id in either namespace.
+     *
+     * <p>The addon registers its abilities under {@code narutoaddon}, while {@code Ability#ID}
+     * constants and scroll knowledge are written in the {@code narutomod} namespace, so a plain
+     * registry lookup by id misses every technique that the base 1.8.1 does not have.</p>
+     */
     public static Ability byId(ResourceLocation id) {
         if (id == null) {
             return null;

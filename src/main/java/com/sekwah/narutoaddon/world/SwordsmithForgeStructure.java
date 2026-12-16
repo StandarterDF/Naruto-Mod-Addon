@@ -10,7 +10,7 @@ import java.util.Optional;
 
 public class SwordsmithForgeStructure extends Structure {
 
-    /** Half the footprint, used for the site survey and for the piece's bounding box. */
+    /** Radius used for the site survey and the piece's bounding box; the built footprint is 13x9. */
     public static final int RADIUS = 10;
 
     /** How far a sampled point of the footprint may sit from the ground under the centre. */

@@ -33,7 +33,7 @@ public class ClientboundRevealPacket {
     public static final byte KIND_WATER = 1;
     /** Lava behind the stone. */
     public static final byte KIND_LAVA = 2;
-    /** Plates, tripwires, charges, spawners and containers. */
+    /** Plates, tripwires, levers, redstone parts, spawners and containers. */
     public static final byte KIND_MECHANISM = 3;
     public static final byte KIND_ORE_COAL = 4;
     public static final byte KIND_ORE_IRON = 5;
@@ -48,6 +48,8 @@ public class ClientboundRevealPacket {
     public static final byte KIND_ORE_OTHER = 14;
     /** A chest, barrel, shulker box, furnace or any other block with a Container block entity. */
     public static final byte KIND_CONTAINER = 15;
+    /** A placed paper-bomb trap, drawn in its own warning colour. */
+    public static final byte KIND_PAPER_BOMB = 16;
 
     /** Caps on decode: a bad packet must never be able to grow the client's memory. */
     private static final int MAX_MARKERS = 4096;

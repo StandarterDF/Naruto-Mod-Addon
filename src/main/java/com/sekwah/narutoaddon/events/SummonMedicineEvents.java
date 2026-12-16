@@ -24,6 +24,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.entity.living.LivingChangeTargetEvent;
+import net.minecraftforge.event.entity.living.LivingDamageEvent;
 import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.level.ExplosionEvent;
@@ -204,13 +205,14 @@ public final class SummonMedicineEvents {
     /**
      * The blow that would have killed is spent on a copy instead.
      *
-     * <p>Runs last, so the amount being compared is the one that would really have been applied, and
-     * the decision is made against the health that would really have been lost. The copy is taken out
-     * of the world outright - a decoy that survived would be a second life rather than a trade - and
-     * the mark is cleared so one blow can never spend two copies.</p>
+     * <p>Runs on the post-armor damage event, like the other death saves in the project, so the amount
+     * being compared is what really reaches the health bar after armor and resistances, and the
+     * decision is made against the health that would really have been lost. The copy is taken out of
+     * the world outright - a decoy that survived would be a second life rather than a trade - and the
+     * mark is cleared so one blow can never spend two copies.</p>
      */
     @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void onLethalHurt(LivingHurtEvent event) {
+    public static void onLethalHurt(LivingDamageEvent event) {
         if (event.isCanceled()) {
             return;
         }
@@ -320,8 +322,9 @@ public final class SummonMedicineEvents {
     }
 
     /**
-     * A live seal swallows the ground an explosion would have taken. The entities hit are untouched
-     * here: the blast still happens, only the force on a body inside the seal is halved, see
+     * A live seal swallows the ground an explosion would have taken: both the affected blocks and
+     * the affected entities are cleared, so an explosion centred inside a seal hurts nothing at
+     * all. Damage to a body standing inside a seal is halved on the hurt path instead, see
      * {@link #onLivingHurt}.
      */
     @SubscribeEvent

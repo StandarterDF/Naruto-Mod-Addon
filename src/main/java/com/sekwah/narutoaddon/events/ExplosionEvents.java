@@ -28,6 +28,9 @@ import net.minecraftforge.fml.common.Mod;
  * <p>A chakra orb (Tenseigan Orb Shot, Six Paths orb launch) spawns at arm's length and detonates
  * where it lands, so a shot at something standing next to the caster used to hurt the caster with
  * the same blast they had just created.</p>
+ *
+ * <p>A caster inside their own flesh-rupture blast window ({@link FleshRuptureAbility#BLAST_UNTIL})
+ * gets the same treatment: the caster and their side are dropped from the blast they set off.</p>
  */
 @Mod.EventBusSubscriber(modid = "narutoaddon", bus = Mod.EventBusSubscriber.Bus.FORGE)
 public class ExplosionEvents {

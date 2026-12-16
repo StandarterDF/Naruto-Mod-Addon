@@ -126,6 +126,8 @@ public class KagutsuchiAbility extends Ability implements Ability.Cooldown, Abil
         ninjaData.useChakra(cost, 20);
         // Remember the reading the player already paid for; performServer only executes it.
         player.getPersistentData().putBoolean(SNUFF_TAG, snuff);
+        // Shaping or snuffing existing fire spends the eye once: snuff is small (20), spread mid (40).
+        ninjaData.addModeStrainSeconds(new ResourceLocation("narutoaddon", "sharingan"), snuff ? 0.5f : 2.0f);
         return true;
     }
 

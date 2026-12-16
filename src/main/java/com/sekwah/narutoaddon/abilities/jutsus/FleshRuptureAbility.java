@@ -104,7 +104,8 @@ public class FleshRuptureAbility extends Ability implements Ability.Cooldown {
         } else {
             // 12% of maximum health before mastery, up to a fifth, never below the flat floor.
             float share = Mastery.scaled(ninjaData, this, SHARE, 0.20f);
-            float damage = ScalingDamage.percentOrFlat(target, FLAT_FLOOR, share);
+            float damage = ScalingDamage.percentOrFlat(target,
+                    com.sekwah.narutoaddon.util.ChakraScaling.scaleFlat(ninjaData, FLAT_FLOOR), share);
             target.invulnerableTime = 0;
             target.hurt(level.damageSources().indirectMagic(player, player), damage);
         }

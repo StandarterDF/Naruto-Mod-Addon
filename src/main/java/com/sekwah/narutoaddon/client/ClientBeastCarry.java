@@ -21,7 +21,8 @@ import java.util.Map;
  * <p>The carried body is not an entity in the world, so there is no entity tracking to read it from:
  * the server sends its NBT ({@code network/BeastCarryBroadcast}) and this cache rebuilds a stand-in
  * entity for the renderer. Keyed by the carrier's entity id, because that is what the render event
- * has at hand and what changes on a respawn or a dimension change.</p>
+ * has at hand. The NBT cache is level-independent and survives level changes (it is only dropped on
+ * logout); the stand-ins belonged to one level and are rebuilt when the level changes.</p>
  *
  * <p>The stand-in is built lazily on the client thread, when the level is available, and is never
  * added to the world - it only exists to hand a model and a texture to an entity renderer.</p>

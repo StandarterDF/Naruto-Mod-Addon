@@ -33,7 +33,7 @@ import java.util.Map;
  * hundreds. No percentage reduction saves a 20 HP body from that, because the floor below still
  * leaves 35% of the raw blow at the event stage and magic skips armour. While a stance is up, a
  * single hit from another entity is therefore capped at
- * {@link NarutoConfig#modeIncomingDamageCapPercent} of the caster's maximum health, on both the
+ * {@link NarutoConfig#modeIncomingDamageCap} of the caster's maximum health, on both the
  * hurt and the post-armour damage event. It is not immunity: several blows still kill, and a
  * caster's own costs and anonymous scripted damage are left alone.</p>
  *

@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.ModeResourceCurve;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import net.minecraft.ChatFormatting;
@@ -21,7 +22,7 @@ import net.minecraft.world.food.FoodData;
  *
  * <p>The balance is deliberately flat: one mouthful of food per two points of health and a small
  * handful of chakra, two points of health a second. Food is the real cost, so running out of it
- * makes the technique roughly twice as expensive in chakra and eventually impossible.</p>
+ * makes the technique two and a half times as expensive in chakra and eventually impossible.</p>
  *
  * <p>It closes wounds fast, faster than any potion does, because the price is paid twice over for
  * every point it knits shut: it is meant to be the thing a ninja falls back on when they are losing
@@ -73,13 +74,13 @@ public class ChakraRegenerationAbility extends Ability implements Ability.Toggle
 
 
     /**
-     * The stance only needs enough chakra for one more wound; when even a starving caster could not
-     * pay for the next point of health the technique turns itself off rather than sit there doing
-     * nothing.
+     * The stance stays up while its curve upkeep is payable; when even that is out of reach the
+     * technique turns itself off rather than sit there doing nothing. The wound itself is paid for
+     * per heal in {@link #performServer}, which keeps the flat food-and-chakra price.
      */
     @Override
     public boolean handleCost(Player player, INinjaData ninjaData, int chargeAmount) {
-        if (ninjaData.getChakra() < this.masteryCost(ninjaData, CHAKRA_PER_HEAL)) {
+        if (ninjaData.getChakra() < ModeResourceCurve.currentUpkeepPerTick(ID, ninjaData)) {
             player.displayClientMessage(Component.translatable("jutsu.fail.notenoughchakra",
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW)), true);
             return false;

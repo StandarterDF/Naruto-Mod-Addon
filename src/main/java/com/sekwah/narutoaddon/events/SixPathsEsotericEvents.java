@@ -30,7 +30,8 @@ import java.util.UUID;
  * The world side of the Six Paths: a shadow that only an eye can see.
  *
  * <p>The power is deliberately run from the tick rather than from the cast: a limbo shadow lives on
- * its own for eight seconds and keeps striking while the caster fights elsewhere. Nothing here
+ * its own for three minutes ({@link LimboAbility#DURATION}) and keeps striking while the caster fights
+ * elsewhere. Nothing here
  * scans the whole world - a shadow is found because it ticks.</p>
  *
  * @see LimboAbility
@@ -181,7 +182,8 @@ public class SixPathsEsotericEvents {
         com.sekwah.narutoaddon.util.KillCredit.credit(owner, victim);
         INinjaData ninjaData = owner.getCapability(NinjaCapabilityHandler.NINJA_DATA).orElse(null);
         TechniqueDamage.hurtAs(victim, owner.damageSources().indirectMagic(shadow, owner),
-                LimboAbility.strikeDamage(ninjaData), "limbo");
+                com.sekwah.narutoaddon.util.ChakraScaling.scaleFlat(ninjaData,
+                        LimboAbility.strikeDamage(ninjaData)), "limbo");
         level.sendParticles(ParticleTypes.REVERSE_PORTAL, victim.getX(),
                 victim.getY() + victim.getBbHeight() * 0.5d, victim.getZ(),
                 10, 0.25d, 0.35d, 0.25d, 0.02d);

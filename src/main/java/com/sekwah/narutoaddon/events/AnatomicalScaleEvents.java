@@ -14,8 +14,8 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * Tracks per-mob-type kill counts for Byakugan owners and exposes the resulting damage multiplier
- * for future Juken techniques.
+ * Tracks per-mob-type kill counts for Byakugan owners and exposes the resulting damage multiplier,
+ * which the Juken techniques already apply (see {@link JukenEvents}).
  */
 @Mod.EventBusSubscriber(modid = "narutoaddon", bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class AnatomicalScaleEvents {
@@ -49,7 +49,8 @@ public final class AnatomicalScaleEvents {
 
     /**
      * Damage multiplier granted by the anatomical-scale mechanic for a Juken attacker against the
-     * given target. Returns {@code 1.0f} when the attacker lacks the unlock or has no ninja data.
+     * given target; applied by {@link JukenEvents}. Returns {@code 1.0f} when the attacker lacks
+     * the unlock or has no ninja data.
      */
     public static float damageMultiplier(Player attacker, LivingEntity target) {
         if (attacker == null || target == null) {

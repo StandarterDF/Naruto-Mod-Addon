@@ -50,7 +50,7 @@ public class ChakraChargeAbility extends Ability implements Ability.Channeled, A
     /** Chakra gathered per tick while the caster stands still. */
     public static final float STAND_RATE = 0.5f;
 
-    /** Chakra gathered per tick while the caster moves - quarter of the standing rate. */
+    /** Chakra gathered per tick while the caster moves - fifth of the standing rate. */
     public static final float MOVING_RATE = 0.1f;
 
     /**

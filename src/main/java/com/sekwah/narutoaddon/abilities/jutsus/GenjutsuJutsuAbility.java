@@ -136,6 +136,16 @@ public class GenjutsuJutsuAbility extends Ability implements Ability.Channeled {
     }
 
     /**
+     * The hold itself is silent too: the technique only speaks when it actually takes a mind.
+     * Without this the base channel messages would print "Вы начинаете удерживать Гендзюцу!"
+     * and "Вы прекратили удерживать Гендзюцу!" around the target line.
+     */
+    @Override
+    public boolean hideChannelMessages() {
+        return true;
+    }
+
+    /**
      * A non-mastered cast is aimed at a mind, not at the air: without a victim in the crosshair the
      * hold never opens, so no cast can be paid for and announced while it does nothing. A mastered
      * caster may open the seal with nothing in sight and sweep whatever walks into view later.
@@ -168,11 +178,15 @@ public class GenjutsuJutsuAbility extends Ability implements Ability.Channeled {
         // Null while the server refuses illusions on players, see findPlayerTarget.
         Player playerTarget = findPlayerTarget(player);
         boolean opening = chargeAmount <= 0;
+        // A tap asks for an illusion right now, a hold (chargeAmount 0 or more) keeps sweeping
+        // afterwards. Only a mastered caster may open an empty hold; a tap always needs a victim,
+        // otherwise it would be paid for and announced while it does nothing.
+        boolean tap = chargeAmount < 0;
         // A cast needs something to take hold of. `opening` also covers a hold that opens and is
         // released inside one tick: that path never went through the tap branch and used to pay for
         // an empty cast. A mastered (mass) caster is the exception - the seal may be opened and
         // swept across whatever enters their sight afterwards.
-        if (opening && !mass && target == null && playerTarget == null) {
+        if (opening && (tap || !mass) && target == null && playerTarget == null) {
             // Three different reasons can leave the caster with nothing to take, and they deserve
             // three different answers: a friend under the gaze is not a missing target, and a player
             // under the gaze may be refused by the server rather than by the absence of a body.
@@ -199,10 +213,12 @@ public class GenjutsuJutsuAbility extends Ability implements Ability.Channeled {
                     formatHpCap(ninjaData)).withStyle(ChatFormatting.RED), true);
             return false;
         }
-        // A fresh tap on an already-affected mob is refused.
-        if (activeTarget != null && !mass && opening) {
-            boolean under = (activeTarget instanceof Mob mob && GenjutsuEvents.isUnderGenjutsu(mob))
-                    || (activeTarget instanceof Player p && GenjutsuEvents.isUnderGenjutsu(p));
+        // A fresh tap on a mind this caster already holds is refused. A mass caster tapping the menu
+        // is the same single-mind cast, so the refusal covers it too; only an opened hold may keep
+        // sweeping, and even then the aimed mind is left alone by GenjutsuEvents#apply.
+        if (activeTarget != null && opening && (tap || !mass)) {
+            boolean under = (activeTarget instanceof Mob mob && GenjutsuEvents.isHeldBy(mob, player))
+                    || (activeTarget instanceof Player p && GenjutsuEvents.isHeldBy(p, player));
             if (under) {
                 player.displayClientMessage(Component.translatable("jutsu.fail.genjutsu.active",
                         activeTarget.getDisplayName().copy().withStyle(ChatFormatting.YELLOW)).withStyle(ChatFormatting.RED), true);
@@ -568,7 +584,7 @@ public class GenjutsuJutsuAbility extends Ability implements Ability.Channeled {
      * makes the result the ninja's. Pets that already belong to somebody else are left alone: this is
      * a claiming, not a theft.</p>
      */
-    private static void tryTame(Player player, Mob target) {
+    static void tryTame(Player player, Mob target) {
         if (!(target instanceof TamableAnimal animal)) {
             return;
         }

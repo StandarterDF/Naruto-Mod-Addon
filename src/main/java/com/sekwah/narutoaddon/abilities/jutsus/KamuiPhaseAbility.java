@@ -96,7 +96,13 @@ public class KamuiPhaseAbility extends Ability implements Ability.Toggled, Abili
                     Component.literal(String.valueOf((wait + 19) / 20)).withStyle(ChatFormatting.YELLOW)), true);
             return false;
         }
-        return super.canStartToggle(player, ninjaData);
+        if (!super.canStartToggle(player, ninjaData)) {
+            return false;
+        }
+        // Switching the phasing stance on feeds the eye once. The stance has no discrete opening
+        // price (its drain is the rising curve), so this is the small share.
+        ninjaData.addModeStrainSeconds(new ResourceLocation("narutoaddon", "sharingan"), 0.5f);
+        return true;
     }
 
     /** @return the materialisation wait still running on this caster, in ticks, or zero. */
@@ -116,11 +122,10 @@ public class KamuiPhaseAbility extends Ability implements Ability.Toggled, Abili
         }
         // The rising curve replaces the old mastery-scaled flat price. The stance is still capped
         // by KamuiEvents at kamuiPhaseMaxSeconds (120 by default); mastery now slows the ramp
-        // instead of making it cheap.
+        // instead of making it cheap. The Sage discount is already inside the curve row
+        // (ModeResourceCurve applies sageUpkeepMultiplier to both base and ramp), so multiplying
+        // again here would charge 0.64x instead of the documented 0.8x.
         float cost = ModeResourceCurve.currentUpkeepPerTick(ID, ninjaData);
-        if (ninjaData.isSageMode()) {
-            cost *= 0.8f;
-        }
         if (ninjaData.getChakra() < cost) {
             player.displayClientMessage(Component.translatable("jutsu.fail.notenoughchakra",
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW)), true);

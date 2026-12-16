@@ -1,5 +1,7 @@
 package com.sekwah.narutoaddon.client.renderer;
 
+import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
@@ -9,13 +11,16 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import com.sekwah.narutoaddon.client.ClientEnemyChakra;
 import com.sekwah.narutoaddon.client.ClientSensingData;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.client.renderer.entity.EntityRenderer;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.LivingEntity;
@@ -25,6 +30,7 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.client.event.RegisterShadersEvent;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.client.event.RenderNameTagEvent;
 import net.minecraftforge.eventbus.api.Event;
@@ -33,7 +39,10 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL30;
+import org.slf4j.LoggerFactory;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -53,21 +62,22 @@ import java.util.Set;
  * still faint. The Byakugan is not staged - it is a way of seeing, not a roll against mastery - so it
  * takes a separate path in here and does draw the body, as chakra.</p>
  *
- * <p>The eye deliberately does not draw the creature's texture through the wall. A full coloured
- * mob seen through stone is the cheapest kind of ESP: it says "there is a zombie somewhere" but not
- * "it is in the next room rather than in this one", because every body is equally sharp and equally
- * lit. Instead the eye shows chakra: a flat, additive silhouette of the model, dimmed with distance,
- * with a handful of bright tenketsu nodes on it. Bodies in direct line of sight are left to the
- * ordinary level pass and only get a soft aura and the same nodes, so the eye never doubles a body
- * that is already on screen.</p>
+ * <p>The silhouette is tested per pixel against the depth buffer the level pass left behind: the
+ * visible pass uses {@code GL_LEQUAL} and lays a dim coloured veil over creatures in plain sight,
+ * while the two hidden passes use {@code GL_GREATER} and reach only pixels whose depth already
+ * belongs to something closer than the creature, painting the hidden part as a bright solid chams
+ * body with a glowing additive rim on top. A body halfway around a corner therefore shows its
+ * visible half as a faint tint while the hidden half burns through the wall, and a body in the
+ * open reads as a faint tint rather than a full chakra picture.</p>
  *
- * <p>This draws at {@code AFTER_LEVEL}, the very end of the level pass: it is the only point where
- * the ordinary sense can wipe the depth buffer for its bodies without breaking the translucent or
- * weather passes that still use it. The eye never wipes it. The event pose stack there is the
- * projection rather than the view, so the view is captured earlier from {@code AFTER_PARTICLES}
- * (which is handed the level pose stack) and reused; with that view and the modelview pinned to
- * identity vertices are placed at {@code world - camera}, exactly like the vanilla world pass
- * does.</p>
+ * <p>This draws at {@code AFTER_LEVEL}, the very end of the level pass. The depth buffer is never
+ * wiped: the depth test is simply disabled for the sense draws ({@code uploadDepthFree}, with the
+ * depth mask off), so the bodies show through the terrain while the buffer itself stays intact for
+ * the translucent and weather passes that still use it. The eye reads the level's depth as is. The
+ * event pose stack there is the projection rather than the view, so the view is captured earlier
+ * from {@code AFTER_PARTICLES} (which is handed the level pose stack) and reused; with that view and
+ * the modelview pinned to identity vertices are placed at {@code world - camera}, exactly like the
+ * vanilla world pass does.</p>
  */
 public final class SensingEspRenderer {
 
@@ -83,14 +93,32 @@ public final class SensingEspRenderer {
     /** A ceiling on how many chakra silhouettes the eye draws at once, nearest first. */
     private static final int MAX_SILHOUETTES = 16;
 
-    /** How many tenketsu nodes a body shows. */
-    private static final int MAX_TENKETSU = 8;
-
-    /** How many captured corners the node picker looks at before spreading the nodes. */
-    private static final int TENKETSU_SAMPLE = 256;
-
     /** How many floats one captured model may spend; a hard stop for a renderer gone wild. */
     private static final int MAX_CAPTURE_FLOATS = 60_000;
+
+    /**
+     * Clip-space pull towards the camera for every silhouette vertex. It makes the visible pass win
+     * depth equality at the creature's own surface and the occluded pass fail there, without
+     * pulling hidden geometry through a wall that is more than a hair in front of it.
+     */
+    private static final float DEPTH_BIAS = 4.0e-6f;
+
+    /** Visible-body overlay: a dim coloured veil, several times fainter than hidden chams. */
+    private static final float VISIBLE_FILL = 0.12f;
+    private static final float VISIBLE_ALPHA = 0.45f;
+
+    /** Solid chams fill of the hidden body: opaque enough to read over bright sky and dark stone. */
+    private static final float CHAMS_FILL = 0.72f;
+
+    /** Alpha of the solid hidden-body pass; the distance fade already sits in the vertex alpha. */
+    private static final float CHAMS_ALPHA = 1.0f;
+
+    /** Interior fill and alpha of the additive glow laid over the solid hidden body. */
+    private static final float GLOW_FILL = 0.14f;
+    private static final float GLOW_ALPHA = 0.40f;
+
+    /** Every chakra-sense mote is white: the sense reports a body, not what kind of creature it is. */
+    private static final float[] MOTE_WHITE = {1f, 1f, 1f};
 
     /** For how many ticks a line-of-sight answer is trusted. Walls move slowly. */
     private static final int SIGHT_TICKS = 4;
@@ -109,6 +137,39 @@ public final class SensingEspRenderer {
     /** The last line-of-sight answer per entity, so a wall check is not run every frame. */
     private static final Map<Integer, SightSample> SIGHT = new HashMap<>();
 
+    /**
+     * Shader drawn for the chakra silhouettes: a rim-lit, slowly flowing body instead of flat
+     * additive quads. Null when the shader failed to load; the eye then falls back to the old
+     * vanilla position-colour pass so it never disappears because of a shader problem.
+     */
+    private static ShaderInstance bodyShader;
+
+    /**
+     * Same body shader, but with a normal alpha blend in its JSON so the solid chams pass blends
+     * over the wall instead of adding to it. Minecraft applies a shader's own JSON blend on every
+     * draw, which would otherwise overwrite the blend set for the pass.
+     */
+    private static ShaderInstance bodySolidShader;
+
+    /**
+     * Scratch depth target for the chakra shell: nearest shell depth per pixel, so a creature that
+     * is in plain sight cannot chams its own far leg or inner model layer through the near one.
+     */
+    private static TextureTarget ownDepthTarget;
+    private static int ownDepthWidth = -1;
+    private static int ownDepthHeight = -1;
+
+    /** Limits how many times a failing pass may explain itself in the log. */
+    private static final int MAX_COMPLAINTS = 5;
+    private static int complaints;
+
+    private static void complain(String message) {
+        if (complaints < MAX_COMPLAINTS) {
+            complaints++;
+            LoggerFactory.getLogger("narutoaddon").warn(message);
+        }
+    }
+
     /** The view captured this frame, for the other after-level renderers (the ore sense). */
     public static Matrix4f viewMatrix() {
         return VIEW;
@@ -118,7 +179,32 @@ public final class SensingEspRenderer {
         return hasView;
     }
 
-    @SubscribeEvent
+    public static void onRegisterShaders(RegisterShadersEvent event) {
+        try {
+            ShaderInstance instance = new ShaderInstance(event.getResourceProvider(),
+                    new ResourceLocation("narutoaddon", "byakugan_body"),
+                    DefaultVertexFormat.POSITION_COLOR_NORMAL);
+            event.registerShader(instance, loaded -> {
+                if (bodyShader != null && bodyShader != loaded) {
+                    bodyShader.close();
+                }
+                bodyShader = loaded;
+            });
+            ShaderInstance solid = new ShaderInstance(event.getResourceProvider(),
+                    new ResourceLocation("narutoaddon", "byakugan_body_solid"),
+                    DefaultVertexFormat.POSITION_COLOR_NORMAL);
+            event.registerShader(solid, loaded -> {
+                if (bodySolidShader != null && bodySolidShader != loaded) {
+                    bodySolidShader.close();
+                }
+                bodySolidShader = loaded;
+            });
+        } catch (IOException exception) {
+            LoggerFactory.getLogger("narutoaddon").error("Could not load the byakugan body shader", exception);
+        }
+    }
+
+    @SubscribeEvent(priority = EventPriority.NORMAL)
     public static void renderLevel(RenderLevelStageEvent event) {
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES) {
             // AFTER_PARTICLES is dispatched with the level pose stack, which at that point is the
@@ -160,6 +246,12 @@ public final class SensingEspRenderer {
         modelView.pushPose();
         modelView.setIdentity();
         RenderSystem.applyModelViewMatrix();
+        // The silhouette capture runs arbitrary third-party entity renderers (see captureShape), and
+        // those are free to change the shader colour. The world shaders keep their ColorModulator
+        // uniform between draws, so a colour left at zero here would paint the next frame's terrain
+        // black. Put back what this pass found.
+        final float[] colour = RenderSystem.getShaderColor().clone();
+        ShaderInstance shaderBefore = RenderSystem.getShader();
         try {
             if (ClientSensingData.isByakugan()) {
                 drawEye(mc, pose, camera, cam, partial, fade, entries);
@@ -167,6 +259,10 @@ public final class SensingEspRenderer {
                 drawShells(mc, pose, camera, cam, partial, fade, entries);
             }
         } finally {
+            RenderSystem.setShaderColor(colour[0], colour[1], colour[2], colour[3]);
+            if (shaderBefore != null) {
+                RenderSystem.setShader(() -> shaderBefore);
+            }
             modelView.popPose();
             RenderSystem.applyModelViewMatrix();
         }
@@ -184,16 +280,17 @@ public final class SensingEspRenderer {
     }
 
     // ---------------------------------------------------------------------------------------
-    // The Byakugan: chakra silhouettes, tenketsu nodes and depth cueing.
+    // The Byakugan: chakra silhouettes, depth-cued and clipped per pixel by the wall in front.
     // ---------------------------------------------------------------------------------------
 
     /**
-     * Draws every body inside the eye's bubble as chakra rather than as a picture of the creature.
+     * Draws the hidden part of every body inside the eye's bubble as chakra; visible parts are left
+     * to the ordinary level pass.
      *
      * <p>Alpha follows distance so the picture carries depth: a creature at the edge of the bubble
-     * is a ghost, one just behind the wall is bright. Bodies in direct sight are not drawn at all -
-     * the level pass already has them - but get an aura and the nodes, so the caster can tell at a
-     * glance who is standing in front of them and who is only felt through the stone.</p>
+     * is a ghost, one just behind the wall is bright. The depth buffer decides per pixel which part
+     * of the body is in plain sight and which part is behind cover, so a half-hidden creature glows
+     * only where the wall hides it and looks completely normal where it does not.</p>
      */
     private static void drawEye(Minecraft mc, PoseStack pose, Camera camera, Vec3 cam, float partial,
                                 float fade, List<Map.Entry<LivingEntity, Float>> entries) {
@@ -220,50 +317,58 @@ public final class SensingEspRenderer {
             if (distance < 0.01d) {
                 continue;
             }
+            // A body whose hidden reserve was drained dry carries no chakra picture at all: it is
+            // simply a body in the world, invisible through walls. Any reserve left scales the
+            // brightness of the veil, chams and aura, so drained bodies fade out as they are struck.
+            float reserve = ClientEnemyChakra.ratio(entity);
+            if (reserve <= 0.001f) {
+                continue;
+            }
             // The brief's depth cue: bright behind the next wall, a ghost near the rim of the bubble.
-            float alpha = Mth.clamp(1f - (float) distance / maxDistance, 0.15f, 0.85f) * fade;
+            // The floor is high enough that a hidden body near the rim still reads as chams.
+            float alpha = Mth.clamp(1f - (float) distance / maxDistance, 0.30f, 0.90f) * fade * reserve;
             float[] rgb = chakraColour(entity);
-            // The body is captured even when it is in plain sight: the tenketsu sit on the model's
-            // own corners, so the nodes follow the pose instead of hanging on a guessed skeleton.
+            // Every body is captured: the visible pass puts its rim over the lit creature, the
+            // occluded pass shows the rest through the wall.
             ShapeCapture shape = captureShape(mc, entity, partial, cam);
-            boolean visible = hasLineOfSight(mc, entity, cam);
+            // Ray occlusion is kept only for the shader-pack fallback, which cannot rely on the
+            // pack's depth buffer and keeps the old hidden-only silhouette path.
+            float hidden = occlusion(mc, entity, cam);
+            boolean visible = hidden <= 0.001f;
             AABB box = shape == null ? interpolatedBox(entity, partial).move(-cam.x, -cam.y, -cam.z) : null;
             float pulse = entity instanceof Player || entity.getMaxHealth() >= 100f
                     ? 0.8f + 0.2f * Mth.sin(time * 0.2f) : 1f;
-            bodies.add(new Body(entity, rgb, alpha, pulse, visible, shape, box, centre,
-                    tenketsuOf(shape, box), distance));
+            bodies.add(new Body(entity, rgb, alpha, pulse, visible, shape, box, centre));
         }
         if (bodies.isEmpty()) {
             return;
         }
 
         drawAuras(bodies, matrix, right, up, time);
-        drawSilhouettes(bodies, matrix, right, up, time);
+        drawSilhouettes(mc, bodies, matrix, time, cam.y, time / 20f);
     }
 
-    /** Soft additive halos: an aura on bodies in sight, a halo around every tenketsu node. */
+    /** Soft additive halo around a body that has something in front of it. */
     private static void drawAuras(List<Body> bodies, Matrix4f matrix, Vec3 right, Vec3 up, long time) {
         BufferBuilder builder = Tesselator.getInstance().getBuilder();
         builder.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
         boolean any = false;
         try {
             for (Body body : bodies) {
-                float pulse = body.pulse * (0.9f + 0.1f * Mth.sin(time * 0.12f + body.entity.getId()));
                 if (body.visible) {
-                    double radius = Math.max(body.entity.getBbWidth(), 0.5d) * 1.5d + 0.25d;
-                    emitGlow(builder, matrix, body.centre, right, up, radius, body.rgb, body.alpha * 0.10f * pulse);
-                    any = true;
+                    // A body in plain sight is left exactly as the world pass drew it.
+                    continue;
                 }
-                double nodeSize = 0.08d + body.distance * 0.005d;
-                for (Vec3 node : body.nodes) {
-                    emitGlow(builder, matrix, node, right, up, nodeSize, body.rgb, body.alpha * 0.16f * pulse);
-                    any = true;
-                }
+                float pulse = body.pulse * (0.9f + 0.1f * Mth.sin(time * 0.12f + body.entity.getId()));
+                double radius = Math.max(body.entity.getBbWidth(), 0.5d) * 1.5d + 0.25d;
+                emitGlow(builder, matrix, body.centre, right, up, radius, body.rgb,
+                        body.alpha * 0.10f * pulse);
+                any = true;
             }
             if (any) {
                 uploadAdditive(builder);
             } else {
-                builder.end();
+                builder.endOrDiscardIfEmpty();
             }
         } finally {
             if (builder.building()) {
@@ -272,45 +377,389 @@ public final class SensingEspRenderer {
         }
     }
 
-    /** The chakra body itself: flat additive model quads, plus the bright core of each node. */
-    private static void drawSilhouettes(List<Body> bodies, Matrix4f matrix, Vec3 right, Vec3 up, long time) {
+    /** One draw mode of the chakra shell: dim overlay, solid hidden chams, or its additive glow. */
+    private enum ShellPass {
+        VISIBLE, SOLID, GLOW
+    }
+
+    /** The chakra body itself: dim visible veil, bright hidden chams and glow, or legacy fallback. */
+    private static void drawSilhouettes(Minecraft mc, List<Body> bodies, Matrix4f matrix, long time,
+                                        double cameraY, float timeSeconds) {
+        boolean custom = bodyShader != null && bodySolidShader != null
+                && !ShaderCompat.shadersActive() && !ShaderCompat.renderingShadowPass();
+        if (custom) {
+            RenderTarget main = mc.getMainRenderTarget();
+            TextureTarget ownDepth = ownDepthTarget(main.width, main.height);
+            if (ownDepth != null) {
+                // First record the nearest shell depth per pixel in a scratch target (the main
+                // depth buffer holds the wall in hidden pixels and the creature itself in visible
+                // ones, so it cannot answer "is this fragment the nearest part of this creature").
+                // The three colour passes then keep only that nearest layer, so a creature never
+                // chams its own far leg or inner layer through its near one, and only pixels where
+                // the wall is closer than the shell turn bright.
+                boolean ready;
+                try {
+                    ready = ownershipClear(ownDepth);
+                    if (ready) {
+                        drawOwnDepthPrepass(ownDepth, bodies, matrix, cameraY, timeSeconds);
+                    }
+                } finally {
+                    // Creating/resizing the scratch target leaves framebuffer 0 bound; the main
+                    // target must be restored on every path before any further world drawing.
+                    main.bindWrite(true);
+                }
+                if (!ready) {
+                    // The scratch target never became the bound framebuffer, so it was not cleared
+                    // and cannot hold shell depth. Draw the old flat silhouette instead of risking
+                    // a draw (or a clear) into whatever target really is bound.
+                    drawShapesLegacy(bodies, matrix, time);
+                    return;
+                }
+                drawShapesCustom(bodies, matrix, cameraY, timeSeconds, ShellPass.VISIBLE, ownDepth);
+                drawShapesCustom(bodies, matrix, cameraY, timeSeconds, ShellPass.SOLID, ownDepth);
+                drawShapesCustom(bodies, matrix, cameraY, timeSeconds, ShellPass.GLOW, ownDepth);
+                return;
+            }
+        }
+        drawShapesLegacy(bodies, matrix, time);
+    }
+
+    /**
+     * Clears and binds the scratch shell-depth target: transparent colour and depth one.
+     *
+     * <p>The bind is verified before anything is cleared. Under Oculus, {@code GlStateManager}'s
+     * framebuffer bind can be swallowed when the mixin's shadow of the binding believes it is
+     * already in place; a swallowed bind followed by this clear wipes whatever framebuffer is really
+     * bound - and at {@code AFTER_LEVEL} that is the main one, i.e. the finished world turns black
+     * while the HUD keeps drawing. The caller falls back to the plain silhouette when the bind did
+     * not take, so a broken bind costs an effect, never the frame.</p>
+     *
+     * @return whether the scratch target is bound and was cleared.
+     */
+    private static boolean ownershipClear(TextureTarget ownDepth) {
+        ownDepth.bindWrite(true);
+        int bound = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
+        if (bound != ownDepth.frameBufferId) {
+            complain("Chakra shell: scratch target bind did not take (wanted " + ownDepth.frameBufferId
+                    + ", bound " + bound + "); falling back to the flat silhouette");
+            return false;
+        }
+        // RenderSystem.clearColor is process-wide state, not per-target: the frame clear at the top
+        // of the next frame (Minecraft#runTick) reads it, so leaving black behind here paints that
+        // clear black. Save and put it back instead of trusting somebody else to overwrite it.
+        final float[] prevClear = new float[4];
+        GL11.glGetFloatv(GL11.GL_COLOR_CLEAR_VALUE, prevClear);
+        RenderSystem.clearColor(0f, 0f, 0f, 0f);
+        RenderSystem.clearDepth(1.0d);
+        try {
+            RenderSystem.clear(GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
+        } finally {
+            RenderSystem.clearColor(prevClear[0], prevClear[1], prevClear[2], prevClear[3]);
+        }
+        return true;
+    }
+
+    /** Creates or resizes the scratch shell-depth target to match the main framebuffer. */
+    private static TextureTarget ownDepthTarget(int width, int height) {
+        if (width <= 0 || height <= 0) {
+            return null;
+        }
+        if (ownDepthTarget == null || ownDepthWidth != width || ownDepthHeight != height) {
+            if (ownDepthTarget != null) {
+                ownDepthTarget.destroyBuffers();
+            }
+            ownDepthTarget = new TextureTarget(width, height, true, false);
+            ownDepthTarget.setClearColor(0f, 0f, 0f, 0f);
+            ownDepthWidth = width;
+            ownDepthHeight = height;
+        }
+        return ownDepthTarget;
+    }
+
+    private static void drawOwnDepthPrepass(TextureTarget ownDepth, List<Body> bodies, Matrix4f viewMatrix,
+                                            double cameraY, float timeSeconds) {
         BufferBuilder builder = Tesselator.getInstance().getBuilder();
-        builder.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        builder.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR_NORMAL);
         boolean any = false;
         try {
             for (Body body : bodies) {
-                if (!body.visible) {
-                    if (body.shape != null) {
-                        any |= emitShape(builder, matrix, body.shape, body.rgb, body.alpha * 0.34f, time,
-                                (float) body.entity.getY());
-                    } else if (body.box != null) {
-                        any |= emitBox(builder, matrix, body.box, body.rgb, body.alpha * 0.14f);
-                    }
-                }
-                double core = 0.028d + body.distance * 0.0018d;
-                for (int i = 0; i < body.nodes.size(); i++) {
-                    Vec3 node = body.nodes.get(i);
-                    float flicker = 0.75f + 0.25f * Mth.sin(time * 0.25f + i * 1.7f + body.entity.getId());
-                    // Only a quarter of the way to white: a node should read as its owner's chakra
-                    // colour, not as eight headlights burning the picture out.
-                    float r = body.rgb[0] * 0.75f + 0.25f;
-                    float g = body.rgb[1] * 0.75f + 0.25f;
-                    float b = body.rgb[2] * 0.75f + 0.25f;
-                    emitBillboard(builder, matrix, node, right, up, core,
-                            r, g, b, body.alpha * 0.55f * flicker * body.pulse);
-                    any = true;
+                if (body.shape != null) {
+                    any |= emitShapeCustom(builder, body.shape, body.rgb, 1f);
+                } else if (body.box != null) {
+                    any |= emitBoxCustom(builder, body.box, body.rgb, 1f);
                 }
             }
-            if (any) {
-                uploadAdditive(builder);
-            } else {
-                builder.end();
+            if (!any) {
+                builder.endOrDiscardIfEmpty();
+                return;
+            }
+            ShaderInstance shader = bodyShader;
+            applyShellUniforms(shader, viewMatrix, timeSeconds, cameraY, CHAMS_FILL, 0f,
+                    ownDepth.width, ownDepth.height);
+            shader.setSampler("OwnDepth", null);
+            ShaderInstance previousShader = RenderSystem.getShader();
+            RenderSystem.colorMask(false, false, false, false);
+            RenderSystem.disableBlend();
+            RenderSystem.enableDepthTest();
+            RenderSystem.depthMask(true);
+            RenderSystem.depthFunc(GL11.GL_LESS);
+            RenderSystem.enableCull();
+            RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
+            RenderSystem.setShader(() -> shader);
+            try {
+                BufferUploader.drawWithShader(builder.end());
+            } finally {
+                if (previousShader != null) {
+                    RenderSystem.setShader(() -> previousShader);
+                }
+                RenderSystem.colorMask(true, true, true, true);
             }
         } finally {
             if (builder.building()) {
                 builder.endOrDiscardIfEmpty();
             }
         }
+    }
+
+    /** Uploads the uniforms shared by the shell depth prepass and the three colour passes. */
+    private static void applyShellUniforms(ShaderInstance shader, Matrix4f viewMatrix, float timeSeconds,
+                                           double cameraY, float fill, float mode, int viewportWidth,
+                                           int viewportHeight) {
+        var view = shader.getUniform("ViewMat");
+        if (view != null) {
+            view.set(viewMatrix);
+        }
+        var timeUniform = shader.getUniform("Time");
+        if (timeUniform != null) {
+            timeUniform.set(timeSeconds);
+        }
+        var cameraUniform = shader.getUniform("CameraY");
+        if (cameraUniform != null) {
+            cameraUniform.set((float) cameraY);
+        }
+        var fillUniform = shader.getUniform("Fill");
+        if (fillUniform != null) {
+            fillUniform.set(fill);
+        }
+        var biasUniform = shader.getUniform("DepthBias");
+        if (biasUniform != null) {
+            biasUniform.set(DEPTH_BIAS);
+        }
+        var modeUniform = shader.getUniform("Mode");
+        if (modeUniform != null) {
+            modeUniform.set(mode);
+        }
+        var viewportUniform = shader.getUniform("Viewport");
+        if (viewportUniform != null) {
+            viewportUniform.set((float) viewportWidth, (float) viewportHeight);
+        }
+    }
+
+    /**
+     * Draws the model through the {@code byakugan_body} shader against the depth buffer in one of
+     * three passes.
+     *
+     * <p>All passes leave the depth buffer untouched and cull back faces. The visible pass uses
+     * {@code GL_LEQUAL} to lay a dim coloured veil over the lit creature, so a mob in plain sight
+     * reads as a faint tint next to a body behind stone. The two hidden passes use
+     * {@code GL_GREATER}, so they only reach pixels where the level already put something closer -
+     * a wall, a ridge, another body - and together paint the hidden part as a solid chams body plus
+     * an additive glow. Because the split is per pixel, a creature around a corner shows individual
+     * body parts bright and others dim at the exact edge of the wall. {@code DEPTH_BIAS} pulls the
+     * shell a hair towards the camera so equality at the creature's own surface always lands in the
+     * visible pass. The fragment shader also samples the scratch shell-depth target and keeps only
+     * the nearest shell layer, so the creature's own far parts - the far leg, an inner model layer
+     * under clothes or a hat - never count as hidden behind the wall.</p>
+     */
+    private static void drawShapesCustom(List<Body> bodies, Matrix4f viewMatrix, double cameraY,
+                                         float timeSeconds, ShellPass pass, TextureTarget ownDepth) {
+        BufferBuilder builder = Tesselator.getInstance().getBuilder();
+        builder.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR_NORMAL);
+        boolean any = false;
+        try {
+            float alphaScale = switch (pass) {
+                case VISIBLE -> VISIBLE_ALPHA;
+                case SOLID -> CHAMS_ALPHA;
+                case GLOW -> GLOW_ALPHA;
+            };
+            for (Body body : bodies) {
+                float alpha = body.alpha * alphaScale;
+                if (alpha <= 0.001f) {
+                    continue;
+                }
+                if (body.shape != null) {
+                    any |= emitShapeCustom(builder, body.shape, body.rgb, alpha);
+                } else if (body.box != null) {
+                    any |= emitBoxCustom(builder, body.box, body.rgb, alpha);
+                }
+            }
+            if (!any) {
+                builder.endOrDiscardIfEmpty();
+                return;
+            }
+            // The solid pass needs a normal alpha blend over the wall; the additive JSON blend is
+            // applied by Minecraft on every draw and would otherwise turn it into pure light.
+            ShaderInstance shader = pass == ShellPass.SOLID ? bodySolidShader : bodyShader;
+            float fill = switch (pass) {
+                case VISIBLE -> VISIBLE_FILL;
+                case SOLID -> CHAMS_FILL;
+                case GLOW -> GLOW_FILL;
+            };
+            applyShellUniforms(shader, viewMatrix, timeSeconds, cameraY, fill, 1f,
+                    ownDepth.width, ownDepth.height);
+            shader.setSampler("OwnDepth", ownDepth.getDepthTextureId());
+            ShaderInstance previousShader = RenderSystem.getShader();
+            beginShellPass(pass);
+            RenderSystem.setShader(() -> shader);
+            try {
+                BufferUploader.drawWithShader(builder.end());
+            } finally {
+                if (previousShader != null) {
+                    RenderSystem.setShader(() -> previousShader);
+                }
+                endShellPass();
+            }
+        } finally {
+            if (builder.building()) {
+                builder.endOrDiscardIfEmpty();
+            }
+        }
+    }
+
+    /** Depth-tested state for one chakra-shell pass. */
+    private static void beginShellPass(ShellPass pass) {
+        RenderSystem.enableBlend();
+        if (pass == ShellPass.SOLID) {
+            // Normal alpha blend: the solid hidden chams body stays readable even on a bright sky.
+            RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA,
+                    GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
+        } else {
+            // Additive: the visible veil and the hidden glow are light, not paint.
+            RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
+        }
+        RenderSystem.enableDepthTest();
+        RenderSystem.depthMask(false);
+        RenderSystem.depthFunc(pass == ShellPass.VISIBLE ? GL11.GL_LEQUAL : GL11.GL_GREATER);
+        RenderSystem.enableCull();
+        RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
+    }
+
+    private static void endShellPass() {
+        RenderSystem.depthFunc(GL11.GL_LEQUAL);
+        RenderSystem.enableCull();
+        RenderSystem.depthMask(true);
+        RenderSystem.enableDepthTest();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.disableBlend();
+        RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
+    }
+
+    /** Old flat additive silhouette, kept as the fallback under an active shader pack or load error. */
+    private static void drawShapesLegacy(List<Body> bodies, Matrix4f matrix, long time) {
+        BufferBuilder builder = Tesselator.getInstance().getBuilder();
+        builder.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        boolean any = false;
+        try {
+            for (Body body : bodies) {
+                if (body.visible) {
+                    continue;
+                }
+                float alpha = body.alpha * 0.34f;
+                if (body.shape != null) {
+                    any |= emitShape(builder, matrix, body.shape, body.rgb, alpha, time,
+                            (float) body.entity.getY());
+                } else if (body.box != null) {
+                    any |= emitBox(builder, matrix, body.box, body.rgb, body.alpha * 0.14f);
+                }
+            }
+            if (any) {
+                uploadAdditive(builder);
+            } else {
+                builder.endOrDiscardIfEmpty();
+            }
+        } finally {
+            if (builder.building()) {
+                builder.endOrDiscardIfEmpty();
+            }
+        }
+    }
+
+    /**
+     * Emits a captured model for the body shader. Position stays camera-relative world space;
+     * the shader applies the view matrix itself so it can also keep the flow attached to world
+     * height. The normal is the geometric face normal, robust even for renderers that skip normals.
+     */
+    private static boolean emitShapeCustom(BufferBuilder builder, ShapeCapture shape, float[] rgb, float alpha) {
+        float[] data = shape.data();
+        int quads = shape.size() / 4;
+        for (int quad = 0; quad < quads; quad++) {
+            int base = quad * 12;
+            float x0 = data[base], y0 = data[base + 1], z0 = data[base + 2];
+            float x1 = data[base + 3], y1 = data[base + 4], z1 = data[base + 5];
+            float x2 = data[base + 6], y2 = data[base + 7], z2 = data[base + 8];
+            float x3 = data[base + 9], y3 = data[base + 10], z3 = data[base + 11];
+            float ax = x1 - x0, ay = y1 - y0, az = z1 - z0;
+            float bx = x2 - x0, by = y2 - y0, bz = z2 - z0;
+            float nx = ay * bz - az * by;
+            float ny = az * bx - ax * bz;
+            float nz = ax * by - ay * bx;
+            float len = (float) Math.sqrt(nx * nx + ny * ny + nz * nz);
+            if (len < 1.0e-6f) {
+                // Degenerate quad (a strip or two coincident corners): fall back to the next corner.
+                ax = x3 - x0;
+                ay = y3 - y0;
+                az = z3 - z0;
+                nx = ay * bz - az * by;
+                ny = az * bx - ax * bz;
+                nz = ax * by - ay * bx;
+                len = (float) Math.sqrt(nx * nx + ny * ny + nz * nz);
+                if (len < 1.0e-6f) {
+                    nx = 0f;
+                    ny = 1f;
+                    nz = 0f;
+                    len = 1f;
+                }
+            }
+            nx /= len;
+            ny /= len;
+            nz /= len;
+            for (int corner = 0; corner < 4; corner++) {
+                int i = base + corner * 3;
+                builder.vertex(data[i], data[i + 1], data[i + 2])
+                        .color(rgb[0], rgb[1], rgb[2], alpha)
+                        .normal(nx, ny, nz)
+                        .endVertex();
+            }
+        }
+        return quads > 0;
+    }
+
+    private static boolean emitBoxCustom(BufferBuilder builder, AABB box, float[] rgb, float alpha) {
+        float x0 = (float) box.minX, y0 = (float) box.minY, z0 = (float) box.minZ;
+        float x1 = (float) box.maxX, y1 = (float) box.maxY, z1 = (float) box.maxZ;
+        quadNormal(builder, rgb, alpha, -1f, 0f, 0f,
+                x0, y0, z0, x0, y0, z1, x0, y1, z1, x0, y1, z0);
+        quadNormal(builder, rgb, alpha, 1f, 0f, 0f,
+                x1, y0, z1, x1, y0, z0, x1, y1, z0, x1, y1, z1);
+        quadNormal(builder, rgb, alpha, 0f, -1f, 0f,
+                x0, y0, z0, x1, y0, z0, x1, y0, z1, x0, y0, z1);
+        quadNormal(builder, rgb, alpha, 0f, 1f, 0f,
+                x0, y1, z1, x1, y1, z1, x1, y1, z0, x0, y1, z0);
+        quadNormal(builder, rgb, alpha, 0f, 0f, -1f,
+                x1, y0, z0, x0, y0, z0, x0, y1, z0, x1, y1, z0);
+        quadNormal(builder, rgb, alpha, 0f, 0f, 1f,
+                x0, y0, z1, x1, y0, z1, x1, y1, z1, x0, y1, z1);
+        return true;
+    }
+
+    private static void quadNormal(BufferBuilder builder, float[] rgb, float alpha,
+                                   float nx, float ny, float nz,
+                                   float ax, float ay, float az, float bx, float by, float bz,
+                                   float cx, float cy, float cz, float dx, float dy, float dz) {
+        builder.vertex(ax, ay, az).color(rgb[0], rgb[1], rgb[2], alpha).normal(nx, ny, nz).endVertex();
+        builder.vertex(bx, by, bz).color(rgb[0], rgb[1], rgb[2], alpha).normal(nx, ny, nz).endVertex();
+        builder.vertex(cx, cy, cz).color(rgb[0], rgb[1], rgb[2], alpha).normal(nx, ny, nz).endVertex();
+        builder.vertex(dx, dy, dz).color(rgb[0], rgb[1], rgb[2], alpha).normal(nx, ny, nz).endVertex();
     }
 
     /**
@@ -390,136 +839,52 @@ public final class SensingEspRenderer {
         }
     }
 
-    /** One camera-facing quad, used for the hard bright core of a tenketsu node. */
-    private static void emitBillboard(BufferBuilder builder, Matrix4f matrix, Vec3 centre, Vec3 right, Vec3 up,
-                                      double size, float r, float g, float b, float a) {
-        double cx = centre.x;
-        double cy = centre.y;
-        double cz = centre.z;
-        builder.vertex(matrix, (float) (cx - (right.x + up.x) * size), (float) (cy - (right.y + up.y) * size),
-                (float) (cz - (right.z + up.z) * size)).color(r, g, b, a).endVertex();
-        builder.vertex(matrix, (float) (cx + (right.x - up.x) * size), (float) (cy + (right.y - up.y) * size),
-                (float) (cz + (right.z - up.z) * size)).color(r, g, b, a).endVertex();
-        builder.vertex(matrix, (float) (cx + (right.x + up.x) * size), (float) (cy + (right.y + up.y) * size),
-                (float) (cz + (right.z + up.z) * size)).color(r, g, b, a).endVertex();
-        builder.vertex(matrix, (float) (cx - (right.x - up.x) * size), (float) (cy - (right.y - up.y) * size),
-                (float) (cz - (right.z - up.z) * size)).color(r, g, b, a).endVertex();
-    }
-
-    /**
-     * The tenketsu of a body, taken from the model's own captured corners rather than from a guessed
-     * humanoid skeleton. The chakra sense already works this way: it runs the creature's renderer
-     * into a sink and uses the positions the model actually emitted, so the points bend with the pose
-     * instead of hanging in the air. The corners are spread with farthest-point sampling, which keeps
-     * the nodes on the extremities of the silhouette - hands, feet, head - and leaves the shape
-     * readable at a glance.
-     */
-    private static List<Vec3> tenketsuOf(ShapeCapture shape, AABB box) {
-        if (shape != null) {
-            List<Vec3> points = shape.points();
-            if (points.size() >= MAX_TENKETSU) {
-                return farthestPoints(points, MAX_TENKETSU);
-            }
-            if (!points.isEmpty()) {
-                return points;
-            }
-        }
-        return box == null ? List.of() : boxPoints(box);
-    }
-
-    /**
-     * Picks {@code count} points that are as far apart from each other as possible. The first node is
-     * the top of the model - the head is the one point a viewer looks for first - and every next one
-     * is the corner with the largest distance to everything already chosen, which spreads the rest
-     * over hands, feet and the corners of the body.
-     */
-    private static List<Vec3> farthestPoints(List<Vec3> points, int count) {
-        List<Vec3> chosen = new ArrayList<>(count);
-        // The head is picked from the full list, not the thinned pool, so the top of the model is
-        // never skipped by the stride.
-        Vec3 first = points.get(0);
-        for (Vec3 point : points) {
-            if (point.y > first.y) {
-                first = point;
-            }
-        }
-        chosen.add(first);
-
-        int stride = Math.max(1, points.size() / TENKETSU_SAMPLE);
-        List<Vec3> pool = new ArrayList<>(Math.min(points.size(), TENKETSU_SAMPLE) + 1);
-        for (int i = 0; i < points.size(); i += stride) {
-            pool.add(points.get(i));
-        }
-        if (pool.isEmpty()) {
-            return chosen;
-        }
-
-        while (chosen.size() < count) {
-            Vec3 next = null;
-            double nextBest = -1.0d;
-            for (Vec3 point : pool) {
-                double nearest = Double.MAX_VALUE;
-                for (Vec3 selected : chosen) {
-                    nearest = Math.min(nearest, point.distanceToSqr(selected));
-                }
-                if (nearest > nextBest) {
-                    nextBest = nearest;
-                    next = point;
-                }
-            }
-            // Once the remaining corners coincide there is nothing left worth marking.
-            if (next == null || nextBest < 1.0e-4d) {
-                break;
-            }
-            chosen.add(next);
-        }
-        return chosen;
-    }
-
-    /** The fallback nodes for a renderer that refused to be captured: the box's own corners. */
-    private static List<Vec3> boxPoints(AABB box) {
-        List<Vec3> points = new ArrayList<>(8);
-        for (int i = 0; i < 8; i++) {
-            points.add(new Vec3(
-                    (i & 1) == 0 ? box.minX : box.maxX,
-                    (i & 2) == 0 ? box.minY : box.maxY,
-                    (i & 4) == 0 ? box.minZ : box.maxZ));
-        }
-        return points;
-    }
-
-    /** Chakra colours by kind: hostile, animal, and the deep blue-white of people and bosses. */
+    /** Chakra colours by kind: green for peaceful, red for hostile, blue for people and bosses. */
     private static float[] chakraColour(LivingEntity entity) {
-        if (entity instanceof Player || entity.getMaxHealth() >= 100f) {
-            // Blue rather than white-blue: the additive blend pushes anything bright towards white
-            // and the picture loses every colour the eye is supposed to be distinguishing.
-            return new float[]{0.42f, 0.70f, 1.0f};
+        if (entity instanceof Player) {
+            return new float[]{0.35f, 0.70f, 1.0f};
         }
         if (entity instanceof Enemy) {
-            return new float[]{0.95f, 0.42f, 0.62f};
+            return new float[]{1.0f, 0.22f, 0.24f};
         }
-        return new float[]{0.45f, 0.95f, 0.80f};
+        if (entity.getMaxHealth() >= 100f) {
+            return new float[]{0.35f, 0.70f, 1.0f};
+        }
+        return new float[]{0.30f, 1.0f, 0.42f};
     }
 
     /**
-     * @return whether the creature can be seen from the camera without a block in the way. The
-     *         answer is cached for a few ticks: the ray is cheap, but it is not free and a wall does
-     *         not move between frames.
+     * How much of the body is hidden behind blocks, from 0 (fully in plain sight) to 1 (fully
+     * blocked). Three rays - feet, chest and head - are sampled instead of one chest ray. The
+     * shader path no longer uses this: per-pixel depth decides which part is hidden. It stays for
+     * the shader-pack fallback, which cannot rely on the pack's depth buffer. The answer is cached
+     * for a few ticks because walls do not move every frame.
      */
-    private static boolean hasLineOfSight(Minecraft mc, LivingEntity entity, Vec3 cam) {
+    private static float occlusion(Minecraft mc, LivingEntity entity, Vec3 cam) {
         long now = mc.level.getGameTime();
         SightSample cached = SIGHT.get(entity.getId());
         if (cached != null && now - cached.tick < SIGHT_TICKS) {
-            return cached.visible;
+            return cached.hidden;
         }
-        Vec3 target = new Vec3(entity.getX(), entity.getY() + entity.getBbHeight() * 0.65d, entity.getZ());
-        boolean visible = mc.level.clip(new ClipContext(cam, target, ClipContext.Block.VISUAL,
-                ClipContext.Fluid.NONE, mc.player)).getType() == HitResult.Type.MISS;
+        double x = entity.getX();
+        double z = entity.getZ();
+        double y = entity.getY();
+        double height = entity.getBbHeight();
+        int blocked = 0;
+        for (double part : new double[]{0.18d, 0.55d, 0.88d}) {
+            Vec3 target = new Vec3(x, y + height * part, z);
+            boolean hit = mc.level.clip(new ClipContext(cam, target, ClipContext.Block.VISUAL,
+                    ClipContext.Fluid.NONE, mc.player)).getType() != HitResult.Type.MISS;
+            if (hit) {
+                blocked++;
+            }
+        }
+        float hidden = blocked / 3f;
         if (SIGHT.size() > 256) {
             SIGHT.clear();
         }
-        SIGHT.put(entity.getId(), new SightSample(visible, now));
-        return visible;
+        SIGHT.put(entity.getId(), new SightSample(hidden, now));
+        return hidden;
     }
 
     private static void beginAdditive() {
@@ -569,22 +934,21 @@ public final class SensingEspRenderer {
         }
     }
 
-    /** One creature prepared for the eye pass: colour, depth fade, silhouette and nodes. */
+    /** One creature prepared for the eye pass: colour, depth fade and captured silhouette. */
     private static final class Body {
 
         final LivingEntity entity;
         final float[] rgb;
         final float alpha;
         final float pulse;
+        /** Ray-based visibility, used only by the legacy shader-pack fallback. */
         final boolean visible;
         final ShapeCapture shape;
         final AABB box;
         final Vec3 centre;
-        final List<Vec3> nodes;
-        final double distance;
 
         Body(LivingEntity entity, float[] rgb, float alpha, float pulse, boolean visible,
-             ShapeCapture shape, AABB box, Vec3 centre, List<Vec3> nodes, double distance) {
+             ShapeCapture shape, AABB box, Vec3 centre) {
             this.entity = entity;
             this.rgb = rgb;
             this.alpha = alpha;
@@ -593,19 +957,17 @@ public final class SensingEspRenderer {
             this.shape = shape;
             this.box = box;
             this.centre = centre;
-            this.nodes = nodes;
-            this.distance = distance;
         }
     }
 
     /** A cached line-of-sight answer, valid for {@link #SIGHT_TICKS} ticks. */
     private static final class SightSample {
 
-        final boolean visible;
+        final float hidden;
         final long tick;
 
-        SightSample(boolean visible, long tick) {
-            this.visible = visible;
+        SightSample(float hidden, long tick) {
+            this.hidden = hidden;
             this.tick = tick;
         }
     }
@@ -620,8 +982,10 @@ public final class SensingEspRenderer {
      * <p>The motes are placed on the creature's own model, not on its bounding box: the renderer is
      * run once into a vertex sink and the positions it would have drawn are collected, so the shell
      * traces the actual shape - head, legs, held sword and all. A beginner sees only a share of them
-     * and a master sees more, which is what makes one creature recognisable before another, but the
-     * share is capped well below the whole: the sense stays a faint shimmer of chakra.</p>
+     * and a master sees more, which is what makes a creature's shape resolve with training, but the
+     * share is capped well below the whole: the sense stays a faint shimmer of chakra. Every mote
+     * is the same white, so the sense tells a body is there without telling what kind of creature
+     * it is - identifying it is left to the shape and to the Byakugan.</p>
      *
      * <p>While the sense is dissolving the shell is drawn the same way, just dimmer, so the picture
      * comes apart as specks rather than blinking out.</p>
@@ -654,7 +1018,8 @@ public final class SensingEspRenderer {
                 float density = Math.max(intensity, 0.15f);
                 // Faint on purpose: the sense is a shimmer of chakra through the wall, not a light.
                 float alpha = fade * (0.10f + 0.30f * density);
-                float[] rgb = colourOf(entity);
+                // Same white for every creature, so the colour never gives the mob's kind away.
+                float[] rgb = MOTE_WHITE;
                 double distance = Math.sqrt(entity.distanceToSqr(cam));
                 // Motes grow with distance so a creature a few chunks away still reads as a speck
                 // instead of a single pixel.
@@ -693,7 +1058,7 @@ public final class SensingEspRenderer {
             if (any) {
                 uploadDepthFree(builder);
             } else {
-                builder.end();
+                builder.endOrDiscardIfEmpty();
             }
         } finally {
             if (builder.building()) {
@@ -714,19 +1079,29 @@ public final class SensingEspRenderer {
                 (EntityRenderer<LivingEntity>) mc.getEntityRenderDispatcher().getRenderer(entity);
         PointCapture capture = new PointCapture();
         PoseStack pose = new PoseStack();
-        Vec3 position = entity.getPosition(partial);
         // A fresh identity pose, translated only to the entity's camera-relative place: the recorded
         // points are then camera-relative world positions, ready for the view matrix above.
-        pose.translate(position.x - cam.x, position.y - cam.y, position.z - cam.z);
-        float yaw = Mth.rotLerp(partial, entity.yRotO, entity.getYRot());
+        translateForRender(pose, renderer, entity, partial, cam);
+        float yaw = renderYaw(entity, partial);
         captureDepth++;
+        // A third-party renderer may set the shader colour (hurt flash, alpha fade) and then throw;
+        // the world shaders keep their ColorModulator uniform between draws, so a colour left at zero
+        // would paint the terrain black from then on. Restore the capture's surroundings.
+        final float[] colour = RenderSystem.getShaderColor().clone();
+        ShaderInstance shaderBefore = RenderSystem.getShader();
         try {
             renderer.render(entity, yaw, partial, pose, capture.source(), LightTexture.FULL_BRIGHT);
         } catch (RuntimeException ignored) {
             // A third-party renderer is not required to like being invoked outside the usual entity
             // pass; the shell simply falls back to the box for that creature.
+            complain("Chakra shell: " + renderer.getClass().getName()
+                    + " threw while being captured, using its box instead");
             return List.of();
         } finally {
+            RenderSystem.setShaderColor(colour[0], colour[1], colour[2], colour[3]);
+            if (shaderBefore != null) {
+                RenderSystem.setShader(() -> shaderBefore);
+            }
             captureDepth--;
         }
         return capture.points();
@@ -745,22 +1120,58 @@ public final class SensingEspRenderer {
                 (EntityRenderer<LivingEntity>) mc.getEntityRenderDispatcher().getRenderer(entity);
         ShapeCapture capture = new ShapeCapture();
         PoseStack pose = new PoseStack();
-        Vec3 position = entity.getPosition(partial);
-        pose.translate(position.x - cam.x, position.y - cam.y, position.z - cam.z);
-        float yaw = Mth.rotLerp(partial, entity.yRotO, entity.getYRot());
+        translateForRender(pose, renderer, entity, partial, cam);
+        float yaw = renderYaw(entity, partial);
         captureDepth++;
+        // Same guard as shapePoints: the captured renderer owns the shader colour while it runs.
+        final float[] colour = RenderSystem.getShaderColor().clone();
+        ShaderInstance shaderBefore = RenderSystem.getShader();
         try {
             renderer.render(entity, yaw, partial, pose, capture.source(), LightTexture.FULL_BRIGHT);
         } catch (RuntimeException ignored) {
+            // The shell falls back to the box for this creature.
+            complain("Chakra shell: " + renderer.getClass().getName()
+                    + " threw while being captured, using its box instead");
             return null;
         } finally {
+            RenderSystem.setShaderColor(colour[0], colour[1], colour[2], colour[3]);
+            if (shaderBefore != null) {
+                RenderSystem.setShader(() -> shaderBefore);
+            }
             captureDepth--;
         }
         return capture.size() >= 4 ? capture : null;
     }
 
+    /**
+     * Places a capture pose exactly where the world pass placed the entity this frame: the same
+     * linearly interpolated position from {@code xOld}, the renderer's own render offset
+     * (crouching players, sleeping entities) and the world pass's {@link #renderYaw} yaw. Without
+     * this the shell would drift off the lit model while a mob moves, turns or crouches, and the
+     * depth tests would classify the displaced parts as hidden.
+     */
+    private static void translateForRender(PoseStack pose, EntityRenderer<LivingEntity> renderer,
+                                           LivingEntity entity, float partial, Vec3 cam) {
+        Vec3 position = renderPosition(entity, partial);
+        Vec3 offset = renderer.getRenderOffset(entity, partial);
+        pose.translate(position.x - cam.x + offset.x, position.y - cam.y + offset.y,
+                position.z - cam.z + offset.z);
+    }
+
+    /** Linear interpolation used by the level's entity pass ({@code xOld} to current position). */
+    private static Vec3 renderPosition(LivingEntity entity, float partial) {
+        return new Vec3(Mth.lerp(partial, entity.xOld, entity.getX()),
+                Mth.lerp(partial, entity.yOld, entity.getY()),
+                Mth.lerp(partial, entity.zOld, entity.getZ()));
+    }
+
+    /** Yaw the level pass hands to the entity renderer; rotLerp would take the short way round 180. */
+    private static float renderYaw(LivingEntity entity, float partial) {
+        return Mth.lerp(partial, entity.yRotO, entity.getYRot());
+    }
+
     private static AABB interpolatedBox(LivingEntity entity, float partial) {
-        Vec3 p = entity.getPosition(partial);
+        Vec3 p = renderPosition(entity, partial);
         return entity.getBoundingBox().move(p.x - entity.getX(), p.y - entity.getY(), p.z - entity.getZ());
     }
 
@@ -776,21 +1187,6 @@ public final class SensingEspRenderer {
             case 4 -> new Vec3(Mth.lerp(u, box.minX, box.maxX), Mth.lerp(v, box.minY, box.maxY), box.minZ);
             default -> new Vec3(Mth.lerp(u, box.minX, box.maxX), Mth.lerp(v, box.minY, box.maxY), box.maxZ);
         };
-    }
-
-    /** Green for ordinary creatures, red for hostile ones, aqua for other people. */
-    private static float[] colourOf(LivingEntity entity) {
-        Player self = Minecraft.getInstance().player;
-        if (self != null && entity != self && entity.isAlliedTo(self)) {
-            return new float[]{0.55f, 1.0f, 0.55f};
-        }
-        if (entity instanceof Player) {
-            return new float[]{0.45f, 0.85f, 1.0f};
-        }
-        if (entity instanceof Enemy) {
-            return new float[]{1.0f, 0.35f, 0.35f};
-        }
-        return new float[]{0.4f, 1.0f, 0.5f};
     }
 
     /** Emits one camera-facing quad: the mote is a billboard, not a flat sheet. */
@@ -888,7 +1284,7 @@ public final class SensingEspRenderer {
     /**
      * A vertex consumer that keeps the model's quads in order and drops everything else. Unlike
      * {@link PointCapture} the raw vertex stream keeps repeated corners, because a face needs all
-     * four of them; {@link #points()} folds them back into the surface points the tenketsu use.
+     * four of them.
      */
     private static final class ShapeCapture implements VertexConsumer {
 
@@ -907,26 +1303,6 @@ public final class SensingEspRenderer {
         /** @return how many vertices were captured. */
         int size() {
             return this.count / 3;
-        }
-
-        /**
-         * The model's corners, deduplicated the same way the chakra sense's point capture does it:
-         * a cube repeats every corner once per face, so rounding to a hundredth of a block folds the
-         * copies (and parts that happen to overlap) into one point on the surface.
-         */
-        List<Vec3> points() {
-            List<Vec3> points = new ArrayList<>();
-            Set<Vec3> unique = new HashSet<>();
-            for (int i = 0; i + 2 < this.count; i += 3) {
-                Vec3 point = new Vec3(
-                        Math.round(this.data[i] * 100f) / 100d,
-                        Math.round(this.data[i + 1] * 100f) / 100d,
-                        Math.round(this.data[i + 2] * 100f) / 100d);
-                if (unique.add(point)) {
-                    points.add(point);
-                }
-            }
-            return points;
         }
 
         @Override

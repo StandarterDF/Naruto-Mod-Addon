@@ -2,6 +2,7 @@ package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.ToggleState;
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.ModeResourceCurve;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.config.NarutoConfig;
@@ -22,12 +23,6 @@ public class SenriganEvasionAbility extends Ability implements Ability.Toggled, 
 
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "senrigan_evasion");
 
-    /** Chakra burnt passively for every tick the stance is held. */
-    private static final float PASSIVE_DRAIN = 0.5f;
-
-    /** Passive drain at full mastery. */
-    private static final float PASSIVE_DRAIN_MAX = 0.35f;
-
     /** Chakra burnt for every hit that would have landed. */
     private static final float HIT_COST = 5.0f;
 
@@ -47,6 +42,18 @@ public class SenriganEvasionAbility extends Ability implements Ability.Toggled, 
     }
 
     @Override
+    public boolean canStartToggle(Player player, INinjaData ninjaData) {
+        if (!super.canStartToggle(player, ninjaData)) {
+            return false;
+        }
+        // Switching evasion on feeds the stance and the eye that wears it once. The stance drains
+        // per tick, so the opening is read as mid class.
+        ninjaData.addModeStrainSeconds(ID, 2.0f);
+        ninjaData.addModeStrainSeconds(new ResourceLocation("narutoaddon", "senrigan"), 1.0f);
+        return true;
+    }
+
+    @Override
     public boolean handleCost(Player player, INinjaData ninjaData, int chargeAmount) {
         if (!NarutoConfig.senriganEnabled) {
             player.displayClientMessage(Component.translatable("jutsu.fail.senrigan.disabled")
@@ -59,7 +66,9 @@ public class SenriganEvasionAbility extends Ability implements Ability.Toggled, 
                             .withStyle(ChatFormatting.RED), true);
             return false;
         }
-        float cost = Mastery.scaled(ninjaData, this, PASSIVE_DRAIN, PASSIVE_DRAIN_MAX);
+        // The stance drains on the shared curve (mastery is already inside it); the per-hit price
+        // below stays a separate reactive cost.
+        float cost = ModeResourceCurve.currentUpkeepPerTick(ID, ninjaData);
         if (ninjaData.getChakra() < cost) {
             return false;
         }

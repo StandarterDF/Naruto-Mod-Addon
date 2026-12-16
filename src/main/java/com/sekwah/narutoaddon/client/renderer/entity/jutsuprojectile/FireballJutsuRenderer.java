@@ -15,6 +15,11 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 
+/**
+ * Draws the fireball jutsu projectile: the shared {@link FireballJutsuModel} sphere, grown from the
+ * initial to the full scale over its flight time and spun, lit at full block light so it reads as
+ * fire at night.
+ */
 public class FireballJutsuRenderer extends EntityRenderer<FireballJutsuEntity> {
    public static final ResourceLocation FIREBALL_TEX = new ResourceLocation("narutomod", "textures/entity/jutsu/projectiles/fireball.png");
    private static final RenderType RENDER_TYPE = RenderType.entityTranslucent(FIREBALL_TEX);

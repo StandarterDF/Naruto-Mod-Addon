@@ -36,9 +36,10 @@ import net.minecraftforge.fml.common.Mod;
  *
  * <p>The mode techniques themselves only write what they are doing - the mark, the marker, the
  * modifiers - because a technique cannot see somebody else's healing or a blow that has not landed
- * yet. Those are consequences of a mark, and they live here: a body under a curse seal mends at half
- * or a quarter rate, a charged body answers a touch with a shock, and standing in water grounds the
- * charge outright.</p>
+ * yet. Those are consequences of a mark, and they live here: a body under a curse seal mends at a
+ * rate that eases with the caster's mastery of that seal - half up to three quarters for the first
+ * stage, a quarter up to half for the second - a charged body answers a touch with a shock, and
+ * standing in water grounds the charge outright.</p>
  *
  * <p>The marks also have to be cleaned up. A stance that ends properly takes its own marks and
  * modifiers off in {@code handleAbilityEnded}, but a death, a relog or a mark that simply ran out
@@ -57,9 +58,10 @@ public final class ModeSealEvents {
     }
 
     /**
-     * The curse seal's price is paid where healing happens: a body holding the first stage keeps half
-     * of what it is given, and a body holding the second keeps a quarter. Healing that is ground down
-     * to nothing is dropped altogether rather than left as a zero-amount event.
+     * The curse seal's price is paid where healing happens. The factor is asked of the ability and
+     * eases with the caster's mastery of that seal: the first stage keeps between half and three
+     * quarters of what it is given, the second between a quarter and half. Healing that is ground
+     * down to nothing is dropped altogether rather than left as a zero-amount event.
      */
     @SubscribeEvent
     public static void onLivingHeal(LivingHealEvent event) {
@@ -127,7 +129,9 @@ public final class ModeSealEvents {
 
         data.putLong(ZAP_READY_TAG, now + LightningModeAbility.zapCooldown(ninjaData));
         com.sekwah.narutoaddon.util.KillCredit.credit(caster, attacker);
-        attacker.hurt(caster.damageSources().magic(), LightningModeAbility.zapDamage(ninjaData));
+        attacker.hurt(caster.damageSources().magic(),
+                com.sekwah.narutoaddon.util.ChakraScaling.scaleFlat(ninjaData,
+                        LightningModeAbility.zapDamage(ninjaData)));
         if (caster.level() instanceof ServerLevel level) {
             level.sendParticles(ParticleTypes.ELECTRIC_SPARK,
                     attacker.getX(), attacker.getY() + attacker.getBbHeight() * 0.6d, attacker.getZ(),

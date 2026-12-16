@@ -50,7 +50,7 @@ public class FlameFistAbility extends Ability implements Ability.Toggled, Abilit
     /** How long a struck target, or a mob that struck the caster, stays alight. */
     public static final int BURN_SECONDS = 3;
 
-    /** Burn at full mastery: twice the base, so the stance grows without becoming a fire lock. */
+    /** Burn at full mastery: 8 seconds against the base 3 (lerped in {@link #burnTicks}), so the stance grows without becoming a fire lock. */
     public static final int BURN_SECONDS_MAX = 8;
 
     /** Extra fire damage a blow carries, before the shared elemental multipliers. */

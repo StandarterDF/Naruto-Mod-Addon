@@ -13,7 +13,9 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * More of a slight speed boost than an actual dash
+ * Fires a volley of water bullets: three at no mastery, four at full
+ * (Mastery.scaledInt), spaced fifteen ticks apart, each carrying the caster's mastery.
+ * Instant cast, ElementalPower chakra cost, four-second cooldown.
  */
 public class WaterBulletJutsuAbility extends Ability implements Ability.Cooldown {
     /**

@@ -20,8 +20,10 @@ import net.minecraft.world.phys.Vec3;
  * of those read as a stack of horizontal marks. The blade is therefore drawn here as a world-space
  * quad in the plane of the swing: the sprite is a vertical crescent (see
  * {@code tools/make_kubikiribocho_arc.py}), its belly leads the wave along the direction of travel
- * and its tips trail behind the caster. The reach and half-height are the ones the server cuts
- * with, so the visible edge and the cutting edge are one edge.</p>
+ * and its tips trail behind the caster. The crescent's size is a render constant
+ * ({@code HALF_HEIGHT}/{@code HALF_WIDTH}); the server cuts by its own range and lateral
+ * tolerance, and the quad's belly rides the wave's front so the visible edge tracks the cutting
+ * front.</p>
  */
 public class TravellingArcRenderer extends EntityRenderer<TravellingArcEntity> {
 

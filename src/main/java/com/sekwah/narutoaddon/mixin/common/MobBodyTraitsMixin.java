@@ -1,5 +1,6 @@
 package com.sekwah.narutoaddon.mixin.common;
 
+import com.sekwah.narutoaddon.abilities.jutsus.WaterHandAbility;
 import com.sekwah.narutoaddon.abilities.mindtransfer.MindTransferManager;
 import com.sekwah.narutoaddon.abilities.utility.WaterWalkAbility;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
@@ -18,8 +19,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  *
  * <p>Mind transfer copies attributes, gear, flight, water breathing, fire immunity and the body's
  * right-click trick (see {@code MindBodyAbilities}). Everything else a mob does by virtue of its
- * class is lost, because the caster is still a {@link Player} entity. Three of those traits are
- * movement rules rather than attributes, and each lives in a different place:</p>
+ * class is lost, because the caster is still a {@link Player} entity. Four of those traits are not
+ * attributes, and each lives in a different place:</p>
  *
  * <ul>
  *   <li><b>Wall crawl</b> - {@code Spider#onClimbable}. Answering it makes
@@ -27,8 +28,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  *       the descent, the whole vanilla spider behaviour.</li>
  *   <li><b>Walking on lava</b> - {@code Strider#canStandOnFluid}. The collision context uses it to
  *       give the fluid a standable surface, so this is all a strider body needs.</li>
- *   <li><b>No fall damage</b> - the {@code #minecraft:fall_damage_immune} entity-type tag, read by
- *       {@code calculateFallDamage}. Returning 0 keeps the damage and the landing sound away.</li>
+ *   <li><b>No fall damage</b> - this mixin cancels {@code calculateFallDamage} at HEAD with 0, which
+ *       keeps the damage and the landing sound away. The vanilla {@code #minecraft:fall_damage_immune}
+ *       tag is a separate check inside the same method.</li>
  *   <li><b>What the body is</b> - {@code getMobType}, which the rest of vanilla reads for smite and
  *       bane of arthropods, for an undead body's poison immunity and inverted healing, and for an
  *       illager body in an evoker's wololo. This one is answered on the server only; the client
@@ -69,13 +71,17 @@ public abstract class MobBodyTraitsMixin {
     }
 
     /**
-     * Water Walking holds the caster on lava as well as on water.
+     * Water Walking holds the caster on lava only while the water hand is worn as well.
      *
      * <p>Lava is the one surface the water stance could not fake with movement alone: the vanilla
      * lava branch of {@code travel} is slow and pulls the body down, so pinning the height every
      * tick read as wading. Giving the fluid a standable top - the same hook a strider uses - lets
      * the ordinary walking code do the work. Water itself keeps the stance's own surface logic, so
      * its feel does not change.</p>
+     *
+     * <p>The pair is deliberate: the water hand is a passive film over arm and boots, and Water
+     * Walking is what actually puts the feet on a surface. Neither alone may answer yes for lava;
+     * Water Walking by itself remains a water-only stance.</p>
      */
     @Inject(method = "canStandOnFluid", at = @At("HEAD"), cancellable = true)
     private void narutoaddon$walkOnLavaWithWaterWalking(FluidState fluid, CallbackInfoReturnable<Boolean> cir) {
@@ -86,7 +92,7 @@ public abstract class MobBodyTraitsMixin {
             return;
         }
         INinjaData data = player.getCapability(NinjaCapabilityHandler.NINJA_DATA).resolve().orElse(null);
-        if (WaterWalkAbility.isActive(data)) {
+        if (WaterWalkAbility.isActive(data) && WaterHandAbility.isActive(data)) {
             cir.setReturnValue(true);
         }
     }

@@ -150,11 +150,6 @@
         },
         {
           "type": "minecraft:item",
-          "name": "narutoaddon:scroll_workbench",
-          "weight": 1
-        },
-        {
-          "type": "minecraft:item",
           "name": "narutomod:katana",
           "weight": 3
         }

@@ -26,9 +26,10 @@ import net.minecraft.resources.ResourceLocation;
  *   <li>a dimmer halo just outside the body, which softens the edge.</li>
  * </ol>
  *
- * <p>Only the body parts are drawn - head, torso, arms and legs - never the skin's clothing overlays
- * (jacket, sleeves, pants). Those overlays sit outside the body by design, so a shell that copied
- * them poked out through armour and clothes.</p>
+ * <p>The whole model is drawn in every pass - head, torso, arms, legs and the skin's clothing
+ * overlays (jacket, sleeves, pants) alike. Copying only the bare limbs was the second version's
+ * mistake: the overlays sit a hair outside the body, so a shell that skipped them left those
+ * layers poking out of the aura.</p>
  *
  * <p>Which aura to draw, and its colour, come from {@link ModeAura}; this class only knows how to put
  * a body-shaped glow on screen.</p>
@@ -101,6 +102,19 @@ public class ModeAuraLayer extends RenderLayer<AbstractClientPlayer, PlayerModel
      */
     public static void drawShell(PlayerModel<?> model, PoseStack poseStack, MultiBufferSource buffer,
                                  ModeAura aura, float alpha, float ageInTicks) {
+        drawShell(model, poseStack, buffer, aura, alpha, ageInTicks, true);
+    }
+
+    /**
+     * Same shell, with an option to drop the outer halo pass.
+     *
+     * <p>Shadow clones use the simplified form ({@code full = false}): the tinted body and its
+     * flowing plasma stay, while the wider halo pass is what a crowd of copies cannot afford - it is
+     * another complete player model drawn into the translucent buffer per clone. The caster's own
+     * shell keeps the full three passes.</p>
+     */
+    public static void drawShell(PlayerModel<?> model, PoseStack poseStack, MultiBufferSource buffer,
+                                 ModeAura aura, float alpha, float ageInTicks, boolean full) {
         // Iris draws every entity layer once into its shadow map. A translucent shell of light has no
         // place there: it adds a body-shaped shadow that shimmers with the pose, and on some packs it
         // bleeds back into the visible frame. Skipping the pass is enough.
@@ -111,7 +125,7 @@ public class ModeAuraLayer extends RenderLayer<AbstractClientPlayer, PlayerModel
         // additive blending this shell is built from: under a pack the aura flickers. There the shell
         // falls back to ordinary translucent entity passes, which every pack already understands.
         if (ShaderCompat.shadersActive()) {
-            drawShaderSafe(model, poseStack, buffer, aura, alpha);
+            drawShaderSafe(model, poseStack, buffer, aura, alpha, full);
             return;
         }
 
@@ -129,28 +143,34 @@ public class ModeAuraLayer extends RenderLayer<AbstractClientPlayer, PlayerModel
                 0.0f, (ageInTicks * 0.008f) % 1.0f));
         draw(model, poseStack, flow, aura, alpha * 0.5f, aura.scale());
 
-        // Pass 3: the soft edge - the same plasma, wider and much dimmer.
-        VertexConsumer halo = buffer.getBuffer(RenderType.energySwirl(NOISE,
-                0.5f, (ageInTicks * -0.006f) % 1.0f));
-        draw(model, poseStack, halo, aura, alpha * 0.25f, aura.scale() * HALO);
+        // Pass 3: the soft edge - the same plasma, wider and much dimmer. Clones skip it.
+        if (full) {
+            VertexConsumer halo = buffer.getBuffer(RenderType.energySwirl(NOISE,
+                    0.5f, (ageInTicks * -0.006f) % 1.0f));
+            draw(model, poseStack, halo, aura, alpha * 0.25f, aura.scale() * HALO);
+        }
     }
 
     /**
-     * The shell as a shader pack can draw it: two ordinary translucent entity passes, no custom core
+     * The shell as a shader pack can draw it: ordinary translucent entity passes, no custom core
      * shader and no additive blending.
      *
      * <p>The look is deliberately close to the normal one - the tinted base over the body and a
      * wider, dimmer halo outside it - but the plasma is a still texture instead of a scrolled
      * energy-swirl shader, because that shader is exactly what the packs mishandle. The aura still
-     * breathes: {@code alpha} already carries {@link ModeAura#alphaAt(float)}.</p>
+     * breathes: {@code alpha} already carries {@link ModeAura#alphaAt(float)}. When {@code full} is
+     * false the halo pass is omitted, which halves the translucent geometry for shadow clones.</p>
      */
     private static void drawShaderSafe(PlayerModel<?> model, PoseStack poseStack,
-                                       MultiBufferSource buffer, ModeAura aura, float alpha) {
+                                       MultiBufferSource buffer, ModeAura aura, float alpha, boolean full) {
         RenderType baseType = aura.emissive()
                 ? RenderType.entityTranslucentEmissive(SHEET)
                 : RenderType.entityTranslucent(SHEET);
         draw(model, poseStack, buffer.getBuffer(baseType), aura, alpha, aura.scale());
 
+        if (!full) {
+            return;
+        }
         RenderType haloType = aura.emissive()
                 ? RenderType.entityTranslucentEmissive(NOISE)
                 : RenderType.entityTranslucent(NOISE);

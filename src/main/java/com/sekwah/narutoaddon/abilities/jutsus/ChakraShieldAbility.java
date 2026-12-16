@@ -27,10 +27,10 @@ import java.util.UUID;
  * can be shaped, which is what stops it from being a free top-up between fights.</p>
  *
  * <p>How much protection the bar is worth is what mastery buys here: a freshly learned shield turns
- * chakra into a thin film that barely blunts a couple of blows, and only a shield that has been
- * thrown up many times turns a full bar into a full second health bar. The technique is still paid
- * for in full every time - the whole bar goes into it - so early on it is a costly, modest trick
- * rather than the panic button it becomes later.</p>
+ * chakra into a thin film that barely blunts a couple of blows, and a shield thrown up many times
+ * thickens that film a little - mastery sharpens the shield, it never turns the whole bar into a
+ * full second health bar. The technique is still paid for in full every time - the whole bar goes
+ * into it - so it stays a costly, modest trick rather than a panic button.</p>
  *
  * <p>The same key with Shift held lets go of an unbroken shield: the pool is already shaped chakra
  * and is not refunded, but the slot is free again for a fresh cast.</p>
@@ -56,14 +56,14 @@ public class ChakraShieldAbility extends Ability implements Ability.ShiftCast {
      * fraction of a health bar's worth of protection - so that shaping one is a last resort rather
      * than an answer to every fight.
      */
-    public static final float ARMOUR_PER_CHAKRA_BASE = 0.15f;
+    public static final float ARMOUR_PER_CHAKRA_BASE = 0.01f;
 
     /**
-     * The same rate once the technique is fully mastered: a finished shield turns the whole bar into
-     * about a health bar's worth of protection. The growth is a plain ramp between the two, so every
-     * cast of the technique thickens it a little.
+     * The same rate once the technique is fully mastered. The growth is a plain ramp between the two,
+     * so every cast of the technique thickens the shield a little, but even a finished shield stays
+     * modest: mastery sharpens it, it never turns the whole bar into a second health bar.
      */
-    public static final float ARMOUR_PER_CHAKRA_MASTER = 1.0f;
+    public static final float ARMOUR_PER_CHAKRA_MASTER = 0.04f;
 
     /**
      * Fixed id for the armour modifier, so the shield can be replaced or taken off again reliably

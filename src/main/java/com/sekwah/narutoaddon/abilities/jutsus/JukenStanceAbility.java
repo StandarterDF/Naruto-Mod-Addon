@@ -2,6 +2,7 @@ package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.ToggleState;
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.ModeResourceCurve;
 import com.sekwah.narutoaddon.abilities.NarutoAbilities;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
@@ -26,8 +27,6 @@ public class JukenStanceAbility extends Ability implements Ability.Toggled, Abil
 
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "juken_stance");
 
-    private static final float CHAKRA_PER_TICK = 0.03f;
-
     /** Base chakra cost of a single stance strike, before mastery discount. */
     public static final float STRIKE_CHAKRA = 3.0f;
 
@@ -47,6 +46,10 @@ public class JukenStanceAbility extends Ability implements Ability.Toggled, Abil
     @Override
     public boolean canStartToggle(Player player, INinjaData ninjaData) {
         if (ByakuganAbility.isActive(ninjaData)) {
+            // Taking the stance up feeds it and the eye that wears it once. The stance is held for
+            // free only at half mastery and above, so this is the small share.
+            ninjaData.addModeStrainSeconds(ID, 0.5f);
+            ninjaData.addModeStrainSeconds(new ResourceLocation("narutoaddon", "byakugan"), 0.25f);
             return true;
         }
         player.displayClientMessage(Component.translatable("jutsu.fail.byakugan.required",
@@ -74,7 +77,9 @@ public class JukenStanceAbility extends Ability implements Ability.Toggled, Abil
             // At half mastery the stance is held for free: chakra is spent on the strikes instead.
             return true;
         }
-        float cost = this.masteryCost(ninjaData, CHAKRA_PER_TICK);
+        // The stance drains on the shared curve (mastery is already inside it); below half
+        // mastery it is paid, at half mastery and above it is held for free.
+        float cost = ModeResourceCurve.currentUpkeepPerTick(ID, ninjaData);
         if (ninjaData.getChakra() < cost) {
             player.displayClientMessage(Component.translatable("jutsu.fail.notenoughchakra",
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW)), true);

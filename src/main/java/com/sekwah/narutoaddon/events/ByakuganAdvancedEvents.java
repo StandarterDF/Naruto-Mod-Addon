@@ -32,16 +32,14 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * What the Byakugan does to a body that is not the caster's own, and what an open Sharingan is
- * worth to the panel that draws it.
+ * What the Byakugan does to the bodies around its caster, and what an open eye is worth to the
+ * panel that draws it.
  *
- * <p>Three small rules live here, none of which deserves a class of its own: the circular block
- * that refuses a blow now and then, the pure flow that pushes a weakening effect off a body faster
- * while the eye is reading it, and the upkeep of the mark a Byakugan leaves on somebody. The mark
- * itself is only ever written by the mark ability; this class keeps the glow honest for
- * as long as the stamp says it should last, and then lets both go.</p>
+ * <p>One rule lives here, and it does not deserve a class of its own: the pure flow that pushes a
+ * weakening effect off a body faster while the eye is reading it - for the caster, and within eight
+ * blocks for allies who have learned to read with the eye themselves.</p>
  *
- * <p>The last part is not a rule at all: {@link #tomoeStage(INinjaData)} and
+ * <p>The rest is not a rule at all: {@link #tomoeStage(INinjaData)} and
  * {@link #panelRadius(INinjaData)} are the read-what-the-tree-taught-us helpers the client panel
  * uses. The three tomoe are the existing training nodes of the Sharingan branch - there are no
  * separate stage nodes to keep in sync, so the panel cannot disagree with the tree.</p>
@@ -67,7 +65,7 @@ public final class ByakuganAdvancedEvents {
      */
     private static final String PURE_FLOW_UNLOCK = "mechanic:byakugan_pure_flow";
 
-    /** How often the glow of a mark is renewed, in ticks. */
+    /** How often the glow of a mark is renewed, in ticks. Unused: no mark upkeep lives in this class. */
     private static final int MARK_REFRESH_TICKS = 100;
 
     /**

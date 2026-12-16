@@ -293,7 +293,7 @@ public final class ProgressionRules {
         data.setProgressionVersion(1);
         data.setLegacyProgression(true);
 
-        // 6. try grant six paths knowledge.
+        // 5. try grant six paths knowledge.
         tryGrantSixPaths(player);
     }
 

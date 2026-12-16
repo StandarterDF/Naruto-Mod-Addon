@@ -110,6 +110,8 @@ public class BlackRodAbility extends Ability implements Ability.Cooldown {
             return false;
         }
         ninjaData.useChakra(cost, 20);
+        // The rod is a light touch on the eye: small share to Rinnegan (25).
+        ninjaData.addModeStrainSeconds(new ResourceLocation("narutoaddon", "rinnegan"), 0.5f);
         return true;
     }
 

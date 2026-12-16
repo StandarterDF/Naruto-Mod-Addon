@@ -109,7 +109,8 @@ public class VacuumBladeAbility extends Ability implements Ability.Cooldown {
         float mastery = Mastery.level(ninjaData, this);
         double range = BASE_RANGE + RANGE_PER_MASTERY * mastery;
         TravellingArcEntity wave = new TravellingArcEntity(level, player, range, CONE_DOT,
-                DAMAGE * BladePower.shareOf(player.getMainHandItem()) * (1.0f + 0.5f * mastery),
+                com.sekwah.narutoaddon.util.ChakraScaling.scaleFlat(ninjaData,
+                        DAMAGE * BladePower.shareOf(player.getMainHandItem()) * (1.0f + 0.5f * mastery)),
                 TravellingArcEntity.KIND_VACUUM, false, BLEED_TICKS, MAGIC_SHARE);
         // The same swing that opened the combo may already have cut the body in front of the caster:
         // the crescent carries that cut outward, so it must not bill the same body a second time.

@@ -37,7 +37,7 @@ import java.util.UUID;
 @Mod.EventBusSubscriber(modid = "narutoaddon", bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class SentrySealEvents {
 
-    /** How close to a seal a creeper has to be for the blast to be swallowed, in blocks. */
+    /** How close to a seal a creeper or paper bomb has to be for the blast to be swallowed, in blocks. */
     private static final double ABSORB_RADIUS = 8.0d;
 
     private SentrySealEvents() {

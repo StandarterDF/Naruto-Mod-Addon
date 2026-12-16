@@ -4,7 +4,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Branch-gating data: the required branch tier for every unlock node (193 nodes) and the
+ * Branch-gating data: the required branch tier for every unlock node (188 nodes) and the
  * per-branch node-count thresholds that define those tiers. Passive/root nodes default to 0.
  * Source of truth for the numbers: notes/research/progression/branch-gating.md sections 4-5.
  */
@@ -185,6 +185,7 @@ public final class SkillBranchTiers {
         NODE_TIERS.put("space_phasing", 0);
         NODE_TIERS.put("space_silencer", 1);
         NODE_TIERS.put("space_thread", 2);
+        NODE_TIERS.put("space_workbench", 0);
         // TAIJUTSU
         NODE_TIERS.put("body_fist", 1);
         NODE_TIERS.put("taijutsu_bone_bullets", 3);

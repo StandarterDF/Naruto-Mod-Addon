@@ -78,8 +78,8 @@ public class TrainingWeightsItem extends Item {
     /** Stamina capacity a fully adapted caster gains. */
     public static final float STAMINA_CAPACITY_BONUS_MAX = 20.0f;
 
-    /** Stamina regen per second a fully adapted caster gains. */
-    public static final float STAMINA_REGEN_BONUS_MAX = 0.5f;
+    /** Stamina recovery share a fully adapted caster gains, as a fraction of the natural flow. */
+    public static final float STAMINA_REGEN_BONUS_MAX = 0.10f;
 
     /** Stable id, so the single speed modifier is updated rather than stacked. */
     private static final UUID SPEED_MODIFIER_ID = UUID.fromString("5f0c9a2e-3b71-4d68-9c14-8a2e7d5b0c93");
@@ -162,7 +162,7 @@ public class TrainingWeightsItem extends Item {
         return STAMINA_CAPACITY_BONUS_MAX * adaptation(player);
     }
 
-    /** @return extra stamina regen per second the training grants, only while carried. */
+    /** @return the stamina recovery share the training grants, only while carried. */
     public static float staminaRegenBonus(Player player) {
         if (!isCarrying(player)) {
             return 0.0f;

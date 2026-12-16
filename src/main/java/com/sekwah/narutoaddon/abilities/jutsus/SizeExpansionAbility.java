@@ -2,6 +2,7 @@ package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.ToggleState;
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.ModeResourceCurve;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import net.minecraft.ChatFormatting;
@@ -49,12 +50,11 @@ public class SizeExpansionAbility extends Ability implements Ability.Toggled, Ab
     private static final UUID REACH_MODIFIER_ID = UUID.fromString("4f1c8b27-6a3d-4e95-b2f0-8c7a1d9e5b63");
     private static final UUID SPEED_MODIFIER_ID = UUID.fromString("a9d2f5e1-3b74-4c08-9e6a-7d21b4c8f530");
 
-    /** Two blocks of arm, and a third of the pace given up for it. */
+    /** Two blocks of arm, and a quarter of the pace given up for it, halved at full mastery. */
     private static final double REACH_BONUS = 2.0d;
     private static final double SPEED_PENALTY = -0.25d;
 
-    /** Chakra per tick while the shape is held. */
-    private static final float COST_PER_TICK = 0.35f;
+    /** Ticks before the caster's own regeneration resumes after paying for the shape. */
     private static final int CHAKRA_REGEN_DELAY = 10;
 
     /**
@@ -75,7 +75,8 @@ public class SizeExpansionAbility extends Ability implements Ability.Toggled, Ab
 
     @Override
     public boolean handleCost(Player player, INinjaData ninjaData, int chargeAmount) {
-        float cost = this.masteryCost(ninjaData, COST_PER_TICK);
+        // The shape drains on the shared curve (mastery is already inside it).
+        float cost = ModeResourceCurve.currentUpkeepPerTick(ID, ninjaData);
         if (ninjaData.getChakra() < cost) {
             player.displayClientMessage(Component.translatable("jutsu.fail.notenoughchakra",
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW)), true);

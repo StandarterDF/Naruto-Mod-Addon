@@ -45,6 +45,7 @@ public final class SixPathsOrbRenderer {
         MultiBufferSource.BufferSource buffer = mc.renderBuffers().bufferSource();
         float partialTick = event.getPartialTick();
         long gameTime = mc.level.getGameTime();
+        boolean drawn = false;
 
         for (Player player : mc.level.players()) {
             INinjaData ninjaData = player.getCapability(NinjaCapabilityHandler.NINJA_DATA).orElse(null);
@@ -69,8 +70,13 @@ public final class SixPathsOrbRenderer {
                 continue;
             }
             renderOrbs(player, orbs, camera, poseStack, buffer, partialTick, gameTime);
+            drawn = true;
         }
-        buffer.endBatch();
+        // Only flush when something was written: an unconditional endBatch on the shared render
+        // buffer still costs a batch flush every frame (and a full shader-buffer flush under Iris).
+        if (drawn) {
+            buffer.endBatch();
+        }
     }
 
     private static void renderOrbs(Player player, int count, Camera camera, PoseStack poseStack,
@@ -114,7 +120,7 @@ public final class SixPathsOrbRenderer {
             double py = centerY + sin + bob;
             double pz = centerZ + rightZ * cos;
 
-            TruthSeekerOrbModel.renderSphere(poseStack, consumer, px, py, pz, orbRadius, 0xF000F0);
+            TruthSeekerOrbModel.renderHaloSphere(poseStack, consumer, px, py, pz, orbRadius, 0xF000F0);
         }
 
         poseStack.popPose();

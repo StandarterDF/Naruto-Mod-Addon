@@ -12,9 +12,9 @@ import java.util.Set;
  * The index over {@link Skill} and the one place the rest of the game asks what a caster's learned
  * nodes add up to.
  *
- * <p>Prerequisites are stored as paths in the node table (a node cannot point at one declared after
- * it) and resolved once here, so an unknown path is a startup crash rather than a node that
- * silently never unlocks.</p>
+ * <p>Prerequisites are stored as paths in the node table (a node may point at one declared after
+ * it) and resolved in a second pass here, so an unknown path is a startup crash rather than a node
+ * that silently never unlocks.</p>
  */
 public final class SkillTree {
 

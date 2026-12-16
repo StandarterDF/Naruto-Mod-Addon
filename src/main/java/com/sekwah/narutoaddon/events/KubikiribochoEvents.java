@@ -18,8 +18,8 @@ import net.minecraftforge.fml.common.Mod;
  * Kubikiribocho mends itself on what it kills.
  *
  * <p>The blade is not a sword that can be taken to a forge: the iron in it is the iron it has taken
- * from bodies, and the edge knits back together a little every time the weapon is fed. A quarter of
- * a chipped blade comes back over a fight, which is why the Executioner's Blade is carried rather
+ * from bodies, and the edge knits back together a little every time the weapon is fed. A 12-15% slice of
+ * a chipped blade comes back over a fight (each unlocked Kenjutsu node adds 2%, capped at 90%), which is why the Executioner's Blade is carried rather
  * than maintained - and why losing it is worse than losing an arm.</p>
  *
  * <p>The repair is small and random within a band rather than a fixed slice, so no two kills are

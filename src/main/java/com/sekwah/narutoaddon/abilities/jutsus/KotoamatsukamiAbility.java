@@ -31,10 +31,11 @@ import net.minecraft.world.entity.player.Player;
  *
  * <p>It does not stun, blind or hurt. It simply tells a creature that the person in front of it is
  * on its own side, and a mind told that once does not go looking for a reason to disagree: the
- * creature drops whatever it was fighting and - for ten minutes at first, up to fifteen with
- * mastery - refuses to take the caster for an enemy again. The illusion is broken the moment the
- * caster strikes it, which is the whole shape of the technique: it buys a way past a guard rather
- * than a way through one, and the first blow has to be worth the ten minutes it ends.</p>
+ * creature drops whatever it was fighting and - for thirty minutes at first, up to forty-five with
+ * mastery - refuses to take the caster for an enemy again. While the belief lasts it also fights
+ * the caster's enemies and follows when it falls too far behind. The illusion is broken the moment
+ * the caster strikes it, which is the whole shape of the technique: it buys a way past a guard
+ * rather than a way through one, and the first blow has to be worth the thirty minutes it ends.</p>
  *
  * <p>A mind that is too strong cannot be told something it does not already believe: creatures
  * with more than fifty times the caster's own maximum health - five thousand percent - are refused,
@@ -73,8 +74,8 @@ public class KotoamatsukamiAbility extends Ability implements Ability.Cooldown {
     private static final float COST = 120.0f;
     private static final int COOLDOWN = 20 * 60 * 10;
 
-    /** Ten minutes at zero mastery, growing to fifteen minutes at full mastery. */
-    private static final int DURATION = 20 * 60 * 10;
+    /** Thirty minutes at zero mastery, growing to forty-five minutes at full mastery. */
+    private static final int DURATION = 20 * 60 * 30;
 
     @Override
     public ActivationType activationType() {
@@ -143,6 +144,8 @@ public class KotoamatsukamiAbility extends Ability implements Ability.Cooldown {
             return false;
         }
         ninjaData.useChakra(cost, 20);
+        // The eye tells a mind a lifetime: full share to Sharingan (120, large class).
+        ninjaData.addModeStrainSeconds(new ResourceLocation("narutoaddon", "sharingan"), 5.0f);
         return true;
     }
 
@@ -174,6 +177,9 @@ public class KotoamatsukamiAbility extends Ability implements Ability.Cooldown {
         // Delegate to the shared genjutsu machinery: it clears the piglin brain, points the mob at
         // the caster's enemies, and draws the WITCH particles that mark a mind being worked on.
         GenjutsuEvents.apply(player, target, duration);
+        // A mind persuaded of your friendship stays yours: tame unowned animals the same way a
+        // plain genjutsu does, so the bond outlasts the illusion.
+        GenjutsuJutsuAbility.tryTame(player, target);
 
         // Enchantment glyphs are the vanilla language for a mind being worked on, and the chime is
         // the one sound in the mod's register that reads as a thought arriving rather than a blow.

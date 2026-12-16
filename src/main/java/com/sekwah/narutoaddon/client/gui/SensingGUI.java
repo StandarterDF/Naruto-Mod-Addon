@@ -23,7 +23,8 @@ import java.util.List;
  * <p>It works the same way the substitution log marker does - the point is pushed through the world
  * projection the level render leaves behind, so the marker sits over the real place and slides off
  * screen when the structure is behind the caster. The creature glow, the other half of the sense, is
- * not a drawing at all and lives in {@code ClientSensingData}.</p>
+ * drawn by {@code SensingEspRenderer} (registered in {@code NarutoInGameGUI}); {@code ClientSensingData}
+ * only holds the state that renderer reads.</p>
  */
 public class SensingGUI implements PlayerGUI {
 

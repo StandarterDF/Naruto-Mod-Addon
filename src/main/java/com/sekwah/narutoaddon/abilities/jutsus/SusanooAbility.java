@@ -3,6 +3,7 @@ package com.sekwah.narutoaddon.abilities.jutsus;
 import com.sekwah.narutoaddon.abilities.ToggleState;
 import com.sekwah.narutoaddon.abilities.Ability;
 import com.sekwah.narutoaddon.abilities.ModeResourceCurve;
+import com.sekwah.narutoaddon.abilities.ModeSynergyRules;
 import com.sekwah.narutoaddon.abilities.AbilityUnlocks;
 import com.sekwah.narutoaddon.abilities.NarutoAbilities;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
@@ -45,9 +46,11 @@ import java.util.UUID;
  * up to {@link #SHIELD_BASE} + {@link #SHIELD_MASTERY_BONUS}.</p>
  *
  * <p>It is priced in two parts. Opening the ribcage costs a deep breath of chakra, and every tick
- * after that costs a trickle, so it can be held through a fight but not through a war. On top of that
- * it is paid for in the eye itself: {@link #MAX_TICKS} of unbroken use burns the eye out, and the
- * stance closes the Sharingan for the caster rather than letting them decide to keep going. The
+ * after that costs a rising trickle, so it can be held through a fight but not through a war. On top
+ * of that it is paid for in the eye itself: the residual strain the stance carries (the ledger
+ * {@code NinjaData.tickModeStrain} keeps for it) burns the eye out once it passes
+ * {@link #BURNOUT_BASE_STRAIN} plus {@link #BURNOUT_MASTERY_STRAIN} times the Sharingan mastery -
+ * there is no clock, only fatigue, and the stance does not close the Sharingan for the caster. The
  * damage the shell soaks up is enforced in {@code SharinganAdvancedEvents} on
  * {@code LivingDamageEvent} - after armour and every other reduction, because the pool stands in for
  * health and must be spent on the health the body would actually have lost, not on the raw number
@@ -78,19 +81,14 @@ public class SusanooAbility extends Ability implements Ability.Toggled, Ability.
 
     private static final int CHAKRA_REGEN_DELAY = 20;
 
-    /** How long the ribs may be held before the eye that shapes them gives out, at no mastery. */
-    private static final int MAX_TICKS = 1800;
-
-    /** How much longer a mastered Sharingan holds the ribs: nine times the base at full mastery. */
-    private static final float HOLD_MASTERY_MULTIPLIER = 9.0f;
-
     /**
-     * At this much Sharingan mastery the eye no longer burns out from holding the ribs at all: the
-     * construct can stand for as long as the caster keeps paying chakra. This is the reward for
-     * actually mastering the eye, and it is a threshold rather than another multiplier because an
-     * "almost infinite" timer that still ends is not what a mastered eye should feel like.
+     * The accumulated strain at which the eye burns out, on top of the mastery share: the ledger
+     * {@code NinjaData.tickModeStrain} keeps for this stance is measured against
+     * {@link #BURNOUT_BASE_STRAIN} + {@link #BURNOUT_MASTERY_STRAIN} * Sharingan mastery. A fresh
+     * eye burns out at 120 strain-seconds, a mastered one at 300.
      */
-    private static final float ENDLESS_HOLD_MASTERY = 0.9f;
+    private static final float BURNOUT_BASE_STRAIN = 120.0f;
+    private static final float BURNOUT_MASTERY_STRAIN = 180.0f;
 
     /** What the burnt eye pays afterwards: ten seconds of seeing nothing at all. */
     private static final int BURNOUT_BLIND_TICKS = 200;
@@ -189,6 +187,12 @@ public class SusanooAbility extends Ability implements Ability.Toggled, Ability.
             return false;
         }
         ninjaData.useChakra(cost, opening ? CHAKRA_REGEN_DELAY : 0);
+        if (opening) {
+            // Raising the ribs for the first time feeds the stance and the eye that wears it once.
+            // The opening price is 60, which the strain scale reads as mid class.
+            ninjaData.addModeStrainSeconds(ID, 2.0f);
+            ninjaData.addModeStrainSeconds(new ResourceLocation("narutoaddon", "sharingan"), 1.0f);
+        }
         return true;
     }
 
@@ -215,9 +219,16 @@ public class SusanooAbility extends Ability implements Ability.Toggled, Ability.
 
         mendGuard(player, ninjaData, data, now);
 
-        if (now - data.getLong(SINCE_TAG) >= maxHoldTicks(ninjaData)) {
+        // The eye gives out on accumulated fatigue, not on a clock: the strain ledger NinjaData
+        // keeps for this stance is what the burnout threshold is measured against.
+        if (ninjaData.getLiveModeStrainSeconds(ID) >= burnoutThreshold(ninjaData)) {
             this.burnout(player, ninjaData);
         }
+    }
+
+    /** The accumulated strain at which the eye burns out: 120 at no Sharingan mastery, 300 mastered. */
+    private static float burnoutThreshold(INinjaData ninjaData) {
+        return BURNOUT_BASE_STRAIN + BURNOUT_MASTERY_STRAIN * Mastery.level(ninjaData, SharinganAbility.ID);
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -331,36 +342,21 @@ public class SusanooAbility extends Ability implements Ability.Toggled, Ability.
     }
 
     /**
-     * How long the eye can keep the ribs up: a minute and a half with a fresh Sharingan, fifteen
-     * minutes once the eye itself is mastered. The strain ledger on top of this is shorter or longer
-     * for the same reason, so practising the eye is what makes the construct worth holding. Past
-     * {@link #ENDLESS_HOLD_MASTERY} the eye stops burning out altogether, and only chakra ends the
-     * hold.
-     */
-    private static int maxHoldTicks(INinjaData ninjaData) {
-        float mastery = Mastery.level(ninjaData, SharinganAbility.ID);
-        if (mastery >= ENDLESS_HOLD_MASTERY) {
-            return Integer.MAX_VALUE;
-        }
-        return Math.round(MAX_TICKS * (1.0f + HOLD_MASTERY_MULTIPLIER * mastery));
-    }
-
-    /**
-     * Seconds the ribs can still stand before the eye burns out, or positive infinity once the
-     * Sharingan is past {@link #ENDLESS_HOLD_MASTERY}. The mode timer clamps its chakra forecast to
-     * this: the construct can end while the pool is still full, and the countdown must say so.
+     * Seconds the ribs can still stand before the accumulated strain reaches the burnout threshold.
+     * The ledger grows at {@code sage * armour / (1 + stance mastery)} strain-seconds per real
+     * second while the stance is up - the same factors {@code NinjaData.tickModeStrain} applies -
+     * so the headroom is converted back through them. The eye no longer has a clock, so there is no
+     * endless case: the answer is always a finite number of seconds.
      */
     public static float remainingHoldSeconds(Player player, INinjaData ninjaData) {
-        int maxTicks = maxHoldTicks(ninjaData);
-        if (maxTicks == Integer.MAX_VALUE) {
-            return Float.POSITIVE_INFINITY;
-        }
-        CompoundTag data = player.getPersistentData();
-        if (!data.contains(SINCE_TAG)) {
-            return maxTicks / 20.0f;
-        }
-        long held = Math.max(0L, player.level().getGameTime() - data.getLong(SINCE_TAG));
-        return Math.max(0.0f, (maxTicks - held) / 20.0f);
+        float headroom = Math.max(0.0f, burnoutThreshold(ninjaData)
+                - ninjaData.getLiveModeStrainSeconds(ID));
+        float mastery = Math.max(0.0f, Mastery.level(ninjaData, ID));
+        float perSecond = ModeSynergyRules.sageUpkeepMultiplier(ninjaData)
+                * Math.max(0.0f, ninjaData.getModeStrainMultiplier()) / (1.0f + mastery);
+        // A fully discounted build still accumulates a little; the floor only keeps the division
+        // finite, and the forecast horizon turns a huge answer into "no suffix" anyway.
+        return headroom / Math.max(1.0e-4f, perSecond);
     }
 
     /**
@@ -385,9 +381,11 @@ public class SusanooAbility extends Ability implements Ability.Toggled, Ability.
     }
 
     /**
-     * The eye that holds the ribs gives out: the construct goes, the caster is left blind and the
-     * Sharingan is shut for them. The stance is ended here rather than left for the next upkeep to
-     * discover, so the mark that soaks damage is gone in the same tick the eye closes.
+     * The eye that holds the ribs gives out: the construct goes and the caster is left blind for a
+     * while. The Sharingan itself is NOT shut here - only the strain ledger in
+     * {@code SharinganAdvancedEvents} closes the eye, and a mastered eye keeps wearing it. The
+     * stance is ended here rather than left for the next upkeep to discover, so the mark that soaks
+     * damage is gone in the same tick the eye gives out.
      */
     private void burnout(Player player, INinjaData ninjaData) {
         CompoundTag data = player.getPersistentData();
@@ -404,19 +402,7 @@ public class SusanooAbility extends Ability implements Ability.Toggled, Ability.
                 blindTicks, 0, false, true));
         player.displayClientMessage(Component.translatable("jutsu.susanoo.burnout")
                 .withStyle(ChatFormatting.RED), true);
-        closeEye(player, ninjaData, SharinganAbility.ID);
         ToggleState.clear(ninjaData, ID);
-    }
-
-    /** Shuts one stance on the caster's own data, whichever system asked for it. */
-    private static void closeEye(Player player, INinjaData ninjaData, ResourceLocation abilityId) {
-        if (!ToggleState.isActive(ninjaData, abilityId)) {
-            return;
-        }
-        Ability ability = NarutoAbilities.byId(abilityId);
-        if (ability != null) {
-            ToggleState.deactivate(player, ninjaData, ability);
-        }
     }
 
     /** @return whether the caster is standing inside the ribcage right now. */

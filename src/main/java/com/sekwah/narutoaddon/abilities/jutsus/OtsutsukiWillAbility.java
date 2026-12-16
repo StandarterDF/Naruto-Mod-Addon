@@ -33,7 +33,10 @@ public class OtsutsukiWillAbility extends Ability implements Ability.Toggled, Ab
     /** Gravity radius at full mastery, in blocks. */
     public static final double RADIUS_MAX = 18.0d;
 
-    /** Body gifts at no mastery and at full mastery: a god's frame, not a champion's. */
+    /**
+     * Body gifts at no mastery and at full mastery: a god's frame, not a champion's. The attack
+     * damage pair is Unused - see {@link #attackDamageBonus}.
+     */
     private static final double ATTACK_DAMAGE_BONUS_BASE = 18.0d;
     private static final double ATTACK_DAMAGE_BONUS_MAX = 24.0d;
     private static final double MOVEMENT_SPEED_BONUS_BASE = 0.65d;
@@ -78,6 +81,17 @@ public class OtsutsukiWillAbility extends Ability implements Ability.Toggled, Ab
     @Override
     public ActivationType activationType() {
         return ActivationType.TOGGLE;
+    }
+
+    @Override
+    public boolean canStartToggle(Player player, INinjaData ninjaData) {
+        if (!super.canStartToggle(player, ninjaData)) {
+            return false;
+        }
+        // Wearing the will feeds the mode once. It drains on the curve with no discrete opening
+        // price, so the brief's mid/large range is read as mid class.
+        ninjaData.addModeStrainSeconds(ID, 2.0f);
+        return true;
     }
 
     @Override
@@ -132,7 +146,11 @@ public class OtsutsukiWillAbility extends Ability implements Ability.Toggled, Ab
         this.recordMasteryCredit(player, ninjaData, Ability.MASTERY_CREDIT_PER_TICK);
     }
 
-    /** @return the flat attack damage bonus shared by the caster and their shadow clones. */
+    /**
+     * Unused: the flat attack damage bonus is no longer applied anywhere - {@link #applyModifiers}
+     * adds only speed, health, armor, toughness and knockback, and the ATTACK_DAMAGE modifier is
+     * never added. Kept for reference; only {@link #movementSpeedBonus} is shared with the clones.
+     */
     public static double attackDamageBonus(INinjaData ninjaData) {
         return Mastery.scaled(ninjaData, ID,
                 (float) ATTACK_DAMAGE_BONUS_BASE, (float) ATTACK_DAMAGE_BONUS_MAX);

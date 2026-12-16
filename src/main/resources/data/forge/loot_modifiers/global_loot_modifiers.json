@@ -10,9 +10,11 @@
     "narutoaddon:scrolls_nether",
     "narutoaddon:scroll_tailed_cloak",
     "narutoaddon:scroll_perfect_cloak",
+    "narutoaddon:post_warden_scrolls",
     "narutoaddon:scrolls_fishing",
     "narutoaddon:scrolls_fishing_senrigan",
     "narutoaddon:catch_gear",
+    "narutoaddon:fishing_chakra_seal",
     "narutoaddon:scrolls_boss_dragon",
     "narutoaddon:scrolls_boss_wither",
     "narutoaddon:scrolls_boss_guardian",
@@ -25,6 +27,7 @@
     "narutoaddon:trial_rewards",
     "narutoaddon:relics",
     "narutoaddon:barter",
-    "narutoaddon:armor_books"
+    "narutoaddon:armor_books",
+    "narutoaddon:amaterasu_smelt"
   ]
 }

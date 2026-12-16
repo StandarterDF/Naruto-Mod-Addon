@@ -19,7 +19,7 @@ import net.minecraftforge.fml.common.Mod;
  *
  * <p>The stance itself is a server-side toggle; this class only reads it (through {@link ToggleState})
  * and accumulates the camera offset while it is on. Damage taken while the eye is out resets the
- * offset and closes the stance on the next tick.</p>
+ * offset and closes the stance in the same tick.</p>
  */
 @Mod.EventBusSubscriber(modid = "narutoaddon", value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class ClientSenriganFreecam {

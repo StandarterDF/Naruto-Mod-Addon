@@ -82,6 +82,20 @@ public class GudodamaFormAbility extends Ability implements Ability.Toggled, Abi
     }
 
     @Override
+    public boolean canStartToggle(Player player, INinjaData ninjaData) {
+        if (!super.canStartToggle(player, ninjaData)) {
+            return false;
+        }
+        // Folding the orb into a body feeds the mode and the Six Paths that hold it up once. The
+        // form drains on the curve, so the opening is read as mid class. The strain key must be the
+        // toggle's own id (gudodama_form), not the curve alias "gudodama", or tickModeStrain cools
+        // the entry to zero and the strain never accumulates.
+        ninjaData.addModeStrainSeconds(ID, 2.0f);
+        ninjaData.addModeStrainSeconds(new ResourceLocation("narutoaddon", "six_paths_mode"), 1.0f);
+        return true;
+    }
+
+    @Override
     public boolean handleCost(Player player, INinjaData ninjaData, int chargeAmount) {
         if (!NarutoConfig.rinneganEnabled && !NarutoConfig.tenseiganEnabled) {
             player.displayClientMessage(Component.translatable("jutsu.fail.six_paths.eye.disabled")

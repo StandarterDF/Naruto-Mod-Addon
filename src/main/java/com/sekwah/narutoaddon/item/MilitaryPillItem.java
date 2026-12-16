@@ -18,9 +18,10 @@ import net.minecraft.world.level.gameevent.GameEvent;
 /**
  * Army rations, the pill a ninja swallows when there is no time to sit down and recover.
  *
- * <p>It hands back a lump of chakra and stamina straight away and keeps the swallower moving and
- * digging quicker for half a minute, so it is the field answer to the meditation technique: less
- * chakra in total, but no clones to look after and nothing to wait for. One pill every minute.</p>
+ * <p>It hands back a lump of chakra and stamina straight away, keeps the swallower moving and
+ * digging quicker for half a minute and closes with a short regeneration, so it is the field answer
+ * to the meditation technique: less chakra in total, but no clones to look after and nothing to wait
+ * for. One pill every minute.</p>
  */
 public class MilitaryPillItem extends Item {
 

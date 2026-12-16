@@ -104,7 +104,7 @@ public class SwordsmithForgePiece extends StructurePiece {
             }
         }
 
-        // Top ring beam (dark oak logs) connecting the pillars at dy = 3, with a break on the ruined east end
+        // Top ring beam (dark oak logs) connecting the pillars at dy = 3, with a break on the ruined south end
         for (int dx = -6; dx <= 6; dx++) {
             if (dx != -6 && dx != -2 && dx != 2 && dx != 6) {
                 this.set(level, box, cx + dx, groundY + 3, cz - 4, DARK_OAK_LOG_X);
@@ -199,7 +199,7 @@ public class SwordsmithForgePiece extends StructurePiece {
         this.set(level, box, cx - 5, groundY, cz - 1, Blocks.SMITHING_TABLE.defaultBlockState());
         this.set(level, box, cx - 5, groundY, cz + 1, Blocks.STONECUTTER.defaultBlockState());
 
-        // Work area: 2 anvils, cauldron, and barrels
+        // Work area: 2 anvils, cauldron, a smithing table, and barrels
         BlockState anvilNorth = Blocks.ANVIL.defaultBlockState()
                 .setValue(AnvilBlock.FACING, Direction.NORTH);
         BlockState anvilEast = Blocks.ANVIL.defaultBlockState()

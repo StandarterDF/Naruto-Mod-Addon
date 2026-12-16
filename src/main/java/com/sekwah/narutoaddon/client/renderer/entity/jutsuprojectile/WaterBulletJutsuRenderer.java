@@ -14,6 +14,10 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
+/**
+ * Draws the water bullet jutsu projectile: the shared {@link WaterBulletModel} sphere, oriented
+ * along the entity's yaw and pitch so the bullet points where it flies.
+ */
 public class WaterBulletJutsuRenderer extends EntityRenderer<WaterBulletJutsuEntity> {
    public static final ResourceLocation WATER_BULLET_TEX = new ResourceLocation("narutomod", "textures/entity/jutsu/projectiles/water_bullet.png");
    private static final RenderType RENDER_TYPE = RenderType.entityTranslucent(WATER_BULLET_TEX);

@@ -143,14 +143,16 @@ public class KesaGiriAbility extends Ability implements Ability.Cooldown {
         float magic = edge * MAGIC_SHARE;
 
         com.sekwah.narutoaddon.util.KillCredit.credit(caster, target);
-        target.hurt(caster.damageSources().playerAttack(caster), physical);
+        target.hurt(caster.damageSources().playerAttack(caster),
+                com.sekwah.narutoaddon.util.ChakraScaling.scaleFlat(caster, physical));
         if (!target.isAlive()) {
             return;
         }
         // The chakra edge lands in the same instant as the steel, so the invulnerability window the
         // first half opened is cleared rather than letting the second half go missing.
         target.invulnerableTime = 0;
-        target.hurt(caster.damageSources().magic(), magic);
+        target.hurt(caster.damageSources().magic(),
+                com.sekwah.narutoaddon.util.ChakraScaling.scaleFlat(caster, magic));
 
         level.sendParticles(ParticleTypes.CRIT, target.getX(),
                 target.getY() + target.getBbHeight() * 0.6d, target.getZ(),

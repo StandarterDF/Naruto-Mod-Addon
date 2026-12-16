@@ -1,6 +1,6 @@
 package com.sekwah.narutoaddon.client.model.entity;
 // Made with Blockbench 4.0.3
-// Exported for Minecraft version 1.17 with Mojang mappings
+// Exported for Minecraft version 1.20.1 with Mojang mappings
 // Paste this class into your mod and generate all required imports
 
 import com.mojang.blaze3d.vertex.PoseStack;

@@ -34,9 +34,10 @@ import java.util.UUID;
  * something to walk around in. In exchange the caster is harder to cut and hits harder, and cannot
  * be lit up as a target while the chakra burns over them.</p>
  *
- * <p>The two gifts ride on transient attribute modifiers rather than on effects because they have
- * to survive a milk bucket and cannot be stacked: the same three ids are re-applied every tick, so a
- * lost modifier (a reload, a respawn) comes back with the stance.</p>
+ * <p>The armour gift rides on a transient attribute modifier rather than an effect because it has
+ * to survive a milk bucket and cannot be stacked: the stable id is re-applied every tick, so a lost
+ * modifier (a reload, a respawn) comes back with the stance. Damage is no longer an attribute bonus
+ * - the whole blow is scaled by ModePower - and speed is owned by ModeHasteRules.</p>
  *
  * <p>The shell's speed no longer comes from a private unarmed cap. It contributes one intermediate
  * body slot to {@link com.sekwah.narutoaddon.abilities.ModeHasteRules}, which sums every stance and
@@ -67,9 +68,10 @@ public class ChakraCloakAbility extends Ability implements Ability.Toggled, Abil
     private static final UUID ARMOUR_MODIFIER_ID = UUID.fromString("3f6c2a71-5d84-4b19-8e07-2a9c4f6b1d58");
     private static final UUID DAMAGE_MODIFIER_ID = UUID.fromString("b7e4d190-8c26-4f53-a1b9-6e3d7c0a9254");
 
-    /** Armour and bare-handed force at no mastery and once the cloak is fully practised. */
+    /** Armour at no mastery and once the cloak is fully practised. */
     private static final double ARMOUR_BONUS = 8.0d;
     private static final double ARMOUR_BONUS_MAX = 12.0d;
+    // Unused: damage is the mode-wide percent (ModePower), not an attribute bonus.
     private static final double DAMAGE_BONUS = 4.0d;
     private static final double DAMAGE_BONUS_MAX = 6.0d;
 
@@ -235,11 +237,19 @@ public class ChakraCloakAbility extends Ability implements Ability.Toggled, Abil
      * stays refused, and the parent's cast handlers say which one was turned away. The stage comes
      * from the active body modes, not just this ability's mark: the settled cloak closes the chakra
      * cloak it grew out of, so a mark-only check would have let every technique through it.</p>
+     *
+     * <p>The settled cloak (stage 3, the perfect cloak worn by agreement) is not the same closed
+     * shell as the first two forms: it keeps clones, eyes and other stances and leaves the hands
+     * free for every technique. Only stages 1 and 2 refuse casts.</p>
      */
     public static boolean leavesRoomFor(Player player, Ability ability) {
         INinjaData ninjaData = player.getCapability(NinjaCapabilityHandler.NINJA_DATA)
                 .resolve().orElse(null);
-        if (!isActive(player) && ModeSynergyRules.cloakStage(ninjaData) == 0) {
+        int stage = ModeSynergyRules.cloakStage(ninjaData);
+        if (!isActive(player) && stage == 0) {
+            return true;
+        }
+        if (stage == com.sekwah.narutoaddon.util.CloakEntry.STAGE_PERFECT) {
             return true;
         }
         // Kai is allowed through: a body caught in an illusion has to be able to break it, and a

@@ -117,10 +117,10 @@ public class BoneMultitoolItem extends DiggerItem {
     private static final float LUCK_THREE_AT = 0.90f;
     private static final float LUCK_FIVE_AT = 0.95f;
 
-    /** How many uses one grown tool is worth, before tier is known. */
+    /** Unused. The real life of a tool comes from {@link #maxUsesFor(int)} via its grown tier. */
     public static final int MAX_USES = 64;
 
-    /** What the tool digs at: stone tier plus a little bone sharpness. */
+    /** Unused. The real dig speed comes from {@link #speedFor(int)} via the {@link #SPEEDS} table. */
     private static final float DIG_SPEED = 7.0f;
 
     /** @return the grown tier of this tool, 0 (wood-like) to 4 (netherite-like). */

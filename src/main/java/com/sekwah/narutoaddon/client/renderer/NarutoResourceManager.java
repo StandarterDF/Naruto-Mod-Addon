@@ -25,10 +25,10 @@ public class NarutoResourceManager extends BlockEntityWithoutLevelRenderer {
     public void onResourceManagerReload(ResourceManager resourceManager) {
         EntityModelSet modelSet = Minecraft.getInstance().getEntityModels();
 
-        // The ANBU masks, flak jackets and the Akatsuki cloak are the base mod's items (they are
-        // aliased in NarutoItems, not registered again here), so they are of the base mod's
-        // NarutoArmorItem class; the headbands below are the addon's own. Both carry the same
-        // model/texture setters, which is what the helper casts to.
+        // The ANBU masks, flak jackets, the Akatsuki cloak and every headband below are base mod
+        // items (aliased in NarutoItems, not registered again here), so they are all of the base
+        // mod's NarutoArmorItem class; the addon's own NarutoArmorItem branch in the helper never
+        // fires for them.
         setArmorLook(NarutoItems.RED_ANBU_MASK.get(),
                 new AnbuMaskModel(modelSet.bakeLayer(AnbuMaskModel.LAYER_LOCATION)),
                 "textures/models/armor/anbu_mask/red_anbu_mask.png");
@@ -97,11 +97,11 @@ public class NarutoResourceManager extends BlockEntityWithoutLevelRenderer {
     /**
      * Dresses an armour item in a model and a texture.
      *
-     * <p>Not every item here belongs to this mod: the masks and jackets are aliased to the base
-     * mod's registry entries, so they are instances of the base mod's {@code NarutoArmorItem}
-     * while the headbands are this mod's own class. Casting to either one directly crashed the
-     * client on resource reload. The base class keeps the model in its own field; this mod's class
-     * keeps it server-safe (no client classes) and so stores the baked model through
+     * <p>Every item here is aliased to the base mod's registry entries (masks, jackets, cloak and
+     * headbands alike), so they are all instances of the base mod's {@code NarutoArmorItem} and
+     * the addon's own branch below never fires for them. Casting to either class directly crashed
+     * the client on resource reload; the base class keeps the model in its own field, while the
+     * addon's class keeps it server-safe (no client classes) and stores the baked model through
      * {@link NarutoArmorClient}.</p>
      */
     private static void setArmorLook(Item item, HumanoidModel<? extends LivingEntity> model, String texture) {

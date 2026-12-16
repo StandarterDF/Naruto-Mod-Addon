@@ -144,6 +144,10 @@ public class ChakraTransferAbility extends Ability implements Ability.Channeled,
             return false;
         }
         ninjaData.useChakra(cost, REGEN_DELAY);
+        // The opening tick (and the seal tap) feed the eye once; the upkeep ticks that follow are not.
+        if (chargeAmount <= 0) {
+            ninjaData.addModeStrainSeconds(new ResourceLocation("narutoaddon", "rinnegan"), 0.5f);
+        }
         return true;
     }
 

@@ -84,6 +84,8 @@ public class ByakuganSonarAbility extends Ability implements Ability.Cooldown {
             return false;
         }
         ninjaData.useChakra(cost, CHAKRA_REGEN_DELAY);
+        // The pulse is a light touch on the eye: small share to Byakugan (30).
+        ninjaData.addModeStrainSeconds(new ResourceLocation("narutoaddon", "byakugan"), 0.5f);
         return true;
     }
 

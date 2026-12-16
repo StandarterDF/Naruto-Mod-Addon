@@ -37,7 +37,7 @@ public final class HiramekareiEvents {
      */
     private static final float GUARD_LEAVES = KenjutsuTaijutsuEvents.GUARD_DAMAGE_LEFT;
 
-    /** How much of what the guard swallowed runs into the slabs: the fork's 90%. */
+    /** How much of what the guard swallowed runs into the slabs: all of it (100%). */
     private static final float ABSORBED_TO_CHARGE = 1.0f;
 
     private HiramekareiEvents() {
@@ -78,7 +78,7 @@ public final class HiramekareiEvents {
             return;
         }
         // What is left of the blow, brought back up to its original force: the difference is the part
-        // the guard swallowed, and 90% of that is what the slabs drink.
+        // the guard swallowed, and all of that is what the slabs drink.
         float left = event.getAmount();
         float absorbed = left / GUARD_LEAVES - left;
         HiramekareiAbility.charge(blade, absorbed * ABSORBED_TO_CHARGE);

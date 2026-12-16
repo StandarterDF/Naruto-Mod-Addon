@@ -127,6 +127,9 @@ public class HaloHurricaneAbility extends Ability implements Ability.Cooldown {
             return false;
         }
         ninjaData.useChakra(cost, CHAKRA_REGEN_DELAY);
+        // Forging the disc costs a share of the whole pool (0.8 max): the largest class, full share
+        // to Sharingan.
+        ninjaData.addModeStrainSeconds(new ResourceLocation("narutoaddon", "sharingan"), 10.0f);
         return true;
     }
 

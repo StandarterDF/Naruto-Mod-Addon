@@ -25,8 +25,8 @@ import java.util.Set;
 
 /**
  * Tenseigan branch: the Golden Wheel Reincarnation Explosion - a channeled golden blade that cuts
- * through bodies and blocks. Canon swings it through the moon itself, so it reaches further and hits
- * harder than the old 20-per-tick line; the channel price and the block-speed cap keep it honest.
+ * through bodies and blocks. Canon swings it through the moon itself, so the beam reaches far; the
+ * channel price and the block-speed cap keep it honest.
  *
  * <p>Terrain is cut by default; holding shift turns the beam into a bodies-only cut and leaves every
  * block where it is. The damage, range and price are the same in both modes, so the stance can be used
@@ -46,9 +46,10 @@ public class GoldenWheelAbility extends Ability implements Ability.Channeled {
      * Damage delivered by one tick of the beam, at no mastery and at full mastery. The beam runs
      * every tick - a channel that only bit every five ticks read as a slow pulse, not a blade - and
      * its damage type is tagged {@code minecraft:bypasses_cooldown}, so the 20-tick hurt immunity of
-     * a target no longer swallows three of every four hits. Nine points a tick is 180 damage per
-     * second at full mastery before the health-share part, against 120 for the old line, and the
-     * wheel finally feels like the continuous cut it is meant to be.
+     * a target no longer swallows three of every four hits. The base is six a tick (120 damage per
+     * second); the shared mastery bonus lifts it to nine a tick at full mastery, 180 damage per
+     * second before the health-share part, and the wheel finally feels like the continuous cut it
+     * is meant to be.
      */
     private static final float DAMAGE = 6.0f;
 
@@ -127,7 +128,8 @@ public class GoldenWheelAbility extends Ability implements Ability.Channeled {
             }
         }
         for (LivingEntity entity : toHurt) {
-            float amount = ScalingDamage.percentOrFlat(entity, damage, share);
+            float amount = ScalingDamage.percentOrFlat(entity,
+                    com.sekwah.narutoaddon.util.ChakraScaling.scaleFlat(ninjaData, damage), share);
             entity.hurt(com.sekwah.narutoaddon.damagetypes.NarutoDamageTypes.getDamageSource(
                     level, com.sekwah.narutoaddon.damagetypes.NarutoDamageTypes.GOLDEN_WHEEL, player), amount);
         }

@@ -4,7 +4,7 @@ import com.sekwah.narutoaddon.abilities.ToggleState;
 import com.sekwah.narutoaddon.NarutoAddonMod;
 import com.sekwah.narutoaddon.abilities.Ability;
 import com.sekwah.narutoaddon.abilities.ModeFlight;
-import com.sekwah.narutoaddon.abilities.mastery.Mastery;
+import com.sekwah.narutoaddon.abilities.ModeResourceCurve;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.config.NarutoConfig;
 import net.minecraft.ChatFormatting;
@@ -33,18 +33,6 @@ public class SenriganFlightAbility extends Ability implements Ability.Toggled, A
 
     public static final ResourceLocation ID = new ResourceLocation(NarutoAddonMod.MOD_ID, "senrigan_flight");
 
-    /** Chakra burnt for every tick the body is held up. */
-    private static final float CHAKRA_PER_TICK = 0.3f;
-
-    /** Chakra burnt for every tick at full mastery. */
-    private static final float CHAKRA_PER_TICK_MAX = 0.2f;
-
-    /** Chakra burnt on the ground at zero mastery, matching the original flight cost. */
-    private static final float GROUND_CHAKRA_PER_TICK = CHAKRA_PER_TICK * 0.33f;
-
-    /** Ground drain at full mastery: seventy per cent of its zero-mastery cost. */
-    private static final float GROUND_CHAKRA_PER_TICK_MAX = GROUND_CHAKRA_PER_TICK * 0.7f;
-
     private static final int CHAKRA_REGEN_DELAY = 20;
 
     /** Legacy per-mode snapshot tag; only read once so old saves cannot keep flight behind. */
@@ -61,6 +49,18 @@ public class SenriganFlightAbility extends Ability implements Ability.Toggled, A
     }
 
     @Override
+    public boolean canStartToggle(Player player, INinjaData ninjaData) {
+        if (!super.canStartToggle(player, ninjaData)) {
+            return false;
+        }
+        // Switching flight on feeds the stance and the eye that wears it once. The stance drains per
+        // tick while airborne, so the opening is read as mid class.
+        ninjaData.addModeStrainSeconds(ID, 2.0f);
+        ninjaData.addModeStrainSeconds(new ResourceLocation("narutoaddon", "senrigan"), 1.0f);
+        return true;
+    }
+
+    @Override
     public boolean handleCost(Player player, INinjaData ninjaData, int chargeAmount) {
         if (!NarutoConfig.senriganEnabled) {
             player.displayClientMessage(Component.translatable("jutsu.fail.senrigan.disabled")
@@ -73,11 +73,18 @@ public class SenriganFlightAbility extends Ability implements Ability.Toggled, A
                     .withStyle(ChatFormatting.RED), true);
             return false;
         }
-        // Standing on the ground is cheaper: the eye does not have to hold the body up, so less
-        // chakra is burnt and the client keeps its normal field of view instead of flickering.
-        float baseCost = player.onGround() ? GROUND_CHAKRA_PER_TICK : CHAKRA_PER_TICK;
-        float maxCost = player.onGround() ? GROUND_CHAKRA_PER_TICK_MAX : CHAKRA_PER_TICK_MAX;
-        float cost = Mastery.scaled(ninjaData, this, baseCost, maxCost);
+        // The eye only pays while it is actually holding the body up. Standing on the ground with
+        // the stance switched on is free, and so is every other way of not flying: jumping, falling,
+        // swimming, levitation from a potion. Only the vanilla flight flag being on *and* the body
+        // being off the ground counts as levitation, which also covers the creative-like case of
+        // hovering with flight engaged right above a block. Charging for "flying" while the caster
+        // merely rests on the ground would drain the bar for nothing.
+        if (!isHoldingUp(player)) {
+            return true;
+        }
+        // The eye drains on the shared curve (mastery is already inside it), and only while it is
+        // actually holding the body up - the free-when-grounded rule above stays.
+        float cost = ModeResourceCurve.currentUpkeepPerTick(ID, ninjaData);
         if (ninjaData.getChakra() < cost) {
             player.displayClientMessage(Component.translatable("jutsu.fail.notenoughchakra",
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW)), true);
@@ -93,8 +100,11 @@ public class SenriganFlightAbility extends Ability implements Ability.Toggled, A
             ninjaData.getToggleAbilityData().removeAbilityEndedSilently(player, ninjaData, this);
             return;
         }
-        // Mastery is earned by holding the body up, not by flicking the stance on.
-        this.recordMasteryCredit(player, ninjaData, MASTERY_CREDIT_PER_TICK);
+        // Mastery is earned by holding the body up, not by flicking the stance on while standing
+        // on the ground or while falling past it.
+        if (isHoldingUp(player)) {
+            this.recordMasteryCredit(player, ninjaData, MASTERY_CREDIT_PER_TICK);
+        }
         // The eye lends wings like creative: mayfly is kept on, and the client toggles flying on a
         // double jump on its own. Sneaking lands again.
         if (player.isShiftKeyDown()) {
@@ -130,6 +140,19 @@ public class SenriganFlightAbility extends Ability implements Ability.Toggled, A
     /** @return whether the caster is being held up by the eye right now. */
     public static boolean isActive(INinjaData ninjaData) {
         return ToggleState.isActive(ninjaData, ID);
+    }
+
+    /**
+     * Whether the eye is actually carrying the body: flight mode is engaged <em>and</em> the feet are
+     * off the ground. Both halves matter. The vanilla flag alone stays on while a creative-like body
+     * rests right on top of a block, and "standing on the ground" alone would start charging a
+     * caster who merely jumped or stepped off a ledge without any flight at all.
+     *
+     * <p>Everything that is not levitation is free: walking, jumping, falling, swimming, potion
+     * levitation, and hovering with the stance on but the flight flag off.</p>
+     */
+    public static boolean isHoldingUp(Player player) {
+        return player != null && player.getAbilities().flying && !player.onGround();
     }
 
     /**

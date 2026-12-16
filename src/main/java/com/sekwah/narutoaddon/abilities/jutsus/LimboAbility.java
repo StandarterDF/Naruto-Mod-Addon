@@ -76,7 +76,11 @@ public class LimboAbility extends Ability implements Ability.Cooldown {
     /** How close a body has to stand to be struck. */
     public static final double STRIKE_RANGE = 2.0d;
 
-    /** What one blow of the shadow takes off at zero mastery, dealt as plain magic damage. */
+    /**
+     * What one blow of the shadow takes off at zero mastery. The blow is indirect magic scaled by
+     * the caster's chakra and routed through {@code TechniqueDamage}'s floor (see
+     * {@code SixPathsEsotericEvents#strike}).
+     */
     public static final float STRIKE_DAMAGE = 6.0f;
 
     /** @return the damage one shadow strike deals at the caster's current mastery. */
@@ -126,6 +130,8 @@ public class LimboAbility extends Ability implements Ability.Cooldown {
             return false;
         }
         ninjaData.useChakra(cost, CHAKRA_REGEN_DELAY);
+        // The shadow is a real spend on the eye: mid share to Rinnegan (60).
+        ninjaData.addModeStrainSeconds(new ResourceLocation("narutoaddon", "rinnegan"), 2.0f);
         return true;
     }
 

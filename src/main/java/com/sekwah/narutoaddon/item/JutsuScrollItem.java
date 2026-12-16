@@ -48,7 +48,7 @@ public class JutsuScrollItem extends Item {
     /** How much mastery one duplicate scroll is worth, in cast-equivalents. */
     private static final float DUPLICATE_CREDIT = 2.0f;
 
-    /** The technique this scroll knows, as a registry id such as {@code narutomod:rasengan}. */
+    /** The technique this scroll knows, as a registry id such as {@code narutoaddon:<path>}. */
     private final ResourceLocation knowledge;
 
     /** The technique that has to be learned before this scroll can be read, or null for none. */

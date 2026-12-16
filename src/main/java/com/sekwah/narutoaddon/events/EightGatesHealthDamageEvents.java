@@ -18,12 +18,13 @@ import net.minecraftforge.fml.common.Mod;
  * <p>The gates are a taijutsu mode, so their signature percentage only applies when the main hand
  * is empty; a weapon or any other item in hand gets its own share from
  * {@link WeaponHealthDamageTable} instead. With gates open the share is a slice of the target's
- * maximum health: a fifth of that when only the seventh gate is open and the full slice at the
+ * maximum health: one percent of that when only the seventh gate is open and five percent at the
  * eighth. The same fairness rules as the weapon component apply - small targets are skipped and
  * the percentage part always leaves {@link WeaponHealthDamageTable#LEAVE_HEALTH} health standing,
  * so it can soften a target but never land the killing blow on its own.</p>
  *
- * <p>Runs late ({@link EventPriority#LOW}) so the modes and the herald {@code +180%} attack bonus
+ * <p>Runs late ({@link EventPriority#LOW}) so the modes and the Eight Gates attack-speed
+ * contribution (0.25 per gate, scaled by mastery from 55% to 100% - up to +200% at the eighth gate)
  * have already shaped the flat damage; the gates part is then <em>added</em> on top of it, never
  * replacing the ordinary blow.</p>
  */

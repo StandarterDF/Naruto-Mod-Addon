@@ -53,9 +53,10 @@ import java.util.UUID;
 /**
  * What it means for a body to be in the Six Paths mode.
  *
- * <p>None of this belongs to a cast. The mode is a minute of the caster not being an ordinary body,
- * and the consequences - floating a step off the ground, closing wounds as they open, softening what
- * a technique does, refusing to be blinded - have to be reasserted every tick for as
+ * <p>None of this belongs to a cast. The mode is not a timed minute: it lives on its chakra upkeep
+ * and ends when the chakra runs out or the stance is dropped, and the consequences - floating a
+ * step off the ground, closing wounds as they open, softening what a technique does, refusing to
+ * be blinded - have to be reasserted every tick for as
  * long as the mark on the caster says the mode is up. {@link SixPathsModeAbility} only opens and
  * closes it; everything that happens in between is here, in the same way {@code TechniqueMarkEvents}
  * enforces the marks the other techniques leave behind.</p>
@@ -281,7 +282,8 @@ public final class SixPathsEvents {
      * stale stance can swallow.
      *
      * <p>LOWEST so the amount is the final one and a hit another handler has already cancelled is
-     * left alone (cancelled events are not delivered to this listener by default).</p>
+     * left alone (cancelled events are still delivered to this listener; the guard at the top of
+     * the method skips them).</p>
      */
     @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.LOWEST)
     public static void onLethalDamage(LivingDamageEvent event) {

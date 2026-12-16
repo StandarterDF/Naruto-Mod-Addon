@@ -336,10 +336,7 @@ public class SupplyChestContainer implements Container {
         }
     }
 
-    /**
-     * Auto-sorts the chest: most numerous stacks first, then by item name when the counts match.
-     * Empty slots are pushed to the end.
-     */
+    /** Merges stacks of the same kind into the room they have, up to the per-slot cap. */
     private void mergeSameKind() {
         for (int from = 0; from < this.size; from++) {
             if (this.amounts[from] <= 0 || this.items.get(from).isEmpty()) continue;
@@ -359,6 +356,10 @@ public class SupplyChestContainer implements Container {
         }
     }
 
+    /**
+     * Auto-sorts the chest: most numerous stacks first, then by item name when the counts match.
+     * Empty slots are pushed to the end.
+     */
     public void sort() {
         this.mergeSameKind();
         List<Map.Entry<ItemStack, Integer>> entries = new ArrayList<>();

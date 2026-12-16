@@ -93,8 +93,9 @@ public class WorkerMineGoal extends WorkerBlockGoal {
     /**
      * Tunnels through the rock toward the ore the miner is after.
      *
-     * <p>The line from the miner's feet to the ore is walked and the first stone on it is broken, at
-     * both the floor and the head height so the tunnel is tall enough to step into; the miner then
+     * <p>The line from the miner's feet to the ore is walked and every stone on it the pickaxe would
+     * take is broken, at both the floor and the head height so the tunnel is tall enough to step
+     * into; the miner then
      * walks into what it opened (see {@link #afterClear}) and digs again, so it advances block by
      * block instead of swinging at a wall from the same spot forever. Only blocks the pickaxe would
      * take are broken, so bedrock and the like simply stop the dig, and the ore itself is left for

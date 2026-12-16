@@ -120,6 +120,8 @@ public class GudodamaLaunchAbility extends Ability implements Ability.Channeled,
         if (opening) {
             SixPathsModeAbility.spendOrb(player);
             CHARGED.put(player.getUUID(), 1);
+            // The opening volley feeds the mode once (40 per orb, mid class); later ticks are not.
+            ninjaData.addModeStrainSeconds(new ResourceLocation("narutoaddon", "six_paths_mode"), 2.0f);
         }
         return true;
     }

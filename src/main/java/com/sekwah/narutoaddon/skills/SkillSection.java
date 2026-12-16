@@ -24,7 +24,7 @@ public enum SkillSection {
     /** Everything that is not a plain element: clones, space, the mind, senjutsu and the gates. */
     SPECIAL("naruto.gui.skill.section.special", 0xFF9C8CFF),
 
-    /** The eye bloodlines. The branches exist but are still empty - the frame for what comes next. */
+    /** The eye bloodlines: sharingan, rinnegan, byakugan, dharma, tenseigan, senrigan and six paths, each a full board. */
     DOJUTSU("naruto.gui.skill.section.dojutsu", 0xFFFF6B6B);
 
     private final String translationKey;

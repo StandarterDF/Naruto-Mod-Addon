@@ -40,7 +40,7 @@ import java.util.UUID;
  * something, when the caught creature is gone, or when the caster lets go; either way the fall it
  * caused is forgotten, so a hard landing after a pull is not a death sentence.</p>
  *
- * <p>Изученный Тенсейган удлиняет и ускоряет нить.</p>
+ * <p>A learned Tenseigan lengthens and quickens the thread.</p>
  */
 public class ChakraThreadAbility extends Ability implements Ability.Channeled {
     /**
@@ -269,19 +269,18 @@ public class ChakraThreadAbility extends Ability implements Ability.Channeled {
             level.playSound(null, player, SoundEvents.LEASH_KNOT_BREAK, SoundSource.PLAYERS, 0.5f, 1.5f);
         }
         if (mastered) {
-            this.recordMastery(player, ninjaData);
+            // A completed pull is one cast's worth of practice. recordMastery is kept empty so an
+            // early release cannot earn anything, so the credit goes straight through the credit
+            // funnel here, where a successful pull actually ended.
+            this.recordMasteryCredit(player, ninjaData, 1.0f);
         }
         ChannelEnd.end(player, ninjaData);
     }
 
     /**
-     * Runs when the keys come up or the chakra runs out, whichever happens first. The caller is
-     * responsible for the channel state and for mastery on a normal release; all that is left here
-     * is to drop the catch and to forget the fall that the pull would otherwise have left behind.
-     */
-    /**
-     * A guard that catches nothing is not practice: only a successful pull (see {@code finish})
-     * earns anything, so releasing the thread early cannot train it.
+     * A guard that catches nothing is not practice: only a successful pull (see {@link #finish})
+     * earns anything through {@link #recordMasteryCredit}, so releasing the thread early cannot
+     * train it.
      */
     @Override
     public void recordMastery(Player player, INinjaData ninjaData) {

@@ -9,13 +9,19 @@ public enum SkillEffect {
     /** Extra points of chakra capacity. */
     MAX_CHAKRA,
 
-    /** Extra chakra restored each second. */
+    /**
+     * Fractional acceleration of natural chakra regeneration: 0.4 means +40% to the whole flow,
+     * applied as a multiplier next to the regeneration enchantments instead of a flat points/sec.
+     */
     CHAKRA_REGEN,
 
     /** Extra points of stamina capacity. */
     MAX_STAMINA,
 
-    /** Extra stamina restored each second. */
+    /**
+     * Fractional acceleration of natural stamina regeneration: 0.2 means +20% to the whole flow,
+     * applied as a multiplier next to the regeneration enchantments instead of a flat points/sec.
+     */
     STAMINA_REGEN,
 
     /** Extra points of maximum health, two per heart. */
@@ -46,7 +52,7 @@ public enum SkillEffect {
      * A small round bonus to the pools every caster has - chakra, stamina and health - handed out by
      * the very first node of the tree, the one everything else branches off. Unlike the specific
      * effects above, its number is added to each of them at once, so the entry node reads as "a bit
-     * of everything" rather than as a chakra node in disguise.</p>
+     * of everything" rather than as a chakra node in disguise.
      */
     ALL_ROUNDED,
 
@@ -82,6 +88,12 @@ public enum SkillEffect {
 
     /** Fraction of extra nature energy gathered each tick while standing still. */
     SENIN_MANA_REGEN,
+
+    /**
+     * Fractional acceleration of the passive nature energy (senin mana) trickle, the free regen a
+     * caster with Senjutsu gets outside Sage Mode. 0.5 means +50% to that trickle.
+     */
+    SENIN_REGEN,
 
     /** Fraction off the nature energy it takes to open Sage Mode. */
     SAGE_ENTRY,

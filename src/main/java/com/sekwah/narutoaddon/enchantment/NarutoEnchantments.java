@@ -66,7 +66,7 @@ public final class NarutoEnchantments {
     public static final RegistryObject<Enchantment> CHAKRA_EFFICIENCY = ENCHANTMENTS.register("chakra_efficiency",
             () -> new ScalingArmorEnchantment(5));
 
-    /** Barrier: 30 % of an incoming blow paid for with chakra, one second between absorptions. */
+    /** Barrier: each worn piece takes a share of the blow for chakra, once a second, shares multiply. */
     public static final RegistryObject<Enchantment> CHAKRA_BARRIER = ENCHANTMENTS.register("chakra_barrier",
             () -> new ScalingArmorEnchantment(3));
 

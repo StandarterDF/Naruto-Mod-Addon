@@ -1,8 +1,11 @@
 package com.sekwah.narutoaddon.events;
 
 import com.sekwah.narutoaddon.capabilities.enemychakra.EnemyChakra;
+import com.sekwah.narutoaddon.network.PacketHandler;
+import com.sekwah.narutoaddon.network.s2c.ClientboundEnemyChakraPacket;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
@@ -90,6 +93,21 @@ public class EnemyChakraEvents {
         }
         mob.spawnAtLocation(mob.getMainHandItem().copy());
         mob.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+    }
+
+    /**
+     * Sends the current reserve ratio when a player starts tracking a body, so a Byakugan opened
+     * after the drain (or after reconnecting) already knows the pool is low or empty.
+     */
+    @SubscribeEvent
+    public static void onStartTracking(PlayerEvent.StartTracking event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) {
+            return;
+        }
+        if (event.getTarget() instanceof LivingEntity living) {
+            PacketHandler.sendToPlayer(
+                    new ClientboundEnemyChakraPacket(living.getId(), EnemyChakra.ratio(living)), player);
+        }
     }
 
     @SubscribeEvent

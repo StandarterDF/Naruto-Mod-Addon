@@ -23,12 +23,14 @@ import net.minecraft.world.entity.player.Player;
 /**
  * Re-applies the addon's toggle entry gates on the base mod's combo-key path.
  *
- * <p>The base mod's {@code ServerAbilityActivatePacket} (combo keys 1..6) only adds/removes the
+ * <p>The base mod's {@code ServerAbilityActivatePacket} (combo keys 1..3) only adds/removes the
  * ability in {@code ToggleAbilityData} and never runs {@code handleCost}, {@code canStartToggle} or
  * the unlock/disabled/seal/cloak gates. This helper repeats exactly the same chain that
- * {@code com.sekwah.narutoaddon.network.c2s.ServerAbilityActivatePacket} runs (lines 88-118 plus the
- * switch-on calls at 166 and 169-173), in the same order and with the same messages, so a toggle
- * started through combo keys is subject to the same rules as one started through the jutsu menu.</p>
+ * {@code com.sekwah.narutoaddon.network.c2s.ServerAbilityActivatePacket}'s handler runs (the frog,
+ * genjutsu, combo, unlock, disabled, eye, Six Paths, tenketsu and cloak gates, then the toggle-on
+ * branch with {@code canStartToggle}, the eye hand-off and {@code ModeBus.closeOthers}), in the same
+ * order and with the same messages, so a toggle started through combo keys is subject to the same
+ * rules as one started through the jutsu menu.</p>
  */
 public final class ToggleGate {
 
@@ -63,21 +65,22 @@ public final class ToggleGate {
             return false;
         }
 
-        // 1. Unlock gate (matches ServerAbilityActivatePacket 88-93).
+        // 1. Unlock gate (matches the packet's AbilityUnlocks.isUnlocked check).
         if (!AbilityUnlocks.isUnlocked(ninjaData, abilityId)) {
             player.displayClientMessage(Component.translatable("jutsu.fail.notunlocked",
                     Component.translatable(ability.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
                     .withStyle(ChatFormatting.RED), true);
             return false;
         }
-        // 2. Disabled in the jutsu menu (matches 96-101).
+        // 2. Disabled in the jutsu menu (matches the packet's isAbilityDisabled check).
         if (ninjaData.isAbilityDisabled(abilityId)) {
             player.displayClientMessage(Component.translatable("jutsu.fail.techdisabled",
                     Component.translatable(ability.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
                     .withStyle(ChatFormatting.RED), true);
             return false;
         }
-        // 3. Byakugan tenketsu seal (matches 105-108), waived when closing an already running toggle.
+        // 3. Body/stage gates (matches the packet's ModeSynergyRules.gatesAllowToggle check),
+        // waived when closing an already running toggle.
         boolean closesRunningToggle = ability.activationType() == Ability.ActivationType.TOGGLE
                 && abilityId != null
                 && ToggleState.isActive(ninjaData, abilityId);
@@ -87,7 +90,8 @@ public final class ToggleGate {
                     .withStyle(ChatFormatting.RED), true);
             return false;
         }
-        // 3a. Context combo's arm (matches 118-122): a shared combination only means the technique of
+        // 3a. Context combo's arm (matches the packet's ComboRequirement.allows check): a shared
+        // combination only means the technique of
         // the eye or mode that is running, never the other branch's arm.
         if (!closesRunningToggle && !CastGate.comboAllows(player, ninjaData, abilityId)) {
             return false;
@@ -102,18 +106,20 @@ public final class ToggleGate {
                     .withStyle(ChatFormatting.RED), true);
             return false;
         }
-        // 4. Chakra cloak (matches 113-117), waived when closing an already running toggle.
+        // 4. Chakra cloak (matches the packet's ChakraCloakAbility.leavesRoomFor check), waived
+        // when closing an already running toggle.
         if (!ChakraCloakAbility.leavesRoomFor(player, ability) && !closesRunningToggle) {
             player.displayClientMessage(Component.translatable("jutsu.fail.chakra_cloak.locked",
                     Component.translatable(ability.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
                     .withStyle(ChatFormatting.RED), true);
             return false;
         }
-        // 5. Toggle entry price / stance rules (matches 166).
+        // 5. Toggle entry price / stance rules (matches the packet's ability.canStartToggle call).
         if (!ability.canStartToggle(player, ninjaData)) {
             return false;
         }
-        // Success: eye hand-off and single-mode enforcement (matches 169-175).
+        // Success: eye hand-off and single-mode enforcement (matches the packet's switchFrom and
+        // ModeBus.closeOthers calls).
         if (ability instanceof AbstractDojutsuAbility eye) {
             eye.switchFrom(player, ninjaData);
         }
@@ -122,7 +128,8 @@ public final class ToggleGate {
         // keeping the ribs under it. Retoggle is handled before tryStart is called, so a stage
         // change is never mistaken for a fresh stance here.
         ModeSynergyRules.closeConflictingAux(player, ninjaData, abilityId);
-        // The jutsu menu path credits the cast too (ServerAbilityActivatePacket:175); without this
+        // The jutsu menu path credits the cast too (the packet's toggle-on branch records mastery);
+        // without this
         // a stance switched on with the combo keys would earn no mastery for it.
         ability.recordMastery(player, ninjaData);
         if (player instanceof ServerPlayer serverPlayer) {

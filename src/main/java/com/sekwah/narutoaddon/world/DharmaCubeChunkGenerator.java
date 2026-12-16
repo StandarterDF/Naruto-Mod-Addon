@@ -45,7 +45,7 @@ public class DharmaCubeChunkGenerator extends ChunkGenerator {
             BiomeSource.CODEC.fieldOf("biome_source").forGetter(DharmaCubeChunkGenerator::getBiomeSource)
     ).apply(instance, DharmaCubeChunkGenerator::new));
 
-    /** How many dirt layers sit under the grass before the obsidian plug. */
+    /** How many dirt layers sit under the grass before the sky-block shell. */
     private static final int DIRT_DEPTH = 3;
 
     private static final int GEN_DEPTH = 256;

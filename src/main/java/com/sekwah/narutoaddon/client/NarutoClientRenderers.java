@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.client;
 
 import com.sekwah.narutoaddon.block.NarutoBlocks;
+import com.sekwah.narutoaddon.client.renderer.SensingEspRenderer;
 import com.sekwah.narutoaddon.client.renderer.SkyBlockRenderer;
 import com.sekwah.narutoaddon.client.sky.SkyBlockSky;
 import com.sekwah.narutoaddon.client.vortex.KamuiVortexRenderer;
@@ -32,5 +33,7 @@ public final class NarutoClientRenderers {
     public static void registerShaders(RegisterShadersEvent event) {
         SkyBlockSky.onRegisterShaders(event);
         KamuiVortexRenderer.onRegisterShaders(event);
+        ByakuganPostEffect.onRegisterShaders(event);
+        SensingEspRenderer.onRegisterShaders(event);
     }
 }

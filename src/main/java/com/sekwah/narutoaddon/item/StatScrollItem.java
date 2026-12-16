@@ -65,7 +65,7 @@ public class StatScrollItem extends Item {
                 return data.getStaminaBonus();
             }
         },
-        CHAKRA_REGEN("chakra_regen", 0.1f, 0.25f, 3.0f) {
+        CHAKRA_REGEN("chakra_regen", 0.01f, 0.025f, 0.5f) {
             @Override
             public void grant(Player player, INinjaData data, float amount) {
                 data.addChakraRegenBonus(amount);
@@ -76,7 +76,7 @@ public class StatScrollItem extends Item {
                 return data.getChakraRegenBonus();
             }
         },
-        STAMINA_REGEN("stamina_regen", 0.1f, 0.25f, 6.0f) {
+        STAMINA_REGEN("stamina_regen", 0.01f, 0.025f, 0.3f) {
             @Override
             public void grant(Player player, INinjaData data, float amount) {
                 data.addStaminaRegenBonus(amount);
@@ -247,7 +247,7 @@ public class StatScrollItem extends Item {
                 int experience = this.cappedExperience(player, amount);
                 player.giveExperiencePoints(experience);
                 player.displayClientMessage(Component.translatable("naruto.stat_scroll.capped",
-                                this.statName(), signed(this.stat.cap), experience)
+                                this.statName(), format(this.stat.cap), experience)
                         .withStyle(ChatFormatting.AQUA), false);
                 stack.shrink(1);
                 return;
@@ -268,7 +268,7 @@ public class StatScrollItem extends Item {
             return super.getName(stack);
         }
         return Component.translatable("naruto.stat_scroll.named",
-                super.getName(stack), signed(bonus));
+                super.getName(stack), format(bonus));
     }
 
     @Override
@@ -279,17 +279,32 @@ public class StatScrollItem extends Item {
         Component gift = bonus != null
                 ? this.describe(bonus)
                 : Component.translatable("naruto.stat_scroll.random",
-                        signed(this.stat.min), signed(this.stat.max), this.statName());
+                        format(this.stat.min), format(this.stat.max), this.statName());
         tooltip.add(Component.translatable("naruto.stat_scroll.teaches", gift)
                 .withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("naruto.stat_scroll.cap",
-                        signed(this.stat.cap), this.statName())
+                        format(this.stat.cap), this.statName())
                 .withStyle(ChatFormatting.DARK_GRAY));
     }
 
     /** "+5 max chakra" for one concrete amount. */
     private Component describe(float amount) {
-        return Component.translatable("naruto.stat_scroll.bonus", signed(amount), this.statName());
+        return Component.translatable("naruto.stat_scroll.bonus", format(amount), this.statName());
+    }
+
+    /**
+     * Formats a bonus for the player-facing text: the recovery scrolls read as percentages of the
+     * natural flow (their values are fractions), every other stat reads as whole points.
+     */
+    private String format(float amount) {
+        if (this.stat == Stat.CHAKRA_REGEN || this.stat == Stat.STAMINA_REGEN) {
+            double p = amount * 100.0;
+            String s = p == Math.rint(p)
+                    ? Long.toString((long) p)
+                    : String.format(Locale.ROOT, "%.1f", p);
+            return "+" + s + "%";
+        }
+        return signed(amount);
     }
 
     /**
@@ -305,7 +320,7 @@ public class StatScrollItem extends Item {
         CompoundTag history = player.getPersistentData().getCompound(CAPPED_TAG);
         int paid = history.getInt(this.stat.id);
         double base = CAPPED_BASE_EXPERIENCE + Math.round(amount * 15.0f);
-        // 30, 33, 36, 40, 43, 47, 51, 55, ... then progressively flatter.
+        // 30, 33, 36, 40, 43, 47, 51, 56, ... then progressively flatter.
         double multiplier = Math.pow((CURVE_BASE + paid) / CURVE_BASE, CURVE_EXPONENT);
         int experience = (int) Math.min(Math.round(base * multiplier), CAPPED_MAX_EXPERIENCE);
         history.putInt(this.stat.id, paid + 1);

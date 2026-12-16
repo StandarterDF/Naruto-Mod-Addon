@@ -2,12 +2,16 @@ package com.sekwah.narutoaddon.events;
 
 import com.sekwah.narutoaddon.abilities.jutsus.SenriganFlightAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.SenriganSightAbility;
+import com.sekwah.narutoaddon.util.SenriganPossessionLock;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.entity.player.Player;
+import net.minecraftforge.event.entity.living.LivingDamageEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingHealEvent;
-import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.event.entity.living.LivingSwapItemsEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -15,17 +19,20 @@ import net.minecraftforge.fml.common.Mod;
  * Keeps the Senrigan's two borrowed states honest.
  *
  * <p>Possession survives being hurt, being carried to another dimension and logging out - that is
- * the point of it - but it does not survive the borrowed body being destroyed. A killing blow is
- * cancelled and the caster is put back in their own body at the health they left it with. Damage
- * that bypasses invulnerability is left alone, because the void and {@code /kill} are exactly the
- * cases where the world is ending rather than a body being broken.</p>
+ * the point of it - but it does not survive the borrowed body being destroyed. While possessing,
+ * the caster wears the clone's body for real: a transient maximum-health modifier makes the player's
+ * maximum equal to the clone's maximum and the visible bar shows the clone's real health, drained
+ * by damage that gets past armour, enchantments and absorption. A blow that would empty the bar
+ * does not kill the caster and does not spend a totem: the blow is cancelled and the caster is sent
+ * home instead. Damage that bypasses invulnerability is left alone, because the void and
+ * {@code /kill} are exactly the cases where the world is ending rather than a body being broken.</p>
  *
  * <p>Death also has to give the flight of the Senrigan back: the toggle set is copied onto the new
  * player, so without this a respawned caster would still be marked as flying.</p>
  *
  * <p>A borrowed body does not knit itself back together. It arrives with the clone's wounds - usually
  * the single point of health a combat clone has - and natural regeneration is switched off while the
- * caster wears it, so a possession is a short dive that can be ended by one solid hit, not a free
+ * caster wears it, so a possession is a short dive that can be ended by a solid hit, not a free
  * refill. Fire, frost and held breath are part of the body and travel with it, see
  * {@code SenriganSightAbility}.</p>
  */
@@ -45,8 +52,8 @@ public class SenriganEvents {
         event.setCanceled(true);
     }
 
-    @SubscribeEvent
-    public static void onLivingHurt(LivingHurtEvent event) {
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void onLivingDamage(LivingDamageEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || event.isCanceled()) {
             return;
         }
@@ -56,12 +63,19 @@ public class SenriganEvents {
         if (event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             return;
         }
-        if (event.getAmount() < player.getHealth()) {
+        float damage = event.getAmount();
+        if (damage <= 0.0f) {
             return;
         }
-        // The borrowed body is broken: the caster snaps back home instead of dying.
-        event.setCanceled(true);
-        SenriganSightAbility.endPossession(player);
+        // The borrowed body wears the clone's real health on the vanilla bar: damage that gets
+        // through drains it for real. A blow that would empty the bar does not kill the caster and
+        // does not spend a totem - the blow is cancelled and the caster is sent home instead.
+        if (damage >= player.getHealth()) {
+            event.setAmount(0.0f);
+            SenriganSightAbility.endPossession(player);
+            return;
+        }
+        SenriganSightAbility.recordBodyDamage(player, damage);
     }
 
     @SubscribeEvent
@@ -69,6 +83,45 @@ public class SenriganEvents {
         if (event.getEntity() instanceof Player player) {
             SenriganSightAbility.clear(player);
             SenriganFlightAbility.release(player);
+        }
+    }
+
+    /** The first hotbar slot holds the clone's weapon: F must not swap it with the off hand. */
+    @SubscribeEvent
+    public static void onSwapHands(LivingSwapItemsEvent.Hands event) {
+        if (!(event.getEntity() instanceof Player player)) {
+            return;
+        }
+        if (!SenriganPossessionLock.isMainSlotLocked(player)) {
+            return;
+        }
+        if (player.getInventory().selected == SenriganPossessionLock.LOCKED_HOTBAR_SLOT) {
+            event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
+        syncPossession(event.getEntity());
+    }
+
+    @SubscribeEvent
+    public static void onPlayerRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        syncPossession(event.getEntity());
+    }
+
+    @SubscribeEvent
+    public static void onPlayerChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
+        syncPossession(event.getEntity());
+    }
+
+    private static void syncPossession(Player player) {
+        // Login, respawn and dimension change all rebuild the player entity and drop the transient
+        // maximum-health modifier; re-establish the borrowed body's health from the home tag, or
+        // make sure a caster who is not possessing wears no modifier at all.
+        SenriganSightAbility.resyncPossession(player);
+        if (player instanceof ServerPlayer serverPlayer && serverPlayer.connection != null) {
+            SenriganSightAbility.sendPossessionState(serverPlayer, SenriganSightAbility.isPossessing(serverPlayer));
         }
     }
 }

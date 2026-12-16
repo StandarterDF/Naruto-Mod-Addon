@@ -38,6 +38,16 @@ public final class XrayClusterer {
      * are immutable; an empty input returns {@code List.of()}.
      */
     public static List<Cluster> cluster(List<ClientboundRevealPacket.Marker> markers) {
+        return cluster(markers, Map.of());
+    }
+
+    /**
+     * Groups markers by a per-position group id and face adjacency, falling back to the marker
+     * kind where no explicit group is given. Modded ores all arrive as {@code KIND_ORE_OTHER}, so
+     * the renderer uses this to keep two different ores that happen to touch in separate clusters.
+     */
+    public static List<Cluster> cluster(List<ClientboundRevealPacket.Marker> markers,
+                                        Map<Long, Long> groups) {
         if (markers == null || markers.isEmpty()) {
             return List.of();
         }
@@ -60,6 +70,7 @@ public final class XrayClusterer {
                 continue;
             }
             byte kind = seed.kind();
+            long seedGroup = groupOf(groups, seed);
             List<BlockPos> blocks = new ArrayList<>();
             blocks.add(seed.pos());
             int minX = seed.pos().getX();
@@ -79,7 +90,7 @@ public final class XrayClusterer {
                         continue;
                     }
                     ClientboundRevealPacket.Marker found = byPos.get(nextKey);
-                    if (found == null || found.kind() != kind) {
+                    if (found == null || found.kind() != kind || groupOf(groups, found) != seedGroup) {
                         continue;
                     }
                     visited.add(nextKey);
@@ -102,6 +113,14 @@ public final class XrayClusterer {
             out.add(new Cluster(kind, List.copyOf(blocks), center, bounds));
         }
         return List.copyOf(out);
+    }
+
+    private static long groupOf(Map<Long, Long> groups, ClientboundRevealPacket.Marker marker) {
+        if (groups == null || groups.isEmpty()) {
+            return marker.kind();
+        }
+        Long custom = groups.get(marker.pos().asLong());
+        return custom != null ? custom : marker.kind();
     }
 
     /**

@@ -937,7 +937,7 @@ public class NarutoDungeonPiece extends StructurePiece {
         this.set(level, box, cx + 9, groundY, cz + 3, this.spruceStair(Direction.EAST, false));
     }
 
-    /** Chooses what the weathered perimeter ring shows in one cell: nothing, a rail, a stone or a bush. */
+    /** Chooses what the weathered perimeter ring shows in one cell: nothing, a rail, a stone, a bush, or a pillar at the corners. */
     private int yardFenceKind(RandomSource random, boolean corner) {
         if (corner) {
             return 4;

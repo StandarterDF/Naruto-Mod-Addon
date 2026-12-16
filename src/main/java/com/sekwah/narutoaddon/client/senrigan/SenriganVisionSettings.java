@@ -108,6 +108,7 @@ public final class SenriganVisionSettings {
         return switch (kind) {
             case ClientboundRevealPacket.KIND_CONTAINER -> containers;
             case ClientboundRevealPacket.KIND_MECHANISM -> mechanisms;
+            case ClientboundRevealPacket.KIND_PAPER_BOMB -> mechanisms;
             default -> true;
         };
     }

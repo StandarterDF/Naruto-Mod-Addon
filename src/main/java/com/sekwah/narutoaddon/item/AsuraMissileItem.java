@@ -62,6 +62,12 @@ public class AsuraMissileItem extends Item {
                     .withStyle(ChatFormatting.RED), true);
             return InteractionResultHolder.fail(stack);
         }
+        // An ally is not a valid target: refuse before the missile is spent, same rule as the volley.
+        if (com.sekwah.narutoaddon.friends.Friends.isOwnSide(player, target)) {
+            player.displayClientMessage(Component.translatable("jutsu.fail.asura_missiles.notarget")
+                    .withStyle(ChatFormatting.RED), true);
+            return InteractionResultHolder.fail(stack);
+        }
         // The arrival itself - trail, damage, sound - lives in the technique, so a thrown missile
         // and the technique's own volley can never drift apart.
         AsuraMissilesAbility.fireOne(serverLevel, player, target);

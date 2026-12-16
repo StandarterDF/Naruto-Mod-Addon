@@ -60,7 +60,7 @@ public final class GateCounterOverlay {
      * only when all three gate effects agree on the same rank is it believed, so a stray speed or
      * resistance buff from somewhere else hides the line rather than making it lie.</p>
      */
-    private static int gatesOpen(Player player, INinjaData ninjaData) {
+    static int gatesOpen(Player player, INinjaData ninjaData) {
         int counted = ninjaData.getGateCount();
         if (counted > 0) {
             return Math.min(counted, EightGatesAbility.MAX_GATES);
@@ -71,8 +71,9 @@ public final class GateCounterOverlay {
     /**
      * The gates as the body shows them. {@code EightGatesAbility#maintain} rewrites speed, jump
      * and resistance from the same number; strength is not applied by the gates at all, so it
-     * cannot be part of the read. Sage mode hands out the same effects at low mastery with exactly
-     * one gate of amplifier, so a sage caster is never read as having a gate open.
+     * cannot be part of the read. Sage mode hands out speed with amplifier 0 until mastery grows,
+     * and the read returns 0 for a sage before any effect is compared, so a sage caster is never
+     * read as having a gate open.
      */
     private static int gatesFromBody(Player player, INinjaData ninjaData) {
         if (ninjaData.isSageMode()) {
@@ -84,8 +85,9 @@ public final class GateCounterOverlay {
         if (!isGateEffect(speed) || !isGateEffect(jump) || !isGateEffect(resistance)) {
             return 0;
         }
-        // The speed amplifier is the rank: the other two cap out at III, so only speed separates
-        // the higher gates. All three must still agree with the pattern maintain writes.
+        // The speed amplifier is the rank: the other two cap out at amplifier 3 (rank IV), so
+        // only speed separates the higher gates. All three must still agree with the pattern
+        // maintain writes.
         int gates = speed.getAmplifier() + 1;
         if (gates < 1 || gates > EightGatesAbility.MAX_GATES
                 || jump.getAmplifier() != Math.min(gates - 1, 3)
