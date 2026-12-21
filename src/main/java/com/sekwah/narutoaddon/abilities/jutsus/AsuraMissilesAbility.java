@@ -7,6 +7,7 @@ import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutoaddon.config.NarutoConfig;
+import com.sekwah.narutoaddon.entity.ShadowCloneEntity;
 import com.sekwah.narutoaddon.friends.Friends;
 import com.sekwah.narutoaddon.util.TechniqueDamage;
 import net.minecraft.ChatFormatting;
@@ -171,6 +172,33 @@ public class AsuraMissilesAbility extends Ability implements Ability.Cooldown {
                 SoundEvents.WITHER_SHOOT, SoundSource.PLAYERS, 0.7f, 1.7f);
     }
 
+    /**
+     * A shadow clone's seeker: the copy launches it from its own body, while damage scaling,
+     * mastery and kill credit still belong to the caster. Used by the clone adaptive arts.
+     */
+    public static void fireFromClone(ServerLevel level, ShadowCloneEntity clone, Player owner,
+                                     LivingEntity target) {
+        if (clone == null || owner == null || clone.level() != level || target.level() != level
+                || !clone.isAlive() || !target.isAlive() || target == clone) {
+            return;
+        }
+        if (!canStrike(owner, target)) {
+            return;
+        }
+        Vec3 start = new Vec3(clone.getX(),
+                clone.getY() + clone.getBbHeight() * 0.7d, clone.getZ());
+        drawTrail(level, start, target);
+        com.sekwah.narutoaddon.util.KillCredit.creditHelper(clone, target);
+        TechniqueDamage.hurtAs(target, level.damageSources().indirectMagic(clone, clone),
+                com.sekwah.narutoaddon.util.ChakraScaling.scaleFlat(owner, damage(owner)),
+                "asura_missiles");
+        level.sendParticles(ParticleTypes.END_ROD, target.getX(),
+                target.getY() + target.getBbHeight() * 0.5d, target.getZ(),
+                12, 0.25d, 0.25d, 0.25d, 0.02d);
+        level.playSound(null, target.getX(), target.getY(), target.getZ(),
+                SoundEvents.WITHER_SHOOT, SoundSource.PLAYERS, 0.7f, 1.7f);
+    }
+
     /** A seeker hits harder the better its caster knows the technique: 10 at no mastery, 30 at full. */
     private static float damage(Player caster) {
         float mastery = caster.getCapability(NinjaCapabilityHandler.NINJA_DATA)
@@ -181,7 +209,10 @@ public class AsuraMissilesAbility extends Ability implements Ability.Cooldown {
 
     /** A line of end rods from the caster's hand to the body the seeker is about to reach. */
     private static void drawTrail(ServerLevel level, Player caster, LivingEntity target) {
-        Vec3 start = JutsuEffects.handPosition(caster);
+        drawTrail(level, JutsuEffects.handPosition(caster), target);
+    }
+
+    private static void drawTrail(ServerLevel level, Vec3 start, LivingEntity target) {
         Vec3 end = target.position().add(0.0d, target.getBbHeight() * 0.5d, 0.0d);
         Vec3 span = end.subtract(start);
         for (int i = 1; i <= TRAIL_POINTS; i++) {

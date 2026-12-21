@@ -73,6 +73,15 @@ public final class ByakuganPostEffect {
     /** How many times the frame probe may report before it goes quiet. */
     private static final int MAX_PROBE_LOGS = 200;
 
+    /**
+     * Debug-only frame probe. Sampling reads pixels back to the CPU, which stalls the GPU pipeline,
+     * so it must stay off in normal play.
+     */
+    private static final boolean DEBUG_PROBE = false;
+
+    /** Debug-only GL error checks after the fullscreen passes. */
+    private static final boolean DEBUG_GL_CHECKS = false;
+
     /** Probe one frame in this many, so the read-back stall cannot dominate the frame time. */
     private static final int PROBE_EVERY = 10;
 
@@ -98,6 +107,8 @@ public final class ByakuganPostEffect {
     private static TextureTarget copy;
     private static int copyWidth = -1;
     private static int copyHeight = -1;
+    /** Whether the current scratch target passed its completeness check; only re-checked on resize. */
+    private static boolean copyUsable;
     private static int complaints;
 
     private ByakuganPostEffect() {
@@ -139,6 +150,9 @@ public final class ByakuganPostEffect {
     }
 
     private static boolean probeWanted() {
+        if (!DEBUG_PROBE || probeLogs >= MAX_PROBE_LOGS) {
+            return false;
+        }
         if (++probeFrames % PROBE_EVERY != 0) {
             return false;
         }
@@ -183,29 +197,11 @@ public final class ByakuganPostEffect {
         if (main.width <= 0 || main.height <= 0 || main.getColorTextureId() < 0) {
             return false;
         }
-        // Save the GL state before creating/resizing the scratch target: RenderTarget._resize()
-        // leaves framebuffer 0 and an unset viewport behind, so reading the state afterwards would
-        // restore the wrong framebuffer for the rest of the frame.
-        boolean depthTest = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
-        boolean blend = GL11.glIsEnabled(GL11.GL_BLEND);
-        boolean cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
-        boolean scissor = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
-        boolean depthWrite = GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
-        int prevFbo = GL11.glGetInteger(GL30.GL_FRAMEBUFFER_BINDING);
-        ShaderInstance prevShader = RenderSystem.getShader();
-        final float[] prevColorMask = new float[4];
-        GL11.glGetFloatv(GL11.GL_COLOR_WRITEMASK, prevColorMask);
-        final int[] prevViewport = new int[4];
-        GL11.glGetIntegerv(GL11.GL_VIEWPORT, prevViewport);
-
         if (!ensureCopy(main)) {
-            restoreState(prevFbo, prevViewport, prevShader, depthTest, blend, cull, scissor, depthWrite, prevColorMask);
             return false;
         }
+        ShaderInstance prevShader = RenderSystem.getShader();
 
-        // Errors of the passes before this one are not ours; start from a clean queue so the check
-        // inside drawPass can only report failures of this pass.
-        drainGlErrors();
         try {
             RenderSystem.disableDepthTest();
             RenderSystem.depthMask(false);
@@ -221,7 +217,7 @@ public final class ByakuganPostEffect {
             }
             return drawPass(copy.getColorTextureId(), main, fade);
         } finally {
-            restoreState(prevFbo, prevViewport, prevShader, depthTest, blend, cull, scissor, depthWrite, prevColorMask);
+            restoreState(main, prevShader);
         }
     }
 
@@ -307,28 +303,29 @@ public final class ByakuganPostEffect {
      * framebuffer. @return whether a pass may be drawn into it.
      */
     private static boolean ensureCopy(RenderTarget main) {
-        if (copy == null || copyWidth != main.width || copyHeight != main.height) {
-            if (copy != null) {
-                copy.destroyBuffers();
-            }
-            copy = new TextureTarget(main.width, main.height, false, Minecraft.ON_OSX);
-            copy.setFilterMode(GL11.GL_LINEAR);
-            copyWidth = main.width;
-            copyHeight = main.height;
-            int status = 0;
-            if (copy.frameBufferId >= 0) {
-                GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, copy.frameBufferId);
-                status = GlStateManager.glCheckFramebufferStatus(GL30.GL_FRAMEBUFFER);
-            }
-            if (copy.frameBufferId < 0 || copy.getColorTextureId() < 0
-                    || status != GL30.GL_FRAMEBUFFER_COMPLETE) {
-                complain("Byakugan grade: scratch target is not usable ("
-                        + main.width + "x" + main.height + ", framebuffer status 0x"
-                        + Integer.toHexString(status) + "), the grade is skipped");
-                return false;
-            }
+        if (copy != null && copyWidth == main.width && copyHeight == main.height) {
+            return copyUsable;
         }
-        return copy.frameBufferId >= 0 && copy.getColorTextureId() >= 0;
+        if (copy != null) {
+            copy.destroyBuffers();
+        }
+        copy = new TextureTarget(main.width, main.height, false, Minecraft.ON_OSX);
+        copy.setFilterMode(GL11.GL_LINEAR);
+        copyWidth = main.width;
+        copyHeight = main.height;
+        int status = 0;
+        if (copy.frameBufferId >= 0) {
+            GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, copy.frameBufferId);
+            status = GlStateManager.glCheckFramebufferStatus(GL30.GL_FRAMEBUFFER);
+        }
+        copyUsable = copy.frameBufferId >= 0 && copy.getColorTextureId() >= 0
+                && status == GL30.GL_FRAMEBUFFER_COMPLETE;
+        if (!copyUsable) {
+            complain("Byakugan grade: scratch target is not usable ("
+                    + main.width + "x" + main.height + ", framebuffer status 0x"
+                    + Integer.toHexString(status) + "), the grade is skipped");
+        }
+        return copyUsable;
     }
 
     /**
@@ -357,11 +354,13 @@ public final class ByakuganPostEffect {
         buffer.vertex(-1.0, 1.0, 0.0).uv(0.0f, 1.0f).endVertex();
         BufferUploader.drawWithShader(buffer.end());
 
-        int error = GL11.glGetError();
-        if (error != GL11.GL_NO_ERROR) {
-            complain("Byakugan grade: fullscreen pass failed with GL error 0x"
-                    + Integer.toHexString(error) + ", the grade is skipped");
-            return false;
+        if (DEBUG_GL_CHECKS) {
+            int error = GL11.glGetError();
+            if (error != GL11.GL_NO_ERROR) {
+                complain("Byakugan grade: fullscreen pass failed with GL error 0x"
+                        + Integer.toHexString(error) + ", the grade is skipped");
+                return false;
+            }
         }
         return true;
     }
@@ -380,35 +379,21 @@ public final class ByakuganPostEffect {
         }
     }
 
-    private static void restoreState(int prevFbo, int[] prevViewport, ShaderInstance prevShader,
-                                     boolean depthTest, boolean blend, boolean cull, boolean scissor,
-                                     boolean depthWrite, float[] prevColorMask) {
-        GlStateManager._depthMask(depthWrite);
-        GlStateManager._colorMask(prevColorMask[0] > 0f, prevColorMask[1] > 0f, prevColorMask[2] > 0f, prevColorMask[3] > 0f);
-        GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, prevFbo);
-        GlStateManager._viewport(prevViewport[0], prevViewport[1], prevViewport[2], prevViewport[3]);
+    /**
+     * Puts back the state the level pass left behind (depth test and culling on, blend, scissor and
+     * depth writes off, full colour mask, main target bound) without querying GL state, which can
+     * stall the driver on every frame.
+     */
+    private static void restoreState(RenderTarget main, ShaderInstance prevShader) {
+        RenderSystem.depthMask(true);
+        RenderSystem.colorMask(true, true, true, true);
+        main.bindWrite(true);
         if (prevShader != null) {
             RenderSystem.setShader(() -> prevShader);
         }
-        if (depthTest) {
-            RenderSystem.enableDepthTest();
-        } else {
-            RenderSystem.disableDepthTest();
-        }
-        if (blend) {
-            RenderSystem.enableBlend();
-        } else {
-            RenderSystem.disableBlend();
-        }
-        if (cull) {
-            RenderSystem.enableCull();
-        } else {
-            RenderSystem.disableCull();
-        }
-        if (scissor) {
-            GlStateManager._enableScissorTest();
-        } else {
-            GlStateManager._disableScissorTest();
-        }
+        RenderSystem.enableDepthTest();
+        RenderSystem.disableBlend();
+        RenderSystem.enableCull();
+        RenderSystem.disableScissor();
     }
 }

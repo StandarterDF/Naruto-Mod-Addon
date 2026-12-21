@@ -383,7 +383,7 @@ public class HiramekareiAbility extends Ability {
         if (target instanceof Player other && (other.isCreative() || other.isSpectator())) {
             return false;
         }
-        if (target.isAlliedTo(caster) || Friends.areFriends(caster, target)) {
+        if (Friends.isOwnSide(caster, target)) {
             return false;
         }
         return !(target instanceof ShadowCloneEntity clone && clone.isOwnedBy(caster));

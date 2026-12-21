@@ -39,10 +39,11 @@ public class PlayerMilestoneCondition implements LootItemCondition {
 
     @Override
     public boolean test(LootContext context) {
-        if (!(context.getParamOrNull(LootContextParams.THIS_ENTITY) instanceof Player player)) {
-            return false;
-        }
-        return player.getCapability(NinjaCapabilityHandler.NINJA_DATA)
+        // Fishing puts the hook or fishing clone in THIS_ENTITY and the angler in KILLER_ENTITY,
+        // while containers put the opener directly in THIS_ENTITY; resolve both the same way the
+        // loot modifier itself does so boss-gated fishing works for players and workers alike.
+        Player player = AddLootModifier.opener(context);
+        return player != null && player.getCapability(NinjaCapabilityHandler.NINJA_DATA)
                 .map(data -> data.hasClaimedBossMilestone(this.milestone))
                 .orElse(false);
     }

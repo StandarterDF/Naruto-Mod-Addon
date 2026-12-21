@@ -58,6 +58,16 @@ public class BodyAdaptationAbility extends Ability implements Ability.Toggled, A
         return ActivationType.TOGGLE;
     }
 
+    /**
+     * The real per-second upkeep this tick, in chakra points: the lava price while holding the caster
+     * in lava, otherwise the normal price, after the same mastery/sage/affinity/armour multipliers
+     * {@link #handleCost} charges.
+     */
+    public float forecastUpkeepPerSecond(Player player, INinjaData ninjaData) {
+        float perTick = this.masteryCost(ninjaData, player.isInLava() ? LAVA_COST : BASE_COST);
+        return perTick * 20.0f;
+    }
+
     @Override
     public boolean handleCost(Player player, INinjaData ninjaData, int chargeAmount) {
         if (!NarutoConfig.adaptationEnabled) {

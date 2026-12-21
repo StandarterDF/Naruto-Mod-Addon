@@ -21,7 +21,7 @@ public class SenriganFreecamAbility extends Ability implements Ability.Toggled, 
 
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "senrigan_freecam");
 
-    private static final int CHAKRA_REGEN_DELAY = 20;
+    private static final int CHAKRA_REGEN_DELAY = 0;
 
     /** The stance drains on the shared curve (mastery is already inside it). */
     private float drain(INinjaData ninjaData) {

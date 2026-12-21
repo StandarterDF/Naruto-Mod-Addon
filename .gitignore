@@ -45,3 +45,6 @@ notes/temporary/*
 /blockofsky-common.mixins.json
 
 /logs/
+
+# Сторонние исходники Forge, случайно распакованные в корень репозитория
+/net/

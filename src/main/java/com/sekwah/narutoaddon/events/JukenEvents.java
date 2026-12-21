@@ -1,5 +1,6 @@
 package com.sekwah.narutoaddon.events;
 
+import com.sekwah.narutoaddon.abilities.AbilityUnlocks;
 import com.sekwah.narutoaddon.abilities.NarutoAbilities;
 import com.sekwah.narutoaddon.abilities.jutsus.ByakuganAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.JukenStanceAbility;
@@ -7,9 +8,10 @@ import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutoaddon.capabilities.enemychakra.EnemyChakra;
+import com.sekwah.narutoaddon.entity.ai.WorkerTrace;
 import com.sekwah.narutoaddon.entity.jutsuprojectile.TravellingArcEntity;
+import com.sekwah.narutoaddon.entity.ShadowCloneEntity;
 import com.sekwah.narutoaddon.util.CloneModes;
-
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -77,7 +79,11 @@ public final class JukenEvents {
             if (data == null) {
                 return;
             }
-            if (!JukenStanceAbility.isActive(data)) {
+            boolean stanceActive = JukenStanceAbility.isActive(data);
+            boolean cloneSelf = !stanceActive && striker instanceof ShadowCloneEntity
+                    && ByakuganAbility.isActive(data)
+                    && AbilityUnlocks.isUnlocked(data, JukenStanceAbility.ID);
+            if (!stanceActive && !cloneSelf) {
                 return;
             }
             // A wave's own blow runs through this same hook (so it inherits the gentle-fist
@@ -86,12 +92,8 @@ public final class JukenEvents {
             // hand just hit; written by a wave, they made every following wave skip the body the
             // previous wave had struck, and the stream passed through a mob without hurting it.
             if (!TravellingArcEntity.isWaveBlow()) {
-                if (striker instanceof com.sekwah.narutoaddon.entity.ShadowCloneEntity clone) {
-                    // A clone's palm is paid for out of the copy's own stamina, half of the caster's
-                    // pool; the blow still lands when that runs dry, as the caster's own does.
-                    float stamina = Mastery.cost(data, NarutoAbilities.JUKEN_STANCE.get(), STAMINA_PER_STRIKE);
-                    clone.useCloneStamina(stamina);
-                }
+                // The palm's stamina and chakra are paid on every swing in tryClonePalmWave (the
+                // clone's own swing hook), exactly as the caster pays in onLivingTick.
                 // Remember the body for a few ticks: the wave thrown by the same swing carries this
                 // blow outward, and the body already at arm's length must not be struck twice. The
                 // charge is taken now because Player#attack resets the ticker before the wave spawns.
@@ -189,5 +191,96 @@ public final class JukenEvents {
         level.addFreshEntity(wave);
         level.playSound(null, player.getX(), player.getY(), player.getZ(),
                 SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 0.4f, 1.2f);
+    }
+
+    /**
+     * A bare-handed copy with the Byakugan open fights with the Gentle Fist on its own: either the
+     * caster's Juken stance is up, or the caster has learned the stance node while the eye is open.
+     * A weapon in the main hand turns the art off, exactly as it does for the caster.
+     */
+    public static boolean isCloneGentleFist(ShadowCloneEntity clone) {
+        if (clone == null || !clone.getMainHandItem().isEmpty()) {
+            return false;
+        }
+        INinjaData data = CloneModes.dataOf(clone);
+        return data != null && ByakuganAbility.isActive(data)
+                && (JukenStanceAbility.isActive(data)
+                || AbilityUnlocks.isUnlocked(data, JukenStanceAbility.ID));
+    }
+
+    /** How far this copy's Gentle Fist wave travels, from 5 blocks at zero mastery to 8. */
+    public static double cloneWaveRange(ShadowCloneEntity clone) {
+        INinjaData data = CloneModes.dataOf(clone);
+        if (data == null) {
+            return 0.0d;
+        }
+        float mastery = Mastery.level(data, NarutoAbilities.JUKEN_STANCE.get());
+        return WAVE_RANGE + 3.0d * mastery;
+    }
+
+    /** Whether the copy has both pools to pay for one palm wave right now. */
+    public static boolean canCloneCastPalmWave(ShadowCloneEntity clone) {
+        if (!isCloneGentleFist(clone)) {
+            return false;
+        }
+        INinjaData data = CloneModes.dataOf(clone);
+        if (data == null) {
+            return false;
+        }
+        float staminaCost = Mastery.cost(data, NarutoAbilities.JUKEN_STANCE.get(), STAMINA_PER_STRIKE);
+        float chakraCost = Mastery.cost(data, NarutoAbilities.JUKEN_STANCE.get(),
+                JukenStanceAbility.STRIKE_CHAKRA);
+        return clone.getCloneStamina() >= staminaCost && clone.getCloneChakra() >= chakraCost;
+    }
+
+    /**
+     * One Gentle Fist swing by a copy: pays the same stamina and chakra a caster pays in
+     * {@link #onLivingTick} and throws the same crescent of palm chakra. Called by the clone melee
+     * goal for both a close swing (where {@code exemptTargetId} is the body the hand struck, so it
+     * is not billed twice) and a ranged palm wave ({@code -1}).
+     *
+     * @return whether the wave was paid for and spawned
+     */
+    public static boolean tryClonePalmWave(ShadowCloneEntity clone, int exemptTargetId) {
+        if (clone == null || clone.level().isClientSide || clone.isMeditating()) {
+            return false;
+        }
+        if (!(clone.level() instanceof ServerLevel level)) {
+            return false;
+        }
+        if (!isCloneGentleFist(clone)) {
+            return false;
+        }
+        INinjaData data = CloneModes.dataOf(clone);
+        if (data == null) {
+            return false;
+        }
+        float staminaCost = Mastery.cost(data, NarutoAbilities.JUKEN_STANCE.get(), STAMINA_PER_STRIKE);
+        float chakraCost = Mastery.cost(data, NarutoAbilities.JUKEN_STANCE.get(),
+                JukenStanceAbility.STRIKE_CHAKRA);
+        if (clone.getCloneStamina() < staminaCost || clone.getCloneChakra() < chakraCost) {
+            return false;
+        }
+        clone.useCloneStamina(staminaCost);
+        clone.useCloneChakra(chakraCost);
+
+        float mastery = Mastery.level(data, NarutoAbilities.JUKEN_STANCE.get());
+        double range = WAVE_RANGE + 3.0d * mastery;
+        double halfAngle = WAVE_HALF_ANGLE_DEGREES + 15.0d * mastery;
+        float damage = (float) clone.getAttributeValue(Attributes.ATTACK_DAMAGE);
+        TravellingArcEntity wave = new TravellingArcEntity(level, clone, range,
+                Math.cos(Math.toRadians(halfAngle)), damage,
+                TravellingArcEntity.KIND_JUKEN, false, 0, 0.0f);
+        if (exemptTargetId >= 0) {
+            wave.setExemptEntity(exemptTargetId);
+        }
+        level.addFreshEntity(wave);
+        level.playSound(null, clone.getX(), clone.getY(), clone.getZ(),
+                SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 0.4f, 1.2f);
+        WorkerTrace.event(clone, "GENTLE_FIST_WAVE",
+                "technique=juken_palm_wave range=" + String.format(java.util.Locale.ROOT, "%.1f", range)
+                        + " damage=" + String.format(java.util.Locale.ROOT, "%.1f", damage)
+                        + " exemptTarget=" + exemptTargetId);
+        return true;
     }
 }

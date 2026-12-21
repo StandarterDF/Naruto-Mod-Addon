@@ -3,6 +3,8 @@ package com.sekwah.narutoaddon.abilities.jutsus;
 import com.sekwah.narutoaddon.abilities.Ability;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
+import com.sekwah.narutoaddon.entity.ShadowCloneEntity;
+import com.sekwah.narutoaddon.util.KillCredit;
 import com.sekwah.narutoaddon.util.ScalingDamage;
 
 import net.minecraft.core.particles.ParticleTypes;
@@ -59,9 +61,11 @@ public class GravityWellAbility extends Ability implements Ability.Cooldown {
         final double damageRadius;
         final float damage;
         final float share;
+        /** The shadow copy that opened the well, or null for the caster's own cast. */
+        final UUID cloneSource;
 
         Well(Vec3 pos, UUID owner, ResourceKey<Level> dimension, long expiresAt,
-             double pullRadius, double damageRadius, float damage, float share) {
+             double pullRadius, double damageRadius, float damage, float share, UUID cloneSource) {
             this.pos = pos;
             this.owner = owner;
             this.dimension = dimension;
@@ -70,6 +74,7 @@ public class GravityWellAbility extends Ability implements Ability.Cooldown {
             this.damageRadius = damageRadius;
             this.damage = damage;
             this.share = share;
+            this.cloneSource = cloneSource;
         }
     }
 
@@ -116,7 +121,20 @@ public class GravityWellAbility extends Ability implements Ability.Cooldown {
         float share = Mastery.scaled(ninjaData, this, SHARE, 0.075f);
         int lifetime = Mastery.scaledTicks(ninjaData, this, LIFETIME_TICKS);
         WELLS.put(UUID.randomUUID(), new Well(pos, player.getUUID(), level.dimension(),
-                level.getGameTime() + lifetime, pullRadius, damageRadius, damage, share));
+                level.getGameTime() + lifetime, pullRadius, damageRadius, damage, share, null));
+    }
+
+    /** Opens a well for a shadow copy, scaled by its caster's mastery. */
+    public static void spawnCloneWell(ServerLevel level, ShadowCloneEntity clone, Player owner,
+                                      INinjaData ninjaData, Vec3 pos) {
+        double pullRadius = Mastery.scaledBonus(ninjaData, ID, (float) PULL_RADIUS);
+        double damageRadius = Mastery.scaledBonus(ninjaData, ID, (float) DAMAGE_RADIUS);
+        float damage = Mastery.scaledBonus(ninjaData, ID, DAMAGE);
+        float share = Mastery.scaled(ninjaData, ID, SHARE, 0.075f);
+        int lifetime = Mastery.scaledTicks(ninjaData, ID, LIFETIME_TICKS);
+        WELLS.put(UUID.randomUUID(), new Well(pos, owner.getUUID(), level.dimension(),
+                level.getGameTime() + lifetime, pullRadius, damageRadius, damage, share,
+                clone.getUUID()));
     }
 
     /**
@@ -124,7 +142,11 @@ public class GravityWellAbility extends Ability implements Ability.Cooldown {
      * be pulled into a hole the caster opened.
      */
     private static boolean isHostile(ServerLevel level, Well well, LivingEntity target) {
-        if (target.getUUID().equals(well.owner)) {
+        if (target.getUUID().equals(well.owner) || target.getUUID().equals(well.cloneSource)) {
+            return false;
+        }
+        if (target instanceof ShadowCloneEntity clone
+                && well.owner.equals(clone.getOwnerUUID().orElse(null))) {
             return false;
         }
         Player owner = level.getServer() == null ? null : level.getServer().getPlayerList().getPlayer(well.owner);
@@ -158,6 +180,12 @@ public class GravityWellAbility extends Ability implements Ability.Cooldown {
             long now = level.getGameTime();
             if (now >= well.expiresAt) {
                 Player owner = server.getPlayerList().getPlayer(well.owner);
+                ShadowCloneEntity sourceClone = null;
+                if (well.cloneSource != null) {
+                    if (level.getEntity(well.cloneSource) instanceof ShadowCloneEntity sc) {
+                        sourceClone = sc;
+                    }
+                }
                 AABB box = new AABB(
                         well.pos.x - well.damageRadius, well.pos.y - well.damageRadius, well.pos.z - well.damageRadius,
                         well.pos.x + well.damageRadius, well.pos.y + well.damageRadius, well.pos.z + well.damageRadius);
@@ -172,7 +200,10 @@ public class GravityWellAbility extends Ability implements Ability.Cooldown {
                     float amount = ScalingDamage.percentOrFlat(target,
                             com.sekwah.narutoaddon.util.ChakraScaling.scaleFlat(owner, well.damage),
                             well.share);
-                    if (owner != null) {
+                    if (sourceClone != null) {
+                        KillCredit.creditHelper(sourceClone, target);
+                        target.hurt(sourceClone.damageSources().indirectMagic(sourceClone, owner), amount);
+                    } else if (owner != null) {
                         target.hurt(owner.damageSources().playerAttack(owner), amount);
                     } else {
                         target.hurt(level.damageSources().magic(), amount);

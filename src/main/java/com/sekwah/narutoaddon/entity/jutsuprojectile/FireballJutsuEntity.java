@@ -5,6 +5,8 @@ import com.sekwah.narutoaddon.abilities.Nature;
 import com.sekwah.narutoaddon.damagetypes.NarutoDamageTypes;
 import com.sekwah.narutoaddon.entity.NarutoEntities;
 import com.sekwah.narutoaddon.sounds.NarutoSounds;
+import com.sekwah.narutoaddon.util.FireIgnition;
+import com.sekwah.narutoaddon.util.FireLight;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -18,6 +20,7 @@ import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.projectile.AbstractHurtingProjectile;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseFireBlock;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 
 public class FireballJutsuEntity extends AbstractHurtingProjectile {
@@ -130,21 +133,35 @@ public class FireballJutsuEntity extends AbstractHurtingProjectile {
                     this.getZ(),
                     200,
                     this.getBbWidth(), this.getBbWidth(), this.getBbHeight(), 1);
+            // The flash lights the impact area for a few seconds without leaving permanent fire.
+            BlockPos lightCentre = BlockPos.containing(this.getX(), this.getY(), this.getZ());
+            FireLight.place(serverLevel, lightCentre, 100);
+            for (int dx = -1; dx <= 1; dx++) {
+                for (int dz = -1; dz <= 1; dz++) {
+                    if (dx == 0 && dz == 0) {
+                        continue;
+                    }
+                    BlockPos near = lightCentre.offset(dx, 0, dz);
+                    if (serverLevel.getBlockState(near).isAir()) {
+                        FireLight.place(serverLevel, near, 100);
+                    }
+                }
+            }
         }
 
         if (!this.level().isClientSide) {
 
             int flameRadius = 8;
+            Entity owner = this.getOwner();
+            LivingEntity livingOwner = owner instanceof LivingEntity living ? living : null;
             this.level().getEntities(this, this.getBoundingBox().inflate(flameRadius, flameRadius, flameRadius)).forEach(entity -> {
                 // The fireball belongs to its caster: it must not set the thrower or their allies
                 // alight. Only the other side is burned; blocks still catch fire below.
-                if (com.sekwah.narutoaddon.friends.Friends.isOwnSide(this.getOwner(), entity)) {
+                if (com.sekwah.narutoaddon.friends.Friends.isOwnSide(owner, entity)) {
                     return;
                 }
                 double distance = this.position().distanceToSqr(entity.position());
                 // Remember increasing the division reduces the falloff (I keep accidentally moving it the wrong way)
-                Entity owner = this.getOwner();
-                LivingEntity livingOwner = owner instanceof LivingEntity living ? living : null;
                 float factor = livingOwner != null && entity instanceof LivingEntity livingTarget
                         ? ElementalPower.damageFactor(livingOwner, livingTarget, Nature.FIRE)
                         : 1.0f;
@@ -172,6 +189,15 @@ public class FireballJutsuEntity extends AbstractHurtingProjectile {
 
             if(flag) {
                 int fireSpread = 2;
+                // Fire in the blast sets off TNT, paper bombs, TNT minecarts, seal traps, lights
+                // candles/campfires and can light a portal frame at mid mastery.
+                if (this.level() instanceof ServerLevel serverLevel) {
+                    AABB blastArea = new AABB(this.getX() - fireSpread - 0.5d, this.getY() - fireSpread - 0.5d, this.getZ() - fireSpread - 0.5d,
+                            this.getX() + fireSpread + 0.5d, this.getY() + fireSpread + 0.5d, this.getZ() + fireSpread + 0.5d);
+                    FireIgnition.igniteBlocksInArea(serverLevel, blastArea, livingOwner,
+                            this.mastery >= FireIgnition.PORTAL_MASTERY_MIN, true);
+                    FireIgnition.igniteFireSensitiveEntities(serverLevel, blastArea, entity -> true);
+                }
                 for (int x = (int) this.getX() - fireSpread; x < (int) this.getX() + fireSpread - 1; x++) {
                     for (int y = (int) this.getY() - fireSpread + 1; y < (int) this.getY() + fireSpread; y++) {
                         for (int z = (int) this.getZ() - fireSpread + 1; z < (int) this.getZ() + fireSpread; z++) {

@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.events;
 
 import com.sekwah.narutoaddon.block.NarutoBlocks;
+import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutoaddon.item.NarutoItems;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -60,6 +61,37 @@ public final class ItemTooltips {
         if (stack.is(NarutoBlocks.ITEM_SENTRY_SEAL.get())) {
             event.getToolTip().add(Component.translatable("block.narutoaddon.sentry_seal.desc")
                     .withStyle(ChatFormatting.GRAY));
+        }
+        if (stack.is(NarutoItems.COMPRESSED_CHAKRA_SEAL_1.get())) {
+            event.getToolTip().add(Component.translatable("item.narutoaddon.compressed_chakra_seal_1.desc")
+                    .withStyle(ChatFormatting.GRAY));
+        }
+        if (stack.is(NarutoItems.COMPRESSED_CHAKRA_SEAL_2.get())) {
+            event.getToolTip().add(Component.translatable("item.narutoaddon.compressed_chakra_seal_2.desc")
+                    .withStyle(ChatFormatting.GRAY));
+        }
+        if (stack.is(NarutoItems.HUNDRED_STRENGTH_SEAL.get()) && event.getEntity() != null) {
+            event.getEntity().getCapability(NinjaCapabilityHandler.NINJA_DATA).ifPresent(data -> {
+                long now = event.getEntity().level().getGameTime();
+                long free = data.getHundredSealFreeUntil() - now;
+                if (free > 0) {
+                    event.getToolTip().add(Component.translatable(
+                                    "item.narutoaddon.hundred_strength_seal.active",
+                                    (free + 19) / 20)
+                            .withStyle(ChatFormatting.GOLD));
+                }
+                long cooldown = data.getHundredSealCooldownUntil() - now;
+                if (cooldown > 0) {
+                    event.getToolTip().add(Component.translatable(
+                                    "item.narutoaddon.hundred_strength_seal.cooldown_active",
+                                    (cooldown + 19) / 20)
+                            .withStyle(ChatFormatting.RED));
+                }
+            });
+        }
+        if (stack.is(NarutoItems.CAPTURED_MOB_SCROLL.get())) {
+            // The item's own hover lines carry the mob, health and owner.
+            return;
         }
     }
 }

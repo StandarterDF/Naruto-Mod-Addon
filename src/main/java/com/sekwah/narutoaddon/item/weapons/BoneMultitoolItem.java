@@ -2,6 +2,7 @@ package com.sekwah.narutoaddon.item.weapons;
 
 import com.google.common.collect.ImmutableMultimap;
 import com.google.common.collect.Multimap;
+import com.sekwah.narutoaddon.util.OreBlocks;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -344,7 +345,7 @@ public class BoneMultitoolItem extends DiggerItem {
         if (state.is(Blocks.AMETHYST_CLUSTER)) {
             return CREDIT_AMETHYST;
         }
-        if (state.is(Tags.Blocks.ORES)) {
+        if (OreBlocks.isOre(state)) {
             return CREDIT_OTHER_ORE;
         }
         return CREDIT_PLAIN;

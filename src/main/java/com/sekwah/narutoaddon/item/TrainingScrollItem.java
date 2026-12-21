@@ -9,6 +9,7 @@ import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutoaddon.config.NarutoConfig;
 import com.sekwah.narutoaddon.network.AddonDataSync;
 import com.sekwah.narutoaddon.skills.Skill;
+import com.sekwah.narutoaddon.skills.SkillBranch;
 import com.sekwah.narutoaddon.skills.SkillTree;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -101,7 +102,18 @@ public class TrainingScrollItem extends Item {
      * arts over and over.</p>
      */
     public static ItemStack randomScroll(RandomSource random, @Nullable Player player) {
-        List<ResourceLocation> known = pool();
+        return randomScroll(random, player, Set.of());
+    }
+
+    /**
+     * Same roll as {@link #randomScroll(RandomSource, Player)}, but never names a technique from
+     * one of the excluded skill branches. Boss fishing uses this to keep Dharma and Tenseigan (and
+     * every technique behind those eyes) out of the broad late-boss scroll pool.
+     */
+    public static ItemStack randomScroll(RandomSource random, @Nullable Player player,
+                                         Set<SkillBranch> excludedBranches) {
+        List<ResourceLocation> known = excludedBranches == null || excludedBranches.isEmpty()
+                ? pool() : poolExcluding(excludedBranches);
         if (known.isEmpty()) {
             return new ItemStack(NarutoItems.TECHNIQUE_SCROLL.get());
         }
@@ -252,5 +264,23 @@ public class TrainingScrollItem extends Item {
         found.sort(Comparator.comparing(ResourceLocation::toString));
         pool = List.copyOf(found);
         return pool;
+    }
+
+    /** The scroll pool minus every technique whose tree node lives in an excluded branch. */
+    private static List<ResourceLocation> poolExcluding(Set<SkillBranch> excludedBranches) {
+        Set<String> excludedPaths = new HashSet<>();
+        for (Skill skill : Skill.all()) {
+            if (skill.unlock() != null && skill.unlock().startsWith("ability:")
+                    && excludedBranches.contains(skill.branch())) {
+                excludedPaths.add(skill.unlock().substring("ability:".length()));
+            }
+        }
+        List<ResourceLocation> filtered = new ArrayList<>();
+        for (ResourceLocation id : pool()) {
+            if (!excludedPaths.contains(id.getPath())) {
+                filtered.add(id);
+            }
+        }
+        return filtered;
     }
 }

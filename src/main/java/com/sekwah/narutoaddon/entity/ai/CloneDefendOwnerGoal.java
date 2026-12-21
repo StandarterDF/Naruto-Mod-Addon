@@ -2,6 +2,7 @@ package com.sekwah.narutoaddon.entity.ai;
 
 import com.sekwah.narutoaddon.entity.ShadowCloneEntity;
 import com.sekwah.narutoaddon.friends.Friends;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.player.Player;
@@ -66,6 +67,12 @@ public class CloneDefendOwnerGoal extends Goal {
             return false;
         }
         this.cooldown = SCAN_INTERVAL + this.clone.getRandom().nextInt(SCAN_INTERVAL);
+        // If the copy is already fighting a mob that is hunting its caster, keep that fight instead
+        // of switching to whichever other aggressor happens to be nearer on this scan.
+        LivingEntity current = this.clone.getTarget();
+        if (current instanceof Mob currentMob && currentMob.isAlive() && this.isHuntingOwner(currentMob)) {
+            return false;
+        }
         this.aggressor = this.findAggressor(owner);
         return this.aggressor != null;
     }
@@ -87,20 +94,31 @@ public class CloneDefendOwnerGoal extends Goal {
         return false;
     }
 
-    /** @return the mob hunting the caster that is closest to the clone, or null if there is none. */
+    /** @return the mob hunting the caster that is closest to them, with a spread for other guards. */
     private Mob findAggressor(Player owner) {
         List<Mob> hunting = this.clone.level().getEntitiesOfClass(
                 Mob.class, owner.getBoundingBox().inflate(SEARCH_RANGE), this::isHuntingOwner);
-        Mob nearest = null;
-        double nearestDistance = Double.MAX_VALUE;
+        List<ShadowCloneEntity> guards = this.clone.level().getEntitiesOfClass(
+                ShadowCloneEntity.class, owner.getBoundingBox().inflate(SEARCH_RANGE),
+                guard -> guard != this.clone && guard.isAlive() && guard.isOwnedBy(owner)
+                        && guard.getTarget() != null && guard.getTarget().isAlive());
+        Mob best = null;
+        double bestScore = Double.MAX_VALUE;
         for (Mob mob : hunting) {
-            double distance = mob.distanceToSqr(this.clone);
-            if (distance < nearestDistance) {
-                nearestDistance = distance;
-                nearest = mob;
+            // Closeness to the caster is urgency; guards already on a mob are gently discouraged
+            // from piling on so two mobs get two defenders instead of six clones on one zombie.
+            double score = mob.distanceToSqr(owner);
+            for (ShadowCloneEntity guard : guards) {
+                if (guard.getTarget() == mob) {
+                    score += 64.0d;
+                }
+            }
+            if (score < bestScore) {
+                bestScore = score;
+                best = mob;
             }
         }
-        return nearest;
+        return best;
     }
 
     /**

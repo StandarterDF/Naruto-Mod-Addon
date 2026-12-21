@@ -110,7 +110,7 @@ public final class ModeResourceCurve {
     private static final float COMMON_DRAIN_COEF = 0.005f;
 
     /** At 200 shared-fatigue seconds the ramp is doubled; longer chronic use adds no more. */
-    private static final float COMMON_CAP_SECONDS = 200.0f;
+    public static final float COMMON_CAP_SECONDS = 200.0f;
 
     /**
      * Flat, absolute rates for the few stances still priced in chakra points rather than as a share
@@ -196,7 +196,7 @@ public final class ModeResourceCurve {
     private static final Map<String, Curve> CURVES = Map.ofEntries(
             Map.entry("utility", UTILITY),
             Map.entry("divided_cloak", UTILITY),
-            Map.entry("chakra_fist", new Curve(0.08f, 0.0010f, 60.0f, false)),
+            Map.entry("chakra_fist", new Curve(0.08f, 0.0010f, 60.0f, false, 0f, true)),
             Map.entry("water_walk", new Curve(0.0f, 0.0f, 30.0f, false,
                     WATER_WALK_FLAT_PER_SECOND, true)),
             Map.entry("sharingan", new Curve(0.100f, 0.00380f, 60.0f, false)),
@@ -255,30 +255,32 @@ public final class ModeResourceCurve {
             Map.entry("sage", SAGE),
             Map.entry("sage_mode", SAGE),
 
-            // The toggles below are curved rows now: the old flat point prices were calibrated
+            // The toggles below are curved rows now: old flat point prices were calibrated
             // against a 500-point pool, so each keeps its base as a percentage of the pool and
-            // gains a ramp and a cooling tau by weight. Regeneration runs underneath them again -
-            // pinsRegen is false, which is the point of the conversion.
-            Map.entry("senrigan_freecam", new Curve(8.00f, 0.0030f, 90.0f, false)),
-            Map.entry("senrigan_guidance", new Curve(1.60f, 0.0030f, 90.0f, false)),
-            Map.entry("senrigan_evasion", new Curve(2.00f, 0.0030f, 90.0f, false)),
-            Map.entry("senrigan_flight", new Curve(1.20f, 0.0030f, 90.0f, false)),
+            // gains a ramp and a cooling tau by weight. Their upkeep pays with zero post-spend
+            // pause, so passive regeneration keeps working under them (pinsRegen = false).
+            // Base percentages were held so every one still lasts at least 5 minutes at full
+            // mastery with the full regen/Sage build (pool up to ~1200, Sage x0.8 + 10/s).
+            Map.entry("senrigan_freecam", new Curve(1.20f, 0.0030f, 90.0f, false, 0f, false)),
+            Map.entry("senrigan_guidance", new Curve(1.25f, 0.0030f, 90.0f, false, 0f, false)),
+            Map.entry("senrigan_evasion", new Curve(1.25f, 0.0030f, 90.0f, false, 0f, false)),
+            Map.entry("senrigan_flight", new Curve(1.20f, 0.0030f, 90.0f, false, 0f, false)),
             Map.entry("silence", new Curve(0f, 0f, 30f, false, SILENCE_FLAT, true)),
-            Map.entry("juken_stance", new Curve(0.12f, 0.0010f, 60.0f, false)),
-            Map.entry("chakra_regeneration", new Curve(2.40f, 0.0050f, 120.0f, false)),
-            Map.entry("item_attraction", new Curve(0.40f, 0.0010f, 60.0f, false)),
-            Map.entry("beast_carry", new Curve(0.60f, 0.0030f, 90.0f, false)),
+            Map.entry("juken_stance", new Curve(0.12f, 0.0010f, 60.0f, false, 0f, true)),
+            Map.entry("chakra_regeneration", new Curve(2.40f, 0.0050f, 120.0f, false, 0f, true)),
+            Map.entry("item_attraction", new Curve(0.40f, 0.0010f, 60.0f, false, 0f, true)),
+            Map.entry("beast_carry", new Curve(0.60f, 0.0030f, 90.0f, false, 0f, true)),
             Map.entry("clone_sacrifice", new Curve(0f, 0f, 30f, false, CLONE_SACRIFICE_FLAT, true)),
-            Map.entry("clone_sparring", new Curve(1.60f, 0.0030f, 90.0f, false)),
+            Map.entry("clone_sparring", new Curve(1.60f, 0.0030f, 90.0f, false, 0f, false)),
             Map.entry("chakra_adhesion", new Curve(0f, 0f, 30f, false, CHAKRA_ADHESION_FLAT, true)),
             Map.entry("body_adaptation", new Curve(0f, 0f, 30f, false, BODY_ADAPTATION_FLAT, true)),
-            Map.entry("elemental_edge", new Curve(0.80f, 0.0030f, 90.0f, false)),
-            Map.entry("size_expansion", new Curve(1.40f, 0.0030f, 90.0f, false)),
-            Map.entry("gudodama_guard", new Curve(0.80f, 0.0030f, 90.0f, false)),
-            Map.entry("outer_armor", new Curve(1.60f, 0.0030f, 90.0f, false)),
-            Map.entry("projectile_reflect", new Curve(1.60f, 0.0030f, 90.0f, false)),
-            Map.entry("susanoo_kagutsuchi", new Curve(1.60f, 0.0030f, 90.0f, false)),
-            Map.entry("ore_vein_mining", new Curve(0.20f, 0.0010f, 60.0f, false)),
+            Map.entry("elemental_edge", new Curve(0.80f, 0.0030f, 90.0f, false, 0f, true)),
+            Map.entry("size_expansion", new Curve(1.40f, 0.0030f, 90.0f, false, 0f, false)),
+            Map.entry("gudodama_guard", new Curve(0.10f, 0.0030f, 90.0f, false, 0f, false)),
+            Map.entry("outer_armor", new Curve(1.20f, 0.0030f, 90.0f, false, 0f, false)),
+            Map.entry("projectile_reflect", new Curve(0.85f, 0.0030f, 90.0f, false, 0f, false)),
+            Map.entry("susanoo_kagutsuchi", new Curve(0.75f, 0.0030f, 90.0f, false, 0f, false)),
+            Map.entry("ore_vein_mining", new Curve(0.20f, 0.0010f, 60.0f, false, 0f, true)),
 
             // Constant-drain channels: same row shape; the forecast reads them from the channel id.
             Map.entry("chakra_transfer", new Curve(0f, 0f, 30f, false, CHAKRA_TRANSFER_FLAT, true)),
@@ -358,7 +360,12 @@ public final class ModeResourceCurve {
     /** @return the mild ramp multiplier earned by shared fatigue, capped at a doubled ramp. */
     private static float commonDrainFactor(INinjaData ninjaData) {
         float commonStrain = ninjaData != null ? ninjaData.getCommonStrainSeconds() : 0.0f;
-        return 1.0f + Math.min(Math.max(0.0f, commonStrain), COMMON_CAP_SECONDS)
+        return commonDrainFactorFor(commonStrain);
+    }
+
+    /** @return the shared-fatigue ramp multiplier for an explicit accumulated fatigue value. */
+    public static float commonDrainFactorFor(float commonStrainSeconds) {
+        return 1.0f + Math.min(Math.max(0.0f, commonStrainSeconds), COMMON_CAP_SECONDS)
                 * COMMON_DRAIN_COEF;
     }
 
@@ -369,6 +376,20 @@ public final class ModeResourceCurve {
      */
     public static float currentDrainPerSecond(ResourceLocation modeId, float elapsedSeconds,
                                               float strainSeconds, INinjaData ninjaData) {
+        if (ninjaData == null) {
+            return 0.0f;
+        }
+        return drainPerSecondAt(modeId, elapsedSeconds, strainSeconds, ninjaData,
+                ninjaData.getCommonStrainSeconds(), ninjaData.getCloneModeLoad());
+    }
+
+    /**
+     * Same as {@link #currentDrainPerSecond} but with explicit shared-fatigue and clone-load values,
+     * so the server's forecast can walk future seconds without mutating live state.
+     */
+    public static float drainPerSecondAt(ResourceLocation modeId, float elapsedSeconds,
+                                         float strainSeconds, INinjaData ninjaData,
+                                         float commonStrainSeconds, float cloneLoad) {
         Curve curve = curve(modeId);
         if (ninjaData == null) {
             return 0.0f;
@@ -409,11 +430,11 @@ public final class ModeResourceCurve {
         }
         float activeSeconds = Math.max(0.0f, strainSeconds)
                 + Math.max(0.0f, elapsedSeconds) / (1.0f + Math.max(0.0f, mastery));
-        ramp *= commonDrainFactor(ninjaData);
+        ramp *= commonDrainFactorFor(commonStrainSeconds);
         // Every copy wearing the same stance makes the ramp climb a little faster; the fraction is
         // already saturated and mastery-scaled by CloneModeStrain, so twenty copies never mean twenty
         // times the fatigue. The flat base price below is deliberately left alone.
-        ramp *= 1.0f + Math.max(0.0f, ninjaData.getCloneModeLoad());
+        ramp *= 1.0f + Math.max(0.0f, cloneLoad);
         // No clamp: drain grows without a ceiling and passes any finite regeneration. The 30-minute
         // ceiling is baked into the ramp table, not enforced by cutting the curve off.
         return base + ramp * activeSeconds;
@@ -500,6 +521,25 @@ public final class ModeResourceCurve {
         }
         return (float) Math.max(0.0,
                 (-net + Math.sqrt(discriminant)) / (2.0 * a));
+    }
+
+    /**
+     * Closed-form forecast with the pool clamped at its ceiling. While the caster is already at
+     * maximum and inflow exceeds the current drain, the pool cannot grow: the excess regenerated
+     * points are lost until the rising drain catches up with the inflow, and only then does the
+     * pool start to fall. The plain quadratic would bank that imaginary growth and overestimate
+     * the remaining time.
+     *
+     * @param atPoolCap whether the pool is full right now, so inflow cannot raise it further
+     */
+    public static float forecastRemainingSeconds(float a, float net, float current,
+                                                 boolean atPoolCap) {
+        if (a > 1e-6f && net < 0.0f && atPoolCap && current > 0.0f
+                && !Float.isNaN(a) && !Float.isNaN(net) && !Float.isNaN(current)) {
+            double wait = (-net) / (2.0 * a);
+            return (float) (wait + Math.sqrt(current / a));
+        }
+        return forecastRemainingSeconds(a, net, current);
     }
 
     /** @return the cooling time constant of this mode, in seconds, before the config scale. */

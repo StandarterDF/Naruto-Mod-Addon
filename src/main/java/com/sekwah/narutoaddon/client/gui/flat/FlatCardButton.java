@@ -69,7 +69,9 @@ public class FlatCardButton extends AbstractWidget {
     protected void renderContent(GuiGraphics graphics, int mouseX, int mouseY) {
         int colour = this.active ? (this.selected ? FlatTheme.TEXT : FlatTheme.TEXT_MUTED)
                 : FlatTheme.TEXT_DISABLED;
-        graphics.drawCenteredString(Minecraft.getInstance().font, this.getMessage(),
+        net.minecraft.client.gui.Font font = Minecraft.getInstance().font;
+        String label = FlatTheme.fit(font, this.getMessage().getString(), Math.max(1, this.width - 4));
+        graphics.drawCenteredString(font, label,
                 this.getX() + this.width / 2, this.getY() + (this.height - 8) / 2, colour);
     }
 

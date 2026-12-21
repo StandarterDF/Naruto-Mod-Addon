@@ -78,6 +78,21 @@ public class ChakraRegenerationAbility extends Ability implements Ability.Toggle
      * technique turns itself off rather than sit there doing nothing. The wound itself is paid for
      * per heal in {@link #performServer}, which keeps the flat food-and-chakra price.
      */
+    /**
+     * The real upkeep the stance pays in {@link #performServer}, in chakra points per second: one
+     * heal payment every {@link #healInterval(INinjaData)} ticks, at the fed or starving price, with
+     * the same mastery/sage/affinity/armour multipliers the payment uses. Zero at full health, since
+     * the technique heals nothing and pays nothing then.
+     */
+    public float forecastUpkeepPerSecond(Player player, INinjaData ninjaData) {
+        if (player.getHealth() >= player.getMaxHealth()) {
+            return 0.0f;
+        }
+        boolean fed = player.getFoodData().getFoodLevel() > 0;
+        float cost = this.masteryCost(ninjaData, fed ? CHAKRA_PER_HEAL : CHAKRA_PER_HEAL_STARVING);
+        return cost * 20.0f / healInterval(ninjaData);
+    }
+
     @Override
     public boolean handleCost(Player player, INinjaData ninjaData, int chargeAmount) {
         if (ninjaData.getChakra() < ModeResourceCurve.currentUpkeepPerTick(ID, ninjaData)) {

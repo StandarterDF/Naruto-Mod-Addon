@@ -131,7 +131,10 @@ public class RasenganJutsuAbility extends Ability implements Ability.Channeled {
             }
             return false;
         }
-        float cost = this.masteryCost(ninjaData, CHAKRA_PER_TICK);
+        int coatingFlags = com.sekwah.narutoaddon.abilities.RasenganCoatings.coatingFlags(ninjaData);
+        float perTick = CHAKRA_PER_TICK
+                + com.sekwah.narutoaddon.abilities.RasenganCoatings.extraUpkeepPerTick(coatingFlags);
+        float cost = this.masteryCost(ninjaData, perTick);
         if (ninjaData.getChakra() < cost) {
             player.displayClientMessage(Component.translatable("jutsu.fail.notenoughchakra",
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW)), true);
@@ -155,6 +158,8 @@ public class RasenganJutsuAbility extends Ability implements Ability.Channeled {
         if (ticksChanneled % 5 == 0) {
             level.sendParticles(ParticleTypes.ENCHANT, hand.x, hand.y, hand.z, 3, 0.15d, 0.15d, 0.15d, 0.05d);
         }
+        com.sekwah.narutoaddon.abilities.RasenganCoatings.emitCoatingParticles(level, hand,
+                com.sekwah.narutoaddon.abilities.RasenganCoatings.coatingFlags(ninjaData), 2);
         if (ticksChanneled < GRIP_FROM_TICK) {
             return;
         }
@@ -388,12 +393,23 @@ public class RasenganJutsuAbility extends Ability implements Ability.Channeled {
         AABB area = new AABB(centre, centre).inflate(reach);
 
         double push = RELEASE_PUSH_MIN + (RELEASE_PUSH_MAX - RELEASE_PUSH_MIN) * power;
+        int coatingFlags = com.sekwah.narutoaddon.abilities.RasenganCoatings.coatingFlags(ninjaData);
+        float coatingMultiplier = com.sekwah.narutoaddon.abilities.RasenganCoatings.flatMultiplier(coatingFlags);
+        boolean tailedCoating = (coatingFlags & com.sekwah.narutoaddon.abilities.ModeSynergyRules.EMPOWER_TAILED) != 0;
         for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, area,
                 entity -> entity != player && !Friends.isOwnSide(player, entity)
                         && !(entity instanceof Player other
                         && (other.isCreative() || other.isSpectator())))) {
-            target.hurt(player.damageSources().playerAttack(player),
-                    com.sekwah.narutoaddon.util.ChakraScaling.scaleFlat(ninjaData, damage));
+            float hit = com.sekwah.narutoaddon.util.ChakraScaling.scaleFlat(ninjaData, damage)
+                    * coatingMultiplier;
+            if (tailedCoating) {
+                hit = com.sekwah.narutoaddon.util.ScalingDamage.percentPlusFlat(target, hit,
+                        com.sekwah.narutoaddon.abilities.RasenganCoatings.TAILED_SHARE);
+            }
+            boolean struck = target.hurt(player.damageSources().playerAttack(player), hit);
+            if (struck) {
+                com.sekwah.narutoaddon.abilities.RasenganCoatings.applyStatuses(level, target, player, coatingFlags);
+            }
             Vec3 away = target.position().subtract(player.position());
             if (away.lengthSqr() > 0.0001d) {
                 away = away.normalize().scale(push);
@@ -405,6 +421,8 @@ public class RasenganJutsuAbility extends Ability implements Ability.Channeled {
 
         level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, centre.x, centre.y, centre.z,
                 1, 0.0d, 0.0d, 0.0d, 0.0d);
+        com.sekwah.narutoaddon.abilities.RasenganCoatings.emitCoatingParticles(level, centre,
+                coatingFlags, 24);
         level.playSound(null, player, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS,
                 0.7f, 1.0f + (1.0f - power));
     }

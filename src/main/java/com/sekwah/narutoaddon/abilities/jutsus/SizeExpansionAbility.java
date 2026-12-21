@@ -55,7 +55,7 @@ public class SizeExpansionAbility extends Ability implements Ability.Toggled, Ab
     private static final double SPEED_PENALTY = -0.25d;
 
     /** Ticks before the caster's own regeneration resumes after paying for the shape. */
-    private static final int CHAKRA_REGEN_DELAY = 10;
+    private static final int CHAKRA_REGEN_DELAY = 0;
 
     /**
      * How far ahead the mark is kept while the stance is held. It only has to outlive the tick it was

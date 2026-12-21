@@ -144,7 +144,7 @@ public class ChakraTrailAbility extends Ability implements Ability.Cooldown {
         if (target instanceof Player other && other.isCreative()) {
             return false;
         }
-        return !target.isAlliedTo(caster) && !Friends.areFriends(caster, target);
+        return !Friends.isOwnSide(caster, target);
     }
 
     /** One point along the line between caster and target, used to place the trail. */

@@ -82,7 +82,7 @@ public final class KabutowariEvents {
      * first, the declared share is added back to it, and the pre-armour amount that the vanilla
      * formula turns into exactly that result is found by inverting it.</p>
      */
-    private static float piercedAmount(float raw, LivingEntity victim, DamageSource source, float pierce) {
+    public static float piercedAmount(float raw, LivingEntity victim, DamageSource source, float pierce) {
         if (raw <= 0.0f || pierce <= 0.0f || source.is(DamageTypeTags.BYPASSES_ARMOR)) {
             return raw;
         }

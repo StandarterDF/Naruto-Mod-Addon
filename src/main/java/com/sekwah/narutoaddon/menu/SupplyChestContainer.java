@@ -19,9 +19,14 @@ import java.util.Objects;
  * <p>It is not a block and there is only ever one per caster: the whole thing lives in the caster's
  * own data, so a worker can drop into it from any distance without a chunk being loaded.</p>
  *
- * <p>The chest has no fixed capacity. It starts at {@link #MIN_SIZE} slots - three rows, what the
- * window shows at once - and {@link #insert(ItemStack)} grows it a row at a time for as long as there
- * is something to store, up to {@link #MAX_SIZE}. The window onto it only ever shows
+ * <p>The chest starts at {@link #MIN_SIZE} slots - three rows, what the window shows at once - and
+ * its slot count grows with the caster's mastery of the storage technique: a row is added as the
+ * mastery rises, reaching {@link #MAX_FINITE_ROWS} rows ({@code 243} slots) at
+ * {@link #FULL_FINITE_PERCENT} percent and becoming unlimited from {@link #UNLIMITED_PERCENT}
+ * percent on. {@link #insert(ItemStack)} only uses slots inside the current capacity. If a death
+ * lowers the mastery and the capacity shrinks, the grid is never cut below the last occupied slot:
+ * existing items stay untouched and can still be taken out, only new deposits into slots past the
+ * lowered capacity are refused. The window onto it only ever shows
  * {@link SupplyChestMenu#MAX_VISIBLE_ROWS} rows and was built at that height from the start, so the
  * extra rows wait out of sight until the caster scrolls down to them.</p>
  *
@@ -43,8 +48,17 @@ public class SupplyChestContainer implements Container {
      */
     public static final int MIN_SIZE = COLUMNS * 3;
 
-    /** A generous ceiling on the grid so a runaway deposit cannot balloon a save file. */
-    public static final int MAX_SIZE = COLUMNS * 27;
+    /** Default rows, the minimum the chest ever shows. */
+    public static final int MIN_ROWS = MIN_SIZE / COLUMNS;
+
+    /** The finite grid reaches this many rows at {@link #FULL_FINITE_PERCENT} mastery. */
+    public static final int MAX_FINITE_ROWS = 27;
+
+    /** At this mastery percent the chest has all {@code 27} rows, {@code 243} slots. */
+    public static final int FULL_FINITE_PERCENT = 74;
+
+    /** From this mastery percent on the chest has no slot limit. */
+    public static final int UNLIMITED_PERCENT = 75;
 
     /** How much of one item a single slot can hold. */
     public static final int MAX_AMOUNT = 256;
@@ -54,10 +68,20 @@ public class SupplyChestContainer implements Container {
     private static final String AMOUNT_TAG = "Amount";
     private static final String ITEM_TAG = "Item";
     private static final String SIZE_TAG = "Size";
+    private static final String VIEW_ROWS_TAG = "ViewRows";
 
     private int size;
     private NonNullList<ItemStack> items;
     private int[] amounts;
+
+    /**
+     * How many slots may currently receive items. It is derived from the caster's mastery of the
+     * storage technique, so it can rise and (on death decay) fall; {@link #size} may be larger when
+     * old items live past the lowered limit and must never be truncated while they are there.
+     * {@link Integer#MAX_VALUE} means unlimited.
+     */
+    private int capacity = MIN_SIZE;
+    private int preferredVisibleRows = SupplyChestMenu.DEFAULT_VISIBLE_ROWS;
 
     /**
      * Set while the caster holds Shift inside the open window. A frozen chest keeps the picture of a
@@ -67,14 +91,81 @@ public class SupplyChestContainer implements Container {
      */
     private boolean frozen;
 
+    /**
+     * Bumped on every change of a slot's template or amount. The menu compares it to know when it has
+     * to look for changed item templates and send them to the client for localized search names.
+     */
+    private int revision;
+
     public SupplyChestContainer(int size) {
         this.resize(roundUp(size));
     }
 
-    /** Rounds a slot count up to a whole number of rows, never below the default and never above the cap. */
+    /** Rounds a slot count up to a whole number of rows, never below the default. */
     private static int roundUp(int size) {
-        int clamped = Math.max(MIN_SIZE, Math.min(MAX_SIZE, size));
+        int clamped = Math.max(MIN_SIZE, size);
         return (clamped + COLUMNS - 1) / COLUMNS * COLUMNS;
+    }
+
+    /**
+     * How many slots a chest may accept at a given mastery percentage (the rounded percentage shown
+     * on the technique row). Linear in whole rows: {@code 0 %} is {@code 27} slots, {@code 74 %} is
+     * {@code 243} slots, and from {@code 75 %} on the limit is gone ({@link Integer#MAX_VALUE}).
+     */
+    public static int capacityForPercent(int percent) {
+        if (percent >= UNLIMITED_PERCENT) {
+            return Integer.MAX_VALUE;
+        }
+        int clamped = Math.max(0, Math.min(FULL_FINITE_PERCENT, percent));
+        int span = MAX_FINITE_ROWS - MIN_ROWS;
+        int rows = MIN_ROWS + (int) Math.floor(span * (clamped / (double) FULL_FINITE_PERCENT));
+        rows = Math.max(MIN_ROWS, Math.min(MAX_FINITE_ROWS, rows));
+        return rows * COLUMNS;
+    }
+
+    /**
+     * Applies the current allowed slot count. Increasing it opens the extra rows right away; a
+     * decrease never deletes or hides stored items - the grid stays tall enough for the last
+     * occupied slot, so old items remain reachable for taking.
+     */
+    public void setCapacity(int allowedSlots) {
+        this.capacity = allowedSlots >= Integer.MAX_VALUE ? Integer.MAX_VALUE
+                : roundUp(Math.max(MIN_SIZE, allowedSlots));
+        int needed = Math.max(this.minGridSize(), this.lastNonEmptySlot() + 1);
+        int target = roundUp(needed);
+        if (target != this.size) {
+            this.resize(target);
+        }
+    }
+
+    /**
+     * Visible grid floor: the open capacity while finite, the largest finite grid once unlimited so
+     * crossing 75 % does not make the empty rows suddenly disappear; unlimited growth continues on
+     * top of it as new kinds of items arrive.
+     */
+    private int minGridSize() {
+        return this.capacity == Integer.MAX_VALUE ? MAX_FINITE_ROWS * COLUMNS
+                : Math.max(MIN_SIZE, this.capacity);
+    }
+
+    /** The largest number of slots currently open for deposits; {@link Integer#MAX_VALUE} if unlimited. */
+    public int getCapacity() {
+        return this.capacity;
+    }
+
+    /** Whether a real slot lies inside the current deposit limit (taking is allowed past it). */
+    public boolean allowsInsertAt(int slot) {
+        return slot >= 0 && slot < this.capacity;
+    }
+
+    /** Index of the last slot holding anything, or {@code -1} when the chest is empty. */
+    private int lastNonEmptySlot() {
+        for (int slot = this.size - 1; slot >= 0; slot--) {
+            if (this.amounts[slot] > 0 && !this.items.get(slot).isEmpty()) {
+                return slot;
+            }
+        }
+        return -1;
     }
 
     /** Rebuilds the grid at a new size, keeping whatever the old slots held. */
@@ -91,6 +182,7 @@ public class SupplyChestContainer implements Container {
         this.size = newSize;
         this.items = newItems;
         this.amounts = newAmounts;
+        this.revision++;
     }
 
     /**
@@ -112,24 +204,23 @@ public class SupplyChestContainer implements Container {
      */
     public void compactAndSort() {
         this.sort();
-        int lastNonEmpty = -1;
-        for (int slot = 0; slot < this.size; slot++) {
-            if (this.amounts[slot] > 0 && !this.items.get(slot).isEmpty()) {
-                lastNonEmpty = slot;
-            }
-        }
-        int needed = Math.max(MIN_SIZE, roundUp(lastNonEmpty + 1));
+        int lastNonEmpty = this.lastNonEmptySlot();
+        int needed = Math.max(this.minGridSize(), roundUp(lastNonEmpty + 1));
         if (needed < this.size) {
             this.resize(needed);
         }
     }
 
-    /** Adds one row of empty slots, unless the chest is already at its ceiling. */
+    /** Adds one row of empty slots while the current capacity allows it. */
     public boolean grow() {
-        if (this.size >= MAX_SIZE) {
+        int next = this.size + COLUMNS;
+        if (this.capacity != Integer.MAX_VALUE) {
+            next = Math.min(next, this.capacity);
+        }
+        if (next <= this.size) {
             return false;
         }
-        this.resize(Math.min(this.size + COLUMNS, MAX_SIZE));
+        this.resize(next);
         return true;
     }
 
@@ -144,6 +235,28 @@ public class SupplyChestContainer implements Container {
 
     public int getAmount(int slot) {
         return this.inRange(slot) ? this.amounts[slot] : 0;
+    }
+
+    /** Monotonic change counter for templates and amounts; see {@link #revision}. */
+    public int getRevision() {
+        return this.revision;
+    }
+
+    /**
+     * The count-one item template of a slot, even when the slot's amount is zero (a frozen ghost keeps
+     * its picture). Used to tell the client which item kinds are in the chest for localized search.
+     */
+    public ItemStack getTemplate(int slot) {
+        return this.inRange(slot) ? this.items.get(slot) : ItemStack.EMPTY;
+    }
+
+    /** How many rows the owner chose to see at once; kept on the chest so reopening remembers it. */
+    public int getPreferredVisibleRows() {
+        return this.preferredVisibleRows;
+    }
+
+    public void setPreferredVisibleRows(int rows) {
+        this.preferredVisibleRows = SupplyChestMenu.clampVisibleRows(rows);
     }
 
     /** A copy of every slot's amount, for the sync packet. */
@@ -190,6 +303,7 @@ public class SupplyChestContainer implements Container {
             this.items.set(slot, copy);
             this.amounts[slot] = Math.min(amount, MAX_AMOUNT);
         }
+        this.revision++;
     }
 
     /**
@@ -203,23 +317,26 @@ public class SupplyChestContainer implements Container {
             return ItemStack.EMPTY;
         }
         ItemStack remaining = stack.copy();
-        this.mergeWithExisting(remaining);
-        this.fillEmptySlots(remaining);
+        int limit = Math.min(this.size, this.capacity);
+        this.mergeWithExisting(remaining, limit);
+        this.fillEmptySlots(remaining, limit);
         while (!remaining.isEmpty() && this.grow()) {
-            this.mergeWithExisting(remaining);
-            this.fillEmptySlots(remaining);
+            limit = Math.min(this.size, this.capacity);
+            this.mergeWithExisting(remaining, limit);
+            this.fillEmptySlots(remaining, limit);
         }
         if (!this.frozen) {
             // A delivery during a frozen window is filed into the first free slot and sorted when the
             // caster lets go: sorting now would move the grid under their cursor.
             this.sort();
         }
+        this.revision++;
         return remaining;
     }
 
-    /** Tops up the slots already holding the same item. */
-    private void mergeWithExisting(ItemStack remaining) {
-        for (int slot = 0; slot < this.size && !remaining.isEmpty(); slot++) {
+    /** Tops up the slots already holding the same item, only inside the deposit limit. */
+    private void mergeWithExisting(ItemStack remaining, int limit) {
+        for (int slot = 0; slot < limit && !remaining.isEmpty(); slot++) {
             if (this.amounts[slot] <= 0 || !sameKind(this.items.get(slot), remaining)) {
                 continue;
             }
@@ -233,9 +350,9 @@ public class SupplyChestContainer implements Container {
         }
     }
 
-    /** Opens new slots for whatever is left over. */
-    private void fillEmptySlots(ItemStack remaining) {
-        for (int slot = 0; slot < this.size && !remaining.isEmpty(); slot++) {
+    /** Opens new slots for whatever is left over, only inside the deposit limit. */
+    private void fillEmptySlots(ItemStack remaining, int limit) {
+        for (int slot = 0; slot < limit && !remaining.isEmpty(); slot++) {
             if (this.amounts[slot] > 0) {
                 continue;
             }
@@ -311,6 +428,7 @@ public class SupplyChestContainer implements Container {
         result.setCount(this.amounts[slot]);
         this.items.set(slot, ItemStack.EMPTY);
         this.amounts[slot] = 0;
+        this.revision++;
         return result;
     }
 
@@ -334,6 +452,7 @@ public class SupplyChestContainer implements Container {
             this.items.set(slot, ItemStack.EMPTY);
             this.amounts[slot] = 0;
         }
+        this.revision++;
     }
 
     /** Merges stacks of the same kind into the room they have, up to the per-slot cap. */
@@ -394,6 +513,7 @@ public class SupplyChestContainer implements Container {
 
     public void save(CompoundTag tag) {
         tag.putInt(SIZE_TAG, this.size);
+        tag.putInt(VIEW_ROWS_TAG, this.preferredVisibleRows);
         ListTag list = new ListTag();
         for (int slot = 0; slot < this.size; slot++) {
             if (this.amounts[slot] <= 0 || this.items.get(slot).isEmpty()) {
@@ -409,6 +529,9 @@ public class SupplyChestContainer implements Container {
     }
 
     public void load(CompoundTag tag) {
+        if (tag.contains(VIEW_ROWS_TAG)) {
+            this.preferredVisibleRows = SupplyChestMenu.clampVisibleRows(tag.getInt(VIEW_ROWS_TAG));
+        }
         ListTag list = tag.getList(ITEMS_TAG, Tag.TAG_COMPOUND);
         int needed = tag.contains(SIZE_TAG) ? tag.getInt(SIZE_TAG) : MIN_SIZE;
         for (int i = 0; i < list.size(); i++) {

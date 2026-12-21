@@ -25,6 +25,7 @@ import com.sekwah.narutoaddon.abilities.jutsus.ChakraShieldAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.EightGatesAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.EarthWallJutsuAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.KamuiJutsuAbility;
+import com.sekwah.narutoaddon.abilities.jutsus.KamuiTravelAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.KamuiPhaseAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.OreExcavationJutsuAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.OreVeinMiningAbility;
@@ -170,6 +171,9 @@ import com.sekwah.narutoaddon.abilities.jutsus.OuterPathArmorAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.SusanooAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.SusanooKagutsuchiAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.IllusoryDoubleAbility;
+import com.sekwah.narutoaddon.abilities.jutsus.GreatRegenerationAbility;
+import com.sekwah.narutoaddon.abilities.jutsus.ImpureResurrectionAbility;
+import com.sekwah.narutoaddon.abilities.jutsus.ChakraSealBombAbility;
 import com.sekwah.narutoaddon.abilities.utility.ChakraChargeAbility;
 import com.sekwah.narutoaddon.abilities.utility.ChakraDashAbility;
 import com.sekwah.narutoaddon.abilities.utility.ChakraFistAbility;
@@ -321,6 +325,13 @@ public class NarutoAbilities {
      */
     public static final RegistryObject<KamuiJutsuAbility> KAMUI =
             ABILITY.register("kamui", KamuiJutsuAbility::new);
+
+    /**
+     * The travel rift: Shift+VBVV compresses the world eightfold into the stone-and-ore travel
+     * dimension. See {@link KamuiTravelAbility}.
+     */
+    public static final RegistryObject<KamuiTravelAbility> KAMUI_TRAVEL =
+            ABILITY.register("kamui_travel", KamuiTravelAbility::new);
 
     /**
      * The half-in-the-other-world stance: no collisions, no gravity, no damage, paid for per tick.
@@ -1066,6 +1077,18 @@ public class NarutoAbilities {
     /** The copy that stands where the caster is not. See {@link IllusoryDoubleAbility}. */
     public static final RegistryObject<IllusoryDoubleAbility> ILLUSORY_DOUBLE =
             ABILITY.register("illusory_double", IllusoryDoubleAbility::new);
+
+    /** Great Regeneration: bank chakra while holding, release it to heal and grow in size. */
+    public static final RegistryObject<GreatRegenerationAbility> GREAT_REGENERATION =
+            ABILITY.register("great_regeneration", GreatRegenerationAbility::new);
+
+    /** Impure Resurrection: capture defeated creatures and summon them back as bound servants. */
+    public static final RegistryObject<ImpureResurrectionAbility> IMPURE_RESURRECTION =
+            ABILITY.register("impure_resurrection", ImpureResurrectionAbility::new);
+
+    /** Chakra Seal Bomb: plant a one-to-eighty-one blast seal trap from held chakra seals. */
+    public static final RegistryObject<ChakraSealBombAbility> CHAKRA_SEAL_BOMB =
+            ABILITY.register("chakra_seal_bomb", ChakraSealBombAbility::new);
 
     public static void register(IEventBus eventBus) {
         ABILITY.register(eventBus);

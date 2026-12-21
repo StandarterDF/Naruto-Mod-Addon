@@ -231,6 +231,6 @@ public class ChakraGripAbility extends Ability implements Ability.Channeled, Abi
         if (target instanceof Player other && other.isCreative()) {
             return false;
         }
-        return !target.isAlliedTo(caster) && !Friends.areFriends(caster, target);
+        return !Friends.isOwnSide(caster, target);
     }
 }

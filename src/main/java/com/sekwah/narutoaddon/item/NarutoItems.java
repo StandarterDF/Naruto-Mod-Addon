@@ -293,6 +293,20 @@ public class NarutoItems {
     public static final RegistryObject<Item> CHAKRA_SEAL = ITEMS.register("chakra_seal",
             () -> new Item(new Item.Properties()));
 
+    /** Compressed chakra seals: nine seals pressed into a denser one, twice. */
+    public static final RegistryObject<Item> COMPRESSED_CHAKRA_SEAL_1 = ITEMS.register("compressed_chakra_seal_1",
+            () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> COMPRESSED_CHAKRA_SEAL_2 = ITEMS.register("compressed_chakra_seal_2",
+            () -> new Item(new Item.Properties()));
+
+    /** Hundred Strength Seal: suspends every chakra cost for a minute and clears all strain. */
+    public static final RegistryObject<Item> HUNDRED_STRENGTH_SEAL = ITEMS.register("hundred_strength_seal",
+            () -> new HundredStrengthSealItem(new Item.Properties().stacksTo(16)));
+
+    /** A bound scroll holding a defeated creature's body, returned by Impure Resurrection. */
+    public static final RegistryObject<Item> CAPTURED_MOB_SCROLL = ITEMS.register("captured_mob_scroll",
+            () -> new CapturedMobScrollItem(new Item.Properties().stacksTo(1)));
+
     /**
      * A store of chakra that binds itself to the first ninja to use it, see
      * {@link ChakraBatteryItem}.
@@ -319,6 +333,7 @@ public class NarutoItems {
     public static final RegistryObject<Item> SCROLL_IZANAGI = createScroll("izanagi", "sharingan");
     public static final RegistryObject<Item> SCROLL_IZANAMI = createScroll("izanami", "sharingan");
     public static final RegistryObject<Item> SCROLL_SAGE_MODE = createScroll("sage_mode", "senjutsu_charging");
+    public static final RegistryObject<Item> SCROLL_IMPURE_RESURRECTION = createScroll("impure_resurrection", "sage_mode");
     public static final RegistryObject<Item> SCROLL_KIRIN = createScroll("kirin", "lightning_mode");
     public static final RegistryObject<Item> SCROLL_RINNEGAN = createScroll("rinnegan", "sharingan");
     public static final RegistryObject<Item> SCROLL_CHIBAKU_TENSEI = createScroll("chibaku_tensei", "rinnegan");

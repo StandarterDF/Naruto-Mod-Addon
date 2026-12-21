@@ -232,7 +232,7 @@ public class ChakraTransferAbility extends Ability implements Ability.Channeled,
      * the friendship ends or the team is left, not only when the cast happens.
      */
     public static boolean isAlly(Player caster, Player other) {
-        return other.isAlliedTo(caster) || Friends.areFriends(caster, other);
+        return Friends.isOwnSide(caster, other);
     }
 
     /**

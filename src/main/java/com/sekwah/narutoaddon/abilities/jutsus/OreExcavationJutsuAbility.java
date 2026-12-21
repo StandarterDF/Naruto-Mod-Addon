@@ -3,16 +3,14 @@ package com.sekwah.narutoaddon.abilities.jutsus;
 import com.sekwah.narutoaddon.abilities.Ability;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.util.BlockBreaking;
+import com.sekwah.narutoaddon.util.OreBlocks;
 import com.sekwah.narutoaddon.util.Targeting;
 import com.sekwah.narutoaddon.util.ToolKind;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.tags.BlockTags;
-import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
@@ -76,8 +74,6 @@ public class OreExcavationJutsuAbility extends Ability {
     private static final float PER_BLOCK = 4.0f;
 
     private static final int CHAKRA_REGEN_DELAY = 20 * 2;
-
-    private static final TagKey<Block> ORES = BlockTags.create(new ResourceLocation("forge", "ores"));
 
     @Override
     public ActivationType activationType() {
@@ -168,7 +164,7 @@ public class OreExcavationJutsuAbility extends Ability {
         BlockPos centre = looked != null ? looked.getBlockPos() : player.blockPosition();
         if (looked != null) {
             BlockState lookedState = level.getBlockState(centre);
-            if (lookedState.is(ORES)) {
+            if (OreBlocks.isOre(lookedState)) {
                 // Aimed at a seam: only that seam, even when the held tool is too weak for it.
                 this.followVein(level, centre, tool, vein, seen);
                 return vein;
@@ -185,7 +181,7 @@ public class OreExcavationJutsuAbility extends Ability {
                 centre.offset(-RADIUS, -RADIUS, -RADIUS),
                 centre.offset(RADIUS, RADIUS, RADIUS))) {
             BlockState state = level.getBlockState(pos);
-            if (!state.is(ORES) || !tool.isCorrectToolForDrops(state)) {
+            if (!OreBlocks.isOre(state) || !tool.isCorrectToolForDrops(state)) {
                 continue;
             }
             double distance = aim.distanceToSqr(pos.getX() + 0.5d, pos.getY() + 0.5d, pos.getZ() + 0.5d);
@@ -212,7 +208,7 @@ public class OreExcavationJutsuAbility extends Ability {
         }
         BlockState seedState = level.getBlockState(seed);
         // Only what this pickaxe would be allowed to break if it were swung by hand.
-        if (!seedState.is(ORES) || !tool.isCorrectToolForDrops(seedState)) {
+        if (!OreBlocks.isOre(seedState) || !tool.isCorrectToolForDrops(seedState)) {
             return;
         }
         Block ore = seedState.getBlock();

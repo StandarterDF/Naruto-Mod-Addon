@@ -130,7 +130,8 @@ public final class Skill {
             "ability:armor_collapse",
             "ability:space_drill",
             "ability:black_rod_throw",
-            "ability:cube_summon");
+            "ability:cube_summon",
+            "ability:impure_resurrection");
     static {
 
         // =====================================================================================
@@ -340,6 +341,8 @@ public final class Skill {
         
         unlock("taijutsu_bone_bullets", SkillBranch.TAIJUTSU, 1, 1, 34,
                 "ability:bone_bullets", "body_balance");
+        unlock("taijutsu_chakra_seal_bomb", SkillBranch.TAIJUTSU, -1, -1, 24,
+                "ability:chakra_seal_bomb", "tech_body");
         node("taijutsu", SkillBranch.TAIJUTSU, 0, 0, 10,
                 SkillEffect.ATTACK_DAMAGE, 1f);
         //
@@ -517,6 +520,8 @@ public final class Skill {
         // A rod is its own trade: open water is worked differently from a field, a seam or a wood.
         unlock("labour_fish", SkillBranch.CLONES, 6, 2, 18,
                 "worker:fish", "labour_grit");
+        unlock("labour_guard", SkillBranch.CLONES, 7, 0, 18,
+                "worker:guard", "labour_grit");
         node("labour_efficiency", SkillBranch.CLONES, 5, 0, 13,
                 SkillEffect.COOLDOWN_REDUCTION, 0.03f, "labour_hunt");
         node("labour_mastery", SkillBranch.CLONES, 8, 2, 12,
@@ -545,8 +550,11 @@ public final class Skill {
                 "ability:kamui", "space_pull");
         unlock("space_phasing", SkillBranch.SPACE, -1, 3, 48,
                 "ability:kamui_phasing", "space_veil");
-        node("space_mastery", SkillBranch.SPACE, 0, 3, 30,
-                SkillEffect.COST_REDUCTION, 0.03f, "space_kamui", "space_phasing");
+        // Walking between dimensions replaces the old Void Walker node in the same cell, keeping
+        // the two horizontal links to Kamui and the phasing body; it opens the eightfold travel
+        // rift (Shift+VBVV).
+        unlock("space_worldwalk", SkillBranch.SPACE, 0, 3, 100,
+                "ability:kamui_travel", "space_kamui", "space_phasing");
         //
         // MIND - Mind: sensing, night vision, genjutsu, henge, smoke and silence.
         node("mind_focus", SkillBranch.MIND, 0, 0, 9,
@@ -601,6 +609,10 @@ public final class Skill {
                 SkillEffect.MAX_CHAKRA, 20f, "sage_entry");
         unlock("body_sage_mode", SkillBranch.SAGE, 3, 1, 30,
                 "ability:sage_mode", "body_enlighten");
+        unlock("body_great_regeneration", SkillBranch.SAGE, 4, 2, 32,
+                "ability:great_regeneration", "body_sage_mode");
+        unlock("body_impure_resurrection", SkillBranch.SAGE, 4, 1, 44,
+                "ability:impure_resurrection", "body_sage_mode");
         unlock("sage_curse_seal_one", SkillBranch.SAGE, 0, 1, 12,
                 "ability:curse_seal_one", "sage_core");
         unlock("sage_curse_seal_two", SkillBranch.SAGE, 0, 2, 17,

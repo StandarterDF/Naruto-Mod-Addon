@@ -19,6 +19,8 @@ import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutoaddon.network.AddonDataSync;
 import com.sekwah.narutoaddon.config.NarutoConfig;
+import com.sekwah.narutoaddon.entity.ShadowCloneEntity;
+import com.sekwah.narutoaddon.entity.ai.WorkerTrace;
 import com.sekwah.narutoaddon.progression.ProgressionRules;
 import com.sekwah.narutoaddon.registries.NarutoRegistries;
 import com.sekwah.narutoaddon.skills.Skill;
@@ -41,6 +43,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Predicate;
 
 /**
  * Operator-only testing commands, under {@code /naruto debug}.
@@ -54,14 +57,20 @@ import java.util.Set;
  * one deliberately leaves health, current chakra/stamina, inventory, supply chest and cooldowns
  * alone, so a test build can be reused without replacing the tester's live body or belongings.</p>
  *
- * <p>Everything here is gated at permission level 2, which is the vanilla "cheat/op" level. That is
- * deliberate: these are world-editing shortcuts, not gameplay, so a normal ninja must not be able to
- * walk up and open the entire tree. There is no other check - an operator is trusted with their own
- * world, and the commands are exactly as sharp as {@code /give} or {@code /xp}.</p>
+ * <p>World-editing commands (points, unlock, refill, presets...) stay gated at permission level 2,
+ * the vanilla "cheat/op" level. That is deliberate: these are shortcuts, not gameplay, so a normal
+ * ninja must not be able to walk up and open the entire tree. The clone diagnostics
+ * ({@code /naruto debug clonelog} and {@code /naruto debug clones}, plus their legacy
+ * {@code workerlog}/{@code workers} aliases) are intentionally public: players may turn the
+ * log-only clone trace on so bugs can be captured from {@code latest.log} without needing an
+ * operator.</p>
  */
 public final class NarutoDebugCommand {
 
     private static final Logger LOGGER = LoggerFactory.getLogger("narutoaddon");
+
+    /** Vanilla op/cheat permission for the world-editing debug branches. */
+    private static final Predicate<CommandSourceStack> OP = source -> source.hasPermission(2);
 
     /** Casts that put a technique at effectively full mastery on the default curve (0.998+). */
     private static final int MAX_CASTS = 1000;
@@ -70,24 +79,24 @@ public final class NarutoDebugCommand {
     }
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
-        LiteralArgumentBuilder<CommandSourceStack> debug = Commands.literal("debug")
-                .requires(source -> source.hasPermission(2));
+        LiteralArgumentBuilder<CommandSourceStack> debug = Commands.literal("debug");
 
-        debug.then(Commands.literal("points")
+        debug.then(Commands.literal("points").requires(OP)
                 .then(Commands.literal("all").executes(NarutoDebugCommand::grantAllPoints))
                 .then(Commands.argument("amount", IntegerArgumentType.integer(1))
                         .executes(ctx -> grantPoints(ctx, IntegerArgumentType.getInteger(ctx, "amount")))));
 
-        debug.then(Commands.literal("unlock")
+        debug.then(Commands.literal("unlock").requires(OP)
                 .then(Commands.literal("all").executes(NarutoDebugCommand::unlockAll))
                 .then(Commands.argument("node", StringArgumentType.word())
                         .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(
                                 Skill.all().stream().map(Skill::path), builder))
                         .executes(NarutoDebugCommand::unlockOne)));
 
-        debug.then(Commands.literal("resetskills").executes(NarutoDebugCommand::resetSkills));
+        debug.then(Commands.literal("resetskills").requires(OP)
+                .executes(NarutoDebugCommand::resetSkills));
 
-        debug.then(Commands.literal("mastery")
+        debug.then(Commands.literal("mastery").requires(OP)
                 .then(Commands.literal("all")
                         .then(Commands.literal("max").executes(ctx -> setAllMastery(ctx, MAX_CASTS))))
                 .then(Commands.argument("technique", ResourceLocationArgument.id())
@@ -101,39 +110,48 @@ public final class NarutoDebugCommand {
 
         // Pace control for testing: the real curve is slow on purpose, which makes it hard to judge
         // what a technique feels like at the far end without playing for hours first.
-        debug.then(Commands.literal("masteryspeed")
+        debug.then(Commands.literal("masteryspeed").requires(OP)
                 .executes(NarutoDebugCommand::showMasterySpeed)
                 .then(Commands.literal("reset").executes(ctx -> setMasterySpeed(ctx, 1.0f)))
                 .then(Commands.argument("multiplier", FloatArgumentType.floatArg(0.0f, 1000.0f))
                         .executes(ctx -> setMasterySpeed(ctx,
                                 FloatArgumentType.getFloat(ctx, "multiplier")))));
 
-        debug.then(Commands.literal("refill").executes(NarutoDebugCommand::refill));
+        debug.then(Commands.literal("refill").requires(OP).executes(NarutoDebugCommand::refill));
 
-        debug.then(Commands.literal("ninja").executes(NarutoDebugCommand::toggleNinja));
+        debug.then(Commands.literal("ninja").requires(OP).executes(NarutoDebugCommand::toggleNinja));
 
-        debug.then(Commands.literal("scrolls").executes(NarutoDebugCommand::learnScrolls));
+        debug.then(Commands.literal("scrolls").requires(OP).executes(NarutoDebugCommand::learnScrolls));
 
-        debug.then(Commands.literal("cooldowns").executes(NarutoDebugCommand::clearCooldowns));
+        debug.then(Commands.literal("cooldowns").requires(OP)
+                .executes(NarutoDebugCommand::clearCooldowns));
 
         // The bomb's griefing switch: safe by default, an operator's word to arm it.
-        debug.then(Commands.literal("bomb")
+        debug.then(Commands.literal("bomb").requires(OP)
                 .executes(NarutoDebugCommand::showBomb)
                 .then(Commands.literal("grief").executes(ctx -> setBomb(ctx, true)))
                 .then(Commands.literal("safe").executes(ctx -> setBomb(ctx, false))));
 
+        // Clone AI diagnostics: public, because the trace is log-only by default and any player
+        // may need to capture a bug. clonelog is the new name; workerlog stays as a legacy alias.
+        debug.then(cloneLogNode("clonelog"));
+        debug.then(cloneLogNode("workerlog"));
+        debug.then(Commands.literal("clones").executes(NarutoDebugCommand::dumpWorkers));
+        debug.then(Commands.literal("workers").executes(NarutoDebugCommand::dumpWorkers));
+
         // "Why is this stance still running?" in one line per group: the toggle sets, the eyes and
         // the timed windows a stance gate reads. Read-only, so it is safe to run mid-fight.
-        debug.then(Commands.literal("state").executes(NarutoDebugCommand::dumpState));
+        debug.then(Commands.literal("state").requires(OP).executes(NarutoDebugCommand::dumpState));
 
         // The escape hatch for a stuck stance: ends every running toggle through its own
         // handleAbilityEnded, so a pinned body, a camera that will not come home or a cloak that
         // will not drop are all let go at once without touching progression.
-        debug.then(Commands.literal("untoggle").executes(NarutoDebugCommand::endAllToggles));
+        debug.then(Commands.literal("untoggle").requires(OP)
+                .executes(NarutoDebugCommand::endAllToggles));
 
         // Curios is optional and reached reflectively, so a broken or empty slot list is hard to
         // tell apart from a missing mod. This prints what the compat layer actually sees.
-        debug.then(Commands.literal("curios").executes(ctx -> {
+        debug.then(Commands.literal("curios").requires(OP).executes(ctx -> {
             ServerPlayer player = ctx.getSource().getPlayerOrException();
             for (String line : com.sekwah.narutoaddon.compat.CuriosCompat.describe(player)) {
                 player.sendSystemMessage(Component.literal(line));
@@ -148,7 +166,7 @@ public final class NarutoDebugCommand {
 
         // The Dharma room is derived from the name, so two casters never share a box. This prints
         // where the player's own room is and whether the current position is inside it.
-        debug.then(Commands.literal("dharma").executes(ctx -> {
+        debug.then(Commands.literal("dharma").requires(OP).executes(ctx -> {
             ServerPlayer player = ctx.getSource().getPlayerOrException();
             String name = player.getGameProfile().getName();
             int cellX = com.sekwah.narutoaddon.world.DharmaCells.cellX(name);
@@ -166,7 +184,7 @@ public final class NarutoDebugCommand {
             return Command.SINGLE_SUCCESS;
         }));
 
-        debug.then(Commands.literal("boss")
+        debug.then(Commands.literal("boss").requires(OP)
                 .then(Commands.argument("milestone", StringArgumentType.word())
                         .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(
                                 ProgressionRules.KNOWN_BOSS_MILESTONES, builder))
@@ -175,7 +193,7 @@ public final class NarutoDebugCommand {
 
         // Progression snapshots live in config rather than a world save, so the same test character
         // can be restored after switching worlds. Save overwrites; update refuses to create a file.
-        debug.then(Commands.literal("preset")
+        debug.then(Commands.literal("preset").requires(OP)
                 .then(Commands.literal("save")
                         .executes(ctx -> savePreset(ctx, PresetStore.DEFAULT_NAME))
                         .then(presetNameArgument().executes(ctx -> savePreset(ctx,
@@ -195,6 +213,13 @@ public final class NarutoDebugCommand {
                 .then(Commands.literal("list").executes(NarutoDebugCommand::listPresets)));
 
         dispatcher.register(Commands.literal("naruto").then(debug).then(MenuClickCommand.node()));
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> cloneLogNode(String name) {
+        return Commands.literal(name)
+                .executes(NarutoDebugCommand::showWorkerLog)
+                .then(Commands.literal("on").executes(ctx -> setWorkerLog(ctx, true)))
+                .then(Commands.literal("off").executes(ctx -> setWorkerLog(ctx, false)));
     }
 
     private static int grantPoints(CommandContext<CommandSourceStack> ctx, int amount)
@@ -508,6 +533,46 @@ public final class NarutoDebugCommand {
         ctx.getSource().sendSuccess(() -> Component.translatable(grief
                 ? "commands.narutomod.debug.bomb.grief"
                 : "commands.narutomod.debug.bomb.safe"), true);
+        return Command.SINGLE_SUCCESS;
+    }
+
+    private static int showWorkerLog(CommandContext<CommandSourceStack> ctx) {
+        boolean enabled = NarutoConfig.workerDebugLog;
+        ctx.getSource().sendSuccess(() -> Component.translatable(enabled
+                ? "commands.narutomod.debug.workerlog.status.on"
+                : "commands.narutomod.debug.workerlog.status.off"), false);
+        return Command.SINGLE_SUCCESS;
+    }
+
+    private static int setWorkerLog(CommandContext<CommandSourceStack> ctx, boolean enabled) {
+        NarutoConfig.setWorkerDebugLog(enabled);
+        ctx.getSource().sendSuccess(() -> Component.translatable(enabled
+                ? "commands.narutomod.debug.workerlog.on"
+                : "commands.narutomod.debug.workerlog.off"), true);
+        return Command.SINGLE_SUCCESS;
+    }
+
+    private static int dumpWorkers(CommandContext<CommandSourceStack> ctx) {
+        List<ShadowCloneEntity> clones = new ArrayList<>();
+        for (var level : ctx.getSource().getServer().getAllLevels()) {
+            for (var entity : level.getAllEntities()) {
+                if (entity instanceof ShadowCloneEntity clone) {
+                    clones.add(clone);
+                }
+            }
+        }
+        clones.sort(java.util.Comparator.comparingInt(ShadowCloneEntity::getId));
+        if (clones.isEmpty()) {
+            ctx.getSource().sendSuccess(() -> Component.translatable(
+                    "commands.narutomod.debug.workers.empty"), false);
+            return Command.SINGLE_SUCCESS;
+        }
+        ctx.getSource().sendSuccess(() -> Component.translatable(
+                "commands.narutomod.debug.workers.header", clones.size()), false);
+        for (ShadowCloneEntity clone : clones) {
+            String line = WorkerTrace.describe(clone);
+            ctx.getSource().sendSuccess(() -> Component.literal(line), false);
+        }
         return Command.SINGLE_SUCCESS;
     }
 

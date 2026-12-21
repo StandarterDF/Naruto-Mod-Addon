@@ -7,8 +7,11 @@ import com.sekwah.narutoaddon.abilities.jutsus.WaterHandAbility;
 import com.sekwah.narutoaddon.entity.NarutoEntities;
 import com.sekwah.narutoaddon.friends.Friends;
 import com.sekwah.narutoaddon.util.ElementalStates;
+import com.sekwah.narutoaddon.util.FireIgnition;
+import com.sekwah.narutoaddon.util.FireLight;
 import com.sekwah.narutoaddon.util.ScalingDamage;
 import com.sekwah.narutoaddon.item.weapons.WeaponHealthDamageTable;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -25,6 +28,8 @@ import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.entity.projectile.AbstractHurtingProjectile;
 import net.minecraft.world.entity.projectile.ThrowableItemProjectile;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.HashSet;
@@ -245,6 +250,57 @@ public class TravellingArcEntity extends Entity {
                 this.cutBody(level, caster, living);
             }
         }
+        if (this.entityData.get(DATA_KIND) == KIND_FIRE) {
+            igniteFireInFront(level, caster, origin, direction, traveled, range, tanHalf);
+        }
+    }
+
+    /**
+     * Fire waves pass over charges the same way they pass over bodies: any TNT block, placed paper
+     * bomb, TNT minecart or seal trap the travelling front covers is set off, and a temporary light
+     * follows the flame along its path.
+     */
+    private void igniteFireInFront(ServerLevel level, LivingEntity caster, Vec3 origin, Vec3 direction,
+                                   double traveled, double range, double tanHalf) {
+        double halfWidth = traveled * tanHalf + 1.6d;
+        Vec3 centre = origin.add(direction.scale(traveled));
+        FireLight.place(level, BlockPos.containing(centre), 40);
+        BlockPos min = BlockPos.containing(centre.x - halfWidth, centre.y - halfWidth, centre.z - halfWidth);
+        BlockPos max = BlockPos.containing(centre.x + halfWidth, centre.y + halfWidth, centre.z + halfWidth);
+        for (BlockPos pos : BlockPos.betweenClosed(min, max)) {
+            BlockState state = level.getBlockState(pos);
+            if (!FireIgnition.isTnt(state) && !FireIgnition.isPaperBombBlock(state)) {
+                continue;
+            }
+            Vec3 point = new Vec3(pos.getX() + 0.5d, pos.getY() + 1.0d, pos.getZ() + 0.5d);
+            if (!frontCoversPoint(point, origin, direction, traveled, range, tanHalf)) {
+                continue;
+            }
+            FireIgnition.igniteExplosiveBlock(level, pos, caster);
+        }
+        AABB area = new AABB(centre, centre).inflate(halfWidth + 1.0d);
+        FireIgnition.igniteFireSensitiveEntities(level, area, entity -> {
+            Vec3 point = entity.position().add(0.0d, entity.getBbHeight() * 0.5d, 0.0d);
+            return frontCoversPoint(point, origin, direction, traveled, range, tanHalf);
+        });
+    }
+
+    /**
+     * Whether a point (a block's top centre for TNT) sits in the slice the front occupies right
+     * now, with the same reach along the aim as
+     * {@link #frontCuts(Entity, Vec3, Vec3, double, double, double)} and a little more lateral
+     * slack so ground-level blocks are not skipped under a level gaze.
+     */
+    private static boolean frontCoversPoint(Vec3 point, Vec3 origin, Vec3 direction, double traveled,
+                                            double range, double tanHalf) {
+        Vec3 to = point.subtract(origin);
+        double distance = to.dot(direction);
+        if (distance < 0.5d || distance > range
+                || distance < traveled - SLICE_BEHIND || distance > traveled + SLICE_AHEAD) {
+            return false;
+        }
+        double lateral = to.subtract(direction.scale(distance)).length();
+        return lateral <= distance * tanHalf + 1.2d;
     }
 
     /**
@@ -562,7 +618,7 @@ public class TravellingArcEntity extends Entity {
         if (target instanceof Player other && (other.isCreative() || other.isSpectator())) {
             return false;
         }
-        return !target.isAlliedTo(caster) && !Friends.areFriends(caster, target);
+        return !Friends.isOwnSide(caster, target);
     }
 
     private static Vec3 centreOf(Entity entity) {

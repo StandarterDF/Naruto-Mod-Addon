@@ -58,10 +58,15 @@ public class RasenshurikenJutsuRenderer extends EntityRenderer<RasenshurikenJuts
         poseStack.mulPose(Axis.XP.rotationDegrees(90.0F));
         poseStack.mulPose(Axis.ZP.rotationDegrees(
                 Mth.lerp(partialTicks, entity.getPrevSpinTicks(), entity.getSpinTicks()) * SPIN_SPEED));
+        float[] tint = com.sekwah.narutoaddon.abilities.RasenganCoatings.tint(entity.empowerFlags());
+        if (tint[0] != 1.0f || tint[1] != 1.0f || tint[2] != 1.0f) {
+            com.mojang.blaze3d.systems.RenderSystem.setShaderColor(tint[0], tint[1], tint[2], 1.0f);
+        }
         poseStack.scale(SCALE, SCALE, SCALE);
         BakedModel model = this.itemRenderer.getModel(this.rendered, entity.level(), null, entity.getId());
         this.itemRenderer.render(this.rendered, ItemDisplayContext.FIXED, false, poseStack, buffer, packedLight,
                 OverlayTexture.NO_OVERLAY, model);
+        com.mojang.blaze3d.systems.RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
         poseStack.popPose();
         super.render(entity, entityYaw, partialTicks, poseStack, buffer, packedLight);
     }

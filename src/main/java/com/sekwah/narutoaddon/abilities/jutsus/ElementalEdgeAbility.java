@@ -152,6 +152,12 @@ public class ElementalEdgeAbility extends Ability implements Ability.Toggled, Ab
         // The wood edge makes the caster lighter on their feet: a small speed bonus while it is up.
         Nature nature = Nature.byId(ninjaData.getNatureAffinity());
         applyLightningSpeed(player, nature == Nature.WOOD, ninjaData);
+        // A fire edge is a flame kept on the body: it thaws the caster and keeps powder snow from
+        // freezing them while the stance is held.
+        if (nature == Nature.FIRE
+                && (player.getTicksFrozen() > 0 || player.isInPowderSnow || ElementalStates.isChilled(player))) {
+            ElementalStates.warm(player);
+        }
 
         if (player.level() instanceof ServerLevel level && player.tickCount % PARTICLE_INTERVAL == 0) {
             if (nature != null) {

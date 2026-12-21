@@ -1,11 +1,13 @@
 package com.sekwah.narutoaddon.events;
 
+import com.sekwah.narutoaddon.abilities.AbilityUnlocks;
 import com.sekwah.narutoaddon.abilities.ModeHasteRules;
 import com.sekwah.narutoaddon.abilities.NarutoAbilities;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.abilities.utility.ChakraFistAbility;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
+import com.sekwah.narutoaddon.entity.ai.WorkerTrace;
 import com.sekwah.narutoaddon.util.CloneModes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -98,15 +100,30 @@ public class ChakraFistEvents {
         if (caster == null || ninjaData == null) {
             return;
         }
-        float perHit = Mastery.cost(ninjaData, NarutoAbilities.CHAKRA_FIST.get(),
-                ChakraFistAbility.CHAKRA_PER_HIT);
-        if (!ChakraFistAbility.isActive(ninjaData)) {
+        boolean stanceActive = ChakraFistAbility.isActive(ninjaData);
+        boolean cloneSelfFist = false;
+        if (!stanceActive && striker instanceof com.sekwah.narutoaddon.entity.ShadowCloneEntity clone
+                && !clone.isMeditating()
+                && AbilityUnlocks.isUnlocked(ninjaData, ChakraFistAbility.ID)) {
+            // A fighting copy or hunting worker learned the trade from its caster and can wrap its
+            // own strike in chakra even while the caster's stance is off, paying from its own pool.
+            cloneSelfFist = true;
+        }
+        if (!stanceActive && !cloneSelfFist) {
             return;
         }
+        float perHit = Mastery.cost(ninjaData, NarutoAbilities.CHAKRA_FIST.get(),
+                ChakraFistAbility.CHAKRA_PER_HIT);
         // The copy fights on its own chakra: half of the caster's pool, carried by the clone.
         if (striker instanceof com.sekwah.narutoaddon.entity.ShadowCloneEntity clone) {
             if (!clone.useCloneChakra(perHit)) {
                 return;
+            }
+            if (cloneSelfFist) {
+                WorkerTrace.event(clone, "THEMATIC_CHAKRA_FIST",
+                        "cost=" + String.format(java.util.Locale.ROOT, "%.1f", perHit)
+                                + " left=" + String.format(java.util.Locale.ROOT, "%.1f",
+                                        clone.getCloneChakra()));
             }
         } else {
             if (ninjaData.getChakra() < perHit) {

@@ -47,6 +47,6 @@ public final class ClientSenriganState {
         ClientRevealRenderer.reset();
         // The server re-sends the real flag after a relog or dimension hop; dropping it here makes
         // sure a stale lock never blocks the next world's first hotbar slot.
-        SenriganPossessionLock.setClientState(false, false);
+        SenriganPossessionLock.setClientState(false, false, false);
     }
 }

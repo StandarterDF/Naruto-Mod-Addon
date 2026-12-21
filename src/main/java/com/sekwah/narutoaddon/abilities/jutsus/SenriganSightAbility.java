@@ -4,7 +4,9 @@ import com.sekwah.narutoaddon.abilities.Ability;
 import com.sekwah.narutoaddon.abilities.AbilityUnlocks;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
+import com.sekwah.narutoaddon.compat.CuriosCompat;
 import com.sekwah.narutoaddon.config.NarutoConfig;
+import com.sekwah.narutoaddon.item.NarutoItems;
 import com.sekwah.narutoaddon.entity.ShadowCloneEntity;
 import com.sekwah.narutoaddon.menu.SupplyChestContainer;
 import com.sekwah.narutoaddon.network.PacketHandler;
@@ -27,17 +29,21 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.Vec3;
 
+import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -109,8 +115,14 @@ public class SenriganSightAbility extends Ability {
     private static final String HOME_CLONE_X = "CloneX";
     private static final String HOME_CLONE_Y = "CloneY";
     private static final String HOME_CLONE_Z = "CloneZ";
-    /** Whether the borrowed body arrived with an item in its main hand worth locking in place. */
+    /** Whether the borrowed body's first hotbar slot is locked (totem or clone weapon copy). */
     private static final String HOME_LOCK_MAIN = "LockMainSlot";
+    /** Whether the borrowed body's second hotbar slot is locked (kunai copy or clone ammo). */
+    private static final String HOME_LOCK_AMMO = "LockAmmoSlot";
+    /** Whether the borrowed body was entered carrying a copy of the owner's Totem of Undying. */
+    private static final String HOME_TOTEM_AVAILABLE = "TotemAvailable";
+    /** How many kunai were copied from the owner's Curios kunai slot into body slot 1. */
+    private static final String HOME_KUNAI_START = "KunaiStartCount";
 
     /**
      * Fixed UUID of the transient maximum-health modifier worn while possessing a clone. Transient,
@@ -151,15 +163,16 @@ public class SenriganSightAbility extends Ability {
 
     @Override
     public boolean handleCost(Player player, INinjaData ninjaData, int chargeAmount) {
+        // Coming home is always possible: the eye may have closed, the chakra may have run dry or
+        // the server may have disabled the option while the caster was away, and being trapped in a
+        // clone would be the worst possible bug.
+        if (isPossessing(player)) {
+            return true;
+        }
         if (!NarutoConfig.senriganEnabled) {
             player.displayClientMessage(Component.translatable("jutsu.fail.senrigan.disabled")
                     .withStyle(ChatFormatting.RED), true);
             return false;
-        }
-        // Coming home is always possible: the eye may have closed or the chakra run dry while the
-        // caster was away, and being trapped in a clone would be the worst possible bug.
-        if (isPossessing(player)) {
-            return true;
         }
         if (!SenriganAbility.isActive(ninjaData)) {
             player.displayClientMessage(Component.translatable("jutsu.fail.senrigan.required",
@@ -223,7 +236,14 @@ public class SenriganSightAbility extends Ability {
         home.putDouble(HOME_CLONE_X, clone.getX());
         home.putDouble(HOME_CLONE_Y, clone.getY());
         home.putDouble(HOME_CLONE_Z, clone.getZ());
-        home.putBoolean(HOME_LOCK_MAIN, !clone.getItemBySlot(EquipmentSlot.MAINHAND).isEmpty());
+        boolean hasTotem = player.getMainHandItem().is(Items.TOTEM_OF_UNDYING)
+                || CuriosCompat.has(player, Items.TOTEM_OF_UNDYING);
+        int kunaiCopyCount = Math.min(64, CuriosCompat.countInSlot(player, "kunai",
+                NarutoItems.KUNAI.get()));
+        home.putBoolean(HOME_LOCK_MAIN,
+                hasTotem || !clone.getItemBySlot(EquipmentSlot.MAINHAND).isEmpty());
+        home.putBoolean(HOME_TOTEM_AVAILABLE, hasTotem);
+        home.putInt(HOME_KUNAI_START, kunaiCopyCount);
         home.put(HOME_INVENTORY, player.getInventory().save(new ListTag()));
         home.putInt(HOME_SELECTED, player.getInventory().selected);
         ListTag effects = new ListTag();
@@ -246,7 +266,8 @@ public class SenriganSightAbility extends Ability {
         // caster's body was carrying is put aside in the tag above and comes back on the way out.
         // The tag goes on only after takeBody so the first-hotbar-slot lock does not block our own
         // write of the clone's weapon into slot 0.
-        takeBody(player, clone);
+        takeBody(player, clone, hasTotem, kunaiCopyCount);
+        home.putBoolean(HOME_LOCK_AMMO, !player.getInventory().getItem(BODY_AMMO_SLOT).isEmpty());
         player.getPersistentData().put(HOME_TAG, home);
 
         Vec3 spot = clone.position();
@@ -265,12 +286,19 @@ public class SenriganSightAbility extends Ability {
     }
 
     /** Dresses the caster in the clone's gear and sets the borrowed body's health and effects. */
-    private static void takeBody(ServerPlayer player, ShadowCloneEntity clone) {
+    private static void takeBody(ServerPlayer player, ShadowCloneEntity clone, boolean hasTotem,
+                                 int kunaiCopyCount) {
         Inventory inventory = player.getInventory();
         inventory.clearContent();
         inventory.selected = BODY_MAIN_SLOT;
 
-        copyTo(player, clone, EquipmentSlot.MAINHAND, BODY_MAIN_SLOT);
+        if (hasTotem) {
+            // A Totem of Undying in the owner's hand or Curios is copied into the borrowed body's
+            // first slot: it buys the caster a second life before the body is destroyed.
+            inventory.setItem(BODY_MAIN_SLOT, borrowedCopy(new ItemStack(Items.TOTEM_OF_UNDYING)));
+        } else {
+            copyTo(player, clone, EquipmentSlot.MAINHAND, BODY_MAIN_SLOT);
+        }
         // The off hand has a fixed player slot, so the clone's off hand goes there rather than into a
         // hotbar slot; the ammo sits in the second hotbar slot instead.
         player.setItemSlot(EquipmentSlot.OFFHAND,
@@ -286,9 +314,16 @@ public class SenriganSightAbility extends Ability {
             }
             player.setItemSlot(slot, armor);
         }
-        ItemStack ammo = clone.getAmmo();
-        if (!ammo.isEmpty()) {
-            inventory.setItem(BODY_AMMO_SLOT, borrowedCopy(ammo));
+        if (kunaiCopyCount > 0) {
+            // The owner's Curios kunai slot is copied with the same count; throwing them shrinks
+            // this locked stack and the originals are deducted when the possession ends.
+            inventory.setItem(BODY_AMMO_SLOT,
+                    borrowedCopy(new ItemStack(NarutoItems.KUNAI.get(), kunaiCopyCount)));
+        } else {
+            ItemStack ammo = clone.getAmmo();
+            if (!ammo.isEmpty()) {
+                inventory.setItem(BODY_AMMO_SLOT, borrowedCopy(ammo));
+            }
         }
 
         player.removeAllEffects();
@@ -405,10 +440,21 @@ public class SenriganSightAbility extends Ability {
      */
     private static List<ItemStack> restoreBody(Player player, CompoundTag home) {
         List<ItemStack> loot = new ArrayList<>();
+        deductThrownKunai(player, home);
         if (home.contains(HOME_INVENTORY, Tag.TAG_LIST)) {
             Inventory inventory = player.getInventory();
             for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
                 ItemStack stack = inventory.getItem(slot);
+                if (!stack.isEmpty() && !isBorrowedCopy(stack)) {
+                    loot.add(stack.copy());
+                }
+            }
+            for (ItemStack stack : inventory.offhand) {
+                if (!stack.isEmpty() && !isBorrowedCopy(stack)) {
+                    loot.add(stack.copy());
+                }
+            }
+            for (ItemStack stack : inventory.armor) {
                 if (!stack.isEmpty() && !isBorrowedCopy(stack)) {
                     loot.add(stack.copy());
                 }
@@ -486,10 +532,116 @@ public class SenriganSightAbility extends Ability {
         }
     }
 
-    /** Tells the client whether possession is active and whether the first hotbar slot is locked. */
+    /** Tells the client whether possession is active and which of the two hotbar slots are locked. */
     public static void sendPossessionState(ServerPlayer player, boolean possessing) {
         PacketHandler.sendToPlayer(new ClientboundSenriganPossessionPacket(
-                possessing, possessing && isMainSlotLocked(player)), player);
+                possessing, possessing && isMainSlotLocked(player),
+                possessing && isAmmoSlotLocked(player)), player);
+    }
+
+    /**
+     * Deducts the kunai actually thrown from the borrowed stack (the starting count minus what is
+     * left in body slot 1) from the caster's real inventory, falling back to the source Curios
+     * kunai slot when the saved inventory has none.
+     */
+    private static void deductThrownKunai(Player player, CompoundTag home) {
+        int start = home.getInt(HOME_KUNAI_START);
+        if (start <= 0) {
+            return;
+        }
+        int remaining = 0;
+        ItemStack slot = player.getInventory().getItem(BODY_AMMO_SLOT);
+        if (!slot.isEmpty() && isBorrowedCopy(slot) && slot.is(NarutoItems.KUNAI.get())) {
+            remaining = slot.getCount();
+        }
+        int spent = Math.max(0, start - remaining);
+        if (spent > 0) {
+            deductOriginalItem(player, home, NarutoItems.KUNAI.get(), "kunai", spent);
+        }
+    }
+
+    /**
+     * Removes {@code amount} of an item from the saved real inventory list, then from Curios if
+     * the saved inventory did not cover it. Used so a borrowed totem or thrown kunai can never be
+     * consumed in the clone while the original stays behind.
+     */
+    private static void deductOriginalItem(Player player, CompoundTag home, Item item,
+                                           @Nullable String curiosSlot, int amount) {
+        int remaining = amount;
+        if (home.contains(HOME_INVENTORY, Tag.TAG_LIST)) {
+            ListTag list = home.getList(HOME_INVENTORY, Tag.TAG_COMPOUND);
+            for (int i = 0; i < list.size() && remaining > 0; i++) {
+                CompoundTag entry = list.getCompound(i);
+                ItemStack stack = ItemStack.of(entry);
+                if (stack.isEmpty() || !stack.is(item)) {
+                    continue;
+                }
+                int take = Math.min(remaining, stack.getCount());
+                int left = stack.getCount() - take;
+                remaining -= take;
+                if (left <= 0) {
+                    list.remove(i);
+                    i--;
+                } else {
+                    entry.putByte("Count", (byte) left);
+                    list.set(i, entry);
+                }
+            }
+        }
+        if (remaining > 0) {
+            if (curiosSlot != null) {
+                remaining -= CuriosCompat.consumeInSlot(player, curiosSlot, item, remaining);
+            } else {
+                while (remaining > 0 && CuriosCompat.consumeOne(player, item)) {
+                    remaining--;
+                }
+            }
+        }
+    }
+
+    /** @return whether the borrowed body still holds an unspent copy of the owner's totem. */
+    public static boolean hasBorrowedTotem(Player player) {
+        CompoundTag data = player.getPersistentData();
+        if (!data.contains(HOME_TAG)) {
+            return false;
+        }
+        CompoundTag home = data.getCompound(HOME_TAG);
+        if (!home.getBoolean(HOME_TOTEM_AVAILABLE)) {
+            return false;
+        }
+        ItemStack slot = player.getInventory().getItem(BODY_MAIN_SLOT);
+        return !slot.isEmpty() && slot.is(Items.TOTEM_OF_UNDYING) && isBorrowedCopy(slot);
+    }
+
+    /**
+     * Spends the borrowed totem instead of being sent home by a lethal blow: applies the vanilla
+     * totem effects, keeps the caster in the clone at one health, updates the body-health mirror and
+     * deducts the original totem from the saved inventory or Curios.
+     *
+     * @return true when a totem was spent and the caster stays in the clone
+     */
+    public static boolean consumeBorrowedTotem(ServerPlayer player) {
+        if (!hasBorrowedTotem(player)) {
+            return false;
+        }
+        CompoundTag data = player.getPersistentData();
+        CompoundTag home = data.getCompound(HOME_TAG);
+        home.putBoolean(HOME_TOTEM_AVAILABLE, false);
+        home.putFloat(HOME_BODY_HEALTH, 1.0f);
+        deductOriginalItem(player, home, Items.TOTEM_OF_UNDYING, null, 1);
+        data.put(HOME_TAG, home);
+        // The spent copy leaves slot 0; the slot stays locked while the possession runs, matching
+        // the server/client lock the body was entered with.
+        player.getInventory().setItem(BODY_MAIN_SLOT, ItemStack.EMPTY);
+        player.setHealth(1.0f);
+        player.removeAllEffects();
+        player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 900, 1));
+        player.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 100, 1));
+        player.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 800, 0));
+        player.level().broadcastEntityEvent(player, (byte) 35);
+        player.inventoryMenu.broadcastChanges();
+        sendPossessionState(player, true);
+        return true;
     }
 
     /**
@@ -506,7 +658,8 @@ public class SenriganSightAbility extends Ability {
             return;
         }
         CompoundTag home = data.getCompound(HOME_TAG);
-        float bodyHealth = Math.max(1.0f, home.getFloat(HOME_BODY_HEALTH));
+        float bodyHealth = home.contains(HOME_BODY_HEALTH)
+                ? Math.max(0.0f, home.getFloat(HOME_BODY_HEALTH)) : player.getHealth();
         home.putFloat(HOME_BODY_HEALTH, Math.max(0.0f, bodyHealth - amount));
     }
 
@@ -553,10 +706,7 @@ public class SenriganSightAbility extends Ability {
         float bodyMax = home.contains(HOME_BODY_MAX) ? home.getFloat(HOME_BODY_MAX) : player.getMaxHealth();
         applyBodyHealthModifier(player, bodyMax);
         float bodyHealth = home.contains(HOME_BODY_HEALTH) ? home.getFloat(HOME_BODY_HEALTH) : player.getHealth();
-        player.setHealth(Mth.clamp(bodyHealth, 1.0f, player.getMaxHealth()));
-        if (home.contains(HOME_ABSORPTION)) {
-            player.setAbsorptionAmount(home.getFloat(HOME_ABSORPTION));
-        }
+        player.setHealth(Mth.clamp(bodyHealth, 0.05f, player.getMaxHealth()));
     }
 
     /** @return whether this caster is currently standing in a borrowed body. */
@@ -574,6 +724,15 @@ public class SenriganSightAbility extends Ability {
             return false;
         }
         return data.getCompound(HOME_TAG).getBoolean(HOME_LOCK_MAIN);
+    }
+
+    /** @return whether the borrowed body's second hotbar slot (kunai copy or clone ammo) is locked. */
+    public static boolean isAmmoSlotLocked(Player player) {
+        CompoundTag data = player.getPersistentData();
+        if (!data.contains(HOME_TAG)) {
+            return false;
+        }
+        return data.getCompound(HOME_TAG).getBoolean(HOME_LOCK_AMMO);
     }
 
     /** The caster's own shadow clone under the crosshair, or null when they are not looking at one. */

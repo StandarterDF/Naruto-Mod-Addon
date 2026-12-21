@@ -109,6 +109,86 @@ public final class CuriosCompat {
         }
     }
 
+    /** @return how many of this item are worn in a specific curio slot type, zero without Curios. */
+    public static int countInSlot(Player player, String slotId, Item item) {
+        IItemHandler inventory = slotInventory(player, slotId);
+        if (inventory == null) {
+            return 0;
+        }
+        int total = 0;
+        for (int slot = 0; slot < inventory.getSlots(); slot++) {
+            ItemStack stack = inventory.getStackInSlot(slot);
+            if (!stack.isEmpty() && stack.is(item)) {
+                total += stack.getCount();
+            }
+        }
+        return total;
+    }
+
+    /**
+     * Takes up to {@code count} of an item out of one curio slot type. Returns how many were taken.
+     * Used as the fallback deduction when a borrowed item came from Curios rather than the saved
+     * inventory.
+     */
+    public static int consumeInSlot(Player player, String slotId, Item item, int count) {
+        if (count <= 0) {
+            return 0;
+        }
+        IItemHandler inventory = slotInventory(player, slotId);
+        if (inventory == null) {
+            return 0;
+        }
+        int removed = 0;
+        if (inventory instanceof IItemHandlerModifiable modifiable) {
+            for (int slot = 0; slot < inventory.getSlots() && removed < count; slot++) {
+                ItemStack stack = inventory.getStackInSlot(slot);
+                if (!stack.isEmpty() && stack.is(item)) {
+                    int take = Math.min(count - removed, stack.getCount());
+                    ItemStack taken = modifiable.extractItem(slot, take, false);
+                    removed += taken.getCount();
+                }
+            }
+        } else {
+            for (int slot = 0; slot < inventory.getSlots() && removed < count; slot++) {
+                ItemStack stack = inventory.getStackInSlot(slot);
+                if (!stack.isEmpty() && stack.is(item)) {
+                    int take = Math.min(count - removed, stack.getCount());
+                    stack.shrink(take);
+                    removed += take;
+                }
+            }
+        }
+        return removed;
+    }
+
+    /** @return the live stack handler of one curio slot type, or null when absent. */
+    private static IItemHandler slotInventory(Player player, String slotId) {
+        if (broken || player == null || slotId == null || !isLoaded()) {
+            return null;
+        }
+        try {
+            Object handler = handler(player);
+            if (handler == null) {
+                return null;
+            }
+            if (stacksHandlerMethod == null) {
+                stacksHandlerMethod = Class.forName(HANDLER).getMethod("getStacksHandler", String.class);
+            }
+            Object optional = stacksHandlerMethod.invoke(handler, slotId);
+            if (!(optional instanceof java.util.Optional<?> found) || found.isEmpty()) {
+                return null;
+            }
+            if (stacksMethod == null) {
+                stacksMethod = Class.forName(STACKS_HANDLER).getMethod("getStacks");
+            }
+            Object stacks = stacksMethod.invoke(found.get());
+            return stacks instanceof IItemHandler inventory ? inventory : null;
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError failure) {
+            broken = true;
+            return null;
+        }
+    }
+
     /**
      * Hands each non-empty stack worn in a curio slot to {@code action}. The stacks are the live ones
      * held by the capability, so writing to a stack here changes the item the player is wearing. With

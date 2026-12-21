@@ -30,7 +30,6 @@ PATTERNS = [
 ]
 # Explicit, justified exceptions: path fragment -> reason.
 ALLOW = {
-    "network/s2c/": "S2C packet handlers run on the client; calls are inside DistExecutor.unsafeRunWhenOn",
     "util/GuiUtils.java": "GUI drawing helper, only called from client screens",
     "datagen/": "data generators run on the client-side toolchain, never in dedicated-server gameplay",
 }
@@ -58,6 +57,16 @@ def main():
                 continue
             for pattern, reason in PATTERNS:
                 if pattern.search(line):
+                    # S2C handlers may call plain client data-holder helpers from inside
+                    # DistExecutor.unsafeRunWhenOn, but directly naming vanilla client classes or
+                    # GUI screens in the packet class is fatal: the JVM verifies the Handler lambda
+                    # when PacketHandler registers the packet on a dedicated server.
+                    if (
+                        "network/s2c/" in rel
+                        and reason == "addon client import"
+                        and ".client.gui." not in line
+                    ):
+                        continue
                     violations.append((rel, number, reason, line.strip()))
 
     lines = [

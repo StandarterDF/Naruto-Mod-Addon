@@ -14,6 +14,7 @@ import com.sekwah.narutoaddon.abilities.jutsus.HengeJutsuAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.SageModeAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.SixPathsModeAbility;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
+import com.sekwah.narutoaddon.client.gui.flat.FlatTheme;
 import com.sekwah.narutoaddon.progression.ProgressionRules;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
@@ -205,6 +206,7 @@ public class JutsuScreen extends Screen {
             // The two Kamui arts belong to the eye, not to the space branch: they are Mangekyo
             // techniques and read as Sharingan rows.
             Map.entry("kamui", Category.SHARINGAN),
+            Map.entry("kamui_travel", Category.SHARINGAN),
             Map.entry("kamui_phasing", Category.SHARINGAN),
             Map.entry("chakra_thread", Category.SPACE),
             Map.entry("chakra_workbench", Category.SPACE),
@@ -213,10 +215,14 @@ public class JutsuScreen extends Screen {
             Map.entry("sage_mode", Category.SAGE),
             // The sage branch's summons live in the sage section rather than falling through to
             // "body": Katsuyu's healing network and the iron guardian are both called with nature
-            // chakra and play no part in a physical build. Everything else in that branch either has
-            // its own entry above (curse seals, cloaks) or is a plain stat node.
+            // chakra and play no part in a physical build. The Chakra Seal Bomb learns on the
+            // taijutsu board and keeps its own entry above there. Everything else in the sage
+            // branch either has its own entry above (curse seals, cloaks) or is a plain stat node.
             Map.entry("katsuyu_network", Category.SAGE),
             Map.entry("iron_guardian", Category.SAGE),
+            Map.entry("great_regeneration", Category.SAGE),
+            Map.entry("impure_resurrection", Category.SAGE),
+            Map.entry("chakra_seal_bomb", Category.TAIJUTSU),
             Map.entry("chakra_sensing", Category.BODY),
             Map.entry("ore_sense", Category.BODY),
             Map.entry("eight_gates", Category.GATES),
@@ -372,6 +378,10 @@ public class JutsuScreen extends Screen {
 
             Map.entry("senjutsu_charging", 0),
             Map.entry("sage_mode", 1),
+            Map.entry("great_regeneration", 2),
+            Map.entry("impure_resurrection", 3),
+            Map.entry("katsuyu_network", 4),
+            Map.entry("iron_guardian", 5),
 
             Map.entry("curse_seal_one", 0),
             Map.entry("curse_seal_two", 1)
@@ -588,7 +598,10 @@ public class JutsuScreen extends Screen {
         // The row of buttons under the list is fixed width, so the panel has to be at least wide
         // enough to hold it with a margin on either side.
         widest = Math.max(widest, NINJA_BUTTON_ROW_WIDTH + 24);
-        return Math.max(MIN_PANEL_HALF_WIDTH, widest / 2 + 16);
+        int half = Math.max(MIN_PANEL_HALF_WIDTH, widest / 2 + 16);
+        // A long technique name must not push the panel past the window edge on a large GUI scale;
+        // the row itself is clipped to whatever room is left instead.
+        return Math.min(half, Math.max(MIN_PANEL_HALF_WIDTH, this.width / 2 - 4));
     }
 
     /**
@@ -996,6 +1009,9 @@ public class JutsuScreen extends Screen {
         if (ninjaData.getSensingRadius() > 0f || ninjaData.getNightVisionTicks() > 0) {
             addKnown(active, NarutoAbilities.CHAKRA_SENSING.get());
         }
+        if (ninjaData.isGreatRegenActive()) {
+            addKnown(active, NarutoAbilities.GREAT_REGENERATION.get());
+        }
         return active;
     }
 
@@ -1279,13 +1295,14 @@ public class JutsuScreen extends Screen {
 
         // A dark panel behind the text: the menu is drawn over the world, and pale text on a bright
         // field is unreadable without it.
-        guiGraphics.fill(centreX - panelHalfWidth(), top - 10, centreX + panelHalfWidth(),
+        guiGraphics.fill(centreX - panelHalfWidth(), Math.max(0, top - 10), centreX + panelHalfWidth(),
                 top + contentBottom(), 0xA0000000);
 
         GuiUtils.centeredText(guiGraphics, this.font, this.title, centreX, top);
         List<Component> lines = this.visibleLines();
         for (int i = 0; i < lines.size(); i++) {
-            GuiUtils.centeredText(guiGraphics, this.font, lines.get(i), centreX, top + 14 + 10 * i);
+            String text = FlatTheme.fit(this.font, lines.get(i).getString(), this.width - 16);
+            GuiUtils.centeredText(guiGraphics, this.font, text, centreX, top + 14 + 10 * i, 0xFFFFFF);
         }
 
         if (this.ninjaModeEnabled) {
@@ -1314,7 +1331,10 @@ public class JutsuScreen extends Screen {
             int y = listTop + 4 + i * ROW_HEIGHT;
             if (row.isHeader()) {
                 guiGraphics.drawString(this.font,
-                        Component.translatable(row.category().translationKey), listLeft, y, 0xFFD37F, false);
+                        FlatTheme.fit(this.font,
+                                Component.translatable(row.category().translationKey).getString(),
+                                listRight - listLeft),
+                        listLeft, y, 0xFFD37F, false);
                 continue;
             }
 
@@ -1352,8 +1372,6 @@ public class JutsuScreen extends Screen {
             } else if (off) {
                 name = name.copy().append(DISABLED_SUFFIX);
             }
-            guiGraphics.drawString(this.font, name, nameX, y, colour, false);
-
             Component keys = comboKeys(row.entry().combo());
             ComboGroup.Modifier modifier = row.entry().modifier();
             if (modifier == ComboGroup.Modifier.SHIFT) {
@@ -1361,8 +1379,15 @@ public class JutsuScreen extends Screen {
             } else if (modifier == ComboGroup.Modifier.HOLD) {
                 keys = keys.copy().append(" ").append(Component.translatable("naruto.gui.jutsu.modifier.hold"));
             }
-            guiGraphics.drawString(this.font, keys,
-                    listRight - BAR_WIDTH - 14 - this.font.width(keys), y,
+            int keysWidth = this.font.width(keys);
+            int keysX = listRight - BAR_WIDTH - 14 - keysWidth;
+            // On a narrow window the name column gives way to the fixed columns: clip it with an
+            // ellipsis instead of letting it print over the keys.
+            int nameRoom = Math.max(10, keysX - 6 - nameX);
+            guiGraphics.drawString(this.font, FlatTheme.fit(this.font, name.getString(), nameRoom),
+                    nameX, y, colour, false);
+
+            guiGraphics.drawString(this.font, keys, keysX, y,
                     locked || off ? DISABLED_COLOUR : 0x55FFFF, false);
 
             this.renderMasteryBar(guiGraphics, row.entry(), listRight, y, locked, off);
@@ -1540,6 +1565,13 @@ public class JutsuScreen extends Screen {
             description = translatedDescription("narutomod:" + id.getPath() + ".desc");
         }
         if (description != null) {
+            if ("great_regeneration".equals(id.getPath())) {
+                float stored = this.ninjaData == null ? 0.0f : this.ninjaData.getGreatRegenBuffer();
+                return description.copy()
+                        .append(Component.literal("\n"))
+                        .append(Component.translatable("narutoaddon:great_regeneration.buffer_line",
+                                String.format(java.util.Locale.ROOT, "%.1f", stored)));
+            }
             return description;
         }
         Skill node = SkillTree.byUnlock("ability:" + id.getPath());

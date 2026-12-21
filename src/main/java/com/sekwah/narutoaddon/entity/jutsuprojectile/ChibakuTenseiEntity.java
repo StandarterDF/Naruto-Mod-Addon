@@ -617,7 +617,7 @@ public class ChibakuTenseiEntity extends Entity {
         if (caster == null) {
             return true;
         }
-        return target != caster && !target.isAlliedTo(caster) && !Friends.areFriends(caster, target);
+        return target != caster && !Friends.isOwnSide(caster, target);
     }
 
     /** Chakra dust and ink around the core, drawn by whoever can see the ball. */

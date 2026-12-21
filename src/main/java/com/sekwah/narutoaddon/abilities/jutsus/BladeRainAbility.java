@@ -222,7 +222,7 @@ public class BladeRainAbility extends Ability implements Ability.Channeled {
         if (target == caster || target.isRemoved() || !target.isAlive() || target.isSpectator()) {
             return false;
         }
-        return !target.isAlliedTo(caster) && !Friends.areFriends(caster, target);
+        return !Friends.isOwnSide(caster, target);
     }
 
     /** A uniform value between {@code min} and {@code max}. */

@@ -46,7 +46,7 @@ public class GudodamaGuardAbility extends Ability implements Ability.Toggled, Ab
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "gudodama_guard");
 
     /** Ticks before the caster's own regeneration resumes after paying for the ring. */
-    private static final int CHAKRA_REGEN_DELAY = 10;
+    private static final int CHAKRA_REGEN_DELAY = 0;
 
     /** Armour the orbs lend, at no mastery and at full mastery. */
     private static final double ARMOR_BASE = 4.0d;

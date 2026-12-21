@@ -1,9 +1,8 @@
 package com.sekwah.narutoaddon.network.s2c;
 
-import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
+import com.sekwah.narutoaddon.client.ClientPacketActions;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.network.NetworkEvent;
@@ -30,13 +29,8 @@ public class ClientboundAddonDataPacket {
     public static class Handler {
         public static void handle(ClientboundAddonDataPacket msg, Supplier<NetworkEvent.Context> ctx) {
             NetworkEvent.Context context = ctx.get();
-            context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> {
-                Player player = net.minecraft.client.Minecraft.getInstance().player;
-                if (player == null) return;
-                player.getCapability(NinjaCapabilityHandler.NINJA_DATA).ifPresent(data -> {
-                    data.deserializeSyncNBT(msg.data);
-                });
-            }));
+            context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+                    () -> () -> ClientPacketActions.applyAddonData(msg.data)));
             context.setPacketHandled(true);
         }
     }

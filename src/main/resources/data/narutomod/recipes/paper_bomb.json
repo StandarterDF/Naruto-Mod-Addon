@@ -1,0 +1,24 @@
+{
+  "conditions": [
+    { "type": "forge:false" }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "G": {
+      "item": "minecraft:gunpowder"
+    },
+    "P": {
+      "item": "minecraft:paper"
+    }
+  },
+  "pattern": [
+    "GGG",
+    "PPP",
+    "GGG"
+  ],
+  "result": {
+    "item": "narutomod:paper_bomb"
+  },
+  "show_notification": true
+}

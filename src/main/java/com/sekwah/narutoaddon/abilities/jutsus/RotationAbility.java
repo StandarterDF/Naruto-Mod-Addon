@@ -294,6 +294,6 @@ public class RotationAbility extends Ability implements Ability.Channeled {
         if (!target.isAlive()) {
             return false;
         }
-        return !target.isAlliedTo(caster) && !Friends.areFriends(caster, target);
+        return !Friends.isOwnSide(caster, target);
     }
 }

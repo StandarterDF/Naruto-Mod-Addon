@@ -208,6 +208,7 @@ public final class ShadowShurikenEvents {
         // A copy left by a blade is not an escort: it holds the ground it landed on and hunts
         // hostile bodies on its own instead of walking or teleporting back to its caster.
         clone.setHunter(true);
+        clone.setCombatRole(com.sekwah.narutoaddon.entity.ai.CloneCombatAI.Role.HUNTER);
         clone.setHealth(1.0f);
         clone.grantSpawnGuard(SPAWN_GUARD_TICKS);
         if (target != null) {

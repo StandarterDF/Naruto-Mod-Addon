@@ -35,11 +35,13 @@ public abstract class SenriganInventoryLockMixin {
         }
     }
 
-    /** Middle-click "pick block" can swap the selected hotbar item; it must not move slot 0. */
+    /** Middle-click "pick block" can swap the selected hotbar item; it must not move locked slots. */
     @Inject(method = "pickSlot(I)V", at = @At("HEAD"), cancellable = true)
     private void narutoaddon$lockPickSlot(int slot, CallbackInfo ci) {
         Inventory self = (Inventory) (Object) this;
-        if (SenriganPossessionLock.isLockedSlot(self.player, SenriganPossessionLock.LOCKED_HOTBAR_SLOT)) {
+        if (SenriganPossessionLock.isLockedSlot(self.player, slot)
+                || SenriganPossessionLock.isLockedSlot(self.player, self.selected)
+                || SenriganPossessionLock.isLockedSlot(self.player, self.getSuitableHotbarSlot())) {
             ci.cancel();
         }
     }
@@ -48,20 +50,36 @@ public abstract class SenriganInventoryLockMixin {
             at = @At("HEAD"), cancellable = true)
     private void narutoaddon$lockSetPickedItem(ItemStack stack, CallbackInfo ci) {
         Inventory self = (Inventory) (Object) this;
-        if (SenriganPossessionLock.isLockedSlot(self.player, SenriganPossessionLock.LOCKED_HOTBAR_SLOT)) {
+        if (SenriganPossessionLock.isLockedSlot(self.player, self.selected)) {
+            ci.cancel();
+            return;
+        }
+        int existing = self.findSlotMatchingItem(stack);
+        if (Inventory.isHotbarSlot(existing)) {
+            if (SenriganPossessionLock.isLockedSlot(self.player, existing)) {
+                ci.cancel();
+            }
+        } else if (SenriganPossessionLock.isLockedSlot(self.player, self.getSuitableHotbarSlot())) {
             ci.cancel();
         }
     }
 
-    /** Picked-up items must not be routed into the locked slot when it happens to be empty. */
+    /** Picked-up items must not be routed into a locked slot when it happens to be empty. */
     @Inject(method = "getFreeSlot()I", at = @At("HEAD"), cancellable = true)
     private void narutoaddon$skipLockedFreeSlot(CallbackInfoReturnable<Integer> cir) {
         Inventory self = (Inventory) (Object) this;
-        if (!SenriganPossessionLock.isLockedSlot(self.player, SenriganPossessionLock.LOCKED_HOTBAR_SLOT)) {
+        boolean anyLocked = false;
+        for (int i = 0; i < self.items.size(); i++) {
+            if (SenriganPossessionLock.isLockedSlot(self.player, i)) {
+                anyLocked = true;
+                break;
+            }
+        }
+        if (!anyLocked) {
             return;
         }
-        for (int i = SenriganPossessionLock.LOCKED_HOTBAR_SLOT + 1; i < self.items.size(); i++) {
-            if (self.items.get(i).isEmpty()) {
+        for (int i = 0; i < self.items.size(); i++) {
+            if (!SenriganPossessionLock.isLockedSlot(self.player, i) && self.items.get(i).isEmpty()) {
                 cir.setReturnValue(i);
                 return;
             }

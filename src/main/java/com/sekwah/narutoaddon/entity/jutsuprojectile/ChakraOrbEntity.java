@@ -2,8 +2,10 @@ package com.sekwah.narutoaddon.entity.jutsuprojectile;
 
 import com.sekwah.narutoaddon.damagetypes.NarutoDamageTypes;
 import com.sekwah.narutoaddon.entity.NarutoEntities;
+import com.sekwah.narutoaddon.entity.ShadowCloneEntity;
 import com.sekwah.narutoaddon.entity.projectile.AbstractNonGlowingHurtingProjectile;
 import com.sekwah.narutoaddon.friends.Friends;
+import com.sekwah.narutoaddon.util.KillCredit;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -152,14 +154,49 @@ public class ChakraOrbEntity extends AbstractNonGlowingHurtingProjectile {
         Entity owner = this.getOwner();
         boolean valid = target != owner
                 && target.isAlive()
-                && !(target instanceof Player player && player.isCreative())
-                && (owner == null || !Friends.isOwnSide(owner, target));
-        if (valid) {
+                && !(target instanceof Player player && (player.isCreative() || player.isSpectator()))
+                && !isOwnSideTarget(target);
+        if (valid && target instanceof LivingEntity living) {
             DamageSource source = NarutoDamageTypes.getDamageSource(level, NarutoDamageTypes.TAILED_BALL, this, owner);
-            target.hurt(source, com.sekwah.narutoaddon.util.ChakraScaling.scaleFlat(
-                    owner instanceof net.minecraft.world.entity.player.Player p ? p : null, this.damage));
+            if (owner instanceof ShadowCloneEntity clone) {
+                KillCredit.creditHelper(clone, living);
+            }
+            living.hurt(source, com.sekwah.narutoaddon.util.ChakraScaling.scaleFlat(
+                    sidePlayer(), this.damage));
         }
         this.explode(level);
+    }
+
+    /** The player whose chakra scales the sphere and whose side it spares (caster or clone's owner). */
+    private Player sidePlayer() {
+        Entity owner = this.getOwner();
+        if (owner instanceof Player player) {
+            return player;
+        }
+        if (owner instanceof ShadowCloneEntity clone) {
+            return clone.getOwner();
+        }
+        return null;
+    }
+
+    private boolean isOwnSideTarget(Entity target) {
+        Entity owner = this.getOwner();
+        if (target == owner) {
+            return true;
+        }
+        Player side = sidePlayer();
+        if (side != null) {
+            if (target == side) {
+                return true;
+            }
+            if (target instanceof ShadowCloneEntity clone && clone.isOwnedBy(side)) {
+                return true;
+            }
+            if (Friends.isOwnSide(side, target)) {
+                return true;
+            }
+        }
+        return owner != null && Friends.isOwnSide(owner, target);
     }
 
     @Override
@@ -204,7 +241,7 @@ public class ChakraOrbEntity extends AbstractNonGlowingHurtingProjectile {
             if (target == owner || !target.isAlive()) {
                 continue;
             }
-            if (owner != null && Friends.isOwnSide(owner, target)) {
+            if (isOwnSideTarget(target)) {
                 continue;
             }
             if (target instanceof Player player && (player.isCreative() || player.isSpectator())) {
@@ -213,10 +250,13 @@ public class ChakraOrbEntity extends AbstractNonGlowingHurtingProjectile {
             if (target.distanceToSqr(x, y, z) > reach * reach) {
                 continue;
             }
+            if (owner instanceof ShadowCloneEntity clone) {
+                KillCredit.creditHelper(clone, target);
+            }
             com.sekwah.narutoaddon.util.TechniqueDamage.hurtAs(target,
                     level.damageSources().indirectMagic(owner, owner),
                     com.sekwah.narutoaddon.util.ChakraScaling.scaleFlat(
-                            owner instanceof net.minecraft.world.entity.player.Player p ? p : null, this.damage),
+                            sidePlayer(), this.damage),
                     this.getStyle() == 1 ? "orb_shot" : "gudodama_launch");
             if (this.tagOrbLaunch) {
                 target.getPersistentData().putBoolean("narutomod:orb_launch_kill", true);

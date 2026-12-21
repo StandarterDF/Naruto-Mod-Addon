@@ -1,0 +1,10 @@
+{
+  "type": "narutoaddon:kamui_travel",
+  "generator": {
+    "type": "narutoaddon:kamui_travel",
+    "biome_source": {
+      "type": "minecraft:fixed",
+      "biome": "minecraft:plains"
+    }
+  }
+}

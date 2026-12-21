@@ -1,14 +1,26 @@
 package com.sekwah.narutoaddon.util;
 
+import com.sekwah.narutoaddon.abilities.AbilityUnlocks;
+import com.sekwah.narutoaddon.abilities.jutsus.ChakraTransferAbility;
+import com.sekwah.narutoaddon.abilities.jutsus.DividedCloakAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.RinneganAbility;
+import com.sekwah.narutoaddon.abilities.jutsus.TenseiganAbility;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.entity.ShadowCloneEntity;
+import com.sekwah.narutoaddon.entity.ai.WorkerTrace;
 import com.sekwah.narutoaddon.events.GenjutsuEvents;
 import com.sekwah.narutoaddon.events.SixPathsEsotericEvents;
 import com.sekwah.narutoaddon.friends.Friends;
 import com.sekwah.narutoaddon.skills.SkillTree;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -28,7 +40,8 @@ import net.minecraft.world.phys.AABB;
  * read from the caster's ninja data through {@link CloneModes#dataOf}.</p>
  *
  * <p>Server-side only: the caller runs this on the server and the effects reach the client through
- * the usual effect sync. Workers and meditating copies do not fight, so they never reach this class.</p>
+ * the usual effect sync. Both fighting copies and working clones run these self-arts; a meditating
+ * copy is sitting still and is skipped.</p>
  */
 public final class CloneSelfArts {
 
@@ -54,10 +67,19 @@ public final class CloneSelfArts {
     private static final String KAI_UNTIL_TAG = "narutoaddon:clone_kai_until";
     private static final int KAI_COOLDOWN = 160;
 
-    // Chakra transfer, gated by the caster's Rinnegan.
+    // Chakra transfer: a Rinnegan caster's copy pours its own chakra back into the caster when the
+    // caster drops below a quarter of their pool; in addition, a copy that has learned Chakra
+    // Transfer through its caster can donate to a low-chakra caster on its own whenever the copy has
+    // a clear surplus, even with the eye off. Both routes only ever feed the caster, and both are
+    // paced by a per-copy cooldown plus a short squad cooldown so a squad does not dump its pools at
+    // once the moment the caster is merely a little below full.
     private static final float TRANSFER_AMOUNT = 8.0f;
     private static final double TRANSFER_RADIUS = 12.0d;
     private static final int TRANSFER_INTERVAL = 20;
+    private static final float TRANSFER_OWNER_LOW_SHARE = 0.25f;
+    private static final float TRANSFER_CLONE_SURPLUS_SHARE = 0.50f;
+    private static final int CHAKRA_TRANSFER_CD = 100;
+    private static final int CHAKRA_TRANSFER_SQUAD_CD = 40;
 
     // Yin-Yang, gated by the caster's Six Paths mode.
     private static final float YINYANG_OWNER_COST = 5.0f;
@@ -82,12 +104,50 @@ public final class CloneSelfArts {
     private static final float MEDIC_HEAL_MIN = 1.0f;
     private static final String MEDIC_UNLOCK = "mechanic:clone_medic";
 
+    // Emergency first aid: every nearby copy (workers included) can pour its own chakra into its
+    // caster while the caster is badly hurt. Deliberately weaker than the mode-locked Yin-Yang and
+    // Katsuyu heals, but available without requiring a mode. It steps aside when those stronger
+    // heals are already running so they do not stack into a burst that trivialises a fight.
+    private static final float EMERGENCY_HEALTH_SHARE = 0.35f;
+    private static final float EMERGENCY_HEAL_SHARE = 0.03f;
+    private static final float EMERGENCY_HEAL_MIN = 1.0f;
+    private static final float EMERGENCY_COST = 5.0f;
+    private static final double EMERGENCY_RADIUS = 12.0d;
+
+    // Tenseigan gravity pulse: once every three seconds a copy pushes nearby enemies away when
+    // they are in arm's reach, or drags them in when the field is quiet, paying from its own pool.
+    private static final float GRAVITY_PULSE_COST = 4.0f;
+    private static final int GRAVITY_PULSE_INTERVAL = 60;
+    private static final double GRAVITY_PULSE_RADIUS = 8.0d;
+    private static final double GRAVITY_NEAR_RADIUS = 3.5d;
+    private static final float GRAVITY_REPEL_MIN = 0.55f;
+    private static final float GRAVITY_REPEL_MAX = 0.90f;
+    private static final float GRAVITY_PULL_MIN = 0.45f;
+    private static final float GRAVITY_PULL_MAX = 0.75f;
+
+    // Six Paths cleanse: a copy near a Six Paths caster peels poison, wither, blindness, slowness
+    // and weakness off the owner once every twenty seconds, with a shorter squad-wide cooldown so
+    // several copies do not all cast it on the same beat.
+    private static final float SIX_PATHS_CLEANSE_COST = 15.0f;
+    private static final int SIX_PATHS_CLEANSE_CD = 400;
+    private static final int SIX_PATHS_CLEANSE_SQUAD_CD = 200;
+    private static final double SIX_PATHS_CLEANSE_RADIUS = 12.0d;
+    private static final String SIX_PATHS_CLEANSE_UNTIL_TAG =
+            "narutoaddon:clone_six_paths_cleanse_until";
+
+    // Divided cloak: a copy with a surplus passes a small sip of its own chakra to the neediest
+    // nearby copy or back to its caster once a second.
+    private static final float CLOAK_SHARE_COST = 2.0f;
+    private static final float CLOAK_SHARE_AMOUNT = 2.0f;
+    private static final int CLOAK_SHARE_INTERVAL = 20;
+    private static final double CLOAK_SHARE_RADIUS = 10.0d;
+
     /**
      * Runs one beat of the copy's self-arts. Called from {@link ShadowCloneEntity#tick()} on the
      * server, once every {@link #INTERVAL} ticks, only for a fighting copy.
      */
     public static void tick(ShadowCloneEntity clone) {
-        if (clone.level().isClientSide() || clone.isWorker() || clone.isMeditating()) {
+        if (clone.level().isClientSide() || clone.isMeditating()) {
             return;
         }
         Player owner = clone.getOwner();
@@ -97,11 +157,19 @@ public final class CloneSelfArts {
         bodyAdaptation(clone);
         kai(clone);
         if (owner != null && data != null) {
+            emergencyHeal(clone, owner, data);
+            if (TenseiganAbility.isActive(data) && tick % GRAVITY_PULSE_INTERVAL == 0) {
+                gravityPulse(clone, owner, data);
+            }
+            if (DividedCloakAbility.isActive(owner) && tick % CLOAK_SHARE_INTERVAL == 0) {
+                dividedShare(clone, owner, data);
+            }
             if (tick % TRANSFER_INTERVAL == 0) {
                 chakraTransfer(clone, owner, data);
             }
             if (SixPathsEsotericEvents.isSixPathsActive(owner)) {
                 yinYang(clone, owner);
+                sixPathsCleanse(clone, owner);
             }
             if (tick % KATSUYU_INTERVAL == 0 && data.isSageMode()) {
                 katsuyu(clone, owner);
@@ -113,7 +181,7 @@ public final class CloneSelfArts {
     }
 
     /** @return whether the copy can pay this price without dropping below its reserve. */
-    private static boolean canSpend(ShadowCloneEntity clone, float cost) {
+    public static boolean canSpend(ShadowCloneEntity clone, float cost) {
         float reserve = clone.getMaxCloneChakra() * CHAKRA_RESERVE_SHARE;
         return clone.getCloneChakra() - cost >= reserve;
     }
@@ -126,24 +194,23 @@ public final class CloneSelfArts {
             // Only breathe water once its own air is nearly gone: the copy spends its supply first,
             // and a WATER_BREATHING stance then stops it drowning instead of refreshing it forever.
             boolean lowAir = clone.getAirSupply() <= clone.getMaxAirSupply() * 0.2;
-            if (lowAir && canSpend(clone, WATER_COST)) {
+            if (lowAir && clone.getCloneChakra() >= WATER_COST && clone.useCloneChakra(WATER_COST)) {
                 clone.addEffect(new MobEffectInstance(MobEffects.WATER_BREATHING,
                         EFFECT_DURATION, 0, false, false, true));
-                clone.useCloneChakra(WATER_COST);
             }
         }
-        if (clone.isInLava() || clone.isOnFire()) {
-            if (canSpend(clone, LAVA_COST)) {
+        if (clone.isInLava() || clone.isOnFire() || clone.getRemainingFireTicks() > 0) {
+            // Survival comes before the self-arts' reserve: a copy that is burning clears the fire
+            // whenever it has the five chakra, even if that dips into the reserve.
+            if (clone.getCloneChakra() >= LAVA_COST && clone.useCloneChakra(LAVA_COST)) {
                 clone.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE,
                         EFFECT_DURATION, 0, false, false, true));
                 clone.clearFire();
-                clone.useCloneChakra(LAVA_COST);
             }
         }
         if (clone.isInPowderSnow) {
-            if (canSpend(clone, POWDER_COST)) {
+            if (clone.getCloneChakra() >= POWDER_COST && clone.useCloneChakra(POWDER_COST)) {
                 clone.setTicksFrozen(0);
-                clone.useCloneChakra(POWDER_COST);
             }
         }
     }
@@ -182,23 +249,164 @@ public final class CloneSelfArts {
     }
 
     // ---------------------------------------------------------------------------------------------
-    // 3. Chakra transfer: a Rinnegan caster's copy pours its own chakra back into the caster.
+    // 3. Chakra transfer: a copy pours its own surplus chakra back into its caster.
     // ---------------------------------------------------------------------------------------------
     private static void chakraTransfer(ShadowCloneEntity clone, Player owner, INinjaData data) {
-        if (!RinneganAbility.isActive(data)) {
-            return;
-        }
         if (owner.distanceToSqr(clone) > TRANSFER_RADIUS * TRANSFER_RADIUS) {
             return;
         }
-        if (data.getChakra() >= data.getMaxChakra()) {
+        float room = data.getMaxChakra() - data.getChakra();
+        if (room <= 0.0f) {
             return;
         }
-        if (!canSpend(clone, TRANSFER_AMOUNT)) {
+        boolean ownerLow = data.getChakra() < data.getMaxChakra() * TRANSFER_OWNER_LOW_SHARE;
+        if (!ownerLow) {
             return;
         }
-        clone.useCloneChakra(TRANSFER_AMOUNT);
-        data.addChakra(TRANSFER_AMOUNT);
+        boolean legacyEye = RinneganAbility.isActive(data);
+        boolean knowsTransfer = AbilityUnlocks.isUnlocked(data, ChakraTransferAbility.ID);
+        float cloneMax = Math.max(1.0f, clone.getMaxCloneChakra());
+        boolean cloneHasSurplus = clone.getCloneChakra() >= cloneMax * TRANSFER_CLONE_SURPLUS_SHARE;
+        if (!legacyEye && !(knowsTransfer && cloneHasSurplus)) {
+            return;
+        }
+        if (!CloneCooldowns.ready(clone, "chakra_transfer")
+                || !CloneCooldowns.squadReady(clone, owner, "chakra_transfer")) {
+            return;
+        }
+        float moved = Math.min(TRANSFER_AMOUNT, room);
+        if (moved <= 0.0f || !canSpend(clone, moved)) {
+            return;
+        }
+        clone.useCloneChakra(moved);
+        data.addChakra(moved);
+        CloneCooldowns.set(clone, "chakra_transfer", CHAKRA_TRANSFER_CD);
+        CloneCooldowns.setSquad(clone, owner, "chakra_transfer", CHAKRA_TRANSFER_SQUAD_CD);
+        WorkerTrace.event(clone, "CHAKRA_TRANSFER",
+                "amount=" + String.format(Locale.ROOT, "%.1f", moved)
+                        + " owner=" + String.format(Locale.ROOT, "%.1f", data.getChakra())
+                        + "/" + String.format(Locale.ROOT, "%.1f", data.getMaxChakra()));
+    }
+
+    /**
+     * A Tenseigan copy bends gravity around itself: enemies inside arm's reach are flung away, and
+     * when the near field is clear the ones farther out are dragged toward the copy. Paid from the
+     * copy's own chakra once every three seconds; the caster, allies and other copies are ignored.
+     */
+    private static void gravityPulse(ShadowCloneEntity clone, Player owner, INinjaData data) {
+        if (!canSpend(clone, GRAVITY_PULSE_COST)) {
+            return;
+        }
+        if (!(clone.level() instanceof ServerLevel level)) {
+            return;
+        }
+        List<LivingEntity> nearby = level.getEntitiesOfClass(LivingEntity.class,
+                clone.getBoundingBox().inflate(GRAVITY_PULSE_RADIUS),
+                target -> target != clone && target != owner && target.isAlive()
+                        && !target.isSpectator()
+                        && !(target instanceof Player player
+                        && (player.isCreative() || player.isSpectator()))
+                        && !(target instanceof ShadowCloneEntity other
+                        && other.isOwnedBy(owner))
+                        && !Friends.isOwnSide(owner, target));
+        if (nearby.isEmpty()) {
+            return;
+        }
+        boolean repel = nearby.stream()
+                .anyMatch(target -> target.distanceToSqr(clone) <= GRAVITY_NEAR_RADIUS * GRAVITY_NEAR_RADIUS);
+        float strength = repel
+                ? Mastery.scaled(data, TenseiganAbility.ID, GRAVITY_REPEL_MIN, GRAVITY_REPEL_MAX)
+                : Mastery.scaled(data, TenseiganAbility.ID, GRAVITY_PULL_MIN, GRAVITY_PULL_MAX);
+        clone.useCloneChakra(GRAVITY_PULSE_COST);
+        for (LivingEntity target : nearby) {
+            double dx = target.getX() - clone.getX();
+            double dz = target.getZ() - clone.getZ();
+            if (!repel) {
+                dx = -dx;
+                dz = -dz;
+            }
+            double length = Math.sqrt(dx * dx + dz * dz);
+            if (length < 1.0e-4d) {
+                double angle = clone.getRandom().nextDouble() * Math.PI * 2.0d;
+                dx = Math.cos(angle);
+                dz = Math.sin(angle);
+            } else {
+                dx /= length;
+                dz /= length;
+            }
+            target.push(dx * strength, repel ? 0.25d : 0.05d, dz * strength);
+            target.hurtMarked = true;
+        }
+        double y = clone.getY() + clone.getBbHeight() * 0.5d;
+        level.sendParticles(ParticleTypes.END_ROD, clone.getX(), y, clone.getZ(),
+                12, 0.5d, 0.5d, 0.5d, 0.02d);
+        level.sendParticles(ParticleTypes.CLOUD, clone.getX(), y, clone.getZ(),
+                8, 0.6d, 0.3d, 0.6d, repel ? 0.04d : 0.01d);
+        level.playSound(null, clone.getX(), clone.getY(), clone.getZ(),
+                SoundEvents.CONDUIT_ACTIVATE, SoundSource.PLAYERS, 0.45f, repel ? 1.5f : 0.8f);
+        WorkerTrace.event(clone, "GRAVITY_PULSE",
+                "mode=" + (repel ? "repel" : "attract")
+                        + " targets=" + nearby.size()
+                        + " cost=" + String.format(Locale.ROOT, "%.1f", GRAVITY_PULSE_COST));
+    }
+
+    /**
+     * A copy under the divided cloak shares a sip of its own surplus with the neediest nearby
+     * copy, or back to the caster when the line of copies is full. Costs the giver two chakra to
+     * pass two on, and never dips into its self-arts reserve.
+     */
+    private static void dividedShare(ShadowCloneEntity clone, Player owner, INinjaData ownerData) {
+        if (!(clone.level() instanceof ServerLevel level) || !canSpend(clone, CLOAK_SHARE_COST)) {
+            return;
+        }
+        ShadowCloneEntity needy = null;
+        double bestRatio = 0.85d;
+        for (ShadowCloneEntity other : level.getEntitiesOfClass(ShadowCloneEntity.class,
+                clone.getBoundingBox().inflate(CLOAK_SHARE_RADIUS),
+                other -> other != clone && other.isAlive() && !other.isMeditating()
+                        && other.isOwnedBy(owner) && other.getMaxCloneChakra() > 1.0f)) {
+            double ratio = other.getCloneChakra() / other.getMaxCloneChakra();
+            if (ratio < bestRatio) {
+                bestRatio = ratio;
+                needy = other;
+            }
+        }
+        if (needy != null) {
+            float room = needy.getMaxCloneChakra() - needy.getCloneChakra();
+            if (room <= 0.1f || !clone.useCloneChakra(CLOAK_SHARE_COST)) {
+                return;
+            }
+            float given = needy.addCloneChakra(Math.min(CLOAK_SHARE_AMOUNT, room));
+            drawShareThread(level, clone, needy);
+            WorkerTrace.event(clone, "CLOAK_SHARE",
+                    "target=clone given=" + String.format(Locale.ROOT, "%.1f", given)
+                            + " cost=" + CLOAK_SHARE_COST);
+            return;
+        }
+        if (owner.level() == clone.level()
+                && clone.distanceToSqr(owner) <= CLOAK_SHARE_RADIUS * CLOAK_SHARE_RADIUS) {
+            float room = ownerData.getMaxChakra() - ownerData.getChakra();
+            if (room <= 0.1f || !clone.useCloneChakra(CLOAK_SHARE_COST)) {
+                return;
+            }
+            float moved = Math.min(CLOAK_SHARE_AMOUNT, room);
+            ownerData.addChakra(moved);
+            drawShareThread(level, clone, owner);
+            WorkerTrace.event(clone, "CLOAK_SHARE",
+                    "target=owner given=" + String.format(Locale.ROOT, "%.1f", moved)
+                            + " cost=" + CLOAK_SHARE_COST);
+        }
+    }
+
+    private static void drawShareThread(ServerLevel level, ShadowCloneEntity clone, LivingEntity target) {
+        var from = clone.position().add(0.0d, clone.getBbHeight() * 0.6d, 0.0d);
+        var to = target.position().add(0.0d, target.getBbHeight() * 0.6d, 0.0d);
+        var span = to.subtract(from);
+        for (int i = 1; i <= 4; i++) {
+            var at = from.add(span.scale(i / 5.0d));
+            level.sendParticles(ParticleTypes.SOUL, at.x, at.y, at.z,
+                    2, 0.05d, 0.05d, 0.05d, 0.0d);
+        }
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -220,6 +428,58 @@ public final class CloneSelfArts {
             clone.setAbsorptionAmount(target);
             clone.useCloneChakra(YINYANG_SELF_COST);
         }
+    }
+
+    /**
+     * A Six Paths copy near its caster strips the ailments the caster's Yin-Yang would peel away.
+     * Runs at most once per twenty seconds per copy and once per ten seconds for the whole squad;
+     * the fifteen chakra comes from the copy's own pool and is only paid when something is removed.
+     */
+    private static void sixPathsCleanse(ShadowCloneEntity clone, Player owner) {
+        if (!owner.isAlive() || owner.isSpectator() || owner.isCreative()
+                || owner.level() != clone.level()
+                || clone.distanceToSqr(owner) > SIX_PATHS_CLEANSE_RADIUS * SIX_PATHS_CLEANSE_RADIUS) {
+            return;
+        }
+        boolean afflicted = owner.hasEffect(MobEffects.POISON) || owner.hasEffect(MobEffects.WITHER)
+                || owner.hasEffect(MobEffects.BLINDNESS) || owner.hasEffect(MobEffects.MOVEMENT_SLOWDOWN)
+                || owner.hasEffect(MobEffects.WEAKNESS);
+        if (!afflicted) {
+            return;
+        }
+        long now = clone.level().getGameTime();
+        CompoundTag tag = clone.getPersistentData();
+        if (tag.getLong(SIX_PATHS_CLEANSE_UNTIL_TAG) > now
+                || !CloneCooldowns.squadReady(clone, owner, "six_paths_cleanse")
+                || !canSpend(clone, SIX_PATHS_CLEANSE_COST)) {
+            return;
+        }
+        if (!clone.useCloneChakra(SIX_PATHS_CLEANSE_COST)) {
+            return;
+        }
+        boolean removed = false;
+        removed |= owner.removeEffect(MobEffects.POISON);
+        removed |= owner.removeEffect(MobEffects.WITHER);
+        removed |= owner.removeEffect(MobEffects.BLINDNESS);
+        removed |= owner.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
+        removed |= owner.removeEffect(MobEffects.WEAKNESS);
+        if (!removed) {
+            clone.addCloneChakra(SIX_PATHS_CLEANSE_COST);
+            return;
+        }
+        tag.putLong(SIX_PATHS_CLEANSE_UNTIL_TAG, now + SIX_PATHS_CLEANSE_CD);
+        CloneCooldowns.setSquad(clone, owner, "six_paths_cleanse", SIX_PATHS_CLEANSE_SQUAD_CD);
+        if (clone.level() instanceof ServerLevel level) {
+            double y = owner.getY() + owner.getBbHeight() * 0.6d;
+            level.sendParticles(ParticleTypes.END_ROD, owner.getX(), y, owner.getZ(),
+                    12, 0.35d, 0.45d, 0.35d, 0.02d);
+            level.sendParticles(ParticleTypes.ENCHANT, owner.getX(), y, owner.getZ(),
+                    8, 0.3d, 0.4d, 0.3d, 0.03d);
+            level.playSound(null, owner.getX(), owner.getY(), owner.getZ(),
+                    SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 0.35f, 1.6f);
+        }
+        WorkerTrace.event(clone, "SIX_PATHS_CLEANSE",
+                "owner=" + owner.getName().getString() + " cost=" + SIX_PATHS_CLEANSE_COST);
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -285,6 +545,52 @@ public final class CloneSelfArts {
         if (heal > 0.0f) {
             owner.heal(heal);
         }
+    }
+
+    /**
+     * Emergency first aid for a caster in trouble: while the caster is at or below
+     * {@link #EMERGENCY_HEALTH_SHARE} of their maximum health, each nearby copy spends a little of
+     * its own pool to knit back {@link #EMERGENCY_HEAL_SHARE} of the caster's maximum health. Skipped
+     * while Six Paths or Sage Mode is already healing through Yin-Yang / Katsuyu.
+     */
+    private static void emergencyHeal(ShadowCloneEntity clone, Player owner, INinjaData data) {
+        if (owner.isSpectator() || owner.isCreative()) {
+            return;
+        }
+        if (!owner.isAlive() || owner.isDeadOrDying()) {
+            return;
+        }
+        if (owner.level() != clone.level()) {
+            return;
+        }
+        if (owner.getHealth() > owner.getMaxHealth() * EMERGENCY_HEALTH_SHARE) {
+            return;
+        }
+        if (clone.distanceToSqr(owner) > EMERGENCY_RADIUS * EMERGENCY_RADIUS) {
+            return;
+        }
+        if (SixPathsEsotericEvents.isSixPathsActive(owner) || data.isSageMode()) {
+            return;
+        }
+        if (clone.getCloneChakra() < EMERGENCY_COST) {
+            return;
+        }
+        float missing = owner.getMaxHealth() - owner.getHealth();
+        float heal = Math.min(Math.max(EMERGENCY_HEAL_MIN, owner.getMaxHealth() * EMERGENCY_HEAL_SHARE),
+                missing);
+        if (heal <= 0.0f) {
+            return;
+        }
+        owner.heal(heal);
+        clone.useCloneChakra(EMERGENCY_COST);
+        if (clone.level() instanceof ServerLevel level) {
+            level.sendParticles(ParticleTypes.HAPPY_VILLAGER,
+                    owner.getX(), owner.getY() + owner.getBbHeight() * 0.6d, owner.getZ(),
+                    6, 0.3d, 0.3d, 0.3d, 0.01d);
+        }
+        WorkerTrace.event(clone, "EMERGENCY_HEAL",
+                "owner=" + String.format(Locale.ROOT, "%.1f", heal)
+                        + " cost=" + String.format(Locale.ROOT, "%.1f", EMERGENCY_COST));
     }
 
     /** Mends one ally: restores health and burns off poison or wither, if it has either. */

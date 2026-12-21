@@ -43,6 +43,10 @@ public final class NarutoLootModifiers {
     public static final RegistryObject<LootItemConditionType> PLAYER_MILESTONE =
             CONDITIONS.register("player_milestone", () -> new LootItemConditionType(new PlayerMilestoneCondition.Serializer()));
 
+    /** Matches only a player who has already unlocked a technique, see {@link AbilityUnlockedCondition}. */
+    public static final RegistryObject<LootItemConditionType> ABILITY_UNLOCKED =
+            CONDITIONS.register("ability_unlocked", () -> new LootItemConditionType(new AbilityUnlockedCondition.Serializer()));
+
     private NarutoLootModifiers() {
     }
 

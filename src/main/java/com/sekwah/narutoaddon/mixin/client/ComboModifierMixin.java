@@ -4,6 +4,7 @@ import com.sekwah.narutoaddon.abilities.Ability;
 import com.sekwah.narutoaddon.abilities.ComboGroup;
 import com.sekwah.narutoaddon.abilities.NarutoAbilities;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
+import com.sekwah.narutoaddon.item.NarutoItems;
 import com.sekwah.narutoaddon.network.PacketHandler;
 import com.sekwah.narutoaddon.network.c2s.ServerAbilityActivatePacket;
 import com.sekwah.narutoaddon.network.c2s.ServerAbilityChannelPacket;
@@ -34,6 +35,9 @@ public class ComboModifierMixin {
     /** The arm the current hold started, so the release can always stop it even if the eye closed. */
     private static ResourceLocation narutoaddon$holdArm;
 
+    /** A Shift-held lone channel that was turned into a ShiftCast press; its release is swallowed. */
+    private static boolean narutoaddon$shiftedLoneHold;
+
     /** A tap that the base handler resolved before the hold threshold: click or shift technique. */
     @Inject(method = "triggerAbility(J)Z", at = @At("HEAD"), cancellable = true, remap = false)
     private static void narutoaddon$trigger(long combo, CallbackInfoReturnable<Boolean> ci) {
@@ -41,7 +45,18 @@ public class ComboModifierMixin {
             // A lone-combo stance with a shift reading (the curse seal) normally travels in the base
             // packet, which has no modifier field. Its Shift press goes through the addon packet
             // instead, so the server closes the stance on the key the player actually held.
-            if (narutoaddon$shiftClosesLoneStance(combo)) {
+            if (narutoaddon$shiftClosesLoneStance(combo) || narutoaddon$shiftedLoneCast(combo)) {
+                ci.setReturnValue(true);
+                return;
+            }
+            // A silent lone instant (Chakra Seal Bomb) must travel through the addon packet:
+            // the base packet fires the default jutsu-casting game event regardless of noiseRadius.
+            ResourceLocation silentId = com.sekwah.narutomod.abilities.NarutoAbilities.COMBO_MAP.get(combo);
+            Ability silentAbility = silentId == null ? null : NarutoAbilities.byId(silentId);
+            if (silentAbility != null
+                    && silentAbility.activationType() == Ability.ActivationType.INSTANT
+                    && silentAbility.noiseRadius() == 0) {
+                PacketHandler.sendToServer(new ServerAbilityActivatePacket(silentId, false));
                 ci.setReturnValue(true);
             }
             return;
@@ -63,18 +78,42 @@ public class ComboModifierMixin {
                                             CallbackInfoReturnable<Boolean> ci) {
         if (ComboGroup.byCombo(combo) == null) {
             // A lone channeled technique (genjutsu and similar) normally travels in the base
-            // packet, whose MIN_ACTIVATE branch prints the generic "Вы применили %s!" without
+            // packet, whose MIN_ACTIVATE branch prints the generic "you stopped holding" without
             // asking logInChat(). Route a technique that opted out of that line through the
             // addon packet instead: it checks logInChat() and keeps the technique's own message
             // (genjutsu names the mind it took) as the only one on the action bar.
             ResourceLocation loneId = com.sekwah.narutomod.abilities.NarutoAbilities.COMBO_MAP.get(combo);
             Ability loneAbility = loneId == null ? null : NarutoAbilities.byId(loneId);
             if (loneAbility != null
-                    && loneAbility.activationType() == Ability.ActivationType.CHANNELED
-                    && !loneAbility.logInChat()) {
-                PacketHandler.sendToServer(new ServerAbilityChannelPacket(loneId,
-                        ServerAbilityChannelPacket.ChannelStatus.valueOf(status.name())));
-                ci.setReturnValue(true);
+                    && loneAbility.activationType() == Ability.ActivationType.CHANNELED) {
+                // A Shift+combo press of a channeled technique with a shift reading (Impure
+                // Resurrection's force recall) is a one-shot activate, not a hold: send it with
+                // the modifier and swallow the following release.
+                boolean shift = Minecraft.getInstance().player != null
+                        && Minecraft.getInstance().player.isShiftKeyDown();
+                if (status == com.sekwah.narutomod.network.c2s.ServerAbilityChannelPacket.ChannelStatus.STOP) {
+                    if (narutoaddon$shiftedLoneHold) {
+                        narutoaddon$shiftedLoneHold = false;
+                        ci.setReturnValue(true);
+                        return;
+                    }
+                } else {
+                    if (shift && loneAbility instanceof Ability.ShiftCast) {
+                        PacketHandler.sendToServer(new ServerAbilityActivatePacket(loneId, true));
+                        narutoaddon$shiftedLoneHold =
+                                status == com.sekwah.narutomod.network.c2s.ServerAbilityChannelPacket.ChannelStatus.START;
+                        ci.setReturnValue(true);
+                        return;
+                    }
+                    // A normal press must never inherit a stale Shift hold flag (e.g. after a
+                    // logout that skipped the release), or its STOP would be swallowed.
+                    narutoaddon$shiftedLoneHold = false;
+                }
+                if (!loneAbility.logInChat()) {
+                    PacketHandler.sendToServer(new ServerAbilityChannelPacket(loneId,
+                            ServerAbilityChannelPacket.ChannelStatus.valueOf(status.name())));
+                    ci.setReturnValue(true);
+                }
             }
             return;
         }
@@ -165,6 +204,24 @@ public class ComboModifierMixin {
         return minecraft.player != null && minecraft.player.isShiftKeyDown()
                 ? ComboGroup.Modifier.SHIFT
                 : ComboGroup.Modifier.CLICK;
+    }
+
+    /**
+     * Whether this tap is Shift on a lone ShiftCast technique (Impure Resurrection's force recall
+     * is normally channeled, so this only covers a stray non-channeled tap path).
+     */
+    private static boolean narutoaddon$shiftedLoneCast(long combo) {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.player == null || !minecraft.player.isShiftKeyDown()) {
+            return false;
+        }
+        ResourceLocation id = com.sekwah.narutomod.abilities.NarutoAbilities.COMBO_MAP.get(combo);
+        Ability ability = id == null ? null : NarutoAbilities.byId(id);
+        if (ability instanceof Ability.ShiftCast && ability.activationType() == Ability.ActivationType.CHANNELED) {
+            PacketHandler.sendToServer(new ServerAbilityActivatePacket(id, true));
+            return true;
+        }
+        return false;
     }
 
     /**

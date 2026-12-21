@@ -103,13 +103,22 @@ public class LightningModeAbility extends Ability implements Ability.Toggled, Ab
         return ActivationType.TOGGLE;
     }
 
+    /**
+     * @return the upkeep multiplier the current weather puts on the curve: 3 outside a thunderstorm,
+     * 1 inside one. Shared by {@link #handleCost} and the server's HUD forecast so both agree.
+     */
+    public static float forecastDrainMultiplier(Player player) {
+        if (player != null && player.level() instanceof ServerLevel level && level.isThundering()) {
+            return 1.0f;
+        }
+        return CLEAR_SKY_MULTIPLIER;
+    }
+
     @Override
     public boolean handleCost(Player player, INinjaData ninjaData, int chargeAmount) {
         float cost = ModeResourceCurve.currentUpkeepPerTick(ID, ninjaData);
         // The sky is already feeding the charge in a storm; elsewhere the curve is paid in full.
-        if (!(player.level() instanceof ServerLevel level) || !level.isThundering()) {
-            cost *= CLEAR_SKY_MULTIPLIER;
-        }
+        cost *= forecastDrainMultiplier(player);
         if (ninjaData.getChakra() < cost) {
             player.displayClientMessage(Component.translatable("jutsu.fail.notenoughchakra",
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW)), true);

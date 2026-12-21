@@ -2,9 +2,13 @@ package com.sekwah.narutoaddon.menu;
 
 import com.sekwah.narutoaddon.abilities.jutsus.SenriganSightAbility;
 import com.sekwah.narutoaddon.network.PacketHandler;
+import com.sekwah.narutoaddon.network.c2s.ServerSupplyChestViewPacket;
+import com.sekwah.narutoaddon.network.s2c.ClientboundSupplyChestContentsPacket;
 import com.sekwah.narutoaddon.network.s2c.ClientboundSupplyChestPacket;
 import com.sekwah.narutoaddon.util.SenriganPossessionLock;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.Container;
@@ -15,9 +19,21 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraftforge.fml.ModList;
 import net.minecraftforge.network.NetworkHooks;
 
+import java.text.Collator;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.HashSet;
+import java.util.Set;
 
 /**
  * The caster's supply chest, the one place the harvest of their worker clones ends up.
@@ -28,9 +44,10 @@ import java.util.Arrays;
  * into it from any distance without a chunk being loaded.</p>
  *
  * <p>The chest grows with its contents - {@link SupplyChestContainer#MIN_SIZE} slots to begin with,
- * more when a worker has more to put away - and this menu always shows {@link #MAX_VISIBLE_ROWS} rows
- * of it. The window is opened at that fixed height from the start, so its slot layout never has to
- * change as the chest fills; anything past the third row is simply reached by scrolling the
+ * more when a worker has more to put away - and this menu shows between {@link #MIN_ROWS} and
+ * {@link #MAX_VISIBLE_ROWS} rows of it. The window is opened at that fixed height from the start,
+ * so its slot layout never has to change as the chest fills; anything past the visible rows is
+ * simply reached by scrolling the
  * {@link SupplyChestWindow}, and the whole chest - however tall it grows - stays one screen. The
  * server streams the chest's current size to the client with the amounts so the scroll can reach a
  * row that was added after the window opened. A slot can hold far more
@@ -53,23 +70,90 @@ public class SupplyChestMenu extends AbstractContainerMenu {
     /** The window shows at least this many rows, even for the smallest chest. */
     public static final int MIN_ROWS = 3;
 
-    /** How many rows fit on screen at once; anywhere past these is reached by scrolling. */
-    public static final int MAX_VISIBLE_ROWS = 3;
+    /**
+     * How many rows fit on screen at once; anywhere past these is reached by scrolling.
+     * Six is the height of the vanilla double chest sheet: a seventh row would sample the player
+     * inventory part of the texture and draw the broken strip seen in the old layout.
+     */
+    public static final int MAX_VISIBLE_ROWS = 6;
 
-    /** Layout of the vanilla chest sheet: three chest rows, three inventory rows and the hotbar. */
+    /** Rows visible when no choice has been made yet. */
+    public static final int DEFAULT_VISIBLE_ROWS = MIN_ROWS;
+
+    /** Width of the vanilla chest sheet; the sidebar sits outside it so the chest stays centred. */
+    public static final int CHEST_WIDTH = 176;
+    /** Width of the narrow square-button sidebar floating to the left of the chest. */
+    public static final int SIDEBAR_WIDTH = 28;
+    /** Centred image width: only the chest sheet and the player inventory it holds. */
+    public static final int IMAGE_WIDTH = CHEST_WIDTH;
+
+    /** Layout of the vanilla chest sheet: chest rows, inventory rows and hotbar. */
     public static final int CHEST_Y = 18;
-    public static final int IMAGE_WIDTH = 176;
-    /** Where the caster's inventory starts on a full three row window. */
     private static final int PLAYER_INV_BASE_Y = 85;
     private static final int PLAYER_INV_ROW_GAP = 18;
 
-    /** The most of one item the caster may take at once, a plain vanilla stack. */
+    /**
+     * Upper bound on how many of one item the caster may take in a single click or shift-click. The
+     * real limit is the item's own max stack size (64 for blocks and ingots, 16 for pearls, 1 for
+     * tools); this cap only keeps a modded item with a larger stack from exceeding a vanilla stack.
+     */
     public static final int CARRY_LIMIT = 64;
     public static final int MAX_AMOUNT = SupplyChestContainer.MAX_AMOUNT;
+
+    /** How many of this item make up one stack on the caster's side (floor 1, capped by CARRY_LIMIT). */
+    public static int carryLimit(ItemStack stack) {
+        return Math.max(1, Math.min(CARRY_LIMIT, stack.getMaxStackSize()));
+    }
+
+    /** How the chest view is ordered; the direction is stored separately and can be flipped. */
+    public enum SortMode {
+        DEFAULT("naruto.gui.supply.sort.default", "naruto.gui.supply.sort.short.default", true),
+        NAME("naruto.gui.supply.sort.name", "naruto.gui.supply.sort.short.name", false),
+        AMOUNT("naruto.gui.supply.sort.amount", "naruto.gui.supply.sort.short.amount", true),
+        MOD("naruto.gui.supply.sort.mod", "naruto.gui.supply.sort.short.mod", false);
+
+        private final String translationKey;
+        private final String shortTranslationKey;
+        private final boolean defaultDescending;
+
+        SortMode(String translationKey, String shortTranslationKey, boolean defaultDescending) {
+            this.translationKey = translationKey;
+            this.shortTranslationKey = shortTranslationKey;
+            this.defaultDescending = defaultDescending;
+        }
+
+        public String translationKey() {
+            return this.translationKey;
+        }
+
+        /** Single-glyph label for a square sort button; the full name lives in its tooltip. */
+        public String shortTranslationKey() {
+            return this.shortTranslationKey;
+        }
+
+        public boolean defaultDescending() {
+            return this.defaultDescending;
+        }
+
+        public SortMode next() {
+            SortMode[] values = values();
+            return values[(this.ordinal() + 1) % values.length];
+        }
+
+        public static SortMode byOrdinal(int ordinal) {
+            SortMode[] values = values();
+            return values[Mth.clamp(ordinal, 0, values.length - 1)];
+        }
+    }
+
+    /** One AND token of the search string; {@code kind} is 'n' name, '#' description, '$' tag, '@' mod. */
+    private record QueryToken(char kind, String needle) {
+    }
 
     private final SupplyChestContainer container;
     private final SupplyChestWindow window;
     private final Player player;
+    private final boolean clientSide;
 
     /** How many rows of the chest the window shows, decided when it is opened. */
     private final int visibleRows;
@@ -79,21 +163,45 @@ public class SupplyChestMenu extends AbstractContainerMenu {
     /** Which row of the chest the window currently starts at. */
     private int scrollRow;
 
-    /** True while a rebuild of the window has been scheduled, so it is only done once. */
-    private boolean reopening;
+    /** The requested row count, which becomes {@link #visibleRows} when the server reopens the menu. */
+    private int requestedRows;
 
-    /** Amounts last handed to the client, or all -1 until the first update. */
-    private int[] syncedAmounts;
+    /** Search query and sort choice, mirrored on both sides so the screen can label its controls. */
+    private String query;
+    private SortMode sortMode;
+    private boolean sortDescending;
 
-    /** Client side copy of the amounts, filled in by the sync packet. */
+    /** Real chest slots matching the query, in display order. Server-side truth; empty on the client. */
+    private int[] viewOrder = new int[0];
+    private boolean viewDirty = true;
+    private int[] lastViewAmounts;
+
+    /** Client side amounts per window slot, filled in by the sync packet. */
     private int[] clientAmounts;
+    private int clientResultRows;
+
+    /** Server side amounts last handed to the client (per window slot), or all -1 until the first update. */
+    private int[] syncedWindowAmounts;
+    private int syncedResultRows = -1;
+
+    /** Set by the view packet when the chosen row count differs and the menu has to be rebuilt. */
+    private boolean pendingRowsReopen;
+    private int pendingVisibleRows;
 
     /**
-     * The whole chest's slot count as last heard from the server. The window's own grid is fixed when
-     * it is built, but the chest behind it can keep growing, and the window has to scroll over the
-     * whole of it - not just the slice it happens to be showing.
+     * Server side: which template entry each chest slot currently uses, and the template of every
+     * entry. A client only knows its own language, so the server cannot translate item names itself
+     * on a dedicated server; instead it sends the occupied templates once and the client replies
+     * with the localized display name and tooltip for each entry id. The maps below hold that reply.
      */
-    private int syncedTotalSize;
+    private int[] slotEntries = new int[0];
+    private final Map<Integer, ItemStack> entryTemplates = new LinkedHashMap<>();
+    private int nextEntryId = 1;
+    private int lastTemplateRevision = -1;
+    private long lastTextsRequestTick = -1000L;
+    /** Client-computed localized texts keyed by template entry id. */
+    private final Map<Integer, String> clientNames = new HashMap<>();
+    private final Map<Integer, String> clientDescriptions = new HashMap<>();
 
     /**
      * True while the caster holds Shift inside the window. The server cannot read modifier keys while
@@ -103,13 +211,28 @@ public class SupplyChestMenu extends AbstractContainerMenu {
     private boolean shiftHeld;
 
     public SupplyChestMenu(int id, Inventory playerInventory, SupplyChestContainer container) {
+        this(id, playerInventory, container, DEFAULT_VISIBLE_ROWS, "", SortMode.DEFAULT, true);
+    }
+
+    public SupplyChestMenu(int id, Inventory playerInventory, SupplyChestContainer container,
+                           int visibleRows, String query, int sortOrdinal, boolean sortDescending) {
+        this(id, playerInventory, container, visibleRows, query, SortMode.byOrdinal(sortOrdinal), sortDescending);
+    }
+
+    public SupplyChestMenu(int id, Inventory playerInventory, SupplyChestContainer container,
+                           int visibleRows, String query, SortMode sortMode, boolean sortDescending) {
         super(NarutoMenus.SUPPLY_CHEST.get(), id);
         this.container = container;
-        this.visibleRows = visibleRows(container.getContainerSize());
+        this.visibleRows = clampVisibleRows(visibleRows);
+        this.requestedRows = this.visibleRows;
         this.windowSize = this.visibleRows * COLUMNS;
-        this.window = new SupplyChestWindow(container, this.windowSize);
+        this.clientSide = playerInventory.player.level().isClientSide;
+        this.window = new SupplyChestWindow(container, this.windowSize, this.clientSide);
         this.player = playerInventory.player;
-        if (!this.player.level().isClientSide) {
+        this.query = query == null ? "" : query.length() > 100 ? query.substring(0, 100) : query;
+        this.sortMode = sortMode == null ? SortMode.DEFAULT : sortMode;
+        this.sortDescending = sortDescending;
+        if (!this.clientSide) {
             // A window that was closed (or a session that ended) mid-hold must not reopen with ghosts
             // left in the grid: thaw it before the caster sees it.
             container.setFrozen(false);
@@ -131,46 +254,73 @@ public class SupplyChestMenu extends AbstractContainerMenu {
         }
         int hotbarY = playerInvY + 58;
         for (int column = 0; column < 9; column++) {
-            this.addSlot(new Slot(playerInventory, column, 8 + column * 18, hotbarY));
+            this.addSlot(new Slot(playerInventory, column,
+                    8 + column * 18, hotbarY));
         }
-        this.syncedAmounts = new int[container.getContainerSize()];
-        this.clientAmounts = new int[container.getContainerSize()];
-        this.syncedTotalSize = container.getContainerSize();
-        Arrays.fill(this.syncedAmounts, -1);
+        this.syncedWindowAmounts = new int[this.windowSize];
+        Arrays.fill(this.syncedWindowAmounts, -1);
+        this.clientAmounts = new int[this.windowSize];
+        if (!this.clientSide) {
+            this.refreshView();
+            this.lastViewAmounts = container.snapshotAmounts();
+        }
     }
 
-    /** How many rows a chest of the given size needs, clamped to what a window can show. */
+    public static int clampVisibleRows(int rows) {
+        return Mth.clamp(rows, MIN_ROWS, MAX_VISIBLE_ROWS);
+    }
+
+    /** Kept for callers that only know the chest size; the explicit choice wins once one is made. */
     public static int visibleRows(int size) {
         return Mth.clamp((size + COLUMNS - 1) / COLUMNS, MIN_ROWS, MAX_VISIBLE_ROWS);
     }
 
     /** The height of the screen for a window of the given number of rows. */
     public static int imageHeight(int rows) {
-        return 114 + rows * 18;
+        return 114 + clampVisibleRows(rows) * 18;
     }
 
     /** Where the caster's own inventory starts, so the chest rows fit above it. */
     public static int playerInvY(int rows) {
-        return PLAYER_INV_BASE_Y + (rows - MAX_VISIBLE_ROWS) * 18;
+        return PLAYER_INV_BASE_Y + (clampVisibleRows(rows) - MIN_ROWS) * 18;
     }
 
     public int getVisibleRows() {
         return this.visibleRows;
     }
 
+    /** The row count being requested; equals {@link #getVisibleRows()} except while a reopen is pending. */
+    public int getRequestedRows() {
+        return this.requestedRows;
+    }
+
     public int getWindowSize() {
         return this.windowSize;
     }
 
-    /** How many rows the chest currently has, whether or not the window shows them all. */
+    public String getQuery() {
+        return this.query;
+    }
+
+    public SortMode getSortMode() {
+        return this.sortMode;
+    }
+
+    public boolean isSortDescending() {
+        return this.sortDescending;
+    }
+
+    /** How many rows of the current view (after search) the window can scroll through. */
     public int getTotalRows() {
-        int size = Math.max(this.container.getContainerSize(), this.syncedTotalSize);
-        return (size + COLUMNS - 1) / COLUMNS;
+        if (this.clientSide) {
+            return this.clientResultRows;
+        }
+        return (this.viewOrder.length + COLUMNS - 1) / COLUMNS;
     }
 
     /** The furthest row the window may be scrolled to. */
     public int getMaxScrollRow() {
-        return Math.max(0, this.getTotalRows() - MAX_VISIBLE_ROWS);
+        return Math.max(0, this.getTotalRows() - this.visibleRows);
     }
 
     /**
@@ -178,33 +328,312 @@ public class SupplyChestMenu extends AbstractContainerMenu {
      * over; on the server it is the real thing, which only matters for tests and tooling.
      */
     public int getDisplayAmount(int windowSlot) {
+        if (this.clientSide) {
+            return windowSlot >= 0 && windowSlot < this.clientAmounts.length
+                    ? this.clientAmounts[windowSlot] : 0;
+        }
         int real = this.realSlot(windowSlot);
-        if (real < 0) {
-            return 0;
-        }
-        if (this.player.level().isClientSide) {
-            return real < this.clientAmounts.length ? this.clientAmounts[real] : 0;
-        }
-        return this.container.getAmount(real);
+        return real < 0 ? 0 : this.container.getAmount(real);
     }
 
     /**
-     * Client side: drops in the amounts from the sync packet. The packet's array is the whole chest,
-     * so its length is also the current size of the chest - which is how the client keeps up with a
-     * chest that grew while the window was open. The container behind the window is stretched to
-     * match, since scrolling past the old end would otherwise read off the end of the grid.
+     * Client side: drops in the amounts and result-row count from the sync packet. Amounts are
+     * aligned with the visible window slots, so they survive any search, sort or scroll offset.
      */
-    public void applyAmounts(int[] amounts) {
-        int total = amounts.length;
-        if (this.player.level().isClientSide) {
-            this.container.ensureSize(total);
+    public void applyAmounts(int[] amounts, int resultRows) {
+        if (!this.clientSide) {
+            return;
         }
-        this.syncedTotalSize = total;
-        this.clientAmounts = new int[total];
-        System.arraycopy(amounts, 0, this.clientAmounts, 0, Math.min(amounts.length, total));
-        // The chest may have shrunk while the window was scrolled down; follow it here as well so
-        // the client never points at a slot the server has already dropped.
+        this.clientAmounts = new int[this.windowSize];
+        if (amounts != null) {
+            System.arraycopy(amounts, 0, this.clientAmounts, 0, Math.min(amounts.length, this.windowSize));
+        }
+        this.clientResultRows = Math.max(0, resultRows);
+        // The result count can shrink while the window is scrolled down; follow it here too so the
+        // client never points at a row the server has already hidden.
         this.clampScroll();
+    }
+
+    /** Client side: records the chosen view settings and asks the server to apply them. */
+    public void requestView(String query, SortMode sortMode, boolean descending, int rows) {
+        this.query = query == null ? "" : query.length() > 100 ? query.substring(0, 100) : query;
+        this.sortMode = sortMode == null ? SortMode.DEFAULT : sortMode;
+        this.sortDescending = descending;
+        this.requestedRows = clampVisibleRows(rows);
+        PacketHandler.sendToServer(new ServerSupplyChestViewPacket(this.containerId, this.query,
+                this.sortMode.ordinal(), this.sortDescending, this.requestedRows));
+    }
+
+    /** Server side: applies a view packet from the caster, reopening the menu when the row count changes. */
+    public void applyClientView(String query, int sortOrdinal, boolean descending, int rows) {
+        this.query = query == null ? "" : query.length() > 100 ? query.substring(0, 100) : query;
+        this.sortMode = SortMode.byOrdinal(sortOrdinal);
+        this.sortDescending = descending;
+        int requested = clampVisibleRows(rows);
+        this.requestedRows = requested;
+        this.container.setPreferredVisibleRows(requested);
+        if (requested != this.visibleRows) {
+            this.pendingVisibleRows = requested;
+            this.pendingRowsReopen = true;
+            return;
+        }
+        this.viewDirty = true;
+        this.scrollRow = 0;
+        this.window.setOffset(0);
+    }
+
+    /** Opens the supply chest screen with the state the chest last remembered. */
+    public static void openScreen(ServerPlayer player, SupplyChestContainer chest) {
+        openScreen(player, chest, chest.getPreferredVisibleRows(), "", SortMode.DEFAULT, true);
+    }
+
+    /** Opens (or reopens) the supply chest screen with explicit view settings. */
+    public static void openScreen(ServerPlayer player, SupplyChestContainer chest, int rows, String query,
+                                  SortMode sortMode, boolean descending) {
+        int clampedRows = clampVisibleRows(rows);
+        String safeQuery = query == null ? "" : query.length() > 100 ? query.substring(0, 100) : query;
+        SortMode safeSort = sortMode == null ? SortMode.DEFAULT : sortMode;
+        NetworkHooks.openScreen(player, new SimpleMenuProvider(
+                        (id, inventory, p) -> new SupplyChestMenu(id, inventory, chest, clampedRows,
+                                safeQuery, safeSort, descending),
+                        Component.translatable("narutoaddon:storage_chest")),
+                buffer -> {
+                    buffer.writeVarInt(chest.getContainerSize());
+                    buffer.writeVarInt(clampedRows);
+                    buffer.writeUtf(safeQuery, 100);
+                    buffer.writeVarInt(safeSort.ordinal());
+                    buffer.writeBoolean(descending);
+                });
+    }
+
+    private static String normalizeSearch(String text) {
+        return text == null ? "" : text.toLowerCase(Locale.ROOT).replace('ё', 'е');
+    }
+
+    /** Splits the query into AND tokens; a leading #, $ or @ narrows that token to one field. */
+    private static List<QueryToken> parseQuery(String query) {
+        List<QueryToken> tokens = new ArrayList<>();
+        if (query == null || query.isBlank()) {
+            return tokens;
+        }
+        for (String raw : query.trim().split("\\s+")) {
+            if (raw.isEmpty()) {
+                continue;
+            }
+            char kind = 'n';
+            String needle = raw;
+            char first = raw.charAt(0);
+            if (first == '#' || first == '$' || first == '@') {
+                kind = first;
+                needle = raw.substring(1);
+            }
+            needle = normalizeSearch(needle);
+            if (!needle.isEmpty()) {
+                tokens.add(new QueryToken(kind, needle));
+            }
+        }
+        return tokens;
+    }
+
+    private boolean matchesQuery(int real, List<QueryToken> tokens) {
+        if (real < 0 || real >= this.container.getContainerSize()) {
+            return false;
+        }
+        if (this.container.getAmount(real) <= 0 && !this.container.isFrozen()) {
+            return false;
+        }
+        ItemStack stack = this.container.getItem(real);
+        if (stack.isEmpty()) {
+            return false;
+        }
+        if (tokens.isEmpty()) {
+            return true;
+        }
+        String names = null;
+        String descriptions = null;
+        String tags = null;
+        String mods = null;
+        for (QueryToken token : tokens) {
+            switch (token.kind()) {
+                case '#' -> {
+                    if (descriptions == null) {
+                        descriptions = normalizeSearch(this.describe(real, stack));
+                    }
+                    if (!descriptions.contains(token.needle())) {
+                        return false;
+                    }
+                }
+                case '$' -> {
+                    if (tags == null) {
+                        tags = normalizeSearch(this.tagsText(stack));
+                    }
+                    if (!tags.contains(token.needle())) {
+                        return false;
+                    }
+                }
+                case '@' -> {
+                    if (mods == null) {
+                        mods = normalizeSearch(this.modsText(stack));
+                    }
+                    if (!mods.contains(token.needle())) {
+                        return false;
+                    }
+                }
+                default -> {
+                    if (names == null) {
+                        names = normalizeSearch(this.namesText(real, stack));
+                    }
+                    if (!names.contains(token.needle())) {
+                        return false;
+                    }
+                }
+            }
+        }
+        return true;
+    }
+
+    private String namesText(int real, ItemStack stack) {
+        ResourceLocation key = BuiltInRegistries.ITEM.getKey(stack.getItem());
+        String id = key == null ? "" : key.toString();
+        String localized = this.clientDisplayName(real);
+        String name = localized != null ? localized : stack.getHoverName().getString();
+        return name + " " + id + " " + (key == null ? "" : key.getPath());
+    }
+
+    /** Localized display name supplied by the caster's client, or {@code null} if not known yet. */
+    private String clientDisplayName(int real) {
+        if (this.clientSide || real < 0 || real >= this.slotEntries.length) {
+            return null;
+        }
+        int entry = this.slotEntries[real];
+        return entry == 0 ? null : this.clientNames.get(entry);
+    }
+
+    private String describe(int real, ItemStack stack) {
+        if (!this.clientSide && real >= 0 && real < this.slotEntries.length) {
+            String cached = this.clientDescriptions.get(this.slotEntries[real]);
+            if (cached != null) {
+                return cached;
+            }
+        }
+        return tooltipDescription(stack, this.player);
+    }
+
+    /**
+     * The tooltip text below the item name, used for {@code #} search tokens. Shared by the server
+     * fallback and the client-side localized reply so both build the same blob.
+     */
+    public static String tooltipDescription(ItemStack stack, Player viewer) {
+        if (stack.isEmpty()) {
+            return "";
+        }
+        List<Component> lines = stack.getTooltipLines(viewer, TooltipFlag.Default.NORMAL);
+        StringBuilder text = new StringBuilder();
+        // The first line is the item name; the rest is what #description is meant to search.
+        for (int i = 1; i < lines.size(); i++) {
+            if (text.length() > 0) {
+                text.append(' ');
+            }
+            text.append(lines.get(i).getString());
+        }
+        return text.toString();
+    }
+
+    private String tagsText(ItemStack stack) {
+        StringBuilder text = new StringBuilder();
+        stack.getTags().forEach(tag -> text.append(tag.location()).append(' ')
+                .append(tag.location().getPath()).append(' '));
+        return text.toString();
+    }
+
+    private String modsText(ItemStack stack) {
+        ResourceLocation key = BuiltInRegistries.ITEM.getKey(stack.getItem());
+        String namespace = key == null ? "" : key.getNamespace();
+        return namespace + " " + modDisplayName(namespace);
+    }
+
+    private static String modDisplayName(String namespace) {
+        if (namespace == null || namespace.isEmpty()) {
+            return "";
+        }
+        return ModList.get().getModContainerById(namespace)
+                .map(container -> container.getModInfo().getDisplayName())
+                .orElse(namespace);
+    }
+
+    private String itemName(int real) {
+        ItemStack stack = this.container.getItem(real);
+        if (stack.isEmpty()) {
+            return "";
+        }
+        String localized = this.clientDisplayName(real);
+        return localized != null ? localized : stack.getHoverName().getString();
+    }
+
+    private String itemModName(int real) {
+        ItemStack stack = this.container.getItem(real);
+        if (stack.isEmpty()) {
+            return "";
+        }
+        ResourceLocation key = BuiltInRegistries.ITEM.getKey(stack.getItem());
+        return modDisplayName(key == null ? "" : key.getNamespace());
+    }
+
+    private Comparator<Integer> viewComparator() {
+        Collator collator = Collator.getInstance();
+        collator.setStrength(Collator.PRIMARY);
+        Comparator<Integer> primary = switch (this.sortMode) {
+            case NAME -> (a, b) -> collator.compare(this.itemName(a), this.itemName(b));
+            case MOD -> (a, b) -> collator.compare(this.itemModName(a), this.itemModName(b));
+            default -> (a, b) -> Integer.compare(this.container.getAmount(a), this.container.getAmount(b));
+        };
+        if (this.sortDescending) {
+            primary = primary.reversed();
+        }
+        // Ties always fall back to the name so equal amounts or one mod stay readable.
+        return primary.thenComparing((a, b) -> collator.compare(this.itemName(a), this.itemName(b)))
+                .thenComparingInt(Integer::intValue);
+    }
+
+    /**
+     * Rebuilds the visible order from the real chest contents. While Shift freezes the grid the
+     * previous order is kept (ghost slots included) so the slot under the cursor never moves.
+     */
+    private void refreshView() {
+        int total = this.container.getContainerSize();
+        List<QueryToken> tokens = parseQuery(this.query);
+        List<Integer> order = new ArrayList<>();
+        if (this.container.isFrozen()) {
+            boolean[] seen = new boolean[total];
+            for (int real : this.viewOrder) {
+                if (real >= 0 && real < total && !seen[real]) {
+                    seen[real] = true;
+                    if (this.matchesQuery(real, tokens)) {
+                        order.add(real);
+                    }
+                }
+            }
+            for (int real = 0; real < total; real++) {
+                if (!seen[real] && this.matchesQuery(real, tokens)) {
+                    order.add(real);
+                }
+            }
+        } else {
+            for (int real = 0; real < total; real++) {
+                if (this.matchesQuery(real, tokens)) {
+                    order.add(real);
+                }
+            }
+            order.sort(this.viewComparator());
+        }
+        int[] next = new int[order.size()];
+        for (int i = 0; i < next.length; i++) {
+            next[i] = order.get(i);
+        }
+        this.viewOrder = next;
+        this.window.setOrder(next);
+        this.clampScroll();
+        this.viewDirty = false;
     }
 
     public int getScrollRow() {
@@ -250,6 +679,7 @@ public class SupplyChestMenu extends AbstractContainerMenu {
         }
         this.container.setFrozen(held);
         if (!held) {
+            this.viewDirty = true;
             this.container.compactAndSort();
             this.broadcastChanges();
         }
@@ -257,7 +687,7 @@ public class SupplyChestMenu extends AbstractContainerMenu {
 
     /** Real chest slot a window slot currently points at. */
     private int realSlot(int windowSlot) {
-        return this.window.getOffset() + windowSlot;
+        return this.window.realSlot(windowSlot);
     }
 
     /**
@@ -272,56 +702,185 @@ public class SupplyChestMenu extends AbstractContainerMenu {
         this.window.setOffset(this.scrollRow * COLUMNS);
     }
 
+    /**
+     * Server side: walks the chest templates after a change and asks the client to localize every
+     * template it has not seen yet. Templates keep their entry id across sorting and compaction, so
+     * an item that only moved to another slot keeps its localized name without a new round trip.
+     */
+    private void syncChestTemplates() {
+        if (this.clientSide) {
+            return;
+        }
+        int revision = this.container.getRevision();
+        if (revision == this.lastTemplateRevision) {
+            return;
+        }
+        this.lastTemplateRevision = revision;
+        int total = this.container.getContainerSize();
+        int[] entries = new int[total];
+        Set<Integer> usedIds = new HashSet<>();
+        List<Integer> newIds = new ArrayList<>();
+        List<ItemStack> newStacks = new ArrayList<>();
+        for (int slot = 0; slot < total; slot++) {
+            ItemStack template = this.container.getTemplate(slot);
+            if (template.isEmpty()) {
+                continue;
+            }
+            int id = 0;
+            for (Map.Entry<Integer, ItemStack> entry : this.entryTemplates.entrySet()) {
+                if (ItemStack.isSameItemSameTags(entry.getValue(), template)) {
+                    id = entry.getKey();
+                    break;
+                }
+            }
+            if (id == 0) {
+                id = this.nextEntryId++;
+                ItemStack copy = template.copy();
+                copy.setCount(1);
+                this.entryTemplates.put(id, copy);
+                this.clientNames.remove(id);
+                this.clientDescriptions.remove(id);
+                newIds.add(id);
+                newStacks.add(copy);
+            }
+            entries[slot] = id;
+            usedIds.add(id);
+        }
+        this.entryTemplates.keySet().removeIf(id -> !usedIds.contains(id));
+        this.clientNames.keySet().removeIf(id -> !usedIds.contains(id));
+        this.clientDescriptions.keySet().removeIf(id -> !usedIds.contains(id));
+        this.slotEntries = entries;
+        if (!newIds.isEmpty()) {
+            this.lastTextsRequestTick = this.player.level().getGameTime();
+            this.sendTemplateRequest(newIds, newStacks);
+        }
+    }
+
+    /** Re-asks for still-unlocalized templates once a second, in case the first packet came too early. */
+    private void resendPendingTemplateRequests() {
+        if (this.clientSide || this.entryTemplates.isEmpty()) {
+            return;
+        }
+        long now = this.player.level().getGameTime();
+        if (now - this.lastTextsRequestTick < 20L) {
+            return;
+        }
+        List<Integer> ids = new ArrayList<>();
+        List<ItemStack> stacks = new ArrayList<>();
+        for (Map.Entry<Integer, ItemStack> entry : this.entryTemplates.entrySet()) {
+            if (!this.clientNames.containsKey(entry.getKey())) {
+                ids.add(entry.getKey());
+                stacks.add(entry.getValue());
+            }
+        }
+        if (ids.isEmpty()) {
+            return;
+        }
+        this.lastTextsRequestTick = now;
+        this.sendTemplateRequest(ids, stacks);
+    }
+
+    private void sendTemplateRequest(List<Integer> ids, List<ItemStack> stacks) {
+        if (!(this.player instanceof ServerPlayer serverPlayer)) {
+            return;
+        }
+        int[] idArray = new int[ids.size()];
+        ItemStack[] stackArray = new ItemStack[stacks.size()];
+        for (int i = 0; i < idArray.length; i++) {
+            idArray[i] = ids.get(i);
+            stackArray[i] = stacks.get(i);
+        }
+        PacketHandler.sendToPlayer(new ClientboundSupplyChestContentsPacket(
+                this.containerId, idArray, stackArray), serverPlayer);
+    }
+
+    /**
+     * Server side: receives the caster's localized display names and tooltips for template entries.
+     * Values are clamped; ids the menu no longer knows are ignored. Triggers a view rebuild so search
+     * and name sorting use the client's language.
+     */
+    public void applyClientTexts(int[] ids, String[] names, String[] descriptions) {
+        if (this.clientSide || ids == null) {
+            return;
+        }
+        boolean changed = false;
+        for (int i = 0; i < ids.length; i++) {
+            int id = ids[i];
+            if (!this.entryTemplates.containsKey(id)) {
+                continue;
+            }
+            if (names != null && i < names.length && names[i] != null) {
+                String name = clip(names[i], 256);
+                if (!name.equals(this.clientNames.put(id, name))) {
+                    changed = true;
+                }
+            }
+            if (descriptions != null && i < descriptions.length && descriptions[i] != null) {
+                String desc = clip(descriptions[i], 2048);
+                if (!desc.equals(this.clientDescriptions.put(id, desc))) {
+                    changed = true;
+                }
+            }
+        }
+        if (changed) {
+            this.viewDirty = true;
+        }
+    }
+
+    private static String clip(String text, int max) {
+        return text.length() > max ? text.substring(0, max) : text;
+    }
+
     @Override
     public void broadcastChanges() {
-        if (!this.player.level().isClientSide) {
-            // The container's own size is the truth on the server; a stale larger total would keep
-            // the window scrolled past the end after a compaction.
-            this.syncedTotalSize = this.container.getContainerSize();
-        }
-        this.clampScroll();
-        if (this.player instanceof ServerPlayer serverPlayer
-                && visibleRows(this.container.getContainerSize()) != this.visibleRows
-                && this.getCarried().isEmpty()) {
-            // The window's slot layout is fixed once built, so a chest that has outgrown the tallest
-            // shape a window can be given still has to be shown afresh rather than trying to move
-            // slots around. Held back a tick so it never happens in the middle of the container tick
-            // that noticed it, and while the caster is carrying something, since a window swap would
-            // put the carried stack back - until then the window keeps syncing as it is.
-            if (this.reopening) {
-                this.reopen(serverPlayer);
+        if (this.pendingRowsReopen) {
+            if (this.player instanceof ServerPlayer serverPlayer
+                    && serverPlayer.containerMenu == this) {
+                if (!this.getCarried().isEmpty()) {
+                    return;
+                }
+                this.pendingRowsReopen = false;
+                openScreen(serverPlayer, this.container, this.pendingVisibleRows,
+                        this.query, this.sortMode, this.sortDescending);
                 return;
             }
-            this.reopening = true;
+            this.pendingRowsReopen = false;
         }
-        super.broadcastChanges();
-        if (this.player instanceof ServerPlayer serverPlayer) {
+        if (!this.clientSide) {
+            this.syncChestTemplates();
+            this.resendPendingTemplateRequests();
             int[] amounts = this.container.snapshotAmounts();
-            if (amounts.length != this.syncedAmounts.length) {
-                // The chest grew (or was rebuilt): the array is the whole grid, so start the compare
-                // over, which also tells the client the new size along with the contents.
-                this.syncedAmounts = new int[amounts.length];
-                Arrays.fill(this.syncedAmounts, -1);
+            if (this.viewDirty || this.lastViewAmounts == null
+                    || !Arrays.equals(amounts, this.lastViewAmounts)) {
+                this.refreshView();
+                this.lastViewAmounts = amounts;
             }
-            if (!Arrays.equals(amounts, this.syncedAmounts)) {
-                PacketHandler.sendToPlayer(
-                        new ClientboundSupplyChestPacket(this.containerId, amounts), serverPlayer);
-                System.arraycopy(amounts, 0, this.syncedAmounts, 0, amounts.length);
+        }
+        this.clampScroll();
+        super.broadcastChanges();
+        if (!this.clientSide && this.player instanceof ServerPlayer serverPlayer) {
+            int[] windowAmounts = this.snapshotWindowAmounts();
+            int resultRows = this.getTotalRows();
+            if (!Arrays.equals(windowAmounts, this.syncedWindowAmounts)
+                    || resultRows != this.syncedResultRows) {
+                PacketHandler.sendToPlayer(new ClientboundSupplyChestPacket(
+                        this.containerId, windowAmounts, resultRows), serverPlayer);
+                this.syncedWindowAmounts = windowAmounts;
+                this.syncedResultRows = resultRows;
             }
         }
     }
 
-    /** Opens the chest again so the window picks up a grid that changed size. */
-    private void reopen(ServerPlayer serverPlayer) {
-        if (serverPlayer.containerMenu != this || !this.getCarried().isEmpty()) {
-            this.reopening = false;
-            return;
+    /** Amounts of the currently shown window slots, aligned one-to-one with the window. */
+    private int[] snapshotWindowAmounts() {
+        int[] amounts = new int[this.windowSize];
+        for (int i = 0; i < this.windowSize; i++) {
+            int real = this.window.realSlot(i);
+            if (real >= 0) {
+                amounts[i] = this.container.getAmount(real);
+            }
         }
-        SupplyChestContainer chest = this.container;
-        NetworkHooks.openScreen(serverPlayer, new SimpleMenuProvider(
-                        (id, inventory, p) -> new SupplyChestMenu(id, inventory, chest),
-                        Component.translatable("narutoaddon:storage_chest")),
-                buffer -> buffer.writeVarInt(chest.getContainerSize()));
+        return amounts;
     }
 
     @Override
@@ -393,7 +952,7 @@ public class SupplyChestMenu extends AbstractContainerMenu {
     /**
      * Takes from a chest slot into the caster's hand. Unlike a vanilla chest there is no putting
      * back: a click with a stack already in hand only tops it up when it is the same kind and
-     * still below the carry limit.
+     * still below one stack of that item (16 for pearls, 64 for blocks, 1 for tools).
      */
     private void takeFromWindow(int windowSlot, int button) {
         int real = this.realSlot(windowSlot);
@@ -403,14 +962,15 @@ public class SupplyChestMenu extends AbstractContainerMenu {
         }
         ItemStack template = this.container.getItem(real);
         ItemStack carried = this.getCarried();
+        int limit = carryLimit(template);
         if (carried.isEmpty()) {
-            int take = button == 0 ? Math.min(amount, CARRY_LIMIT) : 1;
+            int take = button == 0 ? Math.min(amount, limit) : 1;
             ItemStack taken = template.copy();
             taken.setCount(take);
             this.setCarried(taken);
             this.container.addAmount(real, -take);
-        } else if (SupplyChestContainer.sameKind(template, carried) && carried.getCount() < CARRY_LIMIT) {
-            int take = button == 0 ? Math.min(amount, CARRY_LIMIT - carried.getCount()) : 1;
+        } else if (SupplyChestContainer.sameKind(template, carried) && carried.getCount() < limit) {
+            int take = button == 0 ? Math.min(amount, limit - carried.getCount()) : 1;
             if (take > 0) {
                 carried.grow(take);
                 this.container.addAmount(real, -take);
@@ -497,7 +1057,8 @@ public class SupplyChestMenu extends AbstractContainerMenu {
      */
     private int depositIntoSlot(int real, ItemStack source, int requested) {
         if (source.isEmpty() || SenriganSightAbility.isBorrowedCopy(source)
-                || real < 0 || real >= this.container.getContainerSize()) {
+                || real < 0 || real >= this.container.getContainerSize()
+                || !this.container.allowsInsertAt(real)) {
             return 0;
         }
         int amount = this.container.getAmount(real);
@@ -532,7 +1093,10 @@ public class SupplyChestMenu extends AbstractContainerMenu {
         this.broadcastChanges();
     }
 
-    /** Shift-click from a chest slot: tips the whole amount out into the caster's own inventory. */
+    /**
+     * Shift-click from a chest slot: moves one stack of the item (its own max stack size, not
+     * always 64) into the caster's inventory, filling matching stacks first.
+     */
     private void takeFromChest(int windowSlot) {
         int real = this.realSlot(windowSlot);
         int amount = this.container.getAmount(real);
@@ -540,7 +1104,7 @@ public class SupplyChestMenu extends AbstractContainerMenu {
             return;
         }
         ItemStack template = this.container.getItem(real);
-        int remaining = Math.min(amount, CARRY_LIMIT);
+        int remaining = Math.min(amount, carryLimit(template));
         int moved = 0;
         for (int i = this.windowSize; i < this.slots.size() && remaining > 0; i++) {
             Slot slot = this.slots.get(i);
@@ -581,15 +1145,16 @@ public class SupplyChestMenu extends AbstractContainerMenu {
         }
     }
 
-    /** Throws one item, or a vanilla stack with the right button, out of a chest slot. */
+    /** Throws one item, or one stack of the item with the right button, out of a chest slot. */
     private void throwFromChest(int windowSlot, int button, Player player) {
         int real = this.realSlot(windowSlot);
         int amount = this.container.getAmount(real);
         if (amount <= 0) {
             return;
         }
-        int drop = button == 1 ? Math.min(amount, CARRY_LIMIT) : 1;
-        ItemStack stack = this.container.getItem(real).copy();
+        ItemStack template = this.container.getItem(real);
+        int drop = button == 1 ? Math.min(amount, carryLimit(template)) : 1;
+        ItemStack stack = template.copy();
         stack.setCount(drop);
         player.drop(stack, false);
         this.container.addAmount(real, -drop);

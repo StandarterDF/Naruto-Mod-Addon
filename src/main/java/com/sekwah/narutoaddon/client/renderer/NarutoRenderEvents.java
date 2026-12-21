@@ -63,6 +63,8 @@ public class NarutoRenderEvents {
         event.registerEntityRenderer(NarutoEntities.CHIBAKU_TENSEI.get(), ChibakuTenseiRenderer::new);
         event.registerEntityRenderer(NarutoEntities.DHARMA_CUBE.get(), DharmaCubeRenderer::new);
         event.registerEntityRenderer(NarutoEntities.EARTH_WALL.get(), EarthWallBlockRenderer::new);
+        event.registerEntityRenderer(NarutoEntities.CHAKRA_SEAL_BOMB_TRAP.get(),
+                com.sekwah.narutoaddon.client.renderer.entity.ChakraSealBombTrapRenderer::new);
 
         event.registerEntityRenderer(NarutoEntities.SHADOW_CLONE.get(), ShadowCloneRenderer::new);
 

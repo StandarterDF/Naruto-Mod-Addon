@@ -10,10 +10,13 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.common.ForgeHooks;
+import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.level.BlockEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -21,6 +24,7 @@ import net.minecraftforge.fml.common.Mod;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * The part of the wide dig stance an ability cannot reach: actually breaking the extra blocks.
@@ -32,10 +36,11 @@ import java.util.List;
  * by hand is left where it is. The whole batch is wrapped in a re-entry guard: breaking a block can
  * itself report a break, and without the guard one swing would eat the world.</p>
  *
- * <p>The extra blocks are taken outright, so Mining Fatigue does not slow the widened swing: the
- * stance pays in chakra and tool durability, never in swing time. Chakra beating the old curse is a
- * rule of the mod, so nothing here may be routed through {@code Player#getDigSpeed} or a
- * fatigue-scaled delay later on.</p>
+ * <p>The extra blocks are taken outright once the centre breaks, but the centre itself is timed by
+ * the average breaking time of the whole 3x3 face. A soft block in the middle no longer lets a
+ * swing rip through eight hard neighbours for free: the crosshair block takes as long as the
+ * average of the blocks the plane would take, computed from each block's real dig progress with
+ * the caster's current tool, effects and mining speed.</p>
  */
 @Mod.EventBusSubscriber(modid = "narutoaddon", bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class WideDigEvents {
@@ -49,7 +54,93 @@ public final class WideDigEvents {
     /** Guards against the extra breaks reporting themselves as new swings. */
     private static boolean breakingExtras;
 
+    /** Guards the nested getDestroyProgress calls used to measure the 3x3 average. */
+    private static final ThreadLocal<Boolean> AVERAGING = ThreadLocal.withInitial(() -> false);
+
     private WideDigEvents() {
+    }
+
+    /**
+     * Makes the crosshair block take the average breaking time of the whole 3x3 face while Wide
+     * Dig is active. Runs on both sides because vanilla computes the client's mining animation and
+     * the server's authoritative break progress through PlayerEvent.BreakSpeed.
+     */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onBreakSpeed(PlayerEvent.BreakSpeed event) {
+        if (Boolean.TRUE.equals(AVERAGING.get())) {
+            return;
+        }
+        Player player = event.getEntity();
+        if (player == null || player.isCreative()) {
+            return;
+        }
+        Optional<BlockPos> position = event.getPosition();
+        if (position.isEmpty()) {
+            return;
+        }
+        INinjaData ninjaData = player.getCapability(NinjaCapabilityHandler.NINJA_DATA)
+                .resolve().orElse(null);
+        if (ninjaData == null || !ninjaData.isNinjaModeEnabled()
+                || !WideDigAbility.isActive(ninjaData)) {
+            return;
+        }
+        ItemStack tool = player.getMainHandItem();
+        if (tool.isEmpty()) {
+            return;
+        }
+        BlockPos origin = position.get();
+        BlockState centerState = event.getState();
+        Level level = player.level();
+        float centerHardness = centerState.getDestroySpeed(level, origin);
+        // Zero-hardness blocks break instantly regardless of dig speed, and negative hardness is
+        // unbreakable; neither can be timed through BreakSpeed.
+        if (centerHardness <= 0.0f || !Float.isFinite(centerHardness)) {
+            return;
+        }
+        float currentSpeed = event.getNewSpeed();
+        if (currentSpeed <= 0.0f || !Float.isFinite(currentSpeed)) {
+            return;
+        }
+        float divisor = ForgeHooks.isCorrectToolForDrops(centerState, player) ? 30.0f : 100.0f;
+        float centerProgress = currentSpeed / centerHardness / divisor;
+        if (centerProgress <= 0.0f || !Float.isFinite(centerProgress)) {
+            return;
+        }
+        Direction face = faceOf(player, origin);
+        List<BlockPos> extras = plane(origin, face.getAxis());
+
+        float totalTime = 1.0f / centerProgress;
+        int counted = 1;
+        AVERAGING.set(true);
+        try {
+            for (BlockPos pos : extras) {
+                BlockState state = level.getBlockState(pos);
+                if (!canBreak(tool, state, level, pos)) {
+                    continue;
+                }
+                // Zero-hardness blocks (torch, grass, flower, ...) are not part of the average.
+                if (state.getDestroySpeed(level, pos) <= 0.0f) {
+                    continue;
+                }
+                float progress = state.getDestroyProgress(player, level, pos);
+                if (Float.isNaN(progress) || progress <= 0.0f || Float.isInfinite(progress)) {
+                    continue;
+                }
+                totalTime += 1.0f / progress;
+                counted++;
+            }
+        } finally {
+            AVERAGING.set(false);
+        }
+        if (counted <= 1) {
+            return;
+        }
+        float averageProgress = counted / totalTime;
+        float scaledSpeed = currentSpeed * (averageProgress / centerProgress);
+        if (scaledSpeed <= 0.0f || !Float.isFinite(scaledSpeed)) {
+            return;
+        }
+        event.setNewSpeed(scaledSpeed);
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
@@ -122,7 +213,7 @@ public final class WideDigEvents {
      * needs no particular tool - dirt, gravel and leaves come out behind a pickaxe even though a
      * pickaxe is not "for" them. Anything harder than the tier can manage stays put.
      */
-    private static boolean canBreak(ItemStack tool, BlockState state, ServerLevel level, BlockPos pos) {
+    private static boolean canBreak(ItemStack tool, BlockState state, Level level, BlockPos pos) {
         if (state.isAir() || state.getBlock() instanceof LiquidBlock) {
             return false;
         }

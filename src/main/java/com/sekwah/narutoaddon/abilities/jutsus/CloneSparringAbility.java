@@ -54,7 +54,7 @@ public class CloneSparringAbility extends Ability implements Ability.Toggled, Ab
     private static final double LEASH = 12.0d;
 
     /** Ticks before the caster's own regeneration resumes after paying for the spar. */
-    private static final int CHAKRA_REGEN_DELAY = 10;
+    private static final int CHAKRA_REGEN_DELAY = 0;
 
     /**
      * How long the mark lasts past the last tick of the stance. Long enough to cover the gap between

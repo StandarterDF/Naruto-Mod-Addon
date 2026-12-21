@@ -136,8 +136,7 @@ public class FaceSwapAbility extends Ability implements Ability.Cooldown {
                 && other != caster
                 && !other.isCreative()
                 && !other.isSpectator()
-                && !other.isAlliedTo(caster)
-                && !Friends.areFriends(caster, other)
+                && !Friends.isOwnSide(caster, other)
                 ? other : null;
     }
 }

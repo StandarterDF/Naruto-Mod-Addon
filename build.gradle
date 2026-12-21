@@ -297,6 +297,14 @@ dependencies {
     runtimeOnly fg.deobf("maven.modrinth:better-combat:1.9.0+1.20.1-forge")
     runtimeOnly fg.deobf("maven.modrinth:playeranimator:1.0.2-rc1+1.20-forge")
     runtimeOnly fg.deobf("maven.modrinth:cloth-config:11.1.136+forge")
+    runtimeOnly fg.deobf("maven.modrinth:l2hostility:2.5.19")
+    // Automated Curios dependency from l2hostility is disabled: libs/curios-forge-5.14.1+1.20.1-dev.jar
+    // (patched by tools/patch_curios_dev.py, see above) is already loaded; enabling both duplicates the mod.
+    // runtimeOnly fg.deobf("maven.modrinth:curios:5.14.1+1.20.1")
+    runtimeOnly fg.deobf("maven.modrinth:l2library:2.5.8")
+    runtimeOnly fg.deobf("maven.modrinth:l2-complements:2.6.1")
+    runtimeOnly fg.deobf("maven.modrinth:patchouli:1.20.1-85-forge")
+    runtimeOnly fg.deobf("maven.modrinth:spark:1.10.53-forge")
     // --- end dev mods ---
     // Trick intellij to allow for better editing in here for the discord task
     // compile "org.apache.httpcomponents:httpmime:4.5.13"

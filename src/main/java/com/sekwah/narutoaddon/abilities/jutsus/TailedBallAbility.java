@@ -27,9 +27,8 @@ import net.minecraft.world.phys.Vec3;
  * second is up. The thrown bomb is a {@link TailedBallEntity}: it flies where the caster looked
  * and comes apart in a genuine explosion that breaks blocks, sized by the charge behind it.</p>
  *
- * <p>It only exists on top of a cloak - either the tail drawn over the plain chakra shell or one
- * of the sealed vessel's cloaks - or on the crack of a broken seal, because the caster needs the
- * beast's chakra already in the body to have that much of it to gather.</p>
+ * <p>It only exists while the Perfect Cloak is settled on the caster: the beast's chakra has to
+ * be worn in that form already to have that much of it to gather.</p>
  */
 public class TailedBallAbility extends Ability implements Ability.Channeled {
 
@@ -93,7 +92,7 @@ public class TailedBallAbility extends Ability implements Ability.Channeled {
         if (chargeAmount < 0) {
             return false;
         }
-        if (!hasBeastChakra(player)) {
+        if (!hasPerfectCloak(player)) {
             player.displayClientMessage(Component.translatable("jutsu.fail.tailed_ball.required",
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
                     .withStyle(ChatFormatting.RED), true);
@@ -192,20 +191,11 @@ public class TailedBallAbility extends Ability implements Ability.Channeled {
     }
 
     /**
-     * The beast's chakra has to be in the body already: any tailed cloak will do, from the first
-     * drawn tail through the divided and perfect cloaks, or the crack a broken seal leaves open.
+     * The beast's chakra has to be worn in its settled form already: only the Perfect Cloak
+     * gathers the bomb, not the thinner tailed, divided or cracked-seal forms.
      */
-    private static boolean hasBeastChakra(Player player) {
-        if (PerfectCloakAbility.isActive(player) || SealBreakAbility.isActive(player)) {
-            return true;
-        }
-        var data = player.getCapability(com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler.NINJA_DATA)
-                .resolve().orElse(null);
-        if (data == null) {
-            return false;
-        }
-        return com.sekwah.narutoaddon.abilities.ToggleState.isActive(data, TailedCloakAbility.ID)
-                || com.sekwah.narutoaddon.abilities.ToggleState.isActive(data, DividedCloakAbility.ID);
+    private static boolean hasPerfectCloak(Player player) {
+        return PerfectCloakAbility.isActive(player);
     }
 
     /**

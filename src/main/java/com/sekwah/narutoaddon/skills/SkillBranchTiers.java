@@ -47,6 +47,7 @@ public final class SkillBranchTiers {
         NODE_TIERS.put("clone_storage", 4);
         NODE_TIERS.put("labour_chop", 3);
         NODE_TIERS.put("labour_fish", 3);
+        NODE_TIERS.put("labour_guard", 0);
         NODE_TIERS.put("labour_hunt", 0);
         NODE_TIERS.put("labour_mine", 3);
         NODE_TIERS.put("labour_worker", 0);
@@ -131,6 +132,8 @@ public final class SkillBranchTiers {
         // SAGE
         NODE_TIERS.put("body_sage_mode", 0);
         NODE_TIERS.put("body_senjutsu", 0);
+        NODE_TIERS.put("body_great_regeneration", 2);
+        NODE_TIERS.put("body_impure_resurrection", 4);
         NODE_TIERS.put("medical_katsuyu", 2);
         NODE_TIERS.put("sage_chakra_cloak", 3);
         NODE_TIERS.put("sage_curse_seal_one", 1);
@@ -181,6 +184,8 @@ public final class SkillBranchTiers {
         // technique: the eye, the Elder Guardian and the scroll are their real gates, so neither
         // unlock charges SPACE branch nodes.
         NODE_TIERS.put("space_kamui", 0);
+        // The travel rift is its own 100-point art behind the Sharingan and the two Kamui nodes.
+        NODE_TIERS.put("space_worldwalk", 0);
         NODE_TIERS.put("space_marker", 1);
         NODE_TIERS.put("space_phasing", 0);
         NODE_TIERS.put("space_silencer", 1);
@@ -189,6 +194,7 @@ public final class SkillBranchTiers {
         // TAIJUTSU
         NODE_TIERS.put("body_fist", 1);
         NODE_TIERS.put("taijutsu_bone_bullets", 3);
+        NODE_TIERS.put("taijutsu_chakra_seal_bomb", 2);
         NODE_TIERS.put("taijutsu_drunken_fist", 2);
         NODE_TIERS.put("taijutsu_flame_fist", 3);
         NODE_TIERS.put("taijutsu_palm_block", 2);

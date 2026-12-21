@@ -19,7 +19,7 @@ public class SenriganGuidanceAbility extends Ability implements Ability.Toggled,
 
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "senrigan_guidance");
 
-    private static final int CHAKRA_REGEN_DELAY = 10;
+    private static final int CHAKRA_REGEN_DELAY = 0;
 
     @Override
     public int noiseRadius() {

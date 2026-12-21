@@ -102,6 +102,9 @@ public final class Friends {
         if (candidate == source || candidate.isAlliedTo(source)) {
             return true;
         }
+        if (com.sekwah.narutoaddon.events.ImpureResurrectionEvents.isOwnSideSummon(source, candidate)) {
+            return true;
+        }
         return areFriends(source, candidate);
     }
 

@@ -165,9 +165,9 @@ public final class ElementalPower {
             if (ElementalStates.isWet(target)) {
                 ElementalStates.dry(target);
             }
-            if (ElementalStates.isChilled(target)) {
-                ElementalStates.warm(target);
-            }
+            // Fire always thaws, not only a target that already carries our own chill state:
+            // vanilla freezing from powder snow is cleared here too.
+            ElementalStates.warm(target);
         } else if (nature == Nature.WATER && target.getRemainingFireTicks() > 0) {
             target.clearFire();
             target.setRemainingFireTicks(0);

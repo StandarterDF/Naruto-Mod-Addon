@@ -6,6 +6,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -119,7 +120,7 @@ public abstract class WorkerBlockGoal extends Goal {
 
     protected final ShadowCloneEntity worker;
 
-    private BlockPos target;
+    protected BlockPos target;
     private int cooldown;
     private int reachTicks;
     private int repathTicks;
@@ -139,11 +140,17 @@ public abstract class WorkerBlockGoal extends Goal {
     private int standIndex;
 
     /** True while {@link #target} is somewhere to wander to rather than a block to work on. */
-    private boolean roaming;
+    protected boolean roaming;
 
     /** Blocks still to come down from the take in progress, and the countdown to the next one. */
-    private final Deque<BlockPos> queue = new ArrayDeque<>();
+    protected final Deque<BlockPos> queue = new ArrayDeque<>();
     private int queueTicks;
+
+    /** Stable detail for the heartbeat trace while a plan is being worked through. */
+    private String planDetail = "";
+
+    /** Whether the missing-tool failure was already reported, so it is logged once per loss. */
+    private boolean noToolReported;
 
     /** Offsets to probe, nearest ring first (x, y, z triples), and where each ring starts in it. */
     private int[] scanOffsets;
@@ -186,6 +193,15 @@ public abstract class WorkerBlockGoal extends Goal {
     protected abstract void take(ServerLevel level, BlockPos pos);
 
     /**
+     * Called right before the next queued block is taken. A job that pays chakra per block (the
+     * lumberjack's Tree Capitator) overrides this to check and spend the price before the swing;
+     * returning {@code false} leaves the block queued and waits for the clone to recover chakra.
+     */
+    protected boolean beforeTake(ServerLevel level, BlockPos pos) {
+        return true;
+    }
+
+    /**
      * Blocks a worker may clear when nothing of its own kind is within reach.
      *
      * <p>A lumberjack uses this for leaves: a trunk walled in by foliage has no reachable side at
@@ -200,6 +216,25 @@ public abstract class WorkerBlockGoal extends Goal {
     /** How far around itself a worker looks for its kind of block, in blocks. */
     protected int searchRadius() {
         return 8;
+    }
+
+    /**
+     * Whether the worker still holds the tool its shift needs. The base goal leaves this open for
+     * jobs that only swing at blocks; the subclasses whose trade is defined by a tool check it so a
+     * broken axe or hoe ends the shift instead of turning the worker into a bare-handed mower.
+     */
+    protected boolean hasRequiredTool() {
+        return true;
+    }
+
+    /**
+     * Extra per-position filter applied before a scanned block is considered a target. The default
+     * accepts everything; non-lumberjack jobs override it to require line of sight so a worker
+     * cannot harvest through a wall or pick fruit through a floor. Lumberjack behaviour stays
+     * exactly as it was.
+     */
+    protected boolean isTargetAllowed(BlockPos pos) {
+        return true;
     }
 
     /**
@@ -256,16 +291,27 @@ public abstract class WorkerBlockGoal extends Goal {
         if (!this.isMyJob()) {
             return false;
         }
+        if (!this.hasRequiredTool()) {
+            if (!this.noToolReported) {
+                this.noToolReported = true;
+                WorkerTrace.fail(this.worker, "NO_TOOL", "shift tool is missing or broken");
+            }
+            return false;
+        }
+        this.noToolReported = false;
         if (this.isDefending()) {
             // Something is on top of the worker. It drops the shift and hits back rather than
             // swinging at a block while it is being chewed on; the tool goes back to work once the
             // fight is over.
+            WorkerTrace.state(this.worker, "DEFENDING",
+                    "attacker=" + this.worker.getTarget().getName().getString());
             return false;
         }
         if (!this.queue.isEmpty()) {
             // A take that was interrupted (a dropped item, a fight) resumes where it left off. The
             // plan is the whole reason a treetop does not have to be reachable in its own right, so
             // throwing it away on every interruption was what left the crowns standing.
+            WorkerTrace.state(this.worker, "RESUME_PLAN", "queue=" + this.queue.size());
             this.cooldown = 0;
             this.target = null;
             this.standOptions = List.of();
@@ -281,6 +327,11 @@ public abstract class WorkerBlockGoal extends Goal {
         this.target = this.roaming ? this.findRoam() : found;
         if (!this.roaming && this.target != null) {
             this.claimAround(this.target);
+            WorkerTrace.state(this.worker, "TARGET_FOUND", "target=" + this.target.toShortString());
+        } else if (this.target != null) {
+            WorkerTrace.state(this.worker, "ROAMING", "target=" + this.target.toShortString());
+        } else {
+            WorkerTrace.state(this.worker, "NO_WORK", "radius=" + this.searchRadius());
         }
         this.cooldown = EMPTY_COOLDOWN;
         return this.target != null;
@@ -288,7 +339,16 @@ public abstract class WorkerBlockGoal extends Goal {
 
     @Override
     public boolean canContinueToUse() {
-        if (!this.isMyJob() || this.isDefending()) {
+        if (!this.isMyJob() || !this.hasRequiredTool()) {
+            if (this.isMyJob() && !this.noToolReported) {
+                this.noToolReported = true;
+                WorkerTrace.fail(this.worker, "NO_TOOL", "shift tool is missing or broken");
+            }
+            return false;
+        }
+        if (this.isDefending()) {
+            WorkerTrace.state(this.worker, "DEFENDING",
+                    "attacker=" + this.worker.getTarget().getName().getString());
             return false;
         }
         if (!this.queue.isEmpty()) {
@@ -316,6 +376,14 @@ public abstract class WorkerBlockGoal extends Goal {
         this.standIndex = 0;
         this.walkToStand();
         this.repathTicks = REPATH_TICKS;
+        if (this.target != null) {
+            WorkerTrace.state(this.worker, this.roaming ? "ROAMING" : "WALKING",
+                    "target=" + this.target.toShortString()
+                            + (this.standOptions.isEmpty() ? "" : " stand="
+                                    + this.standOptions.get(0).toShortString()));
+        } else {
+            WorkerTrace.state(this.worker, "RESUME_PLAN", "queue=" + this.queue.size());
+        }
     }
 
     @Override
@@ -326,6 +394,7 @@ public abstract class WorkerBlockGoal extends Goal {
         this.target = null;
         this.worker.getNavigation().stop();
         this.worker.stopWorkSwing();
+        WorkerTrace.state(this.worker, "STOPPED", this.queue.isEmpty() ? "" : "queue=" + this.queue.size());
     }
 
     @Override
@@ -367,8 +436,14 @@ public abstract class WorkerBlockGoal extends Goal {
                     this.stuckTicks = 0;
                     this.clearCooldown = this.worker.hasteTicks(PATH_CLEAR_TICKS);
                     this.lastClearTick = this.worker.tickCount;
+                    WorkerTrace.state(this.worker, "CLEARING_PATH",
+                            "target=" + this.target.toShortString());
                     this.afterClear(level, this.target);
                     this.repathTicks = REPATH_TICKS;
+                    return;
+                }
+                if (this.target == null) {
+                    // The job handled the target another way (e.g. a thematic technique broke it).
                     return;
                 }
                 // The corridor is still being cut, so stay on this side of the tree instead of
@@ -385,6 +460,8 @@ public abstract class WorkerBlockGoal extends Goal {
                 // up: the near side of a trunk is often the awkward one, while the far side is open.
                 if (this.nextStand()) {
                     this.stuckTicks = 0;
+                    WorkerTrace.state(this.worker, "NEXT_STAND", "target=" + this.target.toShortString()
+                            + " index=" + this.standIndex);
                     return;
                 }
                 // Every spot tried and still out of reach: retry a couple of times in case something
@@ -411,6 +488,8 @@ public abstract class WorkerBlockGoal extends Goal {
                 this.claimAll(planned);
                 this.queue.addAll(planned);
                 this.queueTicks = 0;
+                this.planDetail = "planned=" + planned.size() + " target=" + this.target.toShortString();
+                WorkerTrace.state(this.worker, "WORKING", this.planDetail);
                 this.cooldown = this.worker.hasteCooldownTicks(SWING_COOLDOWN);
                 this.target = null;
                 this.worker.getNavigation().stop();
@@ -419,6 +498,7 @@ public abstract class WorkerBlockGoal extends Goal {
         }
         // Nothing came of it (the tool would not take the block, or it was already gone): do not let
         // the worker pick the same spot again and swing at it in place.
+        WorkerTrace.fail(this.worker, "UNUSABLE_TARGET", "target=" + this.target.toShortString());
         this.abandoned.put(this.target, this.worker.tickCount + ABANDON_TICKS);
         this.target = null;
         this.cooldown = this.worker.hasteCooldownTicks(SWING_COOLDOWN);
@@ -426,14 +506,40 @@ public abstract class WorkerBlockGoal extends Goal {
 
     /** Takes the next planned block once the swing timer is up, so a take comes down block by block. */
     private void takeFromQueue() {
+        WorkerTrace.state(this.worker, "WORKING", this.planDetail);
+        if (this.worker.level() instanceof ServerLevel level) {
+            // A Tree Capitator felling or another hand can already have removed the rest of the
+            // plan; skip stale positions so the worker does not stand over air for six ticks each.
+            while (!this.queue.isEmpty()) {
+                BlockPos queued = this.queue.peek();
+                BlockState queuedState = level.getBlockState(queued);
+                if (this.matches(queuedState) || this.secondary(queuedState, queued)) {
+                    break;
+                }
+                this.queue.poll();
+            }
+            if (this.queue.isEmpty()) {
+                this.planDetail = "";
+                WorkerTrace.state(this.worker, "PLAN_DONE", "");
+                this.cooldown = this.worker.hasteTicks(3);
+                return;
+            }
+        }
         BlockPos next = this.queue.peek();
         if (this.worker.distanceToSqr(Vec3.atCenterOf(next)) > ABANDON_PLAN_SQR) {
+            WorkerTrace.fail(this.worker, "PLAN_DROPPED", "target=" + next.toShortString());
             this.queue.clear();
+            this.planDetail = "";
             this.cooldown = EMPTY_COOLDOWN;
             return;
         }
         this.worker.getLookControl().setLookAt(Vec3.atCenterOf(next));
         if (--this.queueTicks > 0) {
+            return;
+        }
+        if (this.worker.level() instanceof ServerLevel level && !this.beforeTake(level, next)) {
+            this.queueTicks = 5;
+            WorkerTrace.state(this.worker, "WAIT_CHAKRA", "block=" + next.toShortString());
             return;
         }
         this.queueTicks = this.worker.hasteTicks(TAKE_TICKS);
@@ -450,12 +556,27 @@ public abstract class WorkerBlockGoal extends Goal {
         if (this.queue.isEmpty()) {
             // The plan is finished. Look for the next piece of work at once instead of standing over
             // the stump for the full swing cooldown.
+            this.planDetail = "";
+            WorkerTrace.state(this.worker, "PLAN_DONE", "");
             this.cooldown = this.worker.hasteTicks(3);
         }
     }
 
+    /** Forgets the current target after a job handled it another way (e.g. a thematic technique). */
+    protected void clearTarget(int cooldownTicks) {
+        this.target = null;
+        this.cooldown = Math.max(0, cooldownTicks);
+        this.worker.getNavigation().stop();
+    }
+
+    protected void clearAbandoned() {
+        this.abandoned.clear();
+    }
+
     /** Gives up on the current block: remember it for a while and stop walking at it. */
-    private void abandon() {
+    protected void abandon() {
+        WorkerTrace.fail(this.worker, "ABANDONED", "target="
+                + (this.target == null ? "?" : this.target.toShortString()));
         this.abandoned.put(this.target, this.worker.tickCount + ABANDON_TICKS);
         this.target = null;
         this.cooldown = EMPTY_COOLDOWN;
@@ -543,7 +664,19 @@ public abstract class WorkerBlockGoal extends Goal {
             return;
         }
         BlockPos stand = this.standOptions.get(Math.min(this.standIndex, this.standOptions.size() - 1));
-        this.worker.getNavigation().moveTo(stand.getX() + 0.5d, stand.getY(), stand.getZ() + 0.5d, 1.0d);
+        this.moveToBlock(stand, 1.0d);
+    }
+
+    /**
+     * Walks to the exact centre of {@code pos} instead of the vanilla {@code moveTo} overload,
+     * which uses accuracy 1 and therefore accepts the neighbouring node as "the target reached".
+     * That made a worker stop a whole block short of the spot it was sent to, and for a miner
+     * asking it to step into the cell right next to it the path was empty before it started.
+     */
+    protected boolean moveToBlock(BlockPos pos, double speed) {
+        net.minecraft.world.level.pathfinder.Path path = this.worker.getNavigation()
+                .createPath(pos.getX() + 0.5d, pos.getY(), pos.getZ() + 0.5d, 0);
+        return path != null && this.worker.getNavigation().moveTo(path, speed);
     }
 
     /**
@@ -592,7 +725,7 @@ public abstract class WorkerBlockGoal extends Goal {
     }
 
     /** @return the closest block of this job's kind around the worker that it can walk to. */
-    private BlockPos findTarget() {
+    protected BlockPos findTarget() {
         Level level = this.worker.level();
         BlockPos primary = this.findNearest(pos -> this.matches(level.getBlockState(pos)));
         if (primary != null) {
@@ -614,16 +747,24 @@ public abstract class WorkerBlockGoal extends Goal {
      *
      * @return a standable spot to walk to, or null if there is nowhere to go.
      */
-    private BlockPos findRoam() {
+    protected BlockPos findRoam() {
         BlockPos here = this.worker.blockPosition();
+        return this.findRandomStand(here, ROAM_RANGE);
+    }
+
+    /**
+     * Picks a random standable spot around {@code center} for idling or exploring. Kept protected
+     * so a job with a better idea of where its next work lies can steer the walk itself.
+     */
+    protected BlockPos findRandomStand(BlockPos center, int range) {
         for (int attempt = 0; attempt < 8; attempt++) {
-            int dx = this.worker.getRandom().nextInt(ROAM_RANGE * 2 + 1) - ROAM_RANGE;
-            int dz = this.worker.getRandom().nextInt(ROAM_RANGE * 2 + 1) - ROAM_RANGE;
+            int dx = this.worker.getRandom().nextInt(range * 2 + 1) - range;
+            int dz = this.worker.getRandom().nextInt(range * 2 + 1) - range;
             if (dx == 0 && dz == 0) {
                 continue;
             }
             for (int dy = 2; dy >= -4; dy--) {
-                BlockPos candidate = here.offset(dx, dy, dz);
+                BlockPos candidate = center.offset(dx, dy, dz);
                 if (this.isStandable(candidate)) {
                     return candidate;
                 }
@@ -633,7 +774,7 @@ public abstract class WorkerBlockGoal extends Goal {
     }
 
     /** @return the closest block matching {@code wanted} that the worker can walk to, or null. */
-    private BlockPos findNearest(Predicate<BlockPos> wanted) {
+    protected BlockPos findNearest(Predicate<BlockPos> wanted) {
         // A worker looks around wherever it is rather than around a fixed post: a forest it walks
         // through keeps offering work, and when the ground around it is picked clean it drifts on to
         // the next stand of trees by itself (see the roaming below).
@@ -653,7 +794,8 @@ public abstract class WorkerBlockGoal extends Goal {
                         here.getY() + this.scanOffsets[base + 1],
                         here.getZ() + this.scanOffsets[base + 2]);
                 if (this.isAbandoned(cursor) || this.claimedByOther(cursor)
-                        || !wanted.test(cursor) || (this.needsStand(cursor) && !this.hasStand(cursor))) {
+                        || !wanted.test(cursor) || !this.isTargetAllowed(cursor)
+                        || (this.needsStand(cursor) && !this.hasStand(cursor))) {
                     continue;
                 }
                 double distance = this.worker.distanceToSqr(Vec3.atCenterOf(cursor));

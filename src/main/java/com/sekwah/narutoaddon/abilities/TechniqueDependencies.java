@@ -175,6 +175,9 @@ public final class TechniqueDependencies {
         // mastery is not blended with the Sharingan technique or the Sharingan branch. This is the
         // same ownOnly route the bone multitool uses so that KENJUTSU does not decide its strength.
         ownOnly("kamui");
+        // The travel rift has its own skill-tree node ("Walking Between Dimensions") and grows on
+        // its own casts, not on Kamui's mastery.
+        ownOnly("kamui_travel");
         require("kamui_phasing", "kamui");
 
         // --- Late-eye arts. ---
@@ -233,6 +236,9 @@ public final class TechniqueDependencies {
         weight("gate_tiger", "eight_gates", 0.60f);
         weight("gate_peacock", "eight_gates", 0.60f);
         weight("gate_elephant", "eight_gates", 0.60f);
+        require("great_regeneration", "sage_mode");
+        require("impure_resurrection", "sage_mode");
+        independent("chakra_seal_bomb");
         require("eight_gates", "chakra_fist");
         weight("perfect_cloak", "chakra_cloak", 0.25f, "tailed_cloak", 0.25f);
         weight("tailed_cloak", "chakra_cloak", 0.30f);

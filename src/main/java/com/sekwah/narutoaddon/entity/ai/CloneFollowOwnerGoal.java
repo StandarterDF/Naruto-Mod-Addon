@@ -1,11 +1,14 @@
 package com.sekwah.narutoaddon.entity.ai;
 
 import com.sekwah.narutoaddon.entity.ShadowCloneEntity;
+import com.sekwah.narutoaddon.util.CloneExtendedArts;
 import net.minecraft.core.BlockPos;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.pathfinder.BlockPathTypes;
 import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.EnumSet;
 
@@ -110,7 +113,25 @@ public class CloneFollowOwnerGoal extends Goal {
 
     @Override
     public void tick() {
-        this.clone.getLookControl().setLookAt(this.owner, 10.0f, (float) this.clone.getMaxHeadXRot());
+        if (this.owner.getAbilities().flying || this.owner.isFallFlying()) {
+            // Airborne copies look where they are gliding instead of locking eyes on the caster,
+            // so a bobbing escort cloud reads as a group of individuals rather than clones on a
+            // rail; a near-hover falls back to glancing at the caster.
+            Vec3 motion = this.clone.getDeltaMovement();
+            if (motion.lengthSqr() > 0.0004d) {
+                this.clone.getLookControl().setLookAt(
+                        this.clone.getX() + motion.x * 12.0d,
+                        this.clone.getY() + this.clone.getBbHeight() * 0.7d + motion.y * 12.0d,
+                        this.clone.getZ() + motion.z * 12.0d,
+                        5.0f, (float) this.clone.getMaxHeadXRot());
+            } else {
+                this.clone.getLookControl().setLookAt(this.owner, 5.0f,
+                        (float) this.clone.getMaxHeadXRot());
+            }
+        } else {
+            this.clone.getLookControl().setLookAt(this.owner, 10.0f,
+                    (float) this.clone.getMaxHeadXRot());
+        }
 
         if (--this.timeToRecalcPath > 0) {
             return;
@@ -121,13 +142,33 @@ public class CloneFollowOwnerGoal extends Goal {
             return;
         }
         if (this.clone.distanceToSqr(this.owner) >= (double) (this.teleportDistance * this.teleportDistance)) {
-            this.teleportToOwner();
+            if (this.owner.getAbilities().flying || this.owner.isFallFlying()) {
+                this.teleportToFlyingOwner();
+            } else {
+                this.teleportToOwner();
+            }
         } else {
             this.clone.getNavigation().moveTo(this.owner, this.speedModifier);
         }
     }
 
     private void teleportToOwner() {
+        // Prefer the clone's own escort slot so a squad recalled from a long run does not land in
+        // one heap on the caster; the random fallback below covers walls and uneven ground.
+        Vec3 slot = CloneExtendedArts.escortFormationPoint(this.clone, this.owner);
+        int slotX = Mth.floor(slot.x);
+        int slotZ = Mth.floor(slot.z);
+        int baseY = this.owner.blockPosition().getY();
+        for (int dy = 0; dy <= 2; dy++) {
+            if (this.maybeTeleportTo(slotX, baseY + dy, slotZ)) {
+                return;
+            }
+        }
+        for (int dy = 1; dy <= 2; dy++) {
+            if (this.maybeTeleportTo(slotX, baseY - dy, slotZ)) {
+                return;
+            }
+        }
         BlockPos ownerPos = this.owner.blockPosition();
         for (int i = 0; i < 10; i++) {
             int x = ownerPos.getX() + this.clone.getRandom().nextInt(7) - 3;
@@ -139,6 +180,54 @@ public class CloneFollowOwnerGoal extends Goal {
         }
     }
 
+    /**
+     * Airborne recall: the old ground scan only accepted WALKABLE blocks, so a clone left behind by
+     * a flying caster never teleported at all. Put it at its escort slot next to the caster in the
+     * air (the flight traversal then takes over); fall back to nearby random air points if the slot
+     * is inside terrain.
+     */
+    private void teleportToFlyingOwner() {
+        Vec3 slot = CloneExtendedArts.escortFormationPoint(this.clone, this.owner);
+        if (this.teleportToAirAndFly(slot)) {
+            return;
+        }
+        for (double dy : new double[]{1.0d, 2.0d, -1.0d, 3.0d, 4.0d, 0.5d}) {
+            if (this.teleportToAirAndFly(slot.add(0.0d, dy, 0.0d))) {
+                return;
+            }
+        }
+        for (int i = 0; i < 10; i++) {
+            double angle = this.clone.getRandom().nextDouble() * Math.PI * 2.0d;
+            double radius = 2.5d + this.clone.getRandom().nextDouble() * 2.0d;
+            Vec3 candidate = this.owner.position().add(Math.cos(angle) * radius,
+                    this.clone.getRandom().nextInt(3) - 1, Math.sin(angle) * radius);
+            if (this.teleportToAirAndFly(candidate)) {
+                return;
+            }
+        }
+    }
+
+    /** Air recall is for a caster who genuinely got away, so the copy resumes hovering there. */
+    private boolean teleportToAirAndFly(Vec3 pos) {
+        if (!this.maybeTeleportToAir(pos)) {
+            return false;
+        }
+        CloneExtendedArts.beginTraversalFlight(this.clone);
+        return true;
+    }
+
+    private boolean maybeTeleportToAir(Vec3 pos) {
+        if (!this.clone.level().noCollision(this.clone,
+                this.clone.getBoundingBox().move(pos.subtract(this.clone.position())))) {
+            return false;
+        }
+        this.clone.moveTo(pos.x, pos.y, pos.z, this.clone.getYRot(), this.clone.getXRot());
+        this.clone.setDeltaMovement(Vec3.ZERO);
+        this.clone.getNavigation().stop();
+        this.clone.fallDistance = 0.0f;
+        return true;
+    }
+
     private boolean maybeTeleportTo(int x, int y, int z) {
         BlockPos target = new BlockPos(x, y, z);
         if (!this.canTeleportTo(target)) {
@@ -146,6 +235,8 @@ public class CloneFollowOwnerGoal extends Goal {
         }
         this.clone.moveTo((double) x + 0.5d, (double) y, (double) z + 0.5d,
                 this.clone.getYRot(), this.clone.getXRot());
+        this.clone.setDeltaMovement(Vec3.ZERO);
+        CloneExtendedArts.stopTraversalFlight(this.clone);
         this.clone.getNavigation().stop();
         return true;
     }

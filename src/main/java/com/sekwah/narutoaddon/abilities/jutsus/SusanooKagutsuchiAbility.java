@@ -86,7 +86,7 @@ public class SusanooKagutsuchiAbility extends Ability implements Ability.Toggled
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW)), true);
             return false;
         }
-        ninjaData.useChakra(cost, CHAKRA_REGEN_DELAY);
+        ninjaData.useChakra(cost, opening ? CHAKRA_REGEN_DELAY : 0);
         if (opening) {
             // The black cage is opened over the ribs once: full share to this stage, half to the
             // Susanoo it is worn over (the stage requires Susanoo, so the parent is the ribs, not

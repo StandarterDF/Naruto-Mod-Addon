@@ -25,6 +25,7 @@ updated: 2026-11-25
 | Симптом / строка в логе | Причина | Что делать |
 | --- | --- | --- |
 | `NoClassDefFoundError: net/minecraft/client/...` на сервере | Клиентский импорт вне `client/`/`mixin/client/` | `client_import_scan.py` в `verify_all.py`; вынести код в общий слой, дернуть клиент через пакет |
+| `BootstrapMethodError: Attempted to load class net/minecraft/client/gui/screens/Screen for invalid dist DEDICATED_SERVER` при `PacketHandler.init` | Лямбда внутри `Handler` S2C-пакета напрямую упоминает `Minecraft` или `new ...Screen`; JVM верифицирует её при загрузке `Handler` на сервере | Тело клиентского действия — в `client/ClientPacketActions` (общие типы аргументов), в `Handler` только вызов helper'а внутри `DistExecutor.unsafeRunWhenOn(Dist.CLIENT, ...)` |
 | Поле капабилити не обновляется на клиенте | `@Sync` на `NinjaData` не работает; нужен снимок | Добавить поле в `serializeSyncNBT`/`deserializeSyncNBT` (`AddonDataSync`), при `minTicks` — трекер |
 | Всё видят только владелец, а не другие игроки | Не выставлен `syncGlobally` (как у Хенге) | Включить глобальную рассылку для тех полей, которые должны видеть все |
 | Аура/кольцо сфер видны только владельцу | Рендер удалённого игрока читает owner-only capability | Рассылать отдельный компактный render-state (`AuraBroadcast`, `OrbBroadcast`) на tracking/login/изменение |

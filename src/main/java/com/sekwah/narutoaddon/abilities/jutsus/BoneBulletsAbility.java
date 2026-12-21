@@ -258,7 +258,7 @@ public class BoneBulletsAbility extends Ability implements Ability.Channeled {
         if (target instanceof Player other && (other.isCreative() || other.isSpectator())) {
             return false;
         }
-        if (target.isAlliedTo(caster) || Friends.areFriends(caster, target)) {
+        if (Friends.isOwnSide(caster, target)) {
             return false;
         }
         return caster.hasLineOfSight(target);

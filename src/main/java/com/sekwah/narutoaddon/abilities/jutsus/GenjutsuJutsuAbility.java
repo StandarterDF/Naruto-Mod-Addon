@@ -299,6 +299,40 @@ public class GenjutsuJutsuAbility extends Ability implements Ability.Channeled {
         }
     }
 
+    /**
+     * A mob that just cut down one of the caster's shadow clones is caught in the same illusion the
+     * caster could have laid with Genjutsu: the same health ceiling, mastery- and eye-scaled
+     * duration, Rinnegan aftereffects, taming of animals and visible/audible feedback. The caller
+     * rolls the eye's chance and checks that the caster knows Genjutsu.
+     *
+     * @return whether the illusion actually landed
+     */
+    public boolean subdueCloneKiller(Player caster, INinjaData ninjaData, Mob victim) {
+        if (!(caster.level() instanceof ServerLevel level)) {
+            return false;
+        }
+        if (!this.canHold(caster, victim, ninjaData)) {
+            return false;
+        }
+        int duration = Math.round(DURATION * Mastery.durationFactor(ninjaData, this));
+        duration = Math.round(duration * this.eyeDurationMultiplier(ninjaData));
+        boolean rinnegan = RinneganAbility.isActive(ninjaData);
+        if (!GenjutsuEvents.apply(caster, victim, duration, rinnegan)) {
+            return false;
+        }
+        GenjutsuEvents.markChainSource(victim, rinnegan);
+        tryTame(caster, victim);
+        caster.displayClientMessage(Component.translatable("jutsu.genjutsu.cast",
+                victim.getDisplayName().copy().withStyle(ChatFormatting.LIGHT_PURPLE))
+                .withStyle(ChatFormatting.DARK_PURPLE), true);
+        level.sendParticles(ParticleTypes.ENCHANT, victim.getX(),
+                victim.getY() + victim.getBbHeight(), victim.getZ(),
+                30, 0.5d, 0.4d, 0.5d, 0.4d);
+        level.playSound(null, victim.getX(), victim.getY(), victim.getZ(),
+                SoundEvents.ILLUSIONER_CAST_SPELL, SoundSource.PLAYERS, 0.8f, 0.7f);
+        return true;
+    }
+
     /** A tap lays one illusion; a hold is handled tick by tick. */
     @Override
     public void performServer(Player player, INinjaData ninjaData, int ticksActive) {
@@ -421,7 +455,7 @@ public class GenjutsuJutsuAbility extends Ability implements Ability.Channeled {
     private static java.util.List<Mob> findTargets(Player player, float hpCap, int limit) {
         java.util.List<Mob> found = new java.util.ArrayList<>();
         Mob aimed = findTarget(player);
-        if (aimed != null && !Friends.areFriends(player, aimed)
+        if (aimed != null && !Friends.isOwnSide(player, aimed)
                 && aimed.getMaxHealth() <= player.getMaxHealth() * hpCap + 1.0E-4d) {
             found.add(aimed);
         }
@@ -523,7 +557,7 @@ public class GenjutsuJutsuAbility extends Ability implements Ability.Channeled {
         // body - or their own pet - is on their side for the same reason and is refused here so that a
         // tap on it is not silently paid for and then wasted.
         if (lookedAt instanceof Mob mob && mob.isAlive() && !isOwnClone(player, mob)
-                && !Friends.areFriends(player, mob) && !mob.isAlliedTo(player)) {
+                && !Friends.isOwnSide(player, mob)) {
             return mob;
         }
         return null;
@@ -541,7 +575,7 @@ public class GenjutsuJutsuAbility extends Ability implements Ability.Channeled {
         double range = RANGE * (1.0d + MOON_RANGE_BONUS * WorldEnvironment.moonClarity(caster));
         Entity lookedAt = softLookedAt(caster, range, e -> e instanceof LivingEntity);
         if (lookedAt instanceof LivingEntity living && living != caster && living.isAlive()
-                && (Friends.areFriends(caster, living) || living.isAlliedTo(caster))) {
+                && (Friends.isOwnSide(caster, living))) {
             return living;
         }
         return null;
@@ -561,7 +595,7 @@ public class GenjutsuJutsuAbility extends Ability implements Ability.Channeled {
         Entity lookedAt = softLookedAt(caster, range, e -> e instanceof Player);
         if (lookedAt instanceof Player other && other != caster
                 && !other.isCreative() && !other.isSpectator()
-                && !other.isAlliedTo(caster) && !Friends.areFriends(caster, other)
+                && !Friends.isOwnSide(caster, other)
                 && !other.getTags().contains("narutomod:genjutsu_resistant")) {
             return other;
         }

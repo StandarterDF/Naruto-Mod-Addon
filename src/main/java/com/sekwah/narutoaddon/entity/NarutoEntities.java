@@ -143,6 +143,12 @@ public class NarutoEntities {
     public static final RegistryObject<EntityType<EarthWallEntity>> EARTH_WALL = register("earth_wall",
             EntityType.Builder.<EarthWallEntity>of(EarthWallEntity::new, MobCategory.MISC).fireImmune().noSummon().sized(1.0F, 1.0F).clientTrackingRange(10).updateInterval(10));
 
+    /** A planted Chakra Seal Bomb trap; no model box worth catching, only the ground rune. */
+    public static final RegistryObject<EntityType<com.sekwah.narutoaddon.entity.ChakraSealBombTrapEntity>> CHAKRA_SEAL_BOMB_TRAP = register("chakra_seal_bomb_trap",
+            EntityType.Builder.<com.sekwah.narutoaddon.entity.ChakraSealBombTrapEntity>of(
+                    com.sekwah.narutoaddon.entity.ChakraSealBombTrapEntity::new, MobCategory.MISC)
+                    .fireImmune().noSummon().sized(0.75F, 0.15F).clientTrackingRange(10).updateInterval(2));
+
     private static <T extends Entity> RegistryObject<EntityType<T>> register(String key, EntityType.Builder<T> builder) {
         return ENTITIES.register(key, () -> builder.build(key));
     }

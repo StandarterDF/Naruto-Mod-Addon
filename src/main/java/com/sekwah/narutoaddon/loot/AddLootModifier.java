@@ -9,6 +9,7 @@ import com.sekwah.narutoaddon.item.NarutoItems;
 import com.sekwah.narutoaddon.item.StatScrollItem;
 import com.sekwah.narutoaddon.item.TrainingScrollItem;
 import com.sekwah.narutoaddon.ranks.NinjaRanks;
+import com.sekwah.narutoaddon.skills.SkillBranch;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.util.Mth;
@@ -60,7 +61,9 @@ public class AddLootModifier extends LootModifier {
                     Codec.INT.optionalFieldOf("min", 1).forGetter(AddLootModifier::min),
                     Codec.INT.optionalFieldOf("max", 1).forGetter(AddLootModifier::max),
                     Codec.FLOAT.optionalFieldOf("milestone_bonus", 0.0f)
-                            .forGetter(AddLootModifier::milestoneBonus)
+                            .forGetter(AddLootModifier::milestoneBonus),
+                    Codec.STRING.listOf().optionalFieldOf("exclude_technique_branches", List.of())
+                            .forGetter(AddLootModifier::excludedTechniqueBranches)
             )).apply(instance, AddLootModifier::new));
 
     private final List<WeightedItem> entries;
@@ -69,9 +72,12 @@ public class AddLootModifier extends LootModifier {
     private final int min;
     private final int max;
     private final float milestoneBonus;
+    private final List<String> excludedTechniqueBranches;
+    private final java.util.Set<SkillBranch> excludedBranches;
 
     public AddLootModifier(LootItemCondition[] conditions, List<WeightedItem> entries, float chance,
-                           float luckBonus, int min, int max, float milestoneBonus) {
+                           float luckBonus, int min, int max, float milestoneBonus,
+                           List<String> excludedTechniqueBranches) {
         super(conditions);
         this.entries = List.copyOf(entries);
         this.chance = chance;
@@ -79,6 +85,19 @@ public class AddLootModifier extends LootModifier {
         this.min = Math.max(0, min);
         this.max = Math.max(this.min, max);
         this.milestoneBonus = milestoneBonus;
+        this.excludedTechniqueBranches = List.copyOf(excludedTechniqueBranches);
+        java.util.EnumSet<SkillBranch> branches = java.util.EnumSet.noneOf(SkillBranch.class);
+        for (String name : excludedTechniqueBranches) {
+            if (name == null || name.isBlank()) {
+                continue;
+            }
+            try {
+                branches.add(SkillBranch.valueOf(name.trim().toUpperCase(java.util.Locale.ROOT)));
+            } catch (IllegalArgumentException ignored) {
+                // Unknown branch names are ignored rather than breaking the whole loot modifier.
+            }
+        }
+        this.excludedBranches = branches;
     }
 
     public List<WeightedItem> entries() {
@@ -104,6 +123,14 @@ public class AddLootModifier extends LootModifier {
     /** Extra chance per boss milestone the opener has claimed; zero for rows that do not scale. */
     public float milestoneBonus() {
         return this.milestoneBonus;
+    }
+
+    /**
+     * Skill branches excluded from random {@code technique_scroll} rolls in this modifier, for
+     * example {@code ["dharma", "tenseigan"]} on the late boss fishing pool.
+     */
+    public List<String> excludedTechniqueBranches() {
+        return this.excludedTechniqueBranches;
     }
 
     @NotNull
@@ -142,7 +169,7 @@ public class AddLootModifier extends LootModifier {
                 // The technique scroll is one item for every technique, so the roll decides which
                 // technique it names rather than the JSON entry. The opener is passed along so the
                 // scroll leans towards arts they do not know yet (see TrainingScrollItem).
-                stack = TrainingScrollItem.randomScroll(random, opener(context));
+                stack = TrainingScrollItem.randomScroll(random, opener(context), this.excludedBranches);
             } else {
                 stack = new ItemStack(picked.item(), count);
             }
@@ -157,7 +184,7 @@ public class AddLootModifier extends LootModifier {
      * places have to be checked or a worker's catch would ignore the owner's progress.
      */
     @Nullable
-    private static Player opener(LootContext context) {
+    public static Player opener(LootContext context) {
         Entity entity = context.getParamOrNull(LootContextParams.THIS_ENTITY);
         if (entity instanceof Player player) {
             return player;

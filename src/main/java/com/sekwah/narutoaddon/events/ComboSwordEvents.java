@@ -108,9 +108,10 @@ public class ComboSwordEvents {
         }
         if (victim instanceof Player victimPlayer) {
             victimPlayer.getCapability(NinjaCapabilityHandler.NINJA_DATA).ifPresent(victimData -> {
-                float stolen = Math.min(bite, victimData.getChakra());
+                float available = victimData.getActualChakra();
+                float stolen = Math.min(bite, available);
                 if (stolen > 0.0f) {
-                    victimData.setChakra(victimData.getChakra() - stolen);
+                    victimData.setChakra(Math.max(0.0f, available - stolen));
                 }
                 giveBite(stack, stolen, ownerData);
             });

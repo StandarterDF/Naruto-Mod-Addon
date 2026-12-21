@@ -40,6 +40,10 @@ public final class NarutoWorldGen {
     public static final RegistryObject<Codec<? extends ChunkGenerator>> DHARMA_CUBE =
             CHUNK_GENERATORS.register("dharma_cube", () -> DharmaCubeChunkGenerator.CODEC);
 
+    /** The overworld-like stone landscape with ores of the Kamui travel dimension. */
+    public static final RegistryObject<Codec<? extends ChunkGenerator>> KAMUI_TRAVEL =
+            CHUNK_GENERATORS.register("kamui_travel", () -> KamuiTravelChunkGenerator.CODEC);
+
     /** A giant tree in a clearing where nature energy gathers faster. */
     public static final RegistryObject<StructureType<SacredTreeStructure>> SACRED_TREE_STRUCTURE =
             STRUCTURE_TYPES.register("sacred_tree", () -> () -> SacredTreeStructure.CODEC);

@@ -389,12 +389,20 @@ public class HandbookScreen extends Screen {
     // Layout
     // ---------------------------------------------------------------------------------------------
 
+    private int bookWidth() {
+        return Math.min(BOOK_WIDTH, Math.max(200, this.width - 8));
+    }
+
+    private int bookHeight() {
+        return Math.min(BOOK_HEIGHT, Math.max(120, this.height - 8));
+    }
+
     private int bookLeft() {
-        return (this.width - BOOK_WIDTH) / 2;
+        return (this.width - this.bookWidth()) / 2;
     }
 
     private int bookTop() {
-        return (this.height - BOOK_HEIGHT) / 2;
+        return (this.height - this.bookHeight()) / 2;
     }
 
     private int contentsLeft() {
@@ -410,7 +418,7 @@ public class HandbookScreen extends Screen {
     }
 
     private int pageRight() {
-        return bookLeft() + BOOK_WIDTH - 8;
+        return bookLeft() + this.bookWidth() - 8;
     }
 
     private int pageTop() {
@@ -423,7 +431,7 @@ public class HandbookScreen extends Screen {
     }
 
     private int pageBottom() {
-        return bookTop() + BOOK_HEIGHT - FOOTER;
+        return bookTop() + this.bookHeight() - FOOTER;
     }
 
     private int bodyTop() {
@@ -446,7 +454,7 @@ public class HandbookScreen extends Screen {
         this.keepSelectionVisible();
         this.rebuildPages();
 
-        int bottom = bookTop() + BOOK_HEIGHT;
+        int bottom = bookTop() + this.bookHeight();
         this.prevButton = this.addRenderableWidget(new FlatCardButton(this.pageLeft(), pageBottom() - 13,
                 ARROW_WIDTH, 12, Component.literal("<"), () -> this.turnPage(-1)));
         this.nextButton = this.addRenderableWidget(new FlatCardButton(this.pageRight() - ARROW_WIDTH,
@@ -585,8 +593,8 @@ public class HandbookScreen extends Screen {
 
         int left = this.bookLeft();
         int top = this.bookTop();
-        int right = left + BOOK_WIDTH;
-        int bottom = top + BOOK_HEIGHT;
+        int right = left + this.bookWidth();
+        int bottom = top + this.bookHeight();
 
         // The card itself, with the red bookmark rule along the top edge.
         FlatTheme.frame(graphics, left, top, right, bottom, 0xE60C0C0C, FlatTheme.BORDER);
@@ -599,12 +607,12 @@ public class HandbookScreen extends Screen {
 
         // Header: title and one muted line under it.
         graphics.pose().pushPose();
-        graphics.pose().translate(left + BOOK_WIDTH / 2.0f, top + 7, 0.0f);
+        graphics.pose().translate(left + this.bookWidth() / 2.0f, top + 7, 0.0f);
         graphics.pose().scale(FlatTheme.TITLE_SCALE, FlatTheme.TITLE_SCALE, 1.0f);
         graphics.drawCenteredString(this.font, this.title, 0, 0, FlatTheme.TEXT);
         graphics.pose().popPose();
         graphics.drawCenteredString(this.font, Component.translatable("naruto.guide.subtitle"),
-                left + BOOK_WIDTH / 2, top + 19, FlatTheme.TEXT_MUTED);
+                Math.round(left + this.bookWidth() / 2.0f), top + 19, FlatTheme.TEXT_MUTED);
         graphics.fill(left + 8, top + HEADER - 4, right - 8, top + HEADER - 3, FlatTheme.BORDER);
 
         graphics.drawString(this.font, Component.translatable("naruto.guide.contents"),
@@ -692,7 +700,7 @@ public class HandbookScreen extends Screen {
         }
         Component counters = Component.translatable("naruto.guide.footer.open",
                 this.chapters.size(), notesRead, GuidebookChapters.TOTAL_NOTES);
-        graphics.drawString(this.font, counters, this.bookLeft() + 10, this.bookTop() + BOOK_HEIGHT - 15,
+        graphics.drawString(this.font, counters, this.bookLeft() + 10, this.bookTop() + this.bookHeight() - 15,
                 FlatTheme.TEXT_MUTED, false);
     }
 

@@ -11,8 +11,6 @@ import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.SimpleMenuProvider;
-import net.minecraftforge.network.NetworkHooks;
 
 /**
  * {@code /naruto storage} - opens the travelling supply chest without the technique.
@@ -42,10 +40,7 @@ public final class StorageCommand {
             return 0;
         }
         SupplyChestContainer chest = data.getSupplyChest();
-        NetworkHooks.openScreen(target, new SimpleMenuProvider(
-                        (id, inventory, player) -> new SupplyChestMenu(id, inventory, chest),
-                        Component.translatable("narutoaddon:storage_chest")),
-                buffer -> buffer.writeVarInt(chest.getContainerSize()));
+        SupplyChestMenu.openScreen(target, chest);
         context.getSource().sendSuccess(() -> Component.translatable("commands.narutomod.storage.opened",
                 target.getDisplayName()), false);
         return 1;

@@ -105,6 +105,12 @@ public class NarutoConfig {
     private static final ForgeConfigSpec.IntValue CONFIG_KAMUI_PHASE_MAX_SECONDS;
     public static int kamuiPhaseMaxSeconds;
 
+    private static final ForgeConfigSpec.DoubleValue CONFIG_KAMUI_TRAVEL_STRAIN_PER_SECOND;
+    public static float kamuiTravelStrainPerSecond;
+
+    private static final ForgeConfigSpec.DoubleValue CONFIG_KAMUI_TRAVEL_EXTRA_CHAKRA_PER_SECOND;
+    public static float kamuiTravelExtraChakraPerSecond;
+
     private static final ForgeConfigSpec.BooleanValue CONFIG_RINNEGAN_ENABLED;
     public static boolean rinneganEnabled;
 
@@ -325,6 +331,14 @@ public class NarutoConfig {
 
     private static final ForgeConfigSpec.DoubleValue CONFIG_WORKER_MODE_HASTE_MAX_PERCENT;
     public static float workerModeHasteMaxPercent;
+
+    /** Verbose trace of every clone (worker and combat) to the server log; on by default. */
+    private static final ForgeConfigSpec.BooleanValue CONFIG_WORKER_DEBUG_LOG;
+    public static boolean workerDebugLog;
+
+    /** Also mirror the clone trace to the owner's chat? Off by default, log only. */
+    private static final ForgeConfigSpec.BooleanValue CONFIG_CLONE_DEBUG_CHAT;
+    public static boolean cloneDebugChat;
 
     /** Repeat XP from torn notes after all 388 pages are known; off restores the old "all read" ending. */
     private static final ForgeConfigSpec.BooleanValue CONFIG_NOTE_REPEAT_XP_ENABLED;
@@ -623,6 +637,20 @@ public class NarutoConfig {
                         "0 disables the bonus.")
                 .defineInRange("workerModeHasteMaxPercent", 300.0d, 0.0d, 500.0d);
 
+        CONFIG_WORKER_DEBUG_LOG = configBuilder.comment(
+                        "Write the clone trace (worker and combat clones) to the server log? On by default:",
+                        "state changes, used techniques/actions and failures go to latest.log through the",
+                        "narutoaddon logger, prefixed with [CloneTrace] and a world game-time t=... stamp.",
+                        "Any player can flip it mid-game with '/naruto debug clonelog on|off' (legacy alias",
+                        "'/naruto debug workerlog'). The trace never writes to chat unless cloneDebugChat is on.",
+                        "'/naruto debug clones' (legacy 'workers') dumps the live snapshot of every clone.")
+                .define("workerDebugLog", true);
+
+        CONFIG_CLONE_DEBUG_CHAT = configBuilder.comment(
+                        "Also send the clone trace to the owner's chat? Off by default: the trace goes only",
+                        "to latest.log, which keeps normal play quiet while still leaving a searchable record")
+                .define("cloneDebugChat", false);
+
         CONFIG_NOTE_REPEAT_XP_ENABLED = configBuilder.comment(
                         "Do torn notes pay experience once every page has already been read?",
                         "A familiar page pays 75-125 XP (5-25 for a first reading). Notes only come from",
@@ -853,6 +881,12 @@ public class NarutoConfig {
         CONFIG_KAMUI_PHASE_MAX_SECONDS = configBuilder.comment("Longest continuous Kamui phasing, in seconds (default 120 = 2400 ticks). After it ends the body needs one second to materialise before it may phase again. Set 0 for no limit, e.g. for builders.")
                 .defineInRange("kamuiPhaseMaxSeconds", 120, 0, 3600);
 
+        CONFIG_KAMUI_TRAVEL_STRAIN_PER_SECOND = configBuilder.comment("Extra Sharingan strain, in equivalent active seconds, poured into the eye for every real second spent in the Kamui travel dimension (Shift+VBVV rift, 1 block = 8 blocks of the source world). The ordinary Sharingan strain still accrues on top. There is no hard time limit: the stay ends only when the caster leaves or the Sharingan can no longer be held open.")
+                .defineInRange("kamuiTravelStrainPerSecond", 2.0d, 0.0d, 60.0d);
+
+        CONFIG_KAMUI_TRAVEL_EXTRA_CHAKRA_PER_SECOND = configBuilder.comment("Extra chakra drained per real second while standing in the Kamui travel dimension on top of the normal Sharingan upkeep. Raising this makes the rift tire the caster faster without any hard timer.")
+                .defineInRange("kamuiTravelExtraChakraPerSecond", 10.0d, 0.0d, 200.0d);
+
         configBuilder.pop();
 
         configBuilder.comment("The eye bloodlines: a stance that is paid for by the tick and opens one eye's powers")
@@ -971,6 +1005,8 @@ public class NarutoConfig {
         kamuiTransferBaseSeconds = CONFIG_KAMUI_TRANSFER_BASE_SECONDS.get();
         kamuiFriendTravel = CONFIG_KAMUI_FRIEND_TRAVEL.get();
         kamuiPhaseMaxSeconds = CONFIG_KAMUI_PHASE_MAX_SECONDS.get();
+        kamuiTravelStrainPerSecond = CONFIG_KAMUI_TRAVEL_STRAIN_PER_SECOND.get().floatValue();
+        kamuiTravelExtraChakraPerSecond = CONFIG_KAMUI_TRAVEL_EXTRA_CHAKRA_PER_SECOND.get().floatValue();
         rinneganEnabled = CONFIG_RINNEGAN_ENABLED.get();
         chibakuTenseiEnabled = CONFIG_CHIBAKU_TENSEI_ENABLED.get();
         chibakuTenseiRadius = CONFIG_CHIBAKU_TENSEI_RADIUS.get();
@@ -1044,6 +1080,8 @@ public class NarutoConfig {
         clonesWaterWalk = CONFIG_CLONES_WATER_WALK.get();
         workerModeHasteEnabled = CONFIG_WORKER_MODE_HASTE_ENABLED.get();
         workerModeHasteMaxPercent = CONFIG_WORKER_MODE_HASTE_MAX_PERCENT.get().floatValue();
+        workerDebugLog = CONFIG_WORKER_DEBUG_LOG.get();
+        cloneDebugChat = CONFIG_CLONE_DEBUG_CHAT.get();
         noteRepeatXpEnabled = CONFIG_NOTE_REPEAT_XP_ENABLED.get();
         //startsAsNinja = CONFIG_STARTS_AS_NINJA.get();
         kamuiVortexEnabled = CONFIG_KAMUI_VORTEX_ENABLED.get();
@@ -1119,6 +1157,15 @@ public class NarutoConfig {
     public static void setTailedBallBlockDamage(boolean breaksBlocks) {
         CONFIG_TAILED_BALL_BLOCK_DAMAGE.set(breaksBlocks);
         tailedBallBlockDamage = breaksBlocks;
+    }
+
+    /**
+     * Flips the clone trace mid-game for '/naruto debug clonelog' (legacy 'workerlog'), writing
+     * the spec value too so the choice survives a config save.
+     */
+    public static void setWorkerDebugLog(boolean enabled) {
+        CONFIG_WORKER_DEBUG_LOG.set(enabled);
+        workerDebugLog = enabled;
     }
 
     @SubscribeEvent

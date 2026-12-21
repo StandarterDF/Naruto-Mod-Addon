@@ -8,9 +8,11 @@ import com.sekwah.narutoaddon.abilities.jutsus.BreathCone;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.config.NarutoConfig;
 import com.sekwah.narutoaddon.events.AmaterasuEvents;
+import com.sekwah.narutoaddon.util.FireIgnition;
 import com.sekwah.narutoaddon.util.GroundCooking;
 import com.sekwah.narutoaddon.util.Targeting;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -43,8 +45,9 @@ import java.util.WeakHashMap;
  * part of the bar at once. The breath is different: it is held, paid per tick, and has no cooldown
  * of its own, because a breath is a stance, not a shot. Only the tap that fixes the flame on a single
  * body from afar spends the eye for a while. While channelling it heats only the furnace the caster
- * is looking at: that single furnace is stoked far past vanilla speed, and with real fuel it is
- * bellows-driven at twice that pace, burning the fuel twice as fast. A modded furnace with a block
+ * is looking at (and primes TNT under the crosshair): that single furnace is stoked far past vanilla
+ * speed, and with real fuel it is bellows-driven at twice that pace, burning the fuel twice as fast.
+ * A modded furnace with a block
  * entity of its own is driven by ticking it several times per level tick instead, so its progress
  * and its own fuel burn both run faster. The held cone is also a fire for anything it covers: items
  * lying on the ground melt one by one, three a second at the first rank and ten at full mastery, and
@@ -120,12 +123,19 @@ public class AmaterasuAbility extends Ability implements Ability.Cooldown, Abili
                     .withStyle(ChatFormatting.RED), true);
             return false;
         }
-        // A tap (chargeAmount < 0) needs a target; a held breath does not.
+        // A tap (chargeAmount < 0) needs a target; a held breath does not. TNT under the crosshair
+        // counts as a target too: the black flame can be fixed onto a charge just like onto a body.
         LivingEntity aimed = null;
         if (chargeAmount < 0 && Targeting.softTarget(player, RANGE, e -> e instanceof LivingEntity) instanceof LivingEntity living) {
             aimed = living;
         }
+        boolean aimedExplosive = false;
         if (chargeAmount < 0 && aimed == null) {
+            BlockHitResult aimedBlock = Targeting.lookedAtBlock(player, 8.0d);
+            aimedExplosive = aimedBlock != null
+                    && FireIgnition.isIgnitableExplosive(player.level().getBlockState(aimedBlock.getBlockPos()));
+        }
+        if (chargeAmount < 0 && aimed == null && !aimedExplosive) {
             player.displayClientMessage(Component.translatable("jutsu.fail.amaterasu.notarget",
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
                     .withStyle(ChatFormatting.RED), true);
@@ -133,7 +143,7 @@ public class AmaterasuAbility extends Ability implements Ability.Cooldown, Abili
         }
         // A friend is not a target, and the eye must not spend its chakra finding that out on the
         // next tick. The same rule is repeated in performServer as the server-side net.
-        if (aimed != null && Friends.areFriends(player, aimed)) {
+        if (aimed != null && Friends.isOwnSide(player, aimed)) {
             player.displayClientMessage(Component.translatable("jutsu.fail.friend")
                     .withStyle(ChatFormatting.RED), true);
             return false;
@@ -202,7 +212,7 @@ public class AmaterasuAbility extends Ability implements Ability.Cooldown, Abili
                 if (target instanceof Player other && other.isCreative()) {
                     continue;
                 }
-                if (Friends.areFriends(player, target)) {
+                if (Friends.isOwnSide(player, target)) {
                     continue;
                 }
                 if (!canSee(level, player, eye, target)) {
@@ -212,8 +222,12 @@ public class AmaterasuAbility extends Ability implements Ability.Cooldown, Abili
             }
             net.minecraft.world.phys.BlockHitResult hit1 = Targeting.lookedAtBlock(player, 8.0d);
             if (hit1 != null) {
-                AmaterasuEvents.heatFurnace(level, hit1.getBlockPos(), Mastery.level(ninjaData, this));
+                BlockPos aimedPos = hit1.getBlockPos();
+                AmaterasuEvents.heatFurnace(level, aimedPos, Mastery.level(ninjaData, this));
+                FireIgnition.igniteExplosiveBlock(level, aimedPos, player);
+                FireIgnition.igniteCandleOrCampfire(level, aimedPos, level.getBlockState(aimedPos));
             }
+            igniteSensitiveEntities(level, player, reach, eye, look);
             cookDroppedItems(level, player, reach, Mastery.level(ninjaData, this));
         }
         this.recordMasteryCredit(player, ninjaData, MASTERY_CREDIT_PER_TICK);
@@ -252,11 +266,31 @@ public class AmaterasuAbility extends Ability implements Ability.Cooldown, Abili
     }
 
     /**
+     * Sets off TNT minecarts, paper bombs and seal traps caught in the black cone. The same cone and
+     * line-of-sight rules as for living targets apply, so a charge behind a wall stays untouched.
+     */
+    private static void igniteSensitiveEntities(ServerLevel level, Player player, double reach, Vec3 eye, Vec3 look) {
+        Vec3 centre = eye.add(look.scale(reach * 0.5d));
+        AABB area = new AABB(centre, centre).inflate(reach);
+        FireIgnition.igniteFireSensitiveEntities(level, area, entity -> {
+            Vec3 point = entity.position().add(0.0d, entity.getBbHeight() * 0.5d, 0.0d);
+            return BreathCone.insideCone(eye, look, point, reach, COOK_CONE_COS)
+                    && canSeePoint(level, player, eye, point);
+        });
+    }
+
+    /**
      * Whether the black flame can actually reach this body: the cone is wide, and a body behind a
      * wall that still happened to sit inside the same cone used to catch fire through it.
      */
     private static boolean canSee(ServerLevel level, Player caster, Vec3 eye, LivingEntity target) {
         BlockHitResult hit = level.clip(new ClipContext(eye, target.getEyePosition(),
+                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, caster));
+        return hit.getType() != HitResult.Type.BLOCK;
+    }
+
+    private static boolean canSeePoint(ServerLevel level, Player caster, Vec3 eye, Vec3 point) {
+        BlockHitResult hit = level.clip(new ClipContext(eye, point,
                 ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, caster));
         return hit.getType() != HitResult.Type.BLOCK;
     }
@@ -280,7 +314,10 @@ public class AmaterasuAbility extends Ability implements Ability.Cooldown, Abili
         // aimed at a furnace works without a victim.
         net.minecraft.world.phys.BlockHitResult hit2 = Targeting.lookedAtBlock(player, 8.0d);
         if (hit2 != null) {
-            AmaterasuEvents.heatFurnace(level, hit2.getBlockPos(), Mastery.level(ninjaData, this));
+            BlockPos aimedPos = hit2.getBlockPos();
+            AmaterasuEvents.heatFurnace(level, aimedPos, Mastery.level(ninjaData, this));
+            FireIgnition.igniteExplosiveBlock(level, aimedPos, player);
+            FireIgnition.igniteCandleOrCampfire(level, aimedPos, level.getBlockState(aimedPos));
         }
         if (!(Targeting.softTarget(player, RANGE, e -> e instanceof LivingEntity) instanceof LivingEntity target)) {
             return;
@@ -291,7 +328,7 @@ public class AmaterasuAbility extends Ability implements Ability.Cooldown, Abili
         if (target instanceof Player other && other.isCreative()) {
             return;
         }
-        if (Friends.areFriends(player, target)) {
+        if (Friends.isOwnSide(player, target)) {
             player.displayClientMessage(Component.translatable("jutsu.fail.friend")
                     .withStyle(ChatFormatting.RED), true);
             return;

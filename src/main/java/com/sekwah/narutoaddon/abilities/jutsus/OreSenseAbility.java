@@ -4,6 +4,7 @@ import com.sekwah.narutoaddon.abilities.Ability;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.config.NarutoConfig;
 import com.sekwah.narutoaddon.network.PacketHandler;
+import com.sekwah.narutoaddon.util.OreBlocks;
 import com.sekwah.narutoaddon.network.s2c.ClientboundOreSensePacket;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -11,8 +12,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.tags.BlockTags;
-import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Block;
@@ -88,8 +87,6 @@ public class OreSenseAbility extends Ability implements Ability.Cooldown {
     private static final int MASTER_DURATION = 20 * 6;
 
     private static final int CHAKRA_REGEN_DELAY = 20;
-
-    private static final TagKey<Block> ORES = BlockTags.create(new ResourceLocation("forge", "ores"));
 
     @Override
     public ActivationType activationType() {
@@ -253,7 +250,7 @@ public class OreSenseAbility extends Ability implements Ability.Cooldown {
         if (state.is(Blocks.ANCIENT_DEBRIS)) {
             return specials;
         }
-        if (state.is(ORES)) {
+        if (OreBlocks.isOre(state)) {
             return true;
         }
         if (!specials) {

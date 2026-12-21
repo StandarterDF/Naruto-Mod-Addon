@@ -126,6 +126,8 @@ public class ClonePickupLootGoal extends Goal {
     private boolean applies() {
         return !this.clone.level().isClientSide
                 && !this.clone.isMeditating()
+                // Do not abandon a fight for a dropped item: pickups wait until the enemy is gone.
+                && !this.clone.isEngagedInFight()
                 && com.sekwah.narutoaddon.config.NarutoConfig.clonesPickUpLoot
                 && this.clone.canGatherLoot();
     }

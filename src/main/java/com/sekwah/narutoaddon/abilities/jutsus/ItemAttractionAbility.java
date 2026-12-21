@@ -141,6 +141,15 @@ public class ItemAttractionAbility extends Ability implements Ability.Toggled, A
         // The stance is synced; the pull itself happens on the server.
     }
 
+    /**
+     * The per-second surcharge for the items currently in the field, in chakra points: 0.5 per item
+     * per tick, converted to a rate. Mirrors the surcharge {@link #handleCost} adds on top of the
+     * stance curve, which is not mastery-scaled.
+     */
+    public static float forecastItemSurchargePerSecond(Player player, INinjaData ninjaData) {
+        return COST_PER_ITEM * nearbyItems(player, ninjaData).size() * 20.0f;
+    }
+
     /** Every loose item close enough to be gathered, with the caster's own drops included. */
     private static List<ItemEntity> nearbyItems(Player player, INinjaData ninjaData) {
         double range = Mastery.scaledBonus(ninjaData, ItemAttractionAbility.ID, (float) RANGE);

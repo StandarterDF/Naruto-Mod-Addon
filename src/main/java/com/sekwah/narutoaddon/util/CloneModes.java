@@ -12,7 +12,9 @@ import com.sekwah.narutoaddon.abilities.jutsus.CurseSealTwoAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.DharmaEyeAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.DividedCloakAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.EightGatesAbility;
+import com.sekwah.narutoaddon.abilities.jutsus.EightGatesAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.GudodamaFormAbility;
+import com.sekwah.narutoaddon.abilities.jutsus.KamuiPhaseAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.LightningModeAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.OtsutsukiWillAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.OuterPathArmorAbility;
@@ -29,6 +31,8 @@ import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutoaddon.capabilities.dharma.DharmaWheel;
 import com.sekwah.narutoaddon.client.renderer.ModeAura;
 import com.sekwah.narutoaddon.entity.ShadowCloneEntity;
+import com.sekwah.narutoaddon.entity.ai.WorkerTrace;
+import com.sekwah.narutoaddon.friends.Friends;
 import com.sekwah.narutoaddon.skills.SkillTree;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -51,8 +55,11 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
 
@@ -617,6 +624,14 @@ public final class CloneModes {
     /** How long the eye needs between two reads for a copy. Mirrors {@code SharinganEvents}. */
     private static final int READ_COOLDOWN = 100;
 
+    /** Per copy: game time at which the Senrigan can foresee another blow away. */
+    private static final String SENRIGAN_READ_TAG = "narutoaddon:clone_senrigan_read";
+    private static final int SENRIGAN_READ_COOLDOWN = 160;
+
+    /** Per copy: game time at which Kamui phasing can let another blow pass through. */
+    private static final String KAMUI_PHASE_TAG = "narutoaddon:clone_kamui_phase";
+    private static final int KAMUI_PHASE_COOLDOWN = 120;
+
     /** Per attacker: stacks of that attacker's style the copy has been shown. */
     private static final String ADAPT_PREFIX = "narutoaddon:clone_adapt_";
     private static final String ADAPT_TICK_PREFIX = "narutoaddon:clone_adapt_tick_";
@@ -651,15 +666,69 @@ public final class CloneModes {
         // hit would still pop it.
         if (data != null && attacker != null && attacker != clone
                 && SharinganAbility.isActive(data) && tag.getLong(READ_TAG) <= now) {
+            float readAmount = event.getAmount();
             tag.putLong(READ_TAG, now + READ_COOLDOWN);
+            CloneExtendedArts.rememberSharinganStyle(clone, attacker, now);
+            showRead(clone, attacker);
+            echoRead(clone, caster, source, readAmount);
+            event.setCanceled(true);
+            return;
+        }
+
+        // The Senrigan sees the blow a moment before it lands: a copy can let one foreseen hit
+        // slip off it every eight seconds, with the same read visual as the Sharingan but a longer
+        // recovery, so the two eyes feel different rather than being copies of one another.
+        if (data != null && attacker != null && attacker != clone
+                && SenriganAbility.isActive(data) && tag.getLong(SENRIGAN_READ_TAG) <= now) {
+            tag.putLong(SENRIGAN_READ_TAG, now + SENRIGAN_READ_COOLDOWN);
+            CloneExtendedArts.markSenriganDeath(clone, attacker, now);
             showRead(clone, attacker);
             event.setCanceled(true);
             return;
         }
 
+        // While the caster wears the Kamui phase, a copy can let one blow pass through it every
+        // six seconds: it slips half out of phase instead of popping.
+        if (data != null && attacker != null && attacker != clone
+                && KamuiPhaseAbility.isActive(data) && tag.getLong(KAMUI_PHASE_TAG) <= now) {
+            tag.putLong(KAMUI_PHASE_TAG, now + KAMUI_PHASE_COOLDOWN);
+            showPhaseDodge(clone, attacker);
+            event.setCanceled(true);
+            return;
+        }
+
+        // Chakra cloak: one tentacle catches a blow every three seconds for a few points of chakra.
+        if (data != null && CloneExtendedArts.tryChakraCloakBlock(clone, data, now)) {
+            event.setCanceled(true);
+            return;
+        }
+
+        // Dharma-eye small form: the shrunken body slips out of the way of some blows.
+        if (data != null && CloneExtendedArts.isDharmaSmall(clone, now)
+                && clone.getRandom().nextFloat() < 0.15f) {
+            CloneExtendedArts.showDharmaDodge(clone);
+            event.setCanceled(true);
+            return;
+        }
+
         float amount = event.getAmount();
+        if (data != null && SharinganAbility.isActive(data) && attacker != null
+                && CloneExtendedArts.matchesSharinganStyle(clone, attacker, now)) {
+            amount *= 0.90f;
+        }
         if (data != null && SharinganAbility.isActive(data) && attacker != null && attacker != clone) {
             amount *= adaptFactor(clone, attacker, now);
+        }
+        // Tenseigan chakra mode: the copy wears the same reduced incoming damage as its caster.
+        if (data != null && TenseiganAbility.isActive(data)) {
+            amount *= 0.75f;
+        }
+        // Otsutsuki Will refuses its share of every blow, and the Dharma Eye shrinks part of it.
+        if (data != null && OtsutsukiWillAbility.isActive(data)) {
+            amount *= OtsutsukiWillAbility.incomingDamageFactor(data);
+        }
+        if (data != null && DharmaEyeAbility.isActive(data)) {
+            amount *= 0.90f;
         }
         if (data != null && hasDharmaWheel(data)) {
             DharmaWheel.recordHit(clone, source, DharmaEyeAbility.adaptationWindowTicks(data));
@@ -745,6 +814,116 @@ public final class CloneModes {
         }
     }
 
+    /** Share of the read blow the Sharingan copy throws back at a living melee attacker. */
+    private static final float ECHO_SHARE = 0.5f;
+
+    /**
+     * Echo of a read blow: a living body that swung into the Sharingan copy takes half of the
+     * read blow back with the same damage type. Only real melee blows with a body behind them are
+     * answered - an arrow, the caster's own hand and anybody on the caster's side are left alone.
+     */
+    private static void echoRead(ShadowCloneEntity clone, Player caster, DamageSource source,
+                                 float readAmount) {
+        if (!(source.getDirectEntity() instanceof LivingEntity attacker) || attacker == clone) {
+            return;
+        }
+        if (source.getEntity() != attacker || !attacker.isAlive()) {
+            return;
+        }
+        if (caster != null && (attacker == caster || Friends.isOwnSide(caster, attacker))) {
+            return;
+        }
+        if (attacker instanceof ShadowCloneEntity other && caster != null && other.isOwnedBy(caster)) {
+            return;
+        }
+        float echo = readAmount * ECHO_SHARE;
+        if (echo <= 0.0f) {
+            return;
+        }
+        boolean hit = attacker.hurt(new DamageSource(source.typeHolder(), clone, clone), echo);
+        if (hit && clone.level() instanceof ServerLevel level) {
+            level.sendParticles(ParticleTypes.CRIT,
+                    attacker.getX(), attacker.getY() + attacker.getBbHeight() * 0.5d,
+                    attacker.getZ(), 10, 0.3d, 0.3d, 0.3d, 0.05d);
+            level.sendParticles(ParticleTypes.ENCHANT, clone.getX(),
+                    clone.getY() + clone.getBbHeight() * 0.65d, clone.getZ(),
+                    4, 0.3d, 0.3d, 0.3d, 0.02d);
+            level.playSound(null, attacker.getX(), attacker.getY(), attacker.getZ(),
+                    SoundEvents.PLAYER_ATTACK_CRIT, SoundSource.PLAYERS, 0.6f, 1.2f);
+        }
+        if (hit) {
+            WorkerTrace.event(clone, "EYE_ECHO",
+                    "target=" + attacker.getName().getString()
+                            + " amount=" + String.format(Locale.ROOT, "%.1f", echo));
+        }
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // The Eight Gates' last gift: a copy that falls with every gate open leaves a short shockwave.
+    // ---------------------------------------------------------------------------------------------
+
+    private static final double GATE_SHOCKWAVE_RADIUS = 5.0d;
+    private static final float GATE_SHOCKWAVE_DAMAGE = 8.0f;
+    private static final float GATE_SHOCKWAVE_DAMAGE_PER_MASTERY = 8.0f;
+
+    /**
+     * Called on the server when a copy dies. With all eight gates open on the caster the copy's
+     * body is a knot of released chakra, so falling releases a short shockwave around it: nearby
+     * enemies are hurt (mastery-scaled) and thrown back, credited to the copy.
+     */
+    public static void onCloneDeath(ShadowCloneEntity clone, DamageSource source) {
+        if (clone == null || clone.level().isClientSide
+                || !(clone.level() instanceof ServerLevel level)) {
+            return;
+        }
+        INinjaData data = dataOf(clone);
+        if (data == null || data.getGateCount() < EightGatesAbility.MAX_GATES) {
+            return;
+        }
+        Player caster = clone.getOwner();
+        float mastery = Mastery.level(data, NarutoAbilities.EIGHT_GATES.get());
+        float damage = ChakraScaling.scaleFlat(data,
+                GATE_SHOCKWAVE_DAMAGE + GATE_SHOCKWAVE_DAMAGE_PER_MASTERY * mastery);
+        double push = Math.min(1.2d, 0.9d + 0.3d * mastery);
+        List<LivingEntity> targets = level.getEntitiesOfClass(LivingEntity.class,
+                clone.getBoundingBox().inflate(GATE_SHOCKWAVE_RADIUS),
+                target -> target != clone && target.isAlive() && !target.isSpectator()
+                        && !(target instanceof Player player
+                        && (player.isCreative() || player.isSpectator()))
+                        && (caster == null || (target != caster
+                        && !Friends.isOwnSide(caster, target)))
+                        && (!(target instanceof ShadowCloneEntity other)
+                        || caster == null || !other.isOwnedBy(caster)));
+        for (LivingEntity target : targets) {
+            Vec3 away = target.position().subtract(clone.position());
+            away = new Vec3(away.x, 0.0d, away.z);
+            if (away.lengthSqr() < 1.0e-4d) {
+                double angle = clone.getRandom().nextDouble() * Math.PI * 2.0d;
+                away = new Vec3(Math.cos(angle), 0.0d, Math.sin(angle));
+            } else {
+                away = away.normalize();
+            }
+            KillCredit.creditHelper(clone, target);
+            if (target.hurt(clone.damageSources().magic(), damage) && target.isAlive()) {
+                target.push(away.x * push, 0.25d, away.z * push);
+                target.hurtMarked = true;
+            }
+        }
+        double y = clone.getY() + clone.getBbHeight() * 0.5d;
+        level.sendParticles(ParticleTypes.EXPLOSION, clone.getX(), y, clone.getZ(),
+                1, 0.0d, 0.0d, 0.0d, 0.0d);
+        level.sendParticles(ParticleTypes.SWEEP_ATTACK, clone.getX(), y, clone.getZ(),
+                12, 1.6d, 0.25d, 1.6d, 0.0d);
+        level.sendParticles(ParticleTypes.CLOUD, clone.getX(), y, clone.getZ(),
+                16, 1.4d, 0.3d, 1.4d, 0.02d);
+        level.playSound(null, clone.getX(), clone.getY(), clone.getZ(),
+                SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 0.8f, 1.2f);
+        WorkerTrace.event(clone, "GATE_SHOCKWAVE",
+                "targets=" + targets.size()
+                        + " radius=" + GATE_SHOCKWAVE_RADIUS
+                        + " damage=" + String.format(Locale.ROOT, "%.1f", damage));
+    }
+
     /** The little picture of a read: the copy blurs out of the blow's way. */
     private static void showRead(ShadowCloneEntity clone, Entity attacker) {
         if (!(clone.level() instanceof ServerLevel level)) {
@@ -765,6 +944,27 @@ public final class CloneModes {
         }
         level.playSound(null, clone.getX(), clone.getY(), clone.getZ(),
                 SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 0.6f, 1.4f);
+    }
+
+    /** The Kamui phase's dodge: the copy slips out of phase in a swirl of portal smoke. */
+    private static void showPhaseDodge(ShadowCloneEntity clone, Entity attacker) {
+        if (!(clone.level() instanceof ServerLevel level)) {
+            return;
+        }
+        double y = clone.getY() + clone.getBbHeight() * 0.5d;
+        level.sendParticles(ParticleTypes.PORTAL, clone.getX(), y, clone.getZ(),
+                12, 0.35d, 0.45d, 0.35d, 0.02d);
+        level.sendParticles(ParticleTypes.REVERSE_PORTAL, clone.getX(), y, clone.getZ(),
+                6, 0.25d, 0.35d, 0.25d, 0.01d);
+        if (attacker != null) {
+            level.sendParticles(ParticleTypes.SMOKE,
+                    (clone.getX() + attacker.getX()) * 0.5d,
+                    (clone.getY() + attacker.getY() + attacker.getBbHeight() * 0.5d) * 0.5d,
+                    (clone.getZ() + attacker.getZ()) * 0.5d,
+                    6, 0.25d, 0.25d, 0.25d, 0.02d);
+        }
+        level.playSound(null, clone.getX(), clone.getY(), clone.getZ(),
+                SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.45f, 1.7f);
     }
 
     /** Whether a damage source came from a body that acts on a caster's behalf. */

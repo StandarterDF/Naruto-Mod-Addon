@@ -108,8 +108,7 @@ public class PlayerGenjutsuAbility extends Ability implements Ability.Cooldown {
                 && other != caster
                 && !other.isCreative()
                 && !other.isSpectator()
-                && !other.isAlliedTo(caster)
-                && !Friends.areFriends(caster, other)
+                && !Friends.isOwnSide(caster, other)
                 ? other : null;
     }
 
@@ -119,7 +118,7 @@ public class PlayerGenjutsuAbility extends Ability implements Ability.Cooldown {
                 && other != caster
                 && other.isAlive()
                 && !other.isSpectator()
-                && (other.isAlliedTo(caster) || Friends.areFriends(caster, other))
+                && (Friends.isOwnSide(caster, other))
                 ? other : null;
     }
 }

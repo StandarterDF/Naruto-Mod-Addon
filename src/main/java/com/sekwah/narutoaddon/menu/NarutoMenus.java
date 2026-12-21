@@ -24,10 +24,15 @@ public class NarutoMenus {
      */
     public static final RegistryObject<MenuType<SupplyChestMenu>> SUPPLY_CHEST = MENUS.register("supply_chest",
             () -> new MenuType<>(
-                    (IContainerFactory<SupplyChestMenu>) (id, inventory, data) -> new SupplyChestMenu(id, inventory,
-                            new SupplyChestContainer(data == null
-                                    ? SupplyChestContainer.MIN_SIZE
-                                    : data.readVarInt())),
+                    (IContainerFactory<SupplyChestMenu>) (id, inventory, data) -> {
+                        int size = data == null ? SupplyChestContainer.MIN_SIZE : data.readVarInt();
+                        int rows = data == null ? SupplyChestMenu.DEFAULT_VISIBLE_ROWS : data.readVarInt();
+                        String query = data == null ? "" : data.readUtf(100);
+                        int sortMode = data == null ? 0 : data.readVarInt();
+                        boolean descending = data == null || data.readBoolean();
+                        return new SupplyChestMenu(id, inventory, new SupplyChestContainer(size),
+                                rows, query, sortMode, descending);
+                    },
                     FeatureFlags.DEFAULT_FLAGS));
 
     public static void register(IEventBus eventBus) {

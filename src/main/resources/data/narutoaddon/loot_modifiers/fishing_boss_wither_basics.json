@@ -1,0 +1,66 @@
+{
+  "type": "narutoaddon:add_loot",
+  "conditions": [
+    {
+      "condition": "minecraft:all_of",
+      "terms": [
+        {
+          "condition": "minecraft:any_of",
+          "terms": [
+            {
+              "condition": "forge:loot_table_id",
+              "loot_table_id": "minecraft:gameplay/fishing"
+            },
+            {
+              "condition": "forge:loot_table_id",
+              "loot_table_id": "aquaculture:gameplay/fishing/nether/fishing"
+            },
+            {
+              "condition": "forge:loot_table_id",
+              "loot_table_id": "aquaculture:gameplay/fishing/lava/fishing"
+            }
+          ]
+        },
+        {
+          "condition": "narutoaddon:player_milestone",
+          "milestone": "wither"
+        }
+      ]
+    }
+  ],
+  "entries": [
+    {
+      "item": "narutoaddon:scroll_eight_gates",
+      "weight": 4
+    },
+    {
+      "item": "narutoaddon:scroll_gate_peacock",
+      "weight": 2
+    },
+    {
+      "item": "narutoaddon:scroll_gate_tiger",
+      "weight": 2
+    },
+    {
+      "item": "narutoaddon:scroll_gate_elephant",
+      "weight": 2
+    },
+    {
+      "item": "narutoaddon:scroll_curse_seal_two",
+      "weight": 3
+    },
+    {
+      "item": "narutoaddon:scroll_tailed_cloak",
+      "weight": 3
+    },
+    {
+      "item": "narutoaddon:technique_scroll",
+      "weight": 4
+    }
+  ],
+  "chance": 0.05,
+  "luck_bonus": 0.02,
+  "milestone_bonus": 0.01,
+  "min": 1,
+  "max": 1
+}

@@ -4,13 +4,11 @@ import com.sekwah.narutoaddon.abilities.jutsus.OreVeinMiningAbility;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutoaddon.util.BlockBreaking;
+import com.sekwah.narutoaddon.util.OreBlocks;
 import com.sekwah.narutoaddon.util.ToolKind;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.tags.BlockTags;
-import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
@@ -38,9 +36,6 @@ import java.util.Set;
 @Mod.EventBusSubscriber(modid = "narutoaddon", bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class OreVeinEvents {
 
-    /** The tag the whole mod treats as ore, so modded ores are included. */
-    private static final TagKey<Block> ORES = BlockTags.create(new ResourceLocation("forge", "ores"));
-
     /** The most blocks one broken ore may pull out, so a huge modded seam cannot empty a bar. */
     private static final int MAX_BLOCKS = 96;
 
@@ -65,7 +60,7 @@ public final class OreVeinEvents {
             return;
         }
         BlockState broken = event.getState();
-        if (!broken.is(ORES)) {
+        if (!OreBlocks.isOre(broken)) {
             return;
         }
         INinjaData ninjaData = player.getCapability(NinjaCapabilityHandler.NINJA_DATA).resolve().orElse(null);

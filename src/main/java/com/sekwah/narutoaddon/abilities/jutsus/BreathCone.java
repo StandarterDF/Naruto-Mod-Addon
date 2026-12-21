@@ -34,8 +34,7 @@ public final class BreathCone {
         AABB area = new AABB(centre, centre).inflate(range);
         List<LivingEntity> found = new ArrayList<>();
         for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, area,
-                entity -> entity != player && entity.isAlive() && !entity.isAlliedTo(player)
-                        && !Friends.areFriends(player, entity))) {
+                entity -> entity != player && entity.isAlive() && !Friends.isOwnSide(player, entity))) {
             if (insideCone(eye, look, target.getEyePosition(), range, coneCos)) {
                 found.add(target);
             }

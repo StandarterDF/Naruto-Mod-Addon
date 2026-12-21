@@ -4,7 +4,6 @@ import com.sekwah.narutoaddon.entity.ShadowCloneEntity;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.Goal;
-import net.minecraft.world.item.ShieldItem;
 
 /**
  * Raises the shield a clone copied from its caster while it is fighting.
@@ -17,9 +16,6 @@ import net.minecraft.world.item.ShieldItem;
  * goals without stealing their movement or look control.</p>
  */
 public class CloneUseShieldGoal extends Goal {
-
-    /** Keep the shield up this long after being hit, even with nothing left to fight. */
-    private static final int HURT_MEMORY_TICKS = 20 * 3;
 
     private final ShadowCloneEntity clone;
 
@@ -38,38 +34,19 @@ public class CloneUseShieldGoal extends Goal {
     }
 
     /**
-     * A clone blocks whenever it has a shield, something to fight and no shot worth taking: a
-     * loaded ranged weapon wins at range, so the shield only comes up once the enemy is close enough
-     * to swing at (or the clone was hit and is still reacting to it).
-     *
-     * <p>Because clones pop in a single hit, the shield has to be up <em>before</em> the blow lands,
-     * which is why this does not wait to be attacked first.</p>
+     * A clone blocks whenever its tactical brain says the shield is worth it: close to a target,
+     * recently hit, and not committed to a ranged-weapon draw. A thrown kunai does not use the
+     * offhand, so a skirmisher may keep its shield up while throwing.
      */
     private boolean wantsShieldUp() {
-        if (this.clone.isMeditating()) {
-            return false;
-        }
-        if (!this.hasShield() || this.clone.isUsingRangedWeapon()) {
-            return false;
-        }
-        if (this.clone.wantsToShoot()) {
-            return false;
-        }
-        return this.hasTarget() || this.recentlyHurt();
+        return CloneCombatAI.wantsShieldUp(this.clone);
     }
 
-    private boolean hasShield() {
-        return this.clone.getOffhandItem().getItem() instanceof ShieldItem;
-    }
-
-    private boolean hasTarget() {
+    @Override
+    public void start() {
         LivingEntity target = this.clone.getTarget();
-        return target != null && target.isAlive();
-    }
-
-    private boolean recentlyHurt() {
-        return this.clone.getLastHurtByMob() != null
-                && this.clone.tickCount - this.clone.getLastHurtByMobTimestamp() <= HURT_MEMORY_TICKS;
+        WorkerTrace.state(this.clone, "SHIELD_UP",
+                "target=" + (target == null ? "?" : target.getName().getString()));
     }
 
     @Override
@@ -79,8 +56,11 @@ public class CloneUseShieldGoal extends Goal {
             // A shield only blocks hits from the front.
             this.clone.getLookControl().setLookAt(target, 30.0f, 30.0f);
         }
-        // Raise it again if the ranged goal put it down on its way out.
-        if (!this.clone.isUsingShield()) {
+        // Raise it again if the ranged goal put it down on its way out. Never replace an active
+        // ranged-weapon use with the shield: the combat brain already turns this goal off while a
+        // bow or trident is being charged.
+        if (!this.clone.isUsingShield()
+                && !(this.clone.isUsingItem() && this.clone.isUsingRangedWeapon())) {
             this.clone.startUsingItem(InteractionHand.OFF_HAND);
         }
     }

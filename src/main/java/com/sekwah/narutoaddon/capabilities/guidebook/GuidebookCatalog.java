@@ -27,7 +27,7 @@ import java.util.Map;
 public final class GuidebookCatalog {
 
     /** Must match the number of {@code narutomod.note.N} keys in both language files. */
-    public static final int TOTAL_NOTES = 388;
+    public static final int TOTAL_NOTES = 407;
 
     /** How a found page is printed: added to the text, or correcting what the handbook claims. */
     public enum NoteKind {
@@ -174,6 +174,25 @@ public final class GuidebookCatalog {
         NOTE_CHAPTER[49] = "dharma";
         NOTE_CHAPTER[50] = "senrigan";
         NOTE_CHAPTER[51] = "byakugan";
+        NOTE_CHAPTER[389] = "clones";
+        NOTE_CHAPTER[390] = "clones";
+        NOTE_CHAPTER[391] = "clones";
+        NOTE_CHAPTER[392] = "clones";
+        NOTE_CHAPTER[393] = "clones";
+        NOTE_CHAPTER[394] = "clones";
+        NOTE_CHAPTER[395] = "clones";
+        NOTE_CHAPTER[396] = "clones";
+        NOTE_CHAPTER[397] = "clones";
+        NOTE_CHAPTER[398] = "clones";
+        NOTE_CHAPTER[399] = "elements";
+        NOTE_CHAPTER[400] = "elements";
+        NOTE_CHAPTER[401] = "athletics";
+        NOTE_CHAPTER[402] = "senrigan";
+        NOTE_CHAPTER[403] = "sharingan";
+        NOTE_CHAPTER[404] = "kenjutsu";
+        NOTE_CHAPTER[405] = "six_paths";
+        NOTE_CHAPTER[406] = "athletics";
+        NOTE_CHAPTER[407] = "clones";
     }
 
     private GuidebookCatalog() {

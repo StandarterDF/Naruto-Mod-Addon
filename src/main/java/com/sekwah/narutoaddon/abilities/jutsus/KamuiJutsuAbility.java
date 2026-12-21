@@ -263,11 +263,19 @@ public class KamuiJutsuAbility extends Ability implements Ability.Channeled {
                     .withStyle(ChatFormatting.RED), true);
             return false;
         }
-        // A tap is a world change of its own: refuse it when the pocket is not loaded instead of
-        // taking the price for a door that cannot open. The held drag asks the same thing on
-        // release, before its own price (see pullTarget).
-        if (chargeAmount == -1 && player.level() instanceof ServerLevel serverLevel
+        // Inside the travel rift the tap places a map marker instead of opening the pocket, so the
+        // pocket level is not needed there; only the marker cap is checked before paying.
+        if (chargeAmount == -1 && KamuiTravelAbility.isInTravel(player)) {
+            if (!(player instanceof ServerPlayer caster) || !KamuiTravelAbility.canPlaceMarker(caster)) {
+                player.displayClientMessage(Component.translatable("jutsu.kamui_travel.marker_limit")
+                        .withStyle(ChatFormatting.RED), true);
+                return false;
+            }
+        } else if (chargeAmount == -1 && player.level() instanceof ServerLevel serverLevel
                 && kamuiLevel(serverLevel) == null) {
+            // A tap is a world change of its own: refuse it when the pocket is not loaded instead of
+            // taking the price for a door that cannot open. The held drag asks the same thing on
+            // release, before its own price (see pullTarget).
             player.displayClientMessage(Component.translatable("jutsu.fail.kamui.nodimension",
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
                     .withStyle(ChatFormatting.RED), true);
@@ -322,6 +330,11 @@ public class KamuiJutsuAbility extends Ability implements Ability.Channeled {
     @Override
     public void handleChannelling(Player player, INinjaData ninjaData, int ticksChanneled) {
         if (!(player.level() instanceof ServerLevel level)) {
+            return;
+        }
+        // Inside the travel rift the held cast is the marker manager, not the dragging swirl: no
+        // target is held and nothing is wrapped around the caster.
+        if (KamuiTravelAbility.isInTravel(player)) {
             return;
         }
         Vec3 hand = JutsuEffects.handPosition(player);
@@ -388,6 +401,9 @@ public class KamuiJutsuAbility extends Ability implements Ability.Channeled {
      * closing, or released too early to take anything.
      */
     private void releaseHold(Player player) {
+        if (KamuiTravelAbility.isInTravel(player)) {
+            return;
+        }
         Entity target = this.lookedAt(player);
         if (target instanceof LivingEntity living && living != player && !isInKamui(living)) {
             KamuiSwirlTeleport.releaseEntity(living);
@@ -403,6 +419,14 @@ public class KamuiJutsuAbility extends Ability implements Ability.Channeled {
      * on the first pillar, so a caster who walked across the field does not have to walk again.
      */
     private void stepThrough(Player player, INinjaData ninjaData, ServerLevel level) {
+        // The travel rift owns the ordinary VBVV tap while the caster stands in it: there the tap
+        // plants a marker for the origin-dimension pair and the hold opens the marker manager.
+        if (KamuiTravelAbility.isInTravel(player)) {
+            if (player instanceof ServerPlayer caster) {
+                KamuiTravelAbility.placeMarker(caster);
+            }
+            return;
+        }
         ServerLevel kamui = kamuiLevel(level);
         if (kamui == null) {
             player.displayClientMessage(Component.translatable("jutsu.fail.kamui.nodimension",
@@ -692,6 +716,14 @@ public class KamuiJutsuAbility extends Ability implements Ability.Channeled {
      * A held cast: takes the living thing under the caster's gaze through the swirl.
      */
     private void pullTarget(Player player, INinjaData ninjaData, ServerLevel level) {
+        // Hold inside the travel rift opens the marker manager for the pair the caster came from;
+        // the dragging hand belongs to the pocket and is not used here.
+        if (KamuiTravelAbility.isInTravel(player)) {
+            if (player instanceof ServerPlayer caster) {
+                KamuiTravelAbility.openMarkerMenu(caster);
+            }
+            return;
+        }
         Entity target = this.lookedAt(player);
         if (!(target instanceof LivingEntity living) || living == player) {
             // Nothing to drag in: the same held cast becomes a door, and the caster picks a friend
@@ -901,6 +933,10 @@ public class KamuiJutsuAbility extends Ability implements Ability.Channeled {
         }
         INinjaData ninjaData = player.getCapability(NinjaCapabilityHandler.NINJA_DATA).resolve().orElse(null);
         if (ninjaData == null) {
+            return;
+        }
+        if (KamuiTravelAbility.denyAnyTeleport(player)) {
+            closeFriendMenu(player);
             return;
         }
         if (!NarutoConfig.kamuiEnabled || !NarutoConfig.kamuiFriendTravel) {

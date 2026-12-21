@@ -72,8 +72,7 @@ public class JukenStanceAbility extends Ability implements Ability.Toggled, Abil
             }
             return false;
         }
-        float mastery = Mastery.level(ninjaData, NarutoAbilities.JUKEN_STANCE.get());
-        if (mastery >= 0.5f) {
+        if (isFreeUpkeep(ninjaData)) {
             // At half mastery the stance is held for free: chakra is spent on the strikes instead.
             return true;
         }
@@ -121,6 +120,11 @@ public class JukenStanceAbility extends Ability implements Ability.Toggled, Abil
 
     @Override
     public void recordMastery(Player player, INinjaData ninjaData) {
+    }
+
+    /** @return whether the stance costs nothing to hold at the caster's mastery (>= half). */
+    public static boolean isFreeUpkeep(INinjaData ninjaData) {
+        return Mastery.level(ninjaData, ID) >= 0.5f;
     }
 
     public static boolean isActive(INinjaData ninjaData) {

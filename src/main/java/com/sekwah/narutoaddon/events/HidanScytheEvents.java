@@ -53,7 +53,23 @@ public final class HidanScytheEvents {
     /** Share of the caster's current health the broken contract takes. */
     private static final float CONTRACT_BREAK_SHARE = 0.5f;
 
+    /** Chakra the contract drains from the pool every tick the scythe is wielded. */
+    private static final float CHAKRA_DRAIN_PER_TICK = 25.0f;
+
     private HidanScytheEvents() {
+    }
+
+    /**
+     * Chakra per second the Jashin contract drains while the scythe is actually wielded, for the
+     * HUD forecast. The contract also burns senin mana, which the chakra timer does not price.
+     */
+    public static float forecastUpkeepPerSecond(Player player) {
+        if (player == null) {
+            return 0.0f;
+        }
+        boolean wielding = HidanScytheItem.kenjutsuCount(player) >= HidanScytheItem.MIN_KENJUTSU_FOR_USE
+                && holdsScythe(player);
+        return wielding ? CHAKRA_DRAIN_PER_TICK * 20.0f : 0.0f;
     }
 
     @SubscribeEvent
@@ -90,7 +106,7 @@ public final class HidanScytheEvents {
 
         // Drain chakra and senin mana. The scythe works without chakra, but empties the pool fast.
         player.getCapability(NinjaCapabilityHandler.NINJA_DATA).ifPresent(ninjaData -> {
-            float chakraCost = 25.0f;
+            float chakraCost = CHAKRA_DRAIN_PER_TICK;
             if (ninjaData.getChakra() >= chakraCost) {
                 ninjaData.useChakra(chakraCost, 0);
             } else {

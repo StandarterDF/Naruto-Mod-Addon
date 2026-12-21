@@ -1,7 +1,6 @@
 package com.sekwah.narutoaddon.network.s2c;
 
-import com.sekwah.narutoaddon.client.gui.WorldDominionScreen;
-import net.minecraft.client.Minecraft;
+import com.sekwah.narutoaddon.client.ClientPacketActions;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.fml.DistExecutor;
@@ -36,9 +35,8 @@ public class ClientboundWorldDominionPacket {
     public static class Handler {
         public static void handle(ClientboundWorldDominionPacket msg, Supplier<NetworkEvent.Context> ctx) {
             NetworkEvent.Context context = ctx.get();
-            context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> {
-                Minecraft.getInstance().setScreen(new WorldDominionScreen());
-            }));
+            context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+                    () -> () -> ClientPacketActions.openWorldDominion()));
             context.setPacketHandled(true);
         }
     }

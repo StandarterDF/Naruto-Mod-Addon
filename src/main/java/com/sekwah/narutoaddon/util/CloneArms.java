@@ -7,13 +7,17 @@ import com.sekwah.narutoaddon.abilities.jutsus.TailedCloakAbility;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.entity.ShadowCloneEntity;
+import com.sekwah.narutoaddon.entity.ai.WorkerTrace;
 import com.sekwah.narutoaddon.friends.Friends;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.Comparator;
 import java.util.List;
@@ -107,19 +111,38 @@ public final class CloneArms {
             return;
         }
         float damage = TailedCloakAbility.sweepDamage(mastery);
+        targets.sort(Comparator.comparingDouble(clone::distanceToSqr));
         boolean struck = false;
-        for (LivingEntity target : targets) {
+        for (int i = 0; i < targets.size(); i++) {
+            LivingEntity target = targets.get(i);
             KillCredit.creditHelper(clone, target);
             target.hurt(clone.damageSources().magic(),
                     com.sekwah.narutoaddon.util.ChakraScaling.scaleFlat(data, damage));
             if (target.isAlive()) {
-                target.knockback(0.4d, target.getX() - clone.getX(), target.getZ() - clone.getZ());
+                if (i == 0) {
+                    // The tail grabs the nearest body and drags it toward the copy, holding it still.
+                    Vec3 toward = clone.position().subtract(target.position());
+                    toward = new Vec3(toward.x, 0.0d, toward.z);
+                    if (toward.lengthSqr() > 1.0E-4d) {
+                        toward = toward.normalize().scale(0.55d);
+                        target.push(toward.x, 0.05d, toward.z);
+                        target.hurtMarked = true;
+                    }
+                    target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,
+                            30, 1, false, true));
+                    level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME,
+                            target.getX(), target.getY() + target.getBbHeight() * 0.5d,
+                            target.getZ(), 8, 0.25d, 0.3d, 0.25d, 0.02d);
+                } else {
+                    target.knockback(0.4d, target.getX() - clone.getX(), target.getZ() - clone.getZ());
+                }
             }
             struck = true;
         }
         if (struck) {
             level.sendParticles(ParticleTypes.SWEEP_ATTACK, clone.getX(),
                     clone.getY() + 1.0d, clone.getZ(), 1, 0.0d, 0.0d, 0.0d, 0.0d);
+            WorkerTrace.event(clone, "CLOAK_TAIL_GRAB", "targets=" + targets.size());
         }
     }
 
@@ -149,6 +172,23 @@ public final class CloneArms {
                     10, 0.3d, 0.4d, 0.3d, 0.02d);
             level.playSound(null, target.getX(), target.getY(), target.getZ(),
                     SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 0.8f, 0.9f);
+        }
+        if (strikes > 0) {
+            LivingEntity heldTarget = near.get(0);
+            if (heldTarget.isAlive()) {
+                Vec3 toward = clone.position().subtract(heldTarget.position());
+                toward = new Vec3(toward.x, 0.0d, toward.z);
+                if (toward.lengthSqr() > 1.0E-4d) {
+                    toward = toward.normalize().scale(0.25d);
+                    heldTarget.push(toward.x, 0.05d, toward.z);
+                    heldTarget.hurtMarked = true;
+                }
+                heldTarget.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,
+                        20, 2, false, true));
+                level.sendParticles(ParticleTypes.END_ROD,
+                        heldTarget.getX(), heldTarget.getY() + heldTarget.getBbHeight() * 0.6d,
+                        heldTarget.getZ(), 6, 0.2d, 0.25d, 0.2d, 0.02d);
+            }
         }
     }
 

@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.entity.ai;
 
 import com.sekwah.narutoaddon.entity.ShadowCloneEntity;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.Goal;
@@ -13,17 +14,18 @@ import net.minecraft.world.phys.Vec3;
 import java.util.EnumSet;
 
 /**
- * Makes a clone fight with the ranged weapon it borrowed from its caster.
+ * Makes a clone fight with the bow, crossbow or trident it copied from its caster.
  *
- * <p>Vanilla's {@code RangedBowAttackGoal} and {@code RangedCrossbowAttackGoal} both only accept
- * {@code Monster}s, so the approach, strafe and charge logic is repeated here for
- * {@link ShadowCloneEntity}. One goal covers all three weapons because they only differ in how long
- * the clone has to hold the trigger and what leaves the weapon in the end; with no bow in hand at
- * all the same goal paces the thrown kunai instead.</p>
+ * <p>Vanilla's ranged goals only accept {@code Monster}s, so the charge and strafe logic lives here
+ * for {@link ShadowCloneEntity}. Kunai are handled separately by {@link CloneKunaiGoal}: this goal
+ * only runs while the clone actually has a usable ranged weapon and the target is outside the
+ * melee switch distance.</p>
  *
- * <p>Two rules are clone specific: a bow or crossbow spends the arrows the clone copied from its
- * caster (which is why the clone pops once that quiver runs dry), and the clone never shoots at
- * something standing close enough to hit with a sword, so melee takes over at close range.</p>
+ * <p>The copy holds a role-dependent firing band instead of one fixed 10-20 block ring. Outside
+ * the band it closes in; inside it too close it backs out to the ideal distance; when the band is
+ * comfortable it strafes in a per-copy direction determined by its role. A bow or crossbow spends
+ * the copied arrows and pops the copy when the quiver runs dry; a trident is thrown and keeps its
+ * own life.</p>
  */
 public class CloneRangedAttackGoal extends Goal {
 
@@ -47,6 +49,9 @@ public class CloneRangedAttackGoal extends Goal {
     private boolean strafingClockwise;
     private boolean strafingBackwards;
     private int strafingTime = -1;
+    private int repathCooldown;
+    private int lineCheckCooldown;
+    private boolean shotLineClear = true;
 
     public CloneRangedAttackGoal(ShadowCloneEntity clone, double speedModifier, int attackInterval,
                                  float attackRadius) {
@@ -69,18 +74,28 @@ public class CloneRangedAttackGoal extends Goal {
     }
 
     /**
-     * A clone shoots while {@link ShadowCloneEntity#wantsToShoot()} says so and the shield is not in
-     * the way. The shield yields as soon as the clone wants to shoot, so this only skips a tick or
-     * two while it comes down.
+     * The goal only runs while the tactical brain wants the ranged weapon. Kunai are no longer
+     * handled here; they have their own thrower goal so they do not keep the copy from fighting in
+     * melee. Because the goal starts above melee, stopping the shield here is what opens the hands
+     * for the bow on the same tick.
      */
     private boolean canShoot() {
-        return !this.clone.isMeditating() && this.clone.wantsToShoot() && !this.clone.isUsingShield();
+        return !this.clone.isMeditating() && this.clone.wantsToShoot()
+                && CloneCombatAI.effectiveRole(this.clone) != CloneCombatAI.Role.SUPPORT;
     }
 
     @Override
     public void start() {
         super.start();
         this.clone.setAggressive(true);
+        if (this.clone.isUsingShield()) {
+            this.clone.stopUsingItem();
+        }
+        // Deterministic first strafing direction, so a squad does not all orbit the same way.
+        this.strafingClockwise = (this.clone.getId() & 1) == 0;
+        this.repathCooldown = 0;
+        this.lineCheckCooldown = 0;
+        this.shotLineClear = true;
     }
 
     @Override
@@ -89,10 +104,12 @@ public class CloneRangedAttackGoal extends Goal {
         this.clone.setAggressive(false);
         this.seeTime = 0;
         this.attackTime = -1;
-        // Only ever put the ranged weapon away, the shield may be up at the same time.
+        this.strafingTime = -1;
+        // Only ever put the ranged weapon away, the shield is handled by its own goal.
         if (this.clone.isUsingRangedWeapon()) {
             this.clone.stopUsingItem();
         }
+        this.clone.getNavigation().stop();
     }
 
     @Override
@@ -136,87 +153,119 @@ public class CloneRangedAttackGoal extends Goal {
 
         double distanceSqr = this.clone.distanceToSqr(target.getX(), target.getY(), target.getZ());
         boolean canSee = this.clone.getSensing().hasLineOfSight(target);
-        boolean sawBefore = this.seeTime > 0;
-        if (canSee != sawBefore) {
-            this.seeTime = 0;
+        this.seeTime = canSee ? Math.min(60, this.seeTime + 1) : Math.max(-60, this.seeTime - 1);
+        if (this.repathCooldown > 0) {
+            this.repathCooldown--;
         }
-        this.seeTime += canSee ? 1 : -1;
+        // Check the firing lane a little less often than the entity lookup itself; a friendly body
+        // wandering in front of the shot cancels the draw rather than eating an arrow.
+        if (this.lineCheckCooldown > 0) {
+            this.lineCheckCooldown--;
+        }
+        if (!canSee) {
+            this.shotLineClear = true;
+        } else if (this.lineCheckCooldown <= 0) {
+            this.shotLineClear = CloneCombatAI.isShotLineClear(this.clone, target);
+            this.lineCheckCooldown = 4;
+        }
+        boolean canFire = canSee && this.shotLineClear;
 
-        // An archer holds the firing band. Outside it the clone closes in; inside it the clone
-        // stands and strafes; when the target gets too close it steps back out rather than shooting
-        // from inside a sword's reach. Line of sight only decides whether a shot may leave - gating
-        // the walk on it made a clone whose target kept dipping behind cover walk right up to them.
-        if (distanceSqr > this.attackRadiusSqr) {
-            this.clone.getNavigation().moveTo(target, this.speedModifier);
-            this.strafingTime = -1;
-        } else if (distanceSqr < this.attackRadiusSqr * 0.25d) {
-            Vec3 away = new Vec3(this.clone.getX() - target.getX(), 0.0d,
-                    this.clone.getZ() - target.getZ());
-            if (away.lengthSqr() < 1.0E-4d) {
-                away = new Vec3(1.0d, 0.0d, 0.0d);
+        CloneCombatAI.Role role = CloneCombatAI.effectiveRole(this.clone);
+        double ideal = CloneCombatAI.rangedIdealDistance(role);
+        double tooFar = ideal + 3.0d;
+        double tooClose = Math.max(CloneCombatAI.RANGED_SWAP_RANGE + 0.8d, ideal - 2.0d);
+
+        if (!canSee) {
+            // No line of sight: close in to regain it instead of standing behind a corner.
+            if (distanceSqr > 9.0d && this.repathCooldown <= 0) {
+                this.clone.getNavigation().moveTo(target, this.speedModifier);
+                this.repathCooldown = 10;
             }
-            Vec3 spot = target.position().add(away.normalize().scale(this.attackRadius * 0.8d));
-            this.clone.getNavigation().moveTo(spot.x, spot.y, spot.z, this.speedModifier);
             this.strafingTime = -1;
-        } else {
+        } else if (distanceSqr > tooFar * tooFar && distanceSqr > 0.0d) {
+            if (this.repathCooldown <= 0) {
+                this.clone.getNavigation().moveTo(target, this.speedModifier);
+                this.repathCooldown = 10;
+            }
+            this.strafingTime = -1;
+        } else if (distanceSqr < tooClose * tooClose) {
+            // Back out to the firing band, but never past the melee switch: the melee goal takes
+            // over there instead of the copy running backwards forever.
+            if (this.repathCooldown <= 0) {
+                Vec3 away = this.clone.position().subtract(target.position());
+                away = new Vec3(away.x, 0.0d, away.z);
+                if (away.lengthSqr() < 1.0E-4d) {
+                    double angle = this.clone.getRandom().nextDouble() * Math.PI * 2.0d;
+                    away = new Vec3(Math.cos(angle), 0.0d, Math.sin(angle));
+                }
+                Vec3 spot = target.position().add(away.normalize().scale(ideal));
+                this.clone.getNavigation().moveTo(spot.x, target.getY(), spot.z,
+                        this.speedModifier);
+                this.repathCooldown = 8;
+            }
+            this.strafingTime = -1;
+        } else if (distanceSqr <= this.attackRadiusSqr) {
+            // Comfortable band: stand and strafe, facing the target.
             this.clone.getNavigation().stop();
-            ++this.strafingTime;
-        }
-
-        if (this.strafingTime >= 20) {
-            if ((double) this.clone.getRandom().nextFloat() < 0.3d) {
-                this.strafingClockwise = !this.strafingClockwise;
+            if (this.strafingTime < 0) {
+                this.strafingTime = 0;
             }
-            if ((double) this.clone.getRandom().nextFloat() < 0.3d) {
-                this.strafingBackwards = !this.strafingBackwards;
+            if (++this.strafingTime >= 20) {
+                if ((double) this.clone.getRandom().nextFloat() < 0.35d) {
+                    this.strafingClockwise = !this.strafingClockwise;
+                }
+                if ((double) this.clone.getRandom().nextFloat() < 0.25d) {
+                    this.strafingBackwards = !this.strafingBackwards;
+                }
+                this.strafingTime = 0;
             }
-            this.strafingTime = 0;
-        }
-
-        if (this.strafingTime > -1) {
-            if (distanceSqr > this.attackRadiusSqr * 0.75d) {
+            if (distanceSqr > tooFar * tooFar * 0.75d) {
                 this.strafingBackwards = false;
-            } else if (distanceSqr < this.attackRadiusSqr * 0.25d) {
+            } else if (distanceSqr < tooClose * tooClose * 1.5d) {
                 this.strafingBackwards = true;
             }
-            this.clone.getMoveControl().strafe(this.strafingBackwards ? -0.5f : 0.5f,
+            this.clone.getMoveControl().strafe(this.strafingBackwards ? -0.35f : 0.35f,
                     this.strafingClockwise ? 0.5f : -0.5f);
-            this.clone.lookAt(target, 30.0f, 30.0f);
         } else {
-            this.clone.getLookControl().setLookAt(target, 30.0f, 30.0f);
+            // Beyond the goal's outer radius as a final guard; close in.
+            if (this.repathCooldown <= 0) {
+                this.clone.getNavigation().moveTo(target, this.speedModifier);
+                this.repathCooldown = 12;
+            }
+            this.strafingTime = -1;
         }
+        this.clone.getLookControl().setLookAt(target, 30.0f, 30.0f);
 
         InteractionHand hand = this.clone.getRangedWeaponHand();
         if (hand == null) {
             if (this.clone.isUsingRangedWeapon()) {
                 this.clone.stopUsingItem();
             }
-            // No bow: the copy throws the kunai it copied from the caster's pouch. There is no item
-            // to draw, so the throw cycle is paced by attackTime alone.
-            if (this.clone.hasThrowableKunai() && this.seeTime >= -60) {
-                if (this.attackTime <= 0) {
-                    this.clone.throwKunaiAt(target);
-                    this.attackTime = this.attackInterval;
-                } else {
-                    this.attackTime--;
-                }
-            }
             return;
         }
         ItemStack weapon = this.clone.getItemInHand(hand);
 
         if (this.clone.isUsingRangedWeapon()) {
-            if (!canSee && this.seeTime < -60) {
+            if (!this.shotLineClear) {
+                // A friendly body crossed the lane: lower the weapon and wait for a clean shot.
                 this.clone.stopUsingItem();
-            } else if (canSee) {
+            } else if (!canSee && this.seeTime < -20) {
+                this.clone.stopUsingItem();
+            } else if (canFire) {
                 int chargeTicks = this.clone.getTicksUsingItem();
                 if (chargeTicks >= this.requiredChargeTicks(weapon)) {
                     this.clone.stopUsingItem();
                     this.clone.performRangedAttack(target, this.releaseVelocity(weapon, chargeTicks));
                     this.attackTime = this.attackInterval;
+                    WorkerTrace.event(this.clone, "RANGED_SHOT",
+                            "technique=" + BuiltInRegistries.ITEM.getKey(weapon.getItem()).getPath()
+                                    + " chargeTicks=" + chargeTicks
+                                    + " target=" + target.getName().getString());
                 }
             }
-        } else if (--this.attackTime <= 0 && this.seeTime >= -60) {
+        } else if (this.attackTime > 0) {
+            this.attackTime--;
+        } else if (canFire) {
             this.clone.startUsingItem(hand);
         }
     }

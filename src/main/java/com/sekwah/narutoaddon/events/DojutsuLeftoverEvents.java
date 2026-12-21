@@ -48,6 +48,46 @@ public final class DojutsuLeftoverEvents {
     private DojutsuLeftoverEvents() {
     }
 
+    /** @return whether the black-rod drain mark is still burning chakra on this body. */
+    public static boolean isChakraDraining(Player player) {
+        if (player == null) {
+            return false;
+        }
+        CompoundTag drain = player.getPersistentData();
+        if (!drain.contains("narutomod:black_rod_drain_until")) {
+            return false;
+        }
+        long until = drain.getLong("narutomod:black_rod_drain_until");
+        return until > player.level().getGameTime() && player.isAlive();
+    }
+
+    /**
+     * @return whether a rod of the outer path owned by another ninja currently stands within its
+     *         suppression radius of this body, pinning the pool's natural regeneration back.
+     */
+    public static boolean isSuppressedByRod(Player player) {
+        if (player == null) {
+            return false;
+        }
+        List<Display.ItemDisplay> rods = player.level().getEntitiesOfClass(Display.ItemDisplay.class,
+                player.getBoundingBox().inflate(BlackRodAbility.SUPPRESSION_RADIUS_MAX), BlackRodAbility::isRod);
+        for (Display.ItemDisplay rod : rods) {
+            CompoundTag data = rod.getPersistentData();
+            if (!data.hasUUID(BlackRodAbility.OWNER_TAG)) {
+                continue;
+            }
+            Player owner = rod.level().getPlayerByUUID(data.getUUID(BlackRodAbility.OWNER_TAG));
+            INinjaData ownerData = owner == null
+                    ? null
+                    : owner.getCapability(NinjaCapabilityHandler.NINJA_DATA).orElse(null);
+            double radius = BlackRodAbility.suppressionRadius(ownerData);
+            if (rod.distanceToSqr(player) <= radius * radius) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /**
      * A rod of the outer path holds the chakra of every ninja standing near it still: regeneration is
      * pushed back every few ticks, and the eye that planted the rod can see the bodies it caught.
@@ -62,8 +102,7 @@ public final class DojutsuLeftoverEvents {
         // expires: half a point a second, and the regeneration delay keeps the pool from refilling.
         CompoundTag drain = player.getPersistentData();
         if (drain.contains("narutomod:black_rod_drain_until")) {
-            long until = drain.getLong("narutomod:black_rod_drain_until");
-            if (until <= player.level().getGameTime() || !player.isAlive()) {
+            if (!isChakraDraining(player)) {
                 drain.remove("narutomod:black_rod_drain_until");
                 drain.remove("narutomod:black_rod_drain_caster");
             } else {
@@ -74,25 +113,7 @@ public final class DojutsuLeftoverEvents {
         if (player.tickCount % ROD_INTERVAL != 0) {
             return;
         }
-        List<Display.ItemDisplay> rods = player.level().getEntitiesOfClass(Display.ItemDisplay.class,
-                player.getBoundingBox().inflate(BlackRodAbility.SUPPRESSION_RADIUS_MAX), BlackRodAbility::isRod);
-        boolean withinReach = false;
-        for (Display.ItemDisplay rod : rods) {
-            CompoundTag data = rod.getPersistentData();
-            if (!data.hasUUID(BlackRodAbility.OWNER_TAG)) {
-                continue;
-            }
-            Player owner = rod.level().getPlayerByUUID(data.getUUID(BlackRodAbility.OWNER_TAG));
-            INinjaData ownerData = owner == null
-                    ? null
-                    : owner.getCapability(NinjaCapabilityHandler.NINJA_DATA).orElse(null);
-            double radius = BlackRodAbility.suppressionRadius(ownerData);
-            if (rod.distanceToSqr(player) <= radius * radius) {
-                withinReach = true;
-                break;
-            }
-        }
-        if (!withinReach) {
+        if (!isSuppressedByRod(player)) {
             return;
         }
         player.addEffect(new MobEffectInstance(MobEffects.GLOWING, ROD_GLOW_TICKS, 0, false, false));

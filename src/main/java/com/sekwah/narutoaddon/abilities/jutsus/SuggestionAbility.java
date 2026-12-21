@@ -15,6 +15,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.trading.Merchant;
+import net.minecraft.world.item.trading.MerchantOffer;
 
 /**
  * Suggestion: a look that quietly takes the caster out of a creature's mind.
@@ -67,11 +68,18 @@ public class SuggestionAbility extends Ability implements Ability.Cooldown {
     /**
      * How much of the asking price the suggestion takes off. The discount starts at the flat bargain
      * a fresh caster can drive and grows with mastery of the technique and of the eye behind it, up
-     * to nine tenths - a tenth of the asking price, never free because the offer itself clamps at
-     * one item.
+     * to three quarters - a quarter of the asking price, never free because the offer itself clamps
+     * at one item.
      */
     private static final float DISCOUNT_AT_START = 0.30f;
-    private static final float DISCOUNT_AT_MASTERY = 0.90f;
+    private static final float DISCOUNT_AT_MASTERY = 0.75f;
+
+    /**
+     * How practised the technique must be before a trader's sold-out offers are restocked. Below
+     * this the whisper only haggles a price; from this level it also clears the out-of-stock mark
+     * on every exhausted offer of the merchant.
+     */
+    private static final float RESTOCK_AT_MASTERY = 0.50f;
 
     /** Mastery is filed under the addon registry ids, whatever namespace the technique constants use. */
     private static final ResourceLocation SUGGESTION_MASTERY = new ResourceLocation("narutoaddon", "suggestion");
@@ -151,10 +159,19 @@ public class SuggestionAbility extends Ability implements Ability.Cooldown {
         // (goblins, stoneborn, frog merchants) trade through the same MerchantMenu but are not
         // villagers.
         float factor = Mastery.durationFactor(ninjaData, this);
-        if (mob instanceof Merchant) {
+        if (mob instanceof Merchant merchant) {
             mob.getPersistentData().putLong(MERCHANT_UNTIL_TAG,
                     level.getGameTime() + Math.round(DISCOUNT_TICKS * factor));
             mob.getPersistentData().putString(MERCHANT_OWNER_TAG, player.getUUID().toString());
+            if (Mastery.level(ninjaData, SUGGESTION_MASTERY) >= RESTOCK_AT_MASTERY) {
+                // A merchant with an exhausted offer still refuses the trade even at a low price:
+                // clearing the offer's uses is what turns "out of stock" back into an available row.
+                for (MerchantOffer offer : merchant.getOffers()) {
+                    if (offer.isOutOfStock()) {
+                        offer.resetUses();
+                    }
+                }
+            }
             player.displayClientMessage(Component.translatable("jutsu.suggestion.discount",
                     mob.getDisplayName().copy().withStyle(ChatFormatting.LIGHT_PURPLE))
                     .withStyle(ChatFormatting.DARK_PURPLE), true);
@@ -201,7 +218,7 @@ public class SuggestionAbility extends Ability implements Ability.Cooldown {
     }
 
     /** The amount taken off one offer: the same share the hero-of-the-village bargain used. */
-    public static int discountFor(net.minecraft.world.item.trading.MerchantOffer offer, INinjaData data) {
+    public static int discountFor(MerchantOffer offer, INinjaData data) {
         if (offer == null) {
             return 0;
         }
@@ -217,8 +234,8 @@ public class SuggestionAbility extends Ability implements Ability.Cooldown {
 
     /**
      * The share of the asking price the suggestion takes off right now: mastery of the technique and
-     * of the Sharingan itself each pull it towards ninety percent, so a fresh caster haggles a
-     * little and a finished eye makes a trade almost free.
+     * of the Sharingan itself each pull it towards three quarters, so a fresh caster haggles a
+     * little and a finished eye drives the price down to a quarter of the asking price.
      */
     public static float discountShare(INinjaData data) {
         if (data == null) {

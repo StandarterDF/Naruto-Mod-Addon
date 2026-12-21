@@ -10,6 +10,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -27,10 +28,14 @@ import java.util.UUID;
  * can be shaped, which is what stops it from being a free top-up between fights.</p>
  *
  * <p>How much protection the bar is worth is what mastery buys here: a freshly learned shield turns
- * chakra into a thin film that barely blunts a couple of blows, and a shield thrown up many times
- * thickens that film a little - mastery sharpens the shield, it never turns the whole bar into a
- * full second health bar. The technique is still paid for in full every time - the whole bar goes
- * into it - so it stays a costly, modest trick rather than a panic button.</p>
+ * a full chakra bar into a single health bar of protection, and a shield thrown up many times
+ * thickens that to three full health bars. A caster carrying more than 1000 chakra at the cast -
+ * counted on the current pool, not the maximum - pushes the mastered shield further, linearly up
+ * to five health bars at 2000 chakra and beyond; that extra share grows with mastery as well, so
+ * it is only reachable on a mastered technique. The size is read from the caster's current maximum
+ * health rather than a fixed number of points, and it is scaled by how much of the chakra bar is
+ * available at the cast - the technique still burns the whole bar every time, so a partial pool
+ * shapes a proportionally thinner shield.</p>
  *
  * <p>The same key with Shift held lets go of an unbroken shield: the pool is already shaped chakra
  * and is not refunded, but the slot is free again for a fresh cast.</p>
@@ -51,19 +56,29 @@ public class ChakraShieldAbility extends Ability implements Ability.ShiftCast {
     public static final float MIN_CHAKRA = 20.0f;
 
     /**
-     * Armour points (the shield pool) bought by one point of chakra before the technique has been
-     * mastered. An untrained shield is deliberately thin - a bar's worth of chakra buys only a
-     * fraction of a health bar's worth of protection - so that shaping one is a last resort rather
-     * than an answer to every fight.
+     * Maximum-health multiplier for a full chakra bar before the technique has been mastered:
+     * one health bar's worth of shield (20 points for a vanilla 20-health caster).
      */
-    public static final float ARMOUR_PER_CHAKRA_BASE = 0.01f;
+    public static final float SHIELD_HEALTH_SHARE_BASE = 1.0f;
 
     /**
-     * The same rate once the technique is fully mastered. The growth is a plain ramp between the two,
-     * so every cast of the technique thickens the shield a little, but even a finished shield stays
-     * modest: mastery sharpens it, it never turns the whole bar into a second health bar.
+     * The same multiplier once the technique is fully mastered, before the high-chakra bonus: three
+     * health bars. The growth is a plain ramp between the two, so every cast thickens the shield.
      */
-    public static final float ARMOUR_PER_CHAKRA_MASTER = 0.04f;
+    public static final float SHIELD_HEALTH_SHARE_MASTER = 3.0f;
+
+    /** Current chakra at which the mastered shield starts growing past its base three health bars. */
+    public static final float HIGH_CHAKRA_START = 1000.0f;
+
+    /** Current chakra at which the high-chakra bonus saturates. */
+    public static final float HIGH_CHAKRA_FULL = 2000.0f;
+
+    /**
+     * Multiplier at full mastery and at or above {@link #HIGH_CHAKRA_FULL} current chakra: five
+     * health bars. The extra two bars grow linearly between {@link #HIGH_CHAKRA_START} and
+     * {@link #HIGH_CHAKRA_FULL} and are scaled by mastery like the base shield.
+     */
+    public static final float SHIELD_HEALTH_SHARE_HIGH_CHAKRA_MASTER = 5.0f;
 
     /**
      * Fixed id for the armour modifier, so the shield can be replaced or taken off again reliably
@@ -157,9 +172,17 @@ public class ChakraShieldAbility extends Ability implements Ability.ShiftCast {
             return;
         }
 
-        float rate = ARMOUR_PER_CHAKRA_BASE
-                + (ARMOUR_PER_CHAKRA_MASTER - ARMOUR_PER_CHAKRA_BASE) * this.masteryLevel(ninjaData);
-        float points = ninjaData.getChakra() * rate;
+        float currentChakra = ninjaData.getChakra();
+        float highChakraTier = Mth.clamp(
+                (currentChakra - HIGH_CHAKRA_START) / (HIGH_CHAKRA_FULL - HIGH_CHAKRA_START),
+                0.0f, 1.0f);
+        float masteredShare = SHIELD_HEALTH_SHARE_MASTER
+                + (SHIELD_HEALTH_SHARE_HIGH_CHAKRA_MASTER - SHIELD_HEALTH_SHARE_MASTER) * highChakraTier;
+        float share = SHIELD_HEALTH_SHARE_BASE
+                + (masteredShare - SHIELD_HEALTH_SHARE_BASE) * this.masteryLevel(ninjaData);
+        float chakraShare = Mth.clamp(currentChakra / Math.max(1.0f, ninjaData.getMaxChakra()),
+                0.0f, 1.0f);
+        float points = player.getMaxHealth() * share * chakraShare;
         ninjaData.setChakra(0.0f);
         ninjaData.setShieldPoints(points);
         applyShield(player, points);

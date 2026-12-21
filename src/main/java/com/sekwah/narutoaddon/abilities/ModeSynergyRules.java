@@ -52,6 +52,11 @@ public final class ModeSynergyRules {
     /** Empowerment bits carried by a thrown Rasenshuriken and read on both sides of the network. */
     public static final int EMPOWER_SAGE = 1;
     public static final int EMPOWER_SIX_PATHS = 2;
+    /** Coating bits shared by the Rasengan and the thrown Rasenshuriken. */
+    public static final int EMPOWER_FIRE = 4;
+    public static final int EMPOWER_WATER = 8;
+    public static final int EMPOWER_AMATERASU = 16;
+    public static final int EMPOWER_TAILED = 32;
 
     /** The independent parts of a caster that a stance can occupy. */
     public enum Slot {
@@ -286,6 +291,7 @@ public final class ModeSynergyRules {
         if (sixPathsActive(ninjaData)) {
             flags |= EMPOWER_SIX_PATHS;
         }
+        flags |= RasenganCoatings.coatingFlags(ninjaData);
         return flags;
     }
 

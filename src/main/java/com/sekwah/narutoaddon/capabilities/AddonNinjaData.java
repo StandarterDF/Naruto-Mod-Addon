@@ -41,7 +41,19 @@ public class AddonNinjaData implements INinjaData, net.minecraftforge.common.cap
 
     // ---- common fields delegated to base ----
     @Override
-    public float getChakra() { return base.getChakra(); }
+    public float getChakra() {
+        if (addon.isHundredSealFreeChakra()) {
+            // Report the caster's whole addon maximum while costs are suspended, so a price
+            // larger than the base pool still reads as affordable.
+            return this.getMaxChakra();
+        }
+        return base.getChakra();
+    }
+
+    @Override
+    public float getActualChakra() {
+        return base.getChakra();
+    }
 
     /**
      * The bar's maximum is the base pool's, and the capacity bonuses of this layer reach it through
@@ -126,6 +138,12 @@ public class AddonNinjaData implements INinjaData, net.minecraftforge.common.cap
     }
     @Override
     public void useChakra(float amount, int cooldown) {
+        // Hundred Strength Seal: every chakra cost is suspended while the window runs. Returning
+        // before the base pool sees the bill makes every technique, stance and holding channel free
+        // at the one choke point where they all pay.
+        if (addon.isHundredSealFreeChakra()) {
+            return;
+        }
         base.useChakra(amount, cooldown);
         addon.noteChakraSpent(cooldown);
     }
@@ -419,6 +437,26 @@ public class AddonNinjaData implements INinjaData, net.minecraftforge.common.cap
     public void setCommonStrainSeconds(float seconds) { addon.setCommonStrainSeconds(seconds); }
     @Override
     public void clearCommonStrain() { addon.clearCommonStrain(); }
+    @Override
+    public float getGreatRegenBuffer() { return addon.getGreatRegenBuffer(); }
+    @Override
+    public void setGreatRegenBuffer(float amount) { addon.setGreatRegenBuffer(amount); }
+    @Override
+    public boolean isGreatRegenActive() { return addon.isGreatRegenActive(); }
+    @Override
+    public void setGreatRegenActive(boolean active) { addon.setGreatRegenActive(active); }
+    @Override
+    public long getHundredSealFreeUntil() { return addon.getHundredSealFreeUntil(); }
+    @Override
+    public void setHundredSealFreeUntil(long gameTime) { addon.setHundredSealFreeUntil(gameTime); }
+    @Override
+    public long getHundredSealCooldownUntil() { return addon.getHundredSealCooldownUntil(); }
+    @Override
+    public void setHundredSealCooldownUntil(long gameTime) { addon.setHundredSealCooldownUntil(gameTime); }
+    @Override
+    public boolean isHundredSealFreeChakra() { return addon.isHundredSealFreeChakra(); }
+    @Override
+    public void setHundredSealFreeChakra(boolean active) { addon.setHundredSealFreeChakra(active); }
     @Override
     public float getCloneModeLoad() { return addon.getCloneModeLoad(); }
     @Override

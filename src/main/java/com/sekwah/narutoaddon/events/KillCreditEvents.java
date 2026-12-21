@@ -2,17 +2,22 @@ package com.sekwah.narutoaddon.events;
 
 import com.sekwah.narutoaddon.damagetypes.NarutoDamageTypes;
 import com.sekwah.narutoaddon.entity.ShadowCloneEntity;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.GameRules;
 import net.minecraftforge.event.ForgeEventFactory;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingExperienceDropEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+
+import java.util.UUID;
 
 /**
  * Pays the caster for kills their helpers made.
@@ -42,12 +47,11 @@ public class KillCreditEvents {
         if (victim instanceof Player) {
             return;
         }
-        // A player on the credit means the vanilla path already paid out; only helpers are ours.
+        // A player on the credit does not always mean the player landed the killing blow: a clone's
+        // arrow or technique can be the last hit while an earlier player hit is still fresh. Resolve
+        // the actual helper first, then fall back to the ordinary helper credit.
         LivingEntity credit = victim.getKillCredit();
-        if (credit == null || credit instanceof Player) {
-            return;
-        }
-        Player owner = resolveCaster(credit);
+        Player owner = resolveHelperOwner(victim, credit);
         if (owner == null || owner == victim) {
             return;
         }
@@ -61,6 +65,10 @@ public class KillCreditEvents {
         // kill; the result is handed over directly rather than dropped as orbs, because the caster
         // is usually nowhere near a clone's kill.
         int reward = ForgeEventFactory.getExperienceDrop(victim, owner, victim.getExperienceReward());
+        // Stop vanilla from also dropping orbs at the body: helper hits (and clearing the player
+        // credit) can leave lastHurtByPlayerTime above zero, which made vanilla pay a second time
+        // as pickup orbs on the ground instead of the direct reward above.
+        victim.skipDropExperience();
         if (reward > 0) {
             owner.giveExperiencePoints(reward);
         }
@@ -97,6 +105,83 @@ public class KillCreditEvents {
         }
         event.setDroppedExperience(0);
         caster.giveExperiencePoints(reward);
+    }
+
+    /**
+     * Finds the caster whose helper (a shadow clone, a clone's projectile, an Amaterasu lit by a
+     * clone, or a genjutsu puppet) landed the killing blow.
+     */
+    private static Player resolveHelperOwner(LivingEntity victim, LivingEntity credit) {
+        Player direct = resolveCaster(credit);
+        if (direct != null) {
+            return direct;
+        }
+        // The last attacker can be a helper even when stale player credit is still on the victim:
+        // being hit by a mob does not overwrite lastHurtByPlayer, only lastHurtByMob.
+        LivingEntity lastAttacker = victim.getLastHurtByMob();
+        if (lastAttacker != null && lastAttacker != credit) {
+            Player helperOwner = resolveCaster(lastAttacker);
+            if (helperOwner != null) {
+                return helperOwner;
+            }
+        }
+        DamageSource source = victim.getLastDamageSource();
+        if (source != null) {
+            Player sourceOwner = resolveCaster(helperEntityFrom(source));
+            if (sourceOwner != null) {
+                return sourceOwner;
+            }
+            if (source.is(NarutoDamageTypes.AMATERASU)) {
+                Player tagged = amaterasuHelperOwner(victim);
+                if (tagged != null) {
+                    return tagged;
+                }
+            }
+        }
+        return null;
+    }
+
+    /** A clone itself, or a projectile/puppet that belongs to a clone or genjutsu caster. */
+    private static LivingEntity helperEntityFrom(DamageSource source) {
+        Entity[] entities = {source.getEntity(), source.getDirectEntity()};
+        for (Entity entity : entities) {
+            if (entity == null) {
+                continue;
+            }
+            if (entity instanceof ShadowCloneEntity clone) {
+                return clone;
+            }
+            if (entity instanceof Projectile projectile) {
+                Entity owner = projectile.getOwner();
+                if (owner instanceof ShadowCloneEntity clone) {
+                    return clone;
+                }
+                if (owner instanceof Mob mob && GenjutsuEvents.getCaster(mob) != null) {
+                    return mob;
+                }
+            }
+            if (entity instanceof Mob mob && GenjutsuEvents.getCaster(mob) != null) {
+                return mob;
+            }
+        }
+        return null;
+    }
+
+    /** The caster a clone recorded when it lit the black flame for direct kill pay. */
+    private static Player amaterasuHelperOwner(LivingEntity victim) {
+        CompoundTag data = victim.getPersistentData();
+        if (!data.contains(AmaterasuEvents.HELPER_OWNER_TAG)) {
+            return null;
+        }
+        if (!(victim.level() instanceof ServerLevel level) || level.getServer() == null) {
+            return null;
+        }
+        try {
+            UUID id = UUID.fromString(data.getString(AmaterasuEvents.HELPER_OWNER_TAG));
+            return level.getServer().getPlayerList().getPlayer(id);
+        } catch (IllegalArgumentException ignored) {
+            return null;
+        }
     }
 
     /**

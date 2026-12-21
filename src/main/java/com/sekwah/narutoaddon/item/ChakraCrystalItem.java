@@ -70,7 +70,7 @@ public class ChakraCrystalItem extends Item {
                     .withStyle(ChatFormatting.RED), true);
             return;
         }
-        float moved = Math.min(Math.min(TRANSFER_PER_USE, room), ninjaData.getChakra());
+        float moved = Math.min(Math.min(TRANSFER_PER_USE, room), ninjaData.getActualChakra());
         if (moved <= 0.0f) {
             player.displayClientMessage(Component.translatable("item.narutoaddon.chakra_crystal.nochakra")
                     .withStyle(ChatFormatting.RED), true);
@@ -83,7 +83,7 @@ public class ChakraCrystalItem extends Item {
 
     private void withdraw(ItemStack stack, Player player, INinjaData ninjaData) {
         float stored = getCharge(stack);
-        float room = Math.max(ninjaData.getMaxChakra() - ninjaData.getChakra(), 0.0f);
+        float room = Math.max(ninjaData.getMaxChakra() - ninjaData.getActualChakra(), 0.0f);
         float moved = Math.min(Math.min(TRANSFER_PER_USE, stored), room);
         if (moved <= 0.0f) {
             player.displayClientMessage(Component.translatable(stored <= 0.0f

@@ -38,9 +38,12 @@ public final class ToggleState {
         if (ninjaData == null || abilityId == null) {
             return false;
         }
-        for (ResourceLocation entry : ninjaData.getToggleAbilityData().getAbilitiesHashSet()) {
-            if (matches(entry, abilityId)) {
-                return true;
+        var addon = ninjaData.getToggleAbilityData();
+        if (addon != null) {
+            for (ResourceLocation entry : addon.getAbilitiesHashSet()) {
+                if (matches(entry, abilityId)) {
+                    return true;
+                }
             }
         }
         Set<ResourceLocation> base = baseToggles(ninjaData);
@@ -64,8 +67,11 @@ public final class ToggleState {
         if (ninjaData == null) {
             return all;
         }
-        for (ResourceLocation key : ninjaData.getToggleAbilityData().getAbilitiesHashSet()) {
-            addBothNamespaces(all, key);
+        var addon = ninjaData.getToggleAbilityData();
+        if (addon != null) {
+            for (ResourceLocation key : addon.getAbilitiesHashSet()) {
+                addBothNamespaces(all, key);
+            }
         }
         Set<ResourceLocation> base = baseToggles(ninjaData);
         if (base != null) {
@@ -134,9 +140,12 @@ public final class ToggleState {
             return;
         }
         Set<ResourceLocation> toRemove = new HashSet<>();
-        for (ResourceLocation entry : ninjaData.getToggleAbilityData().getAbilitiesHashSet()) {
-            if (matches(entry, abilityId)) {
-                toRemove.add(entry);
+        var addon = ninjaData.getToggleAbilityData();
+        if (addon != null) {
+            for (ResourceLocation entry : addon.getAbilitiesHashSet()) {
+                if (matches(entry, abilityId)) {
+                    toRemove.add(entry);
+                }
             }
         }
         Set<ResourceLocation> base = baseToggles(ninjaData);
@@ -148,7 +157,9 @@ public final class ToggleState {
             }
         }
         for (ResourceLocation each : toRemove) {
-            ninjaData.getToggleAbilityData().removeAbility(each);
+            if (addon != null) {
+                addon.removeAbility(each);
+            }
             if (base != null) {
                 base.remove(each);
             }
@@ -162,7 +173,12 @@ public final class ToggleState {
     /** @return the base capability's live toggle set, or null when the addon runs on its own. */
     private static Set<ResourceLocation> baseToggles(INinjaData ninjaData) {
         if (ninjaData instanceof AddonNinjaData adapter) {
-            return adapter.getBase().getToggleAbilityData().getAbilitiesHashSet();
+            var base = adapter.getBase();
+            if (base == null) {
+                return null;
+            }
+            var toggles = base.getToggleAbilityData();
+            return toggles == null ? null : toggles.getAbilitiesHashSet();
         }
         return null;
     }

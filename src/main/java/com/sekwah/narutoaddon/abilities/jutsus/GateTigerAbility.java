@@ -154,6 +154,6 @@ public class GateTigerAbility extends Ability implements Ability.Cooldown {
         if (target instanceof Player other && (other.isCreative() || other.isSpectator())) {
             return false;
         }
-        return !target.isAlliedTo(caster) && !Friends.areFriends(caster, target);
+        return !Friends.isOwnSide(caster, target);
     }
 }

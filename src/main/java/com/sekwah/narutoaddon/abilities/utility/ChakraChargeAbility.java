@@ -140,13 +140,18 @@ public class ChakraChargeAbility extends Ability implements Ability.Channeled, A
         NarutoAbilities.CHAKRA_CHARGE.get().recordMasteryCredit(player, ninjaData, credit);
     }
 
-    @Override
-    public void handleChannelling(Player player, INinjaData ninjaData, int ticksChanneled) {
+    /** Chakra gathered per tick by a direct charge hold: standing rate, moving rate and the tree bonus. */
+    public static float chargePerTick(Player player, INinjaData ninjaData) {
         float rate = (player.isSprinting() || !player.onGround()) ? MOVING_RATE : STAND_RATE;
         // The endurance branch speeds the gathering up: a trained caster pulls more out of the same
         // standing still, on top of the mastery that shortens everything else.
-        rate *= 1.0f + SkillTree.bonus(ninjaData.getSkillData().getUnlocked(),
-                SkillEffect.CHAKRA_CHARGE_RATE);
+        return rate * (1.0f + SkillTree.bonus(ninjaData.getSkillData().getUnlocked(),
+                SkillEffect.CHAKRA_CHARGE_RATE));
+    }
+
+    @Override
+    public void handleChannelling(Player player, INinjaData ninjaData, int ticksChanneled) {
+        float rate = chargePerTick(player, ninjaData);
         // Mastery is earned by the chakra this actually put back into the bar, so standing still and
         // charging a full bar is a real piece of practice while tapping the keys on a full bar is
         // worth nothing. The gain is read back off the bar rather than assumed, so chakra that never

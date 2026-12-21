@@ -11,6 +11,7 @@ import com.sekwah.narutoaddon.abilities.ModeSynergyRules;
 import com.sekwah.narutoaddon.abilities.ToggleState;
 import com.sekwah.narutoaddon.abilities.jutsus.AbstractDojutsuAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.ChakraCloakAbility;
+import com.sekwah.narutoaddon.abilities.jutsus.KamuiTravelAbility;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutoaddon.capabilities.toggleabilitydata.ToggleAbilityData;
@@ -140,6 +141,11 @@ public class ServerAbilityActivatePacket {
                     }
                     ResourceLocation abilityId = NarutoRegistries.ABILITIES.getResourceKey(ability)
                             .map(ResourceKey::location).orElse(null);
+                    // Inside the Kamui travel dimension no teleport technique may move the caster
+                    // (the rift's own exit and the safety ejection are the only doors out).
+                    if (KamuiTravelAbility.denyTeleport(player, abilityId)) {
+                        return;
+                    }
                     // A shared combo resolves to a technique of the running eye/mode; a hacked
                     // client must not cast the other branch's arm while its mode is closed.
                     if (!closesRunningToggle(ninjaData, ability) && !ComboRequirement.allows(player, ninjaData, abilityId)) {
@@ -272,6 +278,12 @@ public class ServerAbilityActivatePacket {
                                 }
                             }
                         });
+                    } else if (ability.activationType() == Ability.ActivationType.CHANNELED) {
+                        // A channeled technique whose Shift reading is a one-shot action (Impure
+                        // Resurrection's force recall) arrives here from the combo key with Shift held.
+                        if (msg.shift && ability instanceof Ability.ShiftCast shiftCast) {
+                            shiftCast.castWithShift(player, true);
+                        }
                     }
                 });
             });

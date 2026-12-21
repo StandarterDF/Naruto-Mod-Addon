@@ -167,7 +167,7 @@ public class ShadowGrabAbility extends Ability implements Ability.Channeled {
     private static Mob findTarget(Player player) {
         if (Targeting.softTarget(player, RANGE, e -> e instanceof Mob) instanceof Mob mob
                 && mob.isAlive() && !mob.isSpectator() && !mob.isRemoved()
-                && !mob.isAlliedTo(player) && !Friends.areFriends(player, mob)) {
+                && !Friends.isOwnSide(player, mob)) {
             return mob;
         }
         return null;

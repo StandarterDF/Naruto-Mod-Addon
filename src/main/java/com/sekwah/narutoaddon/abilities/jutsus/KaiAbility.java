@@ -150,7 +150,7 @@ public class KaiAbility extends Ability implements Ability.Cooldown {
         if (candidate == caster || !candidate.isAlive() || candidate.isSpectator()) {
             return false;
         }
-        if (candidate.isAlliedTo(caster) || Friends.areFriends(caster, candidate)) {
+        if (Friends.isOwnSide(caster, candidate)) {
             return true;
         }
         if (candidate instanceof Enemy) {

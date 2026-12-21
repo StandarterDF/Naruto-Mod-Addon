@@ -33,7 +33,14 @@ public enum WorkerJob {
      * water gives. The catch is the ordinary fishing loot table, so every fish (and every scroll the
      * fishing table has been given) is fair game.
      */
-    FISH("worker:fish");
+    FISH("worker:fish"),
+
+    /**
+     * A Sentry Seal in the off hand (with a weapon or an empty main hand): the worker guards the
+     * spot it was posted at, fighting hostile mobs that come close and walking back to its post
+     * once the fight is over.
+     */
+    GUARD("worker:guard");
 
     private final String unlockKey;
 

@@ -8,6 +8,7 @@ import com.sekwah.narutoaddon.abilities.CastGate;
 import com.sekwah.narutoaddon.abilities.ComboRequirement;
 import com.sekwah.narutoaddon.abilities.EyeRequirement;
 import com.sekwah.narutoaddon.abilities.jutsus.ChakraCloakAbility;
+import com.sekwah.narutoaddon.abilities.jutsus.KamuiTravelAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.SharinganAbility;
 import com.sekwah.narutoaddon.abilities.mindtransfer.MindTransferManager;
 import com.sekwah.narutoaddon.bridge.ChannelEnd;
@@ -106,6 +107,12 @@ public class ServerAbilityChannelPacket {
                         LOGGER.error("Ability doesnt exist {}", msg.abilityResource);
                         return;
                     }
+                    // Teleport techniques cannot start inside the Kamui travel dimension; releasing
+                    // an already running hold is still allowed so no channel can get stuck.
+                    if (msg.status != ChannelStatus.STOP
+                            && KamuiTravelAbility.denyTeleport(player, msg.abilityResource)) {
+                        return;
+                    }
                     if (!AbilityUnlocks.isUnlocked(ninjaData, msg.abilityResource)) {
                         player.displayClientMessage(Component.translatable("jutsu.fail.notunlocked",
                                 Component.translatable(ability.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
@@ -181,11 +188,14 @@ public class ServerAbilityChannelPacket {
                                     if (paid) {
                                         com.sekwah.narutoaddon.util.TechniqueDamage.run(player, ability,
                                                 () -> ability.performServer(player, ninjaData, ticksChanneled));
-                                        // A tap that never held the channel is not a cast worth mastering.
-                                        if (ticksChanneled > 0) {
+                                        // A tap that never held the channel is not a cast worth mastering,
+                                        // and a cast marked failed by performServer (an early release,
+                                        // a cancelled hold) earns neither mastery nor the cast trigger.
+                                        if (ticksChanneled > 0
+                                                && com.sekwah.narutoaddon.bridge.CastResult.counted(player, ability)) {
                                             ability.recordMastery(player, ninjaData);
+                                            NarutoAdvancements.onChanneledCast(player, ability);
                                         }
-                                        NarutoAdvancements.onChanneledCast(player, ability);
                                         ninjaData.setCurrentlyChanneledAbility(player, null);
                                     } else {
                                         // handleCost already said why; do not paint "you stopped

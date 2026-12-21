@@ -88,10 +88,17 @@ public class KamuiFriendsScreen extends Screen {
         this.totalPages = Math.max(1, (this.friends.size() + ITEMS_PER_PAGE - 1) / ITEMS_PER_PAGE);
         this.currentPage = Mth.clamp(this.currentPage, 0, this.totalPages - 1);
 
-        this.gridWidth = COLUMNS * CARD_WIDTH + (COLUMNS - 1) * GAP;
+        int cardWidth = COLUMNS == 1 ? CARD_WIDTH
+                : Math.max(120, Math.min(CARD_WIDTH, (this.width - 16 - (COLUMNS - 1) * GAP) / COLUMNS));
+        this.gridWidth = COLUMNS * cardWidth + (COLUMNS - 1) * GAP;
         this.gridHeight = ROWS * CARD_HEIGHT + (ROWS - 1) * GAP;
         this.gridLeft = (this.width - this.gridWidth) / 2;
-        this.gridTop = Math.max(52, (this.height - this.gridHeight) / 2);
+        int titleTextHeight = Mth.ceil(this.font.lineHeight * TITLE_SCALE);
+        int minTop = 2 + TITLE_OFFSET + titleTextHeight;
+        int bottomReserve = CANCEL_OFFSET + 20 + (this.totalPages > 1 ? 14 : 0) + 2;
+        int maxTop = this.height - this.gridHeight - bottomReserve;
+        int preferredTop = (this.height - this.gridHeight) / 2;
+        this.gridTop = maxTop >= minTop ? Mth.clamp(preferredTop, minTop, maxTop) : minTop;
         this.cancelRowY = this.gridTop + this.gridHeight + CANCEL_OFFSET;
 
         int start = this.currentPage * ITEMS_PER_PAGE;
@@ -103,9 +110,9 @@ public class KamuiFriendsScreen extends Screen {
             int column = slot % COLUMNS;
             int row = slot / COLUMNS;
             FriendCard card = new FriendCard(
-                    this.gridLeft + column * (CARD_WIDTH + GAP),
+                    this.gridLeft + column * (cardWidth + GAP),
                     this.gridTop + row * (CARD_HEIGHT + GAP),
-                    CARD_WIDTH, CARD_HEIGHT, entry);
+                    cardWidth, CARD_HEIGHT, entry);
             card.active = entry != null && entry.online();
             this.addRenderableWidget(card);
         }

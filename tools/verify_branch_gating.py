@@ -238,8 +238,8 @@ for m in re.finditer(r"(node|unlock)\((.*?)\);", skill_text, re.S):
 
 # ---------- checks ----------
 # 1. count
-if len(doc_entries) != 188:
-    fail(f"doc unlock count is {len(doc_entries)}, expected 188")
+if len(doc_entries) != 193:
+    fail(f"doc unlock count is {len(doc_entries)}, expected 193")
 
 # 2. doc set == Skill.java unlock set
 doc_set = set(doc_entries)

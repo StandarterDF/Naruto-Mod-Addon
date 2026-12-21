@@ -347,6 +347,37 @@ public final class RinneganExtraEvents {
     }
 
     /**
+     * Passive chakra per second this jailer receives from held and still-living released
+     * prisoners, for the HUD forecast. Mirrors the per-second payout in {@link #onPlayerTick}.
+     */
+    public static float passiveInflowPerSecond(Player player) {
+        if (player == null) {
+            return 0.0f;
+        }
+        CompoundTag pdata = player.getPersistentData();
+        float perSecond = 0.0f;
+        ListTag prisoners = pdata.getList(RinneganPrisonAbility.PRISON_LIST_TAG, 8);
+        perSecond += prisoners.size() * RinneganPrisonAbility.CHAKRA_PER_PRISONER;
+        if (player.level() instanceof ServerLevel level) {
+            ListTag released = pdata.getList(RinneganPrisonAbility.RELEASED_LIST_TAG, 8);
+            int alive = 0;
+            for (int i = 0; i < released.size(); i++) {
+                try {
+                    net.minecraft.world.entity.Entity e = level.getEntity(
+                            java.util.UUID.fromString(released.getString(i)));
+                    if (e instanceof Mob mob && mob.isAlive()
+                            && mob.getPersistentData().getBoolean(RinneganPrisonAbility.PRISON_TAG)) {
+                        alive++;
+                    }
+                } catch (IllegalArgumentException ignored) {
+                }
+            }
+            perSecond += alive * RinneganPrisonAbility.CHAKRA_PER_PRISONER;
+        }
+        return perSecond;
+    }
+
+    /**
      * Per-player bookkeeping for the Rinnegan's prison: passive chakra while prisoners are held,
      * and the absorption timer running out. Runs on the server only.
      */

@@ -139,11 +139,16 @@
   перезахода. Модификатор — `addTransientModifier`, а транзитные модификаторы не сохраняются, поэтому
   `PlayerEvents#onPlayerLoggedIn` переприменяет его на входе; без этого очки остались бы, а полоска
   брони пропала бы, и урон уходил бы «в никуда».
-  **Сколько даёт бар — решает освоение**: `ARMOUR_PER_CHAKRA_BASE = 0.15` на старте линейно растёт до
-  `ARMOUR_PER_CHAKRA_MASTER = 1.0` к полному освоению (`rate = base + (master - base) * masteryLevel`).
-  То есть новичок за всю чакру получает тонкую плёнку (100 чакры → 15 очков), а мастер — полноценную
-  вторую полоску (~100). Платится при этом всегда вся чакра, так что на раннем этапе техника дорогая и
-  скромная.
+  **Сколько даёт щит — решают макс. ХП, освоение, доля и объём чакры**: базовая доля от максимума
+  здоровья растёт с освоением от `SHIELD_HEALTH_SHARE_BASE = 1.0` до `SHIELD_HEALTH_SHARE_MASTER = 3.0`,
+  а текущая чакра выше `HIGH_CHAKRA_START = 1000` добавляет до +2× линейно к
+  `HIGH_CHAKRA_FULL = 2000` (`SHIELD_HEALTH_SHARE_HIGH_CHAKRA_MASTER = 5.0`); этот бонус тоже
+  масштабируется освоением. Итог: `mastered = 3 + 2 * clamp((chakra - 1000) / 1000, 0, 1)`,
+  `share = 1 + (mastered - 1) * masteryLevel`, `pool = player.getMaxHealth() * share *
+  clamp(chakra / maxChakra, 0, 1)`. На полной чакре и полном освоении при 20 макс. ХП: до 1000
+  чакры — 60 очков (3 бара), на 1500 — 80 (4 бара), на 2000 и выше — 100 (5 баров); новичок
+  получает 1 бар (20 очков). Неполная от максимума чакра даёт пропорционально меньший щит.
+  Платится при этом всегда вся чакра.
 * **Призыв железного стража** (`IronGuardianAbility`, `sage_guardian`) — ванильный `IronGolem` с метками
   в `persistentData` (`SUMMON_KEY`, `SUMMON_UNTIL_KEY`). **Кастуется только в режиме мудреца**
   (`handleCost`: `NarutoConfig.sageModeEnabled` + `ninjaData.isSageMode()`, отказы —
@@ -780,6 +785,330 @@
   (`level.getBrightness(LightLayer.BLOCK, …)` ниже порога) и под ногами есть место, он ставит факел,
   тратя одну копию из запаса, и продолжает смену. Так шахта и вырубка не остаются в темноте, где плодятся
   мобы; инструмент при этом остаётся в основной руке.
+* **Умный рыбак (18.12.2026).** `WorkerFishGoal` больше не держится за одну точку: `FishingSpot(stand,
+  water, quality)` перебирает берега вокруг рабочего (`SEARCH_RADIUS = 16`) и вокруг `workerHome`
+  (`HOME_SEARCH_RADIUS = 24`). Берег ищется по обе стороны кромки: банк `edge.above()` на блоке выше
+  воды (обычный пруд) и низкий берег `edge`; оба должны быть сухими, с двумя блоками воздуха и твёрдой
+  опорой, без кактусов/магмы/огня/снега/ягодных кустов. `hasClearCast` проверяет луч `ClipContext`
+  от глаз до поплавка (нельзя ловить сквозь стену). `waterQuality` оценивает 3x3/5x5 открытой воды,
+  запас воздуха над водой и небо; в выборе `quality - distance*0.45` плюс штраф -3 за текущий берег и
+  -0.75 за текущий блок воды. После 1–2 уловов (`castsBeforeMove`) рыбак переходит на другой берег или
+  пруд (`MOVING_SPOT`); недостижимый/исчезнувший берег уходит в `blacklist` на 200 тиков
+  (`SPOT_UNREACHABLE`/`SPOT_LOST`). Если воды нет — штатно бродит (`findRoamSpot`, возвращается к дому
+  при уходе >24 блоков) и повторяет поиск раз в 40 тиков (`NO_WATER`), не зависая на месте. Lure
+  (`EnchantmentHelper.getFishingSpeedBonus`) сокращает заброс на 100 тиков за уровень (минимум 40),
+  Luck удочки + `owner.getLuck()` идут в `LootParams#withLuck`; каждый улов логируется `CATCH`.
+  Сломанная/украденная удочка даёт `NO_TOOL` и завершает смену.
+* **Умные смены без лесоруба (18.12.2026).** `WorkerChopGoal` и его поведение не тронуты (в файле нет
+  правок); общий `WorkerBlockGoal` получил только хуки `hasRequiredTool()`, `isTargetAllowed()`,
+  `findTarget()/findNearest()/findRoam()/findRandomStand()` (protected) и точки `WorkerTrace`.
+  * **Фермер (`WorkerHarvestGoal`).** Требует мотыгу (`HoeItem`), радиус 12; поддерживает `CropBlock`
+    (пшеница, морковь, картофель, свёкла, факельник), `NetherWartBlock` (AGE 3), `PitcherCropBlock`
+    (AGE 4, нижняя половина; верхняя убирается без второго дропа) и `CocoaBlock` (AGE 2); после сбора
+    сажает культуру заново в возрасте 0. Цель проверяется лучом `ClipContext.COLLIDER` (нельзя жать
+    сквозь стену/пол). Без спелых культур `findRoam` патрулирует грядки/пашню вокруг рабочего или
+    поста (`FIELD_PATROL_RADIUS = 10`), а не уходит в случайную сторону; при уходе >20 блоков от
+    `workerHome` центр патруля — пост.
+  * **Шахтёр (`WorkerMineGoal`).** Радиус 14, вертикальный обзор ±6; проверка кирки (`ToolKind.isPickaxe`)
+    и запрет целей у воды/лавы (`touchesFluid`). `claimGroup` бронирует связную жилу той же руды (BFS
+    26 соседей, кап 24), чтобы бригада шахтёров разошлась по разным жилам. `clearPath` теперь режет
+    настоящую лестницу: вверх (оставляет блок-ступень, пробивает 2 блока над ней), вниз (пробивает
+    нижние ноги+голову, проверяя пол внизу) или горизонтально; `tryStep` валидирует оба блока до
+    разрушения (`canOpen`: воздух/порода, которую берёт кирка; земля/песок/гравий/глина тоже можно;
+    запрещены руды, брёвна/доски/листва, блоки с BlockEntity, жидкости в соседях, твёрдость < 0).
+    `afterClear` заводит в пробитую ступень; при `dx=dz=0` горизонтальный фолбэк отключён, чтобы не
+    топтаться под рудой. При неудаче — состояние `PATH_BLOCKED` и обычный `ABANDONED` по таймауту.
+  * **Охотник (`WorkerHuntGoal`).** Требует меч (`SwordItem`), уступает самозащите (`target != null`)
+    в `canUse/canContinueToUse/tick`. Добыча: без детёнышей (`isBaby`), без ручных/прирученных
+    (`TamableAnimal`/`OwnableEntity`), без воды (`isInWater`), без `NOT_PREY` (волк, белый медведь,
+    коза, ламы, пчела, лошадь/осёл/мул, черепаха, сниффер, лягушка, верблюд, кошка/оцелот, панда,
+    хоглин, аксолотль); линия видимости `hasLineOfSight`; скоринг `distance - preyValue*3 - (ранен?1:0)`
+    (корова/муумур 3.0, овца 2.6, свинья 2.4, курица 2.0, кролик 1.8, прочие 1.2). Погоня со скоростью
+    1.2, предсказанием позиции на 4 тика вперёд (если цель-блок проходим), репатом каждые 8 тиков;
+    радиус удара 2.5 блока, кулдаун по `ATTACK_SPEED` (10–20 тиков, с haste), меч изнашивается на 1 за
+    удар; таймаут застоя 80 тиков/400 тиков погони, поводок 32 блока от поста (и для жертвы, и для
+    рабочего), чёрный список жертв на 300 тиков; после убийства/отказа `restartAfterPrey` заставляет
+    гол перезапуститься, чтобы не тянуть старую навигацию. Фрукты: клубника, светящиеся ягоды с
+    пещерных лоз (`CaveVines.BERRIES`), арбузы и тыквы; проверка видимости; `findRoam` держится поста.
+  * **Факелы (`WorkerTorchGoal`).** Для не-`CHOP`: сначала ищет настенный факел (`WallTorchBlock`) на
+    стене вокруг ног/головы (радиус 1–2), затем напольный рядом, и только потом факел под ноги
+    (legacy-поведение); для `CHOP` сразу старое поведение (факел в ноги/соседа). Каждая установка —
+    `WorkerTrace.event("TORCH")`.
+* **Тематические техники рабочих (18.12.2026).** `entity/ai/WorkerTechniques` даёт рабочим версии
+  техник кастера; доступ только если у кастера открыт узел (`AbilityUnlocks.isUnlocked`), оплата из
+  собственной половинной чакры клона (`ShadowCloneEntity#useCloneChakra`), цены/радиусы/кд — через
+  освоение и скидки кастера (`Mastery.cost/scaledInt/reduceCooldown`, как в `ChakraFistEvents`).
+  * **Шахтёр.** После обычного разрушения целевой руды `WorkerMineGoal.take` зовёт
+    `WorkerTechniques.tryMineVein`: если открыта `ore_vein_mining` («Живая кирка») — BFS по той же
+    руде до 96 блоков, 3 чакры за блок; иначе если открыт `ore_excavation` («Рудокоп») — до 128
+    блоков, вход 10 + 4 за блок (вход не списывается, если не хватает даже на один блок). Каждый
+    блок ломается с дропом в мешок клона, опытом владельцу, износом кирки и `destroyBlock(false)`;
+    при поломке кирки/нехватке чакры цикл останавливается. Событие `THEMATIC_ORE`.
+  * **Лесоруб — Tree Capitator при живой кирке (18.12.2026).** `WorkerBlockGoal#takeFromQueue`
+    после `take` бревна зовёт `WorkerTechniques#tryTreeCapitator`: если у кастера открыт узел
+    `ore_vein_mining` («Живая кирка»; также срабатывает при активной стойке), клон мгновенно
+    валит всё связанное дерево и крону в один заход. Дерево — 26-соседний BFS по `#minecraft:logs`
+    до `TREE_CAPITATOR_MAX_LOGS = 512` (если больше — отказ, штатный план продолжается); крона —
+    листва в 6 шагах от брёвен до `TREE_CAPITATOR_MAX_CANOPY = 1024`, `persistent=true` листья
+    пропускаются. Каждое дополнительное бревно стоит **3 чакры** (`Mastery.cost` от
+    `ore_vein_mining`), даёт дроп в мешок клона (`Block.getDrops`), опыт владельцу
+    (Fortune/Silk Touch, `RULE_DOBLOCKDROPS`), износ топора на 1, `PARTICLES_DESTROY_BLOCK` и
+    `destroyBlock(false)`; если чакры не хватает на всё дерево — не ломается ничего (тот же
+    принцип, что у живой кирки), а если топор сломался в процессе — оплачено/сломано сколько
+    успело, крона всё равно снимается. После валки `WorkerBlockGoal` пропускает stale-позиции
+    очереди (уже воздух/не тот блок) без 6-тикового простоя каждого; `WorkerChopGoal` не менялся.
+    Событие `TREE_CAPITATOR` (`extra`, `logs`, `leaves`, `spent`, `left`).
+  * **Фермер.** `WorkerHarvestGoal.attemptThemeTechniques` раз в 10 тиков (из `canUse` и `tick`, пока
+    не защищается и держит мотыгу): сначала `castWatering` — если открыт `suiton_watering` («Полив»),
+    ищет сухую пашню в кубе радиуса 4→6 и высоты 2→3 по освоению, тратит 15 чакры, ставит
+    `MOISTURE=7` (частицы SPLASH, звук ведра), кд 400 тиков по освоению; затем `castGrowth` — если
+    открыт `mokuton_growth` («Рост»), растит `BonemealableBlock`-полевые культуры (CropBlock,
+    NetherWart, Pitcher, Cocoa, `#crops` или блок над пашней; без травы/саженцев/декора) в квадрате
+    2·half+1 вокруг рабочего по Y±1 (half 2→3 по освоению), тратит 25 чакры, кд 300 тиков; верх
+    питчера пропускается от двойного бонемила. События `THEMATIC_WATERING`/`THEMATIC_GROWTH`.
+  * **Охотник.** `events/ChakraFistEvents#onLivingHurt`: если у кастера открыт `chakra_fist`, а его
+    стойка выключена, удар рабочего-охотника сам получает бонус кулака чакры
+    (`ChakraFistAbility.bonusMeleeDamage`) и платит `Mastery.cost(perHit)` из чакры клона; при
+    включённой стойке кастера ветка не меняется (двойного списания/бонуса нет). Событие
+    `THEMATIC_CHAKRA_FIST`.
+  * `WorkerTrace.describePositionAndBody` теперь показывает `chakra=cur/max` в каждой строке/снимке.
+* **Базовые техники клонов (18.12.2026).** Боевые и рабочие клоны теперь сами пользуются базовыми
+  техниками (гейты по открытым у кастера узлам, оплата из собственных чакры/стамины клона):
+  * **Кулак чакры** — `ChakraFistEvents#onLivingHurt`: любой не-медитирующий клон с открытым у кастера
+    `chakra_fist` при выключенной стойке сам платит `Mastery.cost(CHAKRA_PER_HIT)` из чакры клона и
+    получает `bonusMeleeDamage` (событие `THEMATIC_CHAKRA_FIST` для рабочих); при включённой стойке
+    кастера старая ветка без двойного бонуса/списания.
+  * **Мгновенный рывок (боевые)** — `CloneCombatAI#tryChakraDash`: требует `chakra_dash` у кастера,
+    дистанция `Mastery.scaledBonus(6→9)` блоков, но не ближе 1.5 блока к цели; пошаговый свип 0.45
+    с `noCollision` (останавливается о стену; если прошёл <0.75 — чакра не тратится), `teleportTo` +
+    сохранение импульса +0.4 по направлению, `CLOUD`/`ENDERMAN_TELEPORT`, стоимость
+    `max(2, maxChakra*0.06)` при резерве 20%, кд `Mastery.reduceCooldown(90)+rand(30)`. Рабочие,
+    медитирующие, rush-only, в воде/лаве/воздухе не рывчат.
+  * **Хождение по воде** — `ShadowCloneEntity#aiStep`: условие `!isWorker()` убрано, рабочие ходят по
+    воде/лаве по тем же правилам, что и боевые (стойка `water_walk` кастера или `clonesWaterWalk`,
+    по умолчанию true; лава — стойка + `water_hand`).
+  * **Лечение владельца** — `CloneSelfArts#emergencyHeal` (запускается для всех клонов, включая
+    рабочих, раз в 10 тиков): если владелец ≤35% maxHP, тот же мир, в 12 блоках, и не активны
+    Six Paths/Sage-лечение (yinYang/katsuyu), клон с ≥5 чакры лечит `max(1, 3% maxHP)` и платит 5
+    чакры (частицы `HAPPY_VILLAGER`, событие `EMERGENCY_HEAL` для рабочих). Существующие `yinYang`
+    (Six Paths), `katsuyu` (Sage), `medic` (узел `mechanic:clone_medic`) сохранены.
+  * **Адаптация тела** — `CloneSelfArts.tick` теперь вызывается и для рабочих; `bodyAdaptation`
+    срабатывает при `isInLava()/isOnFire()/getRemainingFireTicks()>0`, даёт `FIRE_RESISTANCE` на 100
+    тиков и `clearFire()` за 5 чакры (без требования резерва), вода/порошковый снег — аналогично.
+  * **Ладонный блок** — `KenjutsuTaijutsuEvents#onLivingHurt`: клон с пустыми main/offhand и открытым
+    у кастера `palm_block` ловит удар с шансом `PalmBlockAbility.blockChance(data)`, платит
+    `Mastery.cost(BLOCK_STAMINA)` из своей стамины (`useCloneStamina`), отменяет урон, `guardSparks`
+    и бьёт в ответ `counterDamage(data)`; медитирующие и клоны с оружием/щитом не блокируют.
+  * **Печать передачи / передача чакры** — `CloneSelfArts#chakraTransfer` теперь умеет не только
+    старое поведение при активном Риннегане кастера, но и самостоятельную помощь: если у кастера
+    открыт `chakra_transfer`, его чакра ниже **40%** максимума, а у клона излишек (≥**50%** его
+    максимума и хватает после резерва self-arts), клон раз в 20 тиков отдаёт до **8 чакры** (ровно
+    `moved = min(8, room)`, без перелива и лишней траты). Работает для боевых и рабочих; у рабочих
+    пишется `CHAKRA_TRANSFER`.
+  * **Заряд чакры** — новый `entity/ai/CloneChakraChargeGoal` (приоритет 0, флаг MOVE, после
+    `ClonePickupLootGoal`): если чакра клона <20% max, он не медитирует, на земле, не в
+    воде/лаве/порошковом снегу/огне и не в бою (`isEngagedInFight`), клон останавливается и заряжает
+    по `ChakraChargeAbility.STAND_RATE` (0.5/тик × бонус `SkillEffect.CHAKRA_CHARGE_RATE`) до
+    `min(60% max, старт+40)`; частицы `ENCHANT` каждые 4 тика; при угрозе/цели заряд прерывается и
+    прерванный гол (работа/бой) возобновляется. Для рабочих — `WorkerTrace.state("CHARGING")` и
+    `event("CHARGE_DONE")`.
+* **Режимы и экипировка клонов в бою (18.12.2026).** `CloneCombatAI`/`CloneMeleeAttackGoal` читают
+  связку «режим кастера + что в руках»:
+  * **Бьякуган + пустая основная рука = Дзюкен.** `JukenEvents` разрешает клону самостоятельную стойку
+    при `ByakuganAbility.isActive(data)` и открытом `juken_stance` (или активной стойке кастера);
+    бонус урона/бронепробитие/выжиг чакры работают при ударе (`onLivingHurt`), а в
+    `tryClonePalmWave` клон платит **8 стамины + 3 чакры** (через `Mastery.cost`, из своих пулов) и
+    бросает `TravellingArcEntity.KIND_JUKEN` (дальность 5→8, полуугол 15→30°, урон = атака клона,
+    цель ручного удара исключается из волны). `CloneMeleeAttackGoal` бьёт волной по цели дальше
+    вытянутой руки (`reach + 0.25` для Дзюкена) до `cloneWaveRange`, если есть LOS и КД готов; в
+    ближнем ударе волна летит следом за рукой. С оружием в основной руке Дзюкен выключен.
+  * **Бьякуган + открытый `rotation` = малая Кайте́н.** `RotationEvents` для клона в 3 блоках от
+    чужого снаряда (не выстрел владельца/союзника/своей стороны) при активном Бьякугане и открытом
+    `rotation`: списывает `Mastery.cost(6)` из чакры клона, персональный кд 20 тиков, отменяет и
+    удаляет снаряд, `ENCHANTED_HIT` + `SHIELD_BLOCK`; у рабочих событие `ROTATION`.
+  * **Сендзюцу + пустая рука = Фрог-ката.** `CloneCombatAI#isFrogKata`: +0.35 к дальности ближнего
+    удара; при попадании `CloneMeleeAttackGoal` толкает цель на 0.35 и 0.12 вверх + `CLOUD`.
+  * **Восемь Врат / Молния = неистовый стиль.** `CloneCombatAI#isRelentless`: клон игнорирует
+    backstab-углы и обход по кольцу (`meleeApproachPoint` идёт прямо к цели), `SKIRMISHER`/`CHIBI` не
+    отскакивают после удара, рывок доступен без ожидания удара; оружейные стили (меч/парирование,
+    щит, лук/трезубец, кунай, ладонный блок, кулак чакры) сохраняются. Существующие способности
+    Шарингана (чтение удара раз в 100 тиков + адаптация до 15%) и защита `CloneModes` не менялись.
+  * **Остальные режимы тоже дают клонам эффект (18.12.2026).** `CloneModes.mitigateBlow`:
+    Тенсейган — входящий урон ×**0.75** (как у игрока), а `ShadowCloneEntity#casterWaterWalks/LavaWalks`
+    считают Тенсейган хождением по воде и лаве; Воля Ооцуцуки — множитель
+    `OtsutsukiWillAbility.incomingDamageFactor`; Дхарма-глаз — входящий ×**0.90** (плюс Колесо Дхармы,
+    если открыт узел); Сенриган — предвидение: отмена одного удара раз в **160** тиков (`showRead`);
+    Камуи-фаза — фазовое уклонение одного удара раз в **120** тиков (`showPhaseDodge`: PORTAL /
+    REVERSE_PORTAL / SMOKE + звук телепорта). Ранее уже работали: Шаринган (чтение/адаптация),
+    Риннеган (+половина ёмкости чакры и передача чакры), Сага (Кацую, Фрог-ката, guard), Шесть Путей
+    (guard + Инь-Ян), Врата/Молния (guard/скорость/урон/ответный разряд), плащи (guard, ModePower,
+    onHit у Хвостатого/Совершенного, чакра у Разделённого), печати (guard/ModePower), Внешняя броня
+    (guard + ×0.8 входящего), Гудодама (множитель входящего), Воля (guard + скорость + ModePower).
+  * **Гендзюцу на убийцу клона (18.12.2026).** `ShadowCloneEntity#die` вызывает
+    `ShadowCloneEvents#onCloneKilledByMob(this, damageSource)` (сервер, после explode, до pop): если
+    клона убил живой `Mob` (не игрок, не клон, не союзник/питомец кастера), у кастера открыт узел
+    `genjutsu`, открыт один глаз (одновременно открыт только один: `AbstractDojutsuAbility` закрывает
+    прежний) — Шаринган даёт шанс **5%**, Риннеган — **10%**, цель
+    проходит `GenjutsuJutsuAbility#canHold` и ещё не под гендзюцу этого кастера. Тогда
+    `GenjutsuJutsuAbility#subdueCloneKiller` применяет то же гендзюцу, что и самостоятельный каст:
+    длительность `DURATION × Mastery.durationFactor × eyeDurationMultiplier` (Шаринган ×2→3,
+    Риннеган ×3→5), `GenjutsuEvents.apply(..., rinnegan)` (у Риннегана — Strength II/Speed I и
+    тройной опыт при распаде), `tryTame` для животных, actionbar `jutsu.genjutsu.cast`, частицы
+    `ENCHANT` и звук `ILLUSIONER_CAST_SPELL`. У рабочих при срабатывании — `WorkerTrace.event
+    ("EYE_GENJUTSU", "victim=... eye=sharingan|rinnegan chance=5|10%")`.
+  * **Цепочка гендзюцу и радиус Риннегана (18.12.2026).** После успешного `apply` в
+    `subdueCloneKiller` вызывается `GenjutsuEvents#markChainSource(victim, rinnegan)`: на жертве
+    ставятся теги `narutoaddon:genjutsu_chain_left/radius/next/rinnegan` — Шаринган даёт **1**
+    заражение в радиусе **5** блоков, Риннеган — **2** заражения в радиусе **8** блоков с задержкой
+    **20** тиков и долей **0.6** от оставшегося времени (не менее 40 тиков). `maybeSpreadChain` в
+    `GenjutsuEvents#onLivingTick` ищет ближайшего подходящего `Mob` вне гендзюцу, проверяет
+    `isValidVictim` (не кастер/союзники/игроки/клоны/уже под гендзюцу) и `canHold`, применяет
+    `GenjutsuEvents.apply(caster, next, duration, rinnegan)`; при `remaining > 0` (Риннеган) цепочка
+    продолжается на следующего (1 звено), частицы `WITCH`/`ENCHANT` вдоль линии и тихий
+    `ILLUSIONER_CAST_SPELL`. Подчинённый убийца уже воюет на стороне кастера: `isValidVictim` не
+    даёт ему целиться в кастера/союзников/клонов, а `findVictim`/`setAttackTarget` наводит на других
+    мобов. `GenjutsuEvents#clear` снимает все chain-теги.
+  * **Эхо прочитанного удара (18.12.2026).** `CloneModes#echoRead` в `mitigateBlow` при чтении
+    Шаринганом: если удар нанесён живым `LivingEntity` вплотную (`source.getEntity() == direct`),
+    это не кастер/союзник/свой клон, клон возвращает **50%** прочитанного урона тем же типом
+    (`new DamageSource(source.typeHolder(), clone, clone)`), частицы `CRIT`/`ENCHANT` + звук
+    `PLAYER_ATTACK_CRIT`; у рабочих — `WorkerTrace.event("EYE_ECHO", ...)`. Стрелы и снимаемая
+    дальнобойная атака эхо не дают.
+  * **Наведение снарядов клонов (18.12.2026).** `CloneProjectileGuidanceEvents` (сервер):
+    `EntityJoinLevelEvent` для `AbstractArrow` с владельцем-клоном (`tickCount <= 1`) при активном
+    у кастера Шарингане или Сенригане. Шаринган — шанс `SharinganAbility.arrowGuidanceChance`
+    (10→35%) и подруливание **0.35**; Сенриган — шанс `Mastery.scaled(..., 0.60→0.90)` и
+    подруливание **0.55**. `TickEvent.LevelTickEvent` ведёт снаряд к цели клона (не кастер/союзники/
+    свои клоны) через `ClipContext` (стены обрывают наведение), 60 тиков; проверяются `AbstractArrowAccessor`
+    (не в земле) и живой клон/цель.
+  * **Гравитационный импульс Тенсейгана (18.12.2026).** `CloneSelfArts#gravityPulse` раз в **60**
+    тиков (вызов из `tick`: `tick % 60 == 0`) при активном Тенсейгане, за **4** чакры клона с
+    резервом 20% (`canSpend`). Радиус **8** блоков, враги не из своей стороны/не клоны: если есть
+    цель в **3.5** блока — отталкивание всех (`Mastery.scaled` 0.55→0.90, +0.25 вверх), иначе
+    притяжение к клону (0.45→0.75, +0.05 вверх); `END_ROD`/`CLOUD`, звук `CONDUIT_ACTIVATE`; у
+    рабочих `GRAVITY_PULSE`.
+  * **Сжатие снаряда Дхарма-глазом (18.12.2026).** `CloneDharmaEyeEvents` на `ProjectileImpactEvent` с
+    `EntityHitResult` в клона: при активном Дхарма-глазе кастера, чужом снаряде (не кастер/союзник/
+    свой клон), кд **60** тиков и оплате **4** чакры клона с резервом (`CloneSelfArts.canSpend`)
+    отменяет событие, удаляет снаряд (`discard`), `ENCHANT`/`SMOKE`/`CRIT` + звук
+    `FIRE_EXTINGUISH`; у рабочих `DHARMA_COMPRESS`.
+  * **Фазовый шаг Камуи (18.12.2026).** `CloneCombatAI#tryKamuiPhaseStep` при активной
+    `KamuiPhaseAbility` у кастера, дистанции **4–12** блоков, LOS, на земле и за свою чакру
+    (`max(3, 6% max)`, резерв 20%) телепортирует клона за спину цели (`target.position - look*1.4`,
+    при узком взгляде — от клона к цели; боковые кандидаты ±0.9, проверка `noCollision`) с общим на
+    уклонение тегом `narutoaddon:clone_kamui_phase` и кд **120** тиков; `PORTAL`/`REVERSE_PORTAL`/
+    `SMOKE` + `ENDERMAN_TELEPORT`. Вызывается из `CloneMeleeAttackGoal` в окне рывка до `tryChakraDash`;
+    рабочие/медитирующие/в воде/лаве не шагают.
+  * **Таран после блока (18.12.2026).** `CloneShieldBlockEvents` (`ShieldBlockEvent` для клона со
+    щитом) и ветка ладонного блока в `KenjutsuTaijutsuEvents` вызывают `CloneCombatAI#ramBlockedAttacker`:
+    по живому атакующему в 4 блоках (не кастер/союзник/свой клон) раз в **60** тиков за **4**
+    стамины клона — толчок 0.95 + 0.25 вверх, Slowness III на 40 тиков, **2.0** magic-урона с
+    `KillCredit.creditHelper`, `SWEEP_ATTACK`/`CRIT` + `PLAYER_ATTACK_KNOCKBACK`; у рабочих `SHIELD_RAM`.
+  * **Воздушная ладонь Бьякугана (18.12.2026).** `CloneByakuganArts#tryAirPalm`: при активном
+    Бьякугане, цели в **3.5–8→12** блоках и LOS, раз в **60** тиков за **6** чакры клона с резервом
+    бьёт коридором шириной **1.2** вдоль луча до **3** врагов (урон `3→5` по освоению, толчок
+    `0.8→1.2` + 0.15 вверх, `CLOUD`/`SWEEP_ATTACK`, `PLAYER_ATTACK_SWEEP`); у рабочих
+    `BYAKUGAN_AIR_PALM`. Вызывается из `CloneMeleeAttackGoal` после Дзюкен-волны.
+  * **Ударная волна Восьми Врат при смерти (18.12.2026).** `ShadowCloneEntity#die` на сервере зовёт
+    `CloneModes#onCloneDeath`: при `gateCount >= 8` (`EightGatesAbility.MAX_GATES`) враги в радиусе
+    **5** блоков получают `ChakraScaling.scaleFlat(8 + 8×mastery)` magic-урона с credit и толчок
+    (0.9→1.2, +0.25 вверх), `EXPLOSION`/`SWEEP_ATTACK`/`CLOUD` + `GENERIC_EXPLODE`; у рабочих
+    `GATE_SHOCKWAVE`.
+  * **Комбо великих мечей (18.12.2026).** `CloneMeleeAttackGoal#handleGreatSwordCombo`: при
+    `ComboSwordItem` в основной руке после попадания с шансом **35%** начинается серия из 2–3
+    ударов в окне **40** тиков; 2-й удар — толчок 0.45 + 0.15 вверх, `SWEEP_ATTACK` и
+    `PLAYER_ATTACK_SWEEP`; 3-й — дополнительный урон `0.5 × ATTACK_DAMAGE` через `KillCredit` и
+    `magic`, `CRIT` + `PLAYER_ATTACK_CRIT`; на время серии кд атаки вдвое короче (минимум 8 тиков),
+    при смене оружия/окна серия сбрасывается.
+  * **Второй пакет фишек клонов (18.12.2026).** Всё ниже — поведение копий при уже активных
+    режимах/глазах/оружии кастера; сами клоны режимы не включают. Центральный тик —
+    `util/CloneExtendedArts#tick` (вызывается из `ShadowCloneEntity#tick` на сервере), события —
+    `events/CloneExtendedEvents`.
+    * **Плащи (штатно существовавшие пассивные руки сохранены).** У хвостатого плаща и раньше был
+      пассивный удар хвостом: `CloneArms#tailedSweep` каждые 20 тиков за 2 чакры бил всех агрессоров
+      в радиусе `3→5` (урон `8→16` по освоению) и отбрасывал на 0.4; у чакра-плаща `chakraTail`
+      (1 чакра, радиус 2.5→4, урон 3→6) и у совершенного плаща `perfectArms` (2 чакры, 2 руки из
+      4, радиус 3→5) тоже были. Теперь `tailedSweep` ближайшего врага подтягивает к клону на **0.55**,
+      вешает Slowness II на **30** тиков и сыплет `SOUL_FIRE_FLAME`; `perfectArms` первый поражённый
+      дополнительно удерживает (Slowness III 20 тиков, подтягивание 0.25). Совершенный плащ также
+      прикрывает владельца: `CloneExtendedArts#tryPerfectCloakGuard` на `LivingHurtEvent` владельца
+      снижает урон на **25%** за **8** чакры клона с резервом и кд **60** тиков (выбирается ближайший
+      клон; `SOUL_FIRE_FLAME`/`END_ROD`, у рабочего `CLOAK_GUARD`). Чакра-плащ даёт клону
+      `tryChakraCloakBlock` в `CloneModes.mitigateBlow`: раз в **60** тиков за **5** чакры клона
+      отменяет входящий удар/снаряд щупальцем (`FLAME`/`ENCHANT`/`SWEEP_ATTACK`, `SHIELD_BLOCK`,
+      `CHAKRA_TENTACLE`). Разделённый плащ: `CloneSelfArts#dividedShare` раз в **20** тиков при
+      `DividedCloakAbility.isActive(owner)` передаёт **2** чакры (ценой 2) самому нуждающемуся
+      соседнему клону (доля <0.85) или владельцу в **10** блоках, с `SOUL`-нитью и `CLOAK_SHARE`.
+    * **Шесть Путей и Гудодама.** `tickSixPathsArt`: при `SixPathsModeAbility.isActive(owner)` раз в
+      **60** тиков за **4** чакры с резервом, если цель в 12 блоках и есть LOS, чередует: сферу
+      (`scaleFlat(5+3×mastery)`, толчок 0.4, `SQUID_INK`/`END_ROD`/`SWEEP_ATTACK`, `SIX_PATHS_ORB`) и
+      чёрный стержень (`EnemyChakra.drain(10+10×mastery)`, `EnemyChakra.silence(60)`, Slowness II 30
+      тиков, `SIX_PATHS_ROD`). При `GudodamaFormAbility.isActive(data)` сфера-компаньон в
+      `CloneExtendedEvents` раз в **60** тиков за **4** чакры гасит чужой снаряд (`SQUID_INK`/`END_ROD`,
+      `SHULKER_BULLET_HIT`, `GUDODAMA_BLOCK`), а `CloneExtendedArts#onCloneDeath` (вызов из `die` рядом
+      с `CloneModes.onCloneDeath`) взрывается по врагам в радиусе **4** на `scaleFlat(5+5×mastery)` с
+      толчком (`GUDODAMA_BURST`).
+    * **Молния и Сендзюцу.** При активной Молнии удар клона в `CloneExtendedEvents` раз в **40** тиков
+      за **3** чакры (резерв) пускает дугу по 1–2 врагам в 6 блоках от цели на `scaleFlat(3+2×mastery)`
+      (`ELECTRIC_SPARK`, `LIGHTNING_BOLT_THUNDER`, `LIGHTNING_CHAIN`); `tickLightningTrail` оставляет
+      `ELECTRIC_SPARK` за движущимся клоном каждые 4 тика. В Сендзюцу `tickSageRest` вне боя
+      (`target==null && !isEngagedInFight`) раз в **40** тиков даёт клону **+5** чакры и `heal(1)`,
+      а также лечит/снимает яд и иссушение у союзников в 8 блоках (`HEART`/`HAPPY_VILLAGER`,
+      `SAGE_REST`); старые `Katsuyu`/`yinYang`/`medic` сохранены.
+    * **Глаза.** Шаринган: чтение запоминает противника на **600** тиков
+      (`rememberSharinganStyle`), даёт **−10%** входящего от него (`CloneModes.mitigateBlow`) и
+      **+10%** исходящего (`CloneExtendedEvents`, `SHARINGAN_STYLE`). Сенриган: успешное уклонение
+      ставит на атакующего метку на **200** тиков; следующий удар клона наносит **+25%** и тратит
+      метку (`markSenriganDeath`/`consumeSenriganMark`, `SENRIGAN_MARK`). Риннеган:
+      `tickRinneganForce` раз в **80** тиков за **5** чакры (резерв): цель в 3.5 блока — оттолкнуть
+      врагов в радиусе 5 (`0.55→0.75`), иначе цель в 12 блоках — притянуть одну цель
+      (`0.55→0.75`), `WITCH`/`REVERSE_PORTAL` (`RINNEGAN_PUSH`/`RINNEGAN_PULL`). Бьякуган: удар клона
+      добавляет `ScalingDamage.shareDamage(target, 0.01)` (1% maxHP) и бронепробитие **0.15** через
+      `KabutowariEvents.piercedAmount` (если это не Дзюкен-клон; `BYAKUGAN_PIERCE`). Дхарма-глаз:
+      `tickDharmaSize` раз в **200** тиков за **6** чакры (резерв) на **80** тиков меняет размер
+      клона — `0.65` (15% шанс уклонения в `mitigateBlow`) или `1.4` (в ближнем бою +10% урона и
+      толчок 0.25); масштаб синкан через `DATA_SIZE_SCALE` и `ShadowCloneEntity#getDimensions`,
+      `DHARMA_SIZE`.
+    * **Оружие.** `CloneExtendedEvents` для удара клона: Самехада — `chakraBite`, вытягивает чакру
+      у Player-цели, кладёт в лезвие/чакры владельца (`addChakraEaten` + `ownerShare`), клону
+      `+min(4, 5% bite)` чакры, владельцу `+1 HP` с кд **20** тиков (`SAMEHADA_BITE`); Хирамекарей —
+      `HiramekareiAbility.charge` на удар, при заряде ≥**50** и кд **100** тиков за **8** чакры
+      AoE-волна по до **5** врагам в `releaseRadius` на `0.6×releaseDamage×scaleFlat` с толчком,
+      заряд обнуляется (`HIRAMEKAREI_BLAST`), текущая цель получает +половину волны к удару;
+      Кабуто́вари — `applyShatter(1)`, `damageBonus`, `piercedAmount` по `shatterPierce`, износ
+      `+3/+1` (`KABUTOWARI_HIT`), а `ShieldBlockEvent` с клоном-атакующим обнуляет блок, ломает щит
+      и даёт `+5` износа (`KABUTOWARI_SHIELD`); Киба — `meleeBonus + shockDamage` по погоде и цепь
+      по 1–3 врагам (гроза `maxTargets-1`/8, дождь 3/8, ясно 1/6) через `WeaponArtDamage.spread`
+      (`KIBA_CHAIN`). Существующие события для игрока не менялись.
+    * **Полевая поддержка.** `tickFieldMedic` при узле `mechanic:clone_medic` раз в **20** тиков
+      лечит союзных игроков в 8 блоках на `max(0.5, 2% maxHP)` и снимает `POISON`/`WITHER`/
+      `SLOWNESS`/`WEAKNESS` за **3** чакры (резерв) (`FIELD_MEDIC`). Рабочий при атаке
+      (`getLastHurtByMob` в 40 тиках) раз в **100** тиков пускает дымовой сигнал (`CAMPFIRE_*`/
+      `SMOKE`, `BELL_BLOCK`), наводит до **3** боевых клонов в 16 блоках на атакующего и пишет
+      владельцу `message.narutoaddon.worker.call_help` (`CALL_FOR_HELP`). Курьер: ПКМ по своему
+      клону предметом кладёт запрос `courier_request` и пишет `fetch_started`; `tickCourier` берёт до
+      стака из `INinjaData#getSupplyChest()`, несёт в `courier_item`, у владельца в 3 блоках отдаёт
+      `placeItemBackInInventory` (`fetch_done`) или пишет `fetch_empty`; при `pop` pending
+      возвращается в сундук/выпадает (`onClonePop`). Пассивно пополняет стрелы (до 127) и кунаи (до
+      32) из сундука через `ShadowCloneEntity#addCopiedAmmo/addCopiedKunai`. `tickPotionUse` при
+      низком HP рабочего (≤50%) или guard (≤35% `guardMax`) раз в **100** тиков расходует из
+      инвентаря владельца военную пилюлю (`+35` чакры, Speed/DigSpeed/Regen), лечебное зелье
+      (`HEAL`/`REGENERATION`/`ABSORPTION`) или Акимичи-пилюлю (Strength II/III/V на 20 c), лечит
+      здоровье и возвращает 25% guard (`FIELD_MEDICINE`); добавлены lang-ключи в `en_us`/`ru_ru`.
+    * **Парные техники.** `tickPairedArt` раз в 40 тиков ищет партнёра (свой не-рабочий клон в 4
+      блоках с той же целью; лидер — меньший id), оба платят по **4** чакры (резерв), кд **80**;
+      Сендзюцу — парный Расенган (`8+4×mastery` Sage, толчок 1.1, `ENCHANT`/`CLOUD`/`SWEEP_ATTACK`,
+      `PAIRED_RASENGAN`); Молния — дуга по 3 врагам в 5 блоках (`4+2×mastery` Lightning,
+      `PAIRED_LIGHTNING`); иначе — элементальный взрыв по 3 врагам в 3.5 блоках (`4+2×mastery`,
+      `FLAME`/`CLOUD`, поджог 2 c, `PAIRED_BURST`).
+    * **Полёт и лазание.** `tickTraversal` (не рабочие/не медитирующие): при открытом Сенригане или
+      Тенсейгане клон может лететь к цели/владельцу — `setNoGravity(true)`, `navigation.stop()`,
+      скорость **0.28** по горизонтали и ±0.2 по вертикали, стоимость **0.2** чакры/тик,
+      `END_ROD` каждые 8 тиков; при закрытии глаза/нехватке чакры гравитация возвращается. При узле
+      `chakra_adhesion` клон при `horizontalCollision` и цели/владельце выше взбирается по стене
+      (`Y = max(current, 0.18+0.12×mastery)`, **0.1** чакры/тик), а под твёрдым потолком в воздухе
+      удерживается `noGravity` и ползёт к цели/владельцу по горизонтали 0.12/тик за **0.1** чакры;
+      при потере опоры/чакры гравитация возвращается.
 * `CloneFollowOwnerGoal` отказывается работать у рабочих, как и у медитирующих. **Добыча идёт в походный
   сундук** — контейнер, который живёт в данных владельца (см. ниже), поэтому он доступен всегда:
   `ShadowCloneEntity#collect` (звать из всех рабочих голов и из `ShadowCloneEvents#onLivingDrops` для
@@ -876,6 +1205,21 @@
   Экран рисует ванильную `textures/gui/container/generic_54.png`, полосу прокрутки и бейдж количества, а
   `renderBackground(GuiGraphics)` переопределён в **no-op** — именно он затемнял мир серым при открытии
   любого контейнера.
+
+  **Поиск, сортировка и 3–7 рядов (17.12.2026).** `SupplyChestScreen` в майнкрафтовском стиле:
+  ванильный `EditBox` в заголовке сундука (hint = название «Призыв: Походный сундук», пустой hint
+  не считается запросом), три ванильных `Button` в серой панели слева (`SIDEBAR_WIDTH = 88`,
+  `IMAGE_WIDTH = 176 + 88`, слоты сдвинуты на `SIDEBAR_WIDTH`): режим сортировки, направление ↑/↓,
+  число рядов. Сервер — источник правды: `ServerSupplyChestViewPacket` несёт query/режим/направление/
+  ряды, `SupplyChestMenu#applyClientView` пересчитывает `viewOrder` (реальные слоты в порядке показа;
+  префиксы `#` описание по тултипу, `$` теги `ItemStack#getTags`, `@` namespace + displayName мода,
+  пробел = AND) и при смене числа рядов переоткрывает меню через `openScreen`.
+  `SupplyChestWindow` на сервере мапит локальный слот через `viewOrder[offset + local]` (лишние клетки -
+  пустые), на клиенте хранит локальные шаблоны; `ClientboundSupplyChestPacket` теперь несёт количества
+  по видимым слотам окна и `resultRows` (для скроллбара/пустого поиска), а не весь массив сундука.
+  `SortMode`: default (кол-во↓, имя), name, amount, mod + направление; при Shift (`frozen`) порядок
+  сохраняется вместе с призраками, после отпускания — пересортировка. Выбранные ряды (default 3,
+  clamp 3..7) лежат в `SupplyChestContainer` (`ViewRows` в NBT). `PROTOCOL_VERSION = 17`.
 
 * **XP и дропы клона — владельцу/в мешок.** `events/KillCreditEvents#onLivingDeath`
   (`LivingDeathEvent`): если `event.getEntity().getKillCredit()` — не игрок, а клон или марионетка

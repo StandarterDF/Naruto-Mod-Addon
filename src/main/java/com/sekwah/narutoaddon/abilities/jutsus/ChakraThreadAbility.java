@@ -235,8 +235,7 @@ public class ChakraThreadAbility extends Ability implements Ability.Channeled {
 
     /** Anything alive is fair game except the caster, their allies and untouchable players. */
     private static boolean canCatch(Player caster, LivingEntity target) {
-        if (target == caster || target.isRemoved() || target.isSpectator() || target.isAlliedTo(caster)
-                || Friends.areFriends(caster, target)) {
+        if (target == caster || target.isRemoved() || target.isSpectator() || Friends.isOwnSide(caster, target)) {
             return false;
         }
         return !(target instanceof Player player) || (!player.isCreative() && !player.isSpectator());

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SSS",
+    "SSS",
+    "SSS"
+  ],
+  "key": {
+    "S": {
+      "item": "narutoaddon:chakra_seal"
+    }
+  },
+  "result": {
+    "item": "narutoaddon:compressed_chakra_seal_1",
+    "count": 1
+  }
+}

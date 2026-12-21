@@ -2,15 +2,19 @@ package com.sekwah.narutoaddon.events;
 
 import com.sekwah.narutoaddon.abilities.jutsus.SenriganFlightAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.SenriganSightAbility;
+import com.sekwah.narutoaddon.item.NarutoItems;
 import com.sekwah.narutoaddon.util.SenriganPossessionLock;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.event.entity.living.LivingDamageEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingHealEvent;
 import net.minecraftforge.event.entity.living.LivingSwapItemsEvent;
+import net.minecraftforge.event.entity.player.AttackEntityEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -68,11 +72,14 @@ public class SenriganEvents {
             return;
         }
         // The borrowed body wears the clone's real health on the vanilla bar: damage that gets
-        // through drains it for real. A blow that would empty the bar does not kill the caster and
-        // does not spend a totem - the blow is cancelled and the caster is sent home instead.
+        // through drains it for real. A lethal blow spends a borrowed Totem of Undying if the body
+        // entered with one (vanilla effects, caster stays in the clone); without one the blow is
+        // cancelled and the caster is sent home.
         if (damage >= player.getHealth()) {
             event.setAmount(0.0f);
-            SenriganSightAbility.endPossession(player);
+            if (!SenriganSightAbility.consumeBorrowedTotem(player)) {
+                SenriganSightAbility.endPossession(player);
+            }
             return;
         }
         SenriganSightAbility.recordBodyDamage(player, damage);
@@ -92,12 +99,42 @@ public class SenriganEvents {
         if (!(event.getEntity() instanceof Player player)) {
             return;
         }
-        if (!SenriganPossessionLock.isMainSlotLocked(player)) {
-            return;
-        }
-        if (player.getInventory().selected == SenriganPossessionLock.LOCKED_HOTBAR_SLOT) {
+        if (SenriganPossessionLock.isLockedSlot(player, player.getInventory().selected)) {
             event.setCanceled(true);
         }
+    }
+
+    /**
+     * The borrowed kunai copy in the locked second slot is meant to be thrown with right-click
+     * only. Left-clicking an entity or a block would swing or chew through it as a melee weapon
+     * and block breaker, so those two left-click paths are refused while the copy is selected.
+     */
+    @SubscribeEvent
+    public static void onAttackBorrowedKunai(AttackEntityEvent event) {
+        if (isHoldingLockedBorrowedKunai(event.getEntity())) {
+            event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onLeftClickBlockWithBorrowedKunai(PlayerInteractEvent.LeftClickBlock event) {
+        if (isHoldingLockedBorrowedKunai(event.getEntity())) {
+            event.setCanceled(true);
+        }
+    }
+
+    private static boolean isHoldingLockedBorrowedKunai(Player player) {
+        if (player == null || !SenriganPossessionLock.isPossessing(player)) {
+            return false;
+        }
+        int selected = player.getInventory().selected;
+        if (selected != SenriganPossessionLock.LOCKED_AMMO_SLOT
+                || !SenriganPossessionLock.isAmmoSlotLocked(player)) {
+            return false;
+        }
+        ItemStack held = player.getMainHandItem();
+        return !held.isEmpty() && held.is(NarutoItems.KUNAI.get())
+                && SenriganSightAbility.isBorrowedCopy(held);
     }
 
     @SubscribeEvent

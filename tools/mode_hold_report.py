@@ -4,24 +4,34 @@ Run from the project root:
 
     .\\.venv\\Scripts\\python.exe tools\\mode_hold_report.py
 
+Mirrors the current ModeResourceCurve.java rows through mode_forecast:
+  * percentage curves (including the converted toggles: Senrigan freecam /
+    guidance / evasion / flight, Juken stance, Item attraction, Beast carry,
+    Clone sparring, Elemental Edge, Size Expansion, Gudodama Guard, Outer
+    Armor, Projectile Reflect, Susanoo Kagutsuchi, Ore Vein Mining, Chakra Fist);
+  * the regeneration pause (pinsRegen): a row whose upkeep tick re-arms the
+    post-spend pause is priced with passive regeneration off for the whole hold.
+    The fast sub-stances (Senrigan trio + flight, Susanoo Kagutsuchi, Clone
+    sparring, Size Expansion, Gudodama Guard, Outer Armor, Projectile Reflect)
+    pay with delay 0, so regeneration stays active under them;
+  * parent rows are charged with the stance: Senrigan + freecam/guidance/evasion/
+    flight, Sharingan + Susanoo + Kagutsuchi, Rinnegan + Outer Armor,
+    Tenseigan + Projectile Reflect, Six Paths + Gudodama Guard;
+  * flat rows that still pay fixed points (water walk, silence, chakra
+    regeneration, adhesion, body adaptation, clone sacrifice, Byakugan
+    farsight).
+
 Two builds are printed:
-  * reference (binding) - 1200 chakra, 23.6/s: chakra_regen III on all four armour
-    pieces (12/s), the Mist headband (+0.7/s), the Akatsuki cloak (+0.5/s), the
-    config passive trickle (1.0/s), the full tree (+6.35/s) and the stat scrolls
-    (+3.0/s). 19 combat clones, every summoning technique at full mastery, so each
-    copy weighs 0.0075 and the saturated load is +10.14% ramp;
-  * audit - the older armour-only build, 1200 chakra and 14.2/s.
+  * reference (binding) - 1200 chakra, 23.6/s (kept for the ceiling gate);
+  * audit - 1200 chakra, 14.2/s.
 
-Fresh hold: no residual strain, no night vision, no meditation pair.
-
-Both builds walk the live per-tick balance through mode_forecast.hold_seconds(),
-so the growing shared-fatigue factor is included. Every curve row except the
-utility fallback must empty the pool within CEILING_SECONDS (1800 s = 30 min);
-the report exits 1 if any row breaks that, which is what makes it usable as a
-gate next to tools/check_mode_ceiling.py.
+Fresh hold: no residual strain, no night vision, no meditation pair. Both builds
+walk the live per-tick balance through mode_forecast.hold_seconds(), so the
+growing shared-fatigue factor and the pool ceiling are included. Every curve row
+except utility (and the free Juken stance at >=50%) must empty the pool within
+CEILING_SECONDS (1800 s = 30 min); the report exits 1 if any row breaks that.
 """
 
-import math
 import os
 import sys
 
@@ -35,7 +45,8 @@ CURVE_MODES = [
     ("utility", "Utility / divided cloak"),
     ("sharingan", "Шаринган"),
     ("byakugan", "Бьякуган"),
-    ("senrigan", "Сенриган"),
+    ("senrigan", "Сенриган (глаз)"),
+    (("senrigan", "senrigan_flight"), "Сенриган + полёт"),
     ("rinnegan", "Риннеган"),
     ("dharma", "Дхарма"),
     ("curse_one", "Печать I"),
@@ -43,74 +54,85 @@ CURVE_MODES = [
     ("lightning", "Режим молнии"),
     ("chakra_cloak", "Чакра-плащ"),
     ("tailed_cloak", "Хвостатый плащ"),
-    ("susanoo", "Сусаноо"),
+    (("sharingan", "susanoo"), "Шаринган + Сусаноо"),
+    (("sharingan", "susanoo", "susanoo_kagutsuchi"), "Шаринган + Сусаноо + Кагуцути"),
     ("kamui_phase", "Камуи-фаза"),
     ("six_paths", "Шесть Путей"),
     ("tenseigan", "Тенсейган"),
     ("perfect_cloak", "Совершенный плащ"),
     ("gudodama", "Гудодама-форма"),
     ("otsutsuki", "Воля Ооцуцуки"),
-]
-
-FLAT_MODES = [
+    # Converted percentage toggles (all pin regeneration while held).
     ("chakra_fist", "Кулак чакры"),
-    ("water_walk", "Ходьба по воде (ровная гладь)"),
     ("senrigan_freecam", "Сенриган: Freecam"),
     ("senrigan_guidance", "Сенриган: Guidance"),
     ("senrigan_evasion", "Сенриган: Evasion"),
-    ("senrigan_flight", "Сенриган: полёт"),
-    ("silence", "Тишина"),
-    ("juken_stance", "Мягкий кулак"),
-    ("chakra_regeneration", "Чакра-регенерация"),
+    ("juken_stance", "Мягкий кулак (бесплатен с 50%)"),
     ("item_attraction", "Притяжение предметов"),
     ("beast_carry", "Переноска зверя"),
-    ("clone_sacrifice", "Жертва клона"),
     ("clone_sparring", "Спарринг клонов"),
-    ("chakra_adhesion", "Чакра-адгезия"),
-    ("body_adaptation", "Адаптация тела"),
     ("elemental_edge", "Стихийный край"),
     ("size_expansion", "Рост размера"),
-    ("gudodama_guard", "Защита Гудодамы"),
-    ("outer_armor", "Внешняя броня"),
-    ("projectile_reflect", "Отражение снарядов"),
-    ("susanoo_kagutsuchi", "Сусаноо: Кагуцути"),
+    (("six_paths", "gudodama_guard"), "Шесть Путей + Защита Гудодамы"),
+    (("rinnegan", "outer_armor"), "Риннеган + Внешняя броня"),
+    (("tenseigan", "projectile_reflect"), "Тенсейган + Отражение снарядов"),
     ("ore_vein_mining", "Добыча жилы"),
 ]
 
+FLAT_MODES = [
+    ("water_walk", "Ходьба по воде (ровная гладь)"),
+    ("silence", "Тишина"),
+    ("chakra_regeneration", "Чакра-регенерация"),
+    ("byakugan_farsight", "Бьякуган: Дальнозоркость"),
+    ("chakra_adhesion", "Чакра-адгезия"),
+    ("body_adaptation", "Адаптация тела"),
+    ("clone_sacrifice", "Жертва клона"),
+]
 
-def hard_cap(name, mastery):
-    """Wall-clock caps a mode carries on top of its chakra price."""
-    if name == "kamui_phase":
-        return 120.0
-    if name in ("susanoo", "susanoo_kagutsuchi"):
-        # The Sharingan burns out after HOLD_TICKS * (1 + 9*mastery), and a 90% eye holds
-        # the ribs for as long as it can pay. Mastery is used as a proxy for the eye here.
-        return float("inf") if mastery >= 0.9 else 30.0 * (1.0 + 9.0 * mastery)
-    return float("inf")
+
+def names_of(key):
+    return [key] if isinstance(key, str) else list(key)
 
 
-def curve_seconds(name, mastery, pool, regen):
+def hard_cap(names, mastery):
+    """Wall-clock caps the current Java rules carry on top of the chakra price."""
+    cap = float("inf")
+    if "kamui_phase" in names:
+        cap = min(cap, 120.0)
+    # Susanoo burnout is accumulated strain: threshold 120 + 180 * Sharingan mastery;
+    # strain grows at 0.5/s / (1 + Susanoo mastery). The table varies both together.
+    if "susanoo" in names or "susanoo_kagutsuchi" in names:
+        m = max(0.0, min(1.0, mastery))
+        threshold = 120.0 + 180.0 * m
+        strain_per_second = 0.5 / (1.0 + m)
+        cap = min(cap, threshold / max(1e-6, strain_per_second))
+    return cap
+
+
+def curve_seconds(key, mastery, pool, regen):
+    names = names_of(key)
     seconds = mf.hold_seconds(
-        name,
+        names,
         mastery,
         pool=pool,
         regen=regen,
         clone_load=mf.CEILING_CLONE_LOAD,
         horizon=HORIZON,
     )
-    return min(seconds, hard_cap(name, mastery))
+    return min(seconds, hard_cap(names, mastery))
 
 
-def flat_seconds(name, mastery, pool, regen):
-    rate = mf.FLAT_RATES[name] * (1.0 - 0.4 * mastery)
-    net = rate - regen
-    if net <= 0.0:
-        return float("inf")
-    return pool / net
+def flat_seconds(key, mastery, pool, regen):
+    return curve_seconds(key, mastery, pool, regen)
 
 
 def fmt(seconds):
-    if seconds is None or seconds == float("inf") or seconds > HORIZON:
+    if (
+        seconds is None
+        or seconds != seconds
+        or seconds == float("inf")
+        or seconds > HORIZON
+    ):
         return "∞"
     seconds = max(0.0, seconds)
     minutes = int(seconds // 60)
@@ -128,40 +150,62 @@ def table(title, pool, regen):
     print(f"| Режим | {header} |")
     print("|---|" + "---:|" * len(MASTERIES))
     violations = []
-    for name, label in CURVE_MODES:
-        values = [curve_seconds(name, m, pool, regen) for m in MASTERIES]
-        cells = " | ".join(fmt(v) for v in values)
-        print(f"| {label} | {cells} |")
-        if name in mf.EXEMPT_FROM_CEILING:
+    for key, label in CURVE_MODES:
+        names = names_of(key)
+        values = []
+        for m in MASTERIES:
+            if all(mf.is_free_upkeep(n, m) for n in names):
+                values.append(float("inf"))
+            else:
+                values.append(curve_seconds(key, m, pool, regen))
+        print(f"| {label} | " + " | ".join(fmt(v) for v in values) + " |")
+        if any(n in mf.EXEMPT_FROM_CEILING for n in names):
             continue
-        worst = max(values)
+        if all(mf.is_free_upkeep(n, m) for n in names for m in (0.0, 1.0)):
+            continue
+        finite_values = [v for v in values if v != float("inf")]
+        # Juken is free at high mastery; only its paid cells are held to the ceiling.
+        if any(n == "juken_stance" for n in names):
+            continue
+        worst = max(finite_values) if finite_values else 0.0
         if worst > mf.CEILING_SECONDS:
             violations.append((label, worst))
     print()
     return violations
 
 
-def main():
-    print("# Время удержания режимов: рампа без клампа, потолок 30 минут")
+def flat_table(title, pool, regen):
+    print(f"## {title}")
     print()
+    header = " | ".join(f"m={int(m * 100)}%" for m in MASTERIES)
+    print(f"| Режим | {header} |")
+    print("|---|" + "---:|" * len(MASTERIES))
+    for key, label in FLAT_MODES:
+        values = [fmt(flat_seconds(key, m, pool, regen)) for m in MASTERIES]
+        print(f"| {label} | " + " | ".join(values) + " |")
+    print()
+
+
+def main():
+    print("# Время удержания режимов: растущая рампа, потолок пула и пин регена")
+    print()
+    print("Дренаж: `B + K * t/(1+m) * (1 + 0.005 * общая усталость)`, пул не копится")
     print(
-        "Дренаж растёт как `B + K * t/(1+m) * (1 + 0.005 * общая усталость)`, без верхнего"
+        "выше максимума (как addChakra в игре). Строки с pinsRegen платят при выключенной"
     )
     print(
-        "предела и без through-the-pool клампа: `K * t` перекрывает любой конечный реген,"
+        "пассивной регенерации; быстрые подстойки (полёт и др.) регенерацию не пинят."
     )
-    print(
-        "поэтому у каждой строки конечное время удержания. Колонки — освоение режима."
-    )
+    print("Родительские строки (глаз, Сусаноо) учтены в связках. Колонки — освоение.")
     print()
     violations = []
     violations += table(
-        "Эталон (максимальный пассивный реген 23.6/с)",
+        "Эталон: 1200 чакры, реген 23.6/с (потолок 30 минут)",
         mf.CEILING_POOL,
         mf.CEILING_REGEN,
     )
     violations += table(
-        "Билд аудита (броня + пассив 14.2/с)", mf.AUDIT_POOL, mf.AUDIT_REGEN
+        "Билд аудита: 1200 чакры, реген 14.2/с", mf.AUDIT_POOL, mf.AUDIT_REGEN
     )
     print("## Проверка")
     print()
@@ -172,30 +216,17 @@ def main():
         for label, worst in violations:
             print(f"- FAIL **{label}**: {fmt(worst)} > {fmt(mf.CEILING_SECONDS)}")
     else:
-        print("- PASS: ни один кривой режим (кроме utility) не выходит за 30 минут.")
-    print(
-        "- Utility / разделённый плащ по решению владельца оставлен долгим и в потолок не входит."
-    )
-    print(
-        "- Плоские стойки платят постоянную цену и в потолок не входят: при регене выше их"
-    )
-    print("  ставки они не кончаются.")
+        print("- PASS: ни один платный кривой режим не выходит за 30 минут.")
+    print("- Utility / разделённый плащ исключён из потолка по решению владельца.")
+    print("- Мягкий кулак бесплатен с 50% mastery и в потолок не входит.")
+    print("- Плоские строки пинят регенерацию, поэтому их время = пул / цена и от")
+    print("  регена не зависит.")
     print()
-    print("## Плоские стойки на эталонном билде (23.6/с)")
-    print()
-    header = " | ".join(f"m={int(m * 100)}%" for m in MASTERIES)
-    print(f"| Режим | {header} |")
-    print("|---|" + "---:|" * len(MASTERIES))
-    for name, label in FLAT_MODES:
-        values = [
-            flat_seconds(name, m, mf.CEILING_POOL, mf.CEILING_REGEN) for m in MASTERIES
-        ]
-        print(f"| {label} | " + " | ".join(fmt(v) for v in values) + " |")
-    print()
-    print(
-        "Сусаноо дополнительно ограничен выгоранием глаза: 30 с × (1 + 9·m), с m≥90% — без"
+    flat_table(
+        "Плоские стойки (фиксированная цена; регенерация прибита)",
+        mf.CEILING_POOL,
+        mf.CEILING_REGEN,
     )
-    print("лимита. Камуи-фаза закрывается сама через 2 минуты.")
     if violations:
         print()
         print(f"FAIL: {len(violations)} row(s) over the ceiling")

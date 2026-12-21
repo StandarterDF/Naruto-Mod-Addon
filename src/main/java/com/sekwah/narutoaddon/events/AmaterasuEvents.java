@@ -75,9 +75,19 @@ public class AmaterasuEvents {
     /** Who lit it, for kill credit. */
     private static final String CASTER_TAG = "narutomod:amaterasu_caster";
 
+    /**
+     * Set when a shadow clone lights the flame, not the caster directly. The kill still names the
+     * caster, but the experience is handed to them directly instead of dropping orbs at the body.
+     */
+    public static final String HELPER_OWNER_TAG = "narutomod:amaterasu_helper_owner";
+
     /** How long the black flame burns at the weakest and strongest mastery, in ticks. */
     private static final int MIN_DURATION = 20 * 60 * 6;
     private static final int MAX_DURATION = 20 * 60 * 14;
+
+    /** Clone point-target Amaterasu is shorter: 10 to 30 seconds, scaled by the owner's mastery. */
+    public static final int CLONE_MIN_DURATION = 20 * 10;
+    public static final int CLONE_MAX_DURATION = 20 * 30;
 
     /** How often it bites, and the flat part of the bite at the weakest and strongest mastery. */
     private static final int DAMAGE_INTERVAL = 20;
@@ -153,6 +163,33 @@ public class AmaterasuEvents {
      * living, sensible one.
      */
     public static void ignite(ServerLevel level, LivingEntity target, Player caster) {
+        float stretch = stretch(masteryOf(caster));
+        ignite(level, target, caster, Math.round(Mth.lerp(stretch, MIN_DURATION, MAX_DURATION)));
+    }
+
+    /** A clone's point-target Amaterasu: same black flame, but experience is paid to the caster. */
+    public static void igniteForClone(ServerLevel level, LivingEntity target, Player caster,
+                                      int durationTicks) {
+        ignite(level, target, caster, durationTicks, true);
+    }
+
+    /** Duration in ticks for a clone's point-target Amaterasu: 10 s to 30 s by owner mastery. */
+    public static int cloneDurationTicks(Player caster) {
+        float stretch = stretch(masteryOf(caster));
+        return Math.round(Mth.lerp(stretch, CLONE_MIN_DURATION, CLONE_MAX_DURATION));
+    }
+
+    /**
+     * Fixes the black flame onto a creature for an explicit duration, still scaled by the caster's
+     * mastery for damage. Server side only.
+     */
+    public static void ignite(ServerLevel level, LivingEntity target, Player caster,
+                              int durationTicks) {
+        ignite(level, target, caster, durationTicks, false);
+    }
+
+    private static void ignite(ServerLevel level, LivingEntity target, Player caster,
+                               int durationTicks, boolean helper) {
         // The caster's friends are not fuel. Every ignition path (the eye, the black shuriken, the
         // disc, the second Susanoo stage, a scattered Kagutsuchi flame) ends here, so a stray melee
         // blow between two friends can no longer turn one of them into a bonfire. A flame that is
@@ -177,10 +214,14 @@ public class AmaterasuEvents {
         float stretch = stretch(mastery);
         float flat = Mth.lerp(stretch, MIN_BURN_DAMAGE, MAX_BURN_DAMAGE);
         CompoundTag data = target.getPersistentData();
-        data.putLong(UNTIL_TAG, level.getGameTime()
-                + Math.round(Mth.lerp(stretch, MIN_DURATION, MAX_DURATION)));
+        data.putLong(UNTIL_TAG, level.getGameTime() + durationTicks);
         data.putFloat(DAMAGE_TAG, flat);
         data.putString(CASTER_TAG, caster.getUUID().toString());
+        if (helper) {
+            data.putString(HELPER_OWNER_TAG, caster.getUUID().toString());
+        } else {
+            data.remove(HELPER_OWNER_TAG);
+        }
         // Whatever was already burning is irrelevant next to the black flame; clearing it also
         // stops vanilla fire from ticking alongside and doubling the visuals.
         target.clearFire();
@@ -268,6 +309,7 @@ public class AmaterasuEvents {
                     Mth.lerp(stretch, MIN_BURN_DAMAGE, MAX_BURN_DAMAGE));
         }
         data.putString(CASTER_TAG, caster.getUUID().toString());
+        data.remove(HELPER_OWNER_TAG);
         level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, target.getX(),
                 target.getY() + target.getBbHeight() * 0.5d, target.getZ(),
                 12, 0.4d, 0.4d, 0.4d, 0.02d);
@@ -282,6 +324,7 @@ public class AmaterasuEvents {
         data.remove(UNTIL_TAG);
         data.remove(CASTER_TAG);
         data.remove(DAMAGE_TAG);
+        data.remove(HELPER_OWNER_TAG);
         if (entity.level() instanceof ServerLevel level) {
             level.sendParticles(ParticleTypes.LARGE_SMOKE, entity.getX(),
                     entity.getY() + entity.getBbHeight() * 0.5d, entity.getZ(),

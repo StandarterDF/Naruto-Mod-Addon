@@ -36,6 +36,7 @@ public class NarutoAddonMod {
         com.sekwah.narutoaddon.enchantment.NarutoEnchantments.register(modEventBus);
         com.sekwah.narutoaddon.gameevents.NarutoGameEvents.register(modEventBus);
         com.sekwah.narutoaddon.loot.NarutoLootModifiers.register(modEventBus);
+        com.sekwah.narutoaddon.recipes.NarutoRecipes.register(modEventBus);
         com.sekwah.narutoaddon.menu.NarutoMenus.register(modEventBus);
         com.sekwah.narutoaddon.sounds.NarutoSounds.register(modEventBus);
         com.sekwah.narutoaddon.world.NarutoPaintings.register(modEventBus);
@@ -58,6 +59,7 @@ public class NarutoAddonMod {
         event.enqueueWork(com.sekwah.narutoaddon.client.NarutoClientItems::register);
         event.enqueueWork(com.sekwah.narutoaddon.client.NarutoClientScreens::register);
         event.enqueueWork(com.sekwah.narutoaddon.client.gui.NarutoInGameGUI::registerEvents);
+        event.enqueueWork(com.sekwah.narutoaddon.compat.EpicFightCompat::applyCombatPreferences);
     }
 
     /**

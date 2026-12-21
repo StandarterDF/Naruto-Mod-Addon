@@ -21,6 +21,16 @@ import java.util.function.Consumer;
 
 public interface INinjaData extends INBTSerializable<Tag> {
     float getChakra();
+
+    /**
+     * The chakra actually stored in the pool, ignoring temporary reporting overrides such as the
+     * Hundred Strength Seal's free-cast window. Items and effects that move real chakra in or out
+     * of the pool must use this instead of {@link #getChakra()}.
+     */
+    default float getActualChakra() {
+        return getChakra();
+    }
+
     float getMaxChakra();
     float getStamina();
 
@@ -459,6 +469,26 @@ public interface INinjaData extends INBTSerializable<Tag> {
 
     /** Clears shared residual fatigue, e.g. on a natural morning wake-up. */
     void clearCommonStrain();
+
+    /** Chakra stored by Great Regeneration for its release phase. Saved and synced. */
+    float getGreatRegenBuffer();
+    void setGreatRegenBuffer(float amount);
+
+    /** Whether Great Regeneration's release phase is draining the buffer right now. */
+    boolean isGreatRegenActive();
+    void setGreatRegenActive(boolean active);
+
+    /** Game time the Hundred Strength Seal's free-cast window ends. */
+    long getHundredSealFreeUntil();
+    void setHundredSealFreeUntil(long gameTime);
+
+    /** Game time the personal wait between Hundred Strength Seal uses ends. */
+    long getHundredSealCooldownUntil();
+    void setHundredSealCooldownUntil(long gameTime);
+
+    /** Whether Hundred Strength Seal is suppressing chakra costs right now. */
+    boolean isHundredSealFreeChakra();
+    void setHundredSealFreeChakra(boolean active);
 
     /**
      * Extra ramp share the caster's living shadow clones add to every curved mode right now, as a

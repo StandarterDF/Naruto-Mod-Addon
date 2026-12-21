@@ -114,7 +114,23 @@ public class WorkerChopGoal extends WorkerBlockGoal {
 
     @Override
     protected boolean matches(BlockState state) {
-        return state.is(BlockTags.LOGS);
+        if (!state.is(BlockTags.LOGS)) {
+            return false;
+        }
+        return this.matchesPreferredWood(state);
+    }
+
+    /**
+     * When the caster held a log/wood block at summon, the lumberjack only fells that same wood
+     * block (e.g. oak_log filters oak trees and leaves spruce, birch and crimson alone).
+     */
+    private boolean matchesPreferredWood(BlockState state) {
+        ItemStack wood = this.worker.getWorkerWood();
+        if (wood.isEmpty()) {
+            return true;
+        }
+        return wood.getItem() instanceof net.minecraft.world.item.BlockItem blockItem
+                && state.getBlock() == blockItem.getBlock();
     }
 
     /**
@@ -169,6 +185,19 @@ public class WorkerChopGoal extends WorkerBlockGoal {
             return List.of(pos.immutable());
         }
         return List.of();
+    }
+
+    /**
+     * Tree Capitator is paid per log, one take at a time. Returning false leaves the log in the
+     * queue until the clone has chakra again (and the charge goal takes over when the pool runs low).
+     */
+    @Override
+    protected boolean beforeTake(ServerLevel level, BlockPos pos) {
+        BlockState state = level.getBlockState(pos);
+        if (!state.is(BlockTags.LOGS)) {
+            return true;
+        }
+        return WorkerTechniques.payTreeCapitatorBlock(this.worker);
     }
 
     @Override
@@ -368,7 +397,7 @@ public class WorkerChopGoal extends WorkerBlockGoal {
                 if (logs.contains(candidate)) {
                     continue;
                 }
-                if (level.getBlockState(candidate).is(BlockTags.LOGS)) {
+                if (this.matches(level.getBlockState(candidate))) {
                     logs.add(candidate);
                     queue.add(candidate);
                 }

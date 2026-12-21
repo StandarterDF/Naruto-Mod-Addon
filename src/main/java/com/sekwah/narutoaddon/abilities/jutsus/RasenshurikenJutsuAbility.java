@@ -110,6 +110,7 @@ public class RasenshurikenJutsuAbility extends Ability implements Ability.Channe
         float factor = Math.max(0.3f, 1.0f - (ninjaData.getSeninMana() / Math.max(1.0f, ninjaData.getMaxSeninMana())) * 0.7f);
         float sageFactor = ninjaData.isSageMode() ? 1.0f : 5.0f;
         float extra = (flags & ModeSynergyRules.EMPOWER_SAGE) != 0 ? SAGE_EXTRA_PER_TICK : 0.0f;
+        extra += com.sekwah.narutoaddon.abilities.RasenganCoatings.extraUpkeepPerTick(flags);
         float cost = this.masteryCost(ninjaData, CHAKRA_PER_TICK * factor * sageFactor + extra);
         if (ninjaData.getChakra() < cost) {
             player.displayClientMessage(Component.translatable("jutsu.fail.notenoughchakra",
@@ -172,6 +173,8 @@ public class RasenshurikenJutsuAbility extends Ability implements Ability.Channe
         if (ticksChanneled % 5 == 0) {
             level.sendParticles(ParticleTypes.ENCHANT, hand.x, hand.y, hand.z, 3, 0.2d, 0.2d, 0.2d, 0.05d);
         }
+        com.sekwah.narutoaddon.abilities.RasenganCoatings.emitCoatingParticles(level, hand,
+                ModeSynergyRules.rasenshurikenFlags(ninjaData), 2);
     }
 
     /**
@@ -244,5 +247,7 @@ public class RasenshurikenJutsuAbility extends Ability implements Ability.Channe
         level.playSound(null, player, SoundEvents.TRIDENT_THROW, SoundSource.PLAYERS, 1.0f, 0.8f);
         level.sendParticles(ParticleTypes.SWEEP_ATTACK, player.getX(),
                 player.getEyeY() - 0.2d, player.getZ(), 4, 0.3d, 0.3d, 0.3d, 0.0d);
+        com.sekwah.narutoaddon.abilities.RasenganCoatings.emitCoatingParticles(level,
+                new Vec3(player.getX(), player.getEyeY() - 0.2d, player.getZ()), flags, 12);
     }
 }

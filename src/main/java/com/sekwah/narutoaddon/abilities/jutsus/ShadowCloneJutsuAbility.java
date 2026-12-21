@@ -6,7 +6,11 @@ import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.entity.ShadowCloneEntity;
 import com.sekwah.narutoaddon.entity.WorkerJob;
+import com.sekwah.narutoaddon.entity.ai.CloneCombatAI;
+import com.sekwah.narutoaddon.entity.ai.WorkerTrace;
+import com.sekwah.narutoaddon.block.NarutoBlocks;
 import com.sekwah.narutoaddon.item.NarutoItems;
+import com.sekwah.narutoaddon.item.ComboSwordItem;
 import com.sekwah.narutoaddon.skills.SkillEffect;
 import com.sekwah.narutoaddon.skills.SkillTree;
 import com.sekwah.narutoaddon.sounds.NarutoSounds;
@@ -20,10 +24,15 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.item.AxeItem;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.HoeItem;
+import net.minecraft.world.item.ItemNameBlockItem;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.SwordItem;
+import net.minecraft.world.item.TridentItem;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -290,14 +299,40 @@ public class ShadowCloneJutsuAbility extends Ability implements Ability.Cooldown
             }
             clone.applyVariantAttributes(this.settings.attackDamage(), this.settings.movementSpeed());
             if (summoningWorkers) {
+                WorkerJob job = workerJob(player);
                 clone.setWorker(true);
                 clone.setWorkerHome(player.blockPosition());
-                clone.setWorkerJob(workerJob(player));
-                clone.setWorkerTool(player.getMainHandItem());
+                clone.setWorkerJob(job);
+                clone.setWorkerTool(workerTool(player, job));
+                clone.setWorkerSeed(workerSeed(player, job));
+                clone.setWorkerWood(workerWood(player, job));
                 clone.copyWorkerTorches(player);
+            } else {
+                // The squad fights as a squad: front-rank vanguards close with the target while
+                // skirmishers hang back with kunai and circle. Chibi copies are their own erratic
+                // hit-and-run role, and the single-clone technique is a duelist.
+                if (chibi) {
+                    clone.setCombatRole(CloneCombatAI.Role.CHIBI);
+                } else if (MULTI_SHADOW_CLONE_SETTINGS.equals(this.settings)) {
+                    clone.setCombatRole((i & 1) == 0
+                            ? CloneCombatAI.Role.VANGUARD : CloneCombatAI.Role.SKIRMISHER);
+                } else {
+                    clone.setCombatRole(CloneCombatAI.Role.DUELIST);
+                }
             }
             this.positionClone(clone, level, player, i, cloneCount);
-            if (level.addFreshEntity(clone) && player instanceof ServerPlayer serverPlayer
+            boolean added = level.addFreshEntity(clone);
+            if (!summoningWorkers) {
+                com.sekwah.narutoaddon.entity.ai.CloneTacticalPlanner.onSpawned(clone, player);
+            }
+            WorkerTrace.event(clone, "SPAWN", summoningWorkers
+                    ? "job=" + clone.getWorkerJob().name()
+                            + " home=" + player.blockPosition().toShortString()
+                            + " torches=" + clone.getWorkerTorches()
+                    : "role=" + CloneCombatAI.effectiveRole(clone).name()
+                            + " source=" + (clone.getSourceAbility() == null
+                                    ? "?" : clone.getSourceAbility().toString()));
+            if (added && player instanceof ServerPlayer serverPlayer
                     && !serverPlayer.isCreative()) {
                 NarutoAdvancements.fireEvent(serverPlayer, "clone_event",
                         cloneEventType(this, summoningWorkers));
@@ -364,6 +399,21 @@ public class ShadowCloneJutsuAbility extends Ability implements Ability.Cooldown
      */
     private static WorkerJob workerJob(Player player) {
         ItemStack tool = player.getMainHandItem();
+        ItemStack offhand = player.getOffhandItem();
+        // A Sentry Seal in the off hand posts a guard, provided the main hand is a weapon or empty.
+        if (isSentrySeal(offhand) && (tool.isEmpty() || isWeapon(tool))) {
+            return WorkerJob.GUARD;
+        }
+        // A farmer may hold the seeds in the main hand and the hoe in the off hand (or the other
+        // way round); the seeds choose which crop the farmhand is allowed to work.
+        if (isPlantSeed(tool) && offhand.getItem() instanceof HoeItem) {
+            return WorkerJob.FARM;
+        }
+        // A lumberjack may hold the log/wood in the main hand and the axe in the off hand (or the
+        // other way round); the log chooses which tree species the lumberjack is allowed to fell.
+        if (isWoodLog(tool) && offhand.getItem() instanceof AxeItem) {
+            return WorkerJob.CHOP;
+        }
         if (ToolKind.isPickaxe(tool)) {
             return WorkerJob.MINE;
         }
@@ -380,6 +430,73 @@ public class ShadowCloneJutsuAbility extends Ability implements Ability.Cooldown
             return WorkerJob.FISH;
         }
         return null;
+    }
+
+    private static boolean isSentrySeal(ItemStack stack) {
+        return stack.is(NarutoBlocks.ITEM_SENTRY_SEAL.get());
+    }
+
+    private static boolean isWeapon(ItemStack stack) {
+        return stack.getItem() instanceof SwordItem
+                || stack.getItem() instanceof AxeItem
+                || stack.getItem() instanceof TridentItem
+                || stack.getItem() instanceof ComboSwordItem;
+    }
+
+    private static boolean isWoodLog(ItemStack stack) {
+        return !stack.isEmpty() && stack.getItem() instanceof BlockItem blockItem
+                && blockItem.getBlock().defaultBlockState().is(BlockTags.LOGS);
+    }
+
+    private static boolean isPlantSeed(ItemStack stack) {
+        if (stack.isEmpty()) {
+            return false;
+        }
+        return stack.getItem() instanceof ItemNameBlockItem
+                || stack.is(Items.CARROT) || stack.is(Items.POTATO)
+                || stack.is(Items.NETHER_WART) || stack.is(Items.COCOA_BEANS)
+                || stack.is(Items.PITCHER_POD) || stack.is(Items.TORCHFLOWER_SEEDS);
+    }
+
+    /** The tool the worker actually swings: a farmer with seeds in the main hand uses the off-hand hoe. */
+    private static ItemStack workerTool(Player player, WorkerJob job) {
+        if (job == WorkerJob.FARM && !(player.getMainHandItem().getItem() instanceof HoeItem)
+                && player.getOffhandItem().getItem() instanceof HoeItem) {
+            return player.getOffhandItem();
+        }
+        if (job == WorkerJob.CHOP && !(player.getMainHandItem().getItem() instanceof AxeItem)
+                && player.getOffhandItem().getItem() instanceof AxeItem) {
+            return player.getOffhandItem();
+        }
+        return player.getMainHandItem();
+    }
+
+    /** The log/wood block the caster held at summon, or empty when the lumberjack may fell any log. */
+    private static ItemStack workerWood(Player player, WorkerJob job) {
+        if (job != WorkerJob.CHOP) {
+            return ItemStack.EMPTY;
+        }
+        if (isWoodLog(player.getMainHandItem())) {
+            return player.getMainHandItem();
+        }
+        if (isWoodLog(player.getOffhandItem())) {
+            return player.getOffhandItem();
+        }
+        return ItemStack.EMPTY;
+    }
+
+    /** The seed/plant the caster held at summon, or empty when the farmhand may work any crop. */
+    private static ItemStack workerSeed(Player player, WorkerJob job) {
+        if (job != WorkerJob.FARM) {
+            return ItemStack.EMPTY;
+        }
+        if (isPlantSeed(player.getMainHandItem())) {
+            return player.getMainHandItem();
+        }
+        if (isPlantSeed(player.getOffhandItem())) {
+            return player.getOffhandItem();
+        }
+        return ItemStack.EMPTY;
     }
 
     /**

@@ -73,9 +73,15 @@ public final class ElementalStates {
         entity.getPersistentData().putLong(CHILLED_UNTIL, entity.level().getGameTime() + ticks);
     }
 
-    /** Warms a creature up, removing the chill. */
+    /**
+     * Warms a creature up: removes the chill and clears vanilla powder-snow freezing (and with it
+     * the powder-snow slow), so fire both thaws a frozen body and keeps the cold from setting in.
+     */
     public static void warm(LivingEntity entity) {
         entity.getPersistentData().remove(CHILLED_UNTIL);
+        if (entity.getTicksFrozen() > 0) {
+            entity.setTicksFrozen(0);
+        }
     }
 
     /**

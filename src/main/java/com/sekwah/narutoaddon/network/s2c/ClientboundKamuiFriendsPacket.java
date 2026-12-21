@@ -1,6 +1,6 @@
 package com.sekwah.narutoaddon.network.s2c;
 
-import com.sekwah.narutoaddon.client.gui.KamuiFriendsScreen;
+import com.sekwah.narutoaddon.client.ClientPacketActions;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.fml.DistExecutor;
@@ -63,8 +63,7 @@ public class ClientboundKamuiFriendsPacket {
         public static void handle(ClientboundKamuiFriendsPacket msg, Supplier<NetworkEvent.Context> ctx) {
             NetworkEvent.Context context = ctx.get();
             context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
-                    () -> () -> net.minecraft.client.Minecraft.getInstance()
-                            .setScreen(new KamuiFriendsScreen(msg.friends))));
+                    () -> () -> ClientPacketActions.openKamuiFriends(msg.friends)));
             context.setPacketHandled(true);
         }
     }

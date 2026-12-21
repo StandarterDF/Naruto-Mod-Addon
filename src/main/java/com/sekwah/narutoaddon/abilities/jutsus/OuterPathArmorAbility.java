@@ -45,7 +45,7 @@ public class OuterPathArmorAbility extends Ability implements Ability.Toggled, A
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "outer_armor");
 
     /** Ticks before the caster's own regeneration resumes after paying for the shell. */
-    private static final int CHAKRA_REGEN_DELAY = 10;
+    private static final int CHAKRA_REGEN_DELAY = 0;
 
     /** The armour the shell adds to the body, in armour points. */
     private static final double ARMOUR_BONUS = 6.0d;

@@ -32,6 +32,19 @@ public final class ChakraSealEvents {
     private ChakraSealEvents() {
     }
 
+    /**
+     * Chakra per second the seal itself feeds back to its caster, for the HUD forecast. The seal
+     * keeps its ally list on the caster and clears it when the last link snaps, so a non-empty
+     * list means the sealing tick is restoring the caster every second.
+     */
+    public static float casterInflowPerSecond(Player caster) {
+        if (caster == null) {
+            return 0.0f;
+        }
+        ListTag stored = caster.getPersistentData().getList(ChakraTransferAbility.ALLIES_TAG, Tag.TAG_STRING);
+        return stored.isEmpty() ? 0.0f : ChakraTransferAbility.CASTER_REGEN_PER_SECOND;
+    }
+
     @SubscribeEvent
     public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || event.player.level().isClientSide) {

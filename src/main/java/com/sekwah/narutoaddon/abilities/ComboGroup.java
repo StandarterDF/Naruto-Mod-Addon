@@ -119,10 +119,11 @@ public final class ComboGroup {
         // keybind (press starts the line, release lets it go), so the old two-key combo keeps only
         // the stance and is a plain entry in the layout.
 
-        // VBVV is one key layout with three mutually exclusive techniques. Kamui keeps the hold arm;
-        // the Rinnegan and no-eye forms are taps only, so holding with either of them open does not
-        // accidentally start Kamui.
-        group(2322L, "kamui", null, "kamui");
+        // VBVV is one key layout with three mutually exclusive techniques. Kamui keeps the tap and
+        // the hold arm, and Shift+VBVV opens the travel rift (enter or leave the eightfold stone
+        // world). The Rinnegan and no-eye forms are taps only, so holding with either of them open
+        // does not accidentally start Kamui.
+        group(2322L, "kamui", "kamui_travel", "kamui");
         group(2322L, "mass_genjutsu", null, null);
         group(2322L, "field_repair", null, null);
         // The Dharma eye's own VBVV form: the gate on a tap and the way back out of the cube on
@@ -202,9 +203,9 @@ public final class ComboGroup {
         // Six Paths mode, so the menu must not offer it either. It was missing here and stayed on
         // the list with the mode closed - the one row of that block that never hid.
         require("yin_yang_heal", "six_paths_mode");
-        // The Tailed Beast Bomb is shaped out of a worn cloak and refused without one, so it obeys
-        // the same rule as the rest: no beast chakra, no row. Any of the three cloaks will do.
-        require("tailed_ball", "beast_chakra");
+        // The Tailed Beast Bomb is gathered only while the Perfect Cloak is settled, so it obeys
+        // the same rule as the rest: no perfect cloak, no row.
+        require("tailed_ball", "perfect_cloak");
         require("kurai", "sharingan");
         require("suggestion", "sharingan");
         require("chakra_trail", "sharingan");
@@ -230,6 +231,7 @@ public final class ComboGroup {
         // Eye-bound techniques that keep a combo of their own. Kamui and its phase are Sharingan
         // arts only; the other two VBVV groups have their own exclusive requirements below.
         require("kamui", "sharingan");
+        require("kamui_travel", "sharingan");
         require("kamui_phasing", "sharingan");
         require("mass_genjutsu", "rinnegan");
         require("field_repair", "no_eye");
@@ -258,6 +260,7 @@ public final class ComboGroup {
         // is open and hides them otherwise - the same rule the eyes follow for their own arts.
         require("katsuyu_network", "sage_mode");
         require("iron_guardian", "sage_mode");
+        require("impure_resurrection", "sage_mode");
         // The gate techniques shape a body that is already burning its gates: with the count at
         // zero they are refused and hidden, the same way an eye keeps its arts to itself.
         require("gate_elephant", "eight_gates");
@@ -367,15 +370,6 @@ public final class ComboGroup {
     public static final ResourceLocation EIGHT_GATES = id("eight_gates");
 
     /**
-     * The requirement that stands for "a beast's chakra is being worn". The Tailed Beast Bomb is not
-     * tied to one cloak: the settled and divided cloaks shape it as readily as the tailed one, and a
-     * cracked vessel can force it for a few seconds. All three stances are real toggles, so the
-     * question is answered from the toggle sets; the cracked-vessel window is not a toggle and is
-     * deliberately left out - it lasts eight seconds and the menu is not the way it is used.
-     */
-    public static final ResourceLocation BEAST_CHAKRA = id("beast_chakra");
-
-    /**
      * The VBVV repair form is available only when no eye with its own VBVV arms is open: neither
      * Sharingan, Rinnegan nor the Dharma eye.
      */
@@ -402,12 +396,6 @@ public final class ComboGroup {
         }
         if (EIGHT_GATES.equals(required)) {
             return data != null && data.getGateCount() > 0;
-        }
-        if (BEAST_CHAKRA.equals(required)) {
-            return data != null
-                    && (ToggleState.isActive(data, id("perfect_cloak"))
-                            || ToggleState.isActive(data, id("tailed_cloak"))
-                            || ToggleState.isActive(data, id("divided_cloak")));
         }
         if (SIX_PATHS_EYE.equals(required)) {
             return data != null

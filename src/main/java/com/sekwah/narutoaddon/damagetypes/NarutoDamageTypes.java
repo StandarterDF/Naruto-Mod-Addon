@@ -89,6 +89,9 @@ public class NarutoDamageTypes {
      */
     public static final ResourceKey<DamageType> JASHIN_RITE = create("jashin_rite");
 
+    /** What a Chakra Seal Bomb cave-in of scattered seal blasts strikes with. */
+    public static final ResourceKey<DamageType> CHAKRA_SEAL_BOMB = create("chakra_seal_bomb");
+
     /**
      * Builds a key in the addon's namespace: the type itself is registered by the JSON in
      * {@code data/narutoaddon/damage_type/}, so the key has to live in the same namespace or the
@@ -134,5 +137,6 @@ public class NarutoDamageTypes {
         register(context, KIRIN);
         register(context, JASHIN_RITE);
         register(context, GOLDEN_WHEEL);
+        register(context, CHAKRA_SEAL_BOMB);
     }
 }

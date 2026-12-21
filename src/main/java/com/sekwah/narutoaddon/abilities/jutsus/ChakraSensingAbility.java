@@ -149,6 +149,16 @@ public class ChakraSensingAbility extends Ability implements Ability.Channeled {
         return ActivationType.CHANNELED;
     }
 
+    /**
+     * The real per-second upkeep of the held sense, in chakra points: the per-tick price after the
+     * normal cost multipliers and the sense's own extra mastery discount, times twenty.
+     */
+    public float forecastUpkeepPerSecond(INinjaData ninjaData) {
+        float cost = this.masteryCost(ninjaData, SENSE_PER_TICK);
+        cost *= 1f - SENSE_COST_MASTERY_DISCOUNT * Mastery.level(ninjaData, ID);
+        return cost * 20.0f;
+    }
+
     @Override
     public boolean handleCost(Player player, INinjaData ninjaData, int chargeAmount) {
         if (chargeAmount < 0) {

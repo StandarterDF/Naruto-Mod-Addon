@@ -9,6 +9,7 @@ import com.sekwah.narutoaddon.abilities.ToggleState;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
+import com.sekwah.narutoaddon.util.ElementalStates;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -90,6 +91,12 @@ public class FlameFistAbility extends Ability implements Ability.Toggled, Abilit
         // A stance is mastered by the time it is held, not by switching it on.
         this.recordMasteryCredit(player, ninjaData, MASTERY_CREDIT_PER_TICK);
         player.getPersistentData().putLong(UNTIL_TAG, player.level().getGameTime() + MARK_GRACE);
+
+        // The flame wrapping the caster keeps the cold off body and mind: powder snow never builds
+        // up freezing (and its slow) while the fist is lit.
+        if (player.getTicksFrozen() > 0 || player.isInPowderSnow || ElementalStates.isChilled(player)) {
+            ElementalStates.warm(player);
+        }
 
         if (player.level() instanceof ServerLevel level && player.tickCount % PARTICLE_INTERVAL == 0) {
             Vec3 hand = JutsuEffects.handPosition(player);

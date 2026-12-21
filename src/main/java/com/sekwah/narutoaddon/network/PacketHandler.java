@@ -9,13 +9,14 @@ import com.sekwah.narutoaddon.network.s2c.ClientboundAuraCodePacket;
 import com.sekwah.narutoaddon.network.s2c.ClientboundOrbStatePacket;
 import com.sekwah.narutoaddon.network.s2c.ClientboundHengePacket;
 import com.sekwah.narutoaddon.network.s2c.ClientboundGenjutsuTimerPacket;
+import com.sekwah.narutoaddon.network.s2c.ClientboundImpureSummonTimerPacket;
 import com.sekwah.narutoaddon.network.s2c.ClientboundBeastCarryPacket;
 import com.sekwah.narutoaddon.network.s2c.ClientboundKamuiFriendsPacket;
+import com.sekwah.narutoaddon.network.s2c.ClientboundKamuiTravelMarkersPacket;
 import com.sekwah.narutoaddon.network.s2c.ClientboundPhasingPacket;
 import com.sekwah.narutoaddon.network.s2c.KamuiVortexS2CPacket;
 import com.sekwah.narutoaddon.network.s2c.ClientboundFriendNoticePacket;import com.sekwah.narutoaddon.network.s2c.ClientboundFriendsPacket;
-import com.sekwah.narutoaddon.network.s2c.ClientboundOreSensePacket;
-import com.sekwah.narutoaddon.network.s2c.ClientboundOreVeinPacket;
+import com.sekwah.narutoaddon.network.s2c.ClientboundOreSensePacket;import com.sekwah.narutoaddon.network.s2c.ClientboundOreVeinPacket;
 import com.sekwah.narutoaddon.network.s2c.ClientboundRevealPacket;
 import com.sekwah.narutoaddon.network.s2c.ClientboundPaperBombOwnersPacket;
 import com.sekwah.narutoaddon.network.s2c.ClientboundSensingPacket;
@@ -24,10 +25,12 @@ import com.sekwah.narutoaddon.network.s2c.ClientboundSenriganPossessionPacket;
 import com.sekwah.narutoaddon.network.s2c.ClientboundThreatDropsPacket;
 import com.sekwah.narutoaddon.network.s2c.SyncSenriganStructuresPacket;
 import com.sekwah.narutoaddon.network.s2c.ClientboundSizePacket;
+import com.sekwah.narutoaddon.network.s2c.ClientboundSupplyChestContentsPacket;
 import com.sekwah.narutoaddon.network.s2c.ClientboundSupplyChestPacket;
 import com.sekwah.narutoaddon.network.s2c.ClientboundWorldDominionPacket;
 import com.sekwah.narutoaddon.NarutoAddonMod;
 import com.sekwah.narutoaddon.network.s2c.ClientboundAddonDataPacket;
+import com.sekwah.narutoaddon.network.s2c.ClientboundGreatRegenPacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -60,9 +63,9 @@ public class PacketHandler {
      * SyncSenriganStructuresPacket and ServerKamuiTravelPacket at the end of the list;
      * "3" - ClientboundSizePacket gains a leading entity id and ServerKamuiTravelPacket gains a
      * leading {@code boolean close} (the target UUID follows only when it is a travel pick, not a
-     * close report); "4" - appends ClientboundOrbStatePacket for viewer-side orb halos; "5" - appends KamuiVortexS2CPacket for the Kamui swirl post effect; "6" - KamuiVortexS2CPacket replaces its trailing {@code boolean emerge} with a {@code varint phase} (absorb / emerge / held); "7" - appends ServerboundTargetLockPacket (combo-start target lock hint); "8" - appends ServerSupplyChestShiftPacket (the supply chest freezes while Shift is held); "9" - appends ClientboundPaperBombOwnersPacket (the placer's own paper bombs are drawn opaque); "10" - appends ClientboundEnemyChakraPacket (the Byakugan scales a body's picture with its hidden chakra reserve); "11" - appends ClientboundSenriganPossessionPacket (the client mirrors the first-hotbar-slot lock while possessing a clone); "12" - ClientboundSenriganPossessionPacket gains a second boolean (whether the main-hand slot is actually locked).</p>
+     * close report); "4" - appends ClientboundOrbStatePacket for viewer-side orb halos; "5" - appends KamuiVortexS2CPacket for the Kamui swirl post effect; "6" - KamuiVortexS2CPacket replaces its trailing {@code boolean emerge} with a {@code varint phase} (absorb / emerge / held); "7" - appends ServerboundTargetLockPacket (combo-start target lock hint); "8" - appends ServerSupplyChestShiftPacket (the supply chest freezes while Shift is held); "9" - appends ClientboundPaperBombOwnersPacket (the placer's own paper bombs are drawn opaque); "10" - appends ClientboundEnemyChakraPacket (the Byakugan scales a body's picture with its hidden chakra reserve); "11" - appends ClientboundSenriganPossessionPacket (the client mirrors the first-hotbar-slot lock while possessing a clone); "12" - ClientboundSenriganPossessionPacket gains a second boolean (whether the main-hand slot is actually locked); "13" - ClientboundSenriganPossessionPacket gains a third boolean (whether the borrowed kunai/ammo slot is locked); "14" - appends ClientboundGreatRegenPacket for per-tick reserve updates while Great Regeneration runs; "15" - appends ClientboundKamuiTravelMarkersPacket (marker sync/open flag) and ServerKamuiMarkerPacket (toggle visibility/delete/rename marker); "16" - ClientboundKamuiTravelMarkersPacket carries an optional rename marker id (opens the naming prompt right after a marker is placed); "17" - ClientboundSupplyChestPacket carries per-window amounts plus result rows and appends ServerSupplyChestViewPacket (supply chest search/sort/visible rows); "18" - appends ClientboundSupplyChestContentsPacket (chest templates for client-side localization) and ServerSupplyChestTextsPacket (localized search names/tooltips back to the server).</p>
      */
-    public static final String PROTOCOL_VERSION = "12";
+    public static final String PROTOCOL_VERSION = "19";
 
     public static final SimpleChannel NARUTO_CHANNEL = NetworkRegistry.ChannelBuilder
             .named(new ResourceLocation(NarutoAddonMod.MOD_ID, "naruto_data"))
@@ -122,6 +125,13 @@ public class PacketHandler {
         NARUTO_CHANNEL.registerMessage(getPacketID(), ClientboundPaperBombOwnersPacket.class, ClientboundPaperBombOwnersPacket::encode, ClientboundPaperBombOwnersPacket::decode, ClientboundPaperBombOwnersPacket.Handler::handle);
         NARUTO_CHANNEL.registerMessage(getPacketID(), ClientboundEnemyChakraPacket.class, ClientboundEnemyChakraPacket::encode, ClientboundEnemyChakraPacket::decode, ClientboundEnemyChakraPacket.Handler::handle);
         NARUTO_CHANNEL.registerMessage(getPacketID(), ClientboundSenriganPossessionPacket.class, ClientboundSenriganPossessionPacket::encode, ClientboundSenriganPossessionPacket::decode, ClientboundSenriganPossessionPacket.Handler::handle);
+        NARUTO_CHANNEL.registerMessage(getPacketID(), ClientboundGreatRegenPacket.class, ClientboundGreatRegenPacket::encode, ClientboundGreatRegenPacket::decode, ClientboundGreatRegenPacket.Handler::handle);
+        NARUTO_CHANNEL.registerMessage(getPacketID(), ClientboundKamuiTravelMarkersPacket.class, ClientboundKamuiTravelMarkersPacket::encode, ClientboundKamuiTravelMarkersPacket::decode, ClientboundKamuiTravelMarkersPacket.Handler::handle);
+        NARUTO_CHANNEL.registerMessage(getPacketID(), ServerKamuiMarkerPacket.class, ServerKamuiMarkerPacket::encode, ServerKamuiMarkerPacket::decode, ServerKamuiMarkerPacket.Handler::handle);
+        NARUTO_CHANNEL.registerMessage(getPacketID(), ServerSupplyChestViewPacket.class, ServerSupplyChestViewPacket::encode, ServerSupplyChestViewPacket::decode, ServerSupplyChestViewPacket.Handler::handle);
+        NARUTO_CHANNEL.registerMessage(getPacketID(), ClientboundSupplyChestContentsPacket.class, ClientboundSupplyChestContentsPacket::encode, ClientboundSupplyChestContentsPacket::decode, ClientboundSupplyChestContentsPacket.Handler::handle);
+        NARUTO_CHANNEL.registerMessage(getPacketID(), ServerSupplyChestTextsPacket.class, ServerSupplyChestTextsPacket::encode, ServerSupplyChestTextsPacket::decode, ServerSupplyChestTextsPacket.Handler::handle);
+        NARUTO_CHANNEL.registerMessage(getPacketID(), ClientboundImpureSummonTimerPacket.class, ClientboundImpureSummonTimerPacket::encode, ClientboundImpureSummonTimerPacket::decode, ClientboundImpureSummonTimerPacket.Handler::handle);
     }
 
     private static int packetId = 0;

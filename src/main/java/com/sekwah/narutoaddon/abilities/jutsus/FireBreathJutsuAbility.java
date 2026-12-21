@@ -5,7 +5,10 @@ import com.sekwah.narutoaddon.abilities.ElementalPower;
 import com.sekwah.narutoaddon.abilities.Nature;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.damagetypes.NarutoDamageTypes;
+import com.sekwah.narutoaddon.friends.Friends;
 import com.sekwah.narutoaddon.util.ElementalStates;
+import com.sekwah.narutoaddon.util.FireIgnition;
+import com.sekwah.narutoaddon.util.FireLight;
 import com.sekwah.narutoaddon.util.FurnaceHeat;
 import com.sekwah.narutoaddon.util.GroundCooking;
 import com.sekwah.narutoaddon.mixin.common.CampfireAccessor;
@@ -19,12 +22,14 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.block.AbstractCandleBlock;
+import net.minecraft.world.level.block.BaseFireBlock;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.CampfireBlock;
+import net.minecraft.world.level.block.SnowLayerBlock;
 import net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity;
+import net.minecraft.world.level.block.entity.BeehiveBlockEntity;
 import net.minecraft.world.level.block.entity.CampfireBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -47,9 +52,11 @@ import java.util.WeakHashMap;
  * is not naturally fire-proof is set alight for a few seconds and takes the burn. It never spreads
  * through the world by itself, and a soaked creature is dried by it rather than ignited - see
  * {@link #scorch(ServerLevel, Player, float)}. What it does to the world in front of it - a wet
- * sponge dries, candles and campfires catch, snow and ice melt, a cauldron dries out, food on the
- * ground browns a piece at a time, and a furnace or a campfire is driven along without fuel - is
- * described in {@link #applyBlockHeat(ServerLevel, Player, float)}.</p>
+ * sponge dries, candles, campfires and soul variants catch, TNT, paper bombs and seal traps go
+ * off, an obsidian portal frame lights at mid mastery, snow, powder snow and ice melt, mud dries
+ * to clay, cobwebs, vines and hives burn away, blocks smelt at high mastery, a cauldron boils dry,
+ * food on the ground browns a piece at a time, and a furnace or a campfire is driven along without
+ * fuel - is described in {@link #applyBlockHeat(ServerLevel, Player, float)}.</p>
  */
 public class FireBreathJutsuAbility extends Ability implements Ability.Channeled {
 
@@ -96,6 +103,20 @@ public class FireBreathJutsuAbility extends Ability implements Ability.Channeled
     private static final int MAX_BLOCK_CHANGES = 24;
 
     /**
+     * Block smelting comes online at mid mastery and stays slow and bounded: every pulse earns a
+     * fraction of a conversion, never more than a few whole blocks, and the unfinished fraction
+     * carries across the breath pulses.
+     */
+    private static final float SMELT_BLOCK_MASTERY_MIN = 0.75f;
+    private static final float SMELT_BLOCK_RATE_MIN = 0.5f;
+    private static final float SMELT_BLOCK_RATE_MAX = 2.0f;
+    private static final int SMELT_BLOCK_MAX_PER_PULSE = 4;
+    private static final Map<Player, Double> SMELT_BLOCK_BUDGET = new WeakHashMap<>();
+
+    /** How long the temporary light of the breath lives after the flame moves on. */
+    private static final int LIGHT_TICKS = 60;
+
+    /**
      * How often food on the ground is considered, and how fast the breath roasts it, in items per
      * second: one item every five seconds at the lowest mastery, three a second at the highest.
      * The budget is fractional, so the slow end still lands one item after five seconds of flame.
@@ -135,10 +156,15 @@ public class FireBreathJutsuAbility extends Ability implements Ability.Channeled
         if (ticksChanneled == 0) {
             level.playSound(null, player, SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 0.7f, 1.0f);
             COOK_BUDGET.remove(player);
+            SMELT_BLOCK_BUDGET.remove(player);
         }
+        // The breath is a fire the caster holds close: it keeps the caster thawed as well.
+        ElementalStates.warm(player);
         emitFlame(level, player, mastery);
         if (ticksChanneled % HEAT_INTERVAL == 0) {
             applyBlockHeat(level, player, mastery);
+            igniteSensitiveEntities(level, player, mastery);
+            warmAlliesAndAnimals(level, player, mastery);
         }
         if (ticksChanneled % DAMAGE_INTERVAL == 0) {
             scorch(level, player, mastery);
@@ -160,6 +186,8 @@ public class FireBreathJutsuAbility extends Ability implements Ability.Channeled
             float mastery = this.masteryLevel(ninjaData);
             emitFlame(level, player, mastery);
             applyBlockHeat(level, player, mastery);
+            igniteSensitiveEntities(level, player, mastery);
+            warmAlliesAndAnimals(level, player, mastery);
             scorch(level, player, mastery);
         }
     }
@@ -189,6 +217,14 @@ public class FireBreathJutsuAbility extends Ability implements Ability.Channeled
                         1, spread, spread, spread, 0.0d);
             }
         }
+        // A short-lived glow along the jet so the flame lights the space it fills without leaving
+        // real fire blocks behind. Refreshed while the breath is held, gone a few seconds after.
+        if (player.tickCount % 10 == 0) {
+            for (int step = 2; step <= 6; step += 2) {
+                double dist = range * step / 6.0d;
+                FireLight.place(level, BlockPos.containing(eye.add(look.scale(dist))), LIGHT_TICKS);
+            }
+        }
     }
 
     /**
@@ -210,6 +246,8 @@ public class FireBreathJutsuAbility extends Ability implements Ability.Channeled
             // also folds in the caster's leaning, an open Sharingan, the weather and the burning
             // target bonus, so every fire technique reads the same numbers.
             boolean soaked = ElementalStates.isWet(target);
+            // Fire thaws even a frozen target: the powder-snow slow is cleared before the blow.
+            ElementalStates.warm(target);
             float dealt = baseDamage * ElementalPower.damageFactor(player, target, Nature.FIRE);
             // The flame clings before the blow lands, not after it: when the breath takes the last
             // of the health, the body still carries the vanilla fire flag while its loot table is
@@ -260,11 +298,16 @@ public class FireBreathJutsuAbility extends Ability implements Ability.Channeled
     }
 
     /**
-     * What the breath does to the world in its cone: a wet sponge is dried back into a sponge, candles
-     * and campfires are lit, snow and ice are melted, a cauldron is dried out, and a furnace or a
-     * campfire is driven along as if the flame itself were stoking it - the cook is nudged forward and
-     * a furnace is kept lit, so a furnace with no fuel can still be worked with nothing but the breath.
-     * A furnace that does have fuel is bellows-driven instead: twice the cook and twice the fuel burn.
+     * What the breath does to the world in its cone: a wet sponge is dried back into a sponge,
+     * candles and campfires (soul variants included) are lit, TNT, TNT minecarts, paper bombs and
+     * seal traps are set off, an obsidian portal frame lights at mid mastery, snow layers are
+     * melted one layer at a time, powder snow evaporates, mud dries into clay, ice melts into water
+     * and a cauldron boils dry with steam, cobwebs and vines burn away without drops, beehives and
+     * bee nests catch fire, sand/clay/cobblestone slowly smelt at high mastery, and a furnace or a
+     * campfire is driven along as if the flame itself were stoking it - the cook is nudged forward
+     * and a furnace is kept lit, so a furnace with no fuel can still be worked with nothing but the
+     * breath. A furnace that does have fuel is bellows-driven instead: twice the cook and twice
+     * the fuel burn.
      *
      * <p>Blocks are touched in small batches ({@link #MAX_BLOCK_CHANGES} per pulse) so a single breath
      * warms the things in front of the caster instead of rewriting the whole hillside at once.</p>
@@ -278,6 +321,11 @@ public class FireBreathJutsuAbility extends Ability implements Ability.Channeled
         // melting snow and driving furnaces is still allowed, those are not fire spread.
         boolean fireAllowed = level.getGameRules()
                 .getBoolean(net.minecraft.world.level.GameRules.RULE_DOFIRETICK);
+        double smeltRate = smeltBlockRate(mastery);
+        double perPass = smeltRate * HEAT_INTERVAL / 20.0d;
+        double[] smeltBudget = {GroundCooking.accrue(SMELT_BLOCK_BUDGET.getOrDefault(player, 0.0d), perPass)};
+        int[] smeltAllowance = {Math.min(SMELT_BLOCK_MAX_PER_PULSE, (int) Math.floor(smeltBudget[0]))};
+        int smeltStart = smeltAllowance[0];
         BreathCone.forEachBlock(player, range, CONE_COS, pos -> {
             if (remaining[0] <= 0) {
                 return;
@@ -292,28 +340,64 @@ public class FireBreathJutsuAbility extends Ability implements Ability.Channeled
                 remaining[0]--;
                 return;
             }
-            if (fireAllowed && state.getBlock() instanceof AbstractCandleBlock && !AbstractCandleBlock.isLit(state)) {
-                level.setBlockAndUpdate(pos, state.setValue(AbstractCandleBlock.LIT, true));
-                level.playSound(null, pos, SoundEvents.FLINTANDSTEEL_USE, SoundSource.BLOCKS, 0.6f, 1.0f);
+            if (fireAllowed && FireIgnition.isTnt(state)) {
+                FireIgnition.igniteTnt(level, pos, player);
                 remaining[0]--;
                 return;
             }
-            if (fireAllowed && state.getBlock() instanceof CampfireBlock && !state.getValue(CampfireBlock.LIT)) {
-                level.setBlockAndUpdate(pos, state.setValue(CampfireBlock.LIT, true));
-                level.playSound(null, pos, SoundEvents.FLINTANDSTEEL_USE, SoundSource.BLOCKS, 0.8f, 1.0f);
+            if (fireAllowed && FireIgnition.isPaperBombBlock(state)) {
+                FireIgnition.ignitePaperBombBlock(level, pos, state, player);
                 remaining[0]--;
+                return;
+            }
+            if (fireAllowed && mastery >= FireIgnition.PORTAL_MASTERY_MIN && FireIgnition.ignitePortal(level, pos)) {
+                remaining[0]--;
+                return;
+            }
+            if (fireAllowed && FireIgnition.igniteCandleOrCampfire(level, pos, state)) {
+                remaining[0]--;
+                return;
             }
             if (state.is(Blocks.SNOW)) {
-                level.removeBlock(pos, false);
+                int layers = state.getValue(SnowLayerBlock.LAYERS);
+                if (layers > 1) {
+                    level.setBlockAndUpdate(pos, state.setValue(SnowLayerBlock.LAYERS, layers - 1));
+                } else {
+                    level.removeBlock(pos, false);
+                }
                 level.sendParticles(ParticleTypes.CLOUD,
                         pos.getX() + 0.5d, pos.getY() + 0.2d, pos.getZ() + 0.5d,
                         4, 0.3d, 0.1d, 0.3d, 0.01d);
                 remaining[0]--;
                 return;
             }
+            if (state.is(Blocks.POWDER_SNOW)) {
+                level.removeBlock(pos, false);
+                level.playSound(null, pos, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.7f, 1.3f);
+                level.sendParticles(ParticleTypes.CLOUD,
+                        pos.getX() + 0.5d, pos.getY() + 0.3d, pos.getZ() + 0.5d,
+                        8, 0.35d, 0.2d, 0.35d, 0.02d);
+                remaining[0]--;
+                return;
+            }
+            if (state.is(Blocks.MUD)) {
+                level.setBlockAndUpdate(pos, Blocks.CLAY.defaultBlockState());
+                level.playSound(null, pos, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.5f, 1.2f);
+                level.sendParticles(ParticleTypes.CLOUD,
+                        pos.getX() + 0.5d, pos.getY() + 0.6d, pos.getZ() + 0.5d,
+                        6, 0.3d, 0.2d, 0.3d, 0.02d);
+                remaining[0]--;
+                return;
+            }
             if (state.is(Blocks.ICE) || state.is(Blocks.FROSTED_ICE)) {
                 level.setBlockAndUpdate(pos, Blocks.WATER.defaultBlockState());
                 level.playSound(null, pos, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.8f, 1.4f);
+                level.sendParticles(ParticleTypes.CLOUD,
+                        pos.getX() + 0.5d, pos.getY() + 0.6d, pos.getZ() + 0.5d,
+                        6, 0.3d, 0.2d, 0.3d, 0.02d);
+                level.sendParticles(ParticleTypes.SMOKE,
+                        pos.getX() + 0.5d, pos.getY() + 0.7d, pos.getZ() + 0.5d,
+                        3, 0.25d, 0.2d, 0.25d, 0.01d);
                 remaining[0]--;
                 return;
             }
@@ -322,9 +406,43 @@ public class FireBreathJutsuAbility extends Ability implements Ability.Channeled
                 level.playSound(null, pos, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.8f, 1.2f);
                 level.sendParticles(ParticleTypes.CLOUD,
                         pos.getX() + 0.5d, pos.getY() + 0.8d, pos.getZ() + 0.5d,
-                        6, 0.3d, 0.2d, 0.3d, 0.02d);
+                        8, 0.3d, 0.2d, 0.3d, 0.02d);
+                level.sendParticles(ParticleTypes.SMOKE,
+                        pos.getX() + 0.5d, pos.getY() + 0.9d, pos.getZ() + 0.5d,
+                        4, 0.25d, 0.2d, 0.25d, 0.01d);
                 remaining[0]--;
                 return;
+            }
+            if (fireAllowed && (state.is(Blocks.COBWEB) || isBurnableVine(state))) {
+                // Burnt away, not harvested: no drops, just smoke and a low hiss.
+                level.removeBlock(pos, false);
+                level.playSound(null, pos, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.35f, 1.3f);
+                level.sendParticles(ParticleTypes.SMOKE,
+                        pos.getX() + 0.5d, pos.getY() + 0.5d, pos.getZ() + 0.5d,
+                        6, 0.3d, 0.3d, 0.3d, 0.02d);
+                level.sendParticles(ParticleTypes.FLAME,
+                        pos.getX() + 0.5d, pos.getY() + 0.5d, pos.getZ() + 0.5d,
+                        3, 0.25d, 0.25d, 0.25d, 0.01d);
+                remaining[0]--;
+                return;
+            }
+            if (fireAllowed && (state.is(Blocks.BEEHIVE) || state.is(Blocks.BEE_NEST))) {
+                burnHive(level, pos, state, player);
+                remaining[0]--;
+                return;
+            }
+            if (smeltAllowance[0] > 0) {
+                BlockState smelted = smeltedBlock(state);
+                if (smelted != null) {
+                    level.setBlockAndUpdate(pos, smelted);
+                    level.playSound(null, pos, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.35f, 1.5f);
+                    level.sendParticles(ParticleTypes.CLOUD,
+                            pos.getX() + 0.5d, pos.getY() + 0.8d, pos.getZ() + 0.5d,
+                            4, 0.25d, 0.2d, 0.25d, 0.01d);
+                    smeltAllowance[0]--;
+                    remaining[0]--;
+                    return;
+                }
             }
             if (level.getBlockEntity(pos) instanceof AbstractFurnaceBlockEntity furnace) {
                 // HEAT_INTERVAL is the span the breath was applied over, so the bellows know how many
@@ -350,6 +468,98 @@ public class FireBreathJutsuAbility extends Ability implements Ability.Channeled
                 }
             }
         });
+        int used = smeltStart - smeltAllowance[0];
+        if (smeltRate > 0.0d) {
+            SMELT_BLOCK_BUDGET.put(player, Math.max(0.0d, smeltBudget[0] - used));
+        } else {
+            SMELT_BLOCK_BUDGET.remove(player);
+        }
+    }
+
+    /** Blocks per second a breath can smelt; zero below the mastery gate, slow at first. */
+    private static double smeltBlockRate(float mastery) {
+        if (mastery < SMELT_BLOCK_MASTERY_MIN) {
+            return 0.0d;
+        }
+        float stretch = Mth.clamp((mastery - SMELT_BLOCK_MASTERY_MIN)
+                / (1.0f - SMELT_BLOCK_MASTERY_MIN), 0.0f, 1.0f);
+        return Mth.lerp(stretch, SMELT_BLOCK_RATE_MIN, SMELT_BLOCK_RATE_MAX);
+    }
+
+    /** The smelted form of a block the fire breath can slowly heat through, or null. */
+    private static BlockState smeltedBlock(BlockState state) {
+        if (state.is(Blocks.SAND) || state.is(Blocks.RED_SAND)) {
+            return Blocks.GLASS.defaultBlockState();
+        }
+        if (state.is(Blocks.CLAY)) {
+            return Blocks.TERRACOTTA.defaultBlockState();
+        }
+        if (state.is(Blocks.COBBLESTONE)) {
+            return Blocks.STONE.defaultBlockState();
+        }
+        return null;
+    }
+
+    /** Vines of every growth type that fire burns away without drops. */
+    private static boolean isBurnableVine(BlockState state) {
+        return state.is(Blocks.VINE)
+                || state.is(Blocks.CAVE_VINES) || state.is(Blocks.CAVE_VINES_PLANT)
+                || state.is(Blocks.TWISTING_VINES) || state.is(Blocks.TWISTING_VINES_PLANT)
+                || state.is(Blocks.WEEPING_VINES) || state.is(Blocks.WEEPING_VINES_PLANT)
+                || state.is(Blocks.GLOW_LICHEN);
+    }
+
+    /** Burns a hive or nest: releases and angers its bees, removes it without drops and leaves fire. */
+    private static void burnHive(ServerLevel level, BlockPos pos, BlockState state, Player igniter) {
+        if (level.getBlockEntity(pos) instanceof BeehiveBlockEntity hive) {
+            hive.emptyAllLivingFromHive(igniter, state, BeehiveBlockEntity.BeeReleaseStatus.EMERGENCY);
+        }
+        level.removeBlock(pos, false);
+        BlockState fire = BaseFireBlock.getState(level, pos);
+        if (fire.canSurvive(level, pos)) {
+            level.setBlockAndUpdate(pos, fire);
+        }
+        level.playSound(null, pos, SoundEvents.FLINTANDSTEEL_USE, SoundSource.BLOCKS, 1.0f, 1.0f);
+        level.sendParticles(ParticleTypes.FLAME,
+                pos.getX() + 0.5d, pos.getY() + 0.5d, pos.getZ() + 0.5d,
+                10, 0.35d, 0.35d, 0.35d, 0.02d);
+        level.sendParticles(ParticleTypes.SMOKE,
+                pos.getX() + 0.5d, pos.getY() + 0.6d, pos.getZ() + 0.5d,
+                6, 0.3d, 0.3d, 0.3d, 0.02d);
+    }
+
+    /** Sets off TNT minecarts, paper bombs and seal traps caught in the cone. */
+    private static void igniteSensitiveEntities(ServerLevel level, Player player, float mastery) {
+        double range = range(player, mastery);
+        Vec3 eye = player.getEyePosition();
+        Vec3 look = player.getViewVector(1.0f);
+        Vec3 centre = eye.add(look.scale(range * 0.5d));
+        AABB area = new AABB(centre, centre).inflate(range);
+        FireIgnition.igniteFireSensitiveEntities(level, area, entity -> {
+            Vec3 point = entity.position().add(0.0d, entity.getBbHeight() * 0.5d, 0.0d);
+            return BreathCone.insideCone(eye, look, point, range, CONE_COS);
+        });
+    }
+
+    /**
+     * Warms everything friendly in the cone: the caster, allies and animals are thawed out of
+     * powder-snow freezing and their chill is removed. Hostile targets are warmed by {@link #scorch}.
+     */
+    private static void warmAlliesAndAnimals(ServerLevel level, Player player, float mastery) {
+        double range = range(player, mastery);
+        Vec3 eye = player.getEyePosition();
+        Vec3 look = player.getViewVector(1.0f);
+        Vec3 centre = eye.add(look.scale(range * 0.5d));
+        AABB area = new AABB(centre, centre).inflate(range);
+        for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, area,
+                entity -> entity.isAlive() && !entity.isSpectator()
+                        && (entity == player || Friends.isOwnSide(player, entity) || entity instanceof Animal)
+                        && BreathCone.insideCone(eye, look, entity.getEyePosition(), range, CONE_COS))) {
+            ElementalStates.warm(target);
+            if (ElementalStates.isWet(target)) {
+                ElementalStates.dry(target);
+            }
+        }
     }
 
     /** The element this technique belongs to, for the caster's innate affinity. */

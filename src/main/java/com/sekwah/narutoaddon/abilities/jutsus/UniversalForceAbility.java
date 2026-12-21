@@ -234,6 +234,6 @@ public class UniversalForceAbility extends Ability implements Ability.Channeled 
         if (target instanceof Player player && player.isCreative()) {
             return false;
         }
-        return !target.isAlliedTo(caster) && !Friends.areFriends(caster, target);
+        return !Friends.isOwnSide(caster, target);
     }
 }

@@ -94,7 +94,7 @@ public class BlackRodAbility extends Ability implements Ability.Cooldown {
         Entity looked = Targeting.softTarget(player, RANGE, e -> e instanceof LivingEntity);
         boolean hasPiercingTarget = false;
         if (looked instanceof LivingEntity target && target != player && target.isAlive()
-                && !Friends.areFriends(player, target)) {
+                && !Friends.isOwnSide(player, target)) {
             hasPiercingTarget = true;
         }
         if (!hasPiercingTarget && Targeting.lookedAtBlock(player, RANGE) == null) {
@@ -124,7 +124,7 @@ public class BlackRodAbility extends Ability implements Ability.Cooldown {
         // minute at the first cast and a full minute once the technique is mastered.
         Entity lookedAt = Targeting.softTarget(player, RANGE, e -> e instanceof LivingEntity);
         if (lookedAt instanceof LivingEntity target && target != player && target.isAlive()
-                && !Friends.areFriends(player, target)) {
+                && !Friends.isOwnSide(player, target)) {
             int ticks = (int) (20 * (30 + 30 * Mastery.level(ninjaData, this)));
             target.addEffect(new net.minecraft.world.effect.MobEffectInstance(
                     net.minecraft.world.effect.MobEffects.WEAKNESS, ticks, 1, false, true));

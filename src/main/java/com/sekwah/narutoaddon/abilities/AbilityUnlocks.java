@@ -97,7 +97,7 @@ public final class AbilityUnlocks {
         String[] sharingan = {
                 "ability:amaterasu", "ability:kagutsuchi", "ability:susanoo",
                 "ability:tsukuyomi", "ability:izanagi", "ability:izanami",
-                "ability:kamui", "ability:kamui_phasing", "ability:kotoamatsukami"
+                "ability:kamui", "ability:kamui_travel", "ability:kamui_phasing", "ability:kotoamatsukami"
         };
         for (String k : sharingan) require(k, "ability:sharingan");
 
@@ -259,7 +259,8 @@ public final class AbilityUnlocks {
         }
         if (skill.isUnlock()) {
             String unlock = skill.unlock();
-            if ("ability:kamui".equals(unlock) || "ability:kamui_phasing".equals(unlock)) {
+            if ("ability:kamui".equals(unlock) || "ability:kamui_travel".equals(unlock)
+                    || "ability:kamui_phasing".equals(unlock)) {
                 if (!SkillTree.hasUnlock(unlocked, "ability:sharingan")) {
                     return PurchaseBlockReason.KAMUI_REQUIRES_SHARINGAN;
                 }
@@ -335,6 +336,7 @@ public final class AbilityUnlocks {
         if ("dimension_expel".equals(path)) {
             return "ability:dimension_banish";
         }
+        // Travel has its own "Walking Between Dimensions" node; it no longer rides on Kamui.
         return "ability:" + path;
     }
 
@@ -423,6 +425,7 @@ public final class AbilityUnlocks {
         }
         // Kamui is a Sharingan technique: it cannot be learned without the Sharingan itself.
         if (abilityId != null && ("kamui".equals(abilityId.getPath())
+                || "kamui_travel".equals(abilityId.getPath())
                 || "kamui_phasing".equals(abilityId.getPath()))) {
             if (!isUnlocked(ninjaData, new ResourceLocation("narutoaddon", "sharingan"))) {
                 return false;
@@ -456,6 +459,14 @@ public final class AbilityUnlocks {
         // paying for the renamed node a second time.
         if ("field_repair".equals(abilityId.getPath())
                 && SkillTree.hasUnlock(ninjaData.getSkillData().getUnlocked(), "ability:chakra_whetstone")) {
+            return true;
+        }
+        // Legacy saves: the Chakra Seal Bomb node moved from the SAGE board to TAIJUTSU and from
+        // sage_chakra_seal_bomb to taijutsu_chakra_seal_bomb. A caster who bought the old node keeps
+        // the technique without paying for the renamed node a second time.
+        if ("chakra_seal_bomb".equals(abilityId.getPath())
+                && ninjaData.getSkillData().getUnlocked()
+                        .contains(new ResourceLocation(NarutoMod.MOD_ID, "sage_chakra_seal_bomb"))) {
             return true;
         }
         if (SkillTree.hasUnlock(ninjaData.getSkillData().getUnlocked(), key)) {

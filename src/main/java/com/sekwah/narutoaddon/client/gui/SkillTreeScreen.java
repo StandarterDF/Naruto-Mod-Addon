@@ -3,6 +3,7 @@ package com.sekwah.narutoaddon.client.gui;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
+import com.sekwah.narutoaddon.client.gui.flat.FlatTheme;
 import com.sekwah.narutoaddon.network.PacketHandler;
 import com.sekwah.narutoaddon.network.c2s.ServerBuySkillPointsPacket;
 import com.sekwah.narutoaddon.network.c2s.ServerUnlockSkillPacket;
@@ -25,6 +26,7 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.FormattedCharSequence;
 import org.joml.Matrix4f;
 
 import java.util.ArrayList;
@@ -65,8 +67,7 @@ import java.util.Set;
  * links that are not on screen are skipped before they cost anything; the links - the only thing here
  * that needs a hand-drawn line - are added to a single buffer and drawn in one call instead of one
  * call per pixel, and the line is thickened when the view is zoomed out so fewer, larger blocks cover
- * the same distance. Node names are only drawn once the view is zoomed in past {@link #LABEL_ZOOM},
- * because at that scale they are the expensive part and the tooltip already carries them.</p>
+ * the same distance. Node names and prices are always drawn, even on the zoomed-out board.</p>
  */
 public class SkillTreeScreen extends Screen {
 
@@ -80,9 +81,6 @@ public class SkillTreeScreen extends Screen {
 
     private static final float MIN_ZOOM = 0.35f;
     private static final float MAX_ZOOM = 1.6f;
-
-    /** Below this zoom the node names are left out; the tooltip still shows them. */
-    private static final float LABEL_ZOOM = 0.65f;
 
     /** How far the mouse may move on a press before it counts as a drag rather than a click. */
     private static final double DRAG_THRESHOLD = 4.0;
@@ -212,6 +210,16 @@ public class SkillTreeScreen extends Screen {
     private Button buyTen;
     private Button buyMax;
 
+    /** The part of the window the board may draw into, between the tab rows and the bottom bar. */
+    private int boardTop;
+    private int boardBottom;
+    /** Wrapped bottom-bar captions, recomputed whenever the window size changes. */
+    private List<FormattedCharSequence> hintLines = List.of();
+    private List<FormattedCharSequence> exchangeLines = List.of();
+    private int hintTop;
+    private int exchangeTop;
+    private int exchangeLeft;
+
     /** Per node: whether it is on the route to the hovered one. Reused every frame. */
     private final boolean[] highlighted = new boolean[NODES.length];
 
@@ -225,27 +233,111 @@ public class SkillTreeScreen extends Screen {
         this.rebuildTabs();
         this.done = this.addRenderableWidget(Button.builder(Component.translatable("naruto.gui.skill.done"),
                         button -> this.onClose())
-                .pos(this.width / 2 - 49, this.height - 30).size(98, 20).build());
+                .pos(0, 0).size(98, 20).build());
         this.center = this.addRenderableWidget(Button.builder(Component.translatable("naruto.gui.skill.center"),
                         button -> this.center())
-                .pos(this.width - 218, this.height - 30).size(98, 20).build());
+                .pos(0, 0).size(98, 20).build());
         // Friends sit at the bottom right, next to the view reset: the list belongs to the same
         // social side of the menu as the tree, not to the techniques screen.
         this.friends = this.addRenderableWidget(Button.builder(Component.translatable("naruto.friends.button"),
                         button -> this.minecraft.setScreen(new FriendsScreen(this)))
-                .pos(this.width - 108, this.height - 30).size(98, 20).build());
+                .pos(0, 0).size(98, 20).build());
         // The exchange lives in the free space at the bottom left: one, ten, or everything the
         // experience on hand affords. Buying is a request to the server either way.
-        int exchangeY = this.height - 30;
         this.buyOne = this.addRenderableWidget(Button.builder(Component.literal("+1"),
                         button -> this.buyPoints(1))
-                .pos(10, exchangeY).size(30, 20).build());
+                .pos(0, 0).size(30, 20).build());
         this.buyTen = this.addRenderableWidget(Button.builder(Component.literal("+10"),
                         button -> this.buyPoints(10))
-                .pos(44, exchangeY).size(38, 20).build());
+                .pos(0, 0).size(38, 20).build());
         this.buyMax = this.addRenderableWidget(Button.builder(Component.translatable("naruto.gui.skill.buy.max"),
                         button -> this.buyPoints(0))
-                .pos(86, exchangeY).size(46, 20).build());
+                .pos(0, 0).size(46, 20).build());
+        this.layoutChrome();
+        this.fitView();
+    }
+
+    /**
+     * Lays the bottom controls out for the current window. A wide window keeps them in one row;
+     * on a narrow one (large GUI scale) the exchange and Back go on the bottom row and Center /
+     * Friends on the row above it, so nothing ever overlaps. The captions wrap as well, and the
+     * board area shrinks to the space left between the tabs and the first caption.
+     */
+    private void layoutChrome() {
+        int margin = 10;
+        int gap = 6;
+        int buttonHeight = 20;
+        boolean twoRows = this.width < 456;
+        int rowY = this.height - (twoRows ? 6 : 10) - buttonHeight;
+
+        this.buyOne.setPosition(10, rowY);
+        this.buyTen.setPosition(44, rowY);
+        this.buyMax.setPosition(86, rowY);
+
+        if (!twoRows) {
+            if (this.width >= 546) {
+                this.done.setPosition(this.width / 2 - 49, rowY);
+                this.center.setPosition(this.width - 218, rowY);
+                this.friends.setPosition(this.width - 108, rowY);
+            } else {
+                int friendsX = this.width - margin - 98;
+                int centerX = friendsX - gap - 98;
+                int doneX = centerX - gap - 98;
+                this.done.setPosition(doneX, rowY);
+                this.center.setPosition(centerX, rowY);
+                this.friends.setPosition(friendsX, rowY);
+            }
+            this.exchangeLeft = 10;
+            this.exchangeLines = this.font.split(Component.translatable("naruto.gui.skill.buy"),
+                    this.width - 20);
+            this.exchangeTop = rowY - 5 - this.exchangeLines.size() * 10;
+
+            this.hintLines = this.font.split(Component.translatable("naruto.gui.skill.hint"),
+                    this.width - 20);
+            this.hintTop = this.exchangeTop - 4 - this.hintLines.size() * 10;
+        } else {
+            this.done.setPosition(this.width - margin - 98, rowY);
+            int upperY = rowY - 2 - buttonHeight;
+            int friendsX = this.width - margin - 98;
+            int centerX = friendsX - gap - 98;
+            this.center.setPosition(centerX, upperY);
+            this.friends.setPosition(friendsX, upperY);
+
+            this.exchangeLeft = 10;
+            int labelMax = Math.max(40, centerX - this.exchangeLeft - 6);
+            this.exchangeLines = this.font.split(Component.translatable("naruto.gui.skill.buy"), labelMax);
+            int exchangeHeight = this.exchangeLines.size() * 10;
+            this.exchangeTop = upperY + Math.max(0, (buttonHeight - exchangeHeight) / 2);
+
+            this.hintLines = this.font.split(Component.translatable("naruto.gui.skill.hint"),
+                    this.width - 20);
+            this.hintTop = upperY - 5 - this.hintLines.size() * 10;
+        }
+
+        this.boardTop = this.tabsBottom() + 4;
+        this.boardBottom = this.hintTop - 4;
+        if (this.boardBottom < this.boardTop + 20) {
+            this.boardBottom = this.boardTop + 20;
+        }
+    }
+
+    /** Bottom edge of the lower tab row, in screen pixels. */
+    private int tabsBottom() {
+        int bottom = SECTION_TOP;
+        bottom = Math.max(bottom, stripBottom(this.sectionTabs));
+        bottom = Math.max(bottom, stripBottom(this.branchTabs));
+        return bottom;
+    }
+
+    private static int stripBottom(TabStrip strip) {
+        if (strip == null) {
+            return 0;
+        }
+        int bottom = 0;
+        for (int y : strip.y()) {
+            bottom = Math.max(bottom, y + TAB_HEIGHT);
+        }
+        return bottom;
     }
 
     @Override
@@ -289,9 +381,50 @@ public class SkillTreeScreen extends Screen {
 
     /** Snaps the board back to its centre node at a readable scale. */
     private void center() {
-        this.panX = 0.0;
-        this.panY = 0.0;
         this.zoom = 1.0f;
+        this.centerOn(0.0, 0.0);
+    }
+
+    /**
+     * Fits the open branch into the board area between the tabs and the bottom bar. The zoom is
+     * capped at 1:1 so a small branch is not blown up, and clamped to the normal zoom range so the
+     * player can always zoom in from here. This is what the screen opens with after a tab switch,
+     * which is what keeps the whole branch visible on a small logical screen.
+     */
+    private void fitView() {
+        int[] members = BRANCH_NODES[this.activeBranch];
+        if (members.length == 0) {
+            this.zoom = 1.0f;
+            this.centerOn(0.0, 0.0);
+            return;
+        }
+        int minX = Integer.MAX_VALUE;
+        int maxX = Integer.MIN_VALUE;
+        int minY = Integer.MAX_VALUE;
+        int maxY = Integer.MIN_VALUE;
+        for (int index : members) {
+            Skill skill = NODES[index];
+            int x = nodeX(skill);
+            int y = nodeY(skill);
+            minX = Math.min(minX, x - HALF);
+            maxX = Math.max(maxX, x + HALF);
+            minY = Math.min(minY, y - HALF);
+            maxY = Math.max(maxY, y + HALF);
+        }
+        int availableWidth = Math.max(1, this.width - 16);
+        int availableHeight = Math.max(1, this.boardBottom - this.boardTop - 8);
+        float fit = Math.min(availableWidth / (float) Math.max(1, maxX - minX),
+                availableHeight / (float) Math.max(1, maxY - minY));
+        this.zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, Math.min(1.0f, fit)));
+        this.centerOn((minX + maxX) / 2.0, (minY + maxY) / 2.0);
+    }
+
+    /** Places the given tree point at the centre of the drawable board area. */
+    private void centerOn(double treeX, double treeY) {
+        double viewCentreX = this.width / 2.0;
+        double viewCentreY = (this.boardTop + this.boardBottom) / 2.0;
+        this.panX = viewCentreX - (this.width / 2.0 + this.zoom * treeX);
+        this.panY = viewCentreY - (this.height / 2.0 + this.zoom * treeY);
     }
 
     /** Shows another section and opens its first branch, so the board is never left blank. */
@@ -303,7 +436,8 @@ public class SkillTreeScreen extends Screen {
         SkillBranch[] branches = SECTION_BRANCHES[section];
         this.activeBranch = branches.length == 0 ? 0 : indexOf(branches[0]);
         this.rebuildBranchTabs();
-        this.center();
+        this.layoutChrome();
+        this.fitView();
         this.hovered = null;
     }
 
@@ -316,7 +450,7 @@ public class SkillTreeScreen extends Screen {
             return;
         }
         this.activeBranch = branch;
-        this.center();
+        this.fitView();
         this.hovered = null;
     }
 
@@ -344,9 +478,13 @@ public class SkillTreeScreen extends Screen {
     private Skill nodeAt(double mouseX, double mouseY) {
         double treeX = (mouseX - (this.width / 2.0 + this.panX)) / this.zoom;
         double treeY = (mouseY - (this.height / 2.0 + this.panY)) / this.zoom;
+        // When the view is zoomed far out the boxes shrink below a comfortable click target; keep
+        // at least five screen pixels of slack around them so a node can still be picked.
+        double pickHalf = Math.max(HALF, 5.0 / this.zoom);
         for (int index : BRANCH_NODES[this.activeBranch]) {
             Skill skill = NODES[index];
-            if (Math.abs(treeX - nodeX(skill)) <= HALF && Math.abs(treeY - nodeY(skill)) <= HALF) {
+            if (Math.abs(treeX - nodeX(skill)) <= pickHalf
+                    && Math.abs(treeY - nodeY(skill)) <= pickHalf) {
                 return skill;
             }
         }
@@ -567,22 +705,34 @@ public class SkillTreeScreen extends Screen {
     // ---------------------------------------------------------------------------------------------
 
     @Override
+    public void renderBackground(GuiGraphics guiGraphics) {
+        FlatTheme.overlay(guiGraphics);
+    }
+
+    @Override
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
         this.renderBackground(guiGraphics);
         this.hovered = nodeAt(mouseX, mouseY);
+        this.drawChromeBackdrops(guiGraphics);
 
-        guiGraphics.pose().pushPose();
-        guiGraphics.pose().translate(this.width / 2.0 + this.panX, this.height / 2.0 + this.panY, 0);
-        guiGraphics.pose().scale(this.zoom, this.zoom, 1.0f);
+        int viewTop = Math.max(0, Math.min(this.height, this.boardTop));
+        int viewBottom = Math.max(viewTop, Math.min(this.height, this.boardBottom));
+        if (viewBottom > viewTop) {
+            guiGraphics.enableScissor(0, viewTop, this.width, viewBottom);
+            guiGraphics.pose().pushPose();
+            guiGraphics.pose().translate(this.width / 2.0 + this.panX, this.height / 2.0 + this.panY, 0);
+            guiGraphics.pose().scale(this.zoom, this.zoom, 1.0f);
 
-        // Links first, so the nodes sit on top of them. They go into one shared buffer and are drawn
-        // in a single call, which is what keeps a tree this size from stuttering.
-        this.drawLinks(guiGraphics);
-        for (int index : BRANCH_NODES[this.activeBranch]) {
-            this.drawNode(guiGraphics, index);
+            // Links first, so the nodes sit on top of them. They go into one shared buffer and are
+            // drawn in a single call, which is what keeps a tree this size from stuttering.
+            this.drawLinks(guiGraphics);
+            for (int index : BRANCH_NODES[this.activeBranch]) {
+                this.drawNode(guiGraphics, index);
+            }
+
+            guiGraphics.pose().popPose();
+            guiGraphics.disableScissor();
         }
-
-        guiGraphics.pose().popPose();
 
         GuiUtils.centeredText(guiGraphics, this.font, this.title, this.width / 2, 10, 0xFFFFFF);
         this.drawTabs(guiGraphics, mouseX, mouseY);
@@ -590,15 +740,31 @@ public class SkillTreeScreen extends Screen {
         if (BRANCH_NODES[this.activeBranch].length == 0) {
             GuiUtils.centeredText(guiGraphics, this.font,
                     Component.translatable("naruto.gui.skill.section.empty"),
-                    this.width / 2, this.height / 2, 0x9A9A9A);
+                    this.width / 2, (this.boardTop + this.boardBottom) / 2, 0x9A9A9A);
         }
-        GuiUtils.centeredText(guiGraphics, this.font, Component.translatable("naruto.gui.skill.hint"),
-                this.width / 2, this.height - 58, 0xAAAAAA);
+        for (int i = 0; i < this.hintLines.size(); i++) {
+            guiGraphics.drawCenteredString(this.font, this.hintLines.get(i),
+                    this.width / 2, this.hintTop + i * 10, 0xAAAAAA);
+        }
 
         super.render(guiGraphics, mouseX, mouseY, partialTick);
 
         if (this.hovered != null) {
             guiGraphics.renderComponentTooltip(this.font, tooltipFor(this.hovered), mouseX, mouseY);
+        }
+    }
+
+    /** Dark strips behind the header and bottom controls so the HUD behind cannot make them unreadable. */
+    private void drawChromeBackdrops(GuiGraphics guiGraphics) {
+        int headerBottom = Math.max(0, Math.min(this.height, this.boardTop - 2));
+        if (headerBottom > 0) {
+            guiGraphics.fill(0, 0, this.width, headerBottom, 0xA0000000);
+            guiGraphics.fill(0, headerBottom - 1, this.width, headerBottom, 0xFF3A3A3A);
+        }
+        int footerTop = Math.max(0, Math.min(this.height, this.hintTop - 2));
+        if (footerTop < this.height) {
+            guiGraphics.fill(0, footerTop, this.width, this.height, 0xA0000000);
+            guiGraphics.fill(0, footerTop, this.width, footerTop + 1, 0xFF3A3A3A);
         }
     }
 
@@ -610,8 +776,10 @@ public class SkillTreeScreen extends Screen {
         guiGraphics.drawString(this.font,
                 Component.translatable("naruto.gui.skill.xp", grouped(this.xp)),
                 10, 19, 0xFFE8E8E8, true);
-        guiGraphics.drawString(this.font, Component.translatable("naruto.gui.skill.buy"),
-                10, this.height - 44, 0xFFD37F, true);
+        for (int i = 0; i < this.exchangeLines.size(); i++) {
+            guiGraphics.drawString(this.font, this.exchangeLines.get(i),
+                    this.exchangeLeft, this.exchangeTop + i * 10, 0xFFD37F, true);
+        }
     }
 
     /** Both tab rows: the sections on top, the branches of the open section right below. */
@@ -778,12 +946,8 @@ public class SkillTreeScreen extends Screen {
         int costColour = learned ? 0xFF9FE89F : (ready && affordable ? 0xFFFFE082 : 0xFFB0B0B0);
         GuiUtils.centeredText(guiGraphics, this.font,
                 Component.literal(formatCost(this.costOf(NODES[index]))), cx, cy - 4, costColour);
-        // Names are the costly part of the frame, so they only appear once the caster has zoomed in
-        // far enough to actually read them - the tooltip names the node when it is hovered either way.
-        if (this.zoom >= LABEL_ZOOM || skill == this.hovered) {
-            GuiUtils.centeredText(guiGraphics, this.font, NODE_NAME[index],
-                    cx, cy + HALF + 4, learned ? 0xFFB8FFB8 : 0xFFD8D8D8);
-        }
+        GuiUtils.centeredText(guiGraphics, this.font, NODE_NAME[index],
+                cx, cy + HALF + 4, learned ? 0xFFB8FFB8 : 0xFFD8D8D8);
     }
 
     /**

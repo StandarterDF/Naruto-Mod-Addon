@@ -33,7 +33,7 @@ public class SenriganFlightAbility extends Ability implements Ability.Toggled, A
 
     public static final ResourceLocation ID = new ResourceLocation(NarutoAddonMod.MOD_ID, "senrigan_flight");
 
-    private static final int CHAKRA_REGEN_DELAY = 20;
+    private static final int CHAKRA_REGEN_DELAY = 0;
 
     /** Legacy per-mode snapshot tag; only read once so old saves cannot keep flight behind. */
     private static final String FLIGHT_TAG = "narutomod:senriganFlight";

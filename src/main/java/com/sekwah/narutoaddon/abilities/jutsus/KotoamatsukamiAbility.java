@@ -176,7 +176,10 @@ public class KotoamatsukamiAbility extends Ability implements Ability.Cooldown {
 
         // Delegate to the shared genjutsu machinery: it clears the piglin brain, points the mob at
         // the caster's enemies, and draws the WITCH particles that mark a mind being worked on.
-        GenjutsuEvents.apply(player, target, duration);
+        // Kotoamatsukami is a separate art and replaces the remaining hold of the same caster,
+        // so the over-the-head countdown moves to the new duration even if a plain genjutsu is
+        // already active on this victim.
+        GenjutsuEvents.apply(player, target, duration, false, true);
         // A mind persuaded of your friendship stays yours: tame unowned animals the same way a
         // plain genjutsu does, so the bond outlasts the illusion.
         GenjutsuJutsuAbility.tryTame(player, target);
@@ -195,7 +198,7 @@ public class KotoamatsukamiAbility extends Ability implements Ability.Cooldown {
         if (target == caster || !target.isAlive() || target.isSpectator()) {
             return false;
         }
-        return !target.isAlliedTo(caster) && !Friends.areFriends(caster, target);
+        return !Friends.isOwnSide(caster, target);
     }
 
     /**

@@ -10,14 +10,11 @@ import com.sekwah.narutoaddon.menu.SupplyChestContainer;
 import com.sekwah.narutoaddon.menu.SupplyChestMenu;
 import com.sekwah.narutoaddon.triggers.NarutoAdvancements;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.network.NetworkHooks;
 
 /**
  * Opens the caster's supply chest, the one place their worker clones bring a harvest.
@@ -128,10 +125,7 @@ public class StorageChestAbility extends Ability implements Ability.Channeled, A
         if (ticksActive < 0) {
             if (player instanceof ServerPlayer serverPlayer) {
                 SupplyChestContainer chest = ninjaData.getSupplyChest();
-                NetworkHooks.openScreen(serverPlayer, new SimpleMenuProvider(
-                                (id, inventory, p) -> new SupplyChestMenu(id, inventory, chest),
-                                Component.translatable("narutoaddon:storage_chest")),
-                        buffer -> buffer.writeVarInt(chest.getContainerSize()));
+                SupplyChestMenu.openScreen(serverPlayer, chest);
             }
             return;
         }

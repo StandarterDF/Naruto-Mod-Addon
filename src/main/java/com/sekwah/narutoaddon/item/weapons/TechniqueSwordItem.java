@@ -242,7 +242,7 @@ public class TechniqueSwordItem extends ComboSwordItem {
         if (target instanceof Player other && (other.isCreative() || other.isSpectator())) {
             return true;
         }
-        if (target.isAlliedTo(player) || Friends.areFriends(player, target)) {
+        if (Friends.isOwnSide(player, target)) {
             return true;
         }
         return target instanceof ShadowCloneEntity clone && clone.isOwnedBy(player);

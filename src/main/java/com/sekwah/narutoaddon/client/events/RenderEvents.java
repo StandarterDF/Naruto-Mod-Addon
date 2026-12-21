@@ -2,6 +2,7 @@ package com.sekwah.narutoaddon.client.events;
 
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutoaddon.client.ClientGenjutsu;
+import com.sekwah.narutoaddon.client.ClientImpureSummons;
 import com.sekwah.narutoaddon.client.ClientPhasing;
 import com.sekwah.narutoaddon.item.interfaces.IShouldHideNameplate;
 import net.minecraft.world.entity.Entity;
@@ -49,6 +50,10 @@ public class RenderEvents {
                 event.setContent(ClientGenjutsu.countdownName(mob.getDisplayName(), ticks));
                 // A victim usually has no custom name, so vanilla's shouldShowName() would drop the
                 // tag; ALLOW forces the content above onto the screen.
+                event.setResult(Event.Result.ALLOW);
+            } else if (ClientImpureSummons.isSummon(mob.getId())) {
+                // The owner's impure summons carry an endless timer in the same name-tag shape.
+                event.setContent(ClientImpureSummons.infinityName(mob.getDisplayName()));
                 event.setResult(Event.Result.ALLOW);
             }
             return;

@@ -7,21 +7,19 @@ import com.sekwah.narutoaddon.config.NarutoConfig;
 import com.sekwah.narutoaddon.events.SenriganStructureEvents;
 import com.sekwah.narutoaddon.network.PacketHandler;
 import com.sekwah.narutoaddon.network.s2c.ClientboundRevealPacket;
+import com.sekwah.narutoaddon.util.OreBlocks;
 import com.sekwah.narutomod.block.weapons.PaperBombBlock;
 import net.minecraftforge.network.PacketDistributor;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.tags.BlockTags;
-import net.minecraft.tags.TagKey;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Container;
@@ -87,8 +85,6 @@ public class SenriganPulseAbility extends Ability implements Ability.Cooldown {
     private static final int REVEAL_TICKS = 200;
 
     private static final int CHAKRA_REGEN_DELAY = 20;
-
-    private static final TagKey<Block> FORGE_ORES = BlockTags.create(new ResourceLocation("forge", "ores"));
 
     @Override
     public int noiseRadius() {
@@ -202,7 +198,7 @@ public class SenriganPulseAbility extends Ability implements Ability.Cooldown {
                 icons.putIfAbsent(ClientboundRevealPacket.KIND_MECHANISM, block.asItem().getDefaultInstance());
                 continue;
             }
-            if (state.is(FORGE_ORES) || block == Blocks.ANCIENT_DEBRIS) {
+            if (OreBlocks.isOre(state) || block == Blocks.ANCIENT_DEBRIS) {
                 byte kind = (byte) oreKind(block);
                 ores.add(new ClientboundRevealPacket.Marker(pos.immutable(), kind));
                 icons.putIfAbsent(kind, block.asItem().getDefaultInstance());

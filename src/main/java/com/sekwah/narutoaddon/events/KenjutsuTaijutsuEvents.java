@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.events;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.AbilityUnlocks;
 import com.sekwah.narutoaddon.abilities.NarutoAbilities;
 import com.sekwah.narutoaddon.abilities.JutsuEffects;
 import com.sekwah.narutoaddon.abilities.jutsus.CamelliaDanceAbility;
@@ -10,9 +11,12 @@ import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutoaddon.entity.ShadowCloneEntity;
+import com.sekwah.narutoaddon.entity.ai.CloneCombatAI;
+import com.sekwah.narutoaddon.entity.ai.WorkerTrace;
 import com.sekwah.narutoaddon.item.ComboSwordItem;
 import com.sekwah.narutoaddon.item.weapons.BoneBladeItem;
 import com.sekwah.narutoaddon.registries.NarutoRegistries;
+import com.sekwah.narutoaddon.util.CloneModes;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -146,6 +150,31 @@ public final class KenjutsuTaijutsuEvents {
                         ParryAbility.counterDamage(clone.getOwner()));
             }
             return;
+        }
+
+        // A copy with both hands free uses the gentler guard its caster learned: Palm Block catches
+        // a share of blows on the open palms, paid from the copy's own stamina, and answers the
+        // striker. A weapon, tool or shield in either hand turns it off, exactly as for the caster.
+        if (victim instanceof ShadowCloneEntity clone && attacker != null && !clone.isMeditating()
+                && clone.getMainHandItem().isEmpty() && clone.getOffhandItem().isEmpty()) {
+            INinjaData cloneData = CloneModes.dataOf(clone);
+            if (cloneData != null && AbilityUnlocks.isUnlocked(cloneData, PalmBlockAbility.ID)) {
+                float blockCost = Mastery.cost(cloneData, NarutoAbilities.PALM_BLOCK.get(),
+                        PalmBlockAbility.BLOCK_STAMINA);
+                if (clone.getRandom().nextFloat() < PalmBlockAbility.blockChance(cloneData)
+                        && clone.getCloneStamina() >= blockCost && clone.useCloneStamina(blockCost)) {
+                    event.setCanceled(true);
+                    guardSparks(clone, false);
+                    if (attacker.isAlive()) {
+                        float counter = PalmBlockAbility.counterDamage(cloneData);
+                        attacker.hurt(clone.damageSources().thrown(clone, clone), counter);
+                        WorkerTrace.event(clone, "PALM_BLOCK",
+                                "counter=" + String.format(java.util.Locale.ROOT, "%.1f", counter));
+                    }
+                    CloneCombatAI.ramBlockedAttacker(clone, attacker);
+                    return;
+                }
+            }
         }
 
         // Great swords held up in a guard (right mouse button) take the edge off a blow instead of

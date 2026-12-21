@@ -129,8 +129,9 @@
 * **Скидки**: `Ability#masteryCost(ninjaData, base)` — цена через него и в проверке, и в списании;
   снижение КД — централизованно в `Ability.Cooldown#registerCooldown` (по строковому id техники).
   Оба вклада — `masteryCostReduction` / `masteryCooldownReduction` (по 0.4). Исключения — «весь столб»
-  (`ChakraShield`, `SecondBreath`): у них бонус качественный (щит: скорость конверсии чакры в
-  очки `0.15 → 1.0` по `m`; Darkness `1200→600`).
+  (`ChakraShield`, `SecondBreath`): у них бонус качественный (щит: доля от макс. ХП растёт
+  `1.0 → 3.0` по `m`, свыше 1000 текущей чакры — до `5.0` к 2000, бонус тоже ×`m`, и всё
+  умножается на долю текущей чакры от максимума; Darkness `1200→600`).
   `registerCooldown` теперь принимает `player` (нужен presence-gate клонов).
 * **Мультиклон**: клонов `lerp(minClones, masteryMaxClones, m)` (+1 разброс) — `4 → 10`
   (`Settings#masteryMaxClones`; у остальных техник = `maxClones`, то есть без роста).

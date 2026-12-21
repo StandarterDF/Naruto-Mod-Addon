@@ -43,13 +43,15 @@ public class FlatToggleCard extends FlatCardButton {
         Minecraft minecraft = Minecraft.getInstance();
         boolean on = this.state.getAsBoolean();
         int labelColour = !this.active ? FlatTheme.TEXT_DISABLED : FlatTheme.TEXT;
-        graphics.drawString(minecraft.font, this.getMessage(), this.getX() + 8,
-                this.getY() + (this.height - 8) / 2, labelColour, false);
         Component status = on ? this.onLabel : this.offLabel;
+        int statusWidth = minecraft.font.width(status);
+        int labelRoom = Math.max(1, this.width - 16 - statusWidth - 4);
+        graphics.drawString(minecraft.font, FlatTheme.fit(minecraft.font, this.getMessage().getString(), labelRoom),
+                this.getX() + 8, this.getY() + (this.height - 8) / 2, labelColour, false);
         int statusColour = !this.active ? FlatTheme.TEXT_DISABLED
                 : on ? FlatTheme.GOOD : FlatTheme.TEXT_MUTED;
         graphics.drawString(minecraft.font, status,
-                this.getX() + this.width - 8 - minecraft.font.width(status),
+                this.getX() + this.width - 8 - statusWidth,
                 this.getY() + (this.height - 8) / 2, statusColour, false);
     }
 

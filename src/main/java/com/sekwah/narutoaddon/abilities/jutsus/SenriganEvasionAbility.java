@@ -29,7 +29,7 @@ public class SenriganEvasionAbility extends Ability implements Ability.Toggled, 
     /** Cost of an evaded hit at full mastery. */
     private static final float HIT_COST_MAX = 3.0f;
 
-    private static final int CHAKRA_REGEN_DELAY = 10;
+    private static final int CHAKRA_REGEN_DELAY = 0;
 
     @Override
     public int noiseRadius() {

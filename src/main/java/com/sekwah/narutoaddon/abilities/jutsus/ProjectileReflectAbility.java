@@ -18,7 +18,7 @@ public class ProjectileReflectAbility extends Ability implements Ability.Toggled
     public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "projectile_reflect");
 
     /** Ticks before the caster's own regeneration resumes after paying for the stance. */
-    private static final int CHAKRA_REGEN_DELAY = 10;
+    private static final int CHAKRA_REGEN_DELAY = 0;
 
     /** Base reflection reach and outgoing speed, before mastery is applied. */
     private static final float REFLECT_RADIUS = 3.0f;

@@ -6,6 +6,7 @@ import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.config.NarutoConfig;
 import com.sekwah.narutoaddon.network.PacketHandler;
 import com.sekwah.narutoaddon.network.s2c.ClientboundOreVeinPacket;
+import com.sekwah.narutoaddon.util.OreBlocks;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -122,7 +123,7 @@ public class ByakuganSonarAbility extends Ability implements Ability.Cooldown {
             if (!level.hasChunk(pos.getX() >> 4, pos.getZ() >> 4)) {
                 continue;
             }
-            if (level.getBlockState(pos).is(net.minecraftforge.common.Tags.Blocks.ORES)) {
+            if (OreBlocks.isOre(level.getBlockState(pos))) {
                 positions.add(new BlockPos(pos));
                 if (positions.size() >= maxOres) {
                     break;

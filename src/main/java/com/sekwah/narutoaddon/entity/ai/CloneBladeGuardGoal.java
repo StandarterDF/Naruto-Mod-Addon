@@ -21,12 +21,6 @@ import net.minecraft.world.entity.ai.goal.Goal;
  */
 public class CloneBladeGuardGoal extends Goal {
 
-    /** Keep the guard up this long after being hit, even with nothing left to fight. */
-    private static final int HURT_MEMORY_TICKS = 20 * 3;
-
-    /** How close the enemy has to be for the blade to be worth raising, in blocks. */
-    private static final double GUARD_RANGE = 3.5d;
-
     private final ShadowCloneEntity clone;
 
     public CloneBladeGuardGoal(ShadowCloneEntity clone) {
@@ -41,6 +35,14 @@ public class CloneBladeGuardGoal extends Goal {
     @Override
     public boolean canContinueToUse() {
         return this.wantsGuardUp();
+    }
+
+    @Override
+    public void start() {
+        LivingEntity target = this.clone.getTarget();
+        WorkerTrace.state(this.clone, "BLADE_GUARD",
+                "technique=blade_guard target="
+                        + (target == null ? "?" : target.getName().getString()));
     }
 
     @Override
@@ -59,26 +61,6 @@ public class CloneBladeGuardGoal extends Goal {
      * hit it.
      */
     private boolean wantsGuardUp() {
-        if (this.clone.isMeditating() || this.clone.isUsingRangedWeapon()) {
-            return false;
-        }
-        if (!ParryAbility.hasSword(this.clone)) {
-            return false;
-        }
-        if (this.clone.wantsToShoot()) {
-            return false;
-        }
-        return this.enemyInReach() || this.recentlyHurt();
-    }
-
-    private boolean enemyInReach() {
-        LivingEntity target = this.clone.getTarget();
-        return target != null && target.isAlive()
-                && this.clone.distanceToSqr(target) <= GUARD_RANGE * GUARD_RANGE;
-    }
-
-    private boolean recentlyHurt() {
-        return this.clone.getLastHurtByMob() != null
-                && this.clone.tickCount - this.clone.getLastHurtByMobTimestamp() <= HURT_MEMORY_TICKS;
+        return CloneCombatAI.wantsBladeGuard(this.clone);
     }
 }

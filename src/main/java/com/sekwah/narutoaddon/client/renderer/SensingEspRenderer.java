@@ -13,6 +13,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.sekwah.narutoaddon.client.ClientEnemyChakra;
 import com.sekwah.narutoaddon.client.ClientSensingData;
+import com.sekwah.narutoaddon.compat.EpicFightCompat;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
@@ -21,6 +22,7 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.LivingEntity;
@@ -137,6 +139,14 @@ public final class SensingEspRenderer {
     /** The last line-of-sight answer per entity, so a wall check is not run every frame. */
     private static final Map<Integer, SightSample> SIGHT = new HashMap<>();
 
+    /** Cached local-space captured shapes, refreshed at most once per game tick per entity. */
+    private static final Map<Integer, ShapeCacheEntry> SHAPE_CACHE = new HashMap<>();
+    private static int shapeFrameStamp;
+
+    private static final float[] COLOUR_BLUE = {0.35f, 0.70f, 1.0f};
+    private static final float[] COLOUR_RED = {1.0f, 0.22f, 0.24f};
+    private static final float[] COLOUR_GREEN = {0.30f, 1.0f, 0.42f};
+
     /**
      * Shader drawn for the chakra silhouettes: a rim-lit, slowly flowing body instead of flat
      * additive quads. Null when the shader failed to load; the eye then falls back to the old
@@ -222,6 +232,9 @@ public final class SensingEspRenderer {
         }
         float fade = ClientSensingData.getFade();
         if (fade <= 0f) {
+            if (!SHAPE_CACHE.isEmpty()) {
+                SHAPE_CACHE.clear();
+            }
             return;
         }
         Map<LivingEntity, Float> sensed = ClientSensingData.sensed();
@@ -252,9 +265,10 @@ public final class SensingEspRenderer {
         // black. Put back what this pass found.
         final float[] colour = RenderSystem.getShaderColor().clone();
         ShaderInstance shaderBefore = RenderSystem.getShader();
+        Frustum frustum = event.getFrustum();
         try {
             if (ClientSensingData.isByakugan()) {
-                drawEye(mc, pose, camera, cam, partial, fade, entries);
+                drawEye(mc, pose, camera, cam, partial, fade, entries, frustum);
             } else {
                 drawShells(mc, pose, camera, cam, partial, fade, entries);
             }
@@ -293,7 +307,7 @@ public final class SensingEspRenderer {
      * only where the wall hides it and looks completely normal where it does not.</p>
      */
     private static void drawEye(Minecraft mc, PoseStack pose, Camera camera, Vec3 cam, float partial,
-                                float fade, List<Map.Entry<LivingEntity, Float>> entries) {
+                                float fade, List<Map.Entry<LivingEntity, Float>> entries, Frustum frustum) {
         Matrix4f matrix = pose.last().pose();
         Vector3f left = camera.getLeftVector();
         Vector3f upVector = camera.getUpVector();
@@ -301,6 +315,7 @@ public final class SensingEspRenderer {
         Vec3 up = new Vec3(upVector.x(), upVector.y(), upVector.z());
         long time = mc.level.getGameTime();
         float maxDistance = Math.max(1f, ClientSensingData.getRadius());
+        int frameStamp = ++shapeFrameStamp;
 
         List<Body> bodies = new ArrayList<>();
         for (Map.Entry<LivingEntity, Float> entry : entries) {
@@ -311,8 +326,9 @@ public final class SensingEspRenderer {
             if (bodies.size() >= MAX_SILHOUETTES) {
                 break;
             }
-            Vec3 position = entity.getPosition(partial);
-            Vec3 centre = position.add(0d, entity.getBbHeight() * 0.55d, 0d).subtract(cam);
+            Vec3 position = renderPosition(entity, partial);
+            Vec3 origin = position.subtract(cam);
+            Vec3 centre = origin.add(0d, entity.getBbHeight() * 0.55d, 0d);
             double distance = centre.length();
             if (distance < 0.01d) {
                 continue;
@@ -324,21 +340,33 @@ public final class SensingEspRenderer {
             if (reserve <= 0.001f) {
                 continue;
             }
+            // Skip bodies the camera cannot see at all: capturing a model runs its whole renderer
+            // into a CPU sink, so anything behind the camera or off-screen is wasted work.
+            AABB worldBox = entity.getBoundingBox().move(position.x - entity.getX(),
+                    position.y - entity.getY(), position.z - entity.getZ());
+            double auraRadius = Math.max(entity.getBbWidth(), 0.5d) * 1.5d + 0.25d;
+            if (frustum != null && !frustum.isVisible(worldBox.inflate(auraRadius + 0.5d))) {
+                continue;
+            }
             // The brief's depth cue: bright behind the next wall, a ghost near the rim of the bubble.
             // The floor is high enough that a hidden body near the rim still reads as chams.
             float alpha = Mth.clamp(1f - (float) distance / maxDistance, 0.30f, 0.90f) * fade * reserve;
             float[] rgb = chakraColour(entity);
             // Every body is captured: the visible pass puts its rim over the lit creature, the
-            // occluded pass shows the rest through the wall.
-            ShapeCapture shape = captureShape(mc, entity, partial, cam);
+            // occluded pass shows the rest through the wall. The capture is local-space and cached
+            // for the tick; the body's camera-relative position is added when the shape is emitted.
+            ShapeCapture shape = cachedShape(mc, entity, partial, time, frameStamp);
             // Ray occlusion is kept only for the shader-pack fallback, which cannot rely on the
             // pack's depth buffer and keeps the old hidden-only silhouette path.
             float hidden = occlusion(mc, entity, cam);
             boolean visible = hidden <= 0.001f;
-            AABB box = shape == null ? interpolatedBox(entity, partial).move(-cam.x, -cam.y, -cam.z) : null;
+            AABB box = shape == null ? worldBox.move(-cam.x, -cam.y, -cam.z) : null;
             float pulse = entity instanceof Player || entity.getMaxHealth() >= 100f
                     ? 0.8f + 0.2f * Mth.sin(time * 0.2f) : 1f;
-            bodies.add(new Body(entity, rgb, alpha, pulse, visible, shape, box, centre));
+            bodies.add(new Body(entity, rgb, alpha, pulse, visible, shape, box, centre, origin));
+        }
+        if (!SHAPE_CACHE.isEmpty()) {
+            SHAPE_CACHE.entrySet().removeIf(entry -> entry.getValue().stamp != frameStamp);
         }
         if (bodies.isEmpty()) {
             return;
@@ -346,6 +374,24 @@ public final class SensingEspRenderer {
 
         drawAuras(bodies, matrix, right, up, time);
         drawSilhouettes(mc, bodies, matrix, time, cam.y, time / 20f);
+    }
+
+    /**
+     * Returns the body's silhouette captured in entity-local space, refreshing it at most once per
+     * game tick. Animations and pose change tick by tick, while the same capture serves every frame
+     * of that tick and is only translated to the entity's interpolated position at emit time.
+     */
+    private static ShapeCapture cachedShape(Minecraft mc, LivingEntity entity, float partial, long tick,
+                                            int frameStamp) {
+        int id = entity.getId();
+        ShapeCacheEntry entry = SHAPE_CACHE.get(id);
+        if (entry != null && entry.owner == entity && entry.tick == tick) {
+            entry.stamp = frameStamp;
+            return entry.shape;
+        }
+        ShapeCapture shape = captureShape(mc, entity, partial);
+        SHAPE_CACHE.put(id, new ShapeCacheEntry(entity, shape, tick, frameStamp));
+        return shape;
     }
 
     /** Soft additive halo around a body that has something in front of it. */
@@ -484,7 +530,7 @@ public final class SensingEspRenderer {
         try {
             for (Body body : bodies) {
                 if (body.shape != null) {
-                    any |= emitShapeCustom(builder, body.shape, body.rgb, 1f);
+                    any |= emitShapeCustom(builder, body.shape, body.rgb, 1f, body.origin);
                 } else if (body.box != null) {
                     any |= emitBoxCustom(builder, body.box, body.rgb, 1f);
                 }
@@ -588,7 +634,7 @@ public final class SensingEspRenderer {
                     continue;
                 }
                 if (body.shape != null) {
-                    any |= emitShapeCustom(builder, body.shape, body.rgb, alpha);
+                    any |= emitShapeCustom(builder, body.shape, body.rgb, alpha, body.origin);
                 } else if (body.box != null) {
                     any |= emitBoxCustom(builder, body.box, body.rgb, alpha);
                 }
@@ -667,7 +713,7 @@ public final class SensingEspRenderer {
                 float alpha = body.alpha * 0.34f;
                 if (body.shape != null) {
                     any |= emitShape(builder, matrix, body.shape, body.rgb, alpha, time,
-                            (float) body.entity.getY());
+                            (float) body.entity.getY(), body.origin);
                 } else if (body.box != null) {
                     any |= emitBox(builder, matrix, body.box, body.rgb, body.alpha * 0.14f);
                 }
@@ -689,43 +735,23 @@ public final class SensingEspRenderer {
      * the shader applies the view matrix itself so it can also keep the flow attached to world
      * height. The normal is the geometric face normal, robust even for renderers that skip normals.
      */
-    private static boolean emitShapeCustom(BufferBuilder builder, ShapeCapture shape, float[] rgb, float alpha) {
+    private static boolean emitShapeCustom(BufferBuilder builder, ShapeCapture shape, float[] rgb,
+                                           float alpha, Vec3 origin) {
         float[] data = shape.data();
+        float[] normals = shape.normals();
+        float ox = (float) origin.x;
+        float oy = (float) origin.y;
+        float oz = (float) origin.z;
         int quads = shape.size() / 4;
         for (int quad = 0; quad < quads; quad++) {
             int base = quad * 12;
-            float x0 = data[base], y0 = data[base + 1], z0 = data[base + 2];
-            float x1 = data[base + 3], y1 = data[base + 4], z1 = data[base + 5];
-            float x2 = data[base + 6], y2 = data[base + 7], z2 = data[base + 8];
-            float x3 = data[base + 9], y3 = data[base + 10], z3 = data[base + 11];
-            float ax = x1 - x0, ay = y1 - y0, az = z1 - z0;
-            float bx = x2 - x0, by = y2 - y0, bz = z2 - z0;
-            float nx = ay * bz - az * by;
-            float ny = az * bx - ax * bz;
-            float nz = ax * by - ay * bx;
-            float len = (float) Math.sqrt(nx * nx + ny * ny + nz * nz);
-            if (len < 1.0e-6f) {
-                // Degenerate quad (a strip or two coincident corners): fall back to the next corner.
-                ax = x3 - x0;
-                ay = y3 - y0;
-                az = z3 - z0;
-                nx = ay * bz - az * by;
-                ny = az * bx - ax * bz;
-                nz = ax * by - ay * bx;
-                len = (float) Math.sqrt(nx * nx + ny * ny + nz * nz);
-                if (len < 1.0e-6f) {
-                    nx = 0f;
-                    ny = 1f;
-                    nz = 0f;
-                    len = 1f;
-                }
-            }
-            nx /= len;
-            ny /= len;
-            nz /= len;
+            int nbase = quad * 3;
+            float nx = normals[nbase];
+            float ny = normals[nbase + 1];
+            float nz = normals[nbase + 2];
             for (int corner = 0; corner < 4; corner++) {
                 int i = base + corner * 3;
-                builder.vertex(data[i], data[i + 1], data[i + 2])
+                builder.vertex(data[i] + ox, data[i + 1] + oy, data[i + 2] + oz)
                         .color(rgb[0], rgb[1], rgb[2], alpha)
                         .normal(nx, ny, nz)
                         .endVertex();
@@ -767,9 +793,12 @@ public final class SensingEspRenderer {
      * capture, so what is left is the shape of the chakra and nothing of the creature's skin.
      */
     private static boolean emitShape(BufferBuilder builder, Matrix4f matrix, ShapeCapture shape,
-                                     float[] rgb, float alpha, long time, float originY) {
+                                     float[] rgb, float alpha, long time, float originY, Vec3 origin) {
         float[] data = shape.data();
         int quads = shape.size() / 4;
+        float ox = (float) origin.x;
+        float oy = (float) origin.y;
+        float oz = (float) origin.z;
         for (int quad = 0; quad < quads; quad++) {
             for (int corner = 0; corner < 4; corner++) {
                 int i = (quad * 4 + corner) * 3;
@@ -777,10 +806,10 @@ public final class SensingEspRenderer {
                 float y = data[i + 1];
                 float z = data[i + 2];
                 // A slow shimmer travelling up the body: the chakra is flowing, not a decal. The
-                // phase is taken from the world height, so the band stays on the body when the
+                // phase is taken from the body height, so the band stays on the body when the
                 // camera moves instead of sliding through it.
                 float shimmer = 0.78f + 0.22f * Mth.sin(time * 0.12f + (originY + y) * 1.8f);
-                builder.vertex(matrix, x, y, z)
+                builder.vertex(matrix, x + ox, y + oy, z + oz)
                         .color(rgb[0] * shimmer, rgb[1] * shimmer, rgb[2] * shimmer, alpha)
                         .endVertex();
             }
@@ -842,15 +871,15 @@ public final class SensingEspRenderer {
     /** Chakra colours by kind: green for peaceful, red for hostile, blue for people and bosses. */
     private static float[] chakraColour(LivingEntity entity) {
         if (entity instanceof Player) {
-            return new float[]{0.35f, 0.70f, 1.0f};
+            return COLOUR_BLUE;
         }
         if (entity instanceof Enemy) {
-            return new float[]{1.0f, 0.22f, 0.24f};
+            return COLOUR_RED;
         }
         if (entity.getMaxHealth() >= 100f) {
-            return new float[]{0.35f, 0.70f, 1.0f};
+            return COLOUR_BLUE;
         }
-        return new float[]{0.30f, 1.0f, 0.42f};
+        return COLOUR_GREEN;
     }
 
     /**
@@ -946,9 +975,11 @@ public final class SensingEspRenderer {
         final ShapeCapture shape;
         final AABB box;
         final Vec3 centre;
+        /** Camera-relative interpolated render position of the entity; shapes are stored local to it. */
+        final Vec3 origin;
 
         Body(LivingEntity entity, float[] rgb, float alpha, float pulse, boolean visible,
-             ShapeCapture shape, AABB box, Vec3 centre) {
+             ShapeCapture shape, AABB box, Vec3 centre, Vec3 origin) {
             this.entity = entity;
             this.rgb = rgb;
             this.alpha = alpha;
@@ -957,6 +988,23 @@ public final class SensingEspRenderer {
             this.shape = shape;
             this.box = box;
             this.centre = centre;
+            this.origin = origin;
+        }
+    }
+
+    /** Cached local-space silhouette of one entity for one game tick. */
+    private static final class ShapeCacheEntry {
+
+        final LivingEntity owner;
+        final ShapeCapture shape;
+        final long tick;
+        int stamp;
+
+        ShapeCacheEntry(LivingEntity owner, ShapeCapture shape, long tick, int stamp) {
+            this.owner = owner;
+            this.shape = shape;
+            this.tick = tick;
+            this.stamp = stamp;
         }
     }
 
@@ -1089,15 +1137,19 @@ public final class SensingEspRenderer {
         // would paint the terrain black from then on. Restore the capture's surroundings.
         final float[] colour = RenderSystem.getShaderColor().clone();
         ShaderInstance shaderBefore = RenderSystem.getShader();
+        // Epic Fight's compute-shader mesh path draws straight to GL instead of into our sink;
+        // keep it on the CPU path while the renderer is being captured (see EpicFightCompat).
+        boolean computeShader = EpicFightCompat.suspendComputeShader();
         try {
             renderer.render(entity, yaw, partial, pose, capture.source(), LightTexture.FULL_BRIGHT);
-        } catch (RuntimeException ignored) {
+        } catch (RuntimeException exception) {
             // A third-party renderer is not required to like being invoked outside the usual entity
             // pass; the shell simply falls back to the box for that creature.
             complain("Chakra shell: " + renderer.getClass().getName()
-                    + " threw while being captured, using its box instead");
+                    + " threw while being captured (" + exception + "), using its box instead");
             return List.of();
         } finally {
+            EpicFightCompat.restoreComputeShader(computeShader);
             RenderSystem.setShaderColor(colour[0], colour[1], colour[2], colour[3]);
             if (shaderBefore != null) {
                 RenderSystem.setShader(() -> shaderBefore);
@@ -1115,32 +1167,50 @@ public final class SensingEspRenderer {
      * are ignored on purpose - the eye draws chakra, not the creature's skin.</p>
      */
     @SuppressWarnings("unchecked")
-    private static ShapeCapture captureShape(Minecraft mc, LivingEntity entity, float partial, Vec3 cam) {
+    private static ShapeCapture captureShape(Minecraft mc, LivingEntity entity, float partial) {
         EntityRenderer<LivingEntity> renderer =
                 (EntityRenderer<LivingEntity>) mc.getEntityRenderDispatcher().getRenderer(entity);
         ShapeCapture capture = new ShapeCapture();
         PoseStack pose = new PoseStack();
-        translateForRender(pose, renderer, entity, partial, cam);
+        translateForRenderLocal(pose, renderer, entity, partial);
         float yaw = renderYaw(entity, partial);
         captureDepth++;
         // Same guard as shapePoints: the captured renderer owns the shader colour while it runs.
         final float[] colour = RenderSystem.getShaderColor().clone();
         ShaderInstance shaderBefore = RenderSystem.getShader();
+        // Epic Fight's compute-shader mesh path draws straight to GL instead of into our sink; with
+        // it off the patched renderer writes its mesh into the capture buffer, so nothing leaks into
+        // the world frame and the silhouette follows the creature.
+        boolean computeShader = EpicFightCompat.suspendComputeShader();
         try {
             renderer.render(entity, yaw, partial, pose, capture.source(), LightTexture.FULL_BRIGHT);
-        } catch (RuntimeException ignored) {
+        } catch (RuntimeException exception) {
             // The shell falls back to the box for this creature.
             complain("Chakra shell: " + renderer.getClass().getName()
-                    + " threw while being captured, using its box instead");
+                    + " threw while being captured (" + exception + "), using its box instead");
             return null;
         } finally {
+            EpicFightCompat.restoreComputeShader(computeShader);
             RenderSystem.setShaderColor(colour[0], colour[1], colour[2], colour[3]);
             if (shaderBefore != null) {
                 RenderSystem.setShader(() -> shaderBefore);
             }
             captureDepth--;
         }
+        capture.finish();
         return capture.size() >= 4 ? capture : null;
+    }
+
+    /**
+     * Places the renderer at the entity origin in local space: only the renderer's own offset
+     * (crouching, sleeping entities) stays in the captured geometry. The world position minus the
+     * camera is added when the cached shape is emitted, so the capture stays valid while the body
+     * or the camera moves within the tick.
+     */
+    private static void translateForRenderLocal(PoseStack pose, EntityRenderer<LivingEntity> renderer,
+                                                LivingEntity entity, float partial) {
+        Vec3 offset = renderer.getRenderOffset(entity, partial);
+        pose.translate(offset.x, offset.y, offset.z);
     }
 
     /**
@@ -1282,27 +1352,98 @@ public final class SensingEspRenderer {
     }
 
     /**
-     * A vertex consumer that keeps the model's quads in order and drops everything else. Unlike
+     * A vertex consumer that keeps the model's faces in order and drops everything else. Unlike
      * {@link PointCapture} the raw vertex stream keeps repeated corners, because a face needs all
      * four of them.
+     *
+     * <p>Everything is normalized to quads: vanilla entity renderers emit quads, while Epic Fight's
+     * CPU mesh path (used while the compute path is suspended during capture) emits triangles. A
+     * triangle is stored as a quad with its last corner repeated, which keeps the original winding
+     * and leaves a zero-area second half; line and other non-surface primitives are ignored. The
+     * shell emitters therefore only ever see the four-vertex faces they expect.</p>
      */
     private static final class ShapeCapture implements VertexConsumer {
 
         private float[] data = new float[3072];
+        private float[] normals = new float[0];
         private int count;
         private final Vector3f scratch = new Vector3f();
+        /** Corners of the primitive currently being assembled, up to four (twelve floats). */
+        private final float[] pending = new float[12];
+        private int pendingVertices;
+        /** Primitive shape requested by the latest {@code RenderType}; vanilla entities use quads. */
+        private VertexFormat.Mode mode = VertexFormat.Mode.QUADS;
 
         MultiBufferSource source() {
-            return type -> this;
+            return type -> {
+                VertexFormat.Mode requested = type.mode();
+                if (requested != this.mode) {
+                    // A renderer may mix render types in one capture (Epic Fight's triangles for
+                    // the body, vanilla quads for a held item); start the new primitive shape clean.
+                    this.mode = requested;
+                    this.pendingVertices = 0;
+                }
+                return this;
+            };
         }
 
         float[] data() {
             return this.data;
         }
 
-        /** @return how many vertices were captured. */
+        /** @return how many vertices were captured, always a multiple of four. */
         int size() {
             return this.count / 3;
+        }
+
+        float[] normals() {
+            return this.normals;
+        }
+
+        /**
+         * Precomputes one geometric face normal per quad. Called once when the capture is taken;
+         * the visible, solid and glow passes reuse the normals instead of rebuilding them per draw.
+         */
+        void finish() {
+            int quads = this.count / 12;
+            if (this.normals.length < quads * 3) {
+                this.normals = new float[quads * 3];
+            }
+            float[] data = this.data;
+            float[] normals = this.normals;
+            for (int quad = 0; quad < quads; quad++) {
+                int base = quad * 12;
+                int nbase = quad * 3;
+                float x0 = data[base], y0 = data[base + 1], z0 = data[base + 2];
+                float x1 = data[base + 3], y1 = data[base + 4], z1 = data[base + 5];
+                float x2 = data[base + 6], y2 = data[base + 7], z2 = data[base + 8];
+                float x3 = data[base + 9], y3 = data[base + 10], z3 = data[base + 11];
+                float ax = x1 - x0, ay = y1 - y0, az = z1 - z0;
+                float bx = x2 - x0, by = y2 - y0, bz = z2 - z0;
+                float nx = ay * bz - az * by;
+                float ny = az * bx - ax * bz;
+                float nz = ax * by - ay * bx;
+                float len = (float) Math.sqrt(nx * nx + ny * ny + nz * nz);
+                if (len < 1.0e-6f) {
+                    // Degenerate quad (a strip or two coincident corners): fall back to the next corner.
+                    ax = x3 - x0;
+                    ay = y3 - y0;
+                    az = z3 - z0;
+                    nx = ay * bz - az * by;
+                    ny = az * bx - ax * bz;
+                    nz = ax * by - ay * bx;
+                    len = (float) Math.sqrt(nx * nx + ny * ny + nz * nz);
+                    if (len < 1.0e-6f) {
+                        nx = 0f;
+                        ny = 1f;
+                        nz = 0f;
+                        len = 1f;
+                    }
+                }
+                normals[nbase] = nx / len;
+                normals[nbase + 1] = ny / len;
+                normals[nbase + 2] = nz / len;
+            }
         }
 
         @Override
@@ -1319,15 +1460,39 @@ public final class SensingEspRenderer {
         }
 
         private void add(float x, float y, float z) {
-            if (this.count + 3 > this.data.length) {
+            int primitive = switch (this.mode) {
+                case TRIANGLES -> 3;
+                case QUADS -> 4;
+                default -> 0;
+            };
+            if (primitive == 0) {
+                return;
+            }
+            int offset = this.pendingVertices * 3;
+            this.pending[offset] = x;
+            this.pending[offset + 1] = y;
+            this.pending[offset + 2] = z;
+            if (++this.pendingVertices < primitive) {
+                return;
+            }
+            this.pendingVertices = 0;
+            if (this.count + 12 > this.data.length) {
                 if (this.data.length >= MAX_CAPTURE_FLOATS) {
                     return;
                 }
                 this.data = Arrays.copyOf(this.data, Math.min(this.data.length * 2, MAX_CAPTURE_FLOATS));
             }
-            this.data[this.count++] = x;
-            this.data[this.count++] = y;
-            this.data[this.count++] = z;
+            int last = primitive == 3 ? 6 : 9;
+            writeVertex(0);
+            writeVertex(3);
+            writeVertex(6);
+            writeVertex(last);
+        }
+
+        private void writeVertex(int offset) {
+            this.data[this.count++] = this.pending[offset];
+            this.data[this.count++] = this.pending[offset + 1];
+            this.data[this.count++] = this.pending[offset + 2];
         }
 
         @Override

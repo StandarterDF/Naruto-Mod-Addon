@@ -17,11 +17,19 @@ import net.minecraft.world.entity.monster.Vex;
 import net.minecraft.world.entity.monster.piglin.AbstractPiglin;
 import net.minecraft.world.entity.player.Player;
 
+import com.sekwah.narutoaddon.abilities.AbilityUnlocks;
+import com.sekwah.narutoaddon.abilities.NarutoAbilities;
+import com.sekwah.narutoaddon.abilities.jutsus.GenjutsuJutsuAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.KotoamatsukamiAbility;
+import com.sekwah.narutoaddon.capabilities.INinjaData;
+import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutoaddon.config.NarutoConfig;
 import com.sekwah.narutoaddon.friends.Friends;
 import com.sekwah.narutoaddon.network.GenjutsuBroadcast;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.GameRules;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.ForgeEventFactory;
 import net.minecraftforge.event.entity.living.LivingChangeTargetEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
@@ -70,6 +78,21 @@ public class GenjutsuEvents {
     private static final int RETARGET_INTERVAL = 20;
 
     /**
+     * Chain of an eye-laid illusion on a clone's killer: how many more minds that victim can
+     * still infect, how far it reaches, when its next infection may happen, and whether the
+     * illusion was laid through a Rinnegan.
+     */
+    private static final String CHAIN_LEFT_TAG = "narutoaddon:genjutsu_chain_left";
+    private static final String CHAIN_RADIUS_TAG = "narutoaddon:genjutsu_chain_radius";
+    private static final String CHAIN_NEXT_TAG = "narutoaddon:genjutsu_chain_next";
+    private static final String CHAIN_RINNEGAN_TAG = "narutoaddon:genjutsu_chain_rinnegan";
+    private static final double SHARINGAN_CHAIN_RADIUS = 5.0d;
+    private static final double RINNEGAN_CHAIN_RADIUS = 8.0d;
+    private static final int CHAIN_DELAY_TICKS = 20;
+    private static final int CHAIN_MIN_REMAINING_TICKS = 40;
+    private static final float CHAIN_DURATION_SHARE = 0.6f;
+
+    /**
      * Puts a mob under the illusion. Server side only, callers are expected to have checked that the
      * mob is a sensible victim.
      *
@@ -89,6 +112,16 @@ public class GenjutsuEvents {
      *     itself into a minute-long stare.
      */
     public static boolean apply(Player caster, Mob victim, int duration, boolean rinnegan) {
+        return apply(caster, victim, duration, rinnegan, false);
+    }
+
+    /**
+     * The same, with an option to overwrite an existing hold of the same caster instead of refusing
+     * it. Kotoamatsukami uses this: it is a separate art whose belief replaces the remaining time of
+     * a plain illusion, so the victim's countdown has to move to the new duration instead of
+     * expiring while the belief is still in force.
+     */
+    public static boolean apply(Player caster, Mob victim, int duration, boolean rinnegan, boolean refreshExisting) {
         // Kai leaves a short window in which the mind refuses another illusion.
         if (victim.getPersistentData().getLong("narutomod:kai_immunity_until") > victim.level().getGameTime()) {
             return false;
@@ -98,8 +131,11 @@ public class GenjutsuEvents {
         if (data.getLong(END_TAG) > now && caster.getUUID().equals(parseUuid(data.getString(CASTER_TAG)))) {
             // Already under this caster's illusion: one mind, one hold. This is what the owner saw
             // as the timer growing every time the seal was pressed again while the mob was still
-            // held. Another caster may still take the mind over.
-            return false;
+            // held. Another caster may still take the mind over. A technique that refreshes an
+            // existing hold (Kotoamatsukami) is allowed to move the end time and resend the timer.
+            if (!refreshExisting) {
+                return false;
+            }
         }
         data.putLong(END_TAG, now + duration);
         data.putString(CASTER_TAG, caster.getUUID().toString());
@@ -108,6 +144,10 @@ public class GenjutsuEvents {
             victim.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, duration, 1, false, true));
             victim.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, duration, 0, false, true));
         } else {
+            if (data.getBoolean(RINNEGAN_TAG)) {
+                victim.removeEffect(MobEffects.DAMAGE_BOOST);
+                victim.removeEffect(MobEffects.MOVEMENT_SPEED);
+            }
             data.remove(RINNEGAN_TAG);
         }
         // Only the caster gets a countdown tag over the victim; the illusion itself stays on the
@@ -127,7 +167,119 @@ public class GenjutsuEvents {
                 apply(caster, vex, duration, rinnegan);
             }
         }
+        // A fresh illusion starts without any spread budget from an earlier one; the clone-killer
+        // caller marks the victim as a chain source afterwards.
+        clearChain(data);
         return true;
+    }
+
+    /** Removes any chain-spread state from a mind. */
+    private static void clearChain(CompoundTag data) {
+        data.remove(CHAIN_LEFT_TAG);
+        data.remove(CHAIN_RADIUS_TAG);
+        data.remove(CHAIN_NEXT_TAG);
+        data.remove(CHAIN_RINNEGAN_TAG);
+    }
+
+    /**
+     * Marks a clone's killer that fell under the caster's Sharingan or Rinnegan genjutsu as a
+     * source of chain illusions: a Sharingan victim can pass the illusion to one nearby mind
+     * within five blocks, a Rinnegan victim to up to two within eight blocks, each for a shortened
+     * share of the time left on the source.
+     */
+    public static void markChainSource(Mob victim, boolean rinnegan) {
+        if (victim == null) {
+            return;
+        }
+        CompoundTag data = victim.getPersistentData();
+        data.putInt(CHAIN_LEFT_TAG, rinnegan ? 2 : 1);
+        data.putDouble(CHAIN_RADIUS_TAG, rinnegan ? RINNEGAN_CHAIN_RADIUS : SHARINGAN_CHAIN_RADIUS);
+        data.putLong(CHAIN_NEXT_TAG, victim.level().getGameTime() + CHAIN_DELAY_TICKS);
+        data.putBoolean(CHAIN_RINNEGAN_TAG, rinnegan);
+    }
+
+    /**
+     * One beat of chain spread: a held victim with budget left looks for the nearest mob that is
+     * not yet held and can be caught by the same caster's Genjutsu, then passes the illusion on.
+     */
+    private static void maybeSpreadChain(Mob source) {
+        if (!(source.level() instanceof ServerLevel level)) {
+            return;
+        }
+        CompoundTag data = source.getPersistentData();
+        int left = data.getInt(CHAIN_LEFT_TAG);
+        if (left <= 0) {
+            return;
+        }
+        long now = level.getGameTime();
+        if (data.getLong(CHAIN_NEXT_TAG) > now) {
+            return;
+        }
+        long end = getEnd(source);
+        if (end - now <= CHAIN_MIN_REMAINING_TICKS) {
+            return;
+        }
+        double radius = data.getDouble(CHAIN_RADIUS_TAG);
+        if (radius <= 0.0d) {
+            return;
+        }
+        Player caster = getCaster(source);
+        if (caster == null || !caster.isAlive() || caster.isSpectator()) {
+            return;
+        }
+        INinjaData ninjaData = caster.getCapability(NinjaCapabilityHandler.NINJA_DATA)
+                .resolve().orElse(null);
+        if (ninjaData == null || !AbilityUnlocks.isUnlocked(ninjaData, GenjutsuJutsuAbility.ID)) {
+            return;
+        }
+        GenjutsuJutsuAbility genjutsu = NarutoAbilities.GENJUTSU.get();
+        boolean rinnegan = data.getBoolean(CHAIN_RINNEGAN_TAG);
+        Mob best = null;
+        double bestDistance = Double.MAX_VALUE;
+        for (Mob other : level.getEntitiesOfClass(Mob.class,
+                source.getBoundingBox().inflate(radius))) {
+            if (other == source || !other.isAlive() || isUnderGenjutsu(other)) {
+                continue;
+            }
+            double distance = source.distanceToSqr(other);
+            if (distance > radius * radius || distance >= bestDistance) {
+                continue;
+            }
+            if (!isValidVictim(source, other) || !genjutsu.canHold(caster, other, ninjaData)) {
+                continue;
+            }
+            bestDistance = distance;
+            best = other;
+        }
+        if (best == null) {
+            return;
+        }
+        int duration = Math.max(40, (int) ((end - now) * CHAIN_DURATION_SHARE));
+        if (!apply(caster, best, duration, rinnegan)) {
+            return;
+        }
+        int remaining = left - 1;
+        data.putInt(CHAIN_LEFT_TAG, remaining);
+        data.putLong(CHAIN_NEXT_TAG, now + CHAIN_DELAY_TICKS);
+        if (remaining > 0) {
+            CompoundTag nextData = best.getPersistentData();
+            nextData.putInt(CHAIN_LEFT_TAG, remaining);
+            nextData.putDouble(CHAIN_RADIUS_TAG, radius);
+            nextData.putLong(CHAIN_NEXT_TAG, now + CHAIN_DELAY_TICKS);
+            nextData.putBoolean(CHAIN_RINNEGAN_TAG, rinnegan);
+        }
+        Vec3 from = source.getEyePosition();
+        Vec3 to = best.getEyePosition();
+        Vec3 line = to.subtract(from);
+        for (int i = 1; i <= 4; i++) {
+            Vec3 at = from.add(line.scale(i / 5.0d));
+            level.sendParticles(ParticleTypes.WITCH, at.x, at.y, at.z,
+                    2, 0.15d, 0.15d, 0.15d, 0.01d);
+            level.sendParticles(ParticleTypes.ENCHANT, at.x, at.y, at.z,
+                    1, 0.15d, 0.15d, 0.15d, 0.02d);
+        }
+        level.playSound(null, best.getX(), best.getY(), best.getZ(),
+                SoundEvents.ILLUSIONER_CAST_SPELL, SoundSource.PLAYERS, 0.4f, 0.8f);
     }
 
     /**
@@ -177,6 +329,7 @@ public class GenjutsuEvents {
             victim.removeEffect(MobEffects.DAMAGE_BOOST);
             victim.removeEffect(MobEffects.MOVEMENT_SPEED);
         }
+        clearChain(data);
         if (casterId != null && !victim.level().isClientSide) {
             Player caster = onlineCaster(victim, casterId);
             if (caster != null) {
@@ -365,6 +518,7 @@ public class GenjutsuEvents {
                     }
                 }
             }
+            maybeSpreadChain(mob);
 
             // Brain-driven mobs attack from ATTACK_TARGET, goal-driven ones from Mob#target. The
             // current victim is read from whichever the mob actually uses, so a hoglin or zoglin

@@ -93,7 +93,7 @@ public final class SenriganOreRegistry {
         ITagManager<Block> tags = ForgeRegistries.BLOCKS.tags();
 
         List<TagKey<Block>> subtags = tags.getTagNames()
-                .filter(tag -> "forge".equals(tag.location().getNamespace()))
+                .filter(tag -> com.sekwah.narutoaddon.util.OreBlocks.isOreTag(tag))
                 .filter(tag -> tag.location().getPath().startsWith("ores/"))
                 .sorted(Comparator.comparing(tag -> tag.location().toString()))
                 .toList();
@@ -115,8 +115,15 @@ public final class SenriganOreRegistry {
             }
         }
 
-        // Ores that only carry the general forge:ores tag: one switch per block id.
+        // Ores that only carry the general forge:ores or c:ores tag: one switch per block id.
+        List<Block> general = new ArrayList<>();
         for (Block block : tags.getTag(Tags.Blocks.ORES)) {
+            general.add(block);
+        }
+        for (Block block : tags.getTag(com.sekwah.narutoaddon.util.OreBlocks.COMMON_ORES)) {
+            general.add(block);
+        }
+        for (Block block : general) {
             if (assigned.containsKey(block) || block.asItem() == Items.AIR) {
                 continue;
             }

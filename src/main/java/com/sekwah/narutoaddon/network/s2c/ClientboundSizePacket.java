@@ -1,9 +1,7 @@
 package com.sekwah.narutoaddon.network.s2c;
 
-import com.sekwah.narutoaddon.client.ClientSizeData;
-import net.minecraft.client.Minecraft;
+import com.sekwah.narutoaddon.client.ClientPacketActions;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.world.entity.Entity;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.network.NetworkEvent;
@@ -50,18 +48,8 @@ public class ClientboundSizePacket {
             int entityId = msg.entityId;
             float scale = msg.scale;
             NetworkEvent.Context context = ctx.get();
-            context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> {
-                ClientSizeData.set(entityId, scale);
-                // Every body computes its own hitbox from this cache, so the box of the local player
-                // and of every player in sight has to be rebuilt the moment the number lands.
-                Minecraft minecraft = Minecraft.getInstance();
-                if (minecraft.level != null) {
-                    Entity entity = minecraft.level.getEntity(entityId);
-                    if (entity != null) {
-                        entity.refreshDimensions();
-                    }
-                }
-            }));
+            context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+                    () -> () -> ClientPacketActions.applySize(entityId, scale)));
             context.setPacketHandled(true);
         }
     }

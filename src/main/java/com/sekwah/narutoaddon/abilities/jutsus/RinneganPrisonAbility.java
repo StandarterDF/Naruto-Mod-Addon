@@ -104,7 +104,7 @@ public class RinneganPrisonAbility extends Ability implements Ability.Channeled,
             for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class,
                     player.getBoundingBox().inflate(range),
                     e -> e != player && e.isAlive() && !(e instanceof Player) && e.getMaxHealth() <= maxHealth
-                            && !Friends.areFriends(player, e))) {
+                            && !Friends.isOwnSide(player, e))) {
                 ResourceLocation typeId = ForgeRegistries.ENTITY_TYPES.getKey(target.getType());
                 prisoners.add(StringTag.valueOf((typeId == null ? "minecraft:pig" : typeId.toString()) + "|" + target.getMaxHealth()));
                 target.discard();

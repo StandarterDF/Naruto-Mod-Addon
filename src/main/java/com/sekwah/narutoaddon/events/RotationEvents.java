@@ -5,11 +5,21 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
+import com.sekwah.narutoaddon.abilities.AbilityUnlocks;
+import com.sekwah.narutoaddon.abilities.NarutoAbilities;
+import com.sekwah.narutoaddon.abilities.jutsus.ByakuganAbility;
+import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.abilities.jutsus.RotationAbility;
-import com.sekwah.narutoaddon.friends.Friends;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
+import com.sekwah.narutoaddon.entity.ShadowCloneEntity;
+import com.sekwah.narutoaddon.entity.ai.WorkerTrace;
+import com.sekwah.narutoaddon.friends.Friends;
+import com.sekwah.narutoaddon.util.CloneModes;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.entity.ProjectileImpactEvent;
@@ -24,6 +34,13 @@ import static net.minecraftforge.fml.common.Mod.EventBusSubscriber.Bus.FORGE;
  */
 @Mod.EventBusSubscriber(modid = "narutoaddon", bus = FORGE)
 public final class RotationEvents {
+
+    /** Chakra a copy pays from its own pool to turn one projectile out of its small dome. */
+    private static final float CLONE_SPIN_COST = 6.0f;
+
+    /** Per-copy game-time tag and cooldown, so a squad does not all spin on one arrow. */
+    private static final String CLONE_SPIN_READY_TAG = "narutoaddon:clone_rotation_ready";
+    private static final int CLONE_SPIN_COOLDOWN = 20;
 
     private RotationEvents() {
     }
@@ -53,6 +70,50 @@ public final class RotationEvents {
             }
             event.setCanceled(true);
             projectile.discard();
+            return;
+        }
+
+        // A Byakugan copy that has learned Rotation spins a small dome of its own to turn a hostile
+        // projectile aside, paying from its own chakra pool. The dome is the same three-block reach
+        // as the caster's, with a short per-copy cooldown so an entire squad does not spin at once.
+        long now = level.getGameTime();
+        for (ShadowCloneEntity clone : level.getEntitiesOfClass(ShadowCloneEntity.class,
+                projectile.getBoundingBox().inflate(3.0d))) {
+            if (clone.isMeditating() || clone.distanceToSqr(pos) > 9.0d) {
+                continue;
+            }
+            var owner = clone.getOwner();
+            if (owner == null) {
+                continue;
+            }
+            var shooter = projectile.getOwner();
+            if (shooter == owner) {
+                continue;
+            }
+            if (shooter instanceof LivingEntity shooterLiving && Friends.isOwnSide(owner, shooterLiving)) {
+                continue;
+            }
+            var data = CloneModes.dataOf(clone);
+            if (data == null || !ByakuganAbility.isActive(data)
+                    || !AbilityUnlocks.isUnlocked(data, RotationAbility.ID)) {
+                continue;
+            }
+            if (clone.getPersistentData().getLong(CLONE_SPIN_READY_TAG) > now) {
+                continue;
+            }
+            float cost = Mastery.cost(data, NarutoAbilities.ROTATION.get(), CLONE_SPIN_COST);
+            if (!clone.useCloneChakra(cost)) {
+                continue;
+            }
+            clone.getPersistentData().putLong(CLONE_SPIN_READY_TAG, now + CLONE_SPIN_COOLDOWN);
+            event.setCanceled(true);
+            projectile.discard();
+            level.sendParticles(ParticleTypes.ENCHANTED_HIT,
+                    clone.getX(), clone.getY() + clone.getBbHeight() * 0.5d, clone.getZ(),
+                    10, 0.4d, 0.4d, 0.4d, 0.02d);
+            level.playSound(null, clone.getX(), clone.getY(), clone.getZ(),
+                    SoundEvents.SHIELD_BLOCK, SoundSource.PLAYERS, 0.6f, 1.3f);
+            WorkerTrace.event(clone, "ROTATION", "blocked=projectile cost=" + CLONE_SPIN_COST);
             return;
         }
     }

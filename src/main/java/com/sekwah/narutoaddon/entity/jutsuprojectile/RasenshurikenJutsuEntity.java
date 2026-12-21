@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.entity.jutsuprojectile;
 
 import com.sekwah.narutoaddon.abilities.ModeSynergyRules;
+import com.sekwah.narutoaddon.abilities.RasenganCoatings;
 import com.sekwah.narutoaddon.friends.Friends;
 import com.sekwah.narutoaddon.damagetypes.NarutoDamageTypes;
 import com.sekwah.narutoaddon.entity.NarutoEntities;
@@ -294,6 +295,11 @@ public class RasenshurikenJutsuEntity extends AbstractNonGlowingHurtingProjectil
                 level.sendParticles(ParticleTypes.SQUID_INK, this.getX(), this.getY(), this.getZ(),
                         2, 0.2d, 0.2d, 0.2d, 0.0d);
             }
+            int auraFlags = this.empowerFlags();
+            if (RasenganCoatings.hasCoating(auraFlags)) {
+                RasenganCoatings.emitCoatingParticles(level,
+                        new Vec3(this.getX(), this.getY(), this.getZ()), auraFlags, 1);
+            }
         }
 
         if (--this.lifeSpan <= 0) {
@@ -327,6 +333,30 @@ public class RasenshurikenJutsuEntity extends AbstractNonGlowingHurtingProjectil
                         this.getY() + (random.nextDouble() - 0.5d) * 0.6d,
                         this.getZ() + (random.nextDouble() - 0.5d) * 0.8d, 0.0d, 0.0d, 0.0d);
             }
+        }
+        if ((flags & ModeSynergyRules.EMPOWER_FIRE) != 0) {
+            this.level().addParticle(ParticleTypes.FLAME,
+                    this.getX() + (random.nextDouble() - 0.5d) * 0.9d,
+                    this.getY() + (random.nextDouble() - 0.5d) * 0.5d,
+                    this.getZ() + (random.nextDouble() - 0.5d) * 0.9d, 0.0d, 0.01d, 0.0d);
+        }
+        if ((flags & ModeSynergyRules.EMPOWER_WATER) != 0) {
+            this.level().addParticle(ParticleTypes.SPLASH,
+                    this.getX() + (random.nextDouble() - 0.5d) * 0.9d,
+                    this.getY() + (random.nextDouble() - 0.5d) * 0.5d,
+                    this.getZ() + (random.nextDouble() - 0.5d) * 0.9d, 0.0d, 0.0d, 0.0d);
+        }
+        if ((flags & ModeSynergyRules.EMPOWER_AMATERASU) != 0) {
+            this.level().addParticle(ParticleTypes.SOUL_FIRE_FLAME,
+                    this.getX() + (random.nextDouble() - 0.5d) * 0.9d,
+                    this.getY() + (random.nextDouble() - 0.5d) * 0.5d,
+                    this.getZ() + (random.nextDouble() - 0.5d) * 0.9d, 0.0d, 0.01d, 0.0d);
+        }
+        if ((flags & ModeSynergyRules.EMPOWER_TAILED) != 0) {
+            this.level().addParticle(ParticleTypes.FLAME,
+                    this.getX() + (random.nextDouble() - 0.5d) * 1.1d,
+                    this.getY() + (random.nextDouble() - 0.5d) * 0.6d,
+                    this.getZ() + (random.nextDouble() - 0.5d) * 1.1d, 0.0d, 0.02d, 0.0d);
         }
     }
 
@@ -413,16 +443,22 @@ public class RasenshurikenJutsuEntity extends AbstractNonGlowingHurtingProjectil
                 if (falloff <= 0.0f) {
                     continue;
                 }
-                float flat = BARRAGE_DAMAGE * this.power * this.masteryDamageMultiplier * falloff;
+                int barrageFlags = this.empowerFlags();
+                float flat = BARRAGE_DAMAGE * this.power * this.masteryDamageMultiplier * falloff
+                        * RasenganCoatings.flatMultiplier(barrageFlags);
                 float share = (0.05f + 0.025f * this.mastery) * this.power * falloff;
                 if (owner instanceof LivingEntity livingOwner) {
                     target.setLastHurtByMob(livingOwner);
                 }
-                target.hurt(NarutoDamageTypes.getDamageSource(level, NarutoDamageTypes.WIND_RELEASE, this, owner),
+                boolean struck = target.hurt(NarutoDamageTypes.getDamageSource(level, NarutoDamageTypes.WIND_RELEASE, this, owner),
                         ScalingDamage.percentPlusFlat(target,
                                 com.sekwah.narutoaddon.util.ChakraScaling.scaleFlat(
                                         owner instanceof net.minecraft.world.entity.player.Player p ? p : null, flat),
                                 share));
+                if (struck) {
+                    RasenganCoatings.applyStatuses(level, target,
+                            owner instanceof Player caster ? caster : null, barrageFlags);
+                }
                 Vec3 push = target.position().subtract(centre);
                 if (push.lengthSqr() > 1.0E-6d) {
                     push = push.normalize().scale(0.5d + 0.5d * this.power);
@@ -457,7 +493,9 @@ public class RasenshurikenJutsuEntity extends AbstractNonGlowingHurtingProjectil
      * animal still dies from the flat hit alone.
      */
     private float directDamage(Entity entity) {
-        float flat = DIRECT_DAMAGE * this.power * this.masteryDamageMultiplier;
+        int flags = this.empowerFlags();
+        float flat = DIRECT_DAMAGE * this.power * this.masteryDamageMultiplier
+                * RasenganCoatings.flatMultiplier(flags);
         // The capacity multiplier lands on the flat part only, before the share is added: the share
         // of maximum health is never scaled (same rule as the burst path above).
         flat = com.sekwah.narutoaddon.util.ChakraScaling.scaleFlat(
@@ -466,6 +504,9 @@ public class RasenshurikenJutsuEntity extends AbstractNonGlowingHurtingProjectil
             return flat;
         }
         float share = (0.16f + 0.10f * this.mastery) * this.power;
+        if ((flags & ModeSynergyRules.EMPOWER_TAILED) != 0) {
+            share += RasenganCoatings.TAILED_SHARE;
+        }
         return ScalingDamage.percentPlusFlat(living, flat, share);
     }
 
@@ -487,6 +528,9 @@ public class RasenshurikenJutsuEntity extends AbstractNonGlowingHurtingProjectil
     @Override
     protected boolean canHitEntity(Entity target) {
         if (!super.canHitEntity(target)) {
+            return false;
+        }
+        if (target instanceof Player player && (player.isCreative() || player.isSpectator())) {
             return false;
         }
         Entity owner = this.getOwner();
@@ -530,9 +574,13 @@ public class RasenshurikenJutsuEntity extends AbstractNonGlowingHurtingProjectil
         if (this.getOwner() instanceof LivingEntity owner && entity instanceof LivingEntity living) {
             living.setLastHurtByMob(owner);
         }
-        entity.hurt(NarutoDamageTypes.getDamageSource(level, NarutoDamageTypes.WIND_RELEASE, this, this.getOwner()),
+        boolean struck = entity.hurt(NarutoDamageTypes.getDamageSource(level, NarutoDamageTypes.WIND_RELEASE, this, this.getOwner()),
                 directDamage(entity));
-        if (this.blackFlame && this.getOwner() instanceof Player caster
+        if (struck && entity instanceof LivingEntity directTarget) {
+            RasenganCoatings.applyStatuses(level, directTarget,
+                    this.getOwner() instanceof Player caster ? caster : null, this.empowerFlags());
+        }
+        if (struck && this.blackFlame && this.getOwner() instanceof Player caster
                 && entity instanceof LivingEntity living && !AmaterasuEvents.isBurning(living)) {
             AmaterasuEvents.ignite(level, living, caster);
         }
@@ -573,10 +621,12 @@ public class RasenshurikenJutsuEntity extends AbstractNonGlowingHurtingProjectil
                 30, radius * 0.4d, radius * 0.25d, radius * 0.4d, 0.4d);
 
         Entity owner = this.getOwner();
+        int burstFlags = this.empowerFlags();
         for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class,
                 this.getBoundingBox().inflate(radius), this::canBurstHit)) {
             double falloff = Math.max(0.0d, 1.0d - Math.sqrt(target.distanceToSqr(this)) / radius);
-            float damage = (float) (BURST_DAMAGE * this.power * this.masteryDamageMultiplier * falloff);
+            float damage = (float) (BURST_DAMAGE * this.power * this.masteryDamageMultiplier * falloff
+                    * RasenganCoatings.flatMultiplier(burstFlags));
             if (damage <= 0.0f) {
                 continue;
             }
@@ -584,19 +634,23 @@ public class RasenshurikenJutsuEntity extends AbstractNonGlowingHurtingProjectil
             if (owner instanceof LivingEntity livingOwner) {
                 target.setLastHurtByMob(livingOwner);
             }
-            target.hurt(NarutoDamageTypes.getDamageSource(level, NarutoDamageTypes.WIND_RELEASE, this, owner),
+            boolean struck = target.hurt(NarutoDamageTypes.getDamageSource(level, NarutoDamageTypes.WIND_RELEASE, this, owner),
                     ScalingDamage.percentPlusFlat(target,
                             com.sekwah.narutoaddon.util.ChakraScaling.scaleFlat(
                                     owner instanceof net.minecraft.world.entity.player.Player p ? p : null, damage),
                             share));
-            if (this.isSageThrow()) {
-                // Nature's field slows what it catches for two seconds. No extra damage is dealt:
-                // the empowerment is control, not a hidden damage multiplier.
-                target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 0, false, false));
-            }
-            if (this.blackFlame && owner instanceof Player caster
-                    && !AmaterasuEvents.isBurning(target)) {
-                AmaterasuEvents.ignite(level, target, caster);
+            if (struck) {
+                RasenganCoatings.applyStatuses(level, target,
+                        owner instanceof Player caster ? caster : null, burstFlags);
+                if (this.isSageThrow()) {
+                    // Nature's field slows what it catches for two seconds. No extra damage is dealt:
+                    // the empowerment is control, not a hidden damage multiplier.
+                    target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 0, false, false));
+                }
+                if (this.blackFlame && owner instanceof Player caster
+                        && !AmaterasuEvents.isBurning(target)) {
+                    AmaterasuEvents.ignite(level, target, caster);
+                }
             }
             Vec3 push = target.position().subtract(this.position());
             if (push.lengthSqr() < 0.0001d) {
@@ -644,6 +698,7 @@ public class RasenshurikenJutsuEntity extends AbstractNonGlowingHurtingProjectil
         tag.putFloat("MasteryDamage", this.masteryDamageMultiplier);
         tag.putBoolean("BlackFlame", this.blackFlame);
         tag.putInt("LifeSpan", this.lifeSpan);
+        tag.putInt("EmpowerFlags", this.empowerFlags());
     }
 
     @Override
@@ -654,6 +709,9 @@ public class RasenshurikenJutsuEntity extends AbstractNonGlowingHurtingProjectil
         this.masteryDamageMultiplier = tag.contains("MasteryDamage") ? tag.getFloat("MasteryDamage") : 1.0f;
         this.blackFlame = tag.getBoolean("BlackFlame");
         this.lifeSpan = tag.contains("LifeSpan") ? tag.getInt("LifeSpan") : MAX_LIFE;
+        if (tag.contains("EmpowerFlags")) {
+            this.setEmpowerFlags(tag.getInt("EmpowerFlags"));
+        }
     }
 
     @Override

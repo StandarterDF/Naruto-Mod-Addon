@@ -1,11 +1,27 @@
 package com.sekwah.narutoaddon.events;
 
+import com.sekwah.narutoaddon.abilities.AbilityUnlocks;
+import com.sekwah.narutoaddon.abilities.NarutoAbilities;
+import com.sekwah.narutoaddon.abilities.jutsus.GenjutsuJutsuAbility;
+import com.sekwah.narutoaddon.abilities.jutsus.RinneganAbility;
+import com.sekwah.narutoaddon.abilities.jutsus.SharinganAbility;
+import com.sekwah.narutoaddon.capabilities.INinjaData;
+import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutoaddon.entity.ShadowCloneEntity;
+import com.sekwah.narutoaddon.entity.ai.WorkerTrace;
+import com.sekwah.narutoaddon.friends.Friends;
 import com.sekwah.narutoaddon.util.CloneModes;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraftforge.event.entity.ProjectileImpactEvent;
 import net.minecraftforge.event.entity.living.LivingDamageEvent;
 import net.minecraftforge.event.entity.living.LivingDropsEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
@@ -56,6 +72,48 @@ public class ShadowCloneEvents {
             return;
         }
         CloneModes.mitigateBlow(clone, event);
+    }
+
+    /**
+     * Keeps a copy's own ranged shot from being swallowed by the target's hurt-immunity window.
+     *
+     * <p>After any landed blow a living target carries {@code invulnerableTime = 20}. While that
+     * timer is above 10 (the first half second), vanilla {@code LivingEntity#hurt} rejects a hit
+     * whose amount does not exceed the previous one and returns false, and
+     * {@code AbstractArrow#onHitEntity} answers false by reversing the projectile (the visible
+     * ricochet). A clone's arrow carries only a few points of damage, so a second copy's shot, a
+     * shot following a sword or kunai hit, or a volley arriving in the same tick bounced off the
+     * mob even though it had hit. Clearing the timer right before the impact resolves lets the
+     * arrow land in full, the same way addon techniques clear it for their own hits; the damage
+     * stays an ordinary arrow attributed to the clone. Friendly bodies, the caster, creative and
+     * spectator players are left alone so this never turns a stray shot into friendly fire or
+     * bypasses invulnerability.</p>
+     */
+    @SubscribeEvent
+    public static void onCloneArrowImpact(ProjectileImpactEvent event) {
+        if (!(event.getProjectile() instanceof AbstractArrow arrow) || arrow.level().isClientSide) {
+            return;
+        }
+        if (!(arrow.getOwner() instanceof ShadowCloneEntity clone)) {
+            return;
+        }
+        if (!(event.getRayTraceResult() instanceof EntityHitResult hit)
+                || !(hit.getEntity() instanceof LivingEntity target)) {
+            return;
+        }
+        Player caster = clone.getOwner();
+        if (caster == null || target == caster || target instanceof ShadowCloneEntity) {
+            return;
+        }
+        if (target instanceof Player player && (player.isCreative() || player.isSpectator())) {
+            return;
+        }
+        if (Friends.isOwnSide(caster, target)) {
+            return;
+        }
+        if (target.invulnerableTime > 0) {
+            target.invulnerableTime = 0;
+        }
     }
 
     /**
@@ -126,10 +184,24 @@ public class ShadowCloneEvents {
         clone.dispel();
     }
 
-    /** A clone bags its kill's drops instead of leaving them to rot in the field. */
-    @SubscribeEvent
+    /**
+     * A clone bags its kill's drops instead of leaving them to rot in the field.
+     *
+     * <p>Runs at {@link EventPriority#LOWEST} so drops added by other handlers land in the bag too:
+     * captured-mob scrolls ({@code ImpureResurrectionEvents}, priority LOW), great blades
+     * ({@code GreatSwordDrops}) and anything a mod appends to the event would otherwise be added
+     * after the list was already cleared and simply fall on the ground.</p>
+     */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onLivingDrops(LivingDropsEvent event) {
         if (event.getEntity().level().isClientSide) {
+            return;
+        }
+        // Summoned iron guardians leave nothing by design; their own handler clears the list at
+        // this same priority, so do not grab the drops before it does.
+        if (event.getEntity() instanceof net.minecraft.world.entity.animal.IronGolem
+                && event.getEntity().getPersistentData()
+                        .getBoolean(com.sekwah.narutoaddon.abilities.jutsus.IronGuardianAbility.SUMMON_KEY)) {
             return;
         }
         // The blow's own owner first: a mob the caster hit earlier carries the caster as its kill
@@ -157,6 +229,66 @@ public class ShadowCloneEvents {
             clone.collect(drop.getItem());
         }
         event.getDrops().clear();
+    }
+
+    /**
+     * An open eye catches the mob that cut down the caster's clone: a Sharingan gives a 5% chance
+     * and a Rinnegan a 10% chance to place the same Genjutsu illusion the caster could have cast on
+     * that mob. Only one eye can be open at a time - opening another closes the first one - so the
+     * two chances never compete. Nothing happens without the Genjutsu technique learned, while the
+     * eye is closed, for a player/own-clone/ally killer, for a dead or already held mob, or when
+     * the victim is beyond the caster's illusion health ceiling.
+     */
+    public static void onCloneKilledByMob(ShadowCloneEntity clone, DamageSource source) {
+        if (clone == null || clone.level().isClientSide
+                || !(clone.level() instanceof ServerLevel)) {
+            return;
+        }
+        Entity killerEntity = source == null ? null : source.getEntity();
+        if (killerEntity == null || killerEntity instanceof Player) {
+            return;
+        }
+        if (!(killerEntity instanceof Mob killer) || killer instanceof ShadowCloneEntity) {
+            return;
+        }
+        if (!killer.isAlive()) {
+            return;
+        }
+        Player caster = clone.getOwner();
+        if (caster == null || !caster.isAlive() || caster.isSpectator()) {
+            return;
+        }
+        if (Friends.isOwnSide(caster, killer)) {
+            return;
+        }
+        INinjaData ninjaData = caster.getCapability(NinjaCapabilityHandler.NINJA_DATA)
+                .resolve().orElse(null);
+        if (ninjaData == null
+                || !AbilityUnlocks.isUnlocked(ninjaData, GenjutsuJutsuAbility.ID)) {
+            return;
+        }
+        boolean rinnegan = RinneganAbility.isActive(ninjaData);
+        // Eyes are mutually exclusive (AbstractDojutsuAbility closes the previous one), so this is
+        // simply "Rinnegan 10%, otherwise an open Sharingan 5%".
+        boolean sharingan = !rinnegan && SharinganAbility.isActive(ninjaData);
+        if (!rinnegan && !sharingan) {
+            return;
+        }
+        GenjutsuJutsuAbility genjutsu = NarutoAbilities.GENJUTSU.get();
+        if (!genjutsu.canHold(caster, killer, ninjaData)
+                || GenjutsuEvents.isHeldBy(killer, caster)) {
+            return;
+        }
+        int chance = rinnegan ? 10 : 5;
+        if (caster.getRandom().nextInt(100) >= chance) {
+            return;
+        }
+        if (genjutsu.subdueCloneKiller(caster, ninjaData, killer)) {
+            WorkerTrace.event(clone, "EYE_GENJUTSU",
+                    "technique=clone_killer_genjutsu victim=" + killer.getName().getString()
+                            + " eye=" + (rinnegan ? "rinnegan" : "sharingan")
+                            + " chance=" + chance + "%");
+        }
     }
 
     /**

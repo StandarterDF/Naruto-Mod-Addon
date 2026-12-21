@@ -122,8 +122,8 @@ threshold[5] = N   (ветка полностью куплена)
 | 8 | EARTH | 8 | 3 | 5 | 2 / 4 / 5 / 7 / 8 | — |
 | 9 | WIND | 8 | 4 | 4 | 2 / 4 / 5 / 7 / 8 | — |
 | 10 | WOOD | 5 | 3 | 2 | 1 / 2 / 3 / 4 / 5 | — |
-| 11 | CLONES | 27 | 13 | 14 | 5 / 8 / 12 / 15 / 20 | пороги снижены |
-| 12 | SPACE | 10 | 4 | 6 | 2 / 4 / 6 / 8 / 10 | — |
+| 11 | CLONES | 28 | 13 | 15 | 5 / 8 / 12 / 15 / 20 | пороги снижены |
+| 12 | SPACE | 11 | 3 | 8 | 2 / 4 / 6 / 8 / 10 | `space_worldwalk` заменил `space_mastery` |
 | 13 | MIND | 17 | 6 | 11 | 4 / 7 / 11 / 14 / 17 | — |
 | 14 | SAGE | 19 | 5 | 14 | 4 / 7 / 11 / 13 / 19 | порог tier 2 снижен до 7; пороги 3/4 сдвинуты (deadlock-защита) |
 | 15 | GATES | 8 | 4 | 4 | 2 / 4 / 5 / 7 / 8 | — |
@@ -157,7 +157,7 @@ threshold[5] = N   (ветка полностью куплена)
 | `agility_adhesion` | 3 | продвинутая мобильность |
 | `agility_blade_rain` | 3 | продвинутая техника |
 
-### 5.3 TAIJUTSU (8 unlock)
+### 5.3 TAIJUTSU (9 unlock)
 Использует спец. лестницу (tier 1..3 здесь; tier 4..6 зарезервированы под Врата).
 
 | Узел | Tier (TAIJUTSU) | Порог count |
@@ -170,6 +170,7 @@ threshold[5] = N   (ветка полностью куплена)
 | `taijutsu_flame_fist` | 3 | ≥8 |
 | `taijutsu_water_hand` | 3 | ≥8 |
 | `taijutsu_bone_bullets` | 3 | ≥8 |
+| `taijutsu_chakra_seal_bomb` | 2 | ≥6 |
 
 ### 5.4 KENJUTSU (17 unlock)
 | Узел | Tier | Обоснование |
@@ -236,7 +237,7 @@ threshold[5] = N   (ветка полностью куплена)
 | `elem_mokuton_growth` | 1 |
 | `elem_wood_breath` | 2 |
 
-### 5.11 CLONES (14 unlock)
+### 5.11 CLONES (15 unlock)
 | Узел | Tier |
 |---|---:|
 | `agility_shuriken_shadow` | 1 |
@@ -252,9 +253,10 @@ threshold[5] = N   (ветка полностью куплена)
 | `labour_mine` | 3 |
 | `labour_hunt` | 0 |
 | `labour_fish` | 3 |
+| `labour_guard` | 0 |
 | `clone_storage` | 4 |
 
-### 5.12 SPACE (7 unlock)
+### 5.12 SPACE (8 unlock)
 | Узел | Tier |
 |---|---:|
 | `space_silencer` | 1 |
@@ -262,12 +264,18 @@ threshold[5] = N   (ветка полностью куплена)
 | `space_thread` | 2 |
 | `space_adaptation` | 0 |
 | `space_kamui` | 0 |
+| `space_worldwalk` | 0 |
 | `space_phasing` | 0 |
 | `space_workbench` | 0 |
 
 Примечание (03.12.2026): `space_pull` теперь висит на `space_anchor`, а не на `space_thread`, чтобы цепочка
 Камуи (`space_anchor → space_pull → space_kamui`) не проходила через tier-2 нить. Сам `space_thread`
 остаётся отдельной утилитой под `space_anchor` и своей tier-2 ценой никому не мешает.
+
+Примечание (17.12.2026): «Хождение меж измерений» (`space_worldwalk`, 100 очков) заменил прежний пассивный
+узел «Идущий в пустоте» (`space_mastery`, 30 очков, снижение цены техник на 3%) в той же ячейке (0,3).
+Новый узел сохраняет обе горизонтальные связи с `space_kamui` и `space_phasing`, открывает
+`ability:kamui_travel` и требует Шаринган, как и остальные техники Камуи.
 
 ### 5.13 MIND (11 unlock)
 | Узел | Tier |
@@ -284,7 +292,7 @@ threshold[5] = N   (ветка полностью куплена)
 | `mind_player_genjutsu` | 4 |
 | `mind_face_swap` | 4 |
 
-### 5.14 SAGE (14 unlock)
+### 5.14 SAGE (16 unlock)
 | Узел | Tier | Обоснование |
 |---|---:|---|
 | `sage_guardian` | 1 | ранняя связь со стражем |
@@ -301,6 +309,8 @@ threshold[5] = N   (ветка полностью куплена)
 | `sage_seal_break` | 4 | Разрыв печати |
 | `sage_perfect_cloak` | 4 | Совершенный плащ |
 | `sage_tailed_ball` | 4 | Шар хвостатого зверя |
+| `body_great_regeneration` | 2 | Великое восстановление |
+| `body_impure_resurrection` | 4 | Нечистое воскрешение |
 
 ### 5.15 GATES (4 unlock)
 | Узел | Tier |
@@ -475,6 +485,7 @@ UI (`SkillTreeScreen`), сервер (`ServerUnlockSkillPacket`) и сам ге�
 - `mind_genjutsu`
 - `space_adaptation`
 - `space_kamui`
+- `space_worldwalk`
 - `space_phasing`
 - `tenseigan_eye`
 

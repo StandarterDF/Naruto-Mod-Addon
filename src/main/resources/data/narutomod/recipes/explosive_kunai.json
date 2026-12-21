@@ -2,7 +2,7 @@
   "type": "minecraft:crafting_shapeless",
   "ingredients": [
     { "item": "narutomod:kunai" },
-    { "item": "minecraft:gunpowder" }
+    { "item": "narutomod:paper_bomb" }
   ],
   "result": {
     "item": "narutomod:explosive_kunai",

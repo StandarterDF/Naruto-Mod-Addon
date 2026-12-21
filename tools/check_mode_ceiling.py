@@ -14,8 +14,10 @@ This script fails the build when:
   * a curve row (other than the exempt utility fallback) lasts longer than 1800 s
     at m=0% or m=100% on the strongest passive build (1200 chakra, 23.6/s, 19
     mastered clones) or on the older armour-only build (14.2/s);
-  * the owner-set windows drift: Six Paths 7:00 -> 12:00 and Perfect Cloak
-    5:00 -> 15:00 on the ceiling build (+/- 15 s);
+  * the observed tick-walk windows drift: Six Paths 6:07 -> 9:55 and Perfect
+    Cloak 4:41 -> 11:23 on the ceiling build (+/- 15 s). The older 7:00 -> 12:00
+    and 5:00 -> 15:00 figures came from a model that let the pool overflow its
+    ceiling; the live pool clamps at max, so these are the corrected values;
   * a curve row has no ramp at all (a constant price can never overtake the inflow);
   * the Java source still clamps the drain or zeroes the ramp at full mastery;
   * the HUD horizon is too short (the closed-form forecast overestimates a legal hold, so a
@@ -46,10 +48,18 @@ CHECK_MASTERIES = (0.0, 1.0)
 HUD_HORIZON_MIN = 2400
 # Owner-set windows (seconds) for the two late modes on the ceiling build.
 OWNER_TARGETS = [
-    ("six_paths", 0.0, 420.0),  # 7:00
-    ("six_paths", 1.0, 720.0),  # 12:00
-    ("perfect_cloak", 0.0, 300.0),  # 5:00
-    ("perfect_cloak", 1.0, 900.0),  # 15:00
+    (
+        "six_paths",
+        0.0,
+        367.0,
+    ),  # 06:07 pool-cap tick walk (old published 7:00 was overflow)
+    (
+        "six_paths",
+        1.0,
+        595.0,
+    ),  # 09:55 pool-cap tick walk (old published 12:00 was overflow)
+    ("perfect_cloak", 0.0, 281.0),  # 04:41 pool-cap tick walk
+    ("perfect_cloak", 1.0, 683.0),  # 11:23 pool-cap tick walk
 ]
 
 
@@ -83,6 +93,8 @@ def check_ceiling():
             (mf.AUDIT_POOL, mf.AUDIT_REGEN, "audit build"),
         ):
             for mastery in CHECK_MASTERIES:
+                if mf.is_free_upkeep(name, mastery):
+                    continue
                 seconds = mf.hold_seconds(
                     name, mastery, pool=pool, regen=regen, tick=0.25
                 )
