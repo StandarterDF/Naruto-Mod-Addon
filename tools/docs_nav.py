@@ -13,8 +13,15 @@ highlight are parameterised.
   ``is-active`` class that ``docs/style.css`` already styles.
 """
 
+import datetime
 import html
 from pathlib import Path
+
+
+def today():
+    """Today's date as ``DD.MM.YYYY`` (used for the per-page footer date)."""
+    return datetime.date.today().strftime("%d.%m.%Y")
+
 
 # Head navigation links (slug, label).
 HEAD_LINKS = [
@@ -270,7 +277,9 @@ def breadcrumbs(prefix, trail):
     )
 
 
-def footer(prefix=""):
+def footer(prefix="", updated=None):
+    """Site footer. ``updated`` — optional ``DD.MM.YYYY`` last-edit date of
+    this page; when given, a line is printed in the footer tail."""
     lines = ['<footer class="site-foot">', '  <div class="site-foot__inner">']
     for title, links in FOOT_COLS:
         lines.append('    <div class="site-foot__col">')
@@ -288,6 +297,11 @@ def footer(prefix=""):
     lines.append("  </div>")
     lines.append('  <div class="site-foot__tail">')
     lines.append("    " + FOOT_TAIL)
+    if updated:
+        lines.append(
+            "    <div>\u041e\u0431\u043d\u043e\u0432\u043b\u0435\u043d\u043e: %s</div>"
+            % updated
+        )
     lines.append("  </div>")
     lines.append("</footer>")
     return "\n".join(lines)

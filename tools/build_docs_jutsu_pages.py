@@ -784,7 +784,9 @@ def main() -> int:
         + "\n<!-- SIDE:END -->"
     )
     footer_html = (
-        "<!-- FOOT:START -->\n" + docs_nav.footer("../") + "\n<!-- FOOT:END -->"
+        "<!-- FOOT:START -->\n"
+        + docs_nav.footer("../", docs_nav.today())
+        + "\n<!-- FOOT:END -->"
     )
 
     def resolve_node(tech):

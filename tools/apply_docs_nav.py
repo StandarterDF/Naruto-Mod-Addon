@@ -22,6 +22,7 @@ The operation is idempotent: a second ``--apply`` changes nothing.
 import argparse
 import io
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -46,25 +47,56 @@ def prefix_for(path):
     return "../" * depth
 
 
-def regions(text, prefix, active):
+def page_date(path):
+    """Last-edit date of ``path`` as ``DD.MM.YYYY`` for the footer.
+
+    Date of the last commit touching the file; falls back to today when the
+    file has no history yet or carries uncommitted changes.
+    """
+    rel = path.relative_to(ROOT).as_posix()
+    committed = ""
+    dirty = True
+    try:
+        log = subprocess.run(
+            ["git", "log", "-1", "--format=%cs", "--", rel],
+            cwd=str(ROOT),
+            capture_output=True,
+        )
+        committed = log.stdout.decode("utf-8").strip()
+        status = subprocess.run(
+            ["git", "status", "--porcelain", "--", rel],
+            cwd=str(ROOT),
+            capture_output=True,
+        )
+        dirty = bool(status.stdout.strip())
+    except OSError:
+        pass
+    if not committed or dirty:
+        return docs_nav.today()
+    year, month, day = committed.split("-")
+    return "%s.%s.%s" % (day, month, year)
+
+
+def regions(text, prefix, active, updated=None):
     """Return the three expected marker-wrapped regions for a page."""
     return {
         "nav": "<!-- NAV:START -->\n%s\n<!-- NAV:END -->"
         % docs_nav.header(prefix, active),
         "side": "<!-- SIDE:START -->\n%s\n<!-- SIDE:END -->"
         % docs_nav.aside(prefix, active),
-        "foot": "<!-- FOOT:START -->\n%s\n<!-- FOOT:END -->" % docs_nav.footer(prefix),
+        "foot": "<!-- FOOT:START -->\n%s\n<!-- FOOT:END -->"
+        % docs_nav.footer(prefix, updated),
     }
 
 
-def apply_to(text, prefix, active, missing):
+def apply_to(text, prefix, active, missing, updated=None):
     """Return the text with the shell stamped; record blocks that are absent.
 
     ``missing`` collects the shell blocks found neither as markers nor as
     markup. Such a page cannot be stamped and must fail the check, so the
     caller treats a non-empty ``missing`` as divergent (exit 1).
     """
-    exp = regions(text, prefix, active)
+    exp = regions(text, prefix, active, updated)
     changed = False
 
     # nav (header)
@@ -137,7 +169,7 @@ def main():
         active = "techniques" if path.parent == DOCS / "techniques" else path.stem
         text = io.open(path, encoding="utf-8", newline="").read()
         missing = []
-        new, changed = apply_to(text, prefix, active, missing)
+        new, changed = apply_to(text, prefix, active, missing, page_date(path))
         if missing:
             broken.append((label, missing))
         if changed:
@@ -156,7 +188,7 @@ def main():
             active = "techniques" if path.parent == DOCS / "techniques" else path.stem
             text = io.open(path, encoding="utf-8", newline="").read()
             missing = []
-            new, changed = apply_to(text, prefix, active, missing)
+            new, changed = apply_to(text, prefix, active, missing, page_date(path))
             if missing or changed:
                 divergent += 1
         print("pages: %d   divergent: %d" % (len(files), divergent))

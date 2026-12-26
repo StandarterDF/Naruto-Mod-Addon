@@ -1,9 +1,9 @@
 {
   "generatedBy": "tools/jutsu_facts.py",
   "meta": {
-    "abilities": 172,
-    "skillNodes": 355,
-    "scrollGated": 54,
+    "abilities": 177,
+    "skillNodes": 361,
+    "scrollGated": 56,
     "warnings": []
   },
   "abilities": {
@@ -148,9 +148,9 @@
       "cost": null,
       "costConstants": {},
       "price": {
-        "kind": "per_tick",
-        "value": 0.02,
-        "source": "constants"
+        "kind": "share",
+        "share": 0.0008,
+        "source": "mode curve"
       },
       "damage": 3.0,
       "damageConstants": {
@@ -296,7 +296,11 @@
       "cooldownTicks": null,
       "cost": null,
       "costConstants": {},
-      "price": null,
+      "price": {
+        "kind": "share",
+        "share": 0.024,
+        "source": "mode curve"
+      },
       "damage": null,
       "damageConstants": {},
       "radius": null,
@@ -335,9 +339,9 @@
       "cost": null,
       "costConstants": {},
       "price": {
-        "kind": "per_tick",
-        "value": 0.05,
-        "source": "constants"
+        "kind": "share",
+        "share": 0.002,
+        "source": "mode curve"
       },
       "damage": null,
       "damageConstants": {},
@@ -503,6 +507,28 @@
       "noiseRadius": 40,
       "basic": false
     },
+    "kamui_travel": {
+      "class": "KamuiTravelAbility",
+      "file": "src/main/java/com/sekwah/narutoaddon/abilities/jutsus/KamuiTravelAbility.java",
+      "activation": "INSTANT",
+      "cooldownTicks": null,
+      "cost": 80.0,
+      "costConstants": {
+        "ENTER_COST": 80.0
+      },
+      "price": {
+        "kind": "flat",
+        "value": 80.0,
+        "source": "constants"
+      },
+      "damage": null,
+      "damageConstants": {},
+      "radius": 24,
+      "durationTicks": null,
+      "nature": null,
+      "noiseRadius": 32,
+      "basic": false
+    },
     "kamui_phasing": {
       "class": "KamuiPhaseAbility",
       "file": "src/main/java/com/sekwah/narutoaddon/abilities/jutsus/KamuiPhaseAbility.java",
@@ -512,7 +538,7 @@
       "costConstants": {},
       "price": {
         "kind": "share",
-        "share": 0.0025,
+        "share": 0.01,
         "source": "mode curve"
       },
       "damage": null,
@@ -746,6 +772,28 @@
       "damage": null,
       "damageConstants": {},
       "radius": 72.0,
+      "durationTicks": null,
+      "nature": null,
+      "noiseRadius": 0,
+      "basic": false
+    },
+    "chakra_workbench": {
+      "class": "ChakraWorkbenchAbility",
+      "file": "src/main/java/com/sekwah/narutoaddon/abilities/jutsus/ChakraWorkbenchAbility.java",
+      "activation": "INSTANT",
+      "cooldownTicks": null,
+      "cost": 10.0,
+      "costConstants": {
+        "COST": 10.0
+      },
+      "price": {
+        "kind": "flat",
+        "value": 10.0,
+        "source": "constants"
+      },
+      "damage": null,
+      "damageConstants": {},
+      "radius": null,
       "durationTicks": null,
       "nature": null,
       "noiseRadius": 0,
@@ -1278,7 +1326,7 @@
       "damage": null,
       "damageConstants": {},
       "radius": 10.0,
-      "durationTicks": 12000,
+      "durationTicks": 36000,
       "nature": null,
       "noiseRadius": 0,
       "basic": false
@@ -1486,7 +1534,7 @@
       "damage": null,
       "damageConstants": {},
       "radius": 1.6,
-      "durationTicks": 6000,
+      "durationTicks": 30000,
       "nature": null,
       "noiseRadius": 16,
       "basic": false
@@ -1596,9 +1644,9 @@
       "cost": null,
       "costConstants": {},
       "price": {
-        "kind": "per_tick",
-        "value": 0.4,
-        "source": "constants"
+        "kind": "share",
+        "share": 0.016,
+        "source": "mode curve"
       },
       "damage": null,
       "damageConstants": {},
@@ -1940,22 +1988,23 @@
       "class": "ShibukiAbility",
       "file": "src/main/java/com/sekwah/narutoaddon/abilities/jutsus/ShibukiAbility.java",
       "activation": "INSTANT",
-      "cooldownTicks": 100,
-      "cost": 20.0,
+      "cooldownTicks": 400,
+      "cost": 60.0,
       "costConstants": {
-        "COST": 20.0
+        "COST": 60.0
       },
       "price": {
         "kind": "flat",
-        "value": 20.0,
+        "value": 60.0,
         "source": "constants"
       },
       "damage": 70.0,
       "damageConstants": {
         "DAMAGE": 20.0,
-        "MAX_DAMAGE": 70.0
+        "MAX_DAMAGE": 70.0,
+        "BEAM_DAMAGE": 15.0
       },
-      "radius": 4.0,
+      "radius": 32.0,
       "durationTicks": null,
       "nature": null,
       "noiseRadius": 20,
@@ -1988,14 +2037,12 @@
       "file": "src/main/java/com/sekwah/narutoaddon/abilities/jutsus/ElementalEdgeAbility.java",
       "activation": "TOGGLE",
       "cooldownTicks": null,
-      "cost": 0.2,
-      "costConstants": {
-        "COST_PER_TICK": 0.2
-      },
+      "cost": null,
+      "costConstants": {},
       "price": {
-        "kind": "per_tick",
-        "value": 0.2,
-        "source": "constants"
+        "kind": "share",
+        "share": 0.008,
+        "source": "mode curve"
       },
       "damage": 2.0,
       "damageConstants": {
@@ -2172,7 +2219,11 @@
       "cooldownTicks": null,
       "cost": null,
       "costConstants": {},
-      "price": null,
+      "price": {
+        "kind": "share",
+        "share": 0.0125,
+        "source": "mode curve"
+      },
       "damage": null,
       "damageConstants": {},
       "radius": null,
@@ -2211,9 +2262,9 @@
       "cost": null,
       "costConstants": {},
       "price": {
-        "kind": "per_tick",
-        "value": 0.3,
-        "source": "constants"
+        "kind": "share",
+        "share": 0.0008,
+        "source": "mode curve"
       },
       "damage": null,
       "damageConstants": {},
@@ -2230,7 +2281,11 @@
       "cooldownTicks": null,
       "cost": null,
       "costConstants": {},
-      "price": null,
+      "price": {
+        "kind": "share",
+        "share": 0.012,
+        "source": "mode curve"
+      },
       "damage": null,
       "damageConstants": {},
       "radius": null,
@@ -2400,10 +2455,8 @@
         "value": 45.0,
         "source": "constants"
       },
-      "damage": 18.0,
-      "damageConstants": {
-        "DAMAGE": 18.0
-      },
+      "damage": null,
+      "damageConstants": {},
       "radius": null,
       "durationTicks": null,
       "nature": null,
@@ -2489,9 +2542,10 @@
         "value": 25.0,
         "source": "constants"
       },
-      "damage": 8.0,
+      "damage": 24.0,
       "damageConstants": {
-        "DAMAGE": 8.0
+        "DAMAGE": 8.0,
+        "DAMAGE_MAX": 24.0
       },
       "radius": 20.0,
       "durationTicks": null,
@@ -2513,9 +2567,10 @@
         "value": 60.0,
         "source": "constants"
       },
-      "damage": 26.0,
+      "damage": 52.0,
       "damageConstants": {
-        "DAMAGE": 26.0
+        "DAMAGE": 26.0,
+        "DAMAGE_MAX": 52.0
       },
       "radius": 40.0,
       "durationTicks": null,
@@ -2575,14 +2630,12 @@
       "file": "src/main/java/com/sekwah/narutoaddon/abilities/jutsus/ProjectileReflectAbility.java",
       "activation": "TOGGLE",
       "cooldownTicks": null,
-      "cost": 0.4,
-      "costConstants": {
-        "COST_PER_TICK": 0.4
-      },
+      "cost": null,
+      "costConstants": {},
       "price": {
-        "kind": "per_tick",
-        "value": 0.4,
-        "source": "constants"
+        "kind": "share",
+        "share": 0.0085,
+        "source": "mode curve"
       },
       "damage": null,
       "damageConstants": {},
@@ -2897,9 +2950,9 @@
       "cost": null,
       "costConstants": {},
       "price": {
-        "kind": "per_tick",
-        "value": 0.03,
-        "source": "constants"
+        "kind": "share",
+        "share": 0.0012,
+        "source": "mode curve"
       },
       "damage": null,
       "damageConstants": {},
@@ -3009,13 +3062,12 @@
       "cooldownTicks": null,
       "cost": 1.0,
       "costConstants": {
-        "COST_PER_TICK": 0.15,
         "COST_WEIGHT_FACTOR": 1.0
       },
       "price": {
-        "kind": "per_tick",
-        "value": 0.15,
-        "source": "constants"
+        "kind": "share",
+        "share": 0.006,
+        "source": "mode curve"
       },
       "damage": null,
       "damageConstants": {},
@@ -3271,7 +3323,7 @@
       "damage": null,
       "damageConstants": {},
       "radius": null,
-      "durationTicks": null,
+      "durationTicks": 0.3,
       "nature": null,
       "noiseRadius": 8,
       "basic": false
@@ -3281,14 +3333,12 @@
       "file": "src/main/java/com/sekwah/narutoaddon/abilities/jutsus/SizeExpansionAbility.java",
       "activation": "TOGGLE",
       "cooldownTicks": null,
-      "cost": 0.35,
-      "costConstants": {
-        "COST_PER_TICK": 0.35
-      },
+      "cost": null,
+      "costConstants": {},
       "price": {
-        "kind": "per_tick",
-        "value": 0.35,
-        "source": "constants"
+        "kind": "share",
+        "share": 0.013999999999999999,
+        "source": "mode curve"
       },
       "damage": null,
       "damageConstants": {},
@@ -3327,19 +3377,19 @@
       "file": "src/main/java/com/sekwah/narutoaddon/abilities/jutsus/BoneBulletsAbility.java",
       "activation": "CHANNELED",
       "cooldownTicks": null,
-      "cost": 7.0,
+      "cost": 11.0,
       "costConstants": {
-        "SHOT_COST": 7.0
+        "SHOT_COST": 11.0
       },
       "price": {
         "kind": "flat",
-        "value": 7.0,
+        "value": 11.0,
         "source": "constants"
       },
-      "damage": 8.0,
+      "damage": 3.0,
       "damageConstants": {
-        "DAMAGE": 4.0,
-        "MASTERY_DAMAGE_BONUS": 8.0
+        "DAMAGE": 3.0,
+        "MASTERY_DAMAGE_BONUS": 3.0
       },
       "radius": 24.0,
       "durationTicks": null,
@@ -3416,14 +3466,12 @@
       "file": "src/main/java/com/sekwah/narutoaddon/abilities/jutsus/GudodamaGuardAbility.java",
       "activation": "TOGGLE",
       "cooldownTicks": null,
-      "cost": 0.2,
-      "costConstants": {
-        "COST_PER_TICK": 0.2
-      },
+      "cost": null,
+      "costConstants": {},
       "price": {
-        "kind": "per_tick",
-        "value": 0.2,
-        "source": "constants"
+        "kind": "share",
+        "share": 0.001,
+        "source": "mode curve"
       },
       "damage": null,
       "damageConstants": {},
@@ -3440,7 +3488,11 @@
       "cooldownTicks": null,
       "cost": null,
       "costConstants": {},
-      "price": null,
+      "price": {
+        "kind": "share",
+        "share": 0.012310000000000001,
+        "source": "mode curve"
+      },
       "damage": 4.5,
       "damageConstants": {
         "DAMAGE_BONUS_BASE": 3.0,
@@ -3527,8 +3579,7 @@
       "cooldownTicks": 200,
       "cost": 0.5,
       "costConstants": {
-        "COST_PER_ITEM": 0.5,
-        "IDLE_COST": 0.1
+        "COST_PER_ITEM": 0.5
       },
       "price": {
         "kind": "flat",
@@ -3688,14 +3739,12 @@
       "file": "src/main/java/com/sekwah/narutoaddon/abilities/jutsus/OuterPathArmorAbility.java",
       "activation": "TOGGLE",
       "cooldownTicks": null,
-      "cost": 0.4,
-      "costConstants": {
-        "COST_PER_TICK": 0.4
-      },
+      "cost": null,
+      "costConstants": {},
       "price": {
-        "kind": "per_tick",
-        "value": 0.4,
-        "source": "constants"
+        "kind": "share",
+        "share": 0.012,
+        "source": "mode curve"
       },
       "damage": 0.5,
       "damageConstants": {
@@ -3771,6 +3820,70 @@
       "durationTicks": 300,
       "nature": null,
       "noiseRadius": 10,
+      "basic": false
+    },
+    "great_regeneration": {
+      "class": "GreatRegenerationAbility",
+      "file": "src/main/java/com/sekwah/narutoaddon/abilities/jutsus/GreatRegenerationAbility.java",
+      "activation": "CHANNELED",
+      "cooldownTicks": 12000,
+      "cost": 1.0,
+      "costConstants": {
+        "POOL_COST_PER_TICK": 1.0
+      },
+      "price": {
+        "kind": "per_tick",
+        "value": 10.0,
+        "source": "constants"
+      },
+      "damage": null,
+      "damageConstants": {},
+      "radius": null,
+      "durationTicks": null,
+      "nature": null,
+      "noiseRadius": 0,
+      "basic": false
+    },
+    "impure_resurrection": {
+      "class": "ImpureResurrectionAbility",
+      "file": "src/main/java/com/sekwah/narutoaddon/abilities/jutsus/ImpureResurrectionAbility.java",
+      "activation": "CHANNELED",
+      "cooldownTicks": 12000,
+      "cost": 300.0,
+      "costConstants": {
+        "COMPLETION_COST": 300.0
+      },
+      "price": {
+        "kind": "flat",
+        "value": 300.0,
+        "source": "constants"
+      },
+      "damage": null,
+      "damageConstants": {},
+      "radius": null,
+      "durationTicks": null,
+      "nature": null,
+      "noiseRadius": 0,
+      "basic": false
+    },
+    "chakra_seal_bomb": {
+      "class": "ChakraSealBombAbility",
+      "file": "src/main/java/com/sekwah/narutoaddon/abilities/jutsus/ChakraSealBombAbility.java",
+      "activation": "INSTANT",
+      "cooldownTicks": 20,
+      "cost": null,
+      "costConstants": {},
+      "price": {
+        "kind": "free",
+        "value": 0,
+        "source": "handleCost"
+      },
+      "damage": null,
+      "damageConstants": {},
+      "radius": null,
+      "durationTicks": null,
+      "nature": null,
+      "noiseRadius": 0,
       "basic": false
     }
   },
@@ -4058,6 +4171,17 @@
       "cost": 34,
       "requires": [
         "body_balance"
+      ],
+      "scrollGated": false
+    },
+    "ability:chakra_seal_bomb": {
+      "path": "taijutsu_chakra_seal_bomb",
+      "branch": "TAIJUTSU",
+      "x": -1,
+      "y": -1,
+      "cost": 24,
+      "requires": [
+        "tech_body"
       ],
       "scrollGated": false
     },
@@ -4447,6 +4571,17 @@
       ],
       "scrollGated": false
     },
+    "ability:chakra_workbench": {
+      "path": "space_workbench",
+      "branch": "SPACE",
+      "x": 1,
+      "y": 0,
+      "cost": 10,
+      "requires": [
+        "space_anchor"
+      ],
+      "scrollGated": false
+    },
     "ability:chakra_marker": {
       "path": "space_marker",
       "branch": "SPACE",
@@ -4501,6 +4636,18 @@
         "space_veil"
       ],
       "scrollGated": true
+    },
+    "ability:kamui_travel": {
+      "path": "space_worldwalk",
+      "branch": "SPACE",
+      "x": 0,
+      "y": 3,
+      "cost": 100,
+      "requires": [
+        "space_kamui",
+        "space_phasing"
+      ],
+      "scrollGated": false
     },
     "ability:chakra_sensing": {
       "path": "mind_sensing",
@@ -4633,6 +4780,28 @@
         "body_enlighten"
       ],
       "scrollGated": false
+    },
+    "ability:great_regeneration": {
+      "path": "body_great_regeneration",
+      "branch": "SAGE",
+      "x": 4,
+      "y": 2,
+      "cost": 32,
+      "requires": [
+        "body_sage_mode"
+      ],
+      "scrollGated": false
+    },
+    "ability:impure_resurrection": {
+      "path": "body_impure_resurrection",
+      "branch": "SAGE",
+      "x": 4,
+      "y": 1,
+      "cost": 44,
+      "requires": [
+        "body_sage_mode"
+      ],
+      "scrollGated": true
     },
     "ability:curse_seal_one": {
       "path": "sage_curse_seal_one",
@@ -5039,7 +5208,7 @@
       "requires": [
         "eye_focus"
       ],
-      "scrollGated": false
+      "scrollGated": true
     },
     "ability:universal_force": {
       "path": "eye_push",
@@ -6610,6 +6779,17 @@
       ],
       "scrollGated": false
     },
+    "taijutsu_chakra_seal_bomb": {
+      "path": "taijutsu_chakra_seal_bomb",
+      "branch": "TAIJUTSU",
+      "x": -1,
+      "y": -1,
+      "cost": 24,
+      "requires": [
+        "tech_body"
+      ],
+      "scrollGated": false
+    },
     "taijutsu": {
       "path": "taijutsu",
       "branch": "TAIJUTSU",
@@ -7398,6 +7578,17 @@
       ],
       "scrollGated": false
     },
+    "labour_guard": {
+      "path": "labour_guard",
+      "branch": "CLONES",
+      "x": 7,
+      "y": 0,
+      "cost": 18,
+      "requires": [
+        "labour_grit"
+      ],
+      "scrollGated": false
+    },
     "labour_efficiency": {
       "path": "labour_efficiency",
       "branch": "CLONES",
@@ -7438,6 +7629,17 @@
       "y": 1,
       "cost": 10,
       "requires": [],
+      "scrollGated": false
+    },
+    "space_workbench": {
+      "path": "space_workbench",
+      "branch": "SPACE",
+      "x": 1,
+      "y": 0,
+      "cost": 10,
+      "requires": [
+        "space_anchor"
+      ],
       "scrollGated": false
     },
     "space_marker": {
@@ -7517,12 +7719,12 @@
       ],
       "scrollGated": true
     },
-    "space_mastery": {
-      "path": "space_mastery",
+    "space_worldwalk": {
+      "path": "space_worldwalk",
       "branch": "SPACE",
       "x": 0,
       "y": 3,
-      "cost": 30,
+      "cost": 100,
       "requires": [
         "space_kamui",
         "space_phasing"
@@ -7756,6 +7958,17 @@
       ],
       "scrollGated": false
     },
+    "sage_flow": {
+      "path": "sage_flow",
+      "branch": "SAGE",
+      "x": 1,
+      "y": 2,
+      "cost": 16,
+      "requires": [
+        "sage_gather"
+      ],
+      "scrollGated": false
+    },
     "sage_entry": {
       "path": "sage_entry",
       "branch": "SAGE",
@@ -7788,6 +8001,28 @@
         "body_enlighten"
       ],
       "scrollGated": false
+    },
+    "body_great_regeneration": {
+      "path": "body_great_regeneration",
+      "branch": "SAGE",
+      "x": 4,
+      "y": 2,
+      "cost": 32,
+      "requires": [
+        "body_sage_mode"
+      ],
+      "scrollGated": false
+    },
+    "body_impure_resurrection": {
+      "path": "body_impure_resurrection",
+      "branch": "SAGE",
+      "x": 4,
+      "y": 1,
+      "cost": 44,
+      "requires": [
+        "body_sage_mode"
+      ],
+      "scrollGated": true
     },
     "sage_curse_seal_one": {
       "path": "sage_curse_seal_one",
@@ -8463,7 +8698,7 @@
       "requires": [
         "eye_focus"
       ],
-      "scrollGated": false
+      "scrollGated": true
     },
     "eye_force": {
       "path": "eye_force",
@@ -9453,6 +9688,10 @@
         },
         {
           "kind": "loot_modifier",
+          "path": "loot_modifiers/fishing_boss_wither_warden_any.json"
+        },
+        {
+          "kind": "loot_modifier",
           "path": "loot_modifiers/scrolls_fishing.json"
         },
         {
@@ -9476,7 +9715,16 @@
     "rasenshuriken": {
       "item": "scroll_rasenshuriken",
       "base": "rasengan",
-      "sources": []
+      "sources": [
+        {
+          "kind": "loot_modifier",
+          "path": "loot_modifiers/fishing_boss_dragon_basics.json"
+        },
+        {
+          "kind": "loot_modifier",
+          "path": "loot_modifiers/fishing_boss_wither_warden_any.json"
+        }
+      ]
     },
     "eight_gates": {
       "item": "scroll_eight_gates",
@@ -9485,6 +9733,14 @@
         {
           "kind": "loot_table",
           "path": "loot_tables/chests/samurai_dojo.json"
+        },
+        {
+          "kind": "loot_modifier",
+          "path": "loot_modifiers/fishing_boss_wither_basics.json"
+        },
+        {
+          "kind": "loot_modifier",
+          "path": "loot_modifiers/fishing_boss_wither_warden_any.json"
         },
         {
           "kind": "loot_modifier",
@@ -9502,6 +9758,14 @@
         },
         {
           "kind": "loot_modifier",
+          "path": "loot_modifiers/fishing_boss_wither_basics.json"
+        },
+        {
+          "kind": "loot_modifier",
+          "path": "loot_modifiers/fishing_boss_wither_warden_any.json"
+        },
+        {
+          "kind": "loot_modifier",
           "path": "loot_modifiers/scrolls_boss_guardian.json"
         }
       ]
@@ -9510,6 +9774,14 @@
       "item": "scroll_gate_tiger",
       "base": "eight_gates",
       "sources": [
+        {
+          "kind": "loot_modifier",
+          "path": "loot_modifiers/fishing_boss_wither_basics.json"
+        },
+        {
+          "kind": "loot_modifier",
+          "path": "loot_modifiers/fishing_boss_wither_warden_any.json"
+        },
         {
           "kind": "loot_modifier",
           "path": "loot_modifiers/scrolls_boss_wither.json"
@@ -9522,6 +9794,14 @@
       "sources": [
         {
           "kind": "loot_modifier",
+          "path": "loot_modifiers/fishing_boss_wither_basics.json"
+        },
+        {
+          "kind": "loot_modifier",
+          "path": "loot_modifiers/fishing_boss_wither_warden_any.json"
+        },
+        {
+          "kind": "loot_modifier",
           "path": "loot_modifiers/scrolls_boss_wither.json"
         }
       ]
@@ -9530,6 +9810,14 @@
       "item": "scroll_kamui",
       "base": "sharingan",
       "sources": [
+        {
+          "kind": "loot_modifier",
+          "path": "loot_modifiers/fishing_boss_guardian.json"
+        },
+        {
+          "kind": "loot_modifier",
+          "path": "loot_modifiers/fishing_boss_wither_warden_any.json"
+        },
         {
           "kind": "loot_modifier",
           "path": "loot_modifiers/scrolls_boss_guardian.json"
@@ -9546,6 +9834,14 @@
       "sources": [
         {
           "kind": "loot_modifier",
+          "path": "loot_modifiers/fishing_boss_guardian.json"
+        },
+        {
+          "kind": "loot_modifier",
+          "path": "loot_modifiers/fishing_boss_wither_warden_any.json"
+        },
+        {
+          "kind": "loot_modifier",
           "path": "loot_modifiers/scrolls_boss_guardian.json"
         },
         {
@@ -9560,6 +9856,10 @@
       "sources": [
         {
           "kind": "loot_modifier",
+          "path": "loot_modifiers/fishing_boss_wither_warden_any.json"
+        },
+        {
+          "kind": "loot_modifier",
           "path": "loot_modifiers/scrolls_nether.json"
         }
       ]
@@ -9568,6 +9868,10 @@
       "item": "scroll_kagutsuchi",
       "base": "sharingan",
       "sources": [
+        {
+          "kind": "loot_modifier",
+          "path": "loot_modifiers/fishing_boss_wither_warden_any.json"
+        },
         {
           "kind": "loot_modifier",
           "path": "loot_modifiers/scrolls_nether.json"
@@ -9580,6 +9884,10 @@
       "sources": [
         {
           "kind": "loot_modifier",
+          "path": "loot_modifiers/fishing_boss_wither_warden_any.json"
+        },
+        {
+          "kind": "loot_modifier",
           "path": "loot_modifiers/scrolls_nether.json"
         }
       ]
@@ -9588,6 +9896,10 @@
       "item": "scroll_tsukuyomi",
       "base": "sharingan",
       "sources": [
+        {
+          "kind": "loot_modifier",
+          "path": "loot_modifiers/fishing_boss_wither_warden_any.json"
+        },
         {
           "kind": "loot_modifier",
           "path": "loot_modifiers/scrolls_nether.json"
@@ -9600,6 +9912,10 @@
       "sources": [
         {
           "kind": "loot_modifier",
+          "path": "loot_modifiers/fishing_boss_wither_warden_any.json"
+        },
+        {
+          "kind": "loot_modifier",
           "path": "loot_modifiers/scrolls_nether.json"
         }
       ]
@@ -9610,6 +9926,10 @@
       "sources": [
         {
           "kind": "loot_modifier",
+          "path": "loot_modifiers/fishing_boss_wither_warden_any.json"
+        },
+        {
+          "kind": "loot_modifier",
           "path": "loot_modifiers/scrolls_nether.json"
         }
       ]
@@ -9617,12 +9937,43 @@
     "sage_mode": {
       "item": "scroll_sage_mode",
       "base": "senjutsu_charging",
-      "sources": []
+      "sources": [
+        {
+          "kind": "loot_modifier",
+          "path": "loot_modifiers/fishing_boss_dragon_basics.json"
+        },
+        {
+          "kind": "loot_modifier",
+          "path": "loot_modifiers/fishing_boss_wither_warden_any.json"
+        }
+      ]
+    },
+    "impure_resurrection": {
+      "item": "scroll_impure_resurrection",
+      "base": "sage_mode",
+      "sources": [
+        {
+          "kind": "loot_modifier",
+          "path": "loot_modifiers/fishing_boss_dragon_basics.json"
+        },
+        {
+          "kind": "loot_modifier",
+          "path": "loot_modifiers/fishing_boss_wither_warden_any.json"
+        },
+        {
+          "kind": "loot_modifier",
+          "path": "loot_modifiers/scroll_impure_resurrection.json"
+        }
+      ]
     },
     "kirin": {
       "item": "scroll_kirin",
       "base": "lightning_mode",
       "sources": [
+        {
+          "kind": "loot_modifier",
+          "path": "loot_modifiers/fishing_boss_wither_warden_any.json"
+        },
         {
           "kind": "loot_modifier",
           "path": "loot_modifiers/scrolls_end.json"
@@ -9639,6 +9990,14 @@
       "sources": [
         {
           "kind": "loot_modifier",
+          "path": "loot_modifiers/fishing_boss_dragon_basics.json"
+        },
+        {
+          "kind": "loot_modifier",
+          "path": "loot_modifiers/fishing_boss_wither_warden_any.json"
+        },
+        {
+          "kind": "loot_modifier",
           "path": "loot_modifiers/scrolls_end.json"
         }
       ]
@@ -9647,6 +10006,14 @@
       "item": "scroll_chibaku_tensei",
       "base": "rinnegan",
       "sources": [
+        {
+          "kind": "loot_modifier",
+          "path": "loot_modifiers/fishing_boss_dragon_basics.json"
+        },
+        {
+          "kind": "loot_modifier",
+          "path": "loot_modifiers/fishing_boss_wither_warden_any.json"
+        },
         {
           "kind": "loot_modifier",
           "path": "loot_modifiers/scrolls_end.json"
@@ -9660,6 +10027,10 @@
         {
           "kind": "loot_table",
           "path": "loot_tables/chests/naka_shrine.json"
+        },
+        {
+          "kind": "loot_modifier",
+          "path": "loot_modifiers/fishing_boss_wither_warden_any.json"
         },
         {
           "kind": "loot_modifier",
@@ -9701,6 +10072,10 @@
         },
         {
           "kind": "loot_modifier",
+          "path": "loot_modifiers/fishing_boss_wither_warden_any.json"
+        },
+        {
+          "kind": "loot_modifier",
           "path": "loot_modifiers/scrolls_fishing.json"
         },
         {
@@ -9723,7 +10098,15 @@
       "sources": [
         {
           "kind": "loot_modifier",
+          "path": "loot_modifiers/fishing_boss_wither_warden_any.json"
+        },
+        {
+          "kind": "loot_modifier",
           "path": "loot_modifiers/scrolls_fishing_senrigan.json"
+        },
+        {
+          "kind": "recipe",
+          "path": "recipes/ninja_tablet.json"
         }
       ]
     },
@@ -9731,6 +10114,10 @@
       "item": "scroll_senrigan_sight",
       "base": "senrigan",
       "sources": [
+        {
+          "kind": "loot_modifier",
+          "path": "loot_modifiers/fishing_boss_wither_warden_any.json"
+        },
         {
           "kind": "loot_modifier",
           "path": "loot_modifiers/scrolls_fishing_senrigan.json"
@@ -9743,6 +10130,10 @@
       "sources": [
         {
           "kind": "loot_modifier",
+          "path": "loot_modifiers/fishing_boss_wither_warden_any.json"
+        },
+        {
+          "kind": "loot_modifier",
           "path": "loot_modifiers/scrolls_fishing_senrigan.json"
         }
       ]
@@ -9751,6 +10142,10 @@
       "item": "scroll_senrigan_evasion",
       "base": "senrigan",
       "sources": [
+        {
+          "kind": "loot_modifier",
+          "path": "loot_modifiers/fishing_boss_wither_warden_any.json"
+        },
         {
           "kind": "loot_modifier",
           "path": "loot_modifiers/scrolls_fishing_senrigan.json"
@@ -9763,6 +10158,10 @@
       "sources": [
         {
           "kind": "loot_modifier",
+          "path": "loot_modifiers/fishing_boss_wither_warden_any.json"
+        },
+        {
+          "kind": "loot_modifier",
           "path": "loot_modifiers/scrolls_fishing_senrigan.json"
         }
       ]
@@ -9771,6 +10170,10 @@
       "item": "scroll_senrigan_pulse",
       "base": "senrigan",
       "sources": [
+        {
+          "kind": "loot_modifier",
+          "path": "loot_modifiers/fishing_boss_wither_warden_any.json"
+        },
         {
           "kind": "loot_modifier",
           "path": "loot_modifiers/scrolls_fishing_senrigan.json"
@@ -9783,6 +10186,10 @@
       "sources": [
         {
           "kind": "loot_modifier",
+          "path": "loot_modifiers/fishing_boss_wither_warden_any.json"
+        },
+        {
+          "kind": "loot_modifier",
           "path": "loot_modifiers/scrolls_fishing_senrigan.json"
         }
       ]
@@ -9791,6 +10198,10 @@
       "item": "scroll_senrigan_deathmark",
       "base": "senrigan",
       "sources": [
+        {
+          "kind": "loot_modifier",
+          "path": "loot_modifiers/fishing_boss_wither_warden_any.json"
+        },
         {
           "kind": "loot_modifier",
           "path": "loot_modifiers/scrolls_fishing_senrigan.json"
@@ -9803,6 +10214,10 @@
       "sources": [
         {
           "kind": "loot_modifier",
+          "path": "loot_modifiers/fishing_boss_wither_warden_any.json"
+        },
+        {
+          "kind": "loot_modifier",
           "path": "loot_modifiers/scrolls_fishing_senrigan.json"
         }
       ]
@@ -9811,6 +10226,10 @@
       "item": "scroll_senrigan_world",
       "base": "senrigan",
       "sources": [
+        {
+          "kind": "loot_modifier",
+          "path": "loot_modifiers/fishing_boss_wither_warden_any.json"
+        },
         {
           "kind": "loot_modifier",
           "path": "loot_modifiers/scrolls_fishing_senrigan.json"
@@ -9823,6 +10242,10 @@
       "sources": [
         {
           "kind": "loot_modifier",
+          "path": "loot_modifiers/fishing_boss_wither_warden_any.json"
+        },
+        {
+          "kind": "loot_modifier",
           "path": "loot_modifiers/scrolls_nether.json"
         }
       ]
@@ -9830,7 +10253,12 @@
     "six_paths_mode": {
       "item": "scroll_six_paths_mode",
       "base": null,
-      "sources": []
+      "sources": [
+        {
+          "kind": "loot_modifier",
+          "path": "loot_modifiers/fishing_boss_wither_warden_any.json"
+        }
+      ]
     },
     "multi_shadow_clone": {
       "item": "scroll_multi_shadow_clone",
@@ -9847,6 +10275,10 @@
         {
           "kind": "loot_table",
           "path": "loot_tables/chests/ramen_stand.json"
+        },
+        {
+          "kind": "loot_modifier",
+          "path": "loot_modifiers/fishing_boss_wither_warden_any.json"
         },
         {
           "kind": "loot_modifier",
@@ -9872,6 +10304,14 @@
       "sources": [
         {
           "kind": "loot_modifier",
+          "path": "loot_modifiers/fishing_boss_wither_basics.json"
+        },
+        {
+          "kind": "loot_modifier",
+          "path": "loot_modifiers/fishing_boss_wither_warden_any.json"
+        },
+        {
+          "kind": "loot_modifier",
           "path": "loot_modifiers/scrolls_tier1.json"
         },
         {
@@ -9884,6 +10324,10 @@
       "item": "scroll_seal_vessel",
       "base": "perfect_cloak",
       "sources": [
+        {
+          "kind": "loot_modifier",
+          "path": "loot_modifiers/fishing_boss_wither_warden_any.json"
+        },
         {
           "kind": "loot_modifier",
           "path": "loot_modifiers/scrolls_end.json"
@@ -9900,6 +10344,10 @@
       "sources": [
         {
           "kind": "loot_modifier",
+          "path": "loot_modifiers/fishing_boss_wither_warden_any.json"
+        },
+        {
+          "kind": "loot_modifier",
           "path": "loot_modifiers/scrolls_tier3.json"
         }
       ]
@@ -9908,6 +10356,10 @@
       "item": "scroll_perfect_cloak",
       "base": "tailed_cloak",
       "sources": [
+        {
+          "kind": "loot_modifier",
+          "path": "loot_modifiers/fishing_boss_wither_warden_any.json"
+        },
         {
           "kind": "loot_modifier",
           "path": "loot_modifiers/scroll_perfect_cloak.json"
@@ -9920,6 +10372,14 @@
       "sources": [
         {
           "kind": "loot_modifier",
+          "path": "loot_modifiers/fishing_boss_wither_basics.json"
+        },
+        {
+          "kind": "loot_modifier",
+          "path": "loot_modifiers/fishing_boss_wither_warden_any.json"
+        },
+        {
+          "kind": "loot_modifier",
           "path": "loot_modifiers/scroll_tailed_cloak.json"
         }
       ]
@@ -9930,6 +10390,10 @@
       "sources": [
         {
           "kind": "loot_modifier",
+          "path": "loot_modifiers/fishing_boss_wither_warden_any.json"
+        },
+        {
+          "kind": "loot_modifier",
           "path": "loot_modifiers/scrolls_tier3.json"
         }
       ]
@@ -9938,6 +10402,10 @@
       "item": "scroll_divided_cloak",
       "base": "tailed_cloak",
       "sources": [
+        {
+          "kind": "loot_modifier",
+          "path": "loot_modifiers/fishing_boss_wither_warden_any.json"
+        },
         {
           "kind": "loot_modifier",
           "path": "loot_modifiers/scrolls_end.json"
@@ -10572,6 +11040,18 @@
     "black_rod": [
       {
         "id": "rinnegan",
+        "weight": null
+      }
+    ],
+    "great_regeneration": [
+      {
+        "id": "sage_mode",
+        "weight": null
+      }
+    ],
+    "impure_resurrection": [
+      {
+        "id": "sage_mode",
         "weight": null
       }
     ],

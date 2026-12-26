@@ -153,21 +153,22 @@
               <td class="mono small">kunai</td>
               <td class="num">4 (+3)</td><td class="num">2,2</td>
               <td class="num">2</td><td class="num">10 тиков</td>
-              <td class="small">слиток железа + палка <span class="muted">(столбиком)</span></td>
+              <td class="small">слиток железа + палка <span class="muted">(диагональ)</span> →
+                <strong>3</strong> куная</td>
             </tr>
             <tr>
               <td><strong>Игла</strong> (сенбон)</td>
               <td class="mono small">senbon</td>
               <td class="num">2 (+1)</td><td class="num">2,2</td>
               <td class="num">0,5</td><td class="num gold">без КД</td>
-              <td class="small">1 слиток железа → <strong>4</strong> иглы</td>
+              <td class="small">1 слиток железа + нить → <strong>12</strong> игл</td>
             </tr>
             <tr>
               <td><strong>Сюрикен</strong></td>
               <td class="mono small">shuriken</td>
               <td class="num muted">1 (как кулак)</td><td class="num">4,0</td>
               <td class="num">2,5</td><td class="num">10 тиков</td>
-              <td class="small">2 слитка железа → <strong>4</strong> сюрикена <span class="muted">(в ряд)</span></td>
+              <td class="small">2 слитка железа + нить → <strong>12</strong> сюрикенов</td>
             </tr>
             <tr>
               <td><strong>Взрывной кунай</strong></td>
@@ -220,7 +221,7 @@
               <td class="num">5,5</td><td class="num">2,05</td>
               <td class="muted small">—</td>
               <td class="small">250 прочности, чинится железом, зачаруемость 14</td>
-              <td class="small">2 железа + палка <span class="muted">(столбиком)</span></td>
+              <td class="small"><code>I · ·<br>· I ·<br>· · S</code></td>
             </tr>
             <tr>
               <td><strong>Самехада</strong></td>
@@ -231,7 +232,7 @@
                 шанс 20–100 % по освоению, враждебные — 35 %); поднятый покров кормит каждые 5 секунд
                 (+1 голода / +2 насыщения); стек 1</td>
               <td class="small">
-                <code>D I I<br>D I ·<br>S · ·</code>
+                <code>D C D<br>C N C<br>S · ·</code>
               </td>
             </tr>
             <tr>
@@ -241,7 +242,7 @@
               <td class="small">+1,25 за звено, 20 звеньев, окно 5 с</td>
               <td class="small">медленный и тяжёлый, зато +15 урона на вершине цепочки; стек 1</td>
               <td class="small">
-                <code>D I I<br>D I I<br>S I ·</code>
+                <code>I I I<br>I N I<br>· I ·</code>
               </td>
             </tr>
             <tr>
@@ -251,7 +252,7 @@
               <td class="muted small">—</td>
               <td class="small">игла, линия и залп; доля клинка 1,2 %; стек 1</td>
               <td class="small">
-                <code>I · I<br>I N I<br>· S ·</code>
+                <code>I I I<br>I N I<br>· S ·</code>
               </td>
             </tr>
             <tr>
@@ -298,7 +299,8 @@
         </table>
       </div>
       <p class="small muted">В схемах крафта: <code>D</code> — алмаз, <code>I</code> — слиток железа
-        (у Кабутовари и Хирамекареи — железный блок), <code>N</code> — незеритовая звезда,
+        (Кубикирибочо, Хирамекареи и Кабутовари — железный блок), <code>C</code> — кристалл чакры,
+        <code>N</code> — незеритовая звезда (обязательна у всех семи клинков),
         <code>S</code> — палка, <code>L</code> — громоотвод, <code>P</code> — бумажная бомба,
         точка — пустой слот. Все семь клинков и коса — <strong>2500 прочности</strong>.</p>
       <ul>
@@ -349,6 +351,9 @@
         <li><strong>Сибуки</strong>: каждый удар срабатывает управляемым взрывом силы 2 — блоки не
           ломает, владельца, союзников и клонов щадит. ПКМ — взрыв 20→70 урона в радиусе 3→4 блоков
           (20 стамины, КД 5 с, растёт с убийств); шифт+ПКМ пробивает короткий туннель в камне.</li>
+        <li><strong>Варден роняет один случайный великий меч</strong>: шанс <strong>10 %</strong>,
+          бросок один на весь набор — двух и более мечей с одного вардена не бывает. Дроп засчитывается,
+          только если убивший Вардена игрок закрыл личный вех Уизера (не меньше 33 % урона боссу).</li>
       </ul>
 
       <h3 id="hidan">Коса Хидана</h3>
@@ -507,7 +512,7 @@
             <tr>
               <td><strong>Пластина брони</strong></td>
               <td class="mono small">armor_plate</td>
-              <td>3 × слиток железа</td>
+              <td>3 × слиток железа + кожа</td>
             </tr>
             <tr>
               <td><strong>Зелёная пластина</strong></td>
@@ -920,12 +925,14 @@
               <td class="small">не крафтится</td>
             </tr>
             <tr>
-              <td><strong>Книга шиноби</strong> <span class="mono small">Shinobi Handbook</span></td>
-              <td class="small">Ванильная записанная книга, которую выдаёт сервер, когда игрок впервые
-                становится ниндзя: шесть страниц о клавишах, чакре, дереве навыков, клонах, свитках и
-                званиях. Читается в обычном книжном экране, страницы — на языке игрока. Выбросить можно;
-                повторно не выдаётся.</td>
-              <td class="small">не крафтится</td>
+              <td><strong>Справочник синоби</strong> <span class="mono small">shinobi_handbook</span></td>
+              <td class="small">Выдаётся сервером при первом становлении ниндзя — уже собственный
+                предмет, а не ванильная книга: ПКМ открывает свой экран. Слева оглавление (введение,
+                30 глав, «Путь синоби»), справа текст главы с постраничной навигацией (стрелки, ←/→,
+                PageUp/PageDown, колесо), снизу счётчики глав и записок. Глава — объяснение плюс
+                найденные записки; экран читает журнал игрока, поэтому книга не устаревает и не
+                переносит чужой журнал. Повторно не выдаётся.</td>
+              <td class="small">написанная книга + перо <span class="muted">(перекрафт старой книги)</span></td>
             </tr>
             <tr>
               <td><strong>Пластинка</strong> <span class="mono small">lonely_march</span></td>
@@ -944,13 +951,6 @@
                 ведёт к ней в любом измерении, в подсказке видны координаты и измерение. Shift + ПКМ
                 сбрасывает привязку. Стек 1.</td>
               <td class="small">компас + аметистовый осколок + лазурит</td>
-            </tr>
-            <tr>
-              <td><strong>Свиток-верстак</strong> <span class="mono small">scroll_workbench</span></td>
-              <td class="small">ПКМ открывает обычную сетку крафта 3×3 — с книгой рецептов и всеми
-                рецептами, как у настоящего верстака. Сам свиток не тратится. Стек 1; печь или
-                наковальню он не заменяет.</td>
-              <td class="small">верстак + 2 бумаги + чакра-печать</td>
             </tr>
             <tr>
               <td><strong>Оборванная записка</strong> <span class="mono small">ninja_note</span></td>
@@ -1066,6 +1066,7 @@
   <div class="site-foot__tail">
     Naruto Mod 1.9.0 · Minecraft 1.20.1 · Forge 47.1.62. Вики собрана по коду мода; на серверах
     с изменённым конфигом числа могут отличаться.
+    <div>Обновлено: 26.12.2026</div>
   </div>
 </footer>
 <!-- FOOT:END -->

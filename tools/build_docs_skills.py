@@ -68,6 +68,7 @@ EFFECT_ORDER = [
     "BYAKUGAN_RANGE",
     "SENIN_MANA",
     "SENIN_MANA_REGEN",
+    "SENIN_REGEN",
     "SAGE_ENTRY",
 ]
 
@@ -295,6 +296,8 @@ def amount_text(effect: str, amount: float) -> str:
         return "+%s к максимуму сенин-маны" % whole(amount)
     if effect == "SENIN_MANA_REGEN":
         return "+%s %% к сбору природной энергии" % clean(amount * 100)
+    if effect == "SENIN_REGEN":
+        return "+%s %% к пассивной регенерации природной энергии" % clean(amount * 100)
     if effect == "SAGE_ENTRY":
         return "−%s %% к порогу входа в Режим Мудреца" % clean(amount * 100)
     return esc(amount)
@@ -346,6 +349,8 @@ def short_text(effect: str, amount: float) -> str:
         return "+%s сенин-маны" % whole(amount)
     if effect == "SENIN_MANA_REGEN":
         return "+%s %% сбора сенина" % clean(amount * 100)
+    if effect == "SENIN_REGEN":
+        return "+%s %% пассивной регенерации" % clean(amount * 100)
     if effect == "SAGE_ENTRY":
         return "−%s %% порога входа" % clean(amount * 100)
     return esc(amount)
@@ -367,6 +372,7 @@ def bare_text(effect: str, amount: float) -> str:
         "WORKER_LIFETIME",
         "SOFT_LANDING",
         "SENIN_MANA_REGEN",
+        "SENIN_REGEN",
     ):
         return "+%s %%" % clean(amount * 100)
     return "+%s" % whole(amount)
@@ -387,6 +393,7 @@ def totals_value(effect: str, total: float) -> str:
         "WORKER_LIFETIME",
         "SOFT_LANDING",
         "SENIN_MANA_REGEN",
+        "SENIN_REGEN",
     ):
         return "+%s %%" % clean(total * 100)
     if effect == "MAX_HEALTH":
@@ -449,6 +456,8 @@ def totals_note(effect: str, total: float) -> str:
         return "максимум природной энергии, задаётся конфигом"
     if effect == "SENIN_MANA_REGEN":
         return "скорость сбора природной энергии"
+    if effect == "SENIN_REGEN":
+        return "пассивный поток природной энергии вне Режима Мудреца"
     if effect == "BYAKUGAN_RANGE":
         return "радиус кругового обзора Бьякугана"
     if effect == "SAGE_ENTRY":
@@ -842,6 +851,7 @@ EFFECT_TITLES = {
     "BYAKUGAN_RANGE": "Обзор Бьякугана",
     "SENIN_MANA": "Сенин-мана",
     "SENIN_MANA_REGEN": "Сбор природной энергии",
+    "SENIN_REGEN": "Пассивная регенерация природной энергии",
     "SAGE_ENTRY": "Порог Режима Мудреца",
     "UNLOCK": "Техники и механики",
 }
