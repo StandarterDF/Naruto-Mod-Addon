@@ -213,6 +213,20 @@ public class GenjutsuJutsuAbility extends Ability implements Ability.Channeled {
                     formatHpCap(ninjaData)).withStyle(ChatFormatting.RED), true);
             return false;
         }
+        // A mind that GenjutsuEvents#apply will refuse must be refused here, before the chakra is
+        // spent: paying for a cast that then returns false used to be a silent no-op.
+        if (activeTarget instanceof Mob mob && GenjutsuEvents.isIllusionImmune(mob)) {
+            player.displayClientMessage(Component.translatable("jutsu.fail.genjutsu.immune",
+                    mob.getDisplayName().copy().withStyle(ChatFormatting.YELLOW))
+                    .withStyle(ChatFormatting.RED), true);
+            return false;
+        }
+        if (activeTarget != null && GenjutsuEvents.isKaiShielded(activeTarget)) {
+            player.displayClientMessage(Component.translatable("jutsu.fail.genjutsu.kai_shield",
+                    activeTarget.getDisplayName().copy().withStyle(ChatFormatting.YELLOW))
+                    .withStyle(ChatFormatting.RED), true);
+            return false;
+        }
         // A fresh tap on a mind this caster already holds is refused. A mass caster tapping the menu
         // is the same single-mind cast, so the refusal covers it too; only an opened hold may keep
         // sweeping, and even then the aimed mind is left alone by GenjutsuEvents#apply.
@@ -448,7 +462,9 @@ public class GenjutsuJutsuAbility extends Ability implements Ability.Channeled {
                 || isOwnClone(caster, mob)) {
             return false;
         }
-        return true;
+        // The sweep passes over minds that cannot be taken instead of paying for them: an
+        // illusionist archetype is immune, a fresh Kai shields its victim for a short window.
+        return !GenjutsuEvents.isIllusionImmune(mob) && !GenjutsuEvents.isKaiShielded(mob);
     }
 
     /** Only the mob the caster is actually looking at: a raycast, not the whole view. */

@@ -5,6 +5,7 @@ import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.config.NarutoConfig;
 import com.sekwah.narutoaddon.friends.Friends;
+import com.sekwah.narutoaddon.events.GenjutsuEvents;
 import com.sekwah.narutoaddon.util.Targeting;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
@@ -84,6 +85,9 @@ public class PlayerGenjutsuAbility extends Ability implements Ability.Cooldown {
     public void performServer(Player player, INinjaData ninjaData, int ticksActive) {
         Player target = target(player);
         if (target == null || !(player.level() instanceof ServerLevel level)) {
+            return;
+        }
+        if (!GenjutsuEvents.playerFallsForIllusion(target)) {
             return;
         }
         // Everything the illusion does is measured off one clock, so mastery stretches the whole

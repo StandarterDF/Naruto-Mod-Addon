@@ -4,6 +4,7 @@ import com.sekwah.narutoaddon.abilities.Ability;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.config.NarutoConfig;
+import com.sekwah.narutoaddon.events.GenjutsuEvents;
 import com.sekwah.narutoaddon.friends.Friends;
 import com.sekwah.narutoaddon.util.Targeting;
 import net.minecraft.ChatFormatting;
@@ -131,6 +132,9 @@ public class TsukuyomiAbility extends Ability implements Ability.Cooldown {
         }
         // The look was paid for a moment ago; the body can have died or been swapped since.
         if (!isValidTarget(player, target)) {
+            return;
+        }
+        if (target instanceof Player victim && !GenjutsuEvents.playerFallsForIllusion(victim)) {
             return;
         }
 

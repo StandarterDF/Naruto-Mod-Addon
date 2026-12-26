@@ -4,6 +4,7 @@ import com.sekwah.narutoaddon.abilities.Ability;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.triggers.NarutoAdvancements;
 import com.sekwah.narutoaddon.capabilities.AddonNinjaData;
+import com.sekwah.narutoaddon.events.GenjutsuEvents;
 
 
 import net.minecraft.resources.ResourceLocation;
@@ -179,6 +180,12 @@ public class AbilityProxy extends com.sekwah.narutomod.abilities.Ability
     @Override
     public boolean handleCost(Player player, com.sekwah.narutomod.capabilities.INinjaData ninjaData, int chargeAmount) {
         AddonNinjaData data = adapt(ninjaData);
+        // A held mind cannot draw on chakra, but a stance already worn is not a new cast: keep it
+        // running without charging or stripping it while the illusion lasts.
+        if (delegate.activationType() == Ability.ActivationType.TOGGLE
+                && GenjutsuEvents.isUnderGenjutsu(player)) {
+            return true;
+        }
         if (!com.sekwah.narutoaddon.abilities.CastGate.allows(player, data, delegate)) {
             // A running hold refused on a later tick is closed by the base right after this; that is
             // a server-side end and must not paint "you stopped holding" over the gate's reason.
@@ -218,6 +225,10 @@ public class AbilityProxy extends com.sekwah.narutomod.abilities.Ability
     @Override
     public boolean handleCost(Player player, com.sekwah.narutomod.capabilities.INinjaData ninjaData) {
         AddonNinjaData data = adapt(ninjaData);
+        if (delegate.activationType() == Ability.ActivationType.TOGGLE
+                && GenjutsuEvents.isUnderGenjutsu(player)) {
+            return true;
+        }
         if (!com.sekwah.narutoaddon.abilities.CastGate.allows(player, data, delegate)) {
             return false;
         }

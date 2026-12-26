@@ -97,10 +97,10 @@ public class KaiAbility extends Ability implements Ability.Cooldown {
         double range = Mastery.scaledBonus(ninjaData, this, (float) RANGE);
 
         // The caster is their own first patient: whether or not anything tracked them as under an
-        // illusion, their own sight is cleared and their own mind is closed to the next one.
-        if (GenjutsuEvents.isUnderGenjutsu(player)) {
-            GenjutsuEvents.clear(player);
-        }
+        // illusion, their own sight is cleared and their own mind is closed to the next one. Kai is
+        // specifically allowed through the "held by genjutsu" gate, so a player with Kai unlocked
+        // can always break the illusion they are currently under.
+        GenjutsuEvents.clear(player);
         clearSenses(player, immunityUntil);
 
         for (LivingEntity living : level.getEntitiesOfClass(LivingEntity.class,
@@ -111,7 +111,7 @@ public class KaiAbility extends Ability implements Ability.Cooldown {
             if (living instanceof Mob mob && GenjutsuEvents.isUnderGenjutsu(mob)) {
                 GenjutsuEvents.clear(mob);
             }
-            if (living instanceof Player p && GenjutsuEvents.isUnderGenjutsu(p)) {
+            if (living instanceof Player p) {
                 GenjutsuEvents.clear(p);
             }
             clearSenses(living, immunityUntil);

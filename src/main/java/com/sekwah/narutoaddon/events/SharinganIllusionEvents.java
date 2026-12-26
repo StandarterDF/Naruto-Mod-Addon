@@ -400,6 +400,9 @@ public final class SharinganIllusionEvents {
             if (candidate.isAlliedTo(caster) || com.sekwah.narutoaddon.friends.Friends.areFriends(caster, candidate)) {
                 continue;
             }
+            if (GenjutsuEvents.isTargetBlacklisted(charmed, candidate)) {
+                continue;
+            }
             if (candidate instanceof com.sekwah.narutoaddon.entity.ShadowCloneEntity clone
                     && clone.isOwnedBy(caster)) {
                 continue;
