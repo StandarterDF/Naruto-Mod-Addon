@@ -4,9 +4,6 @@ import com.sekwah.narutoaddon.abilities.ToggleState;
 import com.sekwah.narutoaddon.abilities.Ability;
 import com.sekwah.narutoaddon.abilities.ModeResourceCurve;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
-import com.sekwah.narutoaddon.util.ToolKind;
-import net.minecraft.ChatFormatting;
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 
@@ -21,8 +18,10 @@ import net.minecraft.world.entity.player.Player;
  * for the one seam it reaches, this one is a
  * habit that costs nothing until a vein actually opens.</p>
  *
- * <p>The stance has no visible body of its own. The work is done by {@code OreVeinEvents} on the
- * block break, and the only cost here is a trickle of chakra to keep the stance alive.</p>
+ * <p>The stance has no visible body of its own and is not tied to the pickaxe in hand: it stays
+ * switched on when the tool is put away and starts working again when a pickaxe comes back. The
+ * work is done by {@code OreVeinEvents} on the block break, and the only cost here is a trickle of
+ * chakra to keep the stance alive.</p>
  */
 public class OreVeinMiningAbility extends Ability implements Ability.Toggled, Ability.HoldRelease {
 
@@ -43,28 +42,13 @@ public class OreVeinMiningAbility extends Ability implements Ability.Toggled, Ab
 
     @Override
     public boolean canStartToggle(Player player, INinjaData ninjaData) {
-        if (!ToolKind.isPickaxe(player.getMainHandItem())) {
-            player.displayClientMessage(Component.translatable("jutsu.fail.needpickaxe",
-                    Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
-                    .withStyle(ChatFormatting.RED), true);
-            return false;
-        }
         return true;
     }
 
     @Override
     public boolean handleCost(Player player, INinjaData ninjaData, int chargeAmount) {
-        // The stance is the pickaxe's habit, not a spell the body can hold on its own: the moment
-        // the tool leaves the hand the technique goes with it, instead of quietly draining chakra
-        // for a habit the caster can no longer use. Returning false here is how a stance ends in
-        // both tick loops (the addon's and the base mod's) without touching the set they are walking.
-        if (!ToolKind.isPickaxe(player.getMainHandItem())) {
-            player.displayClientMessage(Component.translatable("jutsu.fail.needpickaxe",
-                    Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
-                    .withStyle(ChatFormatting.RED), true);
-            return false;
-        }
-        // The stance drains on the shared curve (mastery is already inside it).
+        // The stance stays on without a pickaxe in hand: the tool is only needed at the moment an
+        // ore is actually broken (OreVeinEvents checks the held pickaxe there).
         float cost = ModeResourceCurve.currentUpkeepPerTick(ID, ninjaData);
         if (ninjaData.getChakra() < cost) {
             return false;
