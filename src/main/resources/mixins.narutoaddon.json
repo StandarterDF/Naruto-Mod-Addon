@@ -26,6 +26,7 @@
     "common.BasePacketChannelVersionMixin",
     "common.CampfireAccessor",
     "common.LiquidBlockSurfaceMixin",
+    "common.PowderSnowBlockMixin",
     "common.LivingEntityJumpingAccessor",
     "common.PlayerDimensionsMixin",
     "common.PaperBombOwnerStepMixin",

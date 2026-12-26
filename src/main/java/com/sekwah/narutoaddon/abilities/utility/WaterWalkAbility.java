@@ -15,12 +15,13 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Chakra under the feet, spread over water and - with the water hand - over lava.
+ * Chakra under the feet, spread over water and powder snow, and - with the water hand - over lava.
  *
  * <p>Water Walking is the mechanism: while the toggle is held the caster runs across water. Lava is
  * the same trick done on a hotter surface, but the film alone is not enough to survive it: the
@@ -126,15 +127,19 @@ public class WaterWalkAbility extends Ability implements Ability.Toggled {
         int blockX = (int)Math.floor(player.getX());
         int blockZ = (int)Math.floor(player.getZ());
         final int block1 = (int) Math.round(player.getY() - 0.56f);
-        FluidState steadyFluid = walkableFluid(player.level(), new BlockPos(blockX, block1, blockZ), lavaAllowed);
-        boolean steadyCheck = steadyFluid != null;
+        BlockPos steadyPos = new BlockPos(blockX, block1, blockZ);
+        FluidState steadyFluid = walkableFluid(player.level(), steadyPos, lavaAllowed);
+        boolean steadyCheck = steadyFluid != null || isPowderSnowAt(player.level(), steadyPos);
 
         int block2 = (int) Math.round(player.getY());
         int beforeBlock2 = (int) Math.round(player.yo);
-        FluidState fastFluid = walkableFluid(player.level(), new BlockPos(blockX, block2, blockZ), lavaAllowed);
-        boolean pushUpFast = fastFluid != null;
+        BlockPos fastPos = new BlockPos(blockX, block2, blockZ);
+        FluidState fastFluid = walkableFluid(player.level(), fastPos, lavaAllowed);
+        boolean pushUpFast = fastFluid != null || isPowderSnowAt(player.level(), fastPos);
         if(player.level().isClientSide() && player.yo > player.getY() && !isLava(steadyFluid)) {
-            boolean beforeYCheck = walkableFluid(player.level(), new BlockPos(blockX, beforeBlock2, blockZ), lavaAllowed) != null;
+            BlockPos beforePos = new BlockPos(blockX, beforeBlock2, blockZ);
+            boolean beforeYCheck = walkableFluid(player.level(), beforePos, lavaAllowed) != null
+                    || isPowderSnowAt(player.level(), beforePos);
             if(!beforeYCheck && steadyCheck && player.yo - player.getY() < 0.9f) {
                 Vec3 vec = player.getDeltaMovement();
                 player.lerpMotion(vec.x(), 0, vec.z());
@@ -145,8 +150,9 @@ public class WaterWalkAbility extends Ability implements Ability.Toggled {
         }
 
         int block3 = (int) Math.round(player.getY() - 0.47f);
-        FluidState normalFluid = walkableFluid(player.level(), new BlockPos(blockX, block3, blockZ), lavaAllowed);
-        boolean pushUpNormal = normalFluid != null;
+        BlockPos normalPos = new BlockPos(blockX, block3, blockZ);
+        FluidState normalFluid = walkableFluid(player.level(), normalPos, lavaAllowed);
+        boolean pushUpNormal = normalFluid != null || isPowderSnowAt(player.level(), normalPos);
 
         boolean overLava = isLava(steadyFluid) || isLava(fastFluid) || isLava(normalFluid);
         return new WaterChecks(steadyCheck, pushUpFast, pushUpNormal, overLava);
@@ -237,9 +243,14 @@ public class WaterWalkAbility extends Ability implements Ability.Toggled {
         return fluidState != null && fluidState.is(FluidTags.LAVA);
     }
 
+    private static boolean isPowderSnowAt(Level level, BlockPos blockPos) {
+        return level.getBlockState(blockPos).is(Blocks.POWDER_SNOW);
+    }
+
     public boolean triggerWaterWalk(Level level, BlockPos blockPos) {
-        // No player here, so no water hand to answer for: water only.
-        return walkableFluid(level, blockPos, false) != null;
+        // No player here, so no water hand to answer for: water and powder snow only.
+        return walkableFluid(level, blockPos, false) != null
+                || isPowderSnowAt(level, blockPos);
     }
 
     @Override
