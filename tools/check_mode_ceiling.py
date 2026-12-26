@@ -1,27 +1,28 @@
 #!/usr/bin/env python3
-"""Gate for the 30-minute mode ceiling and the unbounded ramp.
+"""Gate for the 60-minute mode ceiling and the unbounded ramp.
 
-Owner rule (01.12.2026): a lasting mode must not be wearable for more than 30
-minutes, the ramp must not be capped, and the drain must be able to grow past any
-finite regeneration. One deliberate exception sits outside this gate: while Sage
-Mode is open, ModeSynergyRules gives every non-senin stance a
+Owner rule (updated 23.12.2026): mastery now stretches basic modes 5x, mid eyes 3x
+and strong late forms 2x on the reference build, so the ceiling moved from 30 to
+60 minutes. The ramp must still not be capped, and the drain must be able to grow
+past any finite regeneration. One deliberate exception sits outside this gate:
+while Sage Mode is open, ModeSynergyRules gives every non-senin stance a
 `sageModeUpkeepMultiplier` (default 0.8) discount, so a sage may keep a mode past
 the base-curve ceiling. The numbers below are always the base curves; the discount
 is a separate, conditional synergy and is not modelled here.
 
 This script fails the build when:
 
-  * a curve row (other than the exempt utility fallback) lasts longer than 1800 s
-    at m=0% or m=100% on the strongest passive build (1200 chakra, 23.6/s, 19
+  * a curve row (other than the exempt utility fallback and Divided Cloak, which
+    is bounded in play by the Eight Trigrams Seal) lasts longer than 3600 s at
+    m=0% or m=100% on the strongest passive build (1200 chakra, 23.6/s, 19
     mastered clones) or on the older armour-only build (14.2/s);
-  * the observed tick-walk windows drift: Six Paths 6:07 -> 9:55 and Perfect
-    Cloak 4:41 -> 11:23 on the ceiling build (+/- 15 s). The older 7:00 -> 12:00
-    and 5:00 -> 15:00 figures came from a model that let the pool overflow its
-    ceiling; the live pool clamps at max, so these are the corrected values;
+  * the observed tick-walk windows drift: Six Paths 6:08 -> 12:14 and Perfect
+    Cloak 4:41 -> 11:23 on the ceiling build (+/- 15 s). The Six Paths target was
+    updated for its 2x mastery multiplier; Perfect Cloak keeps its 2.43x curve;
   * a curve row has no ramp at all (a constant price can never overtake the inflow);
   * the Java source still clamps the drain or zeroes the ramp at full mastery;
   * the HUD horizon is too short (the closed-form forecast overestimates a legal hold, so a
-    30-minute row would otherwise lose its countdown).
+    60-minute row would otherwise lose its countdown).
 
 Run from the project root:
     .\\.venv\\Scripts\\python.exe tools\\check_mode_ceiling.py
@@ -44,20 +45,20 @@ NINJA_DATA = ROOT / "src/main/java/com/sekwah/narutoaddon/capabilities/NinjaData
 ERRORS = []
 CHECK_MASTERIES = (0.0, 1.0)
 # The closed-form HUD forecast ignores the growing shared-fatigue factor and reads ~35% above
-# the real hold, so the display horizon must stay above a legal 30-minute hold's estimate.
-HUD_HORIZON_MIN = 2400
+# the real hold, so the display horizon must stay above a legal 60-minute hold's estimate.
+HUD_HORIZON_MIN = 4200
 # Owner-set windows (seconds) for the two late modes on the ceiling build.
 OWNER_TARGETS = [
     (
         "six_paths",
         0.0,
         367.0,
-    ),  # 06:07 pool-cap tick walk (old published 7:00 was overflow)
+    ),  # 06:08 pool-cap tick walk
     (
         "six_paths",
         1.0,
-        595.0,
-    ),  # 09:55 pool-cap tick walk (old published 12:00 was overflow)
+        734.0,
+    ),  # 12:14 pool-cap tick walk (2x target)
     ("perfect_cloak", 0.0, 281.0),  # 04:41 pool-cap tick walk
     ("perfect_cloak", 1.0, 683.0),  # 11:23 pool-cap tick walk
 ]

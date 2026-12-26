@@ -54,12 +54,6 @@ src/main/java/com/sekwah/narutoaddon/abilities/jutsus/HiramekareiAbility.java::D
 # Fixed target-health ceilings prevent utility controls from becoming boss deleteres.
 src/main/java/com/sekwah/narutoaddon/abilities/jutsus/BeastCarryAbility.java::BEAST_MAX_HEALTH  # anti-cheat
 
-# Mind-transfer resistance and lifetime belong to the summoned body, not caster damage scaling.
-src/main/java/com/sekwah/narutoaddon/abilities/mindtransfer/MindTransferManager.java::BASE_TICKS  # entity
-src/main/java/com/sekwah/narutoaddon/abilities/mindtransfer/MindTransferManager.java::MIN_TICKS  # entity
-src/main/java/com/sekwah/narutoaddon/abilities/mindtransfer/MindTransferManager.java::RESIST_HEALTH  # entity
-src/main/java/com/sekwah/narutoaddon/abilities/mindtransfer/MindTransferManager.java::RESIST_FACTOR  # entity
-
 # Base resource prices. Mastery/skill discounts are applied by the shared cost pipeline.
 src/main/java/com/sekwah/narutoaddon/abilities/jutsus/BeastCarryAbility.java::COST_PER_TICK  # config
 src/main/java/com/sekwah/narutoaddon/abilities/jutsus/BleedingBladeAbility.java::COST_PER_TICK  # config

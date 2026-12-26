@@ -1,10 +1,14 @@
-"""Hold-time report for the lasting modes under the 30-minute ceiling.
+"""Hold-time report for the lasting modes under the 60-minute ceiling.
 
 Run from the project root:
 
     .\\.venv\\Scripts\\python.exe tools\\mode_hold_report.py
 
-Mirrors the current ModeResourceCurve.java rows through mode_forecast:
+Mirrors the current ModeResourceCurve.java rows through mode_forecast. On the
+reference build the mastery targets are 5x for basic modes, 3x for mid eyes and
+cloaks, 2x for strong late forms; Perfect Cloak keeps its 2.43x curve and the
+Eight Trigrams Seal outlasts it. Divided Cloak is still bounded by the seal's
+25:00 -> 37:30 lifetime.
   * percentage curves (including the converted toggles: Senrigan freecam /
     guidance / evasion / flight, Juken stance, Item attraction, Beast carry,
     Clone sparring, Elemental Edge, Size Expansion, Gudodama Guard, Outer
@@ -39,10 +43,10 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import mode_forecast as mf  # noqa: E402
 
 MASTERIES = [0.0, 0.25, 0.5, 0.65, 0.75, 0.9, 0.95, 1.0]
-HORIZON = 3600.0
+HORIZON = 18000.0
 
 CURVE_MODES = [
-    ("utility", "Utility / divided cloak"),
+    ("divided_cloak", "Разделённый плащ"),
     ("sharingan", "Шаринган"),
     ("byakugan", "Бьякуган"),
     ("senrigan", "Сенриган (глаз)"),
@@ -64,9 +68,9 @@ CURVE_MODES = [
     ("otsutsuki", "Воля Ооцуцуки"),
     # Converted percentage toggles (all pin regeneration while held).
     ("chakra_fist", "Кулак чакры"),
-    ("senrigan_freecam", "Сенриган: Freecam"),
-    ("senrigan_guidance", "Сенриган: Guidance"),
-    ("senrigan_evasion", "Сенриган: Evasion"),
+    (("senrigan", "senrigan_freecam"), "Сенриган + Freecam"),
+    (("senrigan", "senrigan_guidance"), "Сенриган + Guidance"),
+    (("senrigan", "senrigan_evasion"), "Сенриган + Evasion"),
     ("juken_stance", "Мягкий кулак (бесплатен с 50%)"),
     ("item_attraction", "Притяжение предметов"),
     ("beast_carry", "Переноска зверя"),
@@ -189,7 +193,7 @@ def flat_table(title, pool, regen):
 def main():
     print("# Время удержания режимов: растущая рампа, потолок пула и пин регена")
     print()
-    print("Дренаж: `B + K * t/(1+m) * (1 + 0.005 * общая усталость)`, пул не копится")
+    print("Дренаж: `B + K * t/D(m) * (1 + 0.005 * общая усталость)`, пул не копится")
     print(
         "выше максимума (как addChakra в игре). Строки с pinsRegen платят при выключенной"
     )
@@ -200,7 +204,7 @@ def main():
     print()
     violations = []
     violations += table(
-        "Эталон: 1200 чакры, реген 23.6/с (потолок 30 минут)",
+        "Эталон: 1200 чакры, реген 23.6/с (потолок 60 минут)",
         mf.CEILING_POOL,
         mf.CEILING_REGEN,
     )
@@ -216,8 +220,12 @@ def main():
         for label, worst in violations:
             print(f"- FAIL **{label}**: {fmt(worst)} > {fmt(mf.CEILING_SECONDS)}")
     else:
-        print("- PASS: ни один платный кривой режим не выходит за 30 минут.")
-    print("- Utility / разделённый плащ исключён из потолка по решению владельца.")
+        print("- PASS: ни один платный кривой режим не выходит за 60 минут.")
+    print("- Utility и Divided Cloak исключены из потолка по решению владельца.")
+    print("- В игре Divided Cloak ограничен Печатью Восьми Триграмм: 25:00 -> 37:30.")
+    print(
+        "- Perfect Cloak ограничен своей чакровой кривой: 4:41 -> 11:23 (Печать длиннее)."
+    )
     print("- Мягкий кулак бесплатен с 50% mastery и в потолок не входит.")
     print("- Плоские строки пинят регенерацию, поэтому их время = пул / цена и от")
     print("  регена не зависит.")

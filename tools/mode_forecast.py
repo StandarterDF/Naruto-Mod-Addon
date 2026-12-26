@@ -5,13 +5,13 @@ notes/research/progression/chakra-economy.md so the owner can check windows for
 different pools, regen values, modes and combos before approving numbers.
 
 Model per mode:
-  drain(t) = B + K * (s0 + t / (1 + mastery))
+  drain(t) = B + K * (s0 + t / mastery_time_divisor)
 where B is the starting drain (resource/s), K is the ramp (resource/s^2),
 s0 is the residual strain in equivalent active seconds, mastery slows growth.
 There is no cap on the ramp and no through-the-pool clamp: the drain keeps
 rising and passes any finite regeneration, which is what makes every curve row
 end. The calibrated ramp table keeps the strongest passive build (1200 chakra,
-23.6/s) under a 30-minute hold at full mastery - see hold_seconds() and
+23.6/s) under a 60-minute hold at full mastery - see hold_seconds() and
 tools/check_mode_ceiling.py.
 
 Chakra rows are percentages of the chosen chakra pool; the sage row is a
@@ -24,7 +24,7 @@ percentage toggles (Senrigan flight, Kagutsuchi, the pinned sub-stances);
 channels). Flat and pinned rows block passive regeneration while held, so
 they are priced with regen 0.
 
-While a mode is active, strain grows by t / (1 + mastery). While it is off,
+While a mode is active, strain grows by t / mastery_time_divisor. While it is off,
 strain decays exponentially: s0(rest) = s0 * exp(-rest / tau).
 That is the "rest to cool down" rule: quick re-enter keeps almost full drain,
 long rest returns the mode to a cheap start.
@@ -40,7 +40,7 @@ import math
 # same row works for a 300 pool and an 800 pool. Sage uses senin instead.
 MODES = {
     # name: (base_pct, ramp_pct_raw, tau_rest_s, resource, note)
-    # ramp_pct_raw is RAW before mastery; effective ramp is raw/(1+mastery).
+    # ramp_pct_raw is RAW before mastery; effective ramp is raw / mastery_time_divisor().
     "utility": (
         0.020,
         0.00040,
@@ -48,6 +48,13 @@ MODES = {
         "chakra",
         "utility stance",
     ),  # Fixed-point utility rows: base/ramp are unused, FLAT_RATES below supplies the rate.
+    "divided_cloak": (
+        0.020,
+        0.00040,
+        30.0,
+        "chakra",
+        "basic support cloak; 5x own row on the reference build",
+    ),
     "chakra_fist": (
         0.080,
         0.00100,
@@ -77,7 +84,7 @@ MODES = {
         0.00320,
         120.0,
         "chakra",
-        "eye cap off past 90%; base fades to half, ramp cut so the max build ends under 30 min",
+        "eye cap off past 90%; base fades to half; combo with Sharingan capped at its old mastered window",
     ),
     "kamui_phase": (1.000, 0.05000, 120.0, "chakra", "hard cap 120 s"),
     "six_paths": (1.23100, 0.00394, 180.0, "chakra", "late 7-12 min"),
@@ -283,13 +290,92 @@ MODES = {
     ),
 }
 
-# Share of the *starting price* still paid at full mastery. Only the base is scaled; the ramp is
-# never discounted, so a value below 1.0 widens the mastery window without making a hold endless.
-# Mirrors Curve.baseMasteryFloor in ModeResourceCurve.
+# Share of the *starting price* still paid at full mastery. Mirrors
+# Curve.baseMasteryFloor in ModeResourceCurve. Rows absent from this table keep 1.0.
 BASE_MASTERY_FLOORS = {
-    "perfect_cloak": 0.5,
+    "divided_cloak": 0.2,
+    "chakra_fist": 0.2,
+    "sharingan": 0.2,
+    "byakugan": 0.2,
+    "senrigan": 1.0 / 3.0,
+    "rinnegan": 1.0 / 3.0,
+    "dharma": 1.0 / 3.0,
+    "curse_one": 0.2,
+    "curse_two": 1.0 / 3.0,
+    "lightning": 0.2,
+    "chakra_cloak": 0.2,
+    "tailed_cloak": 1.0 / 3.0,
     "susanoo": 0.5,
+    "kamui_phase": 0.5,
+    "six_paths": 0.5,
+    "tenseigan": 1.0 / 3.0,
+    "perfect_cloak": 0.5,
+    "gudodama": 0.5,
+    "otsutsuki": 0.5,
+    "six_paths_sage_extra": 0.5,
+    "senrigan_freecam": 1.0 / 3.0,
+    "senrigan_guidance": 1.0 / 3.0,
+    "senrigan_evasion": 1.0 / 3.0,
+    "senrigan_flight": 1.0 / 3.0,
+    "item_attraction": 0.2,
+    "beast_carry": 0.2,
+    "clone_sparring": 0.2,
+    "elemental_edge": 0.2,
+    "size_expansion": 0.2,
+    "gudodama_guard": 0.5,
+    "outer_armor": 1.0 / 3.0,
+    "projectile_reflect": 1.0 / 3.0,
+    "susanoo_kagutsuchi": 0.5,
+    "ore_vein_mining": 0.2,
 }
+
+# Ramp divider at full mastery; the effective divisor at mastery m is
+# 1 + m * (divisor - 1). Rows absent keep the legacy 2.0 (halved ramp at 100%).
+# Mirrors Curve.rampMasteryDivisor in ModeResourceCurve; values are calibrated on the
+# reference build (1200 chakra, 23.6/s regen, 19 clones) by tools/mode_hold_report.py.
+RAMP_MASTERY_DIVISORS = {
+    "divided_cloak": 6.369,
+    "chakra_fist": 29.305,
+    "sharingan": 7.881,
+    "byakugan": 7.932,
+    "senrigan": 4.103,
+    "rinnegan": 4.059,
+    "dharma": 4.081,
+    "curse_one": 8.004,
+    "curse_two": 4.081,
+    "lightning": 7.909,
+    "chakra_cloak": 7.804,
+    "tailed_cloak": 4.010,
+    "susanoo": 1.018,
+    "kamui_phase": 2.404,
+    "six_paths": 1.719,
+    "tenseigan": 3.894,
+    "perfect_cloak": 2.0,
+    "gudodama": 2.484,
+    "otsutsuki": 2.474,
+    "six_paths_sage_extra": 2.472,
+    "senrigan_freecam": 1.913,
+    "senrigan_guidance": 1.839,
+    "senrigan_evasion": 1.839,
+    "senrigan_flight": 1.913,
+    "item_attraction": 27.748,
+    "beast_carry": 26.844,
+    "clone_sparring": 3.442,
+    "elemental_edge": 26.619,
+    "size_expansion": 4.086,
+    "gudodama_guard": 1.775,
+    "outer_armor": 1.848,
+    "projectile_reflect": 2.105,
+    "susanoo_kagutsuchi": 2.101,
+    "ore_vein_mining": 28.624,
+}
+
+
+def mastery_time_divisor(name, mastery):
+    """Divider on elapsed time/strain at this mastery (Java: masteryTimeDivisor)."""
+    m = max(0.0, min(1.0, mastery))
+    return 1.0 + m * (RAMP_MASTERY_DIVISORS.get(name, 2.0) - 1.0)
+
 
 # Rows whose ability stops charging upkeep entirely at or above a mastery.
 FREE_AT_MASTERY = {
@@ -519,7 +605,7 @@ def forecast(
             k_raw *= sage_mult
         drain_now = b_abs + k_raw * s0
         b_total += drain_now
-        a_total += 0.5 * k_raw / (1.0 + m)
+        a_total += 0.5 * k_raw / mastery_time_divisor(name, m)
         drains_now.append(drain_now)
 
     b_net = b_total - effective_regen
@@ -548,7 +634,7 @@ def forecast(
         if resource != "senin":
             b_abs *= sage_mult
             k_raw *= sage_mult
-        s_end = s0 + seconds / (1.0 + m)
+        s_end = s0 + seconds / mastery_time_divisor(name, m)
         strains_end.append(s_end)
         drain_end += b_abs + k_raw * s_end
     return seconds, drain_now_total, drain_end, strains_end
@@ -563,7 +649,7 @@ def decayed_strain(s_before, rest_s, tau):
 # ---------------------------------------------------------------------------
 # forecast() above uses the closed form, which assumes a constant ramp slope. The live
 # charge also multiplies that slope by the growing shared-fatigue factor
-# (NinjaData.accumulateCommonStrain). The hold-time report and the 30-minute ceiling gate
+# (NinjaData.accumulateCommonStrain). The hold-time report and the 60-minute ceiling gate
 # therefore walk the real per-tick balance instead of trusting the quadratic root.
 TICK_SECONDS = 0.05
 COMMON_ACCUM_PER_SECOND = 0.05  # NinjaData.COMMON_ACCUM_PER_SECOND
@@ -574,12 +660,14 @@ COMMON_TAU_SECONDS = 300.0 * 10.0  # NinjaData.COMMON_TAU_SECONDS * REST_STRETCH
 # The strongest passive regeneration build the ceiling is measured against: armour
 # 13.2/s (chakra_regen III x4 + Mist headband + Akatsuki cloak) + passive 1.0/s +
 # full tree 6.35/s + stat scrolls 3.0/s. 19 fully mastered clones add +10.14% ramp.
-CEILING_SECONDS = 1800.0
+CEILING_SECONDS = 3600.0
 CEILING_POOL = 1200.0
 CEILING_REGEN = 23.6
 CEILING_CLONE_LOAD = 0.1014
-# Owner decision (01.12): the utility fallback / divided cloak stays outside the ceiling.
-EXEMPT_FROM_CEILING = {"utility"}
+# Owner decision (01.12, extended when the ceiling moved to 60 minutes): the utility
+# fallback and the Divided Cloak stay outside the ceiling; the Divided Cloak is also
+# bounded in play by the Eight Trigrams Seal (25-37.5 min).
+EXEMPT_FROM_CEILING = {"utility", "divided_cloak"}
 
 # The older audit build kept in the report for comparison: armour + passive only.
 AUDIT_POOL = 1200.0
@@ -647,7 +735,7 @@ def hold_seconds(
         common_factor = 1.0 + min(common, COMMON_RAMP_CAP) * COMMON_RAMP_COEF
         drain = 0.0
         for n, base, k_raw, m, s0 in active:
-            active_seconds = s0 + elapsed[n] / (1.0 + m)
+            active_seconds = s0 + elapsed[n] / mastery_time_divisor(n, m)
             drain += base + k_raw * active_seconds * common_factor * (
                 1.0 + max(0.0, clone_load)
             )
@@ -687,7 +775,7 @@ def run_check():
     ok = True
     # Closed-form rows: still priced by forecast() exactly as the HUD does it.
     controls = [
-        ("sharingan", 500.0, 5.0, "chakra", 798.1),
+        ("sharingan", 500.0, 5.0, "chakra", 2676.5),
         ("sage", 100.0, 0.0, "senin", 1500.0),
     ]
     for name, pool, regen, resource, expected in controls:
@@ -703,7 +791,7 @@ def run_check():
     # The two late modes are calibrated on the ceiling build and verified by the tick walk.
     owner_targets = [
         ("six_paths", 0.0, 367.0),
-        ("six_paths", 1.0, 595.0),
+        ("six_paths", 1.0, 734.0),
         ("perfect_cloak", 0.0, 281.0),
         ("perfect_cloak", 1.0, 683.0),
     ]
@@ -720,12 +808,12 @@ def run_check():
     # Converted percentage toggles: the fast sub-stances allow regeneration now, while
     # pinned rows (item_attraction here) must stay independent of the regen value.
     conversion_controls = [
-        (["senrigan", "senrigan_flight"], 1.0, 1000.0, 19.8, 425.1, 5.0),
-        (["senrigan", "senrigan_flight"], 1.0, 1000.0, 23.6, 521.1, 5.0),
-        (["sharingan", "susanoo", "susanoo_kagutsuchi"], 1.0, 1000.0, 19.8, 387.3, 5.0),
+        (["senrigan", "senrigan_flight"], 1.0, 1000.0, 19.8, 804.0, 5.0),
+        (["senrigan", "senrigan_flight"], 1.0, 1000.0, 23.6, 920.6, 5.0),
+        (["sharingan", "susanoo", "susanoo_kagutsuchi"], 1.0, 1000.0, 19.8, 462.6, 5.0),
         (["sharingan", "susanoo", "susanoo_kagutsuchi"], 0.0, 1000.0, 19.8, 229.9, 5.0),
-        (["item_attraction"], 1.0, 1000.0, 19.8, 219.0, 3.0),
-        (["item_attraction"], 1.0, 1000.0, 1000.0, 219.0, 3.0),
+        (["item_attraction"], 1.0, 1000.0, 19.8, 994.5, 3.0),
+        (["item_attraction"], 1.0, 1000.0, 1000.0, 994.5, 3.0),
     ]
     for combo, mastery, pool, regen, expected, tolerance in conversion_controls:
         seconds = hold_seconds(combo, mastery, pool=pool, regen=regen, clone_load=0.0)
