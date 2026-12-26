@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.BlackFlameArts;
 import com.sekwah.narutoaddon.abilities.ElementalPower;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.entity.jutsuprojectile.FireballJutsuEntity;
@@ -36,7 +37,7 @@ public class FireballJutsuAbility extends Ability implements Ability.Cooldown {
 
     @Override
     public boolean handleCost(Player player, INinjaData ninjaData, int chargeAmount) {
-        float cost = ElementalPower.chakraCost(ninjaData, this);
+        float cost = BlackFlameArts.cost(ElementalPower.chakraCost(ninjaData, this), ninjaData);
         if(ninjaData.getChakra() < cost) {
             player.displayClientMessage(Component.translatable("jutsu.fail.notenoughchakra", Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW)), true);
             return false;
@@ -47,10 +48,14 @@ public class FireballJutsuAbility extends Ability implements Ability.Cooldown {
 
     @Override
     public void performServer(Player player, INinjaData ninjaData, int ticksActive) {
+        // Fix the form at the moment of the cast: closing the eye afterwards does not turn a ball
+        // already in flight back into ordinary fire, and it keeps the price and the form in step.
+        boolean blackFlame = BlackFlameArts.isActive(ninjaData);
         ninjaData.scheduleDelayedTickEvent((delayedPlayer) -> {
             Vec3 shootSpeed = player.getLookAngle();
             FireballJutsuEntity fireball = new FireballJutsuEntity(player, shootSpeed.x, shootSpeed.y, shootSpeed.z);
             fireball.setMastery(this.masteryLevel(ninjaData));
+            fireball.setBlackFlame(blackFlame);
             player.level().addFreshEntity(fireball);
             player.level().playSound(null, player, com.sekwah.narutomod.sounds.NarutoSounds.FIREBALL_SHOOT.get(), SoundSource.PLAYERS, 1f, 1.0f);
         }, 10);
@@ -59,6 +64,11 @@ public class FireballJutsuAbility extends Ability implements Ability.Cooldown {
     @Override
     public int getCooldown() {
         return 3 * 20;
+    }
+
+    @Override
+    public void registerCooldown(Player player, INinjaData ninjaData, String translationKey) {
+        BlackFlameArts.registerCooldown(this, player, ninjaData, translationKey);
     }
 
     /** The element this technique belongs to, for the caster's innate affinity. */

@@ -179,6 +179,36 @@ public final class ElementalPower {
         return damageFactor(caster, dataOf(caster), target, nature);
     }
 
+    /**
+     * The multiplier for black flame shaped from an ordinary fire technique.
+     *
+     * <p>Black flame is not weather or a soaked body's fire: water, rain and the environment do not
+     * weaken it. The caster's own leaning and an open Sharingan still feed it, so an Uchiha does
+     * not lose the fire bonuses they had before the flame turned black.</p>
+     */
+    public static float blackFlameFactor(LivingEntity caster, INinjaData ninjaData,
+                                         LivingEntity target, Nature nature) {
+        if (nature == null || target == null) {
+            return 1.0f;
+        }
+        float factor = 1.0f;
+        if (ninjaData != null) {
+            String affinity = ninjaData.getNatureAffinity();
+            if (affinity != null && nature.getSerializedName().equals(affinity)) {
+                factor *= 1.0f + AFFINITY_DAMAGE_BONUS;
+            }
+            if (nature == Nature.FIRE && SharinganAbility.isActive(ninjaData)) {
+                factor *= 1.0f + SHARINGAN_FIRE_BONUS;
+            }
+        }
+        return factor;
+    }
+
+    /** The black-flame multiplier for a projectile or another entity that only knows its owner. */
+    public static float blackFlameFactor(LivingEntity caster, LivingEntity target, Nature nature) {
+        return blackFlameFactor(caster, dataOf(caster), target, nature);
+    }
+
     /** The ninja data behind a caster, or null when the body is not a player. */
     public static INinjaData dataOf(LivingEntity caster) {
         if (!(caster instanceof Player player)) {

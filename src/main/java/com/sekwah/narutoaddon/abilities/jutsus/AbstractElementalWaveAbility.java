@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.BlackFlameArts;
 import com.sekwah.narutoaddon.abilities.ElementalPower;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
@@ -50,7 +51,9 @@ public abstract class AbstractElementalWaveAbility extends Ability implements Ab
 
     @Override
     public boolean handleCost(Player player, INinjaData ninjaData, int chargeAmount) {
-        float cost = ElementalPower.staminaCost(ninjaData, this);
+        float ordinaryCost = ElementalPower.staminaCost(ninjaData, this);
+        float cost = blackFlameActive(ninjaData)
+                ? BlackFlameArts.cost(ordinaryCost, ninjaData) : ordinaryCost;
         if (ninjaData.getStamina() < cost) {
             player.displayClientMessage(Component.translatable("jutsu.fail.notenoughstamina",
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW)), true);
@@ -70,10 +73,23 @@ public abstract class AbstractElementalWaveAbility extends Ability implements Ab
         float damage = com.sekwah.narutoaddon.util.ChakraScaling.scaleFlat(ninjaData,
                 BASE_DAMAGE + (DAMAGE_MAX - BASE_DAMAGE) * mastery);
         double arcCos = Math.cos(Math.toRadians(CONE_DEGREES / 2.0d));
-        level.addFreshEntity(new TravellingArcEntity(level, player, range, arcCos, damage,
-                waveKind(), false, 0, 0.0f));
+        TravellingArcEntity arc = new TravellingArcEntity(level, player, range, arcCos, damage,
+                waveKind(), false, 0, 0.0f);
+        arc.setBlackFlame(blackFlameActive(ninjaData));
+        level.addFreshEntity(arc);
         level.playSound(null, player, sound(), SoundSource.PLAYERS, 1.0f, 1.0f);
         this.registerCooldown(player, ninjaData, this.getTranslationKey(ninjaData));
+    }
+
+    /** @return whether this wave takes the black-flame form for the caster right now. */
+    protected boolean blackFlameActive(INinjaData ninjaData) {
+        return false;
+    }
+
+    @Override
+    public void registerCooldown(Player player, INinjaData ninjaData, String translationKey) {
+        BlackFlameArts.registerCooldown(this, player, ninjaData, translationKey,
+                blackFlameActive(ninjaData));
     }
 
     /** @return the element-specific behaviour applied by {@link TravellingArcEntity}. */

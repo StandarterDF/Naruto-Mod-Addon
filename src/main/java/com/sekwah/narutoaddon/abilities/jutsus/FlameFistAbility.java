@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.BlackFlameArts;
 import com.sekwah.narutoaddon.abilities.ElementalPower;
 import com.sekwah.narutoaddon.abilities.JutsuEffects;
 import com.sekwah.narutoaddon.abilities.NarutoAbilities;
@@ -9,6 +10,7 @@ import com.sekwah.narutoaddon.abilities.ToggleState;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
+import com.sekwah.narutoaddon.events.AmaterasuEvents;
 import com.sekwah.narutoaddon.util.ElementalStates;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
@@ -76,7 +78,8 @@ public class FlameFistAbility extends Ability implements Ability.Toggled, Abilit
     @Override
     public boolean handleCost(Player player, INinjaData ninjaData, int chargeAmount) {
         boolean opening = !isUp(player);
-        float cost = this.masteryCost(ninjaData, opening ? OPEN_COST + UPKEEP : UPKEEP);
+        float cost = BlackFlameArts.cost(
+                this.masteryCost(ninjaData, opening ? OPEN_COST + UPKEEP : UPKEEP), ninjaData);
         if (ninjaData.getStamina() < cost) {
             player.displayClientMessage(Component.translatable("jutsu.fail.notenoughstamina",
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW)), true);
@@ -100,8 +103,13 @@ public class FlameFistAbility extends Ability implements Ability.Toggled, Abilit
 
         if (player.level() instanceof ServerLevel level && player.tickCount % PARTICLE_INTERVAL == 0) {
             Vec3 hand = JutsuEffects.handPosition(player);
-            level.sendParticles(ParticleTypes.FLAME, hand.x, hand.y, hand.z,
-                    PARTICLE_COUNT, 0.15d, 0.2d, 0.15d, 0.02d);
+            boolean blackFlame = BlackFlameArts.isActive(ninjaData);
+            level.sendParticles(blackFlame ? ParticleTypes.SOUL_FIRE_FLAME : ParticleTypes.FLAME,
+                    hand.x, hand.y, hand.z, PARTICLE_COUNT, 0.15d, 0.2d, 0.15d, 0.02d);
+            if (blackFlame) {
+                level.sendParticles(ParticleTypes.SQUID_INK, hand.x, hand.y, hand.z,
+                        1, 0.1d, 0.15d, 0.1d, 0.0d);
+            }
         }
     }
 
@@ -109,6 +117,15 @@ public class FlameFistAbility extends Ability implements Ability.Toggled, Abilit
     public static void onMeleeHit(Player caster, LivingEntity victim) {
         INinjaData data = caster.getCapability(NinjaCapabilityHandler.NINJA_DATA)
                 .resolve().orElse(null);
+        if (BlackFlameArts.isActive(data) && caster.level() instanceof ServerLevel level) {
+            AmaterasuEvents.infuse(level, victim, caster, BlackFlameArts.burnTicks(data));
+            double y = victim.getY() + victim.getBbHeight() * 0.6d;
+            level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, victim.getX(), y, victim.getZ(),
+                    10, 0.25d, 0.3d, 0.25d, 0.02d);
+            level.sendParticles(ParticleTypes.LARGE_SMOKE, victim.getX(), y, victim.getZ(),
+                    5, 0.2d, 0.25d, 0.2d, 0.01d);
+            return;
+        }
         ElementalPower.applyStateEffects(victim, Nature.FIRE);
         setOnFire(victim, burnTicks(data));
     }
@@ -131,7 +148,10 @@ public class FlameFistAbility extends Ability implements Ability.Toggled, Abilit
         float mastery = data == null ? 0.0f
                 : Mth.clamp(Mastery.level(data, NarutoAbilities.FLAME_FIST.get()), 0.0f, 1.0f);
         float base = Mth.lerp(mastery, BONUS_DAMAGE_MIN, BONUS_DAMAGE_MAX);
-        return base * ElementalPower.damageFactor(caster, victim, Nature.FIRE);
+        float factor = BlackFlameArts.isActive(data)
+                ? ElementalPower.blackFlameFactor(caster, data, victim, Nature.FIRE)
+                : ElementalPower.damageFactor(caster, victim, Nature.FIRE);
+        return base * factor;
     }
 
     /** Applies the burn while preserving vanilla fire protection and longer burns. */

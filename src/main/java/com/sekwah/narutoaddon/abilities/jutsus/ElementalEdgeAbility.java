@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.BlackFlameArts;
 import com.sekwah.narutoaddon.abilities.JutsuEffects;
 import com.sekwah.narutoaddon.abilities.ModeResourceCurve;
 import com.sekwah.narutoaddon.abilities.NarutoAbilities;
@@ -9,6 +10,8 @@ import com.sekwah.narutoaddon.abilities.ToggleState;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
+import com.sekwah.narutoaddon.config.NarutoConfig;
+import com.sekwah.narutoaddon.events.AmaterasuEvents;
 import com.sekwah.narutoaddon.util.ElementalStates;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
@@ -188,8 +191,16 @@ public class ElementalEdgeAbility extends Ability implements Ability.Toggled, Ab
                 com.sekwah.narutoaddon.util.ChakraScaling.scaleFlat(data, elementDamage));
 
         switch (nature) {
-            case FIRE -> setOnFire(victim,
-                    Mastery.scaledBonus(data, NarutoAbilities.ELEMENTAL_EDGE.get(), BURN_SECONDS));
+            case FIRE -> {
+                if (NarutoConfig.sharinganEnabled && SharinganAbility.isActive(data)
+                        && caster.level() instanceof ServerLevel level) {
+                    // A fire edge held under an open Sharingan is the black flame, not ordinary fire.
+                    AmaterasuEvents.infuse(level, victim, caster, BlackFlameArts.burnTicks(data));
+                } else {
+                    setOnFire(victim,
+                            Mastery.scaledBonus(data, NarutoAbilities.ELEMENTAL_EDGE.get(), BURN_SECONDS));
+                }
+            }
             case WATER -> {
                 ElementalStates.refreshWet(victim, ElementalStates.WET_TICKS);
                 ElementalStates.setChilled(victim, ElementalStates.CHILLED_TICKS);

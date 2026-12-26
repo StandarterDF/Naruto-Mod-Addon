@@ -22,7 +22,10 @@ import net.minecraft.resources.ResourceLocation;
  */
 public class FireballJutsuRenderer extends EntityRenderer<FireballJutsuEntity> {
    public static final ResourceLocation FIREBALL_TEX = new ResourceLocation("narutomod", "textures/entity/jutsu/projectiles/fireball.png");
+   /** Original blue-black texture for the Amaterasu-shaped fireball; not taken from the base jar. */
+   public static final ResourceLocation AMATERASU_FIREBALL_TEX = new ResourceLocation("narutoaddon", "textures/entity/jutsu/projectiles/fireball_amaterasu.png");
    private static final RenderType RENDER_TYPE = RenderType.entityTranslucent(FIREBALL_TEX);
+   private static final RenderType AMATERASU_RENDER_TYPE = RenderType.entityTranslucent(AMATERASU_FIREBALL_TEX);
    private final FireballJutsuModel model;
 
    public FireballJutsuRenderer(EntityRendererProvider.Context manager) {
@@ -32,7 +35,8 @@ public class FireballJutsuRenderer extends EntityRenderer<FireballJutsuEntity> {
 
    @Override
    public void render(FireballJutsuEntity fireballJutsuEntity, float p_114486_, float partial, PoseStack poseStack, MultiBufferSource multiBufferSource, int p_114490_) {
-      VertexConsumer vertexconsumer = multiBufferSource.getBuffer(RENDER_TYPE);
+      VertexConsumer vertexconsumer = multiBufferSource.getBuffer(
+              fireballJutsuEntity.isBlackFlame() ? AMATERASU_RENDER_TYPE : RENDER_TYPE);
       poseStack.pushPose();
       poseStack.translate(0,fireballJutsuEntity.getBbHeight() / 2f,0);
       float time = (fireballJutsuEntity.time + partial) * 10.0F;
@@ -56,7 +60,7 @@ public class FireballJutsuRenderer extends EntityRenderer<FireballJutsuEntity> {
 
    @Override
    public ResourceLocation getTextureLocation(FireballJutsuEntity p_114482_) {
-      return FIREBALL_TEX;
+      return p_114482_.isBlackFlame() ? AMATERASU_FIREBALL_TEX : FIREBALL_TEX;
    }
 
 }

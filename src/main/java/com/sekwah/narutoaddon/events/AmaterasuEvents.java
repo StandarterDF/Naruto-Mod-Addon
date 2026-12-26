@@ -173,6 +173,33 @@ public class AmaterasuEvents {
         ignite(level, target, caster, durationTicks, true);
     }
 
+    /**
+     * A mob's point-target Amaterasu (test module): the same black-flame mark and upkeep, with the
+     * mob as the source entity and a fixed bite instead of a player's mastery curve.
+     */
+    public static void igniteForMob(ServerLevel level, LivingEntity target, LivingEntity caster,
+                                    int durationTicks, float flatDamage) {
+        if (durationTicks <= 0 || caster == null) {
+            return;
+        }
+        CompoundTag data = target.getPersistentData();
+        data.putLong(UNTIL_TAG, level.getGameTime() + durationTicks);
+        data.putFloat(DAMAGE_TAG, flatDamage);
+        data.putString(CASTER_TAG, caster.getUUID().toString());
+        data.remove(HELPER_OWNER_TAG);
+        target.clearFire();
+        bite(target, NarutoDamageTypes.getDamageSource(level, NarutoDamageTypes.AMATERASU, caster, caster),
+                flatDamage + target.getHealth() * CURRENT_HEALTH_SHARE);
+        level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, target.getX(),
+                target.getY() + target.getBbHeight() * 0.5d, target.getZ(),
+                24, 0.45d, 0.45d, 0.45d, 0.02d);
+        level.sendParticles(ParticleTypes.LARGE_SMOKE, target.getX(),
+                target.getY() + target.getBbHeight() * 0.6d, target.getZ(),
+                10, 0.3d, 0.3d, 0.3d, 0.01d);
+        level.playSound(null, target.getX(), target.getY(), target.getZ(),
+                SoundEvents.BLAZE_SHOOT, SoundSource.PLAYERS, 1.2f, 0.55f);
+    }
+
     /** Duration in ticks for a clone's point-target Amaterasu: 10 s to 30 s by owner mastery. */
     public static int cloneDurationTicks(Player caster) {
         float stretch = stretch(masteryOf(caster));
@@ -188,8 +215,26 @@ public class AmaterasuEvents {
         ignite(level, target, caster, durationTicks, false);
     }
 
+    /**
+     * Leaves the black flame on a target for an explicit short time without the immediate ignition
+     * bite. A fire technique delivers its own impact damage in the same tick, so a second bite here
+     * would either be swallowed by the victim's invulnerability window or swallow the technique's
+     * own hit. Later bites follow the ordinary black-flame upkeep. Server side only.
+     */
+    public static void infuse(ServerLevel level, LivingEntity target, Player caster, int durationTicks) {
+        light(level, target, caster, durationTicks, false, false);
+    }
+
     private static void ignite(ServerLevel level, LivingEntity target, Player caster,
                                int durationTicks, boolean helper) {
+        light(level, target, caster, durationTicks, helper, true);
+    }
+
+    private static void light(ServerLevel level, LivingEntity target, Player caster,
+                              int durationTicks, boolean helper, boolean immediateBite) {
+        if (durationTicks <= 0) {
+            return;
+        }
         // The caster's friends are not fuel. Every ignition path (the eye, the black shuriken, the
         // disc, the second Susanoo stage, a scattered Kagutsuchi flame) ends here, so a stray melee
         // blow between two friends can no longer turn one of them into a bonfire. A flame that is
@@ -226,11 +271,13 @@ public class AmaterasuEvents {
         // stops vanilla fire from ticking alongside and doubling the visuals.
         target.clearFire();
 
-        // The ignition bite uses the same reading as every later bite: the flat part at this
-        // mastery plus one percent of the health the victim has right now.
-        bite(target, damageSource(level, caster),
-                com.sekwah.narutoaddon.util.ChakraScaling.scaleFlat(caster, flat)
-                        + target.getHealth() * CURRENT_HEALTH_SHARE);
+        if (immediateBite) {
+            // The ignition bite uses the same reading as every later bite: the flat part at this
+            // mastery plus one percent of the health the victim has right now.
+            bite(target, damageSource(level, caster),
+                    com.sekwah.narutoaddon.util.ChakraScaling.scaleFlat(caster, flat)
+                            + target.getHealth() * CURRENT_HEALTH_SHARE);
+        }
         level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, target.getX(),
                 target.getY() + target.getBbHeight() * 0.5d, target.getZ(),
                 24, 0.45d, 0.45d, 0.45d, 0.02d);

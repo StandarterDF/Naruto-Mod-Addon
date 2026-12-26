@@ -1,5 +1,6 @@
 package com.sekwah.narutoaddon.events;
 
+import com.sekwah.narutoaddon.abilities.BlackFlameArts;
 import com.sekwah.narutoaddon.abilities.jutsus.BleedingBladeAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.ElementalEdgeAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.FlameFistAbility;
@@ -9,6 +10,8 @@ import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutoaddon.entity.jutsuprojectile.TravellingArcEntity;
 import com.sekwah.narutoaddon.friends.Friends;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
@@ -96,6 +99,15 @@ public final class KenjutsuStanceEvents {
                 && !Friends.isOwnSide(caster, attacker)) {
             INinjaData ninjaData = caster.getCapability(NinjaCapabilityHandler.NINJA_DATA)
                     .resolve().orElse(null);
+            if (BlackFlameArts.isActive(ninjaData) && caster.level() instanceof ServerLevel level) {
+                AmaterasuEvents.infuse(level, attacker, caster, BlackFlameArts.burnTicks(ninjaData));
+                double y = attacker.getY() + attacker.getBbHeight() * 0.6d;
+                level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, attacker.getX(), y, attacker.getZ(),
+                        10, 0.25d, 0.3d, 0.25d, 0.02d);
+                level.sendParticles(ParticleTypes.LARGE_SMOKE, attacker.getX(), y, attacker.getZ(),
+                        5, 0.2d, 0.25d, 0.2d, 0.01d);
+                return;
+            }
             int burnTicks = ProtectionEnchantment.getFireAfterDampener(attacker,
                     FlameFistAbility.burnTicks(ninjaData));
             if (attacker.getRemainingFireTicks() < burnTicks) {

@@ -1,9 +1,12 @@
 package com.sekwah.narutoaddon.entity.jutsuprojectile;
 
+import com.sekwah.narutoaddon.abilities.BlackFlameArts;
 import com.sekwah.narutoaddon.abilities.ElementalPower;
 import com.sekwah.narutoaddon.abilities.Nature;
+import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.damagetypes.NarutoDamageTypes;
 import com.sekwah.narutoaddon.entity.NarutoEntities;
+import com.sekwah.narutoaddon.events.AmaterasuEvents;
 import com.sekwah.narutoaddon.sounds.NarutoSounds;
 import com.sekwah.narutoaddon.util.FireIgnition;
 import com.sekwah.narutoaddon.util.FireLight;
@@ -11,12 +14,16 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.*;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.AbstractHurtingProjectile;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseFireBlock;
@@ -43,6 +50,11 @@ public class FireballJutsuEntity extends AbstractHurtingProjectile {
     private static final float DAMAGE_MAX = 60.0f;
 
     private static final String MASTERY_TAG = "Mastery";
+    private static final String BLACK_FLAME_TAG = "BlackFlame";
+
+    /** Synced so the client renderer can pick the blue-black texture and the blue trail. */
+    private static final EntityDataAccessor<Boolean> DATA_BLACK_FLAME =
+            SynchedEntityData.defineId(FireballJutsuEntity.class, EntityDataSerializers.BOOLEAN);
 
     /** Mastery supplied by the ability when the fireball is created, from zero to one. */
     private float mastery;
@@ -76,16 +88,34 @@ public class FireballJutsuEntity extends AbstractHurtingProjectile {
         this.mastery = Mth.clamp(mastery, 0.0f, 1.0f);
     }
 
+    /** Marks this as the Amaterasu-shaped fireball: blue-black look and short black burn on hit. */
+    public void setBlackFlame(boolean blackFlame) {
+        this.entityData.set(DATA_BLACK_FLAME, blackFlame);
+    }
+
+    /** @return whether this fireball is the Amaterasu-shaped form. */
+    public boolean isBlackFlame() {
+        return this.entityData.get(DATA_BLACK_FLAME);
+    }
+
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(DATA_BLACK_FLAME, false);
+    }
+
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         this.mastery = tag.contains(MASTERY_TAG) ? tag.getFloat(MASTERY_TAG) : 0.0f;
+        this.setBlackFlame(tag.getBoolean(BLACK_FLAME_TAG));
     }
 
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putFloat(MASTERY_TAG, this.mastery);
+        tag.putBoolean(BLACK_FLAME_TAG, this.isBlackFlame());
     }
 
     public EntityDimensions getDimensions(Pose p_19721_) {
@@ -99,15 +129,16 @@ public class FireballJutsuEntity extends AbstractHurtingProjectile {
         ++this.time;
         this.refreshDimensions();
 
-
-        if (this.isInWaterOrRain()) {
+        boolean blackFlame = this.isBlackFlame();
+        if (this.isInWaterOrRain() && !blackFlame) {
             lifeSpan--;
             if (lifeSpan % 5 == 0) {
                 this.playSound(SoundEvents.FIRE_EXTINGUISH, 1F, 1.0F);
             }
         }
 
-        if (this.isInWater() || lifeSpan-- <= 0) {
+        // Black flame is not put out by water; only its own lifetime ends it.
+        if ((this.isInWater() && !blackFlame) || lifeSpan-- <= 0) {
 
             if(this.level() instanceof ServerLevel serverLevel) {
                 serverLevel.sendParticles(ParticleTypes.CLOUD,
@@ -119,6 +150,15 @@ public class FireballJutsuEntity extends AbstractHurtingProjectile {
             }
             this.playSound(SoundEvents.FIRE_EXTINGUISH, 1F, 1.0F);
             this.discard();
+            return;
+        }
+
+        // A dark smoke trail under the blue soul-fire motes; the motes themselves come from the
+        // vanilla projectile trail via getTrailParticle().
+        if (blackFlame && this.level() instanceof ServerLevel serverLevel && this.time % 2 == 0) {
+            serverLevel.sendParticles(ParticleTypes.SQUID_INK,
+                    this.getX(), this.getY() + this.getBbHeight() * 0.5d, this.getZ(),
+                    1, 0.12d, 0.12d, 0.12d, 0.0d);
         }
     }
 
@@ -126,13 +166,19 @@ public class FireballJutsuEntity extends AbstractHurtingProjectile {
     protected void onHit(HitResult hitResult) {
         super.onHit(hitResult);
 
+        boolean blackFlame = this.isBlackFlame();
         if(this.level() instanceof ServerLevel serverLevel) {
-            serverLevel.sendParticles(ParticleTypes.FLAME,
+            serverLevel.sendParticles(blackFlame ? ParticleTypes.SOUL_FIRE_FLAME : ParticleTypes.FLAME,
                     this.getX(),
                     this.getY(),
                     this.getZ(),
                     200,
                     this.getBbWidth(), this.getBbWidth(), this.getBbHeight(), 1);
+            if (blackFlame) {
+                serverLevel.sendParticles(ParticleTypes.LARGE_SMOKE,
+                        this.getX(), this.getY(), this.getZ(),
+                        60, this.getBbWidth(), this.getBbWidth(), this.getBbHeight(), 0.02d);
+            }
             // The flash lights the impact area for a few seconds without leaving permanent fire.
             BlockPos lightCentre = BlockPos.containing(this.getX(), this.getY(), this.getZ());
             FireLight.place(serverLevel, lightCentre, 100);
@@ -154,6 +200,11 @@ public class FireballJutsuEntity extends AbstractHurtingProjectile {
             int flameRadius = 8;
             Entity owner = this.getOwner();
             LivingEntity livingOwner = owner instanceof LivingEntity living ? living : null;
+            Player blackCaster = blackFlame && livingOwner instanceof Player player ? player : null;
+            boolean useBlack = blackCaster != null;
+            INinjaData casterData = useBlack ? ElementalPower.dataOf(blackCaster) : null;
+            int blackBurnTicks = useBlack ? BlackFlameArts.burnTicks(casterData) : 0;
+            float fullBurnSeconds = Mth.lerp(this.mastery, BURN_SECONDS_MIN, BURN_SECONDS_MAX);
             this.level().getEntities(this, this.getBoundingBox().inflate(flameRadius, flameRadius, flameRadius)).forEach(entity -> {
                 // The fireball belongs to its caster: it must not set the thrower or their allies
                 // alight. Only the other side is burned; blocks still catch fire below.
@@ -162,20 +213,33 @@ public class FireballJutsuEntity extends AbstractHurtingProjectile {
                 }
                 double distance = this.position().distanceToSqr(entity.position());
                 // Remember increasing the division reduces the falloff (I keep accidentally moving it the wrong way)
-                float factor = livingOwner != null && entity instanceof LivingEntity livingTarget
-                        ? ElementalPower.damageFactor(livingOwner, livingTarget, Nature.FIRE)
-                        : 1.0f;
-                float burnSeconds = Mth.lerp(this.mastery, BURN_SECONDS_MIN, BURN_SECONDS_MAX)
-                        - (float) (distance / 30f);
+                float factor = 1.0f;
+                if (livingOwner != null && entity instanceof LivingEntity livingTarget) {
+                    factor = useBlack
+                            ? ElementalPower.blackFlameFactor(livingOwner, casterData, livingTarget, Nature.FIRE)
+                            : ElementalPower.damageFactor(livingOwner, livingTarget, Nature.FIRE);
+                }
+                float burnSeconds = fullBurnSeconds - (float) (distance / 30f);
                 float fireDamage = (Mth.lerp(this.mastery, DAMAGE_MIN, DAMAGE_MAX)
                         - (float) (distance / 4f)) * factor;
 
-                if(burnSeconds > 0 && entity.getRemainingFireTicks() < burnSeconds * 20.0f) {
-                    entity.setRemainingFireTicks(Math.round(burnSeconds * 20.0f));
+                if (burnSeconds > 0) {
+                    if (useBlack) {
+                        if (entity instanceof LivingEntity livingTarget
+                                && this.level() instanceof ServerLevel serverLevel) {
+                            // Same distance falloff as the ordinary burn; the floor keeps the edge of
+                            // the blast meaningful without letting a graze last as long as a direct hit.
+                            float share = Mth.clamp(burnSeconds / fullBurnSeconds, 0.35f, 1.0f);
+                            AmaterasuEvents.infuse(serverLevel, livingTarget, blackCaster,
+                                    Math.round(blackBurnTicks * share));
+                        }
+                    } else if (entity.getRemainingFireTicks() < burnSeconds * 20.0f) {
+                        entity.setRemainingFireTicks(Math.round(burnSeconds * 20.0f));
+                    }
                 }
 
                 if(fireDamage > 0 && livingOwner != null) {
-                    if (entity instanceof LivingEntity livingTarget) {
+                    if (!useBlack && entity instanceof LivingEntity livingTarget) {
                         ElementalPower.applyStateEffects(livingTarget, Nature.FIRE);
                     }
                     entity.hurt(NarutoDamageTypes.getDamageSource(this.level(), NarutoDamageTypes.FIREBALL, this, livingOwner),
@@ -233,6 +297,9 @@ public class FireballJutsuEntity extends AbstractHurtingProjectile {
 
     @Override
     protected ParticleOptions getTrailParticle() {
+        if (this.isBlackFlame()) {
+            return ParticleTypes.SOUL_FIRE_FLAME;
+        }
         return this.isInWaterOrRain() ? ParticleTypes.CLOUD : ParticleTypes.LARGE_SMOKE;
     }
 

@@ -1,10 +1,13 @@
 package com.sekwah.narutoaddon.entity.jutsuprojectile;
 
+import com.sekwah.narutoaddon.abilities.BlackFlameArts;
 import com.sekwah.narutoaddon.abilities.ElementalPower;
 import com.sekwah.narutoaddon.abilities.Nature;
 import com.sekwah.narutoaddon.abilities.jutsus.CamelliaDanceAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.WaterHandAbility;
+import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.entity.NarutoEntities;
+import com.sekwah.narutoaddon.events.AmaterasuEvents;
 import com.sekwah.narutoaddon.friends.Friends;
 import com.sekwah.narutoaddon.util.ElementalStates;
 import com.sekwah.narutoaddon.util.FireIgnition;
@@ -107,6 +110,10 @@ public class TravellingArcEntity extends Entity {
     private static final EntityDataAccessor<Float> DATA_MAGIC =
             SynchedEntityData.defineId(TravellingArcEntity.class, EntityDataSerializers.FLOAT);
 
+    /** Whether a flame wave is the blue-black Amaterasu-shaped form. */
+    private static final EntityDataAccessor<Boolean> DATA_BLACK_FLAME =
+            SynchedEntityData.defineId(TravellingArcEntity.class, EntityDataSerializers.BOOLEAN);
+
     /** Bodies already struck on the way through, so a slow front never bills twice. */
     private final Set<Integer> hitIds = new HashSet<>();
 
@@ -165,6 +172,16 @@ public class TravellingArcEntity extends Entity {
         this.exemptId = entityId;
     }
 
+    /** Makes this wave the blue-black Amaterasu-shaped form of a flame wave. */
+    public void setBlackFlame(boolean blackFlame) {
+        this.entityData.set(DATA_BLACK_FLAME, blackFlame);
+    }
+
+    /** @return whether this wave is a black-flame wave. */
+    public boolean isBlackFlame() {
+        return this.entityData.get(DATA_BLACK_FLAME);
+    }
+
     /** @return whether this wave is the Executioner's Blade's standing crescent. */
     public boolean isKubikiribocho() {
         return this.entityData.get(DATA_KIND) == KIND_KUBIKIRIBOCHO;
@@ -189,6 +206,7 @@ public class TravellingArcEntity extends Entity {
         this.entityData.define(DATA_CUT, false);
         this.entityData.define(DATA_BLEED, 0);
         this.entityData.define(DATA_MAGIC, 0.0f);
+        this.entityData.define(DATA_BLACK_FLAME, false);
     }
 
     @Override
@@ -427,11 +445,14 @@ public class TravellingArcEntity extends Entity {
         int kind = this.entityData.get(DATA_KIND);
         if (kind == KIND_WATER || kind == KIND_FIRE) {
             float total = damage;
+            boolean blackFlame = kind == KIND_FIRE && this.isBlackFlame();
             if (kind == KIND_WATER) {
                 if (WaterHandAbility.isNetherMob(target)) {
                     total *= 1.25f;
                 }
                 total *= ElementalPower.damageFactor(caster, target, Nature.WATER);
+            } else if (blackFlame) {
+                total *= ElementalPower.blackFlameFactor(caster, target, Nature.FIRE);
             } else {
                 total *= ElementalPower.damageFactor(caster, target, Nature.FIRE);
             }
@@ -456,6 +477,13 @@ public class TravellingArcEntity extends Entity {
                         12, 0.25d, 0.3d, 0.25d, 0.03d);
                 level.sendParticles(ParticleTypes.SWEEP_ATTACK, target.getX(), y, target.getZ(),
                         4, 0.2d, 0.25d, 0.2d, 0.02d);
+            } else if (blackFlame && caster instanceof Player player) {
+                INinjaData ninjaData = ElementalPower.dataOf(player);
+                AmaterasuEvents.infuse(level, target, player, BlackFlameArts.burnTicks(ninjaData));
+                level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, target.getX(), y, target.getZ(),
+                        12, 0.25d, 0.3d, 0.25d, 0.02d);
+                level.sendParticles(ParticleTypes.LARGE_SMOKE, target.getX(), y, target.getZ(),
+                        6, 0.2d, 0.25d, 0.2d, 0.01d);
             } else {
                 target.setSecondsOnFire(4);
                 level.sendParticles(ParticleTypes.FLAME, target.getX(), y, target.getZ(),
@@ -564,6 +592,12 @@ public class TravellingArcEntity extends Entity {
                     origin.x + flat.x * reach, frontY, origin.z + flat.z * reach,
                     2, 0.2d, 0.2d, 0.2d, 0.02d);
         }
+        if (kind == KIND_FIRE && this.isBlackFlame() && this.age % 2 == 0) {
+            // A dark core under the blue soul-fire edge.
+            level.sendParticles(ParticleTypes.SQUID_INK,
+                    origin.x + flat.x * reach, frontY, origin.z + flat.z * reach,
+                    1, 0.18d, 0.18d, 0.18d, 0.0d);
+        }
     }
 
     /**
@@ -595,7 +629,10 @@ public class TravellingArcEntity extends Entity {
     }
 
     /** The visible edge of each kind; the older cutting waves keep their sweep motes. */
-    private static ParticleOptions frontParticle(int kind) {
+    private ParticleOptions frontParticle(int kind) {
+        if (kind == KIND_FIRE && this.isBlackFlame()) {
+            return ParticleTypes.SOUL_FIRE_FLAME;
+        }
         return switch (kind) {
             case KIND_WATER -> ParticleTypes.SPLASH;
             case KIND_FIRE -> ParticleTypes.FLAME;
