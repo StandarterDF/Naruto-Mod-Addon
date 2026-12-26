@@ -11,6 +11,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -49,6 +50,10 @@ import java.util.UUID;
  * mob with no mind and no knockback.</p>
  */
 public class RasenganJutsuAbility extends Ability implements Ability.Channeled {
+
+    /** Registry id, shared with the visual broadcaster that stamps the sphere onto viewers. */
+    public static final ResourceLocation ID = new ResourceLocation("narutoaddon", "rasengan");
+
     /**
      * How far a cast of this technique carries as a game event. A blast, heard a long way off.
      */
@@ -154,7 +159,7 @@ public class RasenganJutsuAbility extends Ability implements Ability.Channeled {
             return;
         }
         Vec3 hand = JutsuEffects.handPosition(player);
-        level.sendParticles(ParticleTypes.CLOUD, hand.x, hand.y, hand.z, 4, 0.12d, 0.12d, 0.12d, 0.02d);
+        level.sendParticles(ParticleTypes.CLOUD, hand.x, hand.y, hand.z, 2, 0.12d, 0.12d, 0.12d, 0.02d);
         if (ticksChanneled % 5 == 0) {
             level.sendParticles(ParticleTypes.ENCHANT, hand.x, hand.y, hand.z, 3, 0.15d, 0.15d, 0.15d, 0.05d);
         }
