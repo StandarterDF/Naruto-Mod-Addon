@@ -93,18 +93,6 @@ public final class MindTransferManager {
         EJECTED
     }
 
-    /** How long the hold lasts against a body of no great strength, before mastery and resistance. */
-    private static final int BASE_TICKS = 400;
-
-    /** Even the sturdiest body gives way eventually, so no hold drags on forever. */
-    private static final int MIN_TICKS = 60;
-
-    /** Health at which a body is considered fully resistant to being worn. */
-    private static final float RESIST_HEALTH = 100.0f;
-
-    /** How much of the duration a fully resistant body can take away. */
-    private static final float RESIST_FACTOR = 0.75f;
-
     /** The cooldown a miss leaves behind, before mastery takes its share off. */
     public static final int MISS_COOLDOWN = 200;
 
@@ -300,7 +288,7 @@ public final class MindTransferManager {
         MindBodyAbilities.BodyAbility ability = MindBodyAbilities.of(target);
         INinjaData ninjaData = caster.getCapability(NinjaCapabilityHandler.NINJA_DATA)
                 .resolve().orElse(null);
-        int duration = controlTicks(target, ninjaData);
+        int duration = controlTicks(caster, target, ninjaData);
 
         // The body being worn is taken out of the world; its tag is what puts it back.
         CompoundTag victimTag = new CompoundTag();
@@ -394,12 +382,9 @@ public final class MindTransferManager {
         }
     }
 
-    /** How long this body can be worn: the sturdier it is, the sooner it pushes the mind out. */
-    private static int controlTicks(LivingEntity target, INinjaData ninjaData) {
-        float resistance = Math.min(1.0f, target.getMaxHealth() / RESIST_HEALTH);
-        int baseTicks = Math.max(MIN_TICKS,
-                Math.round(BASE_TICKS * (1.0f - RESIST_FACTOR * resistance)));
-        return MindTransferAbility.scaledControlTicks(ninjaData, baseTicks);
+    /** How long this body can be worn; see {@link MindTransferAbility#controlTicks}. */
+    private static int controlTicks(Player caster, LivingEntity target, INinjaData ninjaData) {
+        return MindTransferAbility.controlTicks(ninjaData, target.getMaxHealth(), caster.getMaxHealth());
     }
 
     /** Puts the worn body on the caster: its size, its strength, its speed and its element. */

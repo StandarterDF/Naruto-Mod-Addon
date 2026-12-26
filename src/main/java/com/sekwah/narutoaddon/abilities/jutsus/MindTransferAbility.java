@@ -6,10 +6,12 @@ import com.sekwah.narutoaddon.abilities.mindtransfer.MindTransferManager;
 import com.sekwah.narutoaddon.bridge.ChannelEnd;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.entity.jutsuprojectile.MindTransferProjectileEntity;
+import com.sekwah.narutoaddon.skills.Skill;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 
 /**
@@ -38,6 +40,61 @@ public class MindTransferAbility extends Ability implements Ability.Channeled, A
 
     /** Mastery may stretch a successful control to thirty per cent longer, not the usual fifty. */
     private static final float CONTROL_MASTERY_BONUS = 0.3f;
+
+    /** Base hold against a body as healthy as the caster, before mastery and bonuses. */
+    private static final int BASE_TICKS = 120;
+
+    /** Even a boss body gives way for a moment before bonuses. */
+    private static final int MIN_TICKS = 30;
+
+    /** Hard ceiling so a frail body cannot be worn indefinitely. */
+    private static final int MAX_TICKS = 2400;
+
+    /** How steeply the caster-to-body health ratio bends the hold (ratio ^ 0.75). */
+    private static final double HEALTH_RATIO_EXPONENT = 0.75d;
+
+    /** Chakra pool where the chakra stretch starts, and the pool that reaches its cap. */
+    private static final float CHAKRA_BASE = 25.0f;
+    private static final float CHAKRA_REFERENCE = 1000.0f;
+
+    /** A full chakra pool stretches the hold by thirty per cent; full tree by twenty-five. */
+    private static final float CHAKRA_DURATION_BONUS = 0.30f;
+    private static final float NODE_DURATION_BONUS = 0.25f;
+
+    /**
+     * How long this body can be worn, before mastery: the caster's max health against the body's
+     * max health, stretched by the caster's chakra pool and the number of purchased tree nodes.
+     */
+    public static int controlTicks(INinjaData ninjaData, float targetMaxHealth, float casterMaxHealth) {
+        float target = Math.max(1.0f, targetMaxHealth);
+        float caster = Math.max(1.0f, casterMaxHealth);
+        double ratio = caster / target;
+        int baseTicks = (int) Math.round(Mth.clamp(
+                BASE_TICKS * Math.pow(ratio, HEALTH_RATIO_EXPONENT), MIN_TICKS, MAX_TICKS));
+        int ticks = Math.round(baseTicks * chakraDurationFactor(ninjaData) * nodeDurationFactor(ninjaData));
+        return Mth.clamp(scaledControlTicks(ninjaData, ticks), MIN_TICKS, MAX_TICKS);
+    }
+
+    /** Chakra pool stretches the hold logarithmically from x1 at the minimum pool to x1.3 at 1000. */
+    private static float chakraDurationFactor(INinjaData ninjaData) {
+        if (ninjaData == null) {
+            return 1.0f;
+        }
+        float pool = Math.max(CHAKRA_BASE, ninjaData.getMaxChakra());
+        double progress = Math.log(pool / CHAKRA_BASE) / Math.log(CHAKRA_REFERENCE / CHAKRA_BASE);
+        return 1.0f + CHAKRA_DURATION_BONUS * (float) Mth.clamp(progress, 0.0d, 1.0d);
+    }
+
+    /** Every purchased tree node adds a little, with a square-root curve up to x1.25 for the whole tree. */
+    private static float nodeDurationFactor(INinjaData ninjaData) {
+        if (ninjaData == null || ninjaData.getSkillData() == null) {
+            return 1.0f;
+        }
+        int total = Math.max(1, Skill.all().size());
+        int unlocked = ninjaData.getSkillData().getUnlocked().size();
+        double progress = Math.sqrt(Mth.clamp((double) unlocked / total, 0.0d, 1.0d));
+        return 1.0f + NODE_DURATION_BONUS * (float) progress;
+    }
 
     /** @return a body-resistant control duration stretched by this caster's mastery. */
     public static int scaledControlTicks(INinjaData ninjaData, int baseTicks) {

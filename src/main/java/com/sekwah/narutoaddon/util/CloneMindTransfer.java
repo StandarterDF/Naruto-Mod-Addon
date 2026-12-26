@@ -169,7 +169,7 @@ public final class CloneMindTransfer {
 
     private static void startPossession(ShadowCloneEntity clone, Player owner, INinjaData data,
                                         ServerLevel level, Mob target, CompoundTag tag, long now) {
-        long duration = controlTicks(target, data);
+        long duration = MindTransferAbility.controlTicks(data, target.getMaxHealth(), owner.getMaxHealth());
         tag.putString(POSSESS_MOB_TAG, target.getStringUUID());
         tag.putLong(POSSESS_UNTIL_TAG, now + duration);
 
@@ -191,13 +191,6 @@ public final class CloneMindTransfer {
                 SoundEvents.ILLUSIONER_CAST_SPELL, SoundSource.PLAYERS, 0.8f, 0.8f);
         WorkerTrace.event(clone, "MIND_TRANSFER", "state=start target="
                 + target.getName().getString() + " ticks=" + duration + " cost=" + COST);
-    }
-
-    /** Same resistance curve as the player's Yamanaka transfer, scaled by the caster's mastery. */
-    private static int controlTicks(Mob target, INinjaData data) {
-        float resistance = Math.min(1.0f, target.getMaxHealth() / 100.0f);
-        int base = Math.max(60, Math.round(400.0f * (1.0f - 0.75f * resistance)));
-        return MindTransferAbility.scaledControlTicks(data, base);
     }
 
     private static void tickPossession(ShadowCloneEntity clone, Player owner, ServerLevel level,
