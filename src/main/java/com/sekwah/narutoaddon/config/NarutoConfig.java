@@ -144,6 +144,9 @@ public class NarutoConfig {
     private static final ForgeConfigSpec.BooleanValue CONFIG_FRIENDS_ENABLED;
     public static boolean friendsEnabled;
 
+    private static final ForgeConfigSpec.DoubleValue CONFIG_FRIENDLY_DAMAGE_PERCENT;
+    public static float friendlyDamagePercent;
+
     private static final ForgeConfigSpec.DoubleValue CONFIG_MAX_SENIN_MANA;
     public static float maxSeninMana;
 
@@ -343,6 +346,10 @@ public class NarutoConfig {
     /** Repeat XP from torn notes after all 388 pages are known; off restores the old "all read" ending. */
     private static final ForgeConfigSpec.BooleanValue CONFIG_NOTE_REPEAT_XP_ENABLED;
     public static boolean noteRepeatXpEnabled = true;
+
+    /** Test module: may hostile mobs cast techniques out of their hidden chakra pool? Off by default. */
+    private static final ForgeConfigSpec.BooleanValue CONFIG_MOBS_USE_JUTSU;
+    public static boolean mobJutsuEnabled = false;
 
     private static final ForgeConfigSpec.BooleanValue CONFIG_KAMUI_VORTEX_ENABLED;
     public static boolean kamuiVortexEnabled;
@@ -659,6 +666,21 @@ public class NarutoConfig {
 
         configBuilder.pop();
 
+        configBuilder.comment("Test module: hostile mobs spending their hidden chakra pool on techniques")
+                .push("mobs");
+
+        CONFIG_MOBS_USE_JUTSU = configBuilder.comment(
+                        "Can hostile mobs cast techniques out of their hidden chakra pool? Off by default:",
+                        "it changes how every fight in the world plays out. When on, each hostile mob gets",
+                        "a generated fighting style (a handful of techniques that fit its nature and the",
+                        "weapon it holds), pays for every cast out of its own hidden pool and has its own",
+                        "cooldowns. The pool is the same one the Byakugan and gentle fist drain; spending",
+                        "it on its own techniques never triggers the drained-pool debuffs, only an enemy",
+                        "draining it does.")
+                .define("mobsUseJutsu", false);
+
+        configBuilder.pop();
+
         configBuilder.comment("How the world around the caster changes techniques: weather, biome and"
                 + " dimension make a breath reach further or hit softer").push("world");
 
@@ -927,6 +949,9 @@ public class NarutoConfig {
         CONFIG_FRIENDS_ENABLED = configBuilder.comment("Can players add each other as friends? A friendship is two-way: the mod's techniques and shadow clones spare a friend, and a request can be answered from the friends button in the skill menu.")
                 .define("friendsEnabled", true);
 
+        CONFIG_FRIENDLY_DAMAGE_PERCENT = configBuilder.comment("What percentage of an ordinary blow lands when a player hits a friend? The mod's techniques and shadow clones still spare a friend completely; this only scales the remaining melee hit.")
+                .defineInRange("friendlyDamagePercent", 5.0, 0.0, 100.0);
+
         configBuilder.pop();
 
         configBuilder.pop();
@@ -1018,6 +1043,7 @@ public class NarutoConfig {
         tenseiganEnabled = CONFIG_TENSEIGAN_ENABLED.get();
         senriganEnabled = CONFIG_SENRIGAN_ENABLED.get();
         friendsEnabled = CONFIG_FRIENDS_ENABLED.get();
+        friendlyDamagePercent = CONFIG_FRIENDLY_DAMAGE_PERCENT.get().floatValue();
         maxSeninMana = CONFIG_MAX_SENIN_MANA.get().floatValue();
         sageModeEnabled = CONFIG_SAGE_MODE_ENABLED.get();
         sageBuffsEnabled = CONFIG_SAGE_BUFFS_ENABLED.get();
@@ -1083,6 +1109,7 @@ public class NarutoConfig {
         workerDebugLog = CONFIG_WORKER_DEBUG_LOG.get();
         cloneDebugChat = CONFIG_CLONE_DEBUG_CHAT.get();
         noteRepeatXpEnabled = CONFIG_NOTE_REPEAT_XP_ENABLED.get();
+        mobJutsuEnabled = CONFIG_MOBS_USE_JUTSU.get();
         //startsAsNinja = CONFIG_STARTS_AS_NINJA.get();
         kamuiVortexEnabled = CONFIG_KAMUI_VORTEX_ENABLED.get();
         kamuiVortexIntensity = CONFIG_KAMUI_VORTEX_INTENSITY.get().floatValue();
@@ -1166,6 +1193,25 @@ public class NarutoConfig {
     public static void setWorkerDebugLog(boolean enabled) {
         CONFIG_WORKER_DEBUG_LOG.set(enabled);
         workerDebugLog = enabled;
+    }
+
+    /**
+     * Sets how much of a blow lands on a friend and writes the spec value too, so the choice
+     * survives a restart or world reload.
+     */
+    public static void setFriendlyDamagePercent(float percent) {
+        float clamped = Math.max(0.0f, Math.min(100.0f, percent));
+        CONFIG_FRIENDLY_DAMAGE_PERCENT.set((double) clamped);
+        friendlyDamagePercent = clamped;
+    }
+
+    /**
+     * Flips the mob-jutsu test module and writes the spec value too, so the command choice
+     * survives a restart or world reload instead of falling back to the config default.
+     */
+    public static void setMobJutsuEnabled(boolean enabled) {
+        CONFIG_MOBS_USE_JUTSU.set(enabled);
+        mobJutsuEnabled = enabled;
     }
 
     @SubscribeEvent

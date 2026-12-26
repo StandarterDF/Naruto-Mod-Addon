@@ -3,6 +3,7 @@ package com.sekwah.narutoaddon.events;
 import com.sekwah.narutoaddon.abilities.ModeHealthDamage;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
+import com.sekwah.narutoaddon.config.NarutoConfig;
 import com.sekwah.narutoaddon.friends.Friends;
 import com.sekwah.narutoaddon.item.weapons.WeaponHealthDamageTable;
 import com.sekwah.narutoaddon.util.CloneModes;
@@ -50,7 +51,9 @@ public final class WeaponHealthDamageEvents {
     private static final Map<UUID, MeleeMark> MELEE_MARKS = new HashMap<>();
 
     /** Share of a melee blow that lands when a player strikes one of their friends. */
-    private static final float FRIENDLY_MELEE_SHARE = 0.05f;
+    private static float friendlyMeleeShare() {
+        return NarutoConfig.friendlyDamagePercent / 100.0f;
+    }
 
     private record MeleeMark(UUID target, long tick) {
     }
@@ -92,7 +95,7 @@ public final class WeaponHealthDamageEvents {
         if (event.getSource().getEntity() instanceof Player player
                 && victim instanceof Player friend
                 && Friends.areFriends(player, friend)) {
-            event.setAmount(event.getAmount() * FRIENDLY_MELEE_SHARE);
+            event.setAmount(event.getAmount() * friendlyMeleeShare());
             return;
         }
         if (victim.getMaxHealth() < WeaponHealthDamageTable.MIN_TARGET_HEALTH) {

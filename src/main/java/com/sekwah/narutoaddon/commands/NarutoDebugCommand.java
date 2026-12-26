@@ -17,7 +17,9 @@ import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.AddonNinjaData;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
+import com.sekwah.narutoaddon.client.renderer.ModeAura;
 import com.sekwah.narutoaddon.network.AddonDataSync;
+import com.sekwah.narutoaddon.network.MobAuraBroadcast;
 import com.sekwah.narutoaddon.config.NarutoConfig;
 import com.sekwah.narutoaddon.entity.ShadowCloneEntity;
 import com.sekwah.narutoaddon.entity.ai.WorkerTrace;
@@ -26,6 +28,8 @@ import com.sekwah.narutoaddon.registries.NarutoRegistries;
 import com.sekwah.narutoaddon.skills.Skill;
 import com.sekwah.narutoaddon.skills.SkillTree;
 import com.sekwah.narutoaddon.util.ModeStepAssist;
+import com.sekwah.narutoaddon.util.MobArts;
+import com.sekwah.narutoaddon.util.Targeting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
@@ -36,6 +40,8 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Mob;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -132,6 +138,29 @@ public final class NarutoDebugCommand {
                 .then(Commands.literal("grief").executes(ctx -> setBomb(ctx, true)))
                 .then(Commands.literal("safe").executes(ctx -> setBomb(ctx, false))));
 
+        // Test-module controls for mobs using jutsu: runtime on/off (config is only the default),
+        // the per-player play-time skip (jump straight to the two-hour chance ceiling) and status.
+        debug.then(Commands.literal("mobjutsu").requires(OP)
+                .executes(NarutoDebugCommand::showMobJutsu)
+                .then(Commands.literal("on").executes(ctx -> setMobJutsu(ctx, true)))
+                .then(Commands.literal("off").executes(ctx -> setMobJutsu(ctx, false)))
+                .then(Commands.literal("skip").executes(NarutoDebugCommand::skipMobJutsuTimer)));
+
+        // Visual stance override for aura testing: puts any ModeAura on the mob under the crosshair
+        // and hands the code to everyone already tracking it. Purely cosmetic; the mob's own style
+        // and techniques are untouched, and "none" clears the override.
+        debug.then(Commands.literal("mobaura").requires(OP)
+                .then(Commands.argument("aura", StringArgumentType.word())
+                        .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(
+                                ModeAura.names(), builder))
+                        .executes(NarutoDebugCommand::setMobAura)));
+
+        debug.then(Commands.literal("frienddamage").requires(OP)
+                .executes(NarutoDebugCommand::showFriendDamage)
+                .then(Commands.argument("percent", FloatArgumentType.floatArg(0.0f, 100.0f))
+                        .executes(ctx -> setFriendDamage(ctx,
+                                FloatArgumentType.getFloat(ctx, "percent")))));
+
         // Clone AI diagnostics: public, because the trace is log-only by default and any player
         // may need to capture a bug. clonelog is the new name; workerlog stays as a legacy alias.
         debug.then(cloneLogNode("clonelog"));
@@ -213,6 +242,86 @@ public final class NarutoDebugCommand {
                 .then(Commands.literal("list").executes(NarutoDebugCommand::listPresets)));
 
         dispatcher.register(Commands.literal("naruto").then(debug).then(MenuClickCommand.node()));
+    }
+
+    private static int showMobJutsu(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
+        ctx.getSource().sendSuccess(() -> Component.translatable(
+                "commands.narutoaddon.mobjutsu.status",
+                NarutoConfig.mobJutsuEnabled ? "ON" : "OFF",
+                com.sekwah.narutoaddon.util.MobJutsuProgress.describe(player)), false);
+        return Command.SINGLE_SUCCESS;
+    }
+
+    private static int setMobJutsu(CommandContext<CommandSourceStack> ctx, boolean enabled) {
+        NarutoConfig.setMobJutsuEnabled(enabled);
+        ctx.getSource().sendSuccess(() -> Component.translatable(
+                enabled ? "commands.narutoaddon.mobjutsu.on" : "commands.narutoaddon.mobjutsu.off"), true);
+        return Command.SINGLE_SUCCESS;
+    }
+
+    private static int skipMobJutsuTimer(CommandContext<CommandSourceStack> ctx)
+            throws CommandSyntaxException {
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
+        com.sekwah.narutoaddon.util.MobJutsuProgress.skipTimer(player);
+        ctx.getSource().sendSuccess(() -> Component.translatable(
+                "commands.narutoaddon.mobjutsu.skip"), true);
+        return Command.SINGLE_SUCCESS;
+    }
+
+    private static int setMobAura(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
+        String raw = StringArgumentType.getString(ctx, "aura");
+        int code = ModeAura.codeOfName(raw);
+        if (code < 0) {
+            ctx.getSource().sendFailure(Component.translatable(
+                    "commands.narutoaddon.mobaura.invalid", raw));
+            return 0;
+        }
+        Entity seen = Targeting.lookedAtEntity(player, 32.0d);
+        if (!(seen instanceof Mob mob) || mob instanceof ShadowCloneEntity) {
+            ctx.getSource().sendFailure(Component.translatable(
+                    "commands.narutoaddon.mobaura.no_target"));
+            return 0;
+        }
+        MobArts.setDebugAura(mob, code);
+        MobAuraBroadcast.resend(mob);
+        if (code == ModeAura.NONE) {
+            ctx.getSource().sendSuccess(() -> Component.translatable(
+                    "commands.narutoaddon.mobaura.cleared", mob.getDisplayName()), true);
+        } else {
+            ctx.getSource().sendSuccess(() -> Component.translatable(
+                    "commands.narutoaddon.mobaura.set", ModeAura.nameOf(code), mob.getDisplayName()),
+                    true);
+        }
+        return Command.SINGLE_SUCCESS;
+    }
+
+    private static int showFriendDamage(CommandContext<CommandSourceStack> ctx) {
+        ctx.getSource().sendSuccess(() -> Component.translatable(
+                "commands.narutomod.debug.frienddamage.show",
+                formatPercent(NarutoConfig.friendlyDamagePercent)), false);
+        return Command.SINGLE_SUCCESS;
+    }
+
+    private static int setFriendDamage(CommandContext<CommandSourceStack> ctx, float percent) {
+        NarutoConfig.setFriendlyDamagePercent(percent);
+        ctx.getSource().sendSuccess(() -> Component.translatable(
+                "commands.narutomod.debug.frienddamage.set",
+                formatPercent(NarutoConfig.friendlyDamagePercent)), true);
+        return Command.SINGLE_SUCCESS;
+    }
+
+    /** Formats a share percentage without locale dependent decimal commas or needless zeros. */
+    private static String formatPercent(float percent) {
+        if (percent == Math.round(percent)) {
+            return Integer.toString(Math.round(percent));
+        }
+        String text = String.format(java.util.Locale.ROOT, "%.2f", percent);
+        while (text.endsWith("0")) {
+            text = text.substring(0, text.length() - 1);
+        }
+        return text.endsWith(".") ? text.substring(0, text.length() - 1) : text;
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> cloneLogNode(String name) {

@@ -40,6 +40,12 @@ public class EnemyChakraEvents {
                 EnemyChakra.restore(e, EnemyChakra.max(e) * 0.01f);
             }
         }
+        // Consequences of a drained pool belong to a body whose chakra was taken by somebody else.
+        // A mob that spent its own pool on a technique is exhausted in its own way (its next cast
+        // is refused), but it is not show as a victim: no slow, blindness, weakness or silence.
+        if (!EnemyChakra.isExternallyDrained(e)) {
+            return;
+        }
         int tier = EnemyChakra.tier(EnemyChakra.ratio(e));
         if (tier >= 1) {
             e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 0, false, true));
@@ -69,7 +75,8 @@ public class EnemyChakraEvents {
         if (e.level().isClientSide()) {
             return;
         }
-        if (EnemyChakra.tier(EnemyChakra.ratio(e)) >= 5) {
+        if (EnemyChakra.isExternallyDrained(e)
+                && EnemyChakra.tier(EnemyChakra.ratio(e)) >= 5) {
             event.setCanceled(true);
         }
     }
@@ -82,7 +89,8 @@ public class EnemyChakraEvents {
         if (!(event.getEntity() instanceof Mob mob)) {
             return;
         }
-        if (EnemyChakra.tier(EnemyChakra.ratio(mob)) < 4) {
+        if (!EnemyChakra.isExternallyDrained(mob)
+                || EnemyChakra.tier(EnemyChakra.ratio(mob)) < 4) {
             return;
         }
         if (mob.getRandom().nextFloat() >= 0.15f) {

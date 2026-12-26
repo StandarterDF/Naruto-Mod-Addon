@@ -1,11 +1,13 @@
 package com.sekwah.narutoaddon.events;
 
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.TamableAnimal;
@@ -19,12 +21,15 @@ import net.minecraft.world.entity.player.Player;
 
 import com.sekwah.narutoaddon.abilities.AbilityUnlocks;
 import com.sekwah.narutoaddon.abilities.NarutoAbilities;
+import com.sekwah.narutoaddon.abilities.ToggleState;
 import com.sekwah.narutoaddon.abilities.jutsus.GenjutsuJutsuAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.KotoamatsukamiAbility;
+import com.sekwah.narutoaddon.abilities.jutsus.KuraiAbility;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutoaddon.config.NarutoConfig;
 import com.sekwah.narutoaddon.friends.Friends;
+import com.sekwah.narutoaddon.util.MobArts;
 import com.sekwah.narutoaddon.network.GenjutsuBroadcast;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -32,11 +37,13 @@ import net.minecraft.world.level.GameRules;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.ForgeEventFactory;
 import net.minecraftforge.event.entity.living.LivingChangeTargetEvent;
+import net.minecraftforge.event.entity.living.LivingDamageEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -77,12 +84,26 @@ public class GenjutsuEvents {
     /** How often a victim that has lost its target is given a new one, in ticks. */
     private static final int RETARGET_INTERVAL = 20;
 
+    /** Ten seconds without damaging the chosen target and the target is dropped. */
+    private static final int TARGET_STALL_TICKS = 200;
+
+    /** How long a target that could not be reached is skipped before it may be chosen again. */
+    private static final int TARGET_BLACKLIST_TICKS = 100;
+
+    private static final String TARGET_UUID_TAG = "narutoaddon:genjutsu_target_uuid";
+    private static final String TARGET_SINCE_TAG = "narutoaddon:genjutsu_target_since";
+    private static final String TARGET_BLACKLIST_UUID_TAG = "narutoaddon:genjutsu_target_blacklist";
+    private static final String TARGET_BLACKLIST_UNTIL_TAG = "narutoaddon:genjutsu_target_blacklist_until";
+
     /**
      * Chain of an eye-laid illusion on a clone's killer: how many more minds that victim can
      * still infect, how far it reaches, when its next infection may happen, and whether the
      * illusion was laid through a Rinnegan.
      */
     private static final String CHAIN_LEFT_TAG = "narutoaddon:genjutsu_chain_left";
+    /** Short immunity window granted by Kai; shared by every illusion path. */
+    private static final String KAI_IMMUNITY_TAG = "narutomod:kai_immunity_until";
+
     private static final String CHAIN_RADIUS_TAG = "narutoaddon:genjutsu_chain_radius";
     private static final String CHAIN_NEXT_TAG = "narutoaddon:genjutsu_chain_next";
     private static final String CHAIN_RINNEGAN_TAG = "narutoaddon:genjutsu_chain_rinnegan";
@@ -99,7 +120,20 @@ public class GenjutsuEvents {
      * @return whether the illusion actually landed; a mind already held is left alone
      */
     public static boolean apply(Player caster, Mob victim, int duration) {
-        return apply(caster, victim, duration, false);
+        return apply((Entity) caster, victim, duration, false, false);
+    }
+
+    /**
+     * The same illusion laid by a body that is not a player - a mob casting genjutsu on another
+     * mob (it fights its own kin) or on a player. Shared with the player path so the duration,
+     * the one-hold rule and the Rinnegan aftermath are identical for both kinds of caster.
+     */
+    public static boolean apply(Entity caster, Mob victim, int duration) {
+        return apply(caster, victim, duration, false, false);
+    }
+
+    public static boolean apply(Entity caster, Mob victim, int duration, boolean rinnegan) {
+        return apply(caster, victim, duration, rinnegan, false);
     }
 
     /**
@@ -112,7 +146,12 @@ public class GenjutsuEvents {
      *     itself into a minute-long stare.
      */
     public static boolean apply(Player caster, Mob victim, int duration, boolean rinnegan) {
-        return apply(caster, victim, duration, rinnegan, false);
+        return apply((Entity) caster, victim, duration, rinnegan, false);
+    }
+
+    public static boolean apply(Player caster, Mob victim, int duration, boolean rinnegan,
+                                boolean refreshExisting) {
+        return apply((Entity) caster, victim, duration, rinnegan, refreshExisting);
     }
 
     /**
@@ -121,9 +160,18 @@ public class GenjutsuEvents {
      * a plain illusion, so the victim's countdown has to move to the new duration instead of
      * expiring while the belief is still in force.
      */
-    public static boolean apply(Player caster, Mob victim, int duration, boolean rinnegan, boolean refreshExisting) {
+    public static boolean apply(Entity caster, Mob victim, int duration, boolean rinnegan,
+                                boolean refreshExisting) {
+        // Archetype traits: an illusionist's mind is closed to illusions, a ninja shakes half of
+        // one off.
+        if (isIllusionImmune(victim)) {
+            return false;
+        }
+        if (MobArts.hasTrait(victim, "ninja")) {
+            duration = Math.max(20, duration / 2);
+        }
         // Kai leaves a short window in which the mind refuses another illusion.
-        if (victim.getPersistentData().getLong("narutomod:kai_immunity_until") > victim.level().getGameTime()) {
+        if (isKaiShielded(victim)) {
             return false;
         }
         CompoundTag data = victim.getPersistentData();
@@ -151,8 +199,10 @@ public class GenjutsuEvents {
             data.remove(RINNEGAN_TAG);
         }
         // Only the caster gets a countdown tag over the victim; the illusion itself stays on the
-        // server (see GenjutsuBroadcast).
-        GenjutsuBroadcast.send(caster, victim, duration);
+        // server (see GenjutsuBroadcast). A mob caster has no client overlay to feed.
+        if (caster instanceof Player playerCaster) {
+            GenjutsuBroadcast.send(playerCaster, victim, duration);
+        }
         // Whatever it was about to hit, it is no longer its enemy.
         victim.setTarget(null);
         // Brain-driven mobs (piglin, hoglin, zoglin, warden) keep their target in ATTACK_TARGET,
@@ -173,12 +223,32 @@ public class GenjutsuEvents {
         return true;
     }
 
+    /**
+     * @return whether the victim's rolled archetype closes its mind to illusions. Callers that
+     *         charge chakra must ask this before {@link #apply}, so a refused illusion is
+     *         announced and paid for by nobody instead of vanishing silently.
+     */
+    public static boolean isIllusionImmune(Mob victim) {
+        // Cartographer bounty targets (mini-bosses and bosses alike) cannot be caught in an
+        // illusion at all: the note promises a shinobi who simply does not fall for it.
+        return MobArts.hasTrait(victim, "illusionist") || MobArts.isContractTarget(victim);
+    }
+
+    /** @return whether a recent Kai still shields this mind from a new illusion. */
+    public static boolean isKaiShielded(LivingEntity victim) {
+        return victim.getPersistentData().getLong(KAI_IMMUNITY_TAG) > victim.level().getGameTime();
+    }
+
     /** Removes any chain-spread state from a mind. */
     private static void clearChain(CompoundTag data) {
         data.remove(CHAIN_LEFT_TAG);
         data.remove(CHAIN_RADIUS_TAG);
         data.remove(CHAIN_NEXT_TAG);
         data.remove(CHAIN_RINNEGAN_TAG);
+        data.remove(TARGET_UUID_TAG);
+        data.remove(TARGET_SINCE_TAG);
+        data.remove(TARGET_BLACKLIST_UUID_TAG);
+        data.remove(TARGET_BLACKLIST_UNTIL_TAG);
     }
 
     /**
@@ -288,6 +358,11 @@ public class GenjutsuEvents {
      * @return whether the illusion actually landed
      */
     public static boolean apply(Player caster, Player victim, int duration) {
+        return apply((Entity) caster, victim, duration);
+    }
+
+    /** The same player-victim illusion with either a player or a mob as the caster. */
+    public static boolean apply(Entity caster, Player victim, int duration) {
         // Server-wide switch: a caller that slipped past the ability's own check must not turn the
         // illusion on in a world that has refused it.
         if (!NarutoConfig.genjutsuOnPlayers) {
@@ -296,12 +371,15 @@ public class GenjutsuEvents {
         if (victim.getTags().contains("narutomod:genjutsu_resistant")) {
             return false;
         }
-        if (victim.getPersistentData().getLong("narutomod:kai_immunity_until") > victim.level().getGameTime()) {
+        if (isKaiShielded(victim)) {
             return false;
         }
         CompoundTag data = victim.getPersistentData();
         long now = victim.level().getGameTime();
         if (data.getLong(END_TAG) > now && caster.getUUID().equals(parseUuid(data.getString(CASTER_TAG)))) {
+            return false;
+        }
+        if (!playerFallsForIllusion(victim)) {
             return false;
         }
         data.putLong(END_TAG, now + duration);
@@ -314,6 +392,101 @@ public class GenjutsuEvents {
                     24, 0.5d, 0.7d, 0.5d, 0.02d);
         }
         return true;
+    }
+
+    /**
+     * How likely a genjutsu is to take a player who wears each mode. These are intentionally
+     * different per mode: a stronger mode reaches deeper into the body and mind, so it leaves less
+     * room for an illusion. Missing modes (utility toggles, minor stances) do not resist (100%).
+     */
+    private static final Map<ResourceLocation, Float> MODE_GENJUTSU_CHANCE = Map.ofEntries(
+            // Eyes
+            Map.entry(mode("sharingan"), 0.75f),
+            Map.entry(mode("byakugan"), 0.85f),
+            Map.entry(mode("rinnegan"), 0.45f),
+            Map.entry(mode("senrigan"), 0.50f),
+            Map.entry(mode("dharma_eye"), 0.35f),
+            Map.entry(mode("tenseigan"), 0.40f),
+            // Body modes and transformations
+            Map.entry(mode("chakra_cloak"), 0.90f),
+            Map.entry(mode("tailed_cloak"), 0.80f),
+            Map.entry(mode("divided_cloak"), 0.90f),
+            Map.entry(mode("perfect_cloak"), 0.50f),
+            Map.entry(mode("curse_seal_one"), 0.90f),
+            Map.entry(mode("curse_seal_two"), 0.75f),
+            Map.entry(mode("lightning_mode"), 0.90f),
+            Map.entry(mode("kamui_phasing"), 0.65f),
+            Map.entry(mode("outer_armor"), 0.70f),
+            Map.entry(mode("susanoo"), 0.60f),
+            Map.entry(mode("susanoo_kagutsuchi"), 0.55f),
+            Map.entry(mode("gudodama_form"), 0.20f),
+            Map.entry(mode("gudodama_guard"), 0.20f),
+            Map.entry(mode("otsutsuki_will"), 0.25f),
+            Map.entry(mode("six_paths_mode"), 0.00f),
+            // Minor combat stances: a sliver of resistance, not a true defence
+            Map.entry(mode("chakra_fist"), 0.95f),
+            Map.entry(mode("drunken_fist"), 0.95f),
+            Map.entry(mode("kamae"), 0.95f),
+            Map.entry(mode("palm_block"), 0.95f),
+            Map.entry(mode("flame_fist"), 0.95f),
+            Map.entry(mode("water_hand"), 0.95f),
+            Map.entry(mode("bleeding_blade"), 0.95f),
+            Map.entry(mode("elemental_edge"), 0.95f),
+            Map.entry(mode("size_expansion"), 0.95f),
+            Map.entry(mode("juken_stance"), 0.95f));
+
+    private static ResourceLocation mode(String path) {
+        return new ResourceLocation("narutoaddon", path);
+    }
+
+    /**
+     * @return the chance in [0, 1] that an illusion laid on this player takes hold. The strongest
+     *         active mode wins (lowest chance): Six Paths 0%, Dharma Eye 35%, Rinnegan 45%,
+     *         Senrigan/Perfect Cloak 50%, Tenseigan 40%, Sharingan 75%, and so on; a player with
+     *         none or only utility modes is taken at 100%.
+     */
+    public static float playerGenjutsuChance(Player victim) {
+        if (victim == null) {
+            return 1.0f;
+        }
+        INinjaData data = victim.getCapability(NinjaCapabilityHandler.NINJA_DATA).resolve().orElse(null);
+        if (data == null) {
+            return 1.0f;
+        }
+        float chance = 1.0f;
+        for (ResourceLocation active : ToggleState.activeToggles(data)) {
+            Float modeChance = MODE_GENJUTSU_CHANCE.get(active);
+            if (modeChance != null && modeChance < chance) {
+                chance = modeChance;
+            }
+        }
+        if (data.isSageMode()) {
+            chance = Math.min(chance, 0.55f);
+        }
+        int gates = data.getGateCount();
+        if (gates > 0) {
+            float gatesChance = gates >= 8 ? 0.35f
+                    : gates >= 6 ? 0.55f
+                    : gates >= 4 ? 0.75f
+                    : 0.90f;
+            chance = Math.min(chance, gatesChance);
+        }
+        return chance;
+    }
+
+    /** Rolls the player's resistances once for an illusion that is about to land. */
+    public static boolean playerFallsForIllusion(Player victim) {
+        if (victim == null) {
+            return false;
+        }
+        float chance = playerGenjutsuChance(victim);
+        if (chance <= 0.0f) {
+            return false;
+        }
+        if (chance >= 1.0f) {
+            return true;
+        }
+        return victim.getRandom().nextFloat() < chance;
     }
 
     /** Drops the illusion early. */
@@ -345,6 +518,10 @@ public class GenjutsuEvents {
         CompoundTag data = victim.getPersistentData();
         data.remove(END_TAG);
         data.remove(CASTER_TAG);
+        // Blinding illusions laid by mobs or the Kurai technique keep their own expiry tags; a
+        // successful Kai has to wipe those too or the next look would still count as blinded.
+        data.remove("narutomod:player_genjutsu_until");
+        data.remove(com.sekwah.narutoaddon.abilities.jutsus.KuraiAbility.UNTIL_TAG);
         victim.removeEffect(MobEffects.DARKNESS);
         victim.removeEffect(MobEffects.CONFUSION);
         victim.removeEffect(MobEffects.BLINDNESS);
@@ -382,6 +559,37 @@ public class GenjutsuEvents {
     public static boolean isUnderGenjutsu(Mob mob) {
         return mob.getPersistentData().contains(END_TAG);
     }
+
+    /**
+     * Carries every illusion mark from one mob body to another that takes its place - a henge
+     * disguise swapping back to the mob underneath. The disguise is a separate entity and holds
+     * the illusion laid on it; without this copy the restored body comes back clean and the
+     * countdown over the old body is left orphaned.
+     */
+    public static void copyState(Mob from, Mob to) {
+        CompoundTag src = from.getPersistentData();
+        CompoundTag dst = to.getPersistentData();
+        for (String key : ILLUSION_STATE_TAGS) {
+            if (src.contains(key)) {
+                dst.put(key, src.get(key).copy());
+            } else {
+                dst.remove(key);
+            }
+        }
+    }
+
+    /** Every persistent tag that describes a mob's mental (illusion) state. */
+    private static final String[] ILLUSION_STATE_TAGS = {
+            END_TAG, CASTER_TAG, RINNEGAN_TAG,
+            TARGET_UUID_TAG, TARGET_SINCE_TAG,
+            TARGET_BLACKLIST_UUID_TAG, TARGET_BLACKLIST_UNTIL_TAG,
+            CHAIN_LEFT_TAG, CHAIN_RADIUS_TAG, CHAIN_NEXT_TAG, CHAIN_RINNEGAN_TAG,
+            KAI_IMMUNITY_TAG,
+            KotoamatsukamiAbility.UNTIL_TAG, KotoamatsukamiAbility.SOURCE_TAG,
+            KuraiAbility.UNTIL_TAG,
+            MobArts.TAG_KOTO_UNTIL, MobArts.TAG_KOTO_SOURCE,
+            "narutoaddon:mob_tsukuyomi_until"
+    };
 
     /** @return whether the player is currently under the illusion. */
     public static boolean isUnderGenjutsu(Player player) {
@@ -487,6 +695,23 @@ public class GenjutsuEvents {
         }
     }
 
+    /** A hit on the currently tracked target refreshes the ten-second stuck timer. */
+    @SubscribeEvent
+    public static void onDealtDamage(LivingDamageEvent event) {
+        if (event.isCanceled() || event.getEntity().level().isClientSide
+                || event.getAmount() <= 0.0f) {
+            return;
+        }
+        Entity attacker = event.getSource().getEntity();
+        if (!(attacker instanceof Mob mob) || !isUnderGenjutsu(mob)) {
+            return;
+        }
+        CompoundTag data = mob.getPersistentData();
+        if (event.getEntity().getStringUUID().equals(data.getString(TARGET_UUID_TAG))) {
+            data.putLong(TARGET_SINCE_TAG, mob.level().getGameTime());
+        }
+    }
+
     @SubscribeEvent
     public static void onLivingTick(LivingEvent.LivingTickEvent event) {
         LivingEntity entity = event.getEntity();
@@ -497,8 +722,10 @@ public class GenjutsuEvents {
             if (!isUnderGenjutsu(mob)) {
                 return;
             }
-            if (mob.level().getGameTime() >= getEnd(mob)) {
-                if (mob.getPersistentData().getBoolean(RINNEGAN_TAG)) {
+            long now = mob.level().getGameTime();
+            CompoundTag data = mob.getPersistentData();
+            if (now >= getEnd(mob)) {
+                if (data.getBoolean(RINNEGAN_TAG)) {
                     breakUnderRinnegan(mob);
                 }
                 clear(mob);
@@ -527,6 +754,22 @@ public class GenjutsuEvents {
             if (target != null && !isValidVictim(mob, target)) {
                 setAttackTarget(mob, null);
                 target = null;
+            }
+            if (target == null) {
+                data.remove(TARGET_UUID_TAG);
+                data.remove(TARGET_SINCE_TAG);
+            } else if (!target.getStringUUID().equals(data.getString(TARGET_UUID_TAG))) {
+                data.putString(TARGET_UUID_TAG, target.getStringUUID());
+                data.putLong(TARGET_SINCE_TAG, now);
+            } else if (now - data.getLong(TARGET_SINCE_TAG) >= TARGET_STALL_TICKS) {
+                // Stuck on a target it cannot reach or hit for ten seconds: drop it and skip it
+                // for a short while so it can pick somebody reachable instead.
+                data.putString(TARGET_BLACKLIST_UUID_TAG, target.getStringUUID());
+                data.putLong(TARGET_BLACKLIST_UNTIL_TAG, now + TARGET_BLACKLIST_TICKS);
+                setAttackTarget(mob, null);
+                target = null;
+                data.remove(TARGET_UUID_TAG);
+                data.remove(TARGET_SINCE_TAG);
             }
             // A piglin's fight activity validates its target through ANGRY_AT, and its
             // StopAttackingIfTargetInvalid erases anything that is not that grudge. Keep the grudge
@@ -581,6 +824,9 @@ public class GenjutsuEvents {
         if (candidate == mob || !candidate.isAlive()) {
             return false;
         }
+        if (isTargetBlacklisted(mob, candidate)) {
+            return false;
+        }
         UUID casterId = getCasterUUID(mob);
         Player caster = getCaster(mob);
         // The ordinary genjutsu hides players from its victim completely: not the caster, not
@@ -615,6 +861,13 @@ public class GenjutsuEvents {
             return false;
         }
         return true;
+    }
+
+    /** @return whether this candidate was recently dropped as unreachable by the victim. */
+    public static boolean isTargetBlacklisted(Mob mob, Entity candidate) {
+        CompoundTag data = mob.getPersistentData();
+        return data.getLong(TARGET_BLACKLIST_UNTIL_TAG) > mob.level().getGameTime()
+                && candidate.getStringUUID().equals(data.getString(TARGET_BLACKLIST_UUID_TAG));
     }
 
     /** @return whether the mob is still held by a Kotoamatsukami belief (the charmed-body mode). */
