@@ -183,7 +183,8 @@ public final class CloneTacticalPlanner {
                 owner.getBoundingBox().inflate(96.0d),
                 other -> other != self && other.isAlive() && other.isOwnedBy(owner)
                         && !other.isWorker() && !other.isMeditating()
-                        && !other.isIllusion() && !other.isDecoy());
+                        && !other.isIllusion() && !other.isDecoy()
+                        && !com.sekwah.narutoaddon.events.ImpureResurrectionEvents.isSummon(other));
         for (ShadowCloneEntity other : others) {
             c.squadSize++;
             boolean support = Tempo.SUPPORT.name().equalsIgnoreCase(
@@ -205,6 +206,7 @@ public final class CloneTacticalPlanner {
         List<ShadowCloneEntity> others = level.getEntitiesOfClass(ShadowCloneEntity.class,
                 owner.getBoundingBox().inflate(48.0d),
                 other -> other != self && other.isAlive() && other.isOwnedBy(owner)
+                        && !com.sekwah.narutoaddon.events.ImpureResurrectionEvents.isSummon(other)
                         && other.getPersistentData().getBoolean(CloneAdaptiveArts.TAG_HOLDING_SHADOW));
         return !others.isEmpty();
     }
@@ -299,7 +301,7 @@ public final class CloneTacticalPlanner {
         c.rasenganReady = c.rasengan75
                 && CloneCooldowns.ready(clone, "rasengan")
                 && CloneCooldowns.squadReady(clone, owner, "rasengan")
-                && CloneCooldowns.squadUntil(owner, "rasengan_busy") <= now
+                && CloneCooldowns.squadUntil(clone, owner, "rasengan_busy") <= now
                 && CloneSelfArts.canSpend(clone, RASENGAN_COST);
         return c;
     }

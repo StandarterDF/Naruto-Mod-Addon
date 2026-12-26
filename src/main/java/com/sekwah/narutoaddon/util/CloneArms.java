@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.util;
 
 import com.sekwah.narutoaddon.abilities.NarutoAbilities;
+import com.sekwah.narutoaddon.abilities.ToggleState;
 import com.sekwah.narutoaddon.abilities.jutsus.ChakraCloakAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.PerfectCloakAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.TailedCloakAbility;
@@ -73,11 +74,11 @@ public final class CloneArms {
         if (data == null) {
             return;
         }
-        if (PerfectCloakAbility.isActive(caster)) {
+        if (PerfectCloakAbility.isActive(caster) || ToggleState.isActive(data, PerfectCloakAbility.ID)) {
             perfectArms(level, clone, caster, data);
-        } else if (TailedCloakAbility.isActive(caster)) {
+        } else if (TailedCloakAbility.isActive(caster) || ToggleState.isActive(data, TailedCloakAbility.ID)) {
             tailedSweep(level, clone, caster, data);
-        } else if (ChakraCloakAbility.isActive(caster)) {
+        } else if (ChakraCloakAbility.isActive(caster) || ToggleState.isActive(data, ChakraCloakAbility.ID)) {
             chakraTail(level, clone, caster, data);
         }
     }

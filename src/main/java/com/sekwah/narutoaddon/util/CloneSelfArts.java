@@ -1,12 +1,15 @@
 package com.sekwah.narutoaddon.util;
 
 import com.sekwah.narutoaddon.abilities.AbilityUnlocks;
+import com.sekwah.narutoaddon.abilities.ToggleState;
 import com.sekwah.narutoaddon.abilities.jutsus.ChakraTransferAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.DividedCloakAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.RinneganAbility;
+import com.sekwah.narutoaddon.abilities.jutsus.SixPathsModeAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.TenseiganAbility;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
+import com.sekwah.narutoaddon.entity.ImpurePlayerEntity;
 import com.sekwah.narutoaddon.entity.ShadowCloneEntity;
 import com.sekwah.narutoaddon.entity.ai.WorkerTrace;
 import com.sekwah.narutoaddon.events.GenjutsuEvents;
@@ -161,13 +164,17 @@ public final class CloneSelfArts {
             if (TenseiganAbility.isActive(data) && tick % GRAVITY_PULSE_INTERVAL == 0) {
                 gravityPulse(clone, owner, data);
             }
-            if (DividedCloakAbility.isActive(owner) && tick % CLOAK_SHARE_INTERVAL == 0) {
+            boolean endless = clone instanceof ImpurePlayerEntity;
+            if (!endless && (DividedCloakAbility.isActive(owner)
+                    || ToggleState.isActive(data, DividedCloakAbility.ID))
+                    && tick % CLOAK_SHARE_INTERVAL == 0) {
                 dividedShare(clone, owner, data);
             }
-            if (tick % TRANSFER_INTERVAL == 0) {
+            if (!endless && tick % TRANSFER_INTERVAL == 0) {
                 chakraTransfer(clone, owner, data);
             }
-            if (SixPathsEsotericEvents.isSixPathsActive(owner)) {
+            if (SixPathsEsotericEvents.isSixPathsActive(owner)
+                    || ToggleState.isActive(data, SixPathsModeAbility.ID)) {
                 yinYang(clone, owner);
                 sixPathsCleanse(clone, owner);
             }
@@ -413,6 +420,11 @@ public final class CloneSelfArts {
     // 4. Yin-Yang: a Six Paths caster's copy mends the caster's wounds and shores up its own body.
     // ---------------------------------------------------------------------------------------------
     private static void yinYang(ShadowCloneEntity clone, Player owner) {
+        boolean impure = clone instanceof ImpurePlayerEntity;
+        if (impure && !CloneCooldowns.ready(clone, "self_yin_yang")) {
+            return;
+        }
+        boolean changed = false;
         if (owner.getHealth() < owner.getMaxHealth()
                 && owner.distanceToSqr(clone) <= YINYANG_RADIUS * YINYANG_RADIUS
                 && canSpend(clone, YINYANG_OWNER_COST)) {
@@ -421,12 +433,17 @@ public final class CloneSelfArts {
             if (heal > 0.0f) {
                 owner.heal(heal);
                 clone.useCloneChakra(YINYANG_OWNER_COST);
+                changed = true;
             }
         }
         if (clone.getAbsorptionAmount() < YINYANG_ABSORPTION_CAP && canSpend(clone, YINYANG_SELF_COST)) {
             float target = Math.min(YINYANG_ABSORPTION_CAP, clone.getAbsorptionAmount() + YINYANG_SELF_COST);
             clone.setAbsorptionAmount(target);
             clone.useCloneChakra(YINYANG_SELF_COST);
+            changed = true;
+        }
+        if (changed && impure) {
+            CloneCooldowns.set(clone, "self_yin_yang", 60);
         }
     }
 
@@ -486,6 +503,10 @@ public final class CloneSelfArts {
     // 5. Katsuyu: a sage's copy lends the slug's mending to the caster and every ally nearby.
     // ---------------------------------------------------------------------------------------------
     private static void katsuyu(ShadowCloneEntity clone, Player owner) {
+        boolean impure = clone instanceof ImpurePlayerEntity;
+        if (impure && !CloneCooldowns.ready(clone, "self_katsuyu")) {
+            return;
+        }
         if (!canSpend(clone, KATSUYU_COST)) {
             return;
         }
@@ -512,6 +533,9 @@ public final class CloneSelfArts {
         }
         if (healed) {
             clone.useCloneChakra(KATSUYU_COST);
+            if (impure) {
+                CloneCooldowns.set(clone, "self_katsuyu", 80);
+            }
         }
     }
 
@@ -540,10 +564,17 @@ public final class CloneSelfArts {
         if (!SkillTree.hasUnlock(data.getSkillData().getUnlocked(), MEDIC_UNLOCK)) {
             return;
         }
+        boolean impure = clone instanceof ImpurePlayerEntity;
+        if (impure && !CloneCooldowns.ready(clone, "self_medic")) {
+            return;
+        }
         float missing = owner.getMaxHealth() - owner.getHealth();
         float heal = Math.min(Math.max(MEDIC_HEAL_MIN, owner.getMaxHealth() * MEDIC_HEAL_SHARE), missing);
         if (heal > 0.0f) {
             owner.heal(heal);
+            if (impure) {
+                CloneCooldowns.set(clone, "self_medic", 80);
+            }
         }
     }
 
@@ -569,10 +600,15 @@ public final class CloneSelfArts {
         if (clone.distanceToSqr(owner) > EMERGENCY_RADIUS * EMERGENCY_RADIUS) {
             return;
         }
-        if (SixPathsEsotericEvents.isSixPathsActive(owner) || data.isSageMode()) {
+        if (SixPathsEsotericEvents.isSixPathsActive(owner)
+                || ToggleState.isActive(data, SixPathsModeAbility.ID) || data.isSageMode()) {
             return;
         }
         if (clone.getCloneChakra() < EMERGENCY_COST) {
+            return;
+        }
+        boolean impure = clone instanceof ImpurePlayerEntity;
+        if (impure && !CloneCooldowns.ready(clone, "self_emergency")) {
             return;
         }
         float missing = owner.getMaxHealth() - owner.getHealth();
@@ -583,6 +619,9 @@ public final class CloneSelfArts {
         }
         owner.heal(heal);
         clone.useCloneChakra(EMERGENCY_COST);
+        if (impure) {
+            CloneCooldowns.set(clone, "self_emergency", 80);
+        }
         if (clone.level() instanceof ServerLevel level) {
             level.sendParticles(ParticleTypes.HAPPY_VILLAGER,
                     owner.getX(), owner.getY() + owner.getBbHeight() * 0.6d, owner.getZ(),

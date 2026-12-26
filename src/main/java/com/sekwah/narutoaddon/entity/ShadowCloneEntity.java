@@ -423,7 +423,7 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
      */
     private String traceId = newTraceId();
 
-    public ShadowCloneEntity(EntityType<ShadowCloneEntity> type, Level level) {
+    public ShadowCloneEntity(EntityType<? extends ShadowCloneEntity> type, Level level) {
         super(type, level);
         this.xpReward = 0;
         // Clones only ever leave when their timer runs out, never because the player wandered off.
@@ -1397,6 +1397,11 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
         return fluid.is(FluidTags.LAVA) && this.lavaWalking;
     }
 
+    /** @return whether the copy is currently held on the surface of water (and powder snow). */
+    public boolean isWaterWalking() {
+        return this.waterWalking;
+    }
+
     /**
      * The film keeps the copy from burning on the lava it is standing on.
      *
@@ -1603,6 +1608,14 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
     @Override
     public void die(DamageSource damageSource) {
         WorkerTrace.event(this, "DEFEATED", "source=" + damageSource.getMsgId());
+        if (!this.level().isClientSide) {
+            // A clone made while its caster held a splash or lingering potion throws that potion
+            // where the clone falls: a one-shot splash or a standard lingering cloud.
+            ItemStack deathPotion = com.sekwah.narutoaddon.util.MobArts.takeCloneDeathPotion(this);
+            if (!deathPotion.isEmpty()) {
+                com.sekwah.narutoaddon.util.MobArts.throwClonePotion(this.level(), this, deathPotion);
+            }
+        }
         if (this.explosive && !this.level().isClientSide) {
             this.explode();
         }
@@ -2627,9 +2640,14 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
         this.syncCloneIndex();
     }
 
+    /** Whether this body belongs in the shadow-clone roster used by clone recall. */
+    protected boolean shouldSyncCloneIndex() {
+        return true;
+    }
+
     /** Writes this clone into the world's clone roster, refreshing its last known position. */
     private void syncCloneIndex() {
-        if (!(this.level() instanceof ServerLevel serverLevel)) {
+        if (!this.shouldSyncCloneIndex() || !(this.level() instanceof ServerLevel serverLevel)) {
             return;
         }
         MinecraftServer server = serverLevel.getServer();

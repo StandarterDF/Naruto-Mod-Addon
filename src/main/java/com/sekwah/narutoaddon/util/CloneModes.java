@@ -30,6 +30,7 @@ import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutoaddon.capabilities.dharma.DharmaWheel;
 import com.sekwah.narutoaddon.client.renderer.ModeAura;
+import com.sekwah.narutoaddon.entity.ImpurePlayerEntity;
 import com.sekwah.narutoaddon.entity.ShadowCloneEntity;
 import com.sekwah.narutoaddon.entity.ai.WorkerTrace;
 import com.sekwah.narutoaddon.friends.Friends;
@@ -98,6 +99,9 @@ public final class CloneModes {
 
     /** @return the ninja data of whoever is really acting, or null when there is no such player. */
     public static INinjaData dataOf(Entity attacker) {
+        if (attacker instanceof ImpurePlayerEntity revived) {
+            return revived.getSnapshotData();
+        }
         Player caster = casterOf(attacker);
         return caster == null ? null
                 : caster.getCapability(NinjaCapabilityHandler.NINJA_DATA).resolve().orElse(null);
@@ -138,15 +142,12 @@ public final class CloneModes {
         }
 
         // A cloak has no aura of its own while it burns quietly, so the copy is given one.
-        Player caster = casterOf(clone);
-        if (caster != null) {
-            if (ToggleState.isActive(data, TailedCloakAbility.ID)) {
-                level.sendParticles(ParticleTypes.FLAME, x, y, z, 3, 0.25d, 0.3d, 0.25d, 0.01d);
-            } else if (ToggleState.isActive(data, ChakraCloakAbility.ID)) {
-                level.sendParticles(ParticleTypes.ENCHANT, x, y, z, 3, 0.25d, 0.25d, 0.25d, 0.02d);
-            } else if (SixPathsModeAbility.isActive(caster)) {
-                level.sendParticles(ParticleTypes.END_ROD, x, y, z, 2, 0.3d, 0.3d, 0.3d, 0.01d);
-            }
+        if (ToggleState.isActive(data, TailedCloakAbility.ID)) {
+            level.sendParticles(ParticleTypes.FLAME, x, y, z, 3, 0.25d, 0.3d, 0.25d, 0.01d);
+        } else if (ToggleState.isActive(data, ChakraCloakAbility.ID)) {
+            level.sendParticles(ParticleTypes.ENCHANT, x, y, z, 3, 0.25d, 0.25d, 0.25d, 0.02d);
+        } else if (ToggleState.isActive(data, SixPathsModeAbility.ID)) {
+            level.sendParticles(ParticleTypes.END_ROD, x, y, z, 2, 0.3d, 0.3d, 0.3d, 0.01d);
         }
     }
 
@@ -363,22 +364,28 @@ public final class CloneModes {
                 // thickest echo of all - but still an echo, not the shell itself.
                 data != null && SusanooAbility.isActive(data)
                         ? SusanooAbility.shieldMax(data) * SUSANOO_SHARE : 0.0f,
-                SixPathsModeAbility.isActive(caster)
+                ToggleState.isActive(data, SixPathsModeAbility.ID)
+                        || SixPathsModeAbility.isActive(caster)
                         ? masteryGuard(data, NarutoAbilities.SIX_PATHS_MODE.get(),
                                 SIX_PATHS_GUARD, SIX_PATHS_GUARD_MASTERY) : 0.0f,
-                PerfectCloakAbility.isActive(caster)
+                ToggleState.isActive(data, PerfectCloakAbility.ID)
+                        || PerfectCloakAbility.isActive(caster)
                         ? masteryGuard(data, NarutoAbilities.PERFECT_CLOAK.get(),
                                 PERFECT_CLOAK_GUARD, PERFECT_CLOAK_GUARD_MASTERY) : 0.0f,
-                TailedCloakAbility.isActive(caster)
+                ToggleState.isActive(data, TailedCloakAbility.ID)
+                        || TailedCloakAbility.isActive(caster)
                         ? masteryGuard(data, NarutoAbilities.TAILED_CLOAK.get(),
                                 TAILED_CLOAK_GUARD, TAILED_CLOAK_GUARD_MASTERY) : 0.0f,
-                DividedCloakAbility.isActive(caster)
+                ToggleState.isActive(data, DividedCloakAbility.ID)
+                        || DividedCloakAbility.isActive(caster)
                         ? masteryGuard(data, NarutoAbilities.DIVIDED_CLOAK.get(),
                                 DIVIDED_CLOAK_GUARD, DIVIDED_CLOAK_GUARD_MASTERY) : 0.0f,
-                ChakraCloakAbility.isActive(caster)
+                ToggleState.isActive(data, ChakraCloakAbility.ID)
+                        || ChakraCloakAbility.isActive(caster)
                         ? masteryGuard(data, NarutoAbilities.CHAKRA_CLOAK.get(),
                                 CHAKRA_CLOAK_GUARD, CHAKRA_CLOAK_GUARD_MASTERY) : 0.0f,
-                LightningModeAbility.isActive(caster)
+                ToggleState.isActive(data, LightningModeAbility.ID)
+                        || LightningModeAbility.isActive(caster)
                         ? masteryGuard(data, NarutoAbilities.LIGHTNING_MODE.get(),
                                 LIGHTNING_MODE_GUARD, LIGHTNING_MODE_GUARD_MASTERY) : 0.0f,
                 // The gates are counted rather than toggled, so the body they lend grows per gate.
@@ -431,7 +438,8 @@ public final class CloneModes {
         refreshGuard(clone);
         INinjaData data = dataOf(clone);
         Player caster = casterOf(clone);
-        clone.setMaxUpStep(caster == null ? stepHeight(data) : ModeStepAssist.stepHeight(caster, data));
+        clone.setMaxUpStep(clone instanceof ImpurePlayerEntity || caster == null
+                ? stepHeight(data) : ModeStepAssist.stepHeight(caster, data));
         applyAttributes(clone, data);
         syncEyeCapacity(clone, data);
     }

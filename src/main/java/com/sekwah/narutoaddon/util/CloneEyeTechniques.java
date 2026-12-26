@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.util;
 
 import com.sekwah.narutoaddon.abilities.AbilityUnlocks;
+import com.sekwah.narutoaddon.abilities.ToggleState;
 import com.sekwah.narutoaddon.abilities.jutsus.ArmorCollapseAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.BlackRodThrowAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.DharmaEyeAbility;
@@ -19,6 +20,7 @@ import com.sekwah.narutoaddon.damagetypes.NarutoDamageTypes;
 import com.sekwah.narutoaddon.entity.ShadowCloneEntity;
 import com.sekwah.narutoaddon.entity.ai.WorkerTrace;
 import com.sekwah.narutoaddon.entity.jutsuprojectile.ChakraOrbEntity;
+import com.sekwah.narutoaddon.events.ArmorCollapseEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -28,11 +30,9 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -98,9 +98,6 @@ public final class CloneEyeTechniques {
     private static final int ARMOR_CD = 300;
     private static final int ARMOR_SQUAD_CD = 120;
     private static final double ARMOR_RANGE = 4.5d;
-    private static final float ARMOR_BASE_DAMAGE = 18.0f;
-    private static final float ARMOR_BASE_SHARE = 0.04f;
-    private static final float ARMOR_MAX_SHARE = 0.06f;
 
     private static final float ROD_COST = 20.0f;
     private static final int ROD_CD = 400;
@@ -108,6 +105,9 @@ public final class CloneEyeTechniques {
     private static final double ROD_RANGE = 16.0d;
     private static final double ROD_MIN_RANGE = 3.0d;
     private static final float ROD_BASE_DAMAGE = 8.0f;
+    private static final float ROD_MAX_DAMAGE = 24.0f;
+    private static final float ROD_BASE_SHARE = 0.01f;
+    private static final float ROD_MAX_SHARE = 0.015f;
     private static final int ROD_BASE_PIN = 140;
     private static final float ROD_CONTROL_HP_CAP = 250.0f;
 
@@ -163,7 +163,9 @@ public final class CloneEyeTechniques {
         }
         CompoundTag tag = clone.getPersistentData();
         int count = orbs(clone);
-        boolean supplied = TenseiganAbility.isActive(data) || SixPathsModeAbility.isActive(owner);
+        boolean supplied = TenseiganAbility.isActive(data)
+                || ToggleState.isActive(data, SixPathsModeAbility.ID)
+                || SixPathsModeAbility.isActive(owner);
         if (!supplied || count >= MAX_ORBS) {
             if (tag.contains(TAG_NEXT_ORB)) {
                 tag.remove(TAG_NEXT_ORB);
@@ -538,22 +540,12 @@ public final class CloneEyeTechniques {
         }
         CloneCooldowns.set(clone, "armor_collapse", ARMOR_CD);
         CloneCooldowns.setSquad(clone, owner, "armor_collapse", ARMOR_SQUAD_CD);
-        boolean stripped = false;
-        for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST,
-                EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
-            ItemStack stack = target.getItemBySlot(slot);
-            if (!stack.isEmpty()) {
-                target.spawnAtLocation(stack.copy());
-                target.setItemSlot(slot, ItemStack.EMPTY);
-                stripped = true;
-            }
-        }
-        float damage = Mastery.scaledBonus(data, ArmorCollapseAbility.ID, ARMOR_BASE_DAMAGE);
-        float share = Mastery.scaled(data, ArmorCollapseAbility.ID, ARMOR_BASE_SHARE, ARMOR_MAX_SHARE);
-        float amount = ScalingDamage.percentOrFlat(target,
-                ChakraScaling.scaleFlat(data, damage), share);
+        int armorBefore = ArmorCollapseEvents.collapseArmorPartially(target, owner);
+        float amount = ArmorCollapseEvents.cloneDamageForArmor(armorBefore);
         KillCredit.creditHelper(clone, target);
-        target.hurt(clone.damageSources().indirectMagic(clone, owner), amount);
+        if (amount > 0.0f) {
+            target.hurt(clone.damageSources().indirectMagic(clone, owner), amount);
+        }
         target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 300, 1));
         Vec3 center = target.getBoundingBox().getCenter();
         level.sendParticles(ParticleTypes.CRIT, center.x, center.y, center.z,
@@ -561,7 +553,7 @@ public final class CloneEyeTechniques {
         level.sendParticles(ParticleTypes.ENCHANTED_HIT, center.x, center.y, center.z,
                 16, 0.3d, 0.3d, 0.3d, 0.1d);
         WorkerTrace.event(clone, "CLONE_TECH", "technique=armor_collapse target="
-                + target.getName().getString() + (stripped ? " armor=stripped" : " armor=none")
+                + target.getName().getString() + " armor_before=" + armorBefore
                 + " damage=" + String.format(Locale.ROOT, "%.1f", amount));
         return true;
     }
@@ -589,11 +581,13 @@ public final class CloneEyeTechniques {
         }
         CloneCooldowns.set(clone, "black_rod_throw", ROD_CD);
         CloneCooldowns.setSquad(clone, owner, "black_rod_throw", ROD_SQUAD_CD);
-        float damage = Mastery.scaledBonus(data, BlackRodThrowAbility.ID, ROD_BASE_DAMAGE);
+        float damage = Mastery.scaled(data, BlackRodThrowAbility.ID, ROD_BASE_DAMAGE, ROD_MAX_DAMAGE);
+        float share = Mastery.scaled(data, BlackRodThrowAbility.ID, ROD_BASE_SHARE, ROD_MAX_SHARE);
         int pinTicks = Mastery.scaledTicks(data, BlackRodThrowAbility.ID, ROD_BASE_PIN);
         KillCredit.creditHelper(clone, target);
         target.hurt(clone.damageSources().indirectMagic(clone, owner),
-                ChakraScaling.scaleFlat(data, damage));
+                ScalingDamage.percentOrFlat(target,
+                        ChakraScaling.scaleFlat(data, damage), share));
         if (EnemyChakra.canReach(data)) {
             EnemyChakra.drain(target, 20.0f);
             EnemyChakra.silence(target, 100);
@@ -634,7 +628,8 @@ public final class CloneEyeTechniques {
 
     private static boolean tryGudodamaLaunch(ShadowCloneEntity clone, Player owner, INinjaData data,
                                              ServerLevel level, LivingEntity target, long now) {
-        if (!SixPathsModeAbility.isActive(owner)
+        if (!(ToggleState.isActive(data, SixPathsModeAbility.ID)
+                || SixPathsModeAbility.isActive(owner))
                 || !AbilityUnlocks.isUnlocked(data, GudodamaLaunchAbility.ID)) {
             return false;
         }

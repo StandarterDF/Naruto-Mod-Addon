@@ -11,6 +11,8 @@ import com.sekwah.narutoaddon.entity.ShadowCloneEntity;
 import com.sekwah.narutoaddon.entity.ai.WorkerTrace;
 import com.sekwah.narutoaddon.friends.Friends;
 import com.sekwah.narutoaddon.util.CloneModes;
+import com.sekwah.narutoaddon.world.ShadowCloneIndex;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
@@ -23,6 +25,7 @@ import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraftforge.event.entity.ProjectileImpactEvent;
 import net.minecraftforge.event.entity.living.LivingDamageEvent;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingDropsEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.entity.player.AttackEntityEvent;
@@ -32,6 +35,7 @@ import net.minecraftforge.fml.common.Mod;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 /**
  * Routes what a clone earns at a kill to the clone: the drops go into the caster's supply chest.
@@ -174,6 +178,9 @@ public class ShadowCloneEvents {
         if (!(event.getTarget() instanceof ShadowCloneEntity clone) || !clone.isOwnedBy(caster)) {
             return;
         }
+        if (ImpureResurrectionEvents.isSummon(clone)) {
+            return;
+        }
         // A sparring copy is meant to be hit: the spar turns the blow into experience and keeps the
         // copy on its feet (see SummonMedicineEvents). Popping it on the first swing would end the
         // training session before it started.
@@ -182,6 +189,40 @@ public class ShadowCloneEvents {
         }
         event.setCanceled(true);
         clone.dispel();
+    }
+
+    /**
+     * When a player dies, every shadow clone they own pops with them. Loaded copies are dispelled
+     * immediately; copies in unloaded chunks are marked in the persistent clone index so they
+     * remove themselves the moment their chunk comes back.
+     */
+    @SubscribeEvent
+    public static void onOwnerDeath(LivingDeathEvent event) {
+        if (event.isCanceled() || event.getEntity().level().isClientSide
+                || !(event.getEntity() instanceof Player owner)) {
+            return;
+        }
+        MinecraftServer server = owner.getServer();
+        if (server == null) {
+            return;
+        }
+        UUID ownerId = owner.getUUID();
+        ShadowCloneIndex index = ShadowCloneIndex.get(server);
+        for (ShadowCloneIndex.Entry entry : index.ownedBy(ownerId)) {
+            index.markPendingDispel(entry.cloneId());
+        }
+        for (ServerLevel level : server.getAllLevels()) {
+            List<ShadowCloneEntity> owned = new ArrayList<>();
+            for (Entity entity : level.getAllEntities()) {
+                if (entity instanceof ShadowCloneEntity clone && clone.isAlive()
+                        && clone.getOwnerUUID().map(ownerId::equals).orElse(false)) {
+                    owned.add(clone);
+                }
+            }
+            for (ShadowCloneEntity clone : owned) {
+                clone.dispel();
+            }
+        }
     }
 
     /**
@@ -195,6 +236,11 @@ public class ShadowCloneEvents {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onLivingDrops(LivingDropsEvent event) {
         if (event.getEntity().level().isClientSide) {
+            return;
+        }
+        // A killed player's drops stay on the ground, including a captured-player scroll.
+        if (event.getEntity() instanceof Player
+                || ImpureResurrectionEvents.isSummon(event.getEntity())) {
             return;
         }
         // Summoned iron guardians leave nothing by design; their own handler clears the list at

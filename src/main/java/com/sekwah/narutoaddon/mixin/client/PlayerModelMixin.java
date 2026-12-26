@@ -40,7 +40,7 @@ public class PlayerModelMixin<T extends LivingEntity> extends HumanoidModel<T> {
             // PlayerRenderer.renderHand; skip it.
             return;
         }
-        PlayerAnimHandler.sprintingAnim(player, (PlayerModel) (Object) this);
+        PlayerAnimHandler.sprintingAnim(player, (PlayerModel) (Object) this, ageInTicks);
         this.hat.copyFrom(this.head);
     }
 }

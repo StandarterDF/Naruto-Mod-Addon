@@ -99,7 +99,7 @@ public final class CloneExtendedArts {
     private static final int RINNEGAN_FORCE_INTERVAL = 80;
     private static final float RINNEGAN_FORCE_COST = 5.0f;
     private static final int DHARMA_SIZE_CD = 200;
-    private static final int DHARMA_SIZE_DURATION = 160;
+    private static final int DHARMA_SIZE_DURATION = 200;
     private static final float DHARMA_SIZE_COST = 6.0f;
     private static final int LIGHTNING_CHAIN_COOLDOWN = 40;
     private static final float LIGHTNING_CHAIN_COST = 3.0f;
@@ -191,11 +191,13 @@ public final class CloneExtendedArts {
         }
         tickDharmaSize(clone, owner, data, tick);
         tickTraversal(clone, owner, data);
-        if (tick % 20 == 0) {
+        if (tick % 20 == 0 && !(clone instanceof com.sekwah.narutoaddon.entity.ImpurePlayerEntity)) {
             tickFieldMedic(clone, owner, data);
             tickWorkerDistress(clone, owner);
             tickPotionUse(clone, owner, data);
             tickCourier(clone, owner, data);
+        } else if (tick % 20 == 0) {
+            tickFieldMedic(clone, owner, data);
         }
         if (tick % SAGE_REST_INTERVAL == 0) {
             tickSageRest(clone, owner, data);
@@ -295,7 +297,8 @@ public final class CloneExtendedArts {
     // ---------------------------------------------------------------------------------------------
 
     private static void tickSixPathsArt(ShadowCloneEntity clone, Player owner, INinjaData data) {
-        if (!SixPathsModeAbility.isActive(owner)) {
+        if (!(ToggleState.isActive(data, SixPathsModeAbility.ID)
+                || SixPathsModeAbility.isActive(owner))) {
             return;
         }
         LivingEntity target = clone.getTarget();
@@ -456,10 +459,20 @@ public final class CloneExtendedArts {
     // Dharma eye size shift
     // ---------------------------------------------------------------------------------------------
 
+    private static float ownerScaleFor(Player owner) {
+        return Math.max(0.4f, Math.min(5.0f, EntitySize.get(owner)));
+    }
+
+    private static float cloneSizeFor(float ownerScale) {
+        // A grown caster's copy keeps the caster's own size; otherwise the copy shrinks for mobility.
+        return ownerScale > 1.0f ? ownerScale : Math.min(SIZE_SMALL, ownerScale);
+    }
+
     private static void tickDharmaSize(ShadowCloneEntity clone, Player owner, INinjaData data, int tick) {
         CompoundTag tag = clone.getPersistentData();
         long now = clone.level().getGameTime();
-        float ownerScale = Math.max(0.4f, EntitySize.get(owner));
+        float ownerScale = ownerScaleFor(owner);
+        float wanted = cloneSizeFor(ownerScale);
         boolean active = tag.getLong(SIZE_UNTIL_TAG) > now && DharmaEyeAbility.isActive(data);
         if (!active && (tag.contains(SIZE_TAG) || clone.getCloneSizeScale() != 1.0f)) {
             tag.remove(SIZE_TAG);
@@ -467,11 +480,12 @@ public final class CloneExtendedArts {
             clone.setCloneSizeScale(1.0f);
         }
         if (active) {
-            // The copy is never allowed to outgrow its caster, even if the caster shrinks mid-form.
+            // Follow the caster's current size while the form holds, including a growth or shrink
+            // that happens mid-effect; the copy still never outgrows its caster.
             float current = tag.getFloat(SIZE_TAG);
-            if (current > ownerScale) {
-                tag.putFloat(SIZE_TAG, ownerScale);
-                clone.setCloneSizeScale(ownerScale);
+            if (Math.abs(current - wanted) > 0.001f) {
+                tag.putFloat(SIZE_TAG, wanted);
+                clone.setCloneSizeScale(wanted);
             }
         }
         if (!DharmaEyeAbility.isActive(data) || tick % 20 != 0) {
@@ -484,15 +498,7 @@ public final class CloneExtendedArts {
                 || !clone.useCloneChakra(DHARMA_SIZE_COST)) {
             return;
         }
-        LivingEntity target = clone.getTarget();
-        boolean closeTarget = target != null && target.isAlive()
-                && clone.distanceToSqr(target) <= 4.5d * 4.5d;
-        // Mostly the copy shrinks for mobility; only a caster who is genuinely large lets it grow,
-        // and never past the caster's own size.
-        float scale = ownerScale > 1.0f && closeTarget
-                ? ownerScale
-                : Math.min(SIZE_SMALL, ownerScale);
-        scale = Math.max(0.4f, Math.min(5.0f, Math.min(scale, ownerScale)));
+        float scale = wanted;
         tag.putFloat(SIZE_TAG, scale);
         tag.putLong(SIZE_UNTIL_TAG, now + DHARMA_SIZE_DURATION);
         tag.putLong(SIZE_CD_TAG, now + DHARMA_SIZE_CD);
@@ -588,10 +594,8 @@ public final class CloneExtendedArts {
     // ---------------------------------------------------------------------------------------------
 
     public static boolean tryChakraCloakBlock(ShadowCloneEntity clone, INinjaData data, long now) {
-        Player caster = clone.getOwner();
-        boolean cloak = caster != null && com.sekwah.narutoaddon.abilities.jutsus.ChakraCloakAbility.isActive(caster);
-        if (data == null || (!cloak
-                && !ToggleState.isActive(data, com.sekwah.narutoaddon.abilities.jutsus.ChakraCloakAbility.ID))) {
+        if (data == null
+                || !ToggleState.isActive(data, com.sekwah.narutoaddon.abilities.jutsus.ChakraCloakAbility.ID)) {
             return false;
         }
         CompoundTag tag = clone.getPersistentData();
@@ -681,6 +685,10 @@ public final class CloneExtendedArts {
         if (!SkillTree.hasUnlock(data.getSkillData().getUnlocked(), MEDIC_UNLOCK)) {
             return;
         }
+        boolean impure = clone instanceof com.sekwah.narutoaddon.entity.ImpurePlayerEntity;
+        if (impure && !CloneCooldowns.ready(clone, "self_field_medic")) {
+            return;
+        }
         if (!(clone.level() instanceof ServerLevel level)
                 || !CloneSelfArts.canSpend(clone, MEDIC_COST)) {
             return;
@@ -712,6 +720,9 @@ public final class CloneExtendedArts {
         }
         if (helped && CloneSelfArts.canSpend(clone, MEDIC_COST)
                 && clone.useCloneChakra(MEDIC_COST)) {
+            if (impure) {
+                CloneCooldowns.set(clone, "self_field_medic", 80);
+            }
             level.sendParticles(ParticleTypes.HEART,
                     clone.getX(), clone.getY() + clone.getBbHeight() * 0.8d, clone.getZ(),
                     3, 0.25d, 0.25d, 0.25d, 0.01d);
@@ -1150,6 +1161,7 @@ public final class CloneExtendedArts {
         }
         CompoundTag tag = clone.getPersistentData();
         boolean flightEye = SenriganAbility.isActive(data) || TenseiganAbility.isActive(data)
+                || ToggleState.isActive(data, SixPathsModeAbility.ID)
                 || SixPathsModeAbility.isActive(owner);
         boolean ownerFlying = owner.getAbilities().flying || owner.isFallFlying();
         boolean currentlyFlying = tag.getBoolean(TRAVERSAL_NOGRAVITY_TAG);

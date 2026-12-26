@@ -1,8 +1,12 @@
 package com.sekwah.narutoaddon.client.renderer.entity;
 
+import com.mojang.authlib.GameProfile;
+import com.mojang.authlib.minecraft.MinecraftProfileTexture;
+import com.mojang.authlib.properties.Property;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.sekwah.narutoaddon.client.model.entity.MeditatingCloneModel;
+import com.sekwah.narutoaddon.entity.ImpurePlayerEntity;
 import com.sekwah.narutoaddon.entity.ShadowCloneEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
@@ -175,9 +179,12 @@ public class ShadowCloneRenderer extends LivingEntityRenderer<ShadowCloneEntity,
 
     @Override
     protected void scale(ShadowCloneEntity entity, PoseStack poseStack, float partialTick) {
+        float scale = entity.getCloneSizeScale();
         if (entity.isChibi()) {
-            poseStack.scale(ShadowCloneEntity.CHIBI_SCALE, ShadowCloneEntity.CHIBI_SCALE,
-                    ShadowCloneEntity.CHIBI_SCALE);
+            scale *= ShadowCloneEntity.CHIBI_SCALE;
+        }
+        if (scale != 1.0f) {
+            poseStack.scale(scale, scale, scale);
         }
     }
 
@@ -234,6 +241,9 @@ public class ShadowCloneRenderer extends LivingEntityRenderer<ShadowCloneEntity,
 
     /** @return the usual name with the time left, as {@code m:ss}. */
     private static Component countdownName(ShadowCloneEntity entity, Component name) {
+        if (entity instanceof ImpurePlayerEntity) {
+            return name;
+        }
         int seconds = Math.max(0, (entity.getLifetimeLeftTicks() + 19) / 20);
         String time = String.format(Locale.ROOT, "%d:%02d", seconds / 60, seconds % 60);
         return Component.translatable("entity.narutoaddon.clone.countdown", name, time);
@@ -335,6 +345,9 @@ public class ShadowCloneRenderer extends LivingEntityRenderer<ShadowCloneEntity,
 
     @Override
     public ResourceLocation getTextureLocation(ShadowCloneEntity entity) {
+        if (entity instanceof ImpurePlayerEntity revived) {
+            return this.getRevivedTexture(revived);
+        }
         AbstractClientPlayer owner = this.getClientOwner(entity);
         return owner != null
                 ? owner.getSkinTextureLocation()
@@ -350,6 +363,9 @@ public class ShadowCloneRenderer extends LivingEntityRenderer<ShadowCloneEntity,
      * when its caster is not around (offline or in another dimension).
      */
     private String getSkinModelName(ShadowCloneEntity entity) {
+        if (entity instanceof ImpurePlayerEntity revived) {
+            return this.getRevivedSkinModelName(revived);
+        }
         ClientPacketListener connection = Minecraft.getInstance().getConnection();
         UUID owner = entity.getOwnerUUID().orElse(null);
         if (connection != null && owner != null) {
@@ -359,6 +375,60 @@ public class ShadowCloneRenderer extends LivingEntityRenderer<ShadowCloneEntity,
             }
         }
         return DefaultPlayerSkin.getSkinModelName(entity.getUUID());
+    }
+
+    private UUID revivedIdentity(ImpurePlayerEntity revived) {
+        return revived.getCapturedUUID().orElse(revived.getUUID());
+    }
+
+    private GameProfile revivedProfile(ImpurePlayerEntity revived) {
+        GameProfile profile = new GameProfile(this.revivedIdentity(revived), revived.getCapturedName());
+        String textures = revived.getSkinTextures();
+        if (textures != null && !textures.isEmpty()) {
+            profile.getProperties().put("textures", new Property("textures", textures));
+        }
+        return profile;
+    }
+
+    private ResourceLocation getRevivedTexture(ImpurePlayerEntity revived) {
+        UUID id = this.revivedIdentity(revived);
+        ClientPacketListener connection = Minecraft.getInstance().getConnection();
+        if (connection != null) {
+            PlayerInfo info = connection.getPlayerInfo(id);
+            if (info != null && info.isSkinLoaded()) {
+                return info.getSkinLocation();
+            }
+        }
+        String textures = revived.getSkinTextures();
+        if (textures != null && !textures.isEmpty()) {
+            return Minecraft.getInstance().getSkinManager()
+                    .getInsecureSkinLocation(this.revivedProfile(revived));
+        }
+        return DefaultPlayerSkin.getDefaultSkin(id);
+    }
+
+    private String getRevivedSkinModelName(ImpurePlayerEntity revived) {
+        UUID id = this.revivedIdentity(revived);
+        ClientPacketListener connection = Minecraft.getInstance().getConnection();
+        if (connection != null) {
+            PlayerInfo info = connection.getPlayerInfo(id);
+            if (info != null) {
+                return info.getModelName();
+            }
+        }
+        String textures = revived.getSkinTextures();
+        if (textures != null && !textures.isEmpty()) {
+            MinecraftProfileTexture texture = Minecraft.getInstance().getSkinManager()
+                    .getInsecureSkinInformation(this.revivedProfile(revived))
+                    .get(MinecraftProfileTexture.Type.SKIN);
+            if (texture != null) {
+                String model = texture.getMetadata("model");
+                if (model != null) {
+                    return model;
+                }
+            }
+        }
+        return DefaultPlayerSkin.getSkinModelName(id);
     }
 
     /**

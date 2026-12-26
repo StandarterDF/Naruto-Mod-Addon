@@ -1,6 +1,7 @@
 package com.sekwah.narutoaddon.events;
 
 import com.sekwah.narutoaddon.abilities.AbilityUnlocks;
+import com.sekwah.narutoaddon.abilities.ToggleState;
 import com.sekwah.narutoaddon.abilities.jutsus.ByakuganAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.CamelliaDanceAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.CircularBlockAbility;
@@ -75,7 +76,9 @@ public final class CloneAdaptiveEvents {
         }
         Player owner = clone.getOwner();
         INinjaData data = CloneModes.dataOf(clone);
-        if (owner == null || data == null || !SixPathsModeAbility.isActive(owner)) {
+        if (owner == null || data == null
+                || !(ToggleState.isActive(data, SixPathsModeAbility.ID)
+                || SixPathsModeAbility.isActive(owner))) {
             return;
         }
         int orbs = CloneEyeTechniques.orbs(clone);

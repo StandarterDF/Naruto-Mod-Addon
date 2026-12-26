@@ -2,6 +2,7 @@ package com.sekwah.narutoaddon.client;
 
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import net.minecraft.client.Minecraft;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 
 /**
@@ -21,12 +22,15 @@ public final class ClientHengeSync {
         if (Minecraft.getInstance().level == null) {
             return;
         }
-        if (Minecraft.getInstance().level.getEntity(entityId) instanceof Player player) {
+        Entity entity = Minecraft.getInstance().level.getEntity(entityId);
+        if (entity instanceof Player player) {
             player.getCapability(NinjaCapabilityHandler.NINJA_DATA).ifPresent(data -> {
                 data.setHengeTarget(target);
                 data.setHengeEntityType(entityType);
                 data.setHengeName(name);
             });
+        } else if (entity != null) {
+            ClientMobHengeData.apply(entityId, target, name);
         }
     }
 }

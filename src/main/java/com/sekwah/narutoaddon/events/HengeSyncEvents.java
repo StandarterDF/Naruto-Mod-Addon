@@ -1,7 +1,11 @@
 package com.sekwah.narutoaddon.events;
 
 import com.sekwah.narutoaddon.network.HengeBroadcast;
+import com.sekwah.narutoaddon.network.PacketHandler;
+import com.sekwah.narutoaddon.network.s2c.ClientboundHengePacket;
+import com.sekwah.narutoaddon.util.MobArts;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -23,9 +27,18 @@ public final class HengeSyncEvents {
     /** A viewer began tracking a body: hand it that body's current henge. */
     @SubscribeEvent
     public static void onStartTracking(PlayerEvent.StartTracking event) {
-        if (event.getTarget() instanceof ServerPlayer subject
-                && event.getEntity() instanceof ServerPlayer viewer) {
+        if (!(event.getEntity() instanceof ServerPlayer viewer)) {
+            return;
+        }
+        if (event.getTarget() instanceof ServerPlayer subject) {
             HengeBroadcast.send(viewer, subject);
+        } else {
+            Entity target = event.getTarget();
+            String uuid = target.getPersistentData().getString(MobArts.TAG_HENGE_PLAYER_UUID);
+            String name = target.getPersistentData().getString(MobArts.TAG_HENGE_PLAYER_NAME);
+            if (!uuid.isEmpty()) {
+                PacketHandler.sendToPlayer(new ClientboundHengePacket(target.getId(), uuid, "", name), viewer);
+            }
         }
     }
 

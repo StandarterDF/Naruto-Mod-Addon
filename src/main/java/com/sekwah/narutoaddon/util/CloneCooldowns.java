@@ -1,5 +1,6 @@
 package com.sekwah.narutoaddon.util;
 
+import com.sekwah.narutoaddon.entity.ImpurePlayerEntity;
 import com.sekwah.narutoaddon.entity.ShadowCloneEntity;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.player.Player;
@@ -38,18 +39,28 @@ public final class CloneCooldowns {
         clone.getPersistentData().putLong(PREFIX + id, until);
     }
 
-    public static boolean squadReady(ShadowCloneEntity clone, Player owner, String id) {
-        if (owner == null) {
-            return true;
+    /**
+     * An impure player summon has its own squad clock, so its techniques never share a cooldown
+     * with the caster's clones; every other copy keeps the caster's shared squad clock.
+     */
+    private static CompoundTag squadAnchor(ShadowCloneEntity clone, Player owner) {
+        if (clone instanceof ImpurePlayerEntity) {
+            return clone.getPersistentData();
         }
-        return owner.getPersistentData().getLong(SQUAD_PREFIX + id) <= now(clone);
+        return owner == null ? null : owner.getPersistentData();
+    }
+
+    public static boolean squadReady(ShadowCloneEntity clone, Player owner, String id) {
+        CompoundTag anchor = squadAnchor(clone, owner);
+        return anchor == null || anchor.getLong(SQUAD_PREFIX + id) <= now(clone);
     }
 
     public static void setSquad(ShadowCloneEntity clone, Player owner, String id, int ticks) {
-        if (owner == null || ticks <= 0) {
+        CompoundTag anchor = squadAnchor(clone, owner);
+        if (anchor == null || ticks <= 0) {
             return;
         }
-        owner.getPersistentData().putLong(SQUAD_PREFIX + id, now(clone) + ticks);
+        anchor.putLong(SQUAD_PREFIX + id, now(clone) + ticks);
     }
 
     public static void setSquadUntil(Player owner, String id, long until) {
@@ -58,8 +69,20 @@ public final class CloneCooldowns {
         }
     }
 
+    public static void setSquadUntil(ShadowCloneEntity clone, Player owner, String id, long until) {
+        CompoundTag anchor = squadAnchor(clone, owner);
+        if (anchor != null) {
+            anchor.putLong(SQUAD_PREFIX + id, until);
+        }
+    }
+
     public static long squadUntil(Player owner, String id) {
         return owner == null ? 0L : owner.getPersistentData().getLong(SQUAD_PREFIX + id);
+    }
+
+    public static long squadUntil(ShadowCloneEntity clone, Player owner, String id) {
+        CompoundTag anchor = squadAnchor(clone, owner);
+        return anchor == null ? 0L : anchor.getLong(SQUAD_PREFIX + id);
     }
 
     /** Pays from the copy's own chakra without touching the self-arts reserve. */

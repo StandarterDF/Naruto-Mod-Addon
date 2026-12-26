@@ -1,14 +1,17 @@
 package com.sekwah.narutoaddon.client.renderer;
 
+import com.mojang.authlib.GameProfile;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
+import com.sekwah.narutoaddon.client.ClientMobHengeData;
 import com.sekwah.narutoaddon.client.ClientMorphData;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.player.RemotePlayer;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
@@ -20,10 +23,12 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
+import net.minecraftforge.client.event.RenderLivingEvent;
 import net.minecraftforge.client.event.RenderNameTagEvent;
 import net.minecraftforge.client.event.RenderPlayerEvent;
 import net.minecraftforge.event.level.LevelEvent;
@@ -67,6 +72,9 @@ public class HengeRenderEvents {
 
     /** One stand-in per player, so two people in the same mob form keep independent animations. */
     private static final Map<Integer, MobStandIn> FAKE_MOBS = new HashMap<>();
+
+    /** One player-shaped stand-in per mob wearing a copied player's face. */
+    private static final Map<Integer, PlayerStandIn> FAKE_PLAYERS = new HashMap<>();
 
     /** Handed to us by the mod bus event, see {@code NarutoRenderEvents#addLayers}. */
     public static void setContext(EntityRendererProvider.Context rendererContext) {
@@ -125,6 +133,95 @@ public class HengeRenderEvents {
     }
 
     /**
+     * Draws a mob that cast henge on a player as that player: a remote-player stand-in carries the
+     * copied skin and is posed from the mob every frame.
+     */
+    @SubscribeEvent
+    public static void onRenderLiving(RenderLivingEvent.Pre<?, ?> event) {
+        if (rendering) {
+            return;
+        }
+        if (!(event.getEntity() instanceof Mob mob)) {
+            return;
+        }
+        if (!ClientMobHengeData.has(mob.getId())) {
+            return;
+        }
+        renderMobAsPlayer(mob, event);
+    }
+
+    private static void renderMobAsPlayer(Mob mob, RenderLivingEvent.Pre<?, ?> event) {
+        ClientLevel level = Minecraft.getInstance().level;
+        if (level == null) {
+            return;
+        }
+        String targetId = ClientMobHengeData.targetUuid(mob.getId());
+        UUID target;
+        try {
+            target = UUID.fromString(targetId);
+        } catch (IllegalArgumentException malformed) {
+            return;
+        }
+        String name = ClientMobHengeData.name(mob.getId());
+        PlayerStandIn standIn = FAKE_PLAYERS.get(mob.getId());
+        if (standIn == null || standIn.level != level || !targetId.equals(standIn.targetUuid)) {
+            standIn = new PlayerStandIn();
+            standIn.player = new RemotePlayer(level, new GameProfile(target, name));
+            standIn.player.setId(mob.getId());
+            standIn.targetUuid = targetId;
+            standIn.level = level;
+            standIn.lastWalkTick = Long.MIN_VALUE;
+            FAKE_PLAYERS.put(mob.getId(), standIn);
+        }
+        RemotePlayer ghost = standIn.player;
+        syncMobPose(standIn, ghost, mob);
+        HengePlayerRenderer renderer = renderer(isSlimModel(target));
+        if (renderer == null) {
+            return;
+        }
+        renderer.setTextureOverride(resolveSkin(target));
+        event.setCanceled(true);
+        rendering = true;
+        try {
+            float yaw = Mth.rotLerp(event.getPartialTick(), mob.yRotO, mob.getYRot());
+            renderer.render(ghost, yaw, event.getPartialTick(), event.getPoseStack(),
+                    event.getMultiBufferSource(), event.getPackedLight());
+        } finally {
+            rendering = false;
+            renderer.setTextureOverride(null);
+        }
+    }
+
+    private static void syncMobPose(PlayerStandIn standIn, RemotePlayer ghost, Mob mob) {
+        ghost.setPos(mob.getX(), mob.getY(), mob.getZ());
+        ghost.setYRot(mob.getYRot());
+        ghost.yRotO = mob.yRotO;
+        ghost.setXRot(mob.getXRot());
+        ghost.xRotO = mob.xRotO;
+        ghost.tickCount = mob.tickCount;
+        ghost.yBodyRot = mob.yBodyRot;
+        ghost.yBodyRotO = mob.yBodyRotO;
+        ghost.setYHeadRot(mob.getYHeadRot());
+        ghost.yHeadRotO = mob.yHeadRotO;
+        ghost.setPose(mob.getPose());
+        ghost.swinging = mob.swinging;
+        ghost.swingTime = mob.swingTime;
+        ghost.attackAnim = mob.attackAnim;
+        ghost.oAttackAnim = mob.oAttackAnim;
+        for (EquipmentSlot slot : EquipmentSlot.values()) {
+            ItemStack worn = mob.getItemBySlot(slot);
+            if (!ItemStack.matches(ghost.getItemBySlot(slot), worn)) {
+                ghost.setItemSlot(slot, worn);
+            }
+        }
+        long gameTime = mob.level().getGameTime();
+        if (gameTime != standIn.lastWalkTick) {
+            standIn.lastWalkTick = gameTime;
+            ghost.walkAnimation.update(mob.walkAnimation.speed(), 1.0f);
+        }
+    }
+
+    /**
      * Draws a disguised player as the mob they copied. There is no way to tell a player model to look
      * like a cow, so a stand-in entity of the copied type is kept around and its own vanilla renderer
      * is asked to draw it in the player's place - whatever model, layers and textures that mob has.
@@ -141,6 +238,9 @@ public class HengeRenderEvents {
             return;
         }
         Entity mob = standIn.mob;
+        // The stand-in shares the player's id so client-side lookups keyed by entity id (such as
+        // the aura code in MobModeAuraLayer) read the player's own state, not a stray server id.
+        mob.setId(player.getId());
         syncPose(standIn, mob, player, name);
         EntityRenderer renderer = Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(mob);
         if (renderer == null) {
@@ -222,6 +322,16 @@ public class HengeRenderEvents {
      */
     @SubscribeEvent
     public static void onRenderNameTag(RenderNameTagEvent event) {
+        if (event.getEntity() instanceof Mob mob && ClientMobHengeData.has(mob.getId())) {
+            String name = ClientMobHengeData.name(mob.getId());
+            if (name.isEmpty()) {
+                event.setResult(Event.Result.DENY);
+            } else {
+                event.setContent(Component.literal(name).withStyle(event.getOriginalContent().getStyle()));
+                event.setResult(Event.Result.ALLOW);
+            }
+            return;
+        }
         if (!(event.getEntity() instanceof AbstractClientPlayer player)) {
             return;
         }
@@ -245,19 +355,25 @@ public class HengeRenderEvents {
 
     @SubscribeEvent
     public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
-        FAKE_MOBS.clear();
+        clearStandIns();
     }
 
     @SubscribeEvent
     public static void onClone(ClientPlayerNetworkEvent.Clone event) {
-        FAKE_MOBS.clear();
+        clearStandIns();
     }
 
     @SubscribeEvent
     public static void onLevelUnload(LevelEvent.Unload event) {
         if (event.getLevel().isClientSide()) {
-            FAKE_MOBS.clear();
+            clearStandIns();
         }
+    }
+
+    private static void clearStandIns() {
+        FAKE_MOBS.clear();
+        FAKE_PLAYERS.clear();
+        ClientMobHengeData.clearAll();
     }
 
     /** @return the skin to draw, preferring whoever else on the client already knows it. */
@@ -321,6 +437,13 @@ public class HengeRenderEvents {
         private long lastWalkTick = Long.MIN_VALUE;
     }
 
+    private static final class PlayerStandIn {
+        private RemotePlayer player;
+        private String targetUuid = "";
+        private ClientLevel level;
+        private long lastWalkTick = Long.MIN_VALUE;
+    }
+
     /**
      * An ordinary player renderer that draws one specific texture instead of the wearer's own. It is
      * only ever pointed at through {@link #onRenderPlayer}, and only for the length of one render.
@@ -331,6 +454,9 @@ public class HengeRenderEvents {
 
         private HengePlayerRenderer(EntityRendererProvider.Context context, boolean slim) {
             super(context, slim);
+            // The custom renderer bypasses the skin renderers AddLayers decorates, so its bodies
+            // (and a mob disguised as a player, which carries the mob's id) need the aura layer too.
+            this.addLayer(new ModeAuraLayer(this));
         }
 
         private void setTextureOverride(ResourceLocation texture) {

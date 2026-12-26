@@ -32,6 +32,7 @@ import com.sekwah.narutoaddon.events.AmaterasuEvents;
 import com.sekwah.narutoaddon.friends.Friends;
 import com.sekwah.narutoaddon.item.weapons.BoneBladeItem;
 import com.sekwah.narutoaddon.item.weapons.BoneMultitoolItem;
+import com.sekwah.narutoaddon.network.RasenganBroadcast;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -569,16 +570,22 @@ public final class CloneAdaptiveArts {
         }
         Vec3 hand = clone.position().add(0.0d, 1.1d, 0.0d);
         level.sendParticles(ParticleTypes.CLOUD, hand.x, hand.y, hand.z,
-                4, 0.12d, 0.12d, 0.12d, 0.02d);
+                2, 0.12d, 0.12d, 0.12d, 0.02d);
         if (now % 5 == 0) {
             level.sendParticles(ParticleTypes.ENCHANT, hand.x, hand.y, hand.z,
                     3, 0.15d, 0.15d, 0.15d, 0.05d);
         }
         if (now < until) {
+            // Mirror the clone's 20-tick wind-up onto the player's 60-tick Rasengan curve so the
+            // client renderer grows the same model in the copy's hand.
+            int elapsed = (int) Math.min(RASENGAN_CHARGE,
+                    Math.max(0L, RASENGAN_CHARGE - (until - now) + 1L));
+            RasenganBroadcast.tickBody(clone, true, elapsed * 3, 0);
             return;
         }
         tag.remove(TAG_RASENGAN_UNTIL);
         tag.remove(TAG_RASENGAN_TARGET);
+        RasenganBroadcast.tickBody(clone, false, 0, 0);
         if (target != null && target.isAlive() && clone.distanceToSqr(target) <= 5.5d * 5.5d
                 && clone.hasLineOfSight(target)) {
             float mastery = Mastery.level(data, NarutoAbilities.RASENGAN.get());
@@ -754,7 +761,7 @@ public final class CloneAdaptiveArts {
                 || !clone.hasLineOfSight(target)
                 || !CloneCooldowns.ready(clone, "rasengan")
                 || !CloneCooldowns.squadReady(clone, owner, "rasengan")
-                || CloneCooldowns.squadUntil(owner, "rasengan_busy") > now) {
+                || CloneCooldowns.squadUntil(clone, owner, "rasengan_busy") > now) {
             return false;
         }
         if (!CloneCooldowns.spendChakra(clone, RASENGAN_COST)) {
@@ -765,7 +772,7 @@ public final class CloneAdaptiveArts {
         tag.putString(TAG_RASENGAN_TARGET, target.getStringUUID());
         CloneCooldowns.set(clone, "rasengan", RASENGAN_CD);
         CloneCooldowns.setSquad(clone, owner, "rasengan", RASENGAN_SQUAD_CD);
-        CloneCooldowns.setSquadUntil(owner, "rasengan_busy", now + RASENGAN_CHARGE);
+        CloneCooldowns.setSquadUntil(clone, owner, "rasengan_busy", now + RASENGAN_CHARGE);
         WorkerTrace.event(clone, "CLONE_TECH", "technique=rasengan phase=charge cost="
                 + RASENGAN_COST);
         return true;
@@ -1034,7 +1041,7 @@ public final class CloneAdaptiveArts {
                 || clone.distanceToSqr(target) > 144.0d
                 || !clone.hasLineOfSight(target)
                 || !CloneCooldowns.ready(clone, "black_rod")
-                || CloneCooldowns.squadUntil(owner, "black_rod") > now) {
+                || CloneCooldowns.squadUntil(clone, owner, "black_rod") > now) {
             return false;
         }
         if (!CloneCooldowns.spendChakra(clone, BLACK_ROD_COST)) {
@@ -1050,7 +1057,7 @@ public final class CloneAdaptiveArts {
                 target.getY() + target.getBbHeight() * 0.5d, target.getZ(),
                 14, 0.18d, 0.18d, 0.18d, 0.02d);
         CloneCooldowns.set(clone, "black_rod", BLACK_ROD_CD);
-        CloneCooldowns.setSquadUntil(owner, "black_rod", now + Math.max(BLACK_ROD_SQUAD_CD, ticks));
+        CloneCooldowns.setSquadUntil(clone, owner, "black_rod", now + Math.max(BLACK_ROD_SQUAD_CD, ticks));
         WorkerTrace.event(clone, "CLONE_TECH", "technique=black_rod target="
                 + target.getName().getString() + " ticks=" + ticks);
         return true;
@@ -1069,7 +1076,7 @@ public final class CloneAdaptiveArts {
                 || clone.distanceToSqr(target) > 256.0d
                 || !clone.hasLineOfSight(target)
                 || !CloneCooldowns.ready(clone, "amaterasu")
-                || CloneCooldowns.squadUntil(owner, "amaterasu") > now) {
+                || CloneCooldowns.squadUntil(clone, owner, "amaterasu") > now) {
             return false;
         }
         if (!CloneCooldowns.spendChakra(clone, AMATERASU_COST)) {
@@ -1078,7 +1085,7 @@ public final class CloneAdaptiveArts {
         int duration = AmaterasuEvents.cloneDurationTicks(owner);
         AmaterasuEvents.igniteForClone(level, target, owner, duration);
         CloneCooldowns.set(clone, "amaterasu", AMATERASU_CD);
-        CloneCooldowns.setSquadUntil(owner, "amaterasu", now + AMATERASU_SQUAD_CD);
+        CloneCooldowns.setSquadUntil(clone, owner, "amaterasu", now + AMATERASU_SQUAD_CD);
         WorkerTrace.event(clone, "CLONE_TECH", "technique=amaterasu target="
                 + target.getName().getString() + " cost=" + AMATERASU_COST
                 + " ticks=" + duration);
