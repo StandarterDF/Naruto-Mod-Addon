@@ -2,6 +2,14 @@
 
 > Часть разбитого справочника (бывший `AGENT_NOTES.md`). Индекс — `notes/README.md`.
 
+* **Серверный `LivingEntity#jumping` у игрока всегда false, если он не едет верхом.** В 1.20.1
+  `ServerboundPlayerInputPacket` доходит до `ServerPlayer#setPlayerInput`, но тот применяет
+  `xxa/zza/jumping` только внутри ветки `isPassenger()`. Поэтому любые серверные проверки
+  «игрок держит пробел» (`LivingEntityJumpingAccessor`) для обычного игрока не работают: ввод
+  прыжка/приседания надо читать на клиенте (`LocalPlayer#input`, `ClientChakraThreadPhysics`) или
+  слать отдельным пакетом. `isShiftKeyDown` на сервере при этом обновляется отдельным
+  `ServerboundPlayerCommandPacket` и работает.
+
 * **Мобы из модпака могут «перерасти» процентную защиту режимов арифметикой, а не багом.**
   В сборке Cisco стоят `autoleveling` и `l2hostility`: AutoLeveling даёт **+0.8 attack damage за
   каждый уровень** (уровень = 0.007 за блок от спавна, максимума нет), а L2 Hostility добавляет
@@ -123,6 +131,12 @@
   `base` = 3D-модель (в руках), `perspectives.gui/ground/fixed` = `*_flat.json` на `item/generated`
   со спрайтом `narutoaddon:items/<name>`. Так сделаны `kiba` и `kabutowari`; у пилюль `_flat`-модели
   уже лежали рядом неиспользованными.
+* **OBJ-оружие из Mathioks (1.7.10): ключ `flip_v`, а не `flip-v`.** Forge 1.7.10
+  `WavefrontObject` всегда переворачивал V (`1 - v`), поэтому текстуры портированных OBJ ждут
+  перевёрнутой V. В Forge 1.20.1 `ObjLoader` читает **`flip_v`** (подчёркивание); ключ
+  `flip-v` с дефисом молча игнорируется, и развёртка едет по вертикали. Нормали в
+  `assets/*/models/weapon/*.obj` тоже должны быть повёрнуты тем же преобразованием, что и
+  вершины: после нормализации осей старые `vn` смотрят мимо граней, и мечи в руках тёмные.
 * **`RenderSystem.clear(GL_DEPTH_BUFFER_BIT)` в `AFTER_LEVEL` — не способ рисовать «сквозь стены», если
   включён шейдерпак.** Так делали `OreSenseRenderer` и `ClientRevealRenderer` (кубы руды/механизмов), и
   в ваниле это работало, а с Iris/Oculus/OptiFine просмотр сквозь породу пропадал: depth-буфером владеет

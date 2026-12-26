@@ -355,7 +355,7 @@ total = growth * ramp * (expm1(x) - x)
 Источник: `RinneganAbility.java`, `OuterPathArmorAbility.java`, `ChibakuTenseiAbility.java`, `MomoshikiAbsorptionAbility.java`, `UniversalForceAbility.java`, `OuterPathChainsAbility.java`, `BlackRodAbility.java`, `NarakaPathAbility.java`, `AsuraMissilesAbility.java`, `RinneganPrisonAbility.java`, `LimboAbility.java`.
 
 - Upkeep глаза: кривая `ModeResourceCurve` 0.12 % / 0.004 %, tau 90 с (было 0.5/тик). Бонус: +60 чакры, +30 сенина. Аура WITCH+ENCHANT каждые 4 т.
-- Зависимости: Шаринган + Мангекё + Ender Dragon + узел `eye_rinnegan`; `scroll_rinnegan` необязателен и даёт только знание.
+- Зависимости: Шаринган + Мангекё + Ender Dragon + узел `eye_rinnegan`; для покупки узла нужен `scroll_rinnegan`.
 
 Метрики глаза:
 - Ручной DPS: базовый 4/с. Auto DPS = 0.
@@ -433,7 +433,7 @@ total = growth * ramp * (expm1(x) - x)
 | Dimension Banish | 3113 shift | instant | 50 | 5 с | телепорт моба в куб (24.5,65,24.5) |
 | Sewing Pocket | 3121 click | instant | 30 | 30 с | эндер-сундук 3×9, автозакрытие 10 с |
 | Sewing Lock | 3121 hold | channel | 25 (первая печать) | 15 с | шов на двери/сундуке, 30 с после отпускания; tap срезает блок |
-| Armor Collapse | 3112 click | instant | 45 | 10 с | 10, снимает всю броню, Weakness II 15 с |
+| Armor Collapse | 3112 click | instant | 45 | 10 с | 5 × бывшая броня, ломает всю броню (вкл. атрибуты), удары кастера сквозь броню, Weakness II 15 с |
 | Space Drill | 3112 hold | channel | 0.5/1.2/тик × размер | — | удаляет куб 3×3×3 блоков/тик |
 | Black Rod Throw | 3113 click | instant | 25 | 6 с | 8, Slowness VI 30 с, drain 20 + silence 5 с при чтении чакры |
 | Cube Summon | 3321 shift | instant | 60 | 10 с | куб падает с 12 блоков |
@@ -685,7 +685,7 @@ m=1): `damagePerResource = totalDPS·T / (B·T + 0.5·K·T²/(1+m) + entryCost)`
 | Лимбо | 60 чакры | 6/20 т × 3600 т | 360/60 = 6.0/чакра (если живёт полный срок) |
 | Аматерасу (дыхание) | 2/тик | поджог AoE | зависит от длительности |
 | Air Palm | 25 чакры | 4..7 | 0.16..0.28/чакра |
-| Armor Collapse | 45 чакры | 10 + снятие брони | 0.22/чакра |
+| Armor Collapse | 45 чакры | 5 × бывшая броня + снятие брони и пробой | зависит от брони цели |
 | Black Rod Throw | 25 чакры | 8 + drain/silence | 0.32/чакра |
 | Cube Summon | 60 чакры | падение куба | не урон (окружающий) |
 | Flesh Rupture | 40 чакры | 25% текущего HP, кап 25/8; КД 12 с | ограничен капом против HP-танков |
@@ -800,7 +800,7 @@ m=1): `damagePerResource = totalDPS·T / (B·T + 0.5·K·T²/(1+m) + entryCost)`
 | Palm Lance | замедление 40 т + неуязвимость 10 т | 40/10 т | рывок 5..11 |
 | Juken Purge | снятие полезных эффектов | мгновенно | 4 |
 | Sixty Four Palms | слив 4 чакры из вражеского пула | канал | 3 |
-| Дхарма (Armor Collapse) | снятие брони + Weakness II | 15 с | 4 |
+| Дхарма (Armor Collapse) | снятие брони (вкл. атрибуты) + пробой брони для кастера + Weakness II | 15 с (броня — до смерти) | 4 |
 | Дхарма (Black Rod) | Slowness VI + pin | 30 с | 20 |
 | Дхарма (Dimension Banish) | телепорт в куб | мгновенно | 20 |
 | Дхарма (Sewing Lock) | блокировка двери/сундука | 30 с | 8 |

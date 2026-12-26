@@ -22,6 +22,7 @@
 | `curios` | что реально видит слой Curios (`CuriosCompat.describe`) плюс `batteryStored/batteryTotal` (`:123–134`) |
 | `boss <milestone> <player>` | выдать игроку персональный майлстоун (`claimBossMilestone`, `:472–482`); варианты подсказывает `ProgressionRules.KNOWN_BOSS_MILESTONES` (`:136–141`) |
 | `preset save/update/load/delete [name]` / `preset list` | сохранить, обновить, загрузить или удалить глобальный снимок прогресса; `list` показывает узлы/свитки/очки |
+| `mobaura <аура>` | наложить визуальную ауру `ModeAura` на моба под прицелом (до 32 блоков) и разослать код наблюдателям. Имена — из `ModeAura.names()` (`gates1..8`, `perfect_cloak`, `tailed_cloak`, `six_paths`, `divided_cloak`, `lightning`, `curse_seal_two`, `curse_seal_one`, `chakra_cloak`, `sage`, `tenseigan`, `susanoo`, `susanoo_kagutsuchi`, `samehada_cloak`), `none`/`clear` снимает наложенную (если у моба есть своя аура, вернётся она). Чисто визуально: стиль и техники моба не меняются |
 
 Добавляешь команду — держи её под тем же `.requires(hasPermission(2))` на корне `debug`: проверка
 одна на всё поддерево, а не на каждой ветке.

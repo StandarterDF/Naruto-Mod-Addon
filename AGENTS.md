@@ -54,6 +54,7 @@ $env:IS_RELEASE = 'true'; .\gradlew.bat build --offline   # релизный jar
 | Грабли и шпаргалка | `notes/pitfalls.md` |
 | Kanban MCP: поиск, брифы, роли, субагенты | скил `kanban-workflow` |
 | Новая техника / предмет / узел дерева / lang | скилы `add-jutsu`, `add-item`, `edit-skill-tree`, `naruto-lang` |
+| Сверка/доводка модели по референсу | скил `model-reference-match` |
 | Финальная проверка контента | скил `verify-naruto-change` |
 | Баг клона / системная ошибка / баланс / dev-мод | скилы `analyze-clone-ai`, `error-cookbook`, `check-balance`, `add-dev-mod` |
 | История решений, очередь, дефекты, вики | `notes/journal/`, `notes/TODO.md`, `notes/ERRORs.md`, `notes/WEBChanges.md` |
@@ -67,7 +68,7 @@ $env:IS_RELEASE = 'true'; .\gradlew.bat build --offline   # релизный jar
   `naruto-lang`, `verify-naruto-change`); субагент обязан его загрузить и назвать в отчёте,
   каким скилом пользовался.
 - Связки: `add-jutsu`/`add-item`/`edit-skill-tree`/`naruto-lang`, проверка — `verify-naruto-change`,
-  баг клона — `analyze-clone-ai`, ошибка — `error-cookbook`, баланс — `check-balance`,
+  сверка модели с референсом — `model-reference-match`, баг клона — `analyze-clone-ai`, ошибка — `error-cookbook`, баланс — `check-balance`,
   dev-мод — `add-dev-mod`, Kanban — `kanban-workflow`.
 - Если подходящего скила нет — действуй по `AGENTS.md` и `notes/`; если скил противоречит
   брифу или `AGENTS.md` — остановись и спроси владельца.

@@ -460,7 +460,7 @@ maxSenin = NarutoConfig.maxSeninMana (100.0)
 
 - `rinnegan` (узел `eye_rinnegan`, 64 очка): покупка без свитка; требует `sharingan` + минимум
   одна Мангекё-техника (tsukuyomi/susanoo/izanagi/izanami) + узел `eye_focus` + майлстоун
-  Ender Dragon при hard progression. `scroll_rinnegan` (L5/WT) необязателен и даёт только знание.
+  Ender Dragon при hard progression. `scroll_rinnegan` обязателен для покупки узла `eye_rinnegan`.
 - Покупка `six_paths_mode` (узел `six_paths_mode`, 120 очков) также не требует свитка: нужны
   изученный `rinnegan` **или** `tenseigan`, узел `six_paths_gate`, **7 узлов ветки** (своя цена
   вместо лестничных 8 — иначе вечный счётчик 7/8, см. `SkillBranchTiers#NODE_COUNT_OVERRIDES`)
