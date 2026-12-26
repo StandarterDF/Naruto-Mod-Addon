@@ -1,10 +1,13 @@
 package com.sekwah.narutoaddon.entity.jutsuprojectile;
 
+import com.sekwah.narutoaddon.capabilities.INinjaData;
+import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutoaddon.config.NarutoConfig;
 import com.sekwah.narutoaddon.damagetypes.NarutoDamageTypes;
 import com.sekwah.narutoaddon.entity.NarutoEntities;
 import com.sekwah.narutoaddon.friends.Friends;
 import com.sekwah.narutoaddon.gameevents.NarutoGameEvents;
+import com.sekwah.narutoaddon.util.ChakraScaling;
 import com.sekwah.narutoaddon.util.ScalingDamage;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -13,6 +16,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -43,11 +47,13 @@ import java.util.UUID;
  * world and breaks none: a cast leaves the landscape exactly as it found it, which is the one thing
  * this version of the technique is not allowed to do.</p>
  *
- * <p>It runs in four movements. The core climbs out of the ground while its shell condenses; the
- * pull drags everything not on the caster's side off its feet and holds it on the shell; then the
- * ball is let go and falls; and at the bottom it bursts, throwing whatever it carried and crushing
- * the ground it landed on. The size of the ball, the reach of the pull and the weight of the final
- * blow all come from the charge the caster put in, carried in {@link #DATA_POWER}.</p>
+ * <p>The classic cast runs in four movements: the core climbs while its shell condenses, the pull
+ * drags everything not on the caster's side into the shell, the ball is let go and falls, and at
+ * the bottom it bursts, throwing whatever it carried and crushing the ground it landed on. A held
+ * cast instead uses {@link #MODE_CHARGING} (gathers upward as a solid ball, no pull, no damage) and
+ * on release {@link #MODE_LAUNCHED} (flies to the crossed point and shatters there once for heavy
+ * damage). The size of the ball, the reach of the pull and the weight of the final blow all come
+ * from the charge the caster put in, carried in {@link #DATA_POWER}.</p>
  */
 public class ChibakuTenseiEntity extends Entity {
 
@@ -63,19 +69,46 @@ public class ChibakuTenseiEntity extends Entity {
     /** Age at which the rubble has scattered and the entity can go. */
     public static final int BURST_END = IMPACT_AGE + 30;
 
+    /** Classic cast: rises, pulls, hangs, drops, bursts on the cast ground. */
+    public static final int MODE_CLASSIC = 0;
+    /** Hold cast: gathers upward around the cast point without pulling anyone. */
+    public static final int MODE_CHARGING = 1;
+    /** Released hold cast: flies to the crossed target and shatters there once. */
+    public static final int MODE_LAUNCHED = 2;
+
+    /** Minimum power a channel can have; used to turn charge power into rising progress. */
+    private static final float CHARGE_MIN_POWER = 0.2f;
+
+    /** Flat damage of the single launched shatter at the centre, from a barely held ball to a full one. */
+    private static final float LAUNCH_MIN_FLAT = 60.0f;
+    private static final float LAUNCH_MAX_FLAT = 140.0f;
+
+    /** The channel that owns a charging ball; it is dropped if the caster stops or restarts. */
+    private static final ResourceLocation CHIBAKU_CHANNEL =
+            new ResourceLocation("narutoaddon", "chibaku_tensei");
+
     /** Radius of the smallest ball, in blocks. A full one is {@code NarutoConfig.chibakuTenseiRadius}. */
     public static final float MIN_RADIUS = 5.0f;
+
+    /** Radius a held ball starts at when the hold is barely longer than a tap. */
+    public static final float MIN_HELD_RADIUS = 2.5f;
+
+    /** Ticks the single core block climbs from the caster to its place above them. */
+    public static final int CORE_RISE_TICKS = 14;
+
+    /** Gap kept between the top of the caster and the underside of the held ball. */
+    private static final double HELD_CLEARANCE = 0.5d;
 
     /** How far above the ground the core settles at the smallest and the fullest charge. */
     private static final double MIN_RISE = 8.0d;
     private static final double MAX_RISE = 26.0d;
 
     /**
-     * The highest the core climbs above the ground it was cast on, in blocks. The ability reads
-     * this when it checks that the column over the aim point has room for the whole climb.
+     * How far above its base the core climbs for a given charge, in blocks. The ability reads this
+     * together with {@link #radiusFor(float)} when it checks that the swept ball has room.
      */
-    public static double maxRise() {
-        return MAX_RISE;
+    public static double riseFor(float power) {
+        return MIN_RISE + (MAX_RISE - MIN_RISE) * Mth.clamp(power, 0.0f, 1.0f);
     }
 
     /** How far the pull reaches, as a multiple of the ball's own radius, and its floor. */
@@ -120,6 +153,50 @@ public class ChibakuTenseiEntity extends Entity {
     private static final EntityDataAccessor<Float> DATA_START_Y =
             SynchedEntityData.defineId(ChibakuTenseiEntity.class, EntityDataSerializers.FLOAT);
 
+    /** Cast mode: classic dropping ball, charging hold ball or launched single-burst ball. */
+    private static final EntityDataAccessor<Integer> DATA_MODE =
+            SynchedEntityData.defineId(ChibakuTenseiEntity.class, EntityDataSerializers.INT);
+
+    /** Height of the held ball's centre above the caster, so it always hangs over them. */
+    public static double heldCenterY(double casterY, double casterHeight, float power, float radius) {
+        return casterY + casterHeight + HELD_CLEARANCE + radius
+                + riseFor(power) * chargingRiseFraction(power);
+    }
+
+    /** Entity id of the caster, synched so both sides can anchor a held ball above them. */
+    private static final EntityDataAccessor<Integer> DATA_OWNER_ID =
+            SynchedEntityData.defineId(ChibakuTenseiEntity.class, EntityDataSerializers.INT);
+
+    /** Where a launched ball started flying from: the held ball's centre, which is not the entity. */
+    private static final EntityDataAccessor<Float> DATA_LAUNCH_X =
+            SynchedEntityData.defineId(ChibakuTenseiEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Float> DATA_LAUNCH_Y =
+            SynchedEntityData.defineId(ChibakuTenseiEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Float> DATA_LAUNCH_Z =
+            SynchedEntityData.defineId(ChibakuTenseiEntity.class, EntityDataSerializers.FLOAT);
+
+    /** Point the launched ball flies to and shatters on. */
+    private static final EntityDataAccessor<Float> DATA_TARGET_X =
+            SynchedEntityData.defineId(ChibakuTenseiEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Float> DATA_TARGET_Y =
+            SynchedEntityData.defineId(ChibakuTenseiEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Float> DATA_TARGET_Z =
+            SynchedEntityData.defineId(ChibakuTenseiEntity.class, EntityDataSerializers.FLOAT);
+
+    /** Age at launch and how many ticks the flight lasts. */
+    private static final EntityDataAccessor<Integer> DATA_LAUNCH_AGE =
+            SynchedEntityData.defineId(ChibakuTenseiEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> DATA_FLIGHT_TICKS =
+            SynchedEntityData.defineId(ChibakuTenseiEntity.class, EntityDataSerializers.INT);
+
+    /** Ground under the point where the ball shatters, used to scatter its blocks onto it. */
+    private static final EntityDataAccessor<Float> DATA_GROUND_Y =
+            SynchedEntityData.defineId(ChibakuTenseiEntity.class, EntityDataSerializers.FLOAT);
+
+    /** Largest radius this ball can reach at full charge, synced so renderer never reads client config. */
+    private static final EntityDataAccessor<Float> DATA_MAX_RADIUS =
+            SynchedEntityData.defineId(ChibakuTenseiEntity.class, EntityDataSerializers.FLOAT);
+
     /** Who cast it, and therefore who is spared by the storm. */
     @Nullable
     private UUID owner;
@@ -129,6 +206,9 @@ public class ChibakuTenseiEntity extends Entity {
 
     /** Share of the target's maximum health the landing takes, from 0.06 up to 0.10 with mastery. */
     private float impactShare = 0.06f;
+
+    /** Share of the target's maximum health the single launched shatter takes. */
+    private float launchShare = 0.2f;
 
     /**
      * The clock the ball is drawn on. It is advanced one tick per client tick instead of being read
@@ -165,7 +245,10 @@ public class ChibakuTenseiEntity extends Entity {
         this(NarutoEntities.CHIBAKU_TENSEI.get(), caster.level());
         this.setPos(x, y, z);
         this.entityData.set(DATA_START_Y, (float) y);
+        this.entityData.set(DATA_GROUND_Y, (float) y);
+        this.entityData.set(DATA_MAX_RADIUS, maxRadius());
         this.owner = caster.getUUID();
+        this.entityData.set(DATA_OWNER_ID, caster.getId());
         this.setMasteryMultiplier(masteryMultiplier);
     }
 
@@ -176,6 +259,72 @@ public class ChibakuTenseiEntity extends Entity {
         this.entityData.define(DATA_RADIUS, MIN_RADIUS);
         this.entityData.define(DATA_AGE, 0);
         this.entityData.define(DATA_START_Y, 0.0f);
+        this.entityData.define(DATA_MODE, MODE_CLASSIC);
+        this.entityData.define(DATA_OWNER_ID, -1);
+        this.entityData.define(DATA_LAUNCH_X, 0.0f);
+        this.entityData.define(DATA_LAUNCH_Y, 0.0f);
+        this.entityData.define(DATA_LAUNCH_Z, 0.0f);
+        this.entityData.define(DATA_TARGET_X, 0.0f);
+        this.entityData.define(DATA_TARGET_Y, 0.0f);
+        this.entityData.define(DATA_TARGET_Z, 0.0f);
+        this.entityData.define(DATA_LAUNCH_AGE, 0);
+        this.entityData.define(DATA_FLIGHT_TICKS, 0);
+        this.entityData.define(DATA_GROUND_Y, 0.0f);
+        this.entityData.define(DATA_MAX_RADIUS, MIN_RADIUS + 1.0f);
+    }
+
+    public int getMode() {
+        return this.entityData.get(DATA_MODE);
+    }
+
+    /** Switches a freshly built ball into the held charging state: it rises, pulls nothing. */
+    public void beginCharging(double groundY) {
+        this.entityData.set(DATA_MODE, MODE_CHARGING);
+        // Actual ground under the caster, not their feet: the renderer samples the local ground
+        // palette from around here even when the hold was cast from mid-air.
+        this.entityData.set(DATA_GROUND_Y, (float) groundY);
+    }
+
+    /** Ground under the ball's cast or landing point. */
+    public float getGroundY() {
+        return this.getMode() == MODE_CLASSIC ? (float) this.getStartY() : this.entityData.get(DATA_GROUND_Y);
+    }
+
+    public void setLaunchShare(float share) {
+        this.launchShare = share;
+    }
+
+    /** Sends a charging ball at the crossed point; it shatters there once and is gone. */
+    public void launchAt(Vec3 targetCenter, float groundY, int flightTicks) {
+        Vec3 launch = this.ballCenter(0.0f);
+        this.entityData.set(DATA_LAUNCH_X, (float) launch.x);
+        this.entityData.set(DATA_LAUNCH_Y, (float) launch.y);
+        this.entityData.set(DATA_LAUNCH_Z, (float) launch.z);
+        this.entityData.set(DATA_TARGET_X, (float) targetCenter.x);
+        this.entityData.set(DATA_TARGET_Y, (float) targetCenter.y);
+        this.entityData.set(DATA_TARGET_Z, (float) targetCenter.z);
+        this.entityData.set(DATA_LAUNCH_AGE, this.getAge());
+        this.entityData.set(DATA_FLIGHT_TICKS, Math.max(1, flightTicks));
+        this.entityData.set(DATA_GROUND_Y, groundY);
+        this.entityData.set(DATA_MODE, MODE_LAUNCHED);
+    }
+
+    /** Age the ball shatters at, or -1 while a held ball is still charging. */
+    public int getImpactAge() {
+        int mode = this.getMode();
+        if (mode == MODE_CHARGING) {
+            return -1;
+        }
+        if (mode == MODE_LAUNCHED) {
+            return this.entityData.get(DATA_LAUNCH_AGE) + Math.max(1, this.entityData.get(DATA_FLIGHT_TICKS));
+        }
+        return IMPACT_AGE;
+    }
+
+    /** Age after which the rubble is fully gone. */
+    public int getBurstEnd() {
+        int impactAge = this.getImpactAge();
+        return impactAge < 0 ? Integer.MAX_VALUE : impactAge + (BURST_END - IMPACT_AGE);
     }
 
     /** The ground the ball was cast on; the whole climb is measured from here. */
@@ -183,9 +332,23 @@ public class ChibakuTenseiEntity extends Entity {
         return this.entityData.get(DATA_START_Y);
     }
 
-    /** The radius of the ball a given charge makes, before the shell has finished condensing. */
+    /** The radius of the classic dropping ball for a given power. */
     public static float radiusFor(float power) {
         return MIN_RADIUS + (maxRadius() - MIN_RADIUS) * Mth.clamp(power, 0.0f, 1.0f);
+    }
+
+    /**
+     * The radius of a held launch ball: a small 2-3 block ball for a short hold, growing all the
+     * way to the full config radius at a complete charge.
+     */
+    public static float heldRadiusFor(float power) {
+        float progress = Mth.clamp((power - CHARGE_MIN_POWER) / (1.0f - CHARGE_MIN_POWER), 0.0f, 1.0f);
+        return MIN_HELD_RADIUS + (maxRadius() - MIN_HELD_RADIUS) * progress;
+    }
+
+    /** The largest radius this ball reaches at full charge with the caster's mastery multiplier. */
+    public float getMaxRadius() {
+        return this.entityData.get(DATA_MAX_RADIUS);
     }
 
     /**
@@ -199,7 +362,8 @@ public class ChibakuTenseiEntity extends Entity {
     public void setPower(float power) {
         float clamped = Mth.clamp(power, 0.0f, 1.0f);
         this.entityData.set(DATA_POWER, clamped);
-        this.entityData.set(DATA_RADIUS, radiusFor(clamped) * this.getMasteryMultiplier());
+        float base = this.getMode() == MODE_CLASSIC ? radiusFor(clamped) : heldRadiusFor(clamped);
+        this.entityData.set(DATA_RADIUS, base * this.getMasteryMultiplier());
     }
 
     /** Synched, because the climb is derived from it and both sides have to agree on the height. */
@@ -209,9 +373,13 @@ public class ChibakuTenseiEntity extends Entity {
 
     /** Sets the mastery multiplier and recomputes the synced final radius. */
     public void setMasteryMultiplier(float multiplier) {
-        float clamped = Mth.clamp(multiplier, 0.0f, 1.0f);
+        // Mastery scales the ball up to 1.15x, so the upper bound must allow that instead of 1.0.
+        float clamped = Mth.clamp(multiplier, 0.0f, 2.0f);
         this.entityData.set(DATA_MASTERY_MULTIPLIER, clamped);
-        this.entityData.set(DATA_RADIUS, radiusFor(this.getPower()) * clamped);
+        this.entityData.set(DATA_MAX_RADIUS, maxRadius() * clamped);
+        float base = this.getMode() == MODE_CLASSIC ? radiusFor(this.getPower())
+                : heldRadiusFor(this.getPower());
+        this.entityData.set(DATA_RADIUS, base * clamped);
     }
 
     /** @return the mastery multiplier applied to the final radius and all damage. */
@@ -262,7 +430,7 @@ public class ChibakuTenseiEntity extends Entity {
 
     /** The highest the core climbs, measured from where it starts. */
     private double peakY() {
-        return baseY() + MIN_RISE + (MAX_RISE - MIN_RISE) * this.getPower();
+        return baseY() + riseFor(this.getPower());
     }
 
     /**
@@ -279,6 +447,23 @@ public class ChibakuTenseiEntity extends Entity {
         return this.owner == null ? null : this.level().getPlayerByUUID(this.owner);
     }
 
+    /**
+     * The caster as both sides can see them: synched entity id first, so the client rendering a
+     * held ball follows the player's smoothly interpolated position rather than snapping to the
+     * tick the server last sent. Falls back to the owner UUID on the server.
+     */
+    @Nullable
+    public Entity getCaster() {
+        int id = this.entityData.get(DATA_OWNER_ID);
+        if (id >= 0) {
+            Entity entity = this.level().getEntity(id);
+            if (entity != null) {
+                return entity;
+            }
+        }
+        return this.getOwner();
+    }
+
     @Override
     public void tick() {
         super.tick();
@@ -292,6 +477,39 @@ public class ChibakuTenseiEntity extends Entity {
         }
 
         int age = this.getAge();
+        int mode = this.getMode();
+        if (mode == MODE_CHARGING) {
+            this.setAge(age + 1);
+            // A charging ball belongs to its caster: if they die, leave or stop channeling, it goes too.
+            Entity owner = this.getOwner();
+            if (owner == null || !owner.isAlive() || owner.isRemoved()) {
+                this.discard();
+                return;
+            }
+            if (owner instanceof Player player) {
+                INinjaData data = player.getCapability(NinjaCapabilityHandler.NINJA_DATA)
+                        .resolve().orElse(null);
+                if (data == null || !CHIBAKU_CHANNEL.equals(data.getCurrentlyChanneledAbility())) {
+                    this.discard();
+                }
+            }
+            return;
+        }
+        if (mode == MODE_LAUNCHED) {
+            this.setAge(age + 1);
+            int impactAge = this.getImpactAge();
+            if (age == impactAge) {
+                this.launchedImpact(level);
+            }
+            if (age >= this.getBurstEnd()) {
+                this.discard();
+                return;
+            }
+            if (age >= impactAge) {
+                return;
+            }
+            return;
+        }
         this.setAge(age + 1);
         if (age == IMPACT_AGE) {
             this.impact(level);
@@ -323,12 +541,39 @@ public class ChibakuTenseiEntity extends Entity {
      * packet a tick, and a plain {@code Entity} snaps to each one instead of sliding between them -
      * which is exactly what made the ball stutter its way into the sky.</p>
      */
+    /**
+     * Centre of a held ball right now, hanging above its caster. The horizontal position follows
+     * the caster and the height keeps the ball's underside clear of their head; the climb curve
+     * with charge stays on top of that. Syncs nothing per tick: the client works the same centre
+     * out from the caster it already has, interpolated at the render fraction.
+     */
+    private Vec3 chargingCenter(float partialTicks) {
+        Entity caster = this.getCaster();
+        if (caster == null) {
+            return new Vec3(this.getX(), this.getY(), this.getZ());
+        }
+        Vec3 pos = this.level().isClientSide ? caster.getPosition(partialTicks) : caster.position();
+        double y = heldCenterY(pos.y, caster.getBbHeight(), this.getPower(), this.getFullRadius());
+        return new Vec3(pos.x, y, pos.z);
+    }
+
     public double ballCenterY(float partialTicks) {
+        if (this.getMode() == MODE_CHARGING) {
+            return this.chargingCenter(partialTicks).y;
+        }
         return this.ballCenterYAt(this.renderAge(partialTicks));
     }
 
     /** The same climb, evaluated at any age. */
     private double ballCenterYAt(double age) {
+        int mode = this.getMode();
+        if (mode == MODE_CHARGING) {
+            return this.chargingCenter(0.0f).y;
+        }
+        if (mode == MODE_LAUNCHED) {
+            double t = this.launchProgress(age);
+            return Mth.lerp(t, this.entityData.get(DATA_LAUNCH_Y), this.entityData.get(DATA_TARGET_Y));
+        }
         double base = this.baseY();
         double peak = this.peakY();
         if (age <= RISE_END) {
@@ -345,9 +590,55 @@ public class ChibakuTenseiEntity extends Entity {
         return Mth.lerp(t * t, peak, base);
     }
 
+    /** Charge progress of a held ball: 0 at the minimum power, 1 at full charge. */
+    public static float chargingProgress(float power) {
+        return Mth.clamp((power - CHARGE_MIN_POWER) / (1.0f - CHARGE_MIN_POWER), 0.0f, 1.0f);
+    }
+
+    /** Fraction of the full climb a held ball has reached at this power (0 at start, 1 at full). */
+    public static double chargingRiseFraction(float power) {
+        float progress = chargingProgress(power);
+        return progress * progress * (3.0d - 2.0d * progress);
+    }
+
+    private double launchProgress(double age) {
+        int launchAge = this.entityData.get(DATA_LAUNCH_AGE);
+        int flight = Math.max(1, this.entityData.get(DATA_FLIGHT_TICKS));
+        double t = Mth.clamp((age - launchAge) / (double) flight, 0.0d, 1.0d);
+        // Accelerates into the landing: the ball does not hover and sink slowly into the ground,
+        // it slams in, so the half-buried moment before the burst is over in an instant.
+        return t * t;
+    }
+
+    public double ballCenterX(float partialTicks) {
+        int mode = this.getMode();
+        if (mode == MODE_CHARGING) {
+            return this.chargingCenter(partialTicks).x;
+        }
+        if (mode == MODE_LAUNCHED) {
+            double t = this.launchProgress(this.renderAge(partialTicks));
+            return Mth.lerp(t, this.entityData.get(DATA_LAUNCH_X), this.entityData.get(DATA_TARGET_X));
+        }
+        return this.getX();
+    }
+
+    public double ballCenterZ(float partialTicks) {
+        int mode = this.getMode();
+        if (mode == MODE_CHARGING) {
+            return this.chargingCenter(partialTicks).z;
+        }
+        if (mode == MODE_LAUNCHED) {
+            double t = this.launchProgress(this.renderAge(partialTicks));
+            return Mth.lerp(t, this.entityData.get(DATA_LAUNCH_Z), this.entityData.get(DATA_TARGET_Z));
+        }
+        return this.getZ();
+    }
+
     /**
-     * The clock the renderer should use, in ticks. On the client that is the smoothed one; on the
-     * server there is nothing to draw, so the synced age is exact enough.
+     * The clock the renderer should use, in ticks. On the client that is the smoothed one for
+     * every mode, including flight: reading the synced integer age directly made the ball jump a
+     * tick every time a position update arrived and stall between updates, which is the stutter
+     * the released ball showed. On the server the synced age is exact enough.
      */
     public float renderAge(float partialTicks) {
         if (!this.level().isClientSide) {
@@ -504,7 +795,11 @@ public class ChibakuTenseiEntity extends Entity {
 
     /** The centre of the ball right now, for anything that needs to measure from it. */
     public Vec3 ballCenter(float partialTicks) {
-        return new Vec3(this.getX(), this.ballCenterY(partialTicks), this.getZ());
+        if (this.getMode() == MODE_CHARGING) {
+            return this.chargingCenter(partialTicks);
+        }
+        return new Vec3(this.ballCenterX(partialTicks), this.ballCenterY(partialTicks),
+                this.ballCenterZ(partialTicks));
     }
 
     private void trailParticles(Entity target) {
@@ -539,8 +834,8 @@ public class ChibakuTenseiEntity extends Entity {
     }
 
     /**
-     * The landing: one crushing blow at ground level. The ball itself breaks apart over the next
-     * second and a half, which the renderer animates, so this does not discard the entity.
+     * The classic landing: one crushing blow at ground level. The ball itself breaks apart over the
+     * next second and a half, which the renderer animates, so this does not discard the entity.
      */
     private void impact(ServerLevel level) {
         float radius = this.ballRadius();
@@ -559,8 +854,8 @@ public class ChibakuTenseiEntity extends Entity {
             float flat = (float) (Mth.lerp(this.getPower(), MIN_IMPACT_DAMAGE, MAX_IMPACT_DAMAGE)
                     * (0.25d + 0.75d * falloff) * this.getMasteryMultiplier());
             float damage = ScalingDamage.percentOrFlat(target,
-                    com.sekwah.narutoaddon.util.ChakraScaling.scaleFlat(
-                            caster instanceof net.minecraft.world.entity.player.Player p ? p : null, flat),
+                    ChakraScaling.scaleFlat(
+                            caster instanceof Player p ? p : null, flat),
                     this.getImpactShare());
             target.hurt(source, damage);
 
@@ -573,6 +868,50 @@ public class ChibakuTenseiEntity extends Entity {
             target.hurtMarked = true;
         }
 
+        this.spawnImpactEffects(level, x, y, z, radius, (float) this.getStartY());
+    }
+
+    /**
+     * The launched hold ball: one shattering blow at the crossed point. It pulls nothing and did
+     * no damage on the way, so the whole cast is packed into this single burst.
+     */
+    private void launchedImpact(ServerLevel level) {
+        float radius = this.ballRadius();
+        double reach = radius * 1.9d;
+        Vec3 center = this.ballCenter(0.0f);
+
+        Entity caster = this.getOwner();
+        Player casterPlayer = caster instanceof Player p ? p : null;
+        DamageSource source = NarutoDamageTypes.getDamageSource(level,
+                NarutoDamageTypes.CHIBAKU_TENSEI, this, caster, center);
+        AABB area = new AABB(center.x - reach, center.y - reach, center.z - reach,
+                center.x + reach, center.y + reach, center.z + reach);
+        float power = this.getPower();
+        for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, area, this::canAffect)) {
+            double distance = Math.sqrt(target.distanceToSqr(center.x, center.y, center.z));
+            double falloff = Math.max(0.0d, 1.0d - distance / reach);
+            float flat = (float) (Mth.lerp(power, LAUNCH_MIN_FLAT, LAUNCH_MAX_FLAT)
+                    * (0.35d + 0.65d * falloff) * this.getMasteryMultiplier());
+            float damage = ScalingDamage.percentOrFlat(target,
+                    ChakraScaling.scaleFlat(casterPlayer, flat), this.launchShare);
+            target.invulnerableTime = 0;
+            target.hurt(source, damage);
+
+            Vec3 push = target.position().subtract(center);
+            if (push.lengthSqr() < 0.0001d) {
+                push = new Vec3(0.0d, 0.0d, 1.0d);
+            }
+            push = push.normalize().scale(1.1d + 1.6d * falloff);
+            target.push(push.x, 0.8d + 0.7d * falloff, push.z);
+            target.hurtMarked = true;
+        }
+
+        this.spawnImpactEffects(level, center.x, center.y, center.z, radius, this.getGroundY());
+    }
+
+    /** Crater dust, thrown ground and the roar shared by both kinds of landing. */
+    private void spawnImpactEffects(ServerLevel level, double x, double y, double z,
+                                    float radius, float groundY) {
         level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, x, y, z,
                 6, radius * 0.35d, radius * 0.15d, radius * 0.35d, 0.0d);
         level.sendParticles(ParticleTypes.EXPLOSION, x, y, z,
@@ -587,12 +926,28 @@ public class ChibakuTenseiEntity extends Entity {
                 70, radius * 0.45d, radius * 0.2d, radius * 0.45d, 0.12d);
         // Real ground thrown out of the crater that is never actually made: the debris is a
         // particle of what is still lying under the ball, not a block taken out of it.
-        BlockState ground = level.getBlockState(BlockPos.containing(x, this.getStartY() - 1.0d, z));
+        BlockState ground = level.getBlockState(BlockPos.containing(x, groundY - 1.0d, z));
         if (ground.isAir() || !ground.getFluidState().isEmpty()) {
             ground = Blocks.STONE.defaultBlockState();
         }
         level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, ground), x, y, z,
                 300, radius * 0.85d, radius * 0.3d, radius * 0.85d, 0.45d);
+        // Two ground-hugging dust rings rolling outward from the landing point, so the impact
+        // reads as a slam into the surface even when most of the ball is still above it.
+        for (int ring = 0; ring < 2; ring++) {
+            double ringRadius = radius * (ring == 0 ? 0.55d : 0.95d);
+            for (int i = 0; i < 20; i++) {
+                double angle = (i + ring * 0.5d) * Math.PI * 2.0d / 20.0d;
+                double px = x + Math.cos(angle) * ringRadius;
+                double pz = z + Math.sin(angle) * ringRadius;
+                level.sendParticles(ParticleTypes.CLOUD, px, groundY + 0.35d, pz,
+                        2, 0.12d, 0.04d, 0.12d, 0.05d);
+                if (ring == 1) {
+                    level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, ground),
+                            px, groundY + 0.25d, pz, 2, 0.10d, 0.06d, 0.10d, 0.18d);
+                }
+            }
+        }
 
         level.playSound(null, x, y, z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 8.0f, 0.35f);
         level.playSound(null, x, y, z, SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 5.0f, 0.6f);
@@ -626,7 +981,10 @@ public class ChibakuTenseiEntity extends Entity {
         if (radius < 0.5f) {
             return;
         }
-        double centerY = this.ballCenterY(0.0f);
+        Vec3 center = this.ballCenter(0.0f);
+        double centerX = center.x;
+        double centerY = center.y;
+        double centerZ = center.z;
         RandomSource random = this.random;
         for (int i = 0; i < 4; i++) {
             double theta = random.nextDouble() * Math.PI * 2.0d;
@@ -636,23 +994,23 @@ public class ChibakuTenseiEntity extends Entity {
             double dz = Math.sin(phi) * Math.sin(theta);
             double distance = radius * (1.12d + random.nextDouble() * 0.2d);
             this.level().addParticle(ParticleTypes.PORTAL,
-                    this.getX() + dx * distance, centerY + dy * distance, this.getZ() + dz * distance,
+                    centerX + dx * distance, centerY + dy * distance, centerZ + dz * distance,
                     -dx * 0.16d, -dy * 0.16d, -dz * 0.16d);
         }
         if (this.tickCount % 2 == 0) {
             double spread = radius * 0.45d;
             this.level().addParticle(ParticleTypes.SQUID_INK,
-                    this.getX() + (random.nextDouble() - 0.5d) * spread,
+                    centerX + (random.nextDouble() - 0.5d) * spread,
                     centerY + (random.nextDouble() - 0.5d) * spread,
-                    this.getZ() + (random.nextDouble() - 0.5d) * spread,
+                    centerZ + (random.nextDouble() - 0.5d) * spread,
                     0.0d, 0.0d, 0.0d);
         }
         if (this.tickCount % 3 == 0) {
             double theta = random.nextDouble() * Math.PI * 2.0d;
             this.level().addParticle(ParticleTypes.END_ROD,
-                    this.getX() + Math.cos(theta) * radius * 0.9d,
+                    centerX + Math.cos(theta) * radius * 0.9d,
                     centerY + (random.nextDouble() - 0.35d) * radius,
-                    this.getZ() + Math.sin(theta) * radius * 0.9d,
+                    centerZ + Math.sin(theta) * radius * 0.9d,
                     0.0d, 0.01d, 0.0d);
         }
     }
@@ -663,10 +1021,28 @@ public class ChibakuTenseiEntity extends Entity {
             this.owner = tag.getUUID("Owner");
         }
         this.entityData.set(DATA_START_Y, tag.getFloat("StartY"));
-        this.setPower(tag.getFloat("Power"));
+        // Mode first: power and radius are interpreted differently by classic and held balls.
+        this.entityData.set(DATA_MODE, tag.contains("Mode") ? tag.getInt("Mode") : MODE_CLASSIC);
         this.setMasteryMultiplier(tag.contains("MasteryMultiplier") ? tag.getFloat("MasteryMultiplier") : 1.0f);
+        this.setPower(tag.getFloat("Power"));
         this.biteShare = tag.contains("BiteShare") ? tag.getFloat("BiteShare") : 0.02f;
         this.impactShare = tag.contains("ImpactShare") ? tag.getFloat("ImpactShare") : 0.06f;
+        this.launchShare = tag.contains("LaunchShare") ? tag.getFloat("LaunchShare") : 0.2f;
+        this.entityData.set(DATA_GROUND_Y, tag.contains("GroundY") ? tag.getFloat("GroundY") : tag.getFloat("StartY"));
+        if (tag.contains("OwnerId")) {
+            this.entityData.set(DATA_OWNER_ID, tag.getInt("OwnerId"));
+        }
+        this.entityData.set(DATA_LAUNCH_X, tag.getFloat("LaunchX"));
+        this.entityData.set(DATA_LAUNCH_Y, tag.getFloat("LaunchY"));
+        this.entityData.set(DATA_LAUNCH_Z, tag.getFloat("LaunchZ"));
+        this.entityData.set(DATA_TARGET_X, tag.getFloat("TargetX"));
+        this.entityData.set(DATA_TARGET_Y, tag.getFloat("TargetY"));
+        this.entityData.set(DATA_TARGET_Z, tag.getFloat("TargetZ"));
+        this.entityData.set(DATA_LAUNCH_AGE, tag.getInt("LaunchAge"));
+        this.entityData.set(DATA_FLIGHT_TICKS, tag.getInt("FlightTicks"));
+        if (tag.contains("MaxRadius")) {
+            this.entityData.set(DATA_MAX_RADIUS, tag.getFloat("MaxRadius"));
+        }
         this.setAge(tag.getInt("Age"));
     }
 
@@ -680,6 +1056,19 @@ public class ChibakuTenseiEntity extends Entity {
         tag.putFloat("MasteryMultiplier", this.getMasteryMultiplier());
         tag.putFloat("BiteShare", this.biteShare);
         tag.putFloat("ImpactShare", this.impactShare);
+        tag.putFloat("LaunchShare", this.launchShare);
+        tag.putInt("Mode", this.getMode());
+        tag.putFloat("GroundY", this.entityData.get(DATA_GROUND_Y));
+        tag.putInt("OwnerId", this.entityData.get(DATA_OWNER_ID));
+        tag.putFloat("LaunchX", this.entityData.get(DATA_LAUNCH_X));
+        tag.putFloat("LaunchY", this.entityData.get(DATA_LAUNCH_Y));
+        tag.putFloat("LaunchZ", this.entityData.get(DATA_LAUNCH_Z));
+        tag.putFloat("TargetX", this.entityData.get(DATA_TARGET_X));
+        tag.putFloat("TargetY", this.entityData.get(DATA_TARGET_Y));
+        tag.putFloat("TargetZ", this.entityData.get(DATA_TARGET_Z));
+        tag.putInt("LaunchAge", this.entityData.get(DATA_LAUNCH_AGE));
+        tag.putInt("FlightTicks", this.entityData.get(DATA_FLIGHT_TICKS));
+        tag.putFloat("MaxRadius", this.getMaxRadius());
         tag.putInt("Age", this.getAge());
     }
 
@@ -691,11 +1080,14 @@ public class ChibakuTenseiEntity extends Entity {
      */
     @Override
     public AABB getBoundingBoxForCulling() {
+        Vec3 center = this.ballCenter(0.0f);
         double half = this.getFullRadius() * 2.5d + 6.0d;
-        double bottom = this.getStartY() - 2.0d;
-        double top = Math.max(this.ballCenterY(0.0f) + half, bottom + 2.0d * half);
-        return new AABB(this.getX() - half, bottom, this.getZ() - half,
-                this.getX() + half, top, this.getZ() + half);
+        double bottom = Math.min(this.getStartY() - 2.0d, center.y - half);
+        double top = Math.max(center.y + half, this.getStartY() + 2.0d * half);
+        return new AABB(Math.min(this.getX(), center.x) - half, bottom,
+                Math.min(this.getZ(), center.z) - half,
+                Math.max(this.getX(), center.x) + half, top,
+                Math.max(this.getZ(), center.z) + half);
     }
 
     @Override
