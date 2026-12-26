@@ -2,7 +2,7 @@
     "credit": "Model from Mathioks Naruto Mod (ported)",
     "loader": "forge:obj",
     "model": "narutoaddon:models/weapon/kiba.obj",
-    "flip-v": true,
+    "flip_v": true,
     "automatic_culling": false,
     "shade_quads": true,
     "emissive_ambient": false,
