@@ -511,6 +511,8 @@ public class AddonNinjaData implements INinjaData, net.minecraftforge.common.cap
     @Override
     public com.sekwah.narutoaddon.capabilities.guidebook.GuidebookData getGuidebookData() { return addon.getGuidebookData(); }
     @Override
+    public com.sekwah.narutoaddon.bounty.BountyData getBountyData() { return addon.getBountyData(); }
+    @Override
     public com.sekwah.narutoaddon.capabilities.mastery.MeditationData getMeditationData() { return addon.getMeditationData(); }
     @Override
     public com.sekwah.narutoaddon.capabilities.mastery.MasteryData getMasteryData() { return addon.getMasteryData(); }

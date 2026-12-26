@@ -82,6 +82,17 @@ public class NarutoItems {
     public static final RegistryObject<Item> SHINOBI_HANDBOOK = ITEMS.register("shinobi_handbook",
             () -> new ShinobiHandbookItem(new Item.Properties().stacksTo(1)));
 
+    /**
+     * A cartographer's bounty note: one target, coordinates, reward and a couple of rumours.
+     * Hold it in the offhand with the ninja tablet in the main hand to file the contract.
+     */
+    public static final RegistryObject<Item> BOUNTY_NOTE = ITEMS.register("bounty_note",
+            () -> new BountyNoteItem(new Item.Properties().stacksTo(1)));
+
+    /** The ninja tablet: bounty journal screen, fed by notes held in the offhand. */
+    public static final RegistryObject<Item> NINJA_TABLET = ITEMS.register("ninja_tablet",
+            () -> new NinjaTabletItem(new Item.Properties().stacksTo(1)));
+
     /** Training weights: heavier steps and a heavier stamina bill, for the body that wants the work. */
     public static final RegistryObject<Item> TRAINING_WEIGHTS = ITEMS.register("training_weights",
             () -> new TrainingWeightsItem(new Item.Properties().stacksTo(2)));
@@ -113,10 +124,10 @@ public class NarutoItems {
     private static final NarutoArmorItem.Bonus HEADBAND_BONUS = new NarutoArmorItem.Bonus(0.0f, 0.0f, 0.10f);
     /** An ANBU mask is worn by shinobi trained to hold far more than they show. */
     private static final NarutoArmorItem.Bonus ANBU_MASK_BONUS = new NarutoArmorItem.Bonus(30.0f, 0.0f, 0.0f);
-    /** The standard flak jacket takes a hit so its wearer does not have to. */
-    private static final NarutoArmorItem.Bonus FLAK_BONUS = new NarutoArmorItem.Bonus(0.0f, 2.0f, 0.0f);
-    /** The jonin flak is built over the same idea with better plate. */
-    private static final NarutoArmorItem.Bonus JONIN_FLAK_BONUS = new NarutoArmorItem.Bonus(0.0f, 4.0f, 0.0f);
+    /** The first-tier flak jacket (`flak_jacket_new`) takes a hit so its wearer does not have to. */
+    private static final NarutoArmorItem.Bonus FLAK_BASIC_BONUS = new NarutoArmorItem.Bonus(0.0f, 2.0f, 0.0f);
+    /** The upgraded flak jacket (`flak_jacket`, crafted from the first tier plus plates) uses better plate. */
+    private static final NarutoArmorItem.Bonus FLAK_UPGRADED_BONUS = new NarutoArmorItem.Bonus(0.0f, 4.0f, 0.0f);
     /** ANBU field armour: the same health as a flak, plus chakra capacity and a share of chakra regen. */
     private static final NarutoArmorItem.Bonus ANBU_ARMOR_BONUS = new NarutoArmorItem.Bonus(20.0f, 2.0f, 0.05f);
     /** The Akatsuki cloak: S-rank chakra, and plenty of it. */
@@ -172,8 +183,8 @@ public class NarutoItems {
         com.sekwah.narutoaddon.item.armor.ArmorBonuses.register(GREEN_ANBU_MASK, ANBU_MASK_BONUS);
         com.sekwah.narutoaddon.item.armor.ArmorBonuses.register(BLUE_ANBU_MASK, ANBU_MASK_BONUS);
         com.sekwah.narutoaddon.item.armor.ArmorBonuses.register(MIST_ANBU_MASK, ANBU_MASK_BONUS);
-        com.sekwah.narutoaddon.item.armor.ArmorBonuses.register(FLAK_JACKET, FLAK_BONUS);
-        com.sekwah.narutoaddon.item.armor.ArmorBonuses.register(FLAK_JACKET_NEW, JONIN_FLAK_BONUS);
+        com.sekwah.narutoaddon.item.armor.ArmorBonuses.register(FLAK_JACKET_NEW, FLAK_BASIC_BONUS);
+        com.sekwah.narutoaddon.item.armor.ArmorBonuses.register(FLAK_JACKET, FLAK_UPGRADED_BONUS);
         com.sekwah.narutoaddon.item.armor.ArmorBonuses.register(ANBU_ARMOR, ANBU_ARMOR_BONUS);
         com.sekwah.narutoaddon.item.armor.ArmorBonuses.register(AKATSUKI_CLOAK, AKATSUKI_BONUS);
 

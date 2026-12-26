@@ -1,5 +1,7 @@
 package com.sekwah.narutoaddon.events;
 
+import com.sekwah.narutoaddon.bounty.BountyTier;
+import com.sekwah.narutoaddon.item.BountyNoteItem;
 import com.sekwah.narutoaddon.item.NarutoItems;
 import net.minecraft.world.entity.npc.VillagerProfession;
 import net.minecraft.world.entity.npc.VillagerTrades;
@@ -66,7 +68,25 @@ public final class TradeEvents {
             event.getTrades().get(2).add(sell(NarutoItems.FLAK_JACKET.get(), 18, 1, 4, 5));
             event.getTrades().get(3).add(sell(NarutoItems.FLAK_JACKET_NEW.get(), 26, 1, 3, 8));
             event.getTrades().get(4).add(sell(NarutoItems.ANBU_ARMOR.get(), 34, 1, 2, 12));
+        } else if (event.getType() == VillagerProfession.CARTOGRAPHER) {
+            // Every profession level carries one sealed bounty note: a novice sells the simple
+            // hunts, a master the elite ones. Only the tier is baked into the offer; the actual
+            // contract is rolled when the note reaches a player's inventory, so every purchase
+            // yields a fresh hunt and the offer never runs out.
+            for (int tier = 1; tier <= 5; tier++) {
+                event.getTrades().get(tier).add(bountyNote(tier));
+            }
         }
+    }
+
+    /** One unlimited sealed bounty-note offer for a cartographer level. */
+    private static VillagerTrades.ItemListing bountyNote(int tier) {
+        return (trader, random) -> {
+            BountyTier rules = BountyTier.byId(tier);
+            return new MerchantOffer(new ItemStack(Items.EMERALD, rules.price()),
+                    BountyNoteItem.createSealed(tier), Integer.MAX_VALUE, 4 + tier * 2,
+                    PRICE_MULTIPLIER);
+        };
     }
 
     @SubscribeEvent

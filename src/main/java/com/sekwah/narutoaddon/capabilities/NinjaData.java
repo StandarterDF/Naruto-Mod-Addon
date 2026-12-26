@@ -31,6 +31,7 @@ import com.sekwah.narutoaddon.abilities.utility.WaterWalkAbility;
 import com.sekwah.narutoaddon.bridge.ChannelEnd;
 import com.sekwah.narutoaddon.capabilities.absorption.AbsorptionData;
 import com.sekwah.narutoaddon.capabilities.disabledabilitydata.DisabledAbilityData;
+import com.sekwah.narutoaddon.bounty.BountyData;
 import com.sekwah.narutoaddon.capabilities.guidebook.GuidebookData;
 import com.sekwah.narutoaddon.capabilities.mastery.MasteryData;
 import com.sekwah.narutoaddon.capabilities.mastery.MeditationData;
@@ -513,6 +514,12 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
     private final GuidebookData guidebookData = new GuidebookData();
 
     /**
+     * Cartographer bounty contracts the ninja has filed into the tablet. Saved and carried in the
+     * sync snapshot like the handbook journal, so the tablet screen reads live server state.
+     */
+    private final BountyData bountyData = new BountyData();
+
+    /**
      * The standing meditating clones of this caster, see {@code MeditationData}. Server side only,
      * deliberately neither synced nor saved: a caster who dies or logs out keeps no meditations.
      */
@@ -688,12 +695,12 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
 
     /**
      * The longest countdown the HUD is allowed to print, in seconds. The mode curve guarantees that
-     * every lasting stance ends within the 30-minute ceiling, but the closed-form forecast ignores
-     * the growing shared-fatigue factor, so a 25-minute hold can show up as ~35 minutes. The horizon
-     * therefore sits above that overestimate: a legal hold always prints its countdown, while an
-     * absurd figure (the exempt utility row or a curve that broke the rule) still gets no number.
+     * every lasting stance ends within the 60-minute ceiling, but the forecast ignores the growing
+     * shared-fatigue factor, so a 50-minute hold can show up as over an hour. The horizon therefore
+     * sits above that overestimate: a legal hold always prints its countdown, while an absurd figure
+     * (the exempt utility row or a curve that broke the rule) still gets no number.
      */
-    private static final int MODE_FORECAST_HORIZON_SECONDS = 2400;
+    private static final int MODE_FORECAST_HORIZON_SECONDS = 4800;
 
     /**
      * Flat rows whose abilities already apply their own mastery scaling when they charge chakra.
@@ -770,6 +777,7 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
     /** Saved flag for the Mangekyo's awakening; see {@link #mangekyoAwakening}. */
     private static final String MANGEKYO_AWAKENING_TAG = "mangekyoAwakening";
     private static final String GUIDEBOOK_TAG = GuidebookData.DATA_TAG;
+    private static final String BOUNTY_TAG = BountyData.DATA_TAG;
     private static final String DISABLED_ABILITIES_TAG = "disabledAbilities";
     private static final String MENU_CLICK_ALL_TAG = "menuClickAll";
     private static final String GUDODAMA_FORM_TAG = "gudodamaForm";
@@ -1356,8 +1364,7 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
                     // Stance just came on: what earlier holds left behind is this hold's starting cost.
                     this.modeStrainBaseline.put(key, this.modeStrain.getOrDefault(key, 0.0f));
                 }
-                float mastery = Math.max(0.0f, Mastery.level(this, key));
-                float strainPerTick = dt / (1.0f + mastery);
+                float strainPerTick = dt / ModeResourceCurve.masteryTimeDivisor(this, key);
                 // A sage tires more slowly while a stance shares the body: the same factor that cuts
                 // the upkeep also slows the residual strain this hold leaves for the next one.
                 // Sage's own senin row is excluded - its burn is priced by ModeSynergyRules.
@@ -2294,6 +2301,11 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
     }
 
     @Override
+    public BountyData getBountyData() {
+        return this.bountyData;
+    }
+
+    @Override
     public MeditationData getMeditationData() {
         return this.meditationData;
     }
@@ -2962,16 +2974,24 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
         float limit = Math.min(horizonSeconds, hardCap);
         float common = NarutoConfig.commonStrainEnabled ? this.commonStrainSeconds : 0.0f;
         float cloneLoad = Math.max(0.0f, this.getCloneModeLoad());
+        // Snapshot each curved entry once per forecast instead of re-resolving mastery and the
+        // caster's max pool on every 0.5-second step of the walk below.
+        List<ModeResourceCurve.ForecastDrain> drains = new ArrayList<>(entries.size());
+        for (ForecastEntry entry : entries) {
+            drains.add(entry.curved
+                    ? ModeResourceCurve.forecastDrain(entry.modeId, this, cloneLoad)
+                    : null);
+        }
         float t = 0.0f;
         final float dt = 0.5f;
         while (pool > 0.0f && t < limit) {
             float drain = flatDrainPerSecond;
-            for (ForecastEntry entry : entries) {
+            for (int i = 0, count = entries.size(); i < count; i++) {
+                ForecastEntry entry = entries.get(i);
                 if (!entry.curved) {
                     continue;
                 }
-                drain += (ModeResourceCurve.drainPerSecondAt(entry.modeId,
-                        entry.elapsed0 + t, entry.strain0, this, common, cloneLoad)
+                drain += (drains.get(i).drainAt(entry.elapsed0 + t, entry.strain0, common)
                         * entry.multiplier + entry.extraDrain);
             }
             float step = Math.min(dt, limit - t);
@@ -3290,6 +3310,7 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
         nbt.putBoolean(HANDBOOK_GIVEN_TAG, this.handbookGiven);
         nbt.putBoolean(MANGEKYO_AWAKENING_TAG, this.mangekyoAwakening);
         nbt.put(GUIDEBOOK_TAG, this.guidebookData.serializeNBT());
+        nbt.put(BOUNTY_TAG, this.bountyData.serializeNBT());
         CompoundTag disabledTag = new CompoundTag();
         for (ResourceLocation id : this.disabledAbilityData.getAbilities()) {
             disabledTag.putBoolean(id.toString(), true);
@@ -3516,6 +3537,7 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
             // The sync snapshot is built from serializeNBT(), so the journal reaches the HUD for
             // free; a save from before the handbook had chapters simply yields an empty journal.
             this.guidebookData.deserializeNBT(compoundTag.get(GUIDEBOOK_TAG));
+            this.bountyData.deserializeNBT(compoundTag.get(BOUNTY_TAG));
             this.menuClickAll = compoundTag.getBoolean(MENU_CLICK_ALL_TAG);
             this.chakraBonus = compoundTag.getFloat(CHAKRA_BONUS_TAG);
             this.staminaBonus = compoundTag.getFloat(STAMINA_BONUS_TAG);

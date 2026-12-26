@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    { "item": "narutoaddon:shinobi_handbook" },
+    { "item": "narutoaddon:scroll_senrigan" }
+  ],
+  "result": {
+    "item": "narutoaddon:ninja_tablet"
+  }
+}

@@ -584,6 +584,12 @@ public interface INinjaData extends INBTSerializable<Tag> {
     GuidebookData getGuidebookData();
 
     /**
+     * Cartographer bounty contracts filed into the ninja tablet. Saved and synced with the rest
+     * of the ninja snapshot.
+     */
+    com.sekwah.narutoaddon.bounty.BountyData getBountyData();
+
+    /**
      * The standing meditating clones of this caster, used to feed them chakra at a distance without
      * scanning the world. Server side only. See {@code ChakraMeditationJutsuAbility}.
      */

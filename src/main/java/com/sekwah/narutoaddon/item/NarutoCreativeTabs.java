@@ -26,6 +26,8 @@ public class NarutoCreativeTabs {
             acceptOwn(event, NarutoItems.POISONED_NEEDLES.get());
             acceptOwn(event, NarutoItems.NINJA_NOTE.get());
             acceptOwn(event, NarutoItems.SHINOBI_HANDBOOK.get());
+            acceptOwn(event, NarutoItems.BOUNTY_NOTE.get());
+            acceptOwn(event, NarutoItems.NINJA_TABLET.get());
             acceptOwn(event, NarutoItems.TRAINING_WEIGHTS.get());
             acceptOwn(event, NarutoItems.KATANA.get());
             acceptOwn(event, NarutoItems.SAMEHADA.get());
