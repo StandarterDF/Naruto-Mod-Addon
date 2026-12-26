@@ -70,16 +70,18 @@ public final class Skill {
      * bought. Everything else is learned with points alone.
      *
      * <p>A technique may only be listed here when its scroll actually drops somewhere. The ones
-     * whose scroll was removed from the loot in favour of a boss milestone - Rinnegan and
-     * Rasenshuriken (Ender Dragon), Kamui (Elder Guardian), Sage Mode (Warden), the tailed and
-     * settled cloaks (Wither and Warden) and Six Paths (both Six Paths milestones) - are
-     * deliberately absent: listing them without a scroll source made the node impossible to buy,
-     * and through {@code baseRequirements} it also blocked every technique built on it.</p>
+     * whose scroll was removed from the loot in favour of a boss milestone - Rasenshuriken
+     * (Ender Dragon), Kamui (Elder Guardian), Sage Mode (Warden), the tailed and settled cloaks
+     * (Wither and Warden) and Six Paths (both Six Paths milestones) - are deliberately absent:
+     * listing them without a scroll source made the node impossible to buy, and through
+     * {@code baseRequirements} it also blocked every technique built on it. The Rinnegan scroll
+     * (End City, fishing after the dragon) is reachable, so the eye node is gated on it.</p>
      */
     private static final Set<String> SCROLL_GATED = Set.of(
             "ability:rasengan",
             "ability:eight_gates",
             "ability:kamui_phasing",
+            "ability:rinnegan",
             "ability:chibaku_tensei",
             "ability:sharingan",
             "ability:byakugan",

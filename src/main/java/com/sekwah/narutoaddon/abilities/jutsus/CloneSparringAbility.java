@@ -273,7 +273,8 @@ public class CloneSparringAbility extends Ability implements Ability.Toggled, Ab
 
     /** A sparring partner has to be the caster's own fighting copy, not a worker or a meditation. */
     private static boolean isTrainable(Player caster, ShadowCloneEntity clone) {
-        return clone.isAlive() && clone.isOwnedBy(caster) && !clone.isMeditating();
+        return clone.isAlive() && clone.isOwnedBy(caster) && !clone.isMeditating()
+                && !com.sekwah.narutoaddon.events.ImpureResurrectionEvents.isSummon(clone);
     }
 
     /**

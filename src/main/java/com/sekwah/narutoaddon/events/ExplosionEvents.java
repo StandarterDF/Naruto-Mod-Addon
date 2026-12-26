@@ -6,7 +6,9 @@ import com.sekwah.narutoaddon.entity.jutsuprojectile.ChakraOrbEntity;
 import com.sekwah.narutoaddon.entity.jutsuprojectile.RasenshurikenJutsuEntity;
 import com.sekwah.narutoaddon.entity.jutsuprojectile.TailedBallEntity;
 import com.sekwah.narutoaddon.friends.Friends;
+import com.sekwah.narutoaddon.util.MobArts;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.event.level.ExplosionEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -40,6 +42,8 @@ public class ExplosionEvents {
         Entity source = event.getExplosion().getDirectSourceEntity();
         if (source instanceof ShadowCloneEntity clone && clone.isExplosive()) {
             event.getAffectedEntities().removeIf(clone::isAlliedTo);
+        } else if (source instanceof Mob mobClone && MobArts.isMobClone(mobClone)) {
+            event.getAffectedEntities().removeIf(entity -> MobArts.isCloneAlliedTo(mobClone, entity));
         } else if (source instanceof RasenshurikenJutsuEntity disc) {
             Entity owner = disc.getOwner();
             if (owner != null) {

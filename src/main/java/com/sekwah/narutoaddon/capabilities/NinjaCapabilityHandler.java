@@ -6,6 +6,7 @@ import com.sekwah.narutoaddon.abilities.jutsus.SenriganFlightAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.SenriganSightAbility;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.entity.ShadowCloneEntity;
+import com.sekwah.narutoaddon.events.GenjutsuEvents;
 import com.sekwah.narutoaddon.item.ChakraBatteryItem;
 import com.sekwah.narutoaddon.registries.NarutoRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -137,6 +138,9 @@ public class NinjaCapabilityHandler {
                         // smoke instead of a solid player standing inside a wall; see
                         // PhasingBroadcast.
                         com.sekwah.narutoaddon.network.PhasingBroadcast.tick(serverPlayer);
+                        // The Rasengan sphere is a world model (not just particles) and the channel
+                        // is owner-synced, so viewers need its charge state; see RasenganBroadcast.
+                        com.sekwah.narutoaddon.network.RasenganBroadcast.tick(serverPlayer);
                     }
                     if(!player.isSpectator()) {
                         // Both upkeep paths pay tick by tick: the toggles walked below, and the
@@ -163,6 +167,7 @@ public class NinjaCapabilityHandler {
                         // removing from the live set while walking it would throw
                         // ConcurrentModificationException. Anything that has gone missing from the
                         // registry is dropped from the set rather than crashing on a null.
+                        boolean heldByIllusion = GenjutsuEvents.isUnderGenjutsu(player);
                         for (ResourceLocation abilityName : new ArrayList<>(data.getToggleAbilityData().getAbilitiesHashSet())) {
                             ResourceLocation toggleKey = NinjaData.canonicalModeId(abilityName);
                             if (toggleKey != null && baseToggleKeys.contains(toggleKey)) {
@@ -171,6 +176,12 @@ public class NinjaCapabilityHandler {
                             Ability ability = NarutoAbilities.byId(abilityName);
                             if (ability == null) {
                                 data.getToggleAbilityData().removeAbility(abilityName);
+                                continue;
+                            }
+                            // A held mind cannot shape new techniques, but an already running stance
+                            // must not be stripped by the illusion: keep it up without charging it.
+                            if (heldByIllusion && ability.activationType() == Ability.ActivationType.TOGGLE) {
+                                ability.performServer(player, data);
                                 continue;
                             }
                             if(ability.handleCost(player, data)) {

@@ -65,7 +65,8 @@ public final class TechniqueDamage {
      * 0.25% share; without its entry the 0.5% default would double it.</p>
      */
     private static final Map<String, Profile> TABLE = new HashMap<>(Map.ofEntries(
-            Map.entry("armor_collapse", new Profile(0.04f, 0.06f)),
+            // The collapse deals only its armour-scaled hit, so it has no percentage floor of its own.
+            Map.entry("armor_collapse", new Profile(0.0f, 0.0f)),
             Map.entry("cube_summon", new Profile(0.07f, 0.10f)),
             Map.entry("flesh_rupture", new Profile(0.12f, 0.20f)),
             Map.entry("gravity_press", new Profile(0.025f, 0.04f)),

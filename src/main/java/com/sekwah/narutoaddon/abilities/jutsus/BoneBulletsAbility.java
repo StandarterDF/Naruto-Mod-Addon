@@ -40,14 +40,16 @@ import java.util.Optional;
  * of the crosshair, so the stream reads as a minigun and what the target sees is where the bone went.</p>
  *
  * <p>The stream fires faster than before: the first shard leaves after half a second and the rhythm
- * bottoms out at one shard every three ticks. Damage grows with mastery, from 4.0 at no mastery up
- * to 12.0 at full mastery.</p>
+ * bottoms out at one shard every three ticks. Damage grows slowly with mastery, from 3.0 at no
+ * mastery up to 5.85 at full mastery, and every shard costs a noticeable share of chakra, so the
+ * minigun is paid for in bursts rather than held forever.</p>
  *
  * <p>Two things make the stream actually land. The shard clears the victim's hurt cooldown before it
  * bites, otherwise the body's half-second invulnerability would swallow every shot after the first
  * and a five-shard burst would deal one shard's damage. And the blow carries the caster as its
  * attacker, so the open modes scale it like any other technique instead of treating it as anonymous
- * magic.</p>
+ * magic. The hit is not a shove: the victim's own motion is restored after the hurt call, so a
+ * stream does not pin a mob out of melee reach.</p>
  */
 public class BoneBulletsAbility extends Ability implements Ability.Channeled {
 
@@ -63,13 +65,13 @@ public class BoneBulletsAbility extends Ability implements Ability.Channeled {
     private static final double RANGE = 24.0d;
 
     /** One shard does not kill, but the stream adds up. */
-    private static final float DAMAGE = 4.0f;
+    private static final float DAMAGE = 3.0f;
 
-    /** A shard grows harder with the caster's command of the technique (4.0 at zero, 12.0 at max). */
-    private static final float MASTERY_DAMAGE_BONUS = 8.0f;
+    /** A shard grows harder with the caster's command of the technique (3.0 at zero, 5.85 at max). */
+    private static final float MASTERY_DAMAGE_BONUS = 3.0f;
 
     /** Chakra paid for every shard, before mastery. */
-    private static final float SHOT_COST = 7.0f;
+    private static final float SHOT_COST = 11.0f;
 
     private static final int CHAKRA_REGEN_DELAY = 20;
 
@@ -194,8 +196,13 @@ public class BoneBulletsAbility extends Ability implements Ability.Channeled {
             // every shard after the first inside the same window was silently dropped, which is why
             // the technique landed about one shot in five.
             target.invulnerableTime = 0;
+            // Suppression, not a shove: the game's hurt path throws the victim back along the
+            // caster's vector, and at several shards a second a mob could never close to melee.
+            // Its own motion is put back after the blow, the same way a cutting wave does.
+            Vec3 momentum = target.getDeltaMovement();
             target.hurt(shardSource(player),
                     com.sekwah.narutoaddon.util.ChakraScaling.scaleFlat(ninjaData, damage));
+            target.setDeltaMovement(momentum);
             Vec3 impact = centreOf(target);
             level.sendParticles(ParticleTypes.CRIT, impact.x, impact.y, impact.z,
                     IMPACT_PARTICLES, 0.15d, 0.15d, 0.15d, 0.02d);

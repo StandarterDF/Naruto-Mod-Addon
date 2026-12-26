@@ -53,25 +53,31 @@ public final class ModePower {
         }
         // Six Paths is the top sustainable mode: it adds its own damage bonus (eighty percent by
         // default) while also scaling techniques.
-        if (SixPathsModeAbility.isActive(caster)) {
+        if (ToggleState.isActive(data, SixPathsModeAbility.ID)
+                || SixPathsModeAbility.isActive(caster)) {
             bonus += NarutoConfig.modeDamageSixPaths;
         }
         if (OtsutsukiWillAbility.isActive(data)) {
             bonus += NarutoConfig.modeDamageOtsutsukiWill;
         }
-        if (PerfectCloakAbility.isActive(caster)) {
+        if (ToggleState.isActive(data, PerfectCloakAbility.ID)
+                || PerfectCloakAbility.isActive(caster)) {
             bonus += NarutoConfig.modeDamagePerfectCloak;
         }
-        if (TailedCloakAbility.isActive(caster)) {
+        if (ToggleState.isActive(data, TailedCloakAbility.ID)
+                || TailedCloakAbility.isActive(caster)) {
             bonus += NarutoConfig.modeDamageTailedCloak;
         }
-        if (DividedCloakAbility.isActive(caster)) {
+        if (ToggleState.isActive(data, DividedCloakAbility.ID)
+                || DividedCloakAbility.isActive(caster)) {
             bonus += NarutoConfig.modeDamageDividedCloak;
         }
-        if (ChakraCloakAbility.isActive(caster)) {
+        if (ToggleState.isActive(data, ChakraCloakAbility.ID)
+                || ChakraCloakAbility.isActive(caster)) {
             bonus += NarutoConfig.modeDamageChakraCloak;
         }
-        if (LightningModeAbility.isActive(caster)) {
+        if (ToggleState.isActive(data, LightningModeAbility.ID)
+                || LightningModeAbility.isActive(caster)) {
             bonus += NarutoConfig.modeDamageLightning;
         }
         if (SusanooKagutsuchiAbility.isActive(data)) {

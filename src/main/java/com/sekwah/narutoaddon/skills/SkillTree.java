@@ -3,6 +3,7 @@ package com.sekwah.narutoaddon.skills;
 import net.minecraft.resources.ResourceLocation;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -20,14 +21,22 @@ public final class SkillTree {
 
     private static final Map<String, Skill> BY_PATH = new HashMap<>();
     private static final Map<String, Skill> BY_UNLOCK = new HashMap<>();
+    private static final Map<SkillEffect, List<Skill>> BY_EFFECT = new EnumMap<>(SkillEffect.class);
     private static final Map<Skill, List<Skill>> PREREQUISITES = new HashMap<>();
 
     static {
+        for (SkillEffect effect : SkillEffect.values()) {
+            BY_EFFECT.put(effect, new ArrayList<>());
+        }
         for (Skill skill : Skill.all()) {
             BY_PATH.put(skill.path(), skill);
             if (skill.isUnlock()) {
                 BY_UNLOCK.put(skill.unlock(), skill);
             }
+            BY_EFFECT.get(skill.effect()).add(skill);
+        }
+        for (SkillEffect effect : SkillEffect.values()) {
+            BY_EFFECT.put(effect, List.copyOf(BY_EFFECT.get(effect)));
         }
         for (Skill skill : Skill.all()) {
             List<Skill> required = new ArrayList<>();
@@ -110,15 +119,20 @@ public final class SkillTree {
 
     /**
      * Sums every learned node that grants the given effect. Called from the player data on demand;
-     * the tree is small enough that walking it is cheaper than keeping a cache in sync.
+     * the candidates are pre-grouped by effect at class init so a call only touches nodes that
+     * actually grant this effect instead of walking the whole tree.
      */
     public static float bonus(Set<ResourceLocation> unlocked, SkillEffect effect) {
-        if (unlocked == null || unlocked.isEmpty()) {
+        if (unlocked == null || unlocked.isEmpty() || effect == null) {
+            return 0.0f;
+        }
+        List<Skill> candidates = BY_EFFECT.get(effect);
+        if (candidates == null || candidates.isEmpty()) {
             return 0.0f;
         }
         float total = 0.0f;
-        for (Skill skill : Skill.all()) {
-            if (skill.effect() == effect && unlocked.contains(skill.id())) {
+        for (Skill skill : candidates) {
+            if (unlocked.contains(skill.id())) {
                 total += skill.amount();
             }
         }

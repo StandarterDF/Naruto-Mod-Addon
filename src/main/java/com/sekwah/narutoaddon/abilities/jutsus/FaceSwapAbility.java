@@ -4,6 +4,7 @@ import com.sekwah.narutoaddon.abilities.Ability;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.config.NarutoConfig;
+import com.sekwah.narutoaddon.events.GenjutsuEvents;
 import com.sekwah.narutoaddon.friends.Friends;
 import com.sekwah.narutoaddon.util.Targeting;
 import net.minecraft.ChatFormatting;
@@ -101,6 +102,9 @@ public class FaceSwapAbility extends Ability implements Ability.Cooldown {
         Player victim = target(player);
         if (victim == null || !(player.level() instanceof ServerLevel level)) {
             // The look was paid for a moment ago; the other ninja can have stepped out of it since.
+            return;
+        }
+        if (!GenjutsuEvents.playerFallsForIllusion(victim)) {
             return;
         }
 

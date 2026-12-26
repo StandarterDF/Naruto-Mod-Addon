@@ -7,6 +7,7 @@ import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutoaddon.capabilities.mastery.MeditationData;
 import com.sekwah.narutoaddon.entity.ShadowCloneEntity;
+import com.sekwah.narutoaddon.events.ImpureResurrectionEvents;
 import com.sekwah.narutoaddon.world.ShadowCloneIndex;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -144,7 +145,7 @@ public class CloneRecallAbility extends Ability implements Ability.Cooldown {
         for (ServerLevel loadedLevel : server.getAllLevels()) {
             for (Entity entity : loadedLevel.getAllEntities()) {
                 if (entity instanceof ShadowCloneEntity clone && clone.isOwnedBy(player)
-                        && clone.isAlive()) {
+                        && clone.isAlive() && !ImpureResurrectionEvents.isSummon(clone)) {
                     dispelClone(clone);
                     handled.add(clone.getUUID());
                     index.remove(clone.getUUID());
@@ -166,7 +167,8 @@ public class CloneRecallAbility extends Ability implements Ability.Cooldown {
             if (targetLevel != null) {
                 Entity loaded = targetLevel.getEntity(entry.cloneId());
                 if (loaded instanceof ShadowCloneEntity clone) {
-                    if (clone.isOwnedBy(player) && clone.isAlive()) {
+                    if (clone.isOwnedBy(player) && clone.isAlive()
+                            && !ImpureResurrectionEvents.isSummon(clone)) {
                         dispelClone(clone);
                         handled.add(clone.getUUID());
                         index.remove(clone.getUUID());
@@ -237,7 +239,7 @@ public class CloneRecallAbility extends Ability implements Ability.Cooldown {
         for (ServerLevel level : player.getServer().getAllLevels()) {
             for (Entity entity : level.getAllEntities()) {
                 if (entity instanceof ShadowCloneEntity clone && clone.isOwnedBy(player)
-                        && clone.isAlive()) {
+                        && clone.isAlive() && !ImpureResurrectionEvents.isSummon(clone)) {
                     return true;
                 }
             }
@@ -255,7 +257,8 @@ public class CloneRecallAbility extends Ability implements Ability.Cooldown {
             if (loaded == null) {
                 return true;
             }
-            if (loaded instanceof ShadowCloneEntity clone && clone.isOwnedBy(player) && clone.isAlive()) {
+            if (loaded instanceof ShadowCloneEntity clone && clone.isOwnedBy(player) && clone.isAlive()
+                    && !ImpureResurrectionEvents.isSummon(clone)) {
                 return true;
             }
         }

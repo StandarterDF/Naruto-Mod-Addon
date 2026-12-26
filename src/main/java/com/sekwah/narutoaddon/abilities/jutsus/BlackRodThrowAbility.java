@@ -49,7 +49,12 @@ public class BlackRodThrowAbility extends Ability implements Ability.Cooldown {
     private static final float COST = 25.0f;
     private static final int COOLDOWN = 120;
     private static final double RANGE = 20.0d;
+    /** Base hit; mastery raises it to twenty-four. */
     private static final float DAMAGE = 8.0f;
+    private static final float DAMAGE_MAX = 24.0f;
+    /** Share of the target's max health, 1-1.5%; the hit takes the larger of it and the flat part. */
+    private static final float SHARE_BASE = 0.01f;
+    private static final float SHARE_MAX = 0.015f;
 
     @Override
     public ActivationType activationType() {
@@ -106,10 +111,12 @@ public class BlackRodThrowAbility extends Ability implements Ability.Cooldown {
                             .withStyle(ChatFormatting.YELLOW)), true);
             return;
         }
-        float damage = Mastery.scaledBonus(ninjaData, this, DAMAGE);
+        float damage = Mastery.scaled(ninjaData, this, DAMAGE, DAMAGE_MAX);
+        float share = Mastery.scaled(ninjaData, this, SHARE_BASE, SHARE_MAX);
         int pinTicks = Mastery.scaledTicks(ninjaData, this, PIN_TICKS);
         target.hurt(level.damageSources().playerAttack(player),
-                com.sekwah.narutoaddon.util.ChakraScaling.scaleFlat(ninjaData, damage));
+                com.sekwah.narutoaddon.util.ScalingDamage.percentOrFlat(target,
+                        com.sekwah.narutoaddon.util.ChakraScaling.scaleFlat(ninjaData, damage), share));
         // The rod strikes the inner pool only for a caster who has learned to read it.
         if (EnemyChakra.canReach(ninjaData)) {
             EnemyChakra.drain(target, 20.0f);

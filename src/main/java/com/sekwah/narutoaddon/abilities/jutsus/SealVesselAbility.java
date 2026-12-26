@@ -82,8 +82,12 @@ public class SealVesselAbility extends Ability implements Ability.Cooldown {
     private static final float BASE_COST = 100.0f;
     private static final float COST_PER_TAIL = 30.0f;
 
-    /** How long a written vessel lasts, and how long before the ritual may be attempted again. */
-    private static final int DURATION = 6000;
+    /**
+     * How long a written vessel lasts (25 minutes at no mastery, 37:30 at full mastery) and how
+     * long before the ritual may be attempted again. The long window keeps the vessel from cutting
+     * short the Perfect Cloak's own mastered chakra curve.
+     */
+    private static final int DURATION = 30000;
     private static final int COOLDOWN = 6000;
 
     /**

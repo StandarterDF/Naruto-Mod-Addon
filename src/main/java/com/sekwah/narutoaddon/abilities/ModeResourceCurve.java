@@ -15,14 +15,18 @@ import java.util.Map;
  * any finite regeneration and empties the pool:</p>
  *
  * <pre>
- * drain(t) = B + K * (strain + t / (1 + mastery)) * (1 + cloneLoad)
+ * drain(t) = B + K * (strain + t / D(m)) * (1 + cloneLoad)
  * </pre>
  *
  * <p>{@code B} and {@code K} are percentages of the pool the mode draws on, exactly as calibrated in
  * {@code tools/mode_forecast.py}; chakra modes scale with {@link INinjaData#getMaxChakra()}, sage
- * mode with {@link INinjaData#getMaxSeninMana()}. Mastery slows how fast the drain climbs and, for
- * curve modes, reduces the starting price by {@link NarutoConfig#modeMasteryDrainFloor} at full
- * mastery - it never stops the climb. The residual {@code strain} passed in by the caller is what a
+ * mode with {@link INinjaData#getMaxSeninMana()}. Mastery slows how fast the drain climbs by
+ * {@code D(m) = 1 + m * (rampMasteryDivisor - 1)} and, for curve modes, reduces the starting price
+ * by {@link NarutoConfig#modeMasteryDrainFloor} and the row's {@code baseMasteryFloor} at full
+ * mastery - it never stops the climb. The rows are calibrated on the reference build (1200 chakra,
+ * 23.6/s regeneration, 19 clones) so a mastered basic mode holds 5x as long, a mid eye 3x and a
+ * strong late form 2x (Perfect Cloak keeps its existing 2.43x window). The residual {@code strain}
+ * passed in by the caller is what a
  * previous hold left behind, in equivalent active seconds; {@code NinjaData} keeps it per mode
  * outside the save file and cools it with {@code exp(-rest / tau)} while the mode is off, using
  * {@link #restTauSeconds(ResourceLocation)}. The {@code tau} row drives that cooling.</p>
@@ -32,7 +36,7 @@ import java.util.Map;
  * alone is 13.2/s) then held a cheap mode forever - the Sharingan at full mastery could be worn
  * indefinitely. The ceiling is coded into the ramp values instead: with the strongest passive
  * regeneration build (1200 chakra, ~23.6/s, 19 mastered clones) every curve row except the utility
- * fallback empties the pool in under 30 minutes at full mastery, and the check in
+ * fallback empties the pool in under 60 minutes at full mastery, and the check in
  * {@code tools/check_mode_ceiling.py} fails the build if a row breaks that. Because {@code drain(t)}
  * grows linearly with time it passes any finite inflow, so a finite hold is a mathematical property
  * of every curve row rather than a special case.</p>
@@ -57,29 +61,43 @@ public final class ModeResourceCurve {
         final boolean pinsRegen;
         /**
          * Share of the starting price still paid at full mastery, 1.0 for every row that keeps its
-         * base. Only the base is scaled, never the ramp, so a value below one widens the mastery
-         * window (the Perfect Cloak needs 5 minutes at 0% and 15 at 100%) while the rising ramp still
-         * ends the hold and the 30-minute ceiling still holds. It stacks with
+         * base. Only the base is scaled, so a value below one widens the mastery window while the
+         * rising ramp still ends the hold. It stacks with
          * {@link NarutoConfig#modeMasteryDrainFloor}, which is the global version of the same knob.
          */
         final float baseMasteryFloor;
+        /**
+         * Divider applied to the ramp at full mastery: the effective active time uses
+         * {@code 1 + m * (rampMasteryDivisor - 1)} instead of the old {@code 1 + mastery}, so
+         * 2.0 preserves the old behaviour and larger values buy a longer mastered hold. Each
+         * row's value is calibrated on the reference build together with
+         * {@link #baseMasteryFloor}; see {@code tools/mode_hold_report.py}.
+         */
+        final float rampMasteryDivisor;
 
         Curve(float basePercent, float rampPercent, float tauSeconds, boolean senin) {
-            this(basePercent, rampPercent, tauSeconds, senin, 0.0f, false, 1.0f);
+            this(basePercent, rampPercent, tauSeconds, senin, 0.0f, false, 1.0f, 2.0f);
         }
 
         Curve(float basePercent, float rampPercent, float tauSeconds, boolean senin,
               float flatPerSecond) {
-            this(basePercent, rampPercent, tauSeconds, senin, flatPerSecond, false, 1.0f);
+            this(basePercent, rampPercent, tauSeconds, senin, flatPerSecond, false, 1.0f, 2.0f);
         }
 
         Curve(float basePercent, float rampPercent, float tauSeconds, boolean senin,
               float flatPerSecond, boolean pinsRegen) {
-            this(basePercent, rampPercent, tauSeconds, senin, flatPerSecond, pinsRegen, 1.0f);
+            this(basePercent, rampPercent, tauSeconds, senin, flatPerSecond, pinsRegen, 1.0f, 2.0f);
         }
 
         Curve(float basePercent, float rampPercent, float tauSeconds, boolean senin,
               float flatPerSecond, boolean pinsRegen, float baseMasteryFloor) {
+            this(basePercent, rampPercent, tauSeconds, senin, flatPerSecond, pinsRegen,
+                    baseMasteryFloor, 2.0f);
+        }
+
+        Curve(float basePercent, float rampPercent, float tauSeconds, boolean senin,
+              float flatPerSecond, boolean pinsRegen, float baseMasteryFloor,
+              float rampMasteryDivisor) {
             this.basePercent = basePercent;
             this.rampPercent = rampPercent;
             this.tauSeconds = tauSeconds;
@@ -87,11 +105,17 @@ public final class ModeResourceCurve {
             this.flatPerSecond = flatPerSecond;
             this.pinsRegen = pinsRegen;
             this.baseMasteryFloor = baseMasteryFloor;
+            this.rampMasteryDivisor = rampMasteryDivisor;
         }
     }
 
     private static final Curve UTILITY = new Curve(0.020f, 0.00040f, 30.0f, false);
     private static final Curve SAGE = new Curve(0.040f, 0.00007111f, 120.0f, true);
+
+    /** Starting-price floors of the three mastery tiers (5x, 3x, 2x target hold). */
+    private static final float FLOOR_5X = 0.2f;
+    private static final float FLOOR_3X = 1.0f / 3.0f;
+    private static final float FLOOR_2X = 0.5f;
 
     /**
      * The Sage's beginner burn: the base row above is multiplied by this at zero mastery and
@@ -195,63 +219,87 @@ public final class ModeResourceCurve {
     /** Keys are ability paths; aliases point at the names used by {@code tools/mode_forecast.py}. */
     private static final Map<String, Curve> CURVES = Map.ofEntries(
             Map.entry("utility", UTILITY),
-            Map.entry("divided_cloak", UTILITY),
-            Map.entry("chakra_fist", new Curve(0.08f, 0.0010f, 60.0f, false, 0f, true)),
+            // Divided Cloak is a basic cloak: 5x on the reference build. It gets its own row
+            // because the utility fallback stays deliberately unmastered (and exempt from the cap).
+            Map.entry("divided_cloak", new Curve(0.020f, 0.00040f, 30.0f, false,
+                    0f, false, FLOOR_5X, 6.369f)),
+            Map.entry("chakra_fist", new Curve(0.08f, 0.0010f, 60.0f, false, 0f, true,
+                    FLOOR_5X, 29.305f)),
             Map.entry("water_walk", new Curve(0.0f, 0.0f, 30.0f, false,
                     WATER_WALK_FLAT_PER_SECOND, true)),
-            Map.entry("sharingan", new Curve(0.100f, 0.00380f, 60.0f, false)),
-            Map.entry("byakugan", new Curve(0.080f, 0.00380f, 60.0f, false)),
-            Map.entry("senrigan", new Curve(0.080f, 0.00380f, 60.0f, false)),
-            Map.entry("rinnegan", new Curve(0.120f, 0.00400f, 90.0f, false)),
-            Map.entry("dharma", new Curve(0.100f, 0.00400f, 90.0f, false)),
-            Map.entry("dharma_eye", new Curve(0.100f, 0.00400f, 90.0f, false)),
+            Map.entry("sharingan", new Curve(0.100f, 0.00380f, 60.0f, false,
+                    0f, false, FLOOR_5X, 7.881f)),
+            Map.entry("byakugan", new Curve(0.080f, 0.00380f, 60.0f, false,
+                    0f, false, FLOOR_5X, 7.932f)),
+            Map.entry("senrigan", new Curve(0.080f, 0.00380f, 60.0f, false,
+                    0f, false, FLOOR_3X, 4.103f)),
+            Map.entry("rinnegan", new Curve(0.120f, 0.00400f, 90.0f, false,
+                    0f, false, FLOOR_3X, 4.059f)),
+            Map.entry("dharma", new Curve(0.100f, 0.00400f, 90.0f, false,
+                    0f, false, FLOOR_3X, 4.081f)),
+            Map.entry("dharma_eye", new Curve(0.100f, 0.00400f, 90.0f, false,
+                    0f, false, FLOOR_3X, 4.081f)),
             // Curse Seal I: the owner reported ~20 min of seal at zero mastery (pool 500, ~10/s
             // regen) and wanted 5-10. The base moved 0.08 -> 0.09 and the ramp 0.003 -> 0.009;
             // mode_forecast now shows 7:52 at 500/10 and 5:17 at 836/10, still climbing with
             // mastery exactly as before.
-            Map.entry("curse_one", new Curve(0.090f, 0.00900f, 60.0f, false)),
-            Map.entry("curse_seal_one", new Curve(0.090f, 0.00900f, 60.0f, false)),
-            Map.entry("curse_two", new Curve(0.100f, 0.00400f, 90.0f, false)),
-            Map.entry("curse_seal_two", new Curve(0.100f, 0.00400f, 90.0f, false)),
-            Map.entry("lightning", new Curve(0.100f, 0.00500f, 60.0f, false)),
-            Map.entry("lightning_mode", new Curve(0.100f, 0.00500f, 60.0f, false)),
-            Map.entry("chakra_cloak", new Curve(0.150f, 0.00600f, 90.0f, false)),
-            Map.entry("tailed_cloak", new Curve(0.200f, 0.00800f, 120.0f, false)),
+            Map.entry("curse_one", new Curve(0.090f, 0.00900f, 60.0f, false,
+                    0f, false, FLOOR_5X, 8.004f)),
+            Map.entry("curse_seal_one", new Curve(0.090f, 0.00900f, 60.0f, false,
+                    0f, false, FLOOR_5X, 8.004f)),
+            Map.entry("curse_two", new Curve(0.100f, 0.00400f, 90.0f, false,
+                    0f, false, FLOOR_3X, 4.081f)),
+            Map.entry("curse_seal_two", new Curve(0.100f, 0.00400f, 90.0f, false,
+                    0f, false, FLOOR_3X, 4.081f)),
+            Map.entry("lightning", new Curve(0.100f, 0.00500f, 60.0f, false,
+                    0f, false, FLOOR_5X, 7.909f)),
+            Map.entry("lightning_mode", new Curve(0.100f, 0.00500f, 60.0f, false,
+                    0f, false, FLOOR_5X, 7.909f)),
+            Map.entry("chakra_cloak", new Curve(0.150f, 0.00600f, 90.0f, false,
+                    0f, false, FLOOR_5X, 7.804f)),
+            Map.entry("tailed_cloak", new Curve(0.200f, 0.00800f, 120.0f, false,
+                    0f, false, FLOOR_3X, 4.010f)),
             // Susanoo: the owner's "5 minutes at 94% Sharingan, want 2-3x" row. The eye no longer
             // burns out on a clock - it burns out on accumulated strain (see SusanooAbility) - so
-            // the ramp is the chakra-side limiter: it is cut to 40% (hold roughly doubles) and the
-            // starting price fades to half at full mastery. The ceiling build (1200 chakra, 23.6/s,
-            // 19 clones) still ends just under 30 minutes, which is the owner's cap; a slower ramp
-            // than this breaks it.
-            Map.entry("susanoo", new Curve(0.180f, 0.00320f, 120.0f, false, 0.0f, false, 0.5f)),
+            // the ramp is the chakra-side limiter. It is calibrated together with the Sharingan
+            // combo on the 23.6/s build: the combo stays at its old mastered window (10:27), while
+            // Sharingan itself now runs 5x longer at full mastery.
+            Map.entry("susanoo", new Curve(0.180f, 0.00320f, 120.0f, false, 0.0f, false,
+                    0.5f, 1.018f)),
             // Kamui phasing: the old row (0.25% + 0.016%/s^2) was almost entirely covered by
             // ordinary regeneration, so a caster could sit in the phased body for minutes and pay
             // nothing visible. The body is intangible, which is worth a real price: 1% of the pool
             // per second at the start, ramping at 0.05%/s^2, so the drain is felt at once and the
-            // hold still ends on its own.
-            Map.entry("kamui_phase", new Curve(1.000f, 0.05000f, 120.0f, false)),
-            Map.entry("kamui_phasing", new Curve(1.000f, 0.05000f, 120.0f, false)),
-            // Six Paths is the owner's "7 minutes at 0% to 12 minutes at 100%" row: a high starting
-            // price near the strongest inflow, and a gentle ramp that overtakes it at the end of the
-            // window. Calibrated with tools/mode_hold_report.py on the 23.6/s build.
-            Map.entry("six_paths", new Curve(1.23100f, 0.00394f, 180.0f, false)),
-            Map.entry("six_paths_mode", new Curve(1.23100f, 0.00394f, 180.0f, false)),
+            // hold still ends on its own. The 120 s wall-clock cap is unchanged.
+            Map.entry("kamui_phase", new Curve(1.000f, 0.05000f, 120.0f, false,
+                    0f, false, FLOOR_2X, 2.404f)),
+            Map.entry("kamui_phasing", new Curve(1.000f, 0.05000f, 120.0f, false,
+                    0f, false, FLOOR_2X, 2.404f)),
+            // Six Paths: 2x at full mastery on the reference build (6:08 -> 12:15).
+            Map.entry("six_paths", new Curve(1.23100f, 0.00394f, 180.0f, false,
+                    0f, false, FLOOR_2X, 1.719f)),
+            Map.entry("six_paths_mode", new Curve(1.23100f, 0.00394f, 180.0f, false,
+                    0f, false, FLOOR_2X, 1.719f)),
             // The Tenseigan is the one late eye that still pays a steep starting price, but it no
             // longer fades with practice: the old mastery floor let a 95-100% eye sit under the
             // regeneration of a full build for over an hour. Its ramp is what ends the hold now,
-            // and tools/check_mode_ceiling.py keeps it and every other row under 30 minutes.
-            Map.entry("tenseigan", new Curve(0.280f, 0.00550f, 180.0f, false)),
-            // Perfect Cloak: the owner's "5 minutes at 0% to 15 minutes at 100%". A pure ramp row can
-            // only widen the window about 2x (mastery just halves the slope), so the row also fades
-            // half of its starting price by full mastery; the ramp itself is untouched and the
-            // 30-minute ceiling still holds at 15 minutes.
+            // and tools/check_mode_ceiling.py keeps it and every other row under 60 minutes.
+            Map.entry("tenseigan", new Curve(0.280f, 0.00550f, 180.0f, false,
+                    0f, false, FLOOR_3X, 3.894f)),
+            // Perfect Cloak: kept at its existing 2.43x chakra window (4:41 -> 11:23). The Eight
+            // Trigrams Seal now outlasts this window, so the curve is the real limiter again.
             Map.entry("perfect_cloak", new Curve(1.48880f, 0.00468f, 180.0f, false,
                     0.0f, false, 0.5f)),
-            Map.entry("gudodama", new Curve(0.020f, 0.01000f, 180.0f, false)),
-            Map.entry("gudodama_form", new Curve(0.020f, 0.01000f, 180.0f, false)),
-            Map.entry("otsutsuki", new Curve(0.015f, 0.00800f, 180.0f, false)),
-            Map.entry("otsutsuki_will", new Curve(0.015f, 0.00800f, 180.0f, false)),
-            Map.entry("six_paths_sage_extra", new Curve(0.020f, 0.00800f, 180.0f, false)),
+            Map.entry("gudodama", new Curve(0.020f, 0.01000f, 180.0f, false,
+                    0f, false, FLOOR_2X, 2.484f)),
+            Map.entry("gudodama_form", new Curve(0.020f, 0.01000f, 180.0f, false,
+                    0f, false, FLOOR_2X, 2.484f)),
+            Map.entry("otsutsuki", new Curve(0.015f, 0.00800f, 180.0f, false,
+                    0f, false, FLOOR_2X, 2.474f)),
+            Map.entry("otsutsuki_will", new Curve(0.015f, 0.00800f, 180.0f, false,
+                    0f, false, FLOOR_2X, 2.474f)),
+            Map.entry("six_paths_sage_extra", new Curve(0.020f, 0.00800f, 180.0f, false,
+                    0f, false, FLOOR_2X, 2.472f)),
             Map.entry("sage", SAGE),
             Map.entry("sage_mode", SAGE),
 
@@ -261,26 +309,42 @@ public final class ModeResourceCurve {
             // pause, so passive regeneration keeps working under them (pinsRegen = false).
             // Base percentages were held so every one still lasts at least 5 minutes at full
             // mastery with the full regen/Sage build (pool up to ~1200, Sage x0.8 + 10/s).
-            Map.entry("senrigan_freecam", new Curve(1.20f, 0.0030f, 90.0f, false, 0f, false)),
-            Map.entry("senrigan_guidance", new Curve(1.25f, 0.0030f, 90.0f, false, 0f, false)),
-            Map.entry("senrigan_evasion", new Curve(1.25f, 0.0030f, 90.0f, false, 0f, false)),
-            Map.entry("senrigan_flight", new Curve(1.20f, 0.0030f, 90.0f, false, 0f, false)),
+            // Senrigan sub-stances are calibrated together with the open eye (combo 3x).
+            Map.entry("senrigan_freecam", new Curve(1.20f, 0.0030f, 90.0f, false, 0f, false,
+                    FLOOR_3X, 1.913f)),
+            Map.entry("senrigan_guidance", new Curve(1.25f, 0.0030f, 90.0f, false, 0f, false,
+                    FLOOR_3X, 1.839f)),
+            Map.entry("senrigan_evasion", new Curve(1.25f, 0.0030f, 90.0f, false, 0f, false,
+                    FLOOR_3X, 1.839f)),
+            Map.entry("senrigan_flight", new Curve(1.20f, 0.0030f, 90.0f, false, 0f, false,
+                    FLOOR_3X, 1.913f)),
             Map.entry("silence", new Curve(0f, 0f, 30f, false, SILENCE_FLAT, true)),
             Map.entry("juken_stance", new Curve(0.12f, 0.0010f, 60.0f, false, 0f, true)),
             Map.entry("chakra_regeneration", new Curve(2.40f, 0.0050f, 120.0f, false, 0f, true)),
-            Map.entry("item_attraction", new Curve(0.40f, 0.0010f, 60.0f, false, 0f, true)),
-            Map.entry("beast_carry", new Curve(0.60f, 0.0030f, 90.0f, false, 0f, true)),
+            Map.entry("item_attraction", new Curve(0.40f, 0.0010f, 60.0f, false, 0f, true,
+                    FLOOR_5X, 27.748f)),
+            Map.entry("beast_carry", new Curve(0.60f, 0.0030f, 90.0f, false, 0f, true,
+                    FLOOR_5X, 26.844f)),
             Map.entry("clone_sacrifice", new Curve(0f, 0f, 30f, false, CLONE_SACRIFICE_FLAT, true)),
-            Map.entry("clone_sparring", new Curve(1.60f, 0.0030f, 90.0f, false, 0f, false)),
+            Map.entry("clone_sparring", new Curve(1.60f, 0.0030f, 90.0f, false, 0f, false,
+                    FLOOR_5X, 3.442f)),
             Map.entry("chakra_adhesion", new Curve(0f, 0f, 30f, false, CHAKRA_ADHESION_FLAT, true)),
             Map.entry("body_adaptation", new Curve(0f, 0f, 30f, false, BODY_ADAPTATION_FLAT, true)),
-            Map.entry("elemental_edge", new Curve(0.80f, 0.0030f, 90.0f, false, 0f, true)),
-            Map.entry("size_expansion", new Curve(1.40f, 0.0030f, 90.0f, false, 0f, false)),
-            Map.entry("gudodama_guard", new Curve(0.10f, 0.0030f, 90.0f, false, 0f, false)),
-            Map.entry("outer_armor", new Curve(1.20f, 0.0030f, 90.0f, false, 0f, false)),
-            Map.entry("projectile_reflect", new Curve(0.85f, 0.0030f, 90.0f, false, 0f, false)),
-            Map.entry("susanoo_kagutsuchi", new Curve(0.75f, 0.0030f, 90.0f, false, 0f, false)),
-            Map.entry("ore_vein_mining", new Curve(0.20f, 0.0010f, 60.0f, false, 0f, true)),
+            Map.entry("elemental_edge", new Curve(0.80f, 0.0030f, 90.0f, false, 0f, true,
+                    FLOOR_5X, 26.619f)),
+            Map.entry("size_expansion", new Curve(1.40f, 0.0030f, 90.0f, false, 0f, false,
+                    FLOOR_5X, 4.086f)),
+            // Guard and outer armor are calibrated in their parent-mode combos (2x / 3x).
+            Map.entry("gudodama_guard", new Curve(0.10f, 0.0030f, 90.0f, false, 0f, false,
+                    FLOOR_2X, 1.775f)),
+            Map.entry("outer_armor", new Curve(1.20f, 0.0030f, 90.0f, false, 0f, false,
+                    FLOOR_3X, 1.848f)),
+            Map.entry("projectile_reflect", new Curve(0.85f, 0.0030f, 90.0f, false, 0f, false,
+                    FLOOR_3X, 2.105f)),
+            Map.entry("susanoo_kagutsuchi", new Curve(0.75f, 0.0030f, 90.0f, false, 0f, false,
+                    FLOOR_2X, 2.101f)),
+            Map.entry("ore_vein_mining", new Curve(0.20f, 0.0010f, 60.0f, false, 0f, true,
+                    FLOOR_5X, 28.624f)),
 
             // Constant-drain channels: same row shape; the forecast reads them from the channel id.
             Map.entry("chakra_transfer", new Curve(0f, 0f, 30f, false, CHAKRA_TRANSFER_FLAT, true)),
@@ -405,9 +469,9 @@ public final class ModeResourceCurve {
         float base = curve.basePercent * factor;
         float ramp = curve.rampPercent * factor;
         if (!curve.senin) {
-            // Only the starting price gets a mastery reduction; the ramp keeps climbing at full
-            // strength, which is what guarantees a finite hold. The global config floor applies to
-            // every row, the per-row floor only to a mode that needs a wider mastery window.
+            // The starting price fades with mastery by the global config floor and the row's own
+            // floor; the ramp keeps its slope shape but is divided by the row's mastery divider,
+            // which is what lengthens the hold without ever making it endless.
             float m = Math.max(0.0f, Math.min(1.0f, mastery));
             float cfgFloor = (float) NarutoConfig.modeMasteryDrainFloor;
             float cfgScale = 1.0f + (cfgFloor - 1.0f) * m;
@@ -429,15 +493,112 @@ public final class ModeResourceCurve {
             ramp *= sage;
         }
         float activeSeconds = Math.max(0.0f, strainSeconds)
-                + Math.max(0.0f, elapsedSeconds) / (1.0f + Math.max(0.0f, mastery));
+                + Math.max(0.0f, elapsedSeconds) / masteryTimeDivisor(curve, mastery);
         ramp *= commonDrainFactorFor(commonStrainSeconds);
         // Every copy wearing the same stance makes the ramp climb a little faster; the fraction is
         // already saturated and mastery-scaled by CloneModeStrain, so twenty copies never mean twenty
         // times the fatigue. The flat base price below is deliberately left alone.
         ramp *= 1.0f + Math.max(0.0f, cloneLoad);
-        // No clamp: drain grows without a ceiling and passes any finite regeneration. The 30-minute
+        // No clamp: drain grows without a ceiling and passes any finite regeneration. The 60-minute
         // ceiling is baked into the ramp table, not enforced by cutting the curve off.
         return base + ramp * activeSeconds;
+    }
+
+    /**
+     * Precomputes the parts of a curved drain that stay constant while the forecast walks future
+     * seconds: mastery, the pool-based base/ramp and the clone-load multiplier. Only the elapsed
+     * time, the residual strain and the shared fatigue change per step, so the forecast does not
+     * re-resolve mastery and the caster's max pool thousands of times per tick.
+     */
+    public static ForecastDrain forecastDrain(ResourceLocation modeId, INinjaData ninjaData,
+                                              float cloneLoad) {
+        if (ninjaData == null) {
+            return ForecastDrain.ZERO;
+        }
+        Curve curve = curve(modeId);
+        if (curve.flatPerSecond > 0.0f) {
+            return new ForecastDrain(curve.flatPerSecond, 0.0f, 0.0f, 1.0f);
+        }
+        float mastery = Mastery.level(ninjaData, modeId);
+        float pool = curve.senin ? ninjaData.getMaxSeninMana() : ninjaData.getMaxChakra();
+        float factor = Math.max(0.0f, pool) / 100.0f;
+        float base = curve.basePercent * factor;
+        float ramp = curve.rampPercent * factor;
+        if (!curve.senin) {
+            // The starting price fades with mastery by the global config floor and the row's own
+            // floor; the ramp division lives in the forecast's masteryTimeDivisor.
+            float m = Math.max(0.0f, Math.min(1.0f, mastery));
+            float cfgFloor = (float) NarutoConfig.modeMasteryDrainFloor;
+            float cfgScale = 1.0f + (cfgFloor - 1.0f) * m;
+            float rowScale = 1.0f + (curve.baseMasteryFloor - 1.0f) * m;
+            base *= cfgScale * rowScale;
+        }
+        if (curve.senin) {
+            // The sage keeps a steep beginner burn, but mastery now buys most of its relief in
+            // the first half of the bar instead of the last: 120x at zero, 1x at full.
+            float m = Math.max(0.0f, Math.min(1.0f, mastery));
+            base *= 1.0f + (SAGE_BEGINNER_MULT - 1.0f)
+                    * (float) Math.pow(1.0f - m, SAGE_MASTERY_EXPONENT);
+        } else {
+            // Sage shares the body with the stance: its hold is cheaper and it tires more slowly.
+            // The flat rows return before this point on purpose - a utility toggle's fixed point
+            // price is not a lasting mode's curve.
+            float sage = ModeSynergyRules.sageUpkeepMultiplier(ninjaData);
+            base *= sage;
+            ramp *= sage;
+        }
+        // Every copy wearing the same stance makes the ramp climb a little faster; the fraction is
+        // already saturated and mastery-scaled by CloneModeStrain, so twenty copies never mean twenty
+        // times the fatigue. The flat base price below is deliberately left alone.
+        ramp *= 1.0f + Math.max(0.0f, cloneLoad);
+        return new ForecastDrain(0.0f, base, ramp, masteryTimeDivisor(curve, mastery));
+    }
+
+    /**
+     * Divider applied to the elapsed time and strain of a mode at the caster's mastery:
+     * {@code 1 + m * (rampMasteryDivisor - 1)}. Shared by the live drain, the HUD forecast and
+     * {@code NinjaData#tickModeStrain} so residual fatigue is stored in the same active-second
+     * units the curve reads back.
+     */
+    public static float masteryTimeDivisor(INinjaData ninjaData, ResourceLocation modeId) {
+        float mastery = ninjaData == null ? 0.0f : Mastery.level(ninjaData, modeId);
+        return masteryTimeDivisor(curve(modeId), mastery);
+    }
+
+    private static float masteryTimeDivisor(Curve curve, float mastery) {
+        float m = Math.max(0.0f, Math.min(1.0f, mastery));
+        return 1.0f + m * (curve.rampMasteryDivisor - 1.0f);
+    }
+
+    /** A mode's drain reduced to {@code base + ramp * activeSeconds}, safe to sample every step. */
+    public static final class ForecastDrain {
+        static final ForecastDrain ZERO = new ForecastDrain(0.0f, 0.0f, 0.0f, 1.0f);
+
+        private final float flatPerSecond;
+        private final float base;
+        private final float ramp;
+        private final float masteryTimeDivisor;
+
+        private ForecastDrain(float flatPerSecond, float base, float ramp,
+                              float masteryTimeDivisor) {
+            this.flatPerSecond = flatPerSecond;
+            this.base = base;
+            this.ramp = ramp;
+            this.masteryTimeDivisor = masteryTimeDivisor;
+        }
+
+        public float drainAt(float elapsedSeconds, float strainSeconds,
+                             float commonStrainSeconds) {
+            if (this.flatPerSecond > 0.0f) {
+                return this.flatPerSecond;
+            }
+            float activeSeconds = Math.max(0.0f, strainSeconds)
+                    + Math.max(0.0f, elapsedSeconds) / this.masteryTimeDivisor;
+            float scaledRamp = this.ramp * commonDrainFactorFor(commonStrainSeconds);
+            // No clamp: drain grows without a ceiling and passes any finite regeneration. The 60-minute
+            // ceiling is baked into the ramp table, not enforced by cutting the curve off.
+            return this.base + scaledRamp * activeSeconds;
+        }
     }
 
     /**
@@ -462,7 +623,7 @@ public final class ModeResourceCurve {
      * <p>The value is never zeroed by mastery or by a clamp: the slope is what ends the hold, so the
      * timer must keep it. It is only zero for a constant-price row, which has no ramp at all.</p>
      *
-     * @return {@code 0.5 * K / (1 + mastery)}, in resource per second squared, never negative
+     * @return {@code 0.5 * K / masteryTimeDivisor}, in resource per second squared, never negative
      */
     public static float forecastQuadratic(ResourceLocation modeId, INinjaData ninjaData) {
         Curve curve = curve(modeId);
@@ -479,7 +640,8 @@ public final class ModeResourceCurve {
         // Keep the timer's rising slope on the same shared-fatigue and clone-load multipliers as the
         // live charge, or the HUD would promise a longer hold than the server allows.
         float quadratic = 0.5f * ramp * commonDrainFactor(ninjaData)
-                * (1.0f + Math.max(0.0f, ninjaData.getCloneModeLoad())) / (1.0f + mastery);
+                * (1.0f + Math.max(0.0f, ninjaData.getCloneModeLoad()))
+                / masteryTimeDivisor(curve, mastery);
         // The server scales the same row by the Sage synergy, so the countdown must too or it would
         // read shorter than the hold actually is. Sage's own senin row is not discounted.
         return curve.senin ? quadratic

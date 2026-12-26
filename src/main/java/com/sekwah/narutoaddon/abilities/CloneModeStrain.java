@@ -78,7 +78,8 @@ public final class CloneModeStrain {
         float sum = 0.0f;
         for (ShadowCloneEntity clone : player.level().getEntitiesOfClass(ShadowCloneEntity.class,
                 player.getBoundingBox().inflate(SCAN_RADIUS),
-                clone -> clone.isAlive() && clone.isOwnedBy(player) && !clone.isMeditating())) {
+                clone -> clone.isAlive() && clone.isOwnedBy(player) && !clone.isMeditating()
+                        && !com.sekwah.narutoaddon.events.ImpureResurrectionEvents.isSummon(clone))) {
             float weight = WEIGHT_PER_CLONE;
             ResourceLocation source = clone.getSourceAbility();
             if (source != null) {

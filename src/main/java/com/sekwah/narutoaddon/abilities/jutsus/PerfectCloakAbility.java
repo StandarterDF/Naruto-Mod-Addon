@@ -135,13 +135,20 @@ public class PerfectCloakAbility extends Ability implements Ability.Toggled, Abi
 
     @Override
     public boolean handleCost(Player player, INinjaData ninjaData, int chargeAmount) {
-        if (SealVesselAbility.integrity(player) < MIN_INTEGRITY) {
+        boolean opening = player.getPersistentData().getLong(UNTIL_TAG) <= player.level().getGameTime();
+        int integrity = SealVesselAbility.integrity(player);
+        if (opening && integrity < MIN_INTEGRITY) {
             player.displayClientMessage(Component.translatable("jutsu.fail.seal_vessel.weak",
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW),
                     MIN_INTEGRITY).withStyle(ChatFormatting.RED), true);
             return false;
         }
-        boolean opening = player.getPersistentData().getLong(UNTIL_TAG) <= player.level().getGameTime();
+        if (!opening && integrity <= 0) {
+            player.displayClientMessage(Component.translatable("jutsu.fail.seal_vessel.required",
+                    Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
+                    .withStyle(ChatFormatting.RED), true);
+            return false;
+        }
         float cost = opening ? this.masteryCost(ninjaData, OPEN_COST)
                 : ModeResourceCurve.currentUpkeepPerTick(ID, ninjaData);
         if (ninjaData.getChakra() < cost) {

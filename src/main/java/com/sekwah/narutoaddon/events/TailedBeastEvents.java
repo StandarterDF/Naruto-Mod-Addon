@@ -53,13 +53,16 @@ import java.util.List;
 public final class TailedBeastEvents {
 
     /**
-     * One point of vessel wears off every three seconds at no mastery. The span scales with the same
-     * duration factor as the seal's clock, so a hundred points always cover the whole written time
-     * and the clock and the integrity run out together at every mastery level.
+     * One point of vessel wears off every fifteen seconds at no mastery (a hundred points cover the
+     * seal's 25-minute base clock). The span scales with the same duration factor as the seal's
+     * clock, so the clock and the integrity run out together at every mastery level.
      */
-    private static final int SEAL_DECAY_INTERVAL = 60;
+    private static final int SEAL_DECAY_INTERVAL = 300;
 
-    /** A settled cloak costs the vessel a point every five seconds on top of the wear of time. */
+    /**
+     * A settled cloak costs the vessel a point every five seconds at no Perfect Cloak mastery,
+     * slowing to one every twenty seconds at full mastery on top of the wear of time.
+     */
     private static final int CLOAK_DRAIN_INTERVAL = 100;
 
     /** How often the frenzy's red chakra is drawn over the caster. */
@@ -91,7 +94,7 @@ public final class TailedBeastEvents {
         keepRitual(player, ninjaData, data, now);
         wearVessel(player, ninjaData, data, now);
         keepSealBreak(player, data, now);
-        keepPerfectCloak(player, data, now);
+        keepPerfectCloak(player, ninjaData, data, now);
         keepChakraCloakTail(player);
         clearLostStances(player, ninjaData, data, now);
         // The vessel's own mark is server-side ink; the HUD reads this copy instead.
@@ -213,15 +216,20 @@ public final class TailedBeastEvents {
     }
 
     /**
-     * The settled cloak: one point of vessel every five seconds, and two arms of chakra that hit the
-     * closest bodies that are not on the caster's side. The arms choose their own targets, which is
-     * what makes the form worth holding.
+     * The settled cloak: one point of vessel every five to twenty seconds by mastery, and two arms
+     * of chakra that hit the closest bodies that are not on the caster's side. The arms choose their
+     * own targets, which is what makes the form worth holding.
      */
-    private static void keepPerfectCloak(Player player, CompoundTag data, long now) {
+    private static void keepPerfectCloak(Player player, INinjaData ninjaData, CompoundTag data,
+                                         long now) {
         if (data.getLong(PerfectCloakAbility.UNTIL_TAG) <= now) {
             return;
         }
-        if (player.tickCount % CLOAK_DRAIN_INTERVAL == 0) {
+        float mastery = ninjaData == null ? 0.0f
+                : Math.max(0.0f, Math.min(1.0f, Mastery.level(ninjaData, PerfectCloakAbility.ID)));
+        int cloakDrainInterval = Math.max(1,
+                Math.round(CLOAK_DRAIN_INTERVAL * (1.0f + 3.0f * mastery)));
+        if (player.tickCount % cloakDrainInterval == 0) {
             SealVesselAbility.spendIntegrity(player, 1);
         }
         if (player.isAlive() && player.tickCount % PerfectCloakAbility.ARM_INTERVAL == 0) {
