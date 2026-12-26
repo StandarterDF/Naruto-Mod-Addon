@@ -1,9 +1,8 @@
 package com.sekwah.narutoaddon.abilities.jutsus;
 
 import com.sekwah.narutoaddon.abilities.Ability;
-import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
-import com.sekwah.narutoaddon.util.ScalingDamage;
+import com.sekwah.narutoaddon.events.ArmorCollapseEvents;
 import com.sekwah.narutoaddon.util.Targeting;
 
 import net.minecraft.ChatFormatting;
@@ -14,13 +13,11 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
 
 /**
- * Dharma: collapses the armour off a looked-at body.
+ * Dharma: collapses the armour off a looked-at body and leaves it open to the caster.
  */
 public class ArmorCollapseAbility extends Ability implements Ability.Cooldown {
 
@@ -30,13 +27,6 @@ public class ArmorCollapseAbility extends Ability implements Ability.Cooldown {
     private static final float COST = 45.0f;
     private static final int COOLDOWN = 200;
     private static final int CHAKRA_REGEN_DELAY = 20;
-    /** Base hit on top of the armour strip; mastery raises it to twenty-seven. */
-    private static final float DAMAGE = 18.0f;
-
-    /** Share of the target's max health; like every percentage hit the share is capped at
-     *  ScalingDamage.PERCENT_CAP (250), while the flat part is never cut. */
-    private static final float SHARE_BASE = 0.04f;
-    private static final float SHARE_MAX = 0.06f;
 
     @Override
     public ActivationType activationType() {
@@ -91,19 +81,11 @@ public class ArmorCollapseAbility extends Ability implements Ability.Cooldown {
                             .withStyle(ChatFormatting.YELLOW)), true);
             return;
         }
-        float damage = Mastery.scaledBonus(ninjaData, this, DAMAGE);
-        float share = Mastery.scaled(ninjaData, this, SHARE_BASE, SHARE_MAX);
-        for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST,
-                EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
-            ItemStack stack = target.getItemBySlot(slot);
-            if (!stack.isEmpty()) {
-                target.spawnAtLocation(stack.copy());
-                target.setItemSlot(slot, ItemStack.EMPTY);
-            }
+        int armorBefore = ArmorCollapseEvents.collapseArmor(target, player);
+        float damage = ArmorCollapseEvents.damageForArmor(armorBefore);
+        if (damage > 0.0f) {
+            target.hurt(level.damageSources().playerAttack(player), damage);
         }
-        target.hurt(level.damageSources().playerAttack(player),
-                ScalingDamage.percentOrFlat(target,
-                        com.sekwah.narutoaddon.util.ChakraScaling.scaleFlat(ninjaData, damage), share));
         target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 300, 1));
         level.sendParticles(ParticleTypes.CRIT, target.getX(),
                 target.getY() + target.getBbHeight() * 0.5d, target.getZ(),
