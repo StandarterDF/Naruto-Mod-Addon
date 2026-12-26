@@ -2,9 +2,10 @@
 rem ---------------------------------------------------------------------------
 rem  Naruto-Mod - build and install
 rem
-rem  Builds the universal addon jar and copies it into the modpack, keeping the
-rem  previously installed jar as *.bak. If the target modpack does not have the
-rem  base mod (NarutoMod) or SekCLib yet, they are taken from LEGACY_MODS.
+rem  Builds the universal addon jar and copies it into every listed modpack,
+rem  keeping the previously installed jar as *.bak. If a target modpack does
+rem  not have the base mod (NarutoMod) or SekCLib yet, they are taken from
+rem  LEGACY_MODS.
 rem  The dev client/server scripts are not touched.
 rem
 rem  Usage:
@@ -19,7 +20,8 @@ setlocal
 title Naruto-Mod build ^& install
 cd /d "%~dp0"
 
-set "MODS=K:\Games\Minecraft\versions\Nomad Craft Epic Fight Beyond Ascension 3,10 nomad beyond\mods"
+set "MODS_1=K:\Games\Minecraft\versions\Nomad Craft Epic Fight Beyond Ascension 3,10 nomad beyond\mods"
+set "MODS_2=K:\Games\Minecraft\versions\Better MC [FORGE] BMC4 BMC4 [FORGE] 1.20.1 v62hf\mods"
 
 rem Source pack that already has the base mod and SekCLib. Used only when the
 rem target pack does not have them yet; nothing is ever overwritten from here.
@@ -112,37 +114,19 @@ if not defined JAR (
 )
 for %%F in ("%JAR%") do set "JARNAME=%%~nxF"
 
-if not exist "%MODS%" (
-	echo.
-	echo [ERROR] Modpack mods folder not found:
-	echo         "%MODS%"
-	echo.
-	goto :fail
-)
+echo.
+echo [2/3] Installing into modpacks ...
+
+set "INSTALLED=0"
+
+call :install_pack "%MODS_1%"
+call :install_pack "%MODS_2%"
+
+if "%INSTALLED%"=="0" goto :install_failed
 
 echo.
-echo [2/3] Checking the base mod and SekCLib ...
-call :ensure_dependency "NarutoMod-1.20-1.8.1-universal.jar" "NarutoMod-*-universal*.jar"
-call :ensure_dependency "SekCLib-1.20-1.0.2-universal.jar" "SekCLib-*-universal*.jar"
-
-echo.
-echo [3/3] Installing %JARNAME%
-echo         -^> %MODS%
-
-if exist "%MODS%\%JARNAME%" (
-	copy /y "%MODS%\%JARNAME%" "%MODS%\%JARNAME%.bak" >nul
-)
-copy /y "%JAR%" "%MODS%\%JARNAME%" >nul
-if errorlevel 1 goto :install_failed
-
-rem Remove older addon jars so Forge does not load two versions at once.
-for %%F in ("%MODS%\NarutoModAddon-*-universal.jar") do (
-	if /i not "%%~fF"=="%MODS%\%JARNAME%" del /q "%%~fF"
-)
-
-echo.
-echo Done: %JARNAME%
-echo Backup of the previous jar: %JARNAME%.bak
+echo [3/3] Done: %JARNAME%
+echo         Installed into %INSTALLED% modpack^(s^).
 echo.
 goto :done
 
@@ -159,10 +143,43 @@ goto :fail
 
 :install_failed
 echo.
-echo [ERROR] Could not copy the jar into the mods folder.
-echo         Is the game or another program holding it open?
+echo [ERROR] Could not install the jar into any modpack.
+echo         Check that the mods folders exist and are not locked.
 echo.
 goto :fail
+
+rem --- install into one modpack ----------------------------------------------
+:install_pack
+rem %~1 = path to the modpack's mods folder.
+set "MODS=%~1"
+echo.
+echo         Target: %MODS%
+
+if not exist "%MODS%" (
+	echo         [WARN] Mods folder not found, skipping.
+	exit /b 0
+)
+
+call :ensure_dependency "NarutoMod-1.20-1.8.1-universal.jar" "NarutoMod-*-universal*.jar"
+call :ensure_dependency "SekCLib-1.20-1.0.2-universal.jar" "SekCLib-*-universal*.jar"
+
+if exist "%MODS%\%JARNAME%" (
+	copy /y "%MODS%\%JARNAME%" "%MODS%\%JARNAME%.bak" >nul
+)
+copy /y "%JAR%" "%MODS%\%JARNAME%" >nul
+if errorlevel 1 (
+	echo         [ERROR] Could not copy the jar ^(file held open?^).
+	exit /b 1
+)
+
+rem Remove older addon jars so Forge does not load two versions at once.
+for %%F in ("%MODS%\NarutoModAddon-*-universal.jar") do (
+	if /i not "%%~fF"=="%MODS%\%JARNAME%" del /q "%%~fF"
+)
+
+echo         Installed. Previous jar kept as %JARNAME%.bak
+set /a INSTALLED+=1
+exit /b 0
 
 :fail
 if /i not "%~1"=="--no-pause" pause
