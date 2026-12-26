@@ -13,17 +13,22 @@ import com.sekwah.narutoaddon.client.renderer.entity.jutsuprojectile.TailedBallR
 import com.sekwah.narutoaddon.client.renderer.entity.jutsuprojectile.TravellingArcRenderer;
 import com.sekwah.narutoaddon.client.renderer.entity.jutsuprojectile.WaterBulletJutsuRenderer;
 import com.sekwah.narutoaddon.entity.NarutoEntities;
+import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.client.renderer.ItemBlockRenderTypes;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.client.event.RegisterClientReloadListenersEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.registries.ForgeRegistries;
 
 /**
  * The addon's real client registration: entity renderers, model layer definitions, the resource
@@ -67,6 +72,9 @@ public class NarutoRenderEvents {
                 com.sekwah.narutoaddon.client.renderer.entity.ChakraSealBombTrapRenderer::new);
 
         event.registerEntityRenderer(NarutoEntities.SHADOW_CLONE.get(), ShadowCloneRenderer::new);
+        event.registerEntityRenderer(NarutoEntities.IMPURE_PLAYER.get(), ShadowCloneRenderer::new);
+        event.registerEntityRenderer(NarutoEntities.IMPURE_RESURRECTION_SEAL.get(),
+                com.sekwah.narutoaddon.client.renderer.entity.ImpureResurrectionSealRenderer::new);
 
     }
 
@@ -90,6 +98,40 @@ public class NarutoRenderEvents {
             if (renderer instanceof net.minecraft.client.renderer.entity.player.PlayerRenderer playerRenderer) {
                 playerRenderer.addLayer(new ModeAuraLayer(playerRenderer));
             }
+        }
+        addMobAuraLayers(event);
+    }
+
+    /**
+     * Gives every living mob renderer the stance-aura layer. Mobs are not players, so they do not go
+     * through the player layer above; the layer unpacks the code the server stamped on the mob
+     * ({@code network/MobAuraBroadcast}) and draws the same shell players and clones use. It only
+     * reacts to {@link net.minecraft.world.entity.Mob}, so renderers that also serve non-mob bodies
+     * stay unaffected, and non-living renderers are skipped when {@code getRenderer} rejects them.
+     */
+    private static void addMobAuraLayers(EntityRenderersEvent.AddLayers event) {
+        // EntityType#getBaseClass is the interface default and always returns Entity.class, so it
+        // cannot tell a mob type from a projectile; try every registered type and let the renderer
+        // lookup and the layer's own Mob check decide.
+        for (EntityType<?> type : ForgeRegistries.ENTITY_TYPES.getValues()) {
+            attachMobAuraLayer(event, type);
+        }
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static void attachMobAuraLayer(EntityRenderersEvent.AddLayers event, EntityType<?> rawType) {
+        try {
+            attachAuraLayer(event, (EntityType) rawType);
+        } catch (ClassCastException notLivingRenderer) {
+            // A mob drawn by a custom entity renderer has no layer list to add to.
+        }
+    }
+
+    private static <T extends LivingEntity, M extends EntityModel<T>> void attachAuraLayer(
+            EntityRenderersEvent.AddLayers event, EntityType<T> type) {
+        LivingEntityRenderer<T, M> renderer = event.getRenderer(type);
+        if (renderer != null) {
+            renderer.addLayer(new MobModeAuraLayer<>(renderer));
         }
     }
 

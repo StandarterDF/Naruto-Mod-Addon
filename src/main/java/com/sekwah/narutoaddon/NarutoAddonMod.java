@@ -33,6 +33,7 @@ public class NarutoAddonMod {
         com.sekwah.narutoaddon.effect.NarutoEffects.register(modEventBus);
         com.sekwah.narutoaddon.entity.NarutoDataSerialisers.register(modEventBus);
         com.sekwah.narutoaddon.entity.NarutoEntities.register(modEventBus);
+        com.sekwah.narutoaddon.particle.NarutoParticles.register(modEventBus);
         com.sekwah.narutoaddon.enchantment.NarutoEnchantments.register(modEventBus);
         com.sekwah.narutoaddon.gameevents.NarutoGameEvents.register(modEventBus);
         com.sekwah.narutoaddon.loot.NarutoLootModifiers.register(modEventBus);

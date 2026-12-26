@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutoaddon.client.ClientAuraCodes;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -100,7 +101,7 @@ public class ModeAuraLayer extends RenderLayer<AbstractClientPlayer, PlayerModel
      * @param alpha  this frame's opacity, {@link ModeAura#alphaAt(float)}
      * @param ageInTicks the entity's age, which scrolls the plasma and drives the breathing
      */
-    public static void drawShell(PlayerModel<?> model, PoseStack poseStack, MultiBufferSource buffer,
+    public static void drawShell(EntityModel<?> model, PoseStack poseStack, MultiBufferSource buffer,
                                  ModeAura aura, float alpha, float ageInTicks) {
         drawShell(model, poseStack, buffer, aura, alpha, ageInTicks, true);
     }
@@ -113,7 +114,7 @@ public class ModeAuraLayer extends RenderLayer<AbstractClientPlayer, PlayerModel
      * another complete player model drawn into the translucent buffer per clone. The caster's own
      * shell keeps the full three passes.</p>
      */
-    public static void drawShell(PlayerModel<?> model, PoseStack poseStack, MultiBufferSource buffer,
+    public static void drawShell(EntityModel<?> model, PoseStack poseStack, MultiBufferSource buffer,
                                  ModeAura aura, float alpha, float ageInTicks, boolean full) {
         // Iris draws every entity layer once into its shadow map. A translucent shell of light has no
         // place there: it adds a body-shaped shadow that shimmers with the pose, and on some packs it
@@ -161,7 +162,7 @@ public class ModeAuraLayer extends RenderLayer<AbstractClientPlayer, PlayerModel
      * breathes: {@code alpha} already carries {@link ModeAura#alphaAt(float)}. When {@code full} is
      * false the halo pass is omitted, which halves the translucent geometry for shadow clones.</p>
      */
-    private static void drawShaderSafe(PlayerModel<?> model, PoseStack poseStack,
+    private static void drawShaderSafe(EntityModel<?> model, PoseStack poseStack,
                                        MultiBufferSource buffer, ModeAura aura, float alpha, boolean full) {
         RenderType baseType = aura.emissive()
                 ? RenderType.entityTranslucentEmissive(SHEET)
@@ -185,7 +186,7 @@ public class ModeAuraLayer extends RenderLayer<AbstractClientPlayer, PlayerModel
      * body, so the shell covered the skin but left those layers poking out of it. Drawing the full
      * model with a slightly larger scale covers everything the player actually shows.</p>
      */
-    private static void draw(PlayerModel<?> model, PoseStack poseStack,
+    private static void draw(EntityModel<?> model, PoseStack poseStack,
                              VertexConsumer consumer, ModeAura aura, float alpha, float scale) {
         poseStack.pushPose();
         poseStack.scale(scale, scale, scale);

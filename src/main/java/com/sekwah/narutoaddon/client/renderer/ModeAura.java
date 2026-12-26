@@ -15,6 +15,8 @@ import com.sekwah.narutoaddon.abilities.jutsus.TenseiganAbility;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import net.minecraft.util.Mth;
 
+import java.util.Locale;
+
 /**
  * The look of one body aura: a tint, how opaque it is, how much the shell swells and how it breathes.
  *
@@ -156,6 +158,47 @@ public record ModeAura(float red, float green, float blue, float alpha, float sc
     public static final int SUSANOO = 19;
     public static final int SUSANOO_KAGUTSUCHI = 20;
     public static final int SAMEHADA_CLOAK = 21;
+
+    /** Command names, indexed by code, so a new stance names itself in the same edit as its colour. */
+    private static final String[] NAMES = {
+            "none",
+            "gates1", "gates2", "gates3", "gates4", "gates5", "gates6", "gates7", "gates8",
+            "perfect_cloak", "tailed_cloak", "six_paths", "divided_cloak", "lightning",
+            "curse_seal_two", "curse_seal_one", "chakra_cloak", "sage", "tenseigan",
+            "susanoo", "susanoo_kagutsuchi", "samehada_cloak"
+    };
+
+    /** @return the command name for a code, or {@code "none"} for codes that wear no shell. */
+    public static String nameOf(int code) {
+        return code >= 0 && code < NAMES.length ? NAMES[code] : "none";
+    }
+
+    /** @return the code for a command name, numeric code or alias, or {@code -1} when unknown. */
+    public static int codeOfName(String input) {
+        if (input == null) {
+            return -1;
+        }
+        String name = input.trim().toLowerCase(Locale.ROOT);
+        for (int code = 0; code < NAMES.length; code++) {
+            if (NAMES[code].equals(name)) {
+                return code;
+            }
+        }
+        if (name.equals("off") || name.equals("clear")) {
+            return NONE;
+        }
+        try {
+            int numeric = Integer.parseInt(name);
+            return numeric >= 0 && numeric < NAMES.length ? numeric : -1;
+        } catch (NumberFormatException notNumeric) {
+            return -1;
+        }
+    }
+
+    /** Names for command suggestions, including {@code none} to clear a body. */
+    public static String[] names() {
+        return NAMES.clone();
+    }
 
     /**
      * The eight gates, one colour each, matching the canon reading of the aura: the first gate opens

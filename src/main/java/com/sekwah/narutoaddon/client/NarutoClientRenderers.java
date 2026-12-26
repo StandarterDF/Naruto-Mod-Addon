@@ -3,11 +3,17 @@ package com.sekwah.narutoaddon.client;
 import com.sekwah.narutoaddon.block.NarutoBlocks;
 import com.sekwah.narutoaddon.client.renderer.SensingEspRenderer;
 import com.sekwah.narutoaddon.client.renderer.SkyBlockRenderer;
+import com.sekwah.narutoaddon.client.sky.KamuiMoteParticle;
+import com.sekwah.narutoaddon.client.sky.KamuiSkyEffects;
 import com.sekwah.narutoaddon.client.sky.SkyBlockSky;
 import com.sekwah.narutoaddon.client.vortex.KamuiVortexRenderer;
+import com.sekwah.narutoaddon.particle.NarutoParticles;
 
+import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
+import net.minecraftforge.client.event.RegisterDimensionSpecialEffectsEvent;
+import net.minecraftforge.client.event.RegisterParticleProvidersEvent;
 import net.minecraftforge.client.event.RegisterShadersEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -35,5 +41,20 @@ public final class NarutoClientRenderers {
         KamuiVortexRenderer.onRegisterShaders(event);
         ByakuganPostEffect.onRegisterShaders(event);
         SensingEspRenderer.onRegisterShaders(event);
+    }
+
+    @SubscribeEvent
+    public static void registerDimensionEffects(RegisterDimensionSpecialEffectsEvent event) {
+        event.register(new ResourceLocation("narutoaddon", "kamui"), new KamuiSkyEffects());
+    }
+
+    @SubscribeEvent
+    public static void registerParticleProviders(RegisterParticleProvidersEvent event) {
+        event.registerSpriteSet(NarutoParticles.KAMUI_MOTE.get(), sprites ->
+                (type, level, x, y, z, xSpeed, ySpeed, zSpeed) -> {
+                    KamuiMoteParticle particle = new KamuiMoteParticle(level, x, y, z, xSpeed, ySpeed, zSpeed);
+                    particle.pickSprite(sprites);
+                    return particle;
+                });
     }
 }

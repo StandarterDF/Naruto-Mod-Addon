@@ -23,6 +23,9 @@ public class NarutoResourceManager extends BlockEntityWithoutLevelRenderer {
     }
 
     public void onResourceManagerReload(ResourceManager resourceManager) {
+        // Hat masks for mob auras are sampled from the actual villager skins, so a pack change
+        // must make them read the new textures rather than keep the old silhouette.
+        com.sekwah.narutoaddon.client.renderer.entity.MobModeAuraLayer.clearHatCache();
         EntityModelSet modelSet = Minecraft.getInstance().getEntityModels();
 
         // The ANBU masks, flak jackets, the Akatsuki cloak and every headband below are base mod

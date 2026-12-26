@@ -1,8 +1,11 @@
 package com.sekwah.narutoaddon.events;
 
 import com.sekwah.narutoaddon.network.AuraBroadcast;
+import com.sekwah.narutoaddon.network.MobAuraBroadcast;
 import com.sekwah.narutoaddon.network.OrbBroadcast;
+import com.sekwah.narutoaddon.network.RasenganBroadcast;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Mob;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -24,10 +27,15 @@ public final class AuraSyncEvents {
     /** A viewer began tracking a body: hand it that body's current stance. */
     @SubscribeEvent
     public static void onStartTracking(PlayerEvent.StartTracking event) {
-        if (event.getTarget() instanceof ServerPlayer subject
-                && event.getEntity() instanceof ServerPlayer viewer) {
+        if (!(event.getEntity() instanceof ServerPlayer viewer)) {
+            return;
+        }
+        if (event.getTarget() instanceof ServerPlayer subject) {
             AuraBroadcast.send(viewer, subject);
             OrbBroadcast.send(viewer, subject);
+            RasenganBroadcast.send(viewer, subject);
+        } else if (event.getTarget() instanceof Mob mob) {
+            MobAuraBroadcast.send(viewer, mob);
         }
     }
 
@@ -46,6 +54,8 @@ public final class AuraSyncEvents {
             AuraBroadcast.send(other, newcomer);
             OrbBroadcast.send(newcomer, other);
             OrbBroadcast.send(other, newcomer);
+            RasenganBroadcast.send(newcomer, other);
+            RasenganBroadcast.send(other, newcomer);
         }
     }
 
@@ -54,6 +64,16 @@ public final class AuraSyncEvents {
         if (event.getEntity() instanceof ServerPlayer leaving) {
             AuraBroadcast.forget(leaving);
             OrbBroadcast.forget(leaving);
+            RasenganBroadcast.forget(leaving);
+        }
+    }
+
+    /** A new client body needs its own sphere state again after a dimension change. */
+    @SubscribeEvent
+    public static void onChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            RasenganBroadcast.forget(player);
+            RasenganBroadcast.send(player, player);
         }
     }
 }
