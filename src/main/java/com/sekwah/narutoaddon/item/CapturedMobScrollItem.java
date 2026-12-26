@@ -47,6 +47,7 @@ public class CapturedMobScrollItem extends Item {
     public static final String TAG_OWNER_UUID = "OwnerUUID";
     public static final String TAG_OWNER_NAME = "OwnerName";
     public static final String TAG_MOB_NAME = "MobName";
+    public static final String TAG_PLAYER_DATA = "PlayerData";
 
     /** Minimum chakra the summon always costs, however small the creature is. */
     public static final float MIN_SUMMON_COST = 20.0f;
@@ -58,6 +59,16 @@ public class CapturedMobScrollItem extends Item {
 
     public CapturedMobScrollItem(Properties properties) {
         super(properties);
+    }
+
+    public static boolean isPlayerScroll(ItemStack stack) {
+        CompoundTag tag = stack.getTag();
+        return tag != null && tag.contains(TAG_PLAYER_DATA, net.minecraft.nbt.Tag.TAG_COMPOUND);
+    }
+
+    public static CompoundTag getPlayerData(ItemStack stack) {
+        CompoundTag tag = stack.getTag();
+        return tag == null ? new CompoundTag() : tag.getCompound(TAG_PLAYER_DATA);
     }
 
     public static float getHealth(ItemStack stack) {
@@ -160,7 +171,8 @@ public class CapturedMobScrollItem extends Item {
                     getMobNameComponent(stack).withStyle(ChatFormatting.YELLOW)), true);
             return InteractionResultHolder.consume(stack);
         }
-        if (!ImpureResurrectionEvents.summonFromScroll(serverLevel, serverPlayer, stack)) {
+        boolean summoned = ImpureResurrectionEvents.beginSummonFromScroll(serverLevel, serverPlayer, stack);
+        if (!summoned) {
             player.displayClientMessage(Component.translatable("jutsu.fail.impure_resurrection.invalid",
                     getMobNameComponent(stack).withStyle(ChatFormatting.YELLOW))
                     .withStyle(ChatFormatting.RED), true);
@@ -209,7 +221,10 @@ public class CapturedMobScrollItem extends Item {
                     .withStyle(ChatFormatting.GRAY));
             return;
         }
-        tooltip.add(Component.translatable("item.narutoaddon.captured_mob_scroll.mob",
+        String subjectKey = isPlayerScroll(stack)
+                ? "item.narutoaddon.captured_mob_scroll.player"
+                : "item.narutoaddon.captured_mob_scroll.mob";
+        tooltip.add(Component.translatable(subjectKey,
                         getMobNameComponent(stack).withStyle(ChatFormatting.GOLD))
                 .withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("item.narutoaddon.captured_mob_scroll.health",

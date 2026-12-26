@@ -4,12 +4,18 @@ import com.sekwah.narutoaddon.abilities.NarutoAbilities;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
+import com.sekwah.narutoaddon.entity.ImpurePlayerEntity;
+import com.sekwah.narutoaddon.entity.ImpureResurrectionSealEntity;
+import com.sekwah.narutoaddon.entity.NarutoEntities;
 import com.sekwah.narutoaddon.entity.ShadowCloneEntity;
+import com.sekwah.narutoaddon.entity.ai.CloneTacticalPlanner;
+import com.sekwah.narutoaddon.entity.ai.ImpureSummonAI;
 import com.sekwah.narutoaddon.friends.Friends;
 import com.sekwah.narutoaddon.item.CapturedMobScrollItem;
 import com.sekwah.narutoaddon.item.NarutoItems;
 import com.sekwah.narutoaddon.network.PacketHandler;
 import com.sekwah.narutoaddon.network.s2c.ClientboundImpureSummonTimerPacket;
+import com.sekwah.narutoaddon.util.MobArts;
 import com.sekwah.narutoaddon.util.TechniqueDamage;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -27,8 +33,10 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.OwnableEntity;
@@ -40,6 +48,7 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.warden.Warden;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.item.ArrowItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.Vec3;
@@ -84,6 +93,8 @@ public final class ImpureResurrectionEvents {
     public static final String SUMMON_OWNER_NAME_TAG = "narutoaddon:impure_summon_owner_name";
     public static final String SUMMON_SPAWNED_AT_TAG = "narutoaddon:impure_summon_spawned_at";
 
+    private static final String FORGE_DATA_TAG = "ForgeData";
+
     /** Upkeep at the moment of summoning, chakra per second. */
     public static final float UPKEEP_BASE_PER_SECOND = 0.5f;
     /** Additional upkeep for every second the summon lives, chakra per second. */
@@ -97,6 +108,19 @@ public final class ImpureResurrectionEvents {
 
     private static final TagKey<EntityType<?>> FORGE_BOSSES = TagKey.create(Registries.ENTITY_TYPE,
             new ResourceLocation("forge", "bosses"));
+
+    private static final EquipmentSlot[] PLAYER_EQUIPMENT_SLOTS = {
+            EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND,
+            EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET
+    };
+
+    private static final String PLAYER_TAG_UUID = "UUID";
+    private static final String PLAYER_TAG_NAME = "Name";
+    private static final String PLAYER_TAG_SKIN = "SkinTextures";
+    private static final String PLAYER_TAG_SNAPSHOT = "NinjaData";
+    private static final String PLAYER_TAG_EQUIPMENT = "Equipment";
+    private static final String PLAYER_TAG_AMMO = "Ammo";
+    private static final String PLAYER_TAG_KUNAI = "Kunai";
 
     private ImpureResurrectionEvents() {
     }
@@ -153,7 +177,30 @@ public final class ImpureResurrectionEvents {
     // -----------------------------------------------------------------------------------------
 
     public static boolean isSummon(@Nullable Entity entity) {
-        return entity != null && entity.getPersistentData().contains(SUMMON_OWNER_TAG);
+        return entity != null && !MobArts.isMobClone(entity)
+                && entity.getPersistentData().contains(SUMMON_OWNER_TAG);
+    }
+
+    /**
+     * Removes markers that belong to whatever controls a body rather than to the body itself:
+     * impure-summon ownership, bounty-contract identity and mob-clone identity. A shadow clone
+     * copies its creator's saved data and a captured scroll stores the body's data, so neither may
+     * keep the creator's contract or summon binding.
+     */
+    public static void stripInheritedTags(CompoundTag data) {
+        data.remove(SUMMON_OWNER_TAG);
+        data.remove(SUMMON_OWNER_NAME_TAG);
+        data.remove(SUMMON_SPAWNED_AT_TAG);
+        data.remove(MobArts.TAG_CONTRACT_BOSS);
+        data.remove(MobArts.TAG_CONTRACT_ID);
+        data.remove(MobArts.TAG_CONTRACT_OWNER);
+        data.remove(MobArts.TAG_CONTRACT_TIER);
+        data.remove(MobArts.TAG_CONTRACT_SEED);
+        data.remove(MobArts.TAG_CONTRACT_XP);
+        data.remove(MobArts.TAG_CONTRACT_REWARD);
+        data.remove(MobArts.TAG_CLONE);
+        data.remove(MobArts.TAG_CLONE_OWNER);
+        data.remove(MobArts.TAG_CLONE_UNTIL);
     }
 
     @Nullable
@@ -187,7 +234,12 @@ public final class ImpureResurrectionEvents {
 
     @Nullable
     private static UUID ownerOfAttacker(@Nullable Entity entity) {
-        if (entity == null) {
+        return ownerOfAttacker(entity, 0);
+    }
+
+    @Nullable
+    private static UUID ownerOfAttacker(@Nullable Entity entity, int depth) {
+        if (entity == null || depth > 8) {
             return null;
         }
         if (entity instanceof Player player) {
@@ -199,7 +251,7 @@ public final class ImpureResurrectionEvents {
         if (entity instanceof Projectile projectile) {
             Entity shooter = projectile.getOwner();
             if (shooter != null && shooter != entity) {
-                UUID nested = ownerOfAttacker(shooter);
+                UUID nested = ownerOfAttacker(shooter, depth + 1);
                 if (nested != null) {
                     return nested;
                 }
@@ -211,10 +263,36 @@ public final class ImpureResurrectionEvents {
         if (summonOwner != null) {
             return summonOwner;
         }
+        if (MobArts.isMobClone(entity)) {
+            Entity controller = mobCloneController(entity);
+            if (controller != null && controller != entity) {
+                UUID nested = ownerOfAttacker(controller, depth + 1);
+                if (nested != null) {
+                    return nested;
+                }
+            }
+        }
         if (entity instanceof OwnableEntity ownable) {
             return ownable.getOwnerUUID();
         }
         return null;
+    }
+
+    /** Resolves the creator a mob's shadow clone belongs to, or null when it is gone. */
+    @Nullable
+    private static Entity mobCloneController(Entity clone) {
+        if (!(clone.level() instanceof ServerLevel level)) {
+            return null;
+        }
+        String raw = clone.getPersistentData().getString(MobArts.TAG_CLONE_OWNER);
+        if (raw.isEmpty()) {
+            return null;
+        }
+        try {
+            return level.getEntity(UUID.fromString(raw));
+        } catch (IllegalArgumentException ignored) {
+            return null;
+        }
     }
 
     @Nullable
@@ -238,7 +316,7 @@ public final class ImpureResurrectionEvents {
         if (!(entity instanceof Mob mob) || entity instanceof Player) {
             return false;
         }
-        if (isSummon(mob) || isBoss(mob)) {
+        if (MobArts.isMobClone(mob) || isSummon(mob) || isBoss(mob)) {
             return false;
         }
         if (mob instanceof TamableAnimal tame && tame.isTame()) {
@@ -271,6 +349,15 @@ public final class ImpureResurrectionEvents {
         CompoundTag mobTag = new CompoundTag();
         mob.saveWithoutId(mobTag);
         stripVolatile(mobTag);
+        CompoundTag forgeData = mobTag.getCompound(FORGE_DATA_TAG).copy();
+        if (!forgeData.isEmpty()) {
+            stripInheritedTags(forgeData);
+            if (forgeData.isEmpty()) {
+                mobTag.remove(FORGE_DATA_TAG);
+            } else {
+                mobTag.put(FORGE_DATA_TAG, forgeData);
+            }
+        }
         tag.put(CapturedMobScrollItem.TAG_MOB_NBT, mobTag);
         tag.putFloat(CapturedMobScrollItem.TAG_MAX_HEALTH, Math.max(1.0f, maxHealth));
         tag.putFloat(CapturedMobScrollItem.TAG_HEALTH,
@@ -282,8 +369,211 @@ public final class ImpureResurrectionEvents {
         return stack;
     }
 
-    /** Spawns the creature stored in the scroll in front of the caster. Returns false on failure. */
-    public static boolean summonFromScroll(ServerLevel level, ServerPlayer player, ItemStack stack) {
+    public static ItemStack createPlayerScroll(ServerPlayer victim, UUID ownerUuid, String ownerName,
+                                               float health, float maxHealth) {
+        String skin = "";
+        for (var property : victim.getGameProfile().getProperties().get("textures")) {
+            if (property != null && property.getValue() != null) {
+                skin = property.getValue();
+                break;
+            }
+        }
+        CompoundTag snapshot = new CompoundTag();
+        var data = victim.getCapability(NinjaCapabilityHandler.NINJA_DATA).resolve().orElse(null);
+        if (data != null) {
+            snapshot = data.serializeSyncNBT();
+        }
+        CompoundTag equipment = new CompoundTag();
+        for (EquipmentSlot slot : PLAYER_EQUIPMENT_SLOTS) {
+            ItemStack stack = victim.getItemBySlot(slot);
+            if (!stack.isEmpty()) {
+                equipment.put(slot.getName(), stack.save(new CompoundTag()));
+            }
+        }
+        ItemStack ammo = ItemStack.EMPTY;
+        int arrows = 0;
+        for (int i = 0; i < victim.getInventory().getContainerSize(); i++) {
+            ItemStack stack = victim.getInventory().getItem(i);
+            if (!stack.isEmpty() && (stack.is(ItemTags.ARROWS) || stack.getItem() instanceof ArrowItem)) {
+                if (ammo.isEmpty()) {
+                    ammo = stack.copy();
+                }
+                arrows += stack.getCount();
+            }
+        }
+        ItemStack quiverArrow = com.sekwah.narutoaddon.compat.QuiverCompat.firstArrow(victim);
+        int quiverCount = com.sekwah.narutoaddon.compat.QuiverCompat.countArrows(victim);
+        if (!quiverArrow.isEmpty() && quiverCount > 0) {
+            if (ammo.isEmpty()) {
+                ammo = quiverArrow;
+            }
+            arrows += quiverCount;
+        }
+        if (!ammo.isEmpty() && arrows > 0) {
+            ammo.setCount(Math.min(arrows, 127));
+        } else {
+            ammo = ItemStack.EMPTY;
+        }
+        int kunai = 0;
+        for (ItemStack stack : victim.getInventory().items) {
+            if (isKunai(stack)) {
+                kunai += stack.getCount();
+            }
+        }
+        for (ItemStack stack : victim.getInventory().offhand) {
+            if (isKunai(stack)) {
+                kunai += stack.getCount();
+            }
+        }
+        kunai += com.sekwah.narutoaddon.compat.CuriosCompat.count(victim, NarutoItems.KUNAI.get());
+        ItemStack kunaiStack = kunai > 0
+                ? new ItemStack(NarutoItems.KUNAI.get(), Math.min(kunai, 32)) : ItemStack.EMPTY;
+        return buildPlayerScroll(victim.getUUID(), victim.getGameProfile().getName(), skin, snapshot,
+                equipment, ammo, kunaiStack, victim.getDisplayName(), ownerUuid, ownerName, health, maxHealth);
+    }
+
+    public static ItemStack createPlayerScrollFromEntity(ImpurePlayerEntity entity, UUID ownerUuid,
+                                                         String ownerName, float health, float maxHealth) {
+        UUID capturedId = entity.getCapturedUUID().orElse(entity.getUUID());
+        CompoundTag snapshot = new CompoundTag();
+        var data = entity.getSnapshotData();
+        if (data != null) {
+            snapshot = data.serializeSyncNBT();
+        }
+        CompoundTag equipment = new CompoundTag();
+        for (EquipmentSlot slot : PLAYER_EQUIPMENT_SLOTS) {
+            ItemStack stack = entity.getItemBySlot(slot);
+            if (!stack.isEmpty()) {
+                equipment.put(slot.getName(), stack.save(new CompoundTag()));
+            }
+        }
+        ItemStack ammo = entity.getAmmo().copy();
+        int kunaiCount = entity.getThrowableKunaiCount();
+        ItemStack kunai = kunaiCount > 0
+                ? new ItemStack(NarutoItems.KUNAI.get(), Math.min(kunaiCount, 32)) : ItemStack.EMPTY;
+        return buildPlayerScroll(capturedId, entity.getCapturedName(), entity.getSkinTextures(),
+                snapshot, equipment, ammo, kunai, entity.getDisplayName(), ownerUuid, ownerName,
+                health, maxHealth);
+    }
+
+    private static boolean isKunai(ItemStack stack) {
+        return !stack.isEmpty() && stack.is(NarutoItems.KUNAI.get());
+    }
+
+    private static ItemStack buildPlayerScroll(UUID capturedId, String capturedName, String skin,
+                                               CompoundTag snapshot, CompoundTag equipment, ItemStack ammo,
+                                               ItemStack kunai, Component displayName, UUID ownerUuid,
+                                               String ownerName, float health, float maxHealth) {
+        ItemStack stack = new ItemStack(NarutoItems.CAPTURED_MOB_SCROLL.get());
+        CompoundTag tag = stack.getOrCreateTag();
+        tag.putString(CapturedMobScrollItem.TAG_MOB_TYPE, "minecraft:player");
+        tag.putFloat(CapturedMobScrollItem.TAG_MAX_HEALTH, Math.max(1.0f, maxHealth));
+        tag.putFloat(CapturedMobScrollItem.TAG_HEALTH,
+                Math.max(0.0f, Math.min(health, Math.max(1.0f, maxHealth))));
+        tag.putString(CapturedMobScrollItem.TAG_OWNER_UUID, ownerUuid.toString());
+        tag.putString(CapturedMobScrollItem.TAG_OWNER_NAME, ownerName == null ? "" : ownerName);
+        tag.putString(CapturedMobScrollItem.TAG_MOB_NAME, Component.Serializer.toJson(displayName));
+        CompoundTag playerTag = new CompoundTag();
+        playerTag.putUUID(PLAYER_TAG_UUID, capturedId);
+        playerTag.putString(PLAYER_TAG_NAME, capturedName == null ? "" : capturedName);
+        playerTag.putString(PLAYER_TAG_SKIN, skin == null ? "" : skin);
+        playerTag.put(PLAYER_TAG_SNAPSHOT, snapshot);
+        playerTag.put(PLAYER_TAG_EQUIPMENT, equipment);
+        if (ammo != null && !ammo.isEmpty()) {
+            playerTag.put(PLAYER_TAG_AMMO, ammo.save(new CompoundTag()));
+        }
+        if (kunai != null && !kunai.isEmpty()) {
+            playerTag.put(PLAYER_TAG_KUNAI, kunai.save(new CompoundTag()));
+        }
+        tag.put(CapturedMobScrollItem.TAG_PLAYER_DATA, playerTag);
+        return stack;
+    }
+
+    /**
+     * Starts the one-second seal ritual in front of the caster. The seal keeps a copy of the scroll
+     * and summons it when the countdown ends; the caller consumes the original stack and its chakra
+     * only when this returns true. Fails without placing a seal if the scroll cannot be summoned.
+     */
+    public static boolean beginSummonFromScroll(ServerLevel level, ServerPlayer player, ItemStack stack) {
+        CompoundTag tag = stack.getTag();
+        if (tag == null) {
+            return false;
+        }
+        boolean playerScroll = CapturedMobScrollItem.isPlayerScroll(stack);
+        Entity probe;
+        if (playerScroll) {
+            Entity created = NarutoEntities.IMPURE_PLAYER.get().create(level);
+            if (!(created instanceof ImpurePlayerEntity)) {
+                return false;
+            }
+            probe = created;
+        } else {
+            ResourceLocation typeId = ResourceLocation.tryParse(tag.getString(CapturedMobScrollItem.TAG_MOB_TYPE));
+            EntityType<?> type = typeId == null ? null : ForgeRegistries.ENTITY_TYPES.getValue(typeId);
+            if (type == null) {
+                return false;
+            }
+            Entity created = type.create(level);
+            if (!(created instanceof Mob probeMob)) {
+                return false;
+            }
+            // Load the saved body first: a slime or magma cube takes its real hitbox from the tag,
+            // and the placement test has to use that same size.
+            CompoundTag mobTag = tag.getCompound(CapturedMobScrollItem.TAG_MOB_NBT).copy();
+            stripVolatile(mobTag);
+            probeMob.load(mobTag);
+            probe = probeMob;
+        }
+        Vec3 spot = summonSpot(level, player, probe);
+        ImpureResurrectionSealEntity seal = new ImpureResurrectionSealEntity(level, player, stack, playerScroll,
+                spot.x, spot.y, spot.z, player.getYRot());
+        return level.addFreshEntity(seal);
+    }
+
+    /** Picks the spot two blocks ahead of the caster, falling back to their own feet if blocked. */
+    private static Vec3 summonSpot(ServerLevel level, ServerPlayer player, Entity body) {
+        Vec3 look = player.getLookAngle();
+        double x = player.getX() + look.x * 2.0d;
+        double y = player.getY();
+        double z = player.getZ() + look.z * 2.0d;
+        body.moveTo(x, y, z, player.getYRot(), 0.0f);
+        if (!level.noCollision(body, body.getBoundingBox())) {
+            body.moveTo(player.getX(), player.getY(), player.getZ(), player.getYRot(), 0.0f);
+        }
+        return body.position();
+    }
+
+    /** Spawns the captured player servant at the spot the seal marked. Returns false on failure. */
+    public static boolean summonPlayerFromScroll(ServerLevel level, ServerPlayer player, ItemStack stack,
+                                                  double x, double y, double z, float yaw) {
+        CompoundTag tag = stack.getTag();
+        if (tag == null || !CapturedMobScrollItem.isPlayerScroll(stack)) {
+            return false;
+        }
+        Entity created = NarutoEntities.IMPURE_PLAYER.get().create(level);
+        if (!(created instanceof ImpurePlayerEntity revived)) {
+            return false;
+        }
+        CompoundTag playerTag = tag.getCompound(CapturedMobScrollItem.TAG_PLAYER_DATA).copy();
+        revived.initFromScroll(player, tag, playerTag);
+        revived.moveTo(x, y, z, yaw, 0.0f);
+        revived.setPersistenceRequired();
+        revived.getPersistentData().putString(SUMMON_OWNER_TAG, player.getStringUUID());
+        revived.getPersistentData().putString(SUMMON_OWNER_NAME_TAG, player.getScoreboardName());
+        revived.getPersistentData().putLong(SUMMON_SPAWNED_AT_TAG, level.getGameTime());
+        refreshEternalEffect(revived, MobEffects.REGENERATION, 0);
+        if (!level.addFreshEntity(revived)) {
+            return false;
+        }
+        CloneTacticalPlanner.onSpawned(revived, player);
+        sendSummonMarker(player, revived.getId(), true);
+        ImpurePlayerEntity.playSummonEffects(level, revived);
+        return true;
+    }
+
+    /** Spawns the creature stored in the scroll at the spot the seal marked. Returns false on failure. */
+    public static boolean summonFromScroll(ServerLevel level, ServerPlayer player, ItemStack stack,
+                                            double x, double y, double z, float yaw) {
         CompoundTag tag = stack.getTag();
         if (tag == null) {
             return false;
@@ -300,13 +590,17 @@ public final class ImpureResurrectionEvents {
         CompoundTag mobTag = tag.getCompound(CapturedMobScrollItem.TAG_MOB_NBT).copy();
         stripVolatile(mobTag);
         mob.load(mobTag);
-        Vec3 look = player.getLookAngle();
-        Vec3 spawn = player.position().add(look.x * 2.0d, 0.0d, look.z * 2.0d);
-        double y = player.getY();
-        mob.moveTo(spawn.x, y, spawn.z, player.getYRot(), 0.0f);
-        if (!level.noCollision(mob, mob.getBoundingBox())) {
-            mob.moveTo(player.getX(), player.getY(), player.getZ(), player.getYRot(), 0.0f);
-        }
+        // Old scrolls may still carry the contract or ownership markers of the body's former
+        // life; the summon is the owner's servant and must not be a bounty target or another
+        // caster's servant.
+        stripInheritedTags(mob.getPersistentData());
+        // The scroll keeps the body, not the fight it died in: drop any old target so the summon
+        // starts out beside its owner as a fresh servant.
+        mob.setTarget(null);
+        mob.setLastHurtByMob(null);
+        mob.setLastHurtMob(null);
+        mob.setAggressive(false);
+        mob.moveTo(x, y, z, yaw, 0.0f);
         float savedHealth = CapturedMobScrollItem.getHealth(stack);
         float maxHealth = mob.getMaxHealth();
         mob.setHealth(Math.max(1.0f, Math.min(savedHealth, maxHealth)));
@@ -314,6 +608,10 @@ public final class ImpureResurrectionEvents {
         mob.getPersistentData().putString(SUMMON_OWNER_TAG, player.getStringUUID());
         mob.getPersistentData().putString(SUMMON_OWNER_NAME_TAG, player.getScoreboardName());
         mob.getPersistentData().putLong(SUMMON_SPAWNED_AT_TAG, level.getGameTime());
+        refreshEternalEffect(mob, MobEffects.REGENERATION, 0);
+        // Replace the mob's own target selectors with clone-like defensive goals and a follow goal
+        // before it enters the world so it never spends a tick hunting everything on its own.
+        ImpureSummonAI.ensureGoals(mob);
         if (!level.addFreshEntity(mob)) {
             return false;
         }
@@ -387,8 +685,11 @@ public final class ImpureResurrectionEvents {
                     if (ownerName.isEmpty()) {
                         ownerName = owner.getScoreboardName();
                     }
-                    ItemStack scroll = createScroll(summon, owner.getUUID(), ownerName,
-                            summon.getHealth(), summon.getMaxHealth());
+                    ItemStack scroll = summon instanceof ImpurePlayerEntity playerSummon
+                            ? createPlayerScrollFromEntity(playerSummon, owner.getUUID(), ownerName,
+                                    playerSummon.getHealth(), playerSummon.getMaxHealth())
+                            : createScroll(summon, owner.getUUID(), ownerName,
+                                    summon.getHealth(), summon.getMaxHealth());
                     giveOrDrop(owner, level, summon, scroll);
                 }
                 sendSummonMarker(owner, summon.getId(), false);
@@ -438,6 +739,9 @@ public final class ImpureResurrectionEvents {
         if (!(entity.level() instanceof ServerLevel level) || !(entity instanceof Mob mob)) {
             return;
         }
+        if (!(mob instanceof ShadowCloneEntity)) {
+            ImpureSummonAI.ensureGoals(mob);
+        }
         UUID ownerId = summonOwner(entity);
         if (ownerId == null) {
             return;
@@ -467,6 +771,10 @@ public final class ImpureResurrectionEvents {
             }
             ownerData.useChakra(perTick, 20);
         }
+        // Regeneration I stays on an impure summon for as long as it is spawned.
+        if (mob.tickCount % 20 == 0) {
+            refreshEternalEffect(mob, MobEffects.REGENERATION, 0);
+        }
         // Buffs by mastery: none below half, tier I from half, tier II at full mastery.
         if (mob.tickCount % 20 == 0) {
             float masteryNorm = Math.max(0.0f, Math.min(1.0f, mastery / Mastery.FULL_LEVEL));
@@ -479,10 +787,11 @@ public final class ImpureResurrectionEvents {
                 refreshEffect(mob, MobEffects.DAMAGE_RESISTANCE, 45, 0);
             }
         }
-        // Safety net for a target loaded from NBT: the event gate below stops any new attempt to
-        // target the owner's side, this clears one that was already present.
+        // Safety net for a target loaded from NBT or set by an outside AI: the event gate below
+        // stops any new attempt to target the owner's side, this clears one that was already there.
         LivingEntity target = mob.getTarget();
-        if (target != null && Friends.isOwnSide(owner, target)) {
+        if (target != null && (!target.isAlive() || target.level() != mob.level()
+                || isAllyOfSummon(mob, target))) {
             mob.setTarget(null);
             target = null;
         }
@@ -493,6 +802,15 @@ public final class ImpureResurrectionEvents {
                     mob.setTarget(preferred);
                 }
             }
+        }
+    }
+
+    private static void refreshEternalEffect(LivingEntity entity, net.minecraft.world.effect.MobEffect effect,
+                                             int amplifier) {
+        MobEffectInstance current = entity.getEffect(effect);
+        if (current == null || current.getAmplifier() != amplifier
+                || current.getDuration() < 1_000_000) {
+            entity.addEffect(new MobEffectInstance(effect, Integer.MAX_VALUE, amplifier, false, false));
         }
     }
 
@@ -507,18 +825,17 @@ public final class ImpureResurrectionEvents {
     @Nullable
     private static LivingEntity preferredTarget(ServerPlayer owner, Mob mob) {
         for (LivingEntity candidate : new LivingEntity[]{owner.getLastHurtByMob(), owner.getLastHurtMob()}) {
-            if (candidate != null && candidate.isAlive() && candidate != mob
-                    && !Friends.isOwnSide(owner, candidate) && !isSummon(candidate)) {
+            if (candidate != null && candidate.isAlive() && candidate.level() == mob.level()
+                    && ImpureSummonAI.isThreat(mob, candidate) && mob.canAttack(candidate)) {
                 return candidate;
             }
         }
         if (owner.level() == mob.level()) {
             for (Mob nearby : owner.level().getEntitiesOfClass(Mob.class,
                     owner.getBoundingBox().inflate(16.0d),
-                    e -> e != mob && e.isAlive() && !isSummon(e) && !Friends.isOwnSide(owner, e))) {
-                if (nearby.getTarget() == owner || nearby.getLastHurtByMob() == owner) {
-                    return nearby;
-                }
+                    e -> e != mob && e.isAlive() && ImpureSummonAI.isThreat(mob, e)
+                            && e.getTarget() == owner && mob.hasLineOfSight(e))) {
+                return nearby;
             }
         }
         return null;
@@ -530,7 +847,15 @@ public final class ImpureResurrectionEvents {
         if (!(entity.level() instanceof ServerLevel level)) {
             return;
         }
+        if (entity instanceof Player victim) {
+            handlePlayerCapture(victim, event, level);
+            return;
+        }
         if (isSummon(entity)) {
+            if (entity instanceof ImpurePlayerEntity) {
+                // The revived player's die() drops its own scroll before the smoke clears.
+                return;
+            }
             UUID ownerId = summonOwner(entity);
             if (ownerId == null) {
                 return;
@@ -577,6 +902,58 @@ public final class ImpureResurrectionEvents {
         event.getDrops().add(new ItemEntity(level, entity.getX(), entity.getY(), entity.getZ(), scroll));
     }
 
+    private static void handlePlayerCapture(Player victim, LivingDropsEvent event, ServerLevel level) {
+        if (!(victim instanceof ServerPlayer victimPlayer)
+                || victimPlayer.isCreative() || victimPlayer.isSpectator()) {
+            return;
+        }
+        UUID ownerId = creditedOwner(victimPlayer, event.getSource());
+        if (ownerId == null || ownerId.equals(victimPlayer.getUUID())) {
+            return;
+        }
+        ServerPlayer owner = level.getServer() == null ? null
+                : level.getServer().getPlayerList().getPlayer(ownerId);
+        if (owner == null) {
+            return;
+        }
+        long until = captureWindowUntil(owner);
+        if (until <= 0L || level.getGameTime() >= until) {
+            return;
+        }
+        float maxHealth = victimPlayer.getMaxHealth();
+        ItemStack scroll = createPlayerScroll(victimPlayer, owner.getUUID(), owner.getScoreboardName(),
+                maxHealth, maxHealth);
+        event.getDrops().add(new ItemEntity(level, victimPlayer.getX(), victimPlayer.getY(),
+                victimPlayer.getZ(), scroll));
+    }
+
+    /** Drops the scroll of a defeated revived player unless the owner destroyed their own servant. */
+    public static void onImpurePlayerDeath(ImpurePlayerEntity entity, DamageSource source) {
+        if (entity == null || entity.level().isClientSide
+                || !(entity.level() instanceof ServerLevel level)) {
+            return;
+        }
+        UUID ownerId = summonOwner(entity);
+        if (ownerId == null) {
+            return;
+        }
+        UUID killer = creditedOwner(entity, source);
+        String ownerName = entity.getPersistentData().getString(SUMMON_OWNER_NAME_TAG);
+        if (ownerName.isEmpty()) {
+            ServerPlayer online = level.getServer() == null ? null
+                    : level.getServer().getPlayerList().getPlayer(ownerId);
+            if (online != null) {
+                ownerName = online.getScoreboardName();
+            }
+        }
+        if (!ownerId.equals(killer)) {
+            ItemStack scroll = createPlayerScrollFromEntity(entity, ownerId, ownerName,
+                    0.0f, entity.getMaxHealth());
+            level.addFreshEntity(new ItemEntity(level, entity.getX(), entity.getY(), entity.getZ(), scroll));
+        }
+        notifyOwnerMarker(entity, false);
+    }
+
     /**
      * Refuses target changes that would make an impure summon go after its owner, their clones,
      * friends or allied summons. Vanilla targeting goals and brain behaviours both report here
@@ -592,7 +969,11 @@ public final class ImpureResurrectionEvents {
         if (newTarget == null) {
             return;
         }
-        if (isAllyOfSummon(entity, newTarget)) {
+        if (entity instanceof Mob mob) {
+            if (!ImpureSummonAI.isAllowedTargetChange(mob, newTarget)) {
+                event.setCanceled(true);
+            }
+        } else if (isAllyOfSummon(entity, newTarget)) {
             event.setCanceled(true);
         }
     }
@@ -647,7 +1028,7 @@ public final class ImpureResurrectionEvents {
         return isSummon(attacker) && isAllyOfSummon(attacker, victim);
     }
 
-    private static boolean isAllyOfSummon(Entity summon, Entity attacker) {
+    public static boolean isAllyOfSummon(Entity summon, Entity attacker) {
         UUID ownerId = summonOwner(summon);
         if (ownerId == null && attacker instanceof Entity) {
             ownerId = summonOwner(attacker);
@@ -703,7 +1084,12 @@ public final class ImpureResurrectionEvents {
 
     @Nullable
     private static UUID ownerIdOf(@Nullable Entity entity) {
-        if (entity == null) {
+        return ownerIdOf(entity, 0);
+    }
+
+    @Nullable
+    private static UUID ownerIdOf(@Nullable Entity entity, int depth) {
+        if (entity == null || depth > 8) {
             return null;
         }
         UUID summon = summonOwner(entity);
@@ -715,6 +1101,15 @@ public final class ImpureResurrectionEvents {
         }
         if (entity instanceof ShadowCloneEntity clone) {
             return clone.getOwnerUUID().orElse(null);
+        }
+        if (MobArts.isMobClone(entity)) {
+            Entity controller = mobCloneController(entity);
+            if (controller != null && controller != entity) {
+                UUID nested = ownerIdOf(controller, depth + 1);
+                if (nested != null) {
+                    return nested;
+                }
+            }
         }
         if (entity instanceof OwnableEntity ownable) {
             return ownable.getOwnerUUID();

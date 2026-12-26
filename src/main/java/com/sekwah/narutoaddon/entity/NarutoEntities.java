@@ -96,6 +96,16 @@ public class NarutoEntities {
     public static final RegistryObject<EntityType<ShadowCloneEntity>> SHADOW_CLONE = register("shadow_clone",
             EntityType.Builder.<ShadowCloneEntity>of(ShadowCloneEntity::new, MobCategory.CREATURE).sized(0.6F, 1.8F).clientTrackingRange(10));
 
+    /** The captured-player servant of Impure Resurrection, rendered as the killed player. */
+    public static final RegistryObject<EntityType<ImpurePlayerEntity>> IMPURE_PLAYER = register("impure_player",
+            EntityType.Builder.<ImpurePlayerEntity>of(ImpurePlayerEntity::new, MobCategory.CREATURE).sized(0.6F, 1.8F).clientTrackingRange(10));
+
+    /** The ground seal that marks where an impure summon will rise a second after the scroll is used. */
+    public static final RegistryObject<EntityType<ImpureResurrectionSealEntity>> IMPURE_RESURRECTION_SEAL =
+            register("impure_resurrection_seal",
+                    EntityType.Builder.<ImpureResurrectionSealEntity>of(ImpureResurrectionSealEntity::new, MobCategory.MISC)
+                            .fireImmune().noSummon().sized(2.2F, 0.2F).clientTrackingRange(10).updateInterval(2));
+
     /**
      * The log left behind by the chakra marker technique. Sized like a log standing on end.
      */
@@ -161,6 +171,7 @@ public class NarutoEntities {
     public static void entityAttributeCreation(EntityAttributeCreationEvent event) {
         event.put(SUBSTITUTION_LOG.get(), SubstitutionLogEntity.createAttributes().build());
         event.put(SHADOW_CLONE.get(), ShadowCloneEntity.createAttributes().build());
+        event.put(IMPURE_PLAYER.get(), ImpurePlayerEntity.createAttributes().build());
         event.put(CHAKRA_MARKER.get(), ChakraMarkerEntity.createAttributes().build());
         event.put(DEATHMARK_LOG.get(), DeathmarkLogEntity.createAttributes().build());
         event.put(MIND_BODY_DUMMY.get(), MindBodyDummyEntity.createAttributes().build());

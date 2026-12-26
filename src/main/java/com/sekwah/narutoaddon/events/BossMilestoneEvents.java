@@ -8,12 +8,15 @@ import com.sekwah.narutoaddon.network.AddonDataSync;
 import com.sekwah.narutoaddon.progression.ProgressionRules;
 import com.sekwah.narutoaddon.triggers.NarutoAdvancements;
 import com.sekwah.narutoaddon.util.KillCredit;
+import com.sekwah.narutoaddon.util.MobArts;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.Level;
@@ -175,6 +178,8 @@ public final class BossMilestoneEvents {
                         && share >= PARTICIPATION_THRESHOLD) {
                     ninjaData.claimBossMilestone(baseMilestone);
                     NarutoAdvancements.fireEvent(player, "boss_milestone", baseMilestone);
+                    player.sendSystemMessage(Component.translatable(
+                            "message.narutoaddon.mob_jutsu_boss_stronger"));
                     changed = true;
                 }
                 // Ender Dragon also claims the six paths dragon milestone.
@@ -212,7 +217,7 @@ public final class BossMilestoneEvents {
     }
 
     /** Resolves the player uuid credited for a damaging blow, or null when none can be found. */
-    private static UUID resolveContributor(LivingDamageEvent event, LivingEntity victim, Level level, long gameTime) {
+    static UUID resolveContributor(LivingDamageEvent event, LivingEntity victim, Level level, long gameTime) {
         Entity sourceEntity = event.getSource().getEntity();
         UUID uuid = resolveEntityToPlayerUuid(sourceEntity, level, 0);
         if (uuid == null) {
@@ -230,6 +235,11 @@ public final class BossMilestoneEvents {
         }
         if (entity instanceof Player player) {
             return player.getUUID();
+        }
+        // Impure summons and their mob shadow clones fight for the player who bound them.
+        UUID summonOwner = ImpureResurrectionEvents.summonOwner(entity);
+        if (summonOwner != null) {
+            return summonOwner;
         }
         if (entity instanceof ShadowCloneEntity clone) {
             Optional<UUID> ownerUuid = clone.getOwnerUUID();
@@ -273,7 +283,23 @@ public final class BossMilestoneEvents {
             }
             return null;
         }
-        if (entity instanceof net.minecraft.world.entity.Mob mob && GenjutsuEvents.isUnderGenjutsu(mob)) {
+        if (entity instanceof Mob mob && MobArts.isMobClone(mob)) {
+            String controllerId = mob.getPersistentData().getString(MobArts.TAG_CLONE_OWNER);
+            if (!controllerId.isEmpty() && level instanceof ServerLevel sl) {
+                try {
+                    Entity controller = sl.getEntity(UUID.fromString(controllerId));
+                    if (controller != null && controller != entity) {
+                        UUID resolved = resolveEntityToPlayerUuid(controller, level, depth + 1);
+                        if (resolved != null) {
+                            return resolved;
+                        }
+                    }
+                } catch (IllegalArgumentException ignored) {
+                    // Broken owner tag: the clone has no player side to credit.
+                }
+            }
+        }
+        if (entity instanceof Mob mob && GenjutsuEvents.isUnderGenjutsu(mob)) {
             Player caster = GenjutsuEvents.getCaster(mob);
             if (caster != null) {
                 return caster.getUUID();
