@@ -1,6 +1,21 @@
 {
-  "parent": "item/generated",
+  "parent": "forge:item/default",
+  "loader": "forge:separate_transforms",
   "textures": {
-    "layer0": "narutoaddon:items/food/ramen_pork"
+    "particle": "narutoaddon:items/food/ramen_pork"
+  },
+  "base": {
+    "parent": "narutoaddon:item/ramen_pork_model"
+  },
+  "perspectives": {
+    "gui": {
+      "parent": "narutoaddon:item/ramen_pork_flat"
+    },
+    "ground": {
+      "parent": "narutoaddon:item/ramen_pork_flat"
+    },
+    "fixed": {
+      "parent": "narutoaddon:item/ramen_pork_flat"
+    }
   }
 }

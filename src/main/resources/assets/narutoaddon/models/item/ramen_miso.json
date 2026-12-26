@@ -1,6 +1,21 @@
 {
-  "parent": "item/generated",
+  "parent": "forge:item/default",
+  "loader": "forge:separate_transforms",
   "textures": {
-    "layer0": "narutoaddon:items/food/ramen_miso"
+    "particle": "narutoaddon:items/food/ramen_miso"
+  },
+  "base": {
+    "parent": "narutoaddon:item/ramen_miso_model"
+  },
+  "perspectives": {
+    "gui": {
+      "parent": "narutoaddon:item/ramen_miso_flat"
+    },
+    "ground": {
+      "parent": "narutoaddon:item/ramen_miso_flat"
+    },
+    "fixed": {
+      "parent": "narutoaddon:item/ramen_miso_flat"
+    }
   }
 }

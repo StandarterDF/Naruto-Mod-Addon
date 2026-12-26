@@ -1,6 +1,21 @@
 {
-  "parent": "item/handheld",
+  "parent": "forge:item/default",
+  "loader": "forge:separate_transforms",
   "textures": {
-    "layer0": "narutoaddon:items/weapons/bone_blade"
+    "particle": "narutoaddon:items/weapons/bone_blade"
+  },
+  "base": {
+    "parent": "narutoaddon:item/bone_blade_model"
+  },
+  "perspectives": {
+    "gui": {
+      "parent": "narutoaddon:item/bone_blade_flat"
+    },
+    "ground": {
+      "parent": "narutoaddon:item/bone_blade_flat"
+    },
+    "fixed": {
+      "parent": "narutoaddon:item/bone_blade_flat"
+    }
   }
 }

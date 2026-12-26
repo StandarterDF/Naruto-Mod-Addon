@@ -1,6 +1,21 @@
 {
-  "parent": "item/generated",
+  "parent": "forge:item/default",
+  "loader": "forge:separate_transforms",
   "textures": {
-    "layer0": "narutoaddon:items/food/ramen_seafood"
+    "particle": "narutoaddon:items/food/ramen_seafood"
+  },
+  "base": {
+    "parent": "narutoaddon:item/ramen_seafood_model"
+  },
+  "perspectives": {
+    "gui": {
+      "parent": "narutoaddon:item/ramen_seafood_flat"
+    },
+    "ground": {
+      "parent": "narutoaddon:item/ramen_seafood_flat"
+    },
+    "fixed": {
+      "parent": "narutoaddon:item/ramen_seafood_flat"
+    }
   }
 }

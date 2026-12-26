@@ -1,6 +1,21 @@
 {
-  "parent": "item/generated",
+  "parent": "forge:item/default",
+  "loader": "forge:separate_transforms",
   "textures": {
-    "layer0": "narutoaddon:items/food/onigiri"
+    "particle": "narutoaddon:items/food/onigiri"
+  },
+  "base": {
+    "parent": "narutoaddon:item/onigiri_model"
+  },
+  "perspectives": {
+    "gui": {
+      "parent": "narutoaddon:item/onigiri_flat"
+    },
+    "ground": {
+      "parent": "narutoaddon:item/onigiri_flat"
+    },
+    "fixed": {
+      "parent": "narutoaddon:item/onigiri_flat"
+    }
   }
 }

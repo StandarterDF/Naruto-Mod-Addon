@@ -1,3 +1,21 @@
 {
-  "parent": "narutomod:item/shuriken"
+  "parent": "forge:item/default",
+  "loader": "forge:separate_transforms",
+  "textures": {
+    "particle": "narutoaddon:items/halo_hurricane_shuriken"
+  },
+  "base": {
+    "parent": "narutoaddon:item/halo_hurricane_shuriken_model"
+  },
+  "perspectives": {
+    "gui": {
+      "parent": "narutoaddon:item/halo_hurricane_shuriken_flat"
+    },
+    "ground": {
+      "parent": "narutoaddon:item/halo_hurricane_shuriken_flat"
+    },
+    "fixed": {
+      "parent": "narutoaddon:item/halo_hurricane_shuriken_flat"
+    }
+  }
 }

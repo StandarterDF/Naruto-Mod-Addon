@@ -1,6 +1,21 @@
 {
-  "parent": "item/generated",
+  "parent": "forge:item/default",
+  "loader": "forge:separate_transforms",
   "textures": {
-    "layer0": "narutoaddon:items/food/curry"
+    "particle": "narutoaddon:items/food/curry"
+  },
+  "base": {
+    "parent": "narutoaddon:item/curry_model"
+  },
+  "perspectives": {
+    "gui": {
+      "parent": "narutoaddon:item/curry_flat"
+    },
+    "ground": {
+      "parent": "narutoaddon:item/curry_flat"
+    },
+    "fixed": {
+      "parent": "narutoaddon:item/curry_flat"
+    }
   }
 }

@@ -1,6 +1,21 @@
 {
-  "parent": "minecraft:item/generated",
+  "parent": "forge:item/default",
+  "loader": "forge:separate_transforms",
   "textures": {
-    "layer0": "minecraft:item/bread"
+    "particle": "narutoaddon:items/food/ninja_ration"
+  },
+  "base": {
+    "parent": "narutoaddon:item/ninja_ration_model"
+  },
+  "perspectives": {
+    "gui": {
+      "parent": "narutoaddon:item/ninja_ration_flat"
+    },
+    "ground": {
+      "parent": "narutoaddon:item/ninja_ration_flat"
+    },
+    "fixed": {
+      "parent": "narutoaddon:item/ninja_ration_flat"
+    }
   }
 }

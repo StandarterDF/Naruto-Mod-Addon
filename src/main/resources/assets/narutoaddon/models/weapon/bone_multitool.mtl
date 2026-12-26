@@ -1,0 +1,7 @@
+newmtl bone
+Ka 1 1 1
+Kd 1 1 1
+map_Kd #bone
+Ks 0 0 0
+d 1
+illum 2
