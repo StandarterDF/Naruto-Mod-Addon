@@ -57,7 +57,7 @@ def mod_items():
     # base mod: registered names from its sources
     base = os.environ.get(
         "NARUTO_BASE_ITEMS",
-        r"E:\DefaultDF\Programming\Qwen\Projects\_naruto_sources\base_sources_narutomod-1.8.1\com\sekwah\narutomod\item\NarutoItems.java",
+        r"..\_naruto_sources\base_sources_narutomod-1.8.1\com\sekwah\narutomod\item\NarutoItems.java",
     )
     if os.path.exists(base):
         with io.open(base, encoding="utf-8") as handle:

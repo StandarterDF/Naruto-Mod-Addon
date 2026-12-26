@@ -31,6 +31,25 @@ __pycache__/
 # Local tooling / assistant state
 /.opencode-web.env
 /.playwright-mcp/
+# OpenCode runtime data (tracked skills/agents stay in git; generated state does not)
+/.opencode/licenses/
+/.opencode/lessons/
+/.opencode/cache/
+/.opencode/tmp/
+/.opencode/logs/
+/.opencode/sessions/
+
+# Environment and credential files
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+auth.json
+credentials*.json
+*.token
 
 # Stray scratch notes at the repository root (version.txt is the real one)
 /*.txt

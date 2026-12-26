@@ -8,7 +8,7 @@ import re
 ADDON_ITEMS = r"src\main\java\com\sekwah\narutoaddon\item\NarutoItems.java"
 BASE_ITEMS = os.environ.get(
     "NARUTO_BASE_ITEMS",
-    r"E:\DefaultDF\Programming\Qwen\Projects\_naruto_sources\base_sources_narutomod-1.8.1\com\sekwah\narutomod\item\NarutoItems.java",
+    r"..\_naruto_sources\base_sources_narutomod-1.8.1\com\sekwah\narutomod\item\NarutoItems.java",
 )
 LOOT_DIRS = [
     r"src\main\resources\data\narutoaddon\loot_tables",

@@ -165,8 +165,8 @@ release.bat 1.2.0 -SkipPush     :: коммит и тег локально, ко
   `jar ufm libs\NarutoMod-1.20-1.8.1-deobf.jar <manifest.txt>`; бэкап лежит рядом (`*.jar.bak`).
 * **Java не читает `HTTP_PROXY` из окружения**, поэтому Gradle без сети важных мавенов падает таймаутом
   (`Connection timed out` на `maven.neoforged.net` / `api.modrinth.com`). Если в системе задан прокси
-  (`$env:HTTP_PROXY`, у нас `http://192.168.0.250:2081`), передай его JVM явно:
-  `.\gradlew.bat build -Dhttp.proxyHost=192.168.0.250 -Dhttp.proxyPort=2081 -Dhttps.proxyHost=192.168.0.250 -Dhttps.proxyPort=2081`.
+  (`$env:HTTP_PROXY`, например `http://<proxy-host>:<port>`), передай его JVM явно:
+  `.\gradlew.bat build -Dhttp.proxyHost=<proxy-host> -Dhttp.proxyPort=<port> -Dhttps.proxyHost=<proxy-host> -Dhttps.proxyPort=<port>`.
   Проверить прокси до сборки: `Invoke-WebRequest -Uri https://maven.neoforged.net/releases/ -Proxy $env:HTTP_PROXY -Method Head`.
 * Релизный jar (без суффикса `-SNAPSHOT`) собирается с `$env:IS_RELEASE='true'` — иначе `build.gradle:55`
   добавляет к версии `-SNAPSHOT`. Результат: `build/libs/NarutoModAddon-1.20-<version>-universal.jar`.
@@ -217,7 +217,7 @@ release.bat 1.2.0 -SkipPush     :: коммит и тег локально, ко
 ## Исходники Minecraft и Forge (вне репозитория)
 
 Декомпилированные исходники ровно нашей сборки лежат **рядом с проектом**, чтобы не засорять корень:
-`E:\DefaultDF\Programming\Qwen\Projects\_naruto_sources\mc_sources_1.20.1-forge-47.1.62\`
+`..\_naruto_sources\mc_sources_1.20.1-forge-47.1.62\`
 (Forge 1.20.1-47.1.62, моджанг-имена, ~5500 `.java`): `Player.java`, `LivingEntity.java`,
 `PlayerRenderer.java`, `EntityDimensions.java`, `Attributes.java` и т.д. **Читать ванилу и Forge
 только оттуда** через `Grep`/`Read` по `net/minecraft/...`, не `javap` и не байт-код. Если папки нет —
@@ -231,7 +231,7 @@ release.bat 1.2.0 -SkipPush     :: коммит и тег локально, ко
 $env:JAVA_HOME='C:\Program Files\Java\jdk-17'
 $vf="$env:USERPROFILE\.gradle\caches\modules-2\files-2.1\org.vineflower\vineflower\1.12.0\85570609a0a5941a7d2918b6260b209de810f66f\vineflower-1.12.0.jar"
 $mc="$env:USERPROFILE\.gradle\caches\forge_gradle\minecraft_user_repo\net\neoforged\forge\1.20.1-47.1.62_mapped_official_1.20.1\forge-1.20.1-47.1.62_mapped_official_1.20.1.jar"
-& "$env:JAVA_HOME\bin\java.exe" -Xmx4G -jar $vf -dgs=1 -hdc=0 $mc "E:\DefaultDF\Programming\Qwen\Projects\_naruto_sources\mc_sources_1.20.1-forge-47.1.62"
+& "$env:JAVA_HOME\bin\java.exe" -Xmx4G -jar $vf -dgs=1 -hdc=0 $mc "..\_naruto_sources\mc_sources_1.20.1-forge-47.1.62"
 ```
 
 **Не брать** `sourcesAndCompiledWithNeoForge_*.jar` из `~/.gradle/caches/neoformruntime/` — там

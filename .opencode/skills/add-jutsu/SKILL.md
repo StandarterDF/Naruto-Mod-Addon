@@ -12,7 +12,7 @@ description: Добавить новую технику/Ability в аддон Na
 Прочитать: `notes/techniques.md`, `notes/combos.md` (актуальная раскладка),
 `notes/progression.md` (чакра/освоение), `notes/pitfalls.md`; для додзюцу — `notes/dojutsu.md`;
 для синхронизации — `notes/data-sync.md`. Поведение базового мода сверять по
-`E:\DefaultDF\Programming\Qwen\Projects\_naruto_sources\base_sources_narutomod-1.8.1\`, не по
+`..\_naruto_sources\base_sources_narutomod-1.8.1\`, не по
 `javap`. **Не копировать код/ресурсы из `NarutoMod-1.20-1.11.0-deobf.jar`** — только изучать
 поведение как ориентир; новый контент пишется в `narutoaddon`.
 
