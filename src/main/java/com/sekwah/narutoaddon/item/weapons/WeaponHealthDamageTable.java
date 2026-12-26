@@ -92,7 +92,7 @@ public final class WeaponHealthDamageTable {
             return 0.0075f;
         }
         if (weapon.is(NarutoItems.HALO_HURRICANE_SHURIKEN.get())) {
-            return 0.005f;
+            return 0.015f;
         }
         if (weapon.is(NarutoItems.POISONED_NEEDLES.get())) {
             return 0.0015f;

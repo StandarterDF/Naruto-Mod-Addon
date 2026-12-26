@@ -21,6 +21,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.DiggerItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Tier;
+import net.minecraft.world.item.Tiers;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.item.enchantment.Enchantment;
@@ -28,6 +29,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.common.Tags;
+import net.minecraftforge.common.TierSortingRegistry;
 import net.minecraftforge.common.ToolAction;
 import net.minecraftforge.common.ToolActions;
 import org.jetbrains.annotations.Nullable;
@@ -149,6 +151,23 @@ public class BoneMultitoolItem extends DiggerItem {
     }
 
     /**
+     * The harvest rules a grown tier follows. The tool is one item with five NBT tiers, so the
+     * item-level Tier is only a fallback; every stack-aware check asks this instead. Vanilla tiers
+     * are used so Forge's tier sorting (including tiers added by other mods) decides whether the
+     * grown tool is good enough for a block: wood-like cannot harvest stone-tier ores, iron-like
+     * can harvest diamond ore but not obsidian, and netherite-like handles everything below it.
+     */
+    public static Tier harvestTierFor(int tier) {
+        return switch (Math.max(0, Math.min(SPEEDS.length - 1, tier))) {
+            case 0 -> Tiers.WOOD;
+            case 1 -> Tiers.STONE;
+            case 2 -> Tiers.IRON;
+            case 3 -> Tiers.DIAMOND;
+            default -> Tiers.NETHERITE;
+        };
+    }
+
+    /**
      * The Fortune the tool carries at a given mastery of the Bone Tools technique: none below half,
      * then one, two, three and finally five as the hand learns the seam. There is deliberately no
      * four: the last step is the reward for a nearly finished technique.
@@ -225,13 +244,24 @@ public class BoneMultitoolItem extends DiggerItem {
         return super.getDestroySpeed(stack, state);
     }
 
+    /**
+     * Harvestability follows the grown tier instead of the fixed fallback tier: the tool only
+     * drops blocks its current tier can harvest, so a wood-like multitool cannot take iron ore and
+     * an iron-like one cannot take obsidian. The block still has to be one of the multitool's
+     * block types (pickaxe, axe, shovel, hoe, or a block that names a required tool tier).
+     */
     @Override
     public boolean isCorrectToolForDrops(ItemStack stack, BlockState state) {
-        return state.is(BlockTags.MINEABLE_WITH_PICKAXE)
-                || state.is(BlockTags.MINEABLE_WITH_AXE)
-                || state.is(BlockTags.MINEABLE_WITH_SHOVEL)
-                || state.is(BlockTags.MINEABLE_WITH_HOE)
-                || state.is(BlockTags.NEEDS_STONE_TOOL);
+        if (!state.is(BlockTags.MINEABLE_WITH_PICKAXE)
+                && !state.is(BlockTags.MINEABLE_WITH_AXE)
+                && !state.is(BlockTags.MINEABLE_WITH_SHOVEL)
+                && !state.is(BlockTags.MINEABLE_WITH_HOE)
+                && !state.is(BlockTags.NEEDS_STONE_TOOL)
+                && !state.is(BlockTags.NEEDS_IRON_TOOL)
+                && !state.is(BlockTags.NEEDS_DIAMOND_TOOL)) {
+            return false;
+        }
+        return TierSortingRegistry.isCorrectTierForDrops(harvestTierFor(tierOf(stack)), state);
     }
 
     @Override

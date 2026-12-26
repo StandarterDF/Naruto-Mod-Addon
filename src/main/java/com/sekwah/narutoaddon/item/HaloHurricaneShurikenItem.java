@@ -49,6 +49,12 @@ public class HaloHurricaneShurikenItem extends SwordItem {
     /** The throw is one full-power disc, not a charge-and-release. */
     private static final double THROW_SPEED = 0.95d;
 
+    /**
+     * The black disc is a forged step above the plain Rasenshuriken: its flat damage is doubled on
+     * top of the ordinary mastery growth, so a full throw is worth the limited-use weapon it spends.
+     */
+    private static final float THROW_DAMAGE_MULTIPLIER = 2.0f;
+
     /** A moment between throws so a double right-click does not spend two uses at once. */
     private static final int THROW_COOLDOWN = 10;
 
@@ -90,10 +96,10 @@ public class HaloHurricaneShurikenItem extends SwordItem {
     };
 
     public HaloHurricaneShurikenItem(Properties properties) {
-        // Twelve plus the tier's two and the body's own point: the forged blade hits for fifteen
-        // before any enchantment, which is what a weapon made of Amaterasu and a Rasenshuriken
-        // should be worth.
-        super(TIER, 12, -2.0f, properties.stacksTo(1));
+        // Twenty-seven plus the tier's two and the body's own point: the forged blade hits for
+        // thirty before any enchantment, twice the old fifteen, which is what a limited-use weapon
+        // made of Amaterasu and a Rasenshuriken should be worth.
+        super(TIER, 27, -2.0f, properties.stacksTo(1));
     }
 
     /** @return the uses baked into this stack when it was forged, or the legacy baseline. */
@@ -224,7 +230,7 @@ public class HaloHurricaneShurikenItem extends SwordItem {
         float mastery = HaloHurricaneAbility.combinedMastery(ninjaData);
         RasenshurikenJutsuEntity disc = new RasenshurikenJutsuEntity(player, THROW_SPEED);
         disc.setPower(1.0f);
-        disc.setMasteryDamageMultiplier(1.0f + 0.5f * mastery);
+        disc.setMasteryDamageMultiplier(THROW_DAMAGE_MULTIPLIER * (1.0f + 0.5f * mastery));
         // The shares of the victim's maximum health scale with mastery too. Without this the black
         // disc kept the shares of a freshly learned throw while its flat damage grew - the two halves
         // of the same number would grow at different rates.
