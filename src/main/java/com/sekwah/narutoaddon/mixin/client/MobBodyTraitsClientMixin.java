@@ -86,4 +86,16 @@ public abstract class MobBodyTraitsClientMixin {
             cir.setReturnValue(0);
         }
     }
+
+    /** The client half of the goat's softer fall (see {@code MobBodyTraitsMixin}). */
+    @Inject(method = "calculateFallDamage", at = @At("RETURN"))
+    private void narutoaddon$goatSofterFallClient(float distance, float multiplier,
+                                                  CallbackInfoReturnable<Integer> cir) {
+        if (!((Object) this instanceof Player player) || !player.level().isClientSide) {
+            return;
+        }
+        if (MindBodyAbilities.goatBody(ClientMorphData.type(player.getId()))) {
+            cir.setReturnValue(Math.max(0, cir.getReturnValue() - 10));
+        }
+    }
 }

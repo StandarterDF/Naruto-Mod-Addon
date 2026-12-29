@@ -16,6 +16,7 @@ import com.sekwah.narutoaddon.network.PacketHandler;
 import com.sekwah.narutoaddon.network.s2c.ClientboundMindTimerPacket;
 import com.sekwah.narutoaddon.network.s2c.ClientboundMorphPacket;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -25,12 +26,16 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.BiomeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.OwnableEntity;
@@ -38,19 +43,31 @@ import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.animal.Sheep;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.ForgeMod;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraftforge.event.entity.living.LivingDamageEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.event.entity.player.ArrowLooseEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.event.entity.player.PlayerXpEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.server.ServerLifecycleHooks;
@@ -58,8 +75,10 @@ import net.minecraftforge.server.ServerLifecycleHooks;
 import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -99,9 +118,13 @@ public final class MindTransferManager {
     /** A player is 1.8 blocks tall; the mob's height is read against that for the hitbox. */
     private static final float PLAYER_HEIGHT = 1.8f;
 
-    /** At the smallest, a morph is a large bird; at the largest, a ghast. */
-    private static final float MIN_SCALE = 0.4f;
-    private static final float MAX_SCALE = 4.0f;
+    /**
+     * At the smallest, a silverfish (0.3 blocks tall, 0.3/1.8 of the player); at the largest, a
+     * giant (12 blocks tall, 12/1.8 of the player). The clamp only bounds the hitbox scale; the
+     * size technique's own dial has its separate range in {@code EntitySize}.
+     */
+    private static final float MIN_SCALE = 0.15f;
+    private static final float MAX_SCALE = 7.0f;
 
     /** Stashed belongings live in the player's own NBT too, so a crash cannot eat them. */
     private static final String INVENTORY_TAG = "narutoaddon:mind_inventory";
@@ -118,6 +141,7 @@ public final class MindTransferManager {
     private static final UUID MORPH_KNOCKBACK = UUID.fromString("9f4a1c00-0005-4a00-8000-000000000005");
     private static final UUID MORPH_SPEED = UUID.fromString("9f4a1c00-0006-4a00-8000-000000000006");
     private static final UUID MORPH_STEP = UUID.fromString("9f4a1c00-0007-4a00-8000-000000000007");
+    private static final UUID MORPH_ATTACK_KNOCKBACK = UUID.fromString("9f4a1c00-0008-4a00-8000-000000000008");
 
     /**
      * One hold. The victim is gone from the world and lives here as its saved tag; the caster's
@@ -145,7 +169,11 @@ public final class MindTransferManager {
                            boolean grantedFlight,
                            boolean grantedWater,
                            boolean grantedFire,
-                           List<Borrowed> borrowedGear) {
+                           boolean waterSensitive,
+                           boolean sunSensitive,
+                           List<Borrowed> borrowedGear,
+                           Set<UUID> gearModifierIds,
+                           Map<Attribute, List<AttributeModifier>> savedModifiers) {
     }
 
     /**
@@ -153,7 +181,28 @@ public final class MindTransferManager {
      * the hold. The stack is kept by identity on purpose: the exit has to tell this very stack apart
      * from loot, even if it was moved to another slot or damaged in the meantime.
      */
-    private record Borrowed(ItemStack stack, int count) {
+    private record Borrowed(ItemStack stack, int count, EquipmentSlot slot) {
+    }
+
+    /** One attribute the worn body owns while the hold runs, with the modifier id used for it. */
+    private record MorphAttribute(Attribute attribute, UUID id, String name) {
+    }
+
+    /** Built lazily: Forge attributes are only registered after the mod's own class load. */
+    private static final class MorphAttributes {
+        private static final List<MorphAttribute> ALL = List.of(
+                new MorphAttribute(Attributes.MAX_HEALTH, MORPH_HEALTH, "mind_health"),
+                new MorphAttribute(Attributes.ARMOR, MORPH_ARMOR, "mind_armor"),
+                new MorphAttribute(Attributes.ARMOR_TOUGHNESS, MORPH_TOUGHNESS, "mind_toughness"),
+                new MorphAttribute(Attributes.KNOCKBACK_RESISTANCE, MORPH_KNOCKBACK, "mind_knockback"),
+                new MorphAttribute(Attributes.ATTACK_DAMAGE, MORPH_DAMAGE, "mind_damage"),
+                new MorphAttribute(Attributes.ATTACK_KNOCKBACK, MORPH_ATTACK_KNOCKBACK, "mind_attack_knockback"),
+                new MorphAttribute(Attributes.MOVEMENT_SPEED, MORPH_SPEED, "mind_speed"),
+                new MorphAttribute(ForgeMod.STEP_HEIGHT_ADDITION.get(), MORPH_STEP, "mind_step"));
+    }
+
+    private static List<MorphAttribute> morphAttributes() {
+        return MorphAttributes.ALL;
     }
 
     private static final Map<UUID, Session> BY_CASTER = new HashMap<>();
@@ -170,6 +219,32 @@ public final class MindTransferManager {
      * where it belongs.
      */
     private static final java.util.Set<UUID> PENDING_EJECT = new java.util.HashSet<>();
+
+    /**
+     * Per-wearer clocks for the bodies that suffocate on their own schedule. The player's air
+     * supply belongs to the player's own tick (and refills out of water, unlike these bodies'),
+     * so each body keeps its counter here instead: the axolotl's air (6000, its vanilla maximum),
+     * the dolphin's moisture (2400) and the bee's underwater ticks.
+     */
+    private static final Map<UUID, Integer> AXOLOTL_AIR = new HashMap<>();
+    private static final Map<UUID, Integer> DOLPHIN_MOISTNESS = new HashMap<>();
+    private static final Map<UUID, Integer> BEE_WATER_TICKS = new HashMap<>();
+
+    /** Pufferfish body state: {@code {inflateCounter, deflateTimer, puffState}}. */
+    private static final Map<UUID, int[]> PUFFERFISH_STATE = new HashMap<>();
+
+    /**
+     * Stray shots in flight: the caster and the tick a loose arrow was fired on, so the frost the
+     * stray's own arrow carries ({@code Stray#getArrow}: {@code MOVEMENT_SLOWDOWN}, 600 ticks, no
+     * source) can be put onto the player's arrow when it joins the level. Cleaned on exit.
+     */
+    private static final Map<UUID, Long> STRAY_SHOTS = new HashMap<>();
+
+    /** A lit creeper fuse: the ticks burned and the spot it was lit on. Cleaned on exit. */
+    private record Fuse(int ticks, Vec3 origin) {
+    }
+
+    private static final Map<UUID, Fuse> CREEPER_FUSE = new HashMap<>();
 
     private MindTransferManager() {
     }
@@ -207,6 +282,12 @@ public final class MindTransferManager {
     public static boolean wearsLavaWalker(@Nullable Player player) {
         Session session = player == null ? null : BY_CASTER.get(player.getUUID());
         return session != null && MindBodyAbilities.walksOnLava(session.morphType);
+    }
+
+    /** @return whether this player is wearing a goat body, whose falls hurt 10 less. */
+    public static boolean wearsGoatBody(@Nullable Player player) {
+        Session session = player == null ? null : BY_CASTER.get(player.getUUID());
+        return session != null && MindBodyAbilities.goatBody(session.morphType);
     }
 
     /**
@@ -270,6 +351,10 @@ public final class MindTransferManager {
         if (target instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon) {
             return "jutsu.fail.mind_transfer.toostrong";
         }
+        // An armor stand is furniture, not a body: it has no mind of its own to take over.
+        if (target instanceof net.minecraft.world.entity.decoration.ArmorStand) {
+            return "jutsu.fail.mind_transfer.toostrong";
+        }
         if (Friends.isOwnSide(caster, target)) {
             return "jutsu.fail.mind_transfer.friendly";
         }
@@ -303,6 +388,13 @@ public final class MindTransferManager {
         // itself even if the cleanup could never reach it (chunk unloaded, server restarted).
         dummy.setExpiresAt(level.getGameTime() + duration + 40L);
 
+        // The caster's own attribute bonuses (skill tree, size, modes, scrolls) do not belong to the
+        // worn body. Remember the non-equipment ones so they can be put back on exit, and leave
+        // equipment to vanilla's slot bookkeeping when the inventories are swapped.
+        Set<UUID> originalGearIds = equipmentModifierIds(caster);
+        Map<Attribute, List<AttributeModifier>> savedModifiers =
+                snapshotForeignModifiers(caster, originalGearIds);
+
         ListTag inventory = new ListTag();
         caster.getInventory().save(inventory);
         int selectedSlot = caster.getInventory().selected;
@@ -317,24 +409,45 @@ public final class MindTransferManager {
         // remembered - by identity, and with the amount they were placed with - so the exit does not
         // mistake them for loot the body picked up.
         List<Borrowed> borrowedGear = new ArrayList<>();
-        for (net.minecraft.world.entity.EquipmentSlot slot : net.minecraft.world.entity.EquipmentSlot.values()) {
-            net.minecraft.world.item.ItemStack stack = target.getItemBySlot(slot);
+        for (EquipmentSlot slot : EquipmentSlot.values()) {
+            ItemStack stack = target.getItemBySlot(slot);
             if (!stack.isEmpty()) {
-                net.minecraft.world.item.ItemStack copy = stack.copy();
+                ItemStack copy = stack.copy();
                 caster.setItemSlot(slot, copy);
-                borrowedGear.add(new Borrowed(copy, copy.getCount()));
+                borrowedGear.add(new Borrowed(copy, copy.getCount(), slot));
             }
         }
+        // An archer body shoots with the player's own right-click and the vanilla weapon, so the
+        // bow, crossbow or trident is handed over when the body's own hand is empty of it, and one
+        // piece of ammunition goes into the inventory; the code refills it while the hold runs
+        // (see refillAmmo), so no enchantment is needed and none is spent.
+        Item weapon = archerWeapon(morphType);
+        if (weapon != null) {
+            ItemStack current = caster.getItemBySlot(EquipmentSlot.MAINHAND);
+            if (!current.is(weapon)) {
+                ItemStack stack = new ItemStack(weapon);
+                caster.setItemSlot(EquipmentSlot.MAINHAND, stack);
+                borrowedGear.add(new Borrowed(stack, stack.getCount(), EquipmentSlot.MAINHAND));
+            }
+        }
+        Item ammo = archerAmmo(morphType);
+        if (ammo != null && !hasItem(caster.getInventory(), ammo)) {
+            giveAmmo(caster, ammo, borrowedGear);
+        }
+        Set<UUID> gearModifierIds = equipmentModifierIds(target);
 
         boolean grantedFlight = MindBodyAbilities.flies(target);
         boolean grantedWater = MindBodyAbilities.breathesWater(target);
         boolean grantedFire = MindBodyAbilities.isFireProof(target);
+        boolean waterSensitive = MindBodyAbilities.isWaterSensitive(target);
+        boolean sunSensitive = MindBodyAbilities.burnsInSunlight(target);
         Session session = new Session(caster.getUUID(), victimTag, morphType, morphName,
                 target.getMobType(), target.getMaxHealth(), ability, scale,
                 dummy.getUUID(), level.dimension(), caster.position(), level.dimension(),
                 level.getGameTime() + duration, duration, inventory, selectedSlot, caster.getHealth(),
                 caster.getAbilities().mayfly, caster.getAbilities().flying,
-                grantedFlight, grantedWater, grantedFire, borrowedGear);
+                grantedFlight, grantedWater, grantedFire, waterSensitive, sunSensitive, borrowedGear,
+                gearModifierIds, savedModifiers);
         BY_CASTER.put(caster.getUUID(), session);
         CASTER_OF_DUMMY.put(dummy.getUUID(), caster.getUUID());
         // Only now that the shell is bound to the session is it put into the world; its own tick
@@ -389,42 +502,30 @@ public final class MindTransferManager {
 
     /** Puts the worn body on the caster: its size, its strength, its speed and its element. */
     private static void applyMorph(Player caster, LivingEntity body, Session session) {
-        // Base values, not current ones: the body's gear was just copied onto the caster, and the
-        // item modifiers only land on the next tick. Comparing current values here would add the
-        // body's bonus now and the same bonus again with the gear a tick later.
-        applyDifference(caster, Attributes.MAX_HEALTH, MORPH_HEALTH, "mind_health",
-                base(body, Attributes.MAX_HEALTH), AttributeModifier.Operation.ADDITION);
-        applyDifference(caster, Attributes.ARMOR, MORPH_ARMOR, "mind_armor",
-                base(body, Attributes.ARMOR), AttributeModifier.Operation.ADDITION);
-        applyDifference(caster, Attributes.ARMOR_TOUGHNESS, MORPH_TOUGHNESS, "mind_toughness",
-                base(body, Attributes.ARMOR_TOUGHNESS), AttributeModifier.Operation.ADDITION);
-        applyDifference(caster, Attributes.KNOCKBACK_RESISTANCE, MORPH_KNOCKBACK, "mind_knockback",
-                base(body, Attributes.KNOCKBACK_RESISTANCE), AttributeModifier.Operation.ADDITION);
-        // Step height is not granted by gear, so its current value is the honest one here.
-        applyDifference(caster, ForgeMod.STEP_HEIGHT_ADDITION.get(), MORPH_STEP, "mind_step",
-                body.getStepHeight(), AttributeModifier.Operation.ADDITION);
-
-        AttributeInstance damage = caster.getAttribute(Attributes.ATTACK_DAMAGE);
-        if (damage != null) {
-            damage.removeModifier(MORPH_DAMAGE);
-            double bonus = base(body, Attributes.ATTACK_DAMAGE) - damage.getBaseValue();
-            if (Math.abs(bonus) > 1.0E-6) {
-                damage.addTransientModifier(new AttributeModifier(MORPH_DAMAGE, "mind_damage",
-                        bonus, AttributeModifier.Operation.ADDITION));
+        for (MorphAttribute morph : morphAttributes()) {
+            AttributeInstance instance = caster.getAttribute(morph.attribute());
+            if (instance == null) {
+                continue;
             }
-        }
-
-        AttributeInstance speed = caster.getAttribute(Attributes.MOVEMENT_SPEED);
-        if (speed != null) {
-            speed.removeModifier(MORPH_SPEED);
-            // Half to double the caster's pace: a ghast's raw speed attribute would make a walking
-            // body uncontrollable, and a slime's would make it crawl.
-            double factor = Mth.clamp(
-                    base(body, Attributes.MOVEMENT_SPEED) / Math.max(1.0E-4, speed.getBaseValue()) - 1.0d,
-                    -0.5d, 1.0d);
-            if (Math.abs(factor) > 1.0E-6) {
-                speed.addTransientModifier(new AttributeModifier(MORPH_SPEED, "mind_speed",
-                        factor, AttributeModifier.Operation.MULTIPLY_TOTAL));
+            // Drop the caster's own bonuses and any equipment leftovers; the borrowed gear is
+            // applied by the slot update itself and counted in the expected value below.
+            instance.removeModifiers();
+            // Not every mob registers every attribute (a llama has no attack damage at all);
+            // asking AttributeMap#getValue for a missing one throws. A body without the attribute
+            // keeps the caster's base value instead of crashing the transfer.
+            AttributeInstance bodyInstance = body.getAttribute(morph.attribute());
+            double desired = bodyInstance == null ? instance.getBaseValue() : bodyInstance.getValue();
+            if (morph.attribute() == Attributes.MOVEMENT_SPEED) {
+                // Half to double the caster's pace: a ghast's raw speed attribute would make a
+                // walking body uncontrollable, and a slime's would make it crawl.
+                double casterBase = Math.max(1.0E-4, instance.getBaseValue());
+                desired = Mth.clamp(desired, casterBase * 0.5d, casterBase * 2.0d);
+            }
+            List<AttributeModifier> gear = equipmentModifiers(body, morph.attribute());
+            double amount = additionFor(instance.getBaseValue(), gear, desired);
+            if (Math.abs(amount) > 1.0E-6) {
+                instance.addTransientModifier(new AttributeModifier(morph.id(), morph.name(),
+                        amount, AttributeModifier.Operation.ADDITION));
             }
         }
 
@@ -442,38 +543,121 @@ public final class MindTransferManager {
         }
 
         caster.refreshDimensions();
-        caster.setHealth(Math.max(1.0f, Math.min(caster.getMaxHealth(), body.getHealth())));
+        caster.setHealth(Math.max(1.0f, Math.min(session.morphHealth, body.getHealth())));
     }
 
-    /** Adds the body's value over the caster's as one modifier, never stacking on a stale one. */
-    private static void applyDifference(Player caster, Attribute attribute, UUID id,
-                                        String name, double bodyValue, AttributeModifier.Operation operation) {
-        AttributeInstance instance = caster.getAttribute(attribute);
-        if (instance == null) {
-            return;
+    /** IDs of the attribute modifiers the entity's equipment contributes. */
+    private static Set<UUID> equipmentModifierIds(LivingEntity entity) {
+        Set<UUID> ids = new HashSet<>();
+        for (EquipmentSlot slot : EquipmentSlot.values()) {
+            ItemStack stack = entity.getItemBySlot(slot);
+            if (stack.isEmpty()) {
+                continue;
+            }
+            for (AttributeModifier modifier : stack.getAttributeModifiers(slot).values()) {
+                ids.add(modifier.getId());
+            }
         }
-        instance.removeModifier(id);
-        double difference = bodyValue - instance.getBaseValue();
-        if (Math.abs(difference) > 1.0E-6) {
-            instance.addTransientModifier(new AttributeModifier(id, name, difference, operation));
-        }
+        return ids;
     }
 
-    /** The attribute's own value, without gear, potions or other modifiers. */
-    private static double base(LivingEntity entity, Attribute attribute) {
-        AttributeInstance instance = entity.getAttribute(attribute);
-        return instance == null ? 0.0d : instance.getBaseValue();
+    /** Remembers the caster's non-equipment modifiers so they can be restored when the hold ends. */
+    private static Map<Attribute, List<AttributeModifier>> snapshotForeignModifiers(
+            Player player, Set<UUID> equipmentIds) {
+        Map<Attribute, List<AttributeModifier>> saved = new HashMap<>();
+        for (MorphAttribute morph : morphAttributes()) {
+            AttributeInstance instance = player.getAttribute(morph.attribute());
+            if (instance == null) {
+                continue;
+            }
+            List<AttributeModifier> kept = new ArrayList<>();
+            for (AttributeModifier modifier : instance.getModifiers()) {
+                if (!equipmentIds.contains(modifier.getId()) && !modifier.getId().equals(morph.id())) {
+                    kept.add(modifier);
+                }
+            }
+            saved.put(morph.attribute(), kept);
+        }
+        return saved;
+    }
+
+    /** Modifiers the body's own equipment would add for this attribute once copied over. */
+    private static List<AttributeModifier> equipmentModifiers(LivingEntity entity, Attribute attribute) {
+        List<AttributeModifier> result = new ArrayList<>();
+        for (EquipmentSlot slot : EquipmentSlot.values()) {
+            ItemStack stack = entity.getItemBySlot(slot);
+            if (stack.isEmpty()) {
+                continue;
+            }
+            for (Map.Entry<Attribute, AttributeModifier> entry : stack.getAttributeModifiers(slot).entries()) {
+                if (entry.getKey().equals(attribute)) {
+                    result.add(entry.getValue());
+                }
+            }
+        }
+        return result;
+    }
+
+    /** Addition amount that makes the attribute equal to {@code desired} once those modifiers apply. */
+    private static double additionFor(double baseValue, List<AttributeModifier> modifiers, double desired) {
+        double addition = 0.0d;
+        double multiplyBase = 1.0d;
+        double multiplyTotal = 1.0d;
+        for (AttributeModifier modifier : modifiers) {
+            switch (modifier.getOperation()) {
+                case ADDITION -> addition += modifier.getAmount();
+                case MULTIPLY_BASE -> multiplyBase += modifier.getAmount();
+                case MULTIPLY_TOTAL -> multiplyTotal += modifier.getAmount();
+                default -> {
+                }
+            }
+        }
+        double factor = multiplyBase * multiplyTotal;
+        if (Math.abs(factor) < 1.0E-6) {
+            return desired - (baseValue + addition);
+        }
+        return desired / factor - baseValue - addition;
+    }
+
+    /** Keeps the worn body the only owner of its attributes while the hold runs. */
+    private static void enforceBodyAttributes(Player player, Session session) {
+        for (MorphAttribute morph : morphAttributes()) {
+            AttributeInstance instance = player.getAttribute(morph.attribute());
+            if (instance == null) {
+                continue;
+            }
+            for (AttributeModifier modifier : new ArrayList<>(instance.getModifiers())) {
+                UUID id = modifier.getId();
+                if (id.equals(morph.id()) || session.gearModifierIds.contains(id)) {
+                    continue;
+                }
+                instance.removeModifier(id);
+            }
+        }
     }
 
     /** Takes the worn body off the caster and puts their own attributes and flight back. */
     private static void clearMorph(Player caster, Session session) {
-        removeModifier(caster, Attributes.MAX_HEALTH, MORPH_HEALTH);
-        removeModifier(caster, Attributes.ATTACK_DAMAGE, MORPH_DAMAGE);
-        removeModifier(caster, Attributes.ARMOR, MORPH_ARMOR);
-        removeModifier(caster, Attributes.ARMOR_TOUGHNESS, MORPH_TOUGHNESS);
-        removeModifier(caster, Attributes.KNOCKBACK_RESISTANCE, MORPH_KNOCKBACK);
-        removeModifier(caster, Attributes.MOVEMENT_SPEED, MORPH_SPEED);
-        removeModifier(caster, ForgeMod.STEP_HEIGHT_ADDITION.get(), MORPH_STEP);
+        for (MorphAttribute morph : morphAttributes()) {
+            AttributeInstance instance = caster.getAttribute(morph.attribute());
+            if (instance != null) {
+                // Drops the morph modifier, any borrowed gear left in the slots and anything a
+                // tick handler re-applied while the hold ran; the inventory reload below puts the
+                // caster's own gear and the saved non-equipment bonuses back.
+                instance.removeModifiers();
+            }
+        }
+        for (Map.Entry<Attribute, List<AttributeModifier>> entry : session.savedModifiers.entrySet()) {
+            AttributeInstance instance = caster.getAttribute(entry.getKey());
+            if (instance == null) {
+                continue;
+            }
+            for (AttributeModifier modifier : entry.getValue()) {
+                if (instance.getModifier(modifier.getId()) == null) {
+                    instance.addTransientModifier(modifier);
+                }
+            }
+        }
         if (session.grantedFlight) {
             caster.getAbilities().mayfly = session.savedMayfly;
             caster.getAbilities().flying = session.savedFlying;
@@ -486,13 +670,6 @@ public final class MindTransferManager {
             caster.removeEffect(MobEffects.FIRE_RESISTANCE);
         }
         caster.refreshDimensions();
-    }
-
-    private static void removeModifier(Player caster, Attribute attribute, UUID id) {
-        AttributeInstance instance = caster.getAttribute(attribute);
-        if (instance != null) {
-            instance.removeModifier(id);
-        }
     }
 
     /**
@@ -531,6 +708,70 @@ public final class MindTransferManager {
             }
         }
         return 0;
+    }
+
+    /**
+     * The vanilla ranged weapon this body kind shoots with, or null when it is not an archer.
+     * A wither skeleton is deliberately absent: it is a sword body (see {@code MindBodyAbilities.of}).
+     */
+    @Nullable
+    private static Item archerWeapon(String morphType) {
+        return switch (morphType) {
+            case "minecraft:skeleton", "minecraft:stray", "minecraft:illusioner" -> Items.BOW;
+            case "minecraft:pillager", "minecraft:piglin" -> Items.CROSSBOW;
+            case "minecraft:drowned" -> Items.TRIDENT;
+            default -> null;
+        };
+    }
+
+    /** The ammunition an archer body needs: one arrow, or one trident for a drowned. */
+    @Nullable
+    private static Item archerAmmo(String morphType) {
+        return switch (morphType) {
+            case "minecraft:skeleton", "minecraft:stray", "minecraft:illusioner",
+                 "minecraft:pillager", "minecraft:piglin" -> Items.ARROW;
+            case "minecraft:drowned" -> Items.TRIDENT;
+            default -> null;
+        };
+    }
+
+    /** @return whether the inventory (hotbar, main storage, armour and offhand) holds this item. */
+    private static boolean hasItem(Inventory inventory, Item item) {
+        for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+            if (inventory.getItem(slot).is(item)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Puts one piece of ammunition into a free inventory slot and remembers it as borrowed by
+     * identity, so the exit does not mistake it for loot. The slot is null: the stack is not tied
+     * to an equipment slot, and {@code Borrowed#slot} is never read.
+     */
+    private static void giveAmmo(Player caster, Item ammo, List<Borrowed> borrowedGear) {
+        int free = caster.getInventory().getFreeSlot();
+        if (free < 0) {
+            return;
+        }
+        ItemStack stack = new ItemStack(ammo);
+        caster.getInventory().setItem(free, stack);
+        borrowedGear.add(new Borrowed(stack, stack.getCount(), null));
+    }
+
+    /**
+     * Keeps an archer body's quiver and a drowned body's trident stocked by code, so the vanilla
+     * shot never runs dry: the bow and crossbow take their arrow from the inventory
+     * ({@code Player#getProjectile}), and a thrown trident leaves the inventory entirely
+     * ({@code TridentItem#releaseUsing} removes it). Arrows sitting in a loaded crossbow's NBT do
+     * not count; only inventory stacks do.
+     */
+    private static void refillAmmo(Player player, Session session) {
+        Item ammo = archerAmmo(session.morphType);
+        if (ammo != null && !hasItem(player.getInventory(), ammo)) {
+            giveAmmo(player, ammo, session.borrowedGear);
+        }
     }
 
     /**
@@ -584,6 +825,7 @@ public final class MindTransferManager {
         }
         CASTER_OF_DUMMY.remove(session.dummy);
         PENDING_EJECT.remove(casterId);
+        CREEPER_FUSE.remove(casterId);
 
         MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
         long now = server == null ? 0L : server.overworld().getGameTime();
@@ -614,6 +856,11 @@ public final class MindTransferManager {
             caster.getPersistentData().remove(INVENTORY_TAG);
             caster.getPersistentData().remove(SELECTED_TAG);
             ABILITY_READY.remove(casterId);
+            AXOLOTL_AIR.remove(casterId);
+            DOLPHIN_MOISTNESS.remove(casterId);
+            BEE_WATER_TICKS.remove(casterId);
+            PUFFERFISH_STATE.remove(casterId);
+            STRAY_SHOTS.remove(casterId);
             deliverGathered(caster, gathered, lootSpot);
             // The body is left where the mind was, before the player is sent back to their own.
             // It is not put back at all when the body itself was the explosion.
@@ -742,7 +989,114 @@ public final class MindTransferManager {
         if (session == null || victim == player) {
             return;
         }
+        // Mobs whose own doHurtTarget deals a fixed amount instead of the attack attribute: the
+        // player's pipeline would otherwise hit with the copied attribute (or the player's own
+        // base), so the vanilla number is written back onto the event.
+        switch (session.morphType) {
+            // The creeper's blow lands without damage at all (Creeper#doHurtTarget).
+            case "minecraft:creeper" -> event.setAmount(0.0f);
+            // Rabbits bite for 3, the evil one for 8; the variant lives in the saved body tag.
+            case "minecraft:rabbit" -> event.setAmount(
+                    session.victimTag.getInt("RabbitType") == 99 ? 8.0f : 3.0f);
+            case "minecraft:parrot" -> event.setAmount(3.0f);
+            // The golem's blow is its attribute halved plus a random share of it (IronGolem#doHurtTarget).
+            case "minecraft:iron_golem" -> {
+                float damage = (float) player.getAttributeValue(Attributes.ATTACK_DAMAGE);
+                event.setAmount((int) damage > 0
+                        ? damage / 2.0f + player.getRandom().nextInt((int) damage)
+                        : damage);
+            }
+            default -> {
+            }
+        }
         MindBodyAbilities.onMeleeHit(player, victim, session.morphType);
+    }
+
+    /**
+     * The worn body taking a blow: the witch's magic resistance and the guardian's thorns, both
+     * living in the mob's own {@code hurt} override that a player entity never runs.
+     */
+    @SubscribeEvent
+    public static void onMorphedVictim(LivingHurtEvent event) {
+        if (!(event.getEntity() instanceof Player player) || player.level().isClientSide) {
+            return;
+        }
+        Session session = BY_CASTER.get(player.getUUID());
+        if (session == null) {
+            return;
+        }
+        DamageSource source = event.getSource();
+        // The witch takes only a fraction of damage from the types it resists (Witch#hurt).
+        if ("minecraft:witch".equals(session.morphType)
+                && source.is(net.minecraft.tags.DamageTypeTags.WITCH_RESISTANT_TO)) {
+            event.setAmount(event.getAmount() * 0.15f);
+        }
+        // A stationary guardian stings its attacker back (Guardian#hurt); elder guardians count too.
+        // Guardian's own "moving" flag is an AI flag the player never sets, so the worn body's
+        // movement stands in for it: thorns only while the body stands still.
+        if (("minecraft:guardian".equals(session.morphType) || "minecraft:elder_guardian".equals(session.morphType))
+                && player.getDeltaMovement().lengthSqr() <= 1.0E-5
+                && !source.is(net.minecraft.tags.DamageTypeTags.AVOIDS_GUARDIAN_THORNS)
+                && !source.is(net.minecraft.world.damagesource.DamageTypes.THORNS)
+                && source.getDirectEntity() instanceof LivingEntity attacker) {
+            attacker.hurt(player.damageSources().thorns(player), 2.0f);
+        }
+    }
+
+    /**
+     * The wither body refuses every effect, exactly as {@code WitherBoss#addEffect} does; the
+     * wither skeleton body refuses wither alone, exactly as {@code WitherSkeleton#canBeAffected} does.
+     */
+    @SubscribeEvent
+    public static void onMorphedEffectApplicable(net.minecraftforge.event.entity.living.MobEffectEvent.Applicable event) {
+        if (!(event.getEntity() instanceof Player player)) {
+            return;
+        }
+        Session session = BY_CASTER.get(player.getUUID());
+        if (session == null) {
+            return;
+        }
+        if ("minecraft:wither".equals(session.morphType)) {
+            event.setResult(net.minecraftforge.eventbus.api.Event.Result.DENY);
+        } else if ("minecraft:wither_skeleton".equals(session.morphType)
+                && event.getEffectInstance().getEffect() == MobEffects.WITHER) {
+            // The wither skeleton body is immune to wither, as WitherSkeleton#canBeAffected is.
+            event.setResult(net.minecraftforge.eventbus.api.Event.Result.DENY);
+        }
+    }
+
+    /** The stray's arrow carries its frost: remember who let it fly and on which tick. */
+    @SubscribeEvent
+    public static void onArrowLoose(ArrowLooseEvent event) {
+        Player player = event.getEntity();
+        if (player.level().isClientSide) {
+            return;
+        }
+        Session session = BY_CASTER.get(player.getUUID());
+        if (session != null && "minecraft:stray".equals(session.morphType)) {
+            STRAY_SHOTS.put(player.getUUID(), player.level().getGameTime());
+        }
+    }
+
+    /**
+     * The frost the stray's own arrow carries ({@code Stray#getArrow}: {@code MOVEMENT_SLOWDOWN},
+     * 600 ticks, no source, no chance) is put onto the player's arrow as it joins the level, the
+     * same tick the shot was let fly.
+     */
+    @SubscribeEvent
+    public static void onArrowJoinLevel(EntityJoinLevelEvent event) {
+        if (!(event.getEntity() instanceof AbstractArrow arrow) || arrow.level().isClientSide) {
+            return;
+        }
+        if (!(arrow.getOwner() instanceof Player owner)) {
+            return;
+        }
+        Long looseTick = STRAY_SHOTS.get(owner.getUUID());
+        if (looseTick == null || looseTick != arrow.level().getGameTime()) {
+            return;
+        }
+        STRAY_SHOTS.remove(owner.getUUID());
+        arrow.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 600));
     }
 
     /** @return whether a shell still belongs to a running hold; orphan shells dissolve on their own. */
@@ -764,7 +1118,7 @@ public final class MindTransferManager {
         return false;
     }
 
-    /** The right mouse button in a worn body: that body's own trick. */
+    /** The right mouse button in a worn body: that body's own trick. Shift splits the two spells. */
     public static void useBodyAbility(Player player) {
         Session session = BY_CASTER.get(player.getUUID());
         if (session == null) {
@@ -776,7 +1130,7 @@ public final class MindTransferManager {
             return;
         }
         ABILITY_READY.put(player.getUUID(), now + ABILITY_COOLDOWN);
-        MindBodyAbilities.use(player, session.ability, session.morphType);
+        MindBodyAbilities.use(player, session.ability, session.morphType, player.isShiftKeyDown());
     }
 
     /**
@@ -784,6 +1138,14 @@ public final class MindTransferManager {
      * the caster is thrown home alive, and the body itself is gone for good.
      */
     public static void detonateBody(LivingEntity user) {
+        detonateBody(user, 3.0f);
+    }
+
+    /**
+     * The blast with the body's own radius: a charged creeper doubles it
+     * ({@code Creeper#explodeCreeper}: {@code explosionRadius * (powered ? 2 : 1)}, radius 3).
+     */
+    public static void detonateBody(LivingEntity user, float radius) {
         if (!(user instanceof Player player) || !isControlling(player)) {
             return;
         }
@@ -794,8 +1156,89 @@ public final class MindTransferManager {
         // The caster is the source, so the blast skips them: the body explodes, not the mind. The
         // ejection is queued for the next tick, which also keeps the blast's knockback away from
         // the real body after it is moved home.
-        player.level().explode(player, x, y, z, 3.0f, Level.ExplosionInteraction.BLOCK);
+        player.level().explode(player, x, y, z, radius, Level.ExplosionInteraction.BLOCK);
         PENDING_EJECT.add(player.getUUID());
+    }
+
+    /**
+     * Lights the creeper's fuse ({@code Creeper#ignite}, the flint-and-steel press): the primed
+     * sound plays once, and the body blows after the vanilla 30 ticks unless the caster walks
+     * away from the spot it was lit on (see {@link #creeperFuseStep}).
+     */
+    public static void primeCreeperFuse(LivingEntity user) {
+        if (!(user instanceof Player player) || !isControlling(player)
+                || CREEPER_FUSE.containsKey(player.getUUID())) {
+            return;
+        }
+        CREEPER_FUSE.put(player.getUUID(), new Fuse(0, player.position()));
+        player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
+                SoundEvents.CREEPER_PRIMED, SoundSource.HOSTILE, 1.0f, 0.5f);
+        player.gameEvent(GameEvent.PRIME_FUSE);
+    }
+
+    /**
+     * One tick of the creeper fuse, {@code Creeper#tick}: the swell burns up one a tick and the
+     * body blows at 30. Walking more than seven blocks from the spot it was lit on douses it -
+     * the same 49-square threshold {@code SwellGoal#tick} uses for its target.
+     */
+    private static void creeperFuseStep(Player player, Session session) {
+        Fuse fuse = CREEPER_FUSE.get(player.getUUID());
+        if (fuse == null) {
+            return;
+        }
+        if (player.position().distanceTo(fuse.origin()) > 7.0d) {
+            CREEPER_FUSE.remove(player.getUUID());
+            return;
+        }
+        if (fuse.ticks() + 1 >= 30) {
+            CREEPER_FUSE.remove(player.getUUID());
+            detonateBody(player, session.victimTag.getBoolean("powered") ? 6.0f : 3.0f);
+        } else {
+            CREEPER_FUSE.put(player.getUUID(), new Fuse(fuse.ticks() + 1, fuse.origin()));
+        }
+    }
+
+    /**
+     * The evoker's wololo, {@code Evoker.EvokerWololoSpellGoal}: right-clicking a blue sheep in
+     * an evoker body turns it red. The vanilla goal picks from sheep within sixteen blocks of the
+     * caster; the event is cancelled so the sheep is not also brushed by the vanilla interaction.
+     * The cast shares the 20-tick ability leash with the right-click spells.
+     */
+    @SubscribeEvent
+    public static void onEntityInteract(PlayerInteractEvent.EntityInteract event) {
+        if (!(event.getEntity() instanceof Player player) || player.level().isClientSide) {
+            return;
+        }
+        Session session = BY_CASTER.get(player.getUUID());
+        if (session == null || !"minecraft:evoker".equals(session.morphType)
+                || !(event.getTarget() instanceof Sheep sheep) || sheep.getColor() != DyeColor.BLUE) {
+            return;
+        }
+        if (!player.getBoundingBox().inflate(16.0d, 4.0d, 16.0d)
+                .contains(sheep.getX(), sheep.getY(), sheep.getZ())) {
+            return;
+        }
+        long now = player.level().getGameTime();
+        Long ready = ABILITY_READY.get(player.getUUID());
+        if (ready != null && now < ready) {
+            return;
+        }
+        ABILITY_READY.put(player.getUUID(), now + ABILITY_COOLDOWN);
+        event.setCanceled(true);
+        sheep.setColor(DyeColor.RED);
+        Level level = player.level();
+        level.playSound(null, player.getX(), player.getY(), player.getZ(),
+                SoundEvents.EVOKER_PREPARE_WOLOLO, SoundSource.HOSTILE, 1.0f, 1.0f);
+        level.playSound(null, player.getX(), player.getY(), player.getZ(),
+                SoundEvents.EVOKER_CAST_SPELL, SoundSource.HOSTILE, 1.0f, 1.0f);
+        // The vanilla casting particles, compressed into one burst at the sheep.
+        for (int i = 0; i < 10; i++) {
+            level.addParticle(ParticleTypes.ENTITY_EFFECT,
+                    sheep.getX() + (player.getRandom().nextDouble() - 0.5d) * 0.6d,
+                    sheep.getY() + 0.5d + player.getRandom().nextDouble() * 0.5d,
+                    sheep.getZ() + (player.getRandom().nextDouble() - 0.5d) * 0.6d,
+                    0.7d, 0.5d, 0.2d);
+        }
     }
 
     /**
@@ -877,18 +1320,240 @@ public final class MindTransferManager {
         return server == null ? null : server.getPlayerList().getPlayer(id);
     }
 
-    /** Pays mastery for the time spent inside another body. */
-    @SubscribeEvent
+    /** Keeps the body's attribute ownership intact and pays mastery for time spent in it. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onLivingTick(LivingEvent.LivingTickEvent event) {
         if (!(event.getEntity() instanceof Player player) || player.level().isClientSide) {
             return;
         }
-        if (!BY_CASTER.containsKey(player.getUUID())) {
+        Session session = BY_CASTER.get(player.getUUID());
+        if (session == null) {
             return;
+        }
+        enforceBodyAttributes(player, session);
+        // An archer body never runs dry: the vanilla shot spends the inventory's arrow (or the
+        // thrown trident), and this puts the next one back by code.
+        refillAmmo(player, session);
+        // A body that is hurt by water in vanilla (enderman, blaze, snow golem, strider) keeps
+        // that weakness while worn: the caster is a player entity, so its own aiStep would never
+        // call isSensitiveToWater. The hurt call still goes through the normal damage pipeline,
+        // including the lethal-hit ejection.
+        if (session.waterSensitive && player.isInWaterRainOrBubble()) {
+            player.hurt(player.damageSources().drown(), 1.0f);
+        }
+        // Undead and phantom bodies burn in daylight as their own mob would, helmet or not.
+        if (session.sunSensitive && MindBodyAbilities.isSunBurnTick(player)) {
+            player.setSecondsOnFire(8);
+        }
+        // The iron golem never runs out of air (IronGolem#decreaseAirSupply keeps the value).
+        if ("minecraft:iron_golem".equals(session.morphType)) {
+            player.setAirSupply(player.getMaxAirSupply());
+        }
+        // The body's own tick rules that a player entity never runs, one switch per body kind.
+        switch (session.morphType) {
+            case "minecraft:snow_golem" -> {
+                // SnowGolem#aiStep: in a biome where the golem melts it takes 1 fire damage a tick.
+                if (player.level().getBiome(player.blockPosition()).is(BiomeTags.SNOW_GOLEM_MELTS)) {
+                    player.hurt(player.damageSources().onFire(), 1.0f);
+                }
+            }
+            case "minecraft:axolotl" -> axolotlDryOut(player);
+            case "minecraft:dolphin" -> dolphinDryOut(player);
+            case "minecraft:bee" -> beeDrown(player);
+            case "minecraft:chicken" -> {
+                // Chicken#aiStep: a falling chicken flaps and slows its descent to 0.6 of it.
+                Vec3 delta = player.getDeltaMovement();
+                if (!player.onGround() && delta.y < 0.0d) {
+                    player.setDeltaMovement(delta.multiply(1.0d, 0.6d, 1.0d));
+                }
+            }
+            case "minecraft:pufferfish" -> pufferfishStep(player);
+            case "minecraft:blaze" -> blazeFlightCeiling(player, session);
+            case "minecraft:creeper" -> creeperFuseStep(player, session);
+            default -> {
+            }
         }
         if (player.level().getGameTime() % 20 == 0) {
             player.getCapability(NinjaCapabilityHandler.NINJA_DATA).ifPresent(data ->
                     Mastery.recordCredit(player, data, NarutoAbilities.MIND_TRANSFER.get(), 20.0f / 300.0f));
+        }
+    }
+
+    /**
+     * Axolotl#handleAirSupply: out of water the axolotl's air runs down one a tick; once it is
+     * gone the counter reaches -20 twenty ticks later, which deals 2 dry-out damage and resets
+     * the air to 0, and the cycle repeats. Water refills the air to the axolotl's maximum. The
+     * player's own air supply cannot carry this (it refills out of water), so the counter lives
+     * here with the axolotl's vanilla numbers.
+     */
+    private static void axolotlDryOut(Player player) {
+        if (player.isInWaterRainOrBubble()) {
+            AXOLOTL_AIR.remove(player.getUUID());
+            return;
+        }
+        int air = AXOLOTL_AIR.getOrDefault(player.getUUID(), 6000) - 1;
+        AXOLOTL_AIR.put(player.getUUID(), air);
+        if (air == -20) {
+            AXOLOTL_AIR.put(player.getUUID(), 0);
+            player.hurt(player.damageSources().dryOut(), 2.0f);
+        }
+    }
+
+    /**
+     * Dolphin#tick: out of water the moisture runs down one a tick from its 2400 start; at 0 and
+     * below the dolphin takes 1 dry-out damage every tick until it is wet again, which refills
+     * the moisture. The on-ground hop of the same method is AI movement and stays with the mob.
+     */
+    private static void dolphinDryOut(Player player) {
+        if (player.isInWaterRainOrBubble()) {
+            DOLPHIN_MOISTNESS.put(player.getUUID(), 2400);
+            return;
+        }
+        int moistness = DOLPHIN_MOISTNESS.getOrDefault(player.getUUID(), 2400) - 1;
+        DOLPHIN_MOISTNESS.put(player.getUUID(), moistness);
+        if (moistness <= 0) {
+            player.hurt(player.damageSources().dryOut(), 1.0f);
+        }
+    }
+
+    /**
+     * Bee#customServerAiStep: underwater for more than 20 ticks the bee drowns, 1 damage a tick
+     * from then on; leaving the water resets the counter.
+     */
+    private static void beeDrown(Player player) {
+        if (player.isInWaterOrBubble()) {
+            int ticks = BEE_WATER_TICKS.merge(player.getUUID(), 1, Integer::sum);
+            if (ticks > 20) {
+                player.hurt(player.damageSources().drown(), 1.0f);
+            }
+        } else {
+            BEE_WATER_TICKS.remove(player.getUUID());
+        }
+    }
+
+    /**
+     * The pufferfish body, in the vanilla order of one tick: the inflate/deflate clock
+     * (Pufferfish#tick), then the puff goal that keeps the fish inflated while a scary mob is
+     * within 2 blocks (PufferfishPuffGoal), then the touch of everything inside the hitbox
+     * (Pufferfish#aiStep and #playerTouch): 1 + puff state damage and 60 * puff state ticks of
+     * poison. Creative players are not scary (Pufferfish.SCARY_MOB); allies and the caster's
+     * own pets are left alone, as everywhere else in the transfer.
+     */
+    private static void pufferfishStep(Player player) {
+        int[] state = PUFFERFISH_STATE.computeIfAbsent(player.getUUID(), key -> new int[3]);
+        // Pufferfish#tick: the inflate/deflate clock runs before the goals.
+        if (state[0] > 0) {
+            if (state[2] == 0) {
+                state[2] = 1;
+            } else if (state[0] > 40 && state[2] == 1) {
+                state[2] = 2;
+            }
+            state[0]++;
+        } else if (state[2] != 0) {
+            if (state[1] > 60 && state[2] == 2) {
+                state[2] = 1;
+            } else if (state[1] > 100 && state[2] == 1) {
+                state[2] = 0;
+            }
+            state[1]++;
+        }
+        // PufferfishPuffGoal: canUse looks for a scary mob within 2 blocks; start inflates,
+        // stop deflates.
+        boolean watched = false;
+        for (LivingEntity candidate : player.level().getEntitiesOfClass(LivingEntity.class,
+                player.getBoundingBox().inflate(2.0d))) {
+            // The body itself is never its own scare: vanilla's fish is a water mob and its own
+            // selector skips it; a player body would answer "scary" by mob type, so it is
+            // excluded here.
+            if (candidate != player && isScaryToPufferfish(candidate)) {
+                watched = true;
+                break;
+            }
+        }
+        if (watched) {
+            if (state[0] == 0) {
+                state[0] = 1;
+                state[1] = 0;
+            }
+        } else {
+            state[0] = 0;
+        }
+        // The touch itself, only while inflated.
+        if (state[2] > 0 && player.isAlive()) {
+            for (Mob candidate : player.level().getEntitiesOfClass(Mob.class,
+                    player.getBoundingBox().inflate(0.3d))) {
+                if (candidate.isAlive() && isScaryToPufferfish(candidate)
+                        && !isFriendlyTo(player, candidate)) {
+                    pufferfishTouch(player, candidate, state[2]);
+                }
+            }
+            for (Player candidate : player.level().getEntitiesOfClass(Player.class,
+                    player.getBoundingBox().inflate(0.3d))) {
+                if (candidate instanceof ServerPlayer other && other != player
+                        && !isFriendlyTo(player, other)) {
+                    if (other.hurt(player.damageSources().mobAttack(player), 1 + state[2])) {
+                        other.addEffect(new MobEffectInstance(MobEffects.POISON, 60 * state[2], 0), player);
+                        player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
+                                SoundEvents.PUFFER_FISH_STING, SoundSource.NEUTRAL, 1.0f, 1.0f);
+                    }
+                }
+            }
+        }
+    }
+
+    /** Pufferfish#touch: the sting of one contact, damage first, poison only if it landed. */
+    private static void pufferfishTouch(Player player, Mob target, int puffState) {
+        if (target.hurt(player.damageSources().mobAttack(player), 1 + puffState)) {
+            target.addEffect(new MobEffectInstance(MobEffects.POISON, 60 * puffState, 0), player);
+            player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
+                    SoundEvents.PUFFER_FISH_STING, SoundSource.NEUTRAL, 1.0f, 1.0f);
+        }
+    }
+
+    /** Pufferfish.SCARY_MOB: a creative player is not scary; an axolotl and every non-water mob is. */
+    private static boolean isScaryToPufferfish(LivingEntity candidate) {
+        if (candidate instanceof Player player && player.isCreative()) {
+            return false;
+        }
+        return candidate.getType() == EntityType.AXOLOTL
+                || candidate.getMobType() != net.minecraft.world.entity.MobType.WATER;
+    }
+
+    /** The caster and their friends are never stung by the body they wear. */
+    private static boolean isFriendlyTo(Player self, LivingEntity candidate) {
+        if (candidate == self) {
+            return true;
+        }
+        if (Friends.isOwnSide(self, candidate)) {
+            return true;
+        }
+        return candidate instanceof OwnableEntity ownable && self.getUUID().equals(ownable.getOwnerUUID());
+    }
+
+    /**
+     * The blaze body keeps its flight but not its sky: the owner's rule is that the body may not
+     * rise more than 6 blocks above the ground. Above that the flight is switched off and the
+     * climb stopped; back at or below the ceiling the granted flight returns. The exit restores
+     * the caster's own flight through {@link #clearMorph}, so nothing here is saved.
+     */
+    private static void blazeFlightCeiling(Player player, Session session) {
+        if (!session.grantedFlight) {
+            return;
+        }
+        int groundY = player.level().getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                Mth.floor(player.getX()), Mth.floor(player.getZ()));
+        if (player.getY() - groundY > 6.0d) {
+            if (player.getAbilities().mayfly) {
+                player.getAbilities().mayfly = false;
+                player.onUpdateAbilities();
+            }
+            Vec3 delta = player.getDeltaMovement();
+            if (delta.y > 0.0d) {
+                player.setDeltaMovement(delta.x, 0.0d, delta.z);
+            }
+        } else if (!player.getAbilities().mayfly) {
+            player.getAbilities().mayfly = true;
+            player.onUpdateAbilities();
         }
     }
 
@@ -944,6 +1609,12 @@ public final class MindTransferManager {
         ABILITY_READY.clear();
         BODY_DESTROYED.clear();
         PENDING_EJECT.clear();
+        AXOLOTL_AIR.clear();
+        DOLPHIN_MOISTNESS.clear();
+        BEE_WATER_TICKS.clear();
+        PUFFERFISH_STATE.clear();
+        STRAY_SHOTS.clear();
+        CREEPER_FUSE.clear();
     }
 
     private static void goHome(Player caster, Session session) {

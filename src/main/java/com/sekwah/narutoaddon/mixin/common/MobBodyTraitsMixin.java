@@ -108,6 +108,22 @@ public abstract class MobBodyTraitsMixin {
         }
     }
 
+    /**
+     * The goat body's softer fall: {@code Goat#calculateFallDamage} subtracts 10 from the vanilla
+     * result. The vanilla method never goes below zero in practice, but the subtraction is clamped
+     * here so a short fall cannot hand the body negative damage.
+     */
+    @Inject(method = "calculateFallDamage", at = @At("RETURN"))
+    private void narutoaddon$goatSofterFall(float distance, float multiplier,
+                                            CallbackInfoReturnable<Integer> cir) {
+        if (!((Object) this instanceof Player player) || player.level().isClientSide) {
+            return;
+        }
+        if (MindTransferManager.wearsGoatBody(player)) {
+            cir.setReturnValue(Math.max(0, cir.getReturnValue() - 10));
+        }
+    }
+
     @Inject(method = "getMobType", at = @At("HEAD"), cancellable = true)
     private void narutoaddon$wornBodyMobType(CallbackInfoReturnable<net.minecraft.world.entity.MobType> cir) {
         if (!((Object) this instanceof Player player) || player.level().isClientSide) {
