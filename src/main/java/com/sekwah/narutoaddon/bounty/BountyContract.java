@@ -166,9 +166,21 @@ public final class BountyContract {
         return this.dimension;
     }
 
-    /** Rolled ceiling of the experience reward, before the killer's contribution share is applied. */
+    /** Rolled reward in level units, before the killer's contribution share is applied. */
     public int getXpReward() {
         return this.xpReward;
+    }
+
+    /**
+     * Experience paid per rolled reward level. Kept flat instead of reading the killer's level
+     * curve: five levels at level 100 cost thousands of points and would let a boss farm hand out
+     * five free levels every kill.
+     */
+    public static final int EXPERIENCE_PER_LEVEL = 20;
+
+    /** Fixed experience equivalent of {@link #getXpReward()}, before the killer's share is applied. */
+    public int getExperienceReward() {
+        return this.xpReward * EXPERIENCE_PER_LEVEL;
     }
 
     /** Registry id of the one item this target can drop. */

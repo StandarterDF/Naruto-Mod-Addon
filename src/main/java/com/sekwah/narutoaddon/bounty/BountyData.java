@@ -87,6 +87,21 @@ public class BountyData {
         return false;
     }
 
+    /**
+     * Gives up an active hunt at the holder's request: the contract is marked failed and can then
+     * be dismissed like any other finished one. The caller removes the spawned target from the
+     * world before this call.
+     */
+    public boolean abandon(UUID id) {
+        BountyContract contract = find(id);
+        if (contract == null || !contract.isActive()) {
+            return false;
+        }
+        contract.setState(BountyContract.STATE_FAILED);
+        contract.setMobUuid("");
+        return true;
+    }
+
     public CompoundTag serializeNBT() {
         CompoundTag tag = new CompoundTag();
         ListTag list = new ListTag();

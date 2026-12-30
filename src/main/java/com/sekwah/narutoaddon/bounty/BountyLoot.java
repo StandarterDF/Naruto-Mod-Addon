@@ -3,6 +3,7 @@ package com.sekwah.narutoaddon.bounty;
 import com.sekwah.narutoaddon.item.NarutoItems;
 import com.sekwah.narutoaddon.item.StatScrollItem;
 import com.sekwah.narutoaddon.item.TrainingScrollItem;
+import com.sekwah.narutoaddon.loot.NinjaMobDrops;
 import com.sekwah.narutoaddon.skills.SkillBranch;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
@@ -17,8 +18,10 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Weighted loot tables of the bounty ladder. One kill rolls at most one stack, always count one:
- * the tier's drop chance decides whether anything falls, then a weighted pick decides what.
+ * Weighted loot tables of the bounty ladder. One promised reward is rolled per kill: the tier's
+ * drop chance decides whether it falls, then a weighted pick decides what. Stackable supplies
+ * come as a bundle whose size grows with the tier (see {@code NinjaMobDrops}); unique items
+ * such as Minato's kunai, chakra batteries or scrolls always drop as one copy.
  *
  * <p>Weights are relative, not percentages. Variant rows (a stat scroll, an ANBU mask, a flak
  * jacket, a named Mist blade) resolve to one concrete item when the note is written, so the
@@ -183,11 +186,13 @@ public final class BountyLoot {
     }
 
     /**
-     * Builds the one stack a slain target drops: the exact item printed on the note, always one
-     * piece. A technique scroll rolls its technique on the spot and leans towards arts the killer
-     * does not know yet, the same way chest scrolls do.
+     * Builds the stack a slain target drops for its promised reward: the exact item printed on
+     * the note, in a bundle sized by the contract tier for stackable supplies and one copy for
+     * unique gear. A technique scroll rolls its technique on the spot and leans towards arts the
+     * killer does not know yet, the same way chest scrolls do.
      */
-    public static ItemStack createDrop(String itemId, RandomSource random, @Nullable Player killer) {
+    public static ItemStack createDrop(String itemId, int tier, RandomSource random,
+                                       @Nullable Player killer) {
         ResourceLocation key = ResourceLocation.tryParse(itemId);
         Item item = key == null ? null : ForgeRegistries.ITEMS.getValue(key);
         if (item == null || item == Items.AIR) {
@@ -199,7 +204,8 @@ public final class BountyLoot {
         if (item instanceof StatScrollItem statScroll) {
             return statScroll.createRolled();
         }
-        return new ItemStack(item);
+        int count = NinjaMobDrops.countForBountyDrop(item, tier, random);
+        return new ItemStack(item, count);
     }
 
     private static Entry pick(List<Entry> entries, RandomSource random) {

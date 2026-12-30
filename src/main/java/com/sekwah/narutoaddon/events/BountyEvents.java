@@ -6,6 +6,7 @@ import com.sekwah.narutoaddon.bounty.BountyLoot;
 import com.sekwah.narutoaddon.bounty.BountyTier;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
+import com.sekwah.narutoaddon.item.NarutoItems;
 import com.sekwah.narutoaddon.network.AddonDataSync;
 import com.sekwah.narutoaddon.util.KillCredit;
 import com.sekwah.narutoaddon.util.MobArts;
@@ -43,6 +44,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.registries.ForgeRegistries;
 
+import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -58,9 +60,10 @@ import java.util.UUID;
  * <p>Reward rules: only the player who lands the killing blow (or whose clone or technique does)
  * is paid. The experience roll from the tier ladder is multiplied by that player's share of the
  * total damage dealt to the target, so a kill-steal pays little while a solo kill pays the full
- * amount. The item drop keeps the tier's fixed chance and falls at the target's feet, one stack
- * of one item. A target killed by nobody in particular (lava, void) puts the contract back on
- * the trail so it can be hunted again.</p>
+ * amount. The promised item drop keeps the tier's fixed chance and falls at the target's feet in
+ * a bundle sized by the tier (one copy for unique gear); a separate supply bundle always drops
+ * beside it. A target killed by nobody in particular (lava, void) puts the contract back on the
+ * trail so it can be hunted again.</p>
  */
 @Mod.EventBusSubscriber(modid = "narutoaddon", bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class BountyEvents {
@@ -68,17 +71,25 @@ public final class BountyEvents {
     /** How close the contract holder has to come to the marked point before the target appears. */
     private static final int TRIGGER_DISTANCE = 48;
 
+    /** Chance for a rank-one bounty target to leave the Earth Breath scroll at its feet. */
+    private static final float EARTH_BREATH_DROP_CHANCE = 0.25f;
+
     /** Leaving the target this far behind abandons the hunt: the target is removed and the contract fails. */
     private static final double ABANDON_DISTANCE = 500.0d;
 
     /** How far from the target players see its boss bar. */
     private static final int BOSS_BAR_DISTANCE = 64;
 
+    /** How long a dead or vanished target may stay unresolved before the contract is settled. */
+    private static final int STUCK_GRACE_TICKS = 40;
+
     private static final String TRACKER_TAG = "narutoaddon:bounty_tracker";
     private static final String TOTAL_KEY = "Total";
     private static final String PLAYERS_KEY = "Players";
-    /** Player credited for the lethal blow, recorded while the pending kill credit is still fresh. */
+    /** Player credited for the latest damaging blow and the tick it landed, for fallback kills. */
     private static final String LAST_HIT_KEY = "narutoaddon:bounty_last_hit";
+    private static final String LAST_HIT_TICK_KEY = "narutoaddon:bounty_last_hit_tick";
+    private static final int LAST_HIT_GRACE_TICKS = 200;
 
     private BountyEvents() {
     }
@@ -87,6 +98,9 @@ public final class BountyEvents {
     }
 
     private static final Map<UUID, BossBarState> BARS = new HashMap<>();
+
+    /** Contracts whose spawned target has gone missing or died without the contract settling yet. */
+    private static final Map<UUID, Long> MISSING_SINCE = new HashMap<>();
 
     // ---------------------------------------------------------------------------------------------
     // Damage attribution and death payout
@@ -123,9 +137,11 @@ public final class BountyEvents {
             String key = contributor.toString();
             players.putDouble(key, players.getDouble(key) + effective);
             tracker.put(PLAYERS_KEY, players);
-            if (amount >= health) {
-                data.putString(LAST_HIT_KEY, key);
-            }
+            // Keep the latest player who actually damaged the target: a kill finished by its own
+            // burn/fall after a technique (Rasengan's release, fire coating) carries no attacker
+            // in the death source and would otherwise be treated as nobody's kill.
+            data.putString(LAST_HIT_KEY, key);
+            data.putLong(LAST_HIT_TICK_KEY, victim.level().getGameTime());
         }
         data.put(TRACKER_TAG, tracker);
     }
@@ -139,12 +155,24 @@ public final class BountyEvents {
         if (!MobArts.isContractTarget(mob)) {
             return;
         }
+        if (!(mob.level() instanceof ServerLevel level)) {
+            return;
+        }
+        resolveTargetDeath(level, mob, event.getSource());
+    }
+
+    /**
+     * Pays for a contract target's death and settles its contract. Safe to call again while the
+     * contract is still spawned: the state check keeps a retry from paying twice.
+     */
+    private static void resolveTargetDeath(ServerLevel level, Mob mob, @Nullable DamageSource source) {
         MinecraftServer server = mob.getServer();
-        if (server == null || !(mob.level() instanceof ServerLevel level)) {
+        if (server == null) {
             return;
         }
         CompoundTag data = mob.getPersistentData();
         removeBossBar(mob.getUUID());
+        MISSING_SINCE.remove(parseUuid(data.getString(MobArts.TAG_CONTRACT_ID)));
 
         UUID contractId = parseUuid(data.getString(MobArts.TAG_CONTRACT_ID));
         UUID ownerId = parseUuid(data.getString(MobArts.TAG_CONTRACT_OWNER));
@@ -158,12 +186,14 @@ public final class BountyEvents {
         BountyContract contract = ownerData == null ? null
                 : ownerData.getBountyData().find(contractId);
 
-        Player killer = BossMilestoneEvents.resolveKillingPlayer(mob, event.getSource());
+        Player killer = BossMilestoneEvents.resolveKillingPlayer(mob, source);
         if (killer == null) {
-            // Techniques and clone arms carry no player in the damage source. The lethal blow's
-            // contributor was recorded in the damage event before the one-shot pending credit was
-            // consumed; fall back to the pending mark itself for damage paths that skip it.
+            // Environment finished the target (its own fire, a launch into fall damage) or a
+            // technique carried no attacker: credit the last player who damaged it recently.
             UUID lastHit = parseUuid(data.getString(LAST_HIT_KEY));
+            if (lastHit != null && !lastHitFresh(data, level.getGameTime())) {
+                lastHit = null;
+            }
             if (lastHit == null) {
                 lastHit = KillCredit.consumePending(mob, level.getGameTime());
             }
@@ -176,11 +206,7 @@ public final class BountyEvents {
             // Nobody's kill: lava, a fall or a stray arrow. Put the contract back on the trail.
             if (owner != null && contract != null
                     && contract.getState() == BountyContract.STATE_SPAWNED) {
-                contract.setState(BountyContract.STATE_READY);
-                contract.setMobUuid("");
-                AddonDataSync.send(owner);
-                owner.displayClientMessage(Component.translatable("naruto.bounty.reset",
-                        Component.literal(contract.getName())).withStyle(ChatFormatting.YELLOW), false);
+                resetContract(owner, contract);
             }
             return;
         }
@@ -190,16 +216,17 @@ public final class BountyEvents {
         double dealt = tracker.getCompound(PLAYERS_KEY).getDouble(killerPlayer.getUUID().toString());
         double share = total > 0.0d ? Mth.clamp(dealt / total, 0.0d, 1.0d) : 1.0d;
         int levels = Math.max(1, (int) Math.round(xpRoll * share));
-        killerPlayer.giveExperienceLevels(levels);
+        int experience = levels * BountyContract.EXPERIENCE_PER_LEVEL;
+        killerPlayer.giveExperiencePoints(experience);
 
         Component targetName = mob.getCustomName() != null ? mob.getCustomName().copy()
                 : Component.literal(mob.getType().getDescription().getString());
         killerPlayer.displayClientMessage(Component.translatable("naruto.bounty.done",
-                targetName, levels).withStyle(ChatFormatting.GREEN), false);
+                targetName, experience).withStyle(ChatFormatting.GREEN), false);
 
         BountyTier rules = BountyTier.byId(tier);
         if (level.random.nextFloat() < rules.dropChance()) {
-            ItemStack drop = BountyLoot.createDrop(rewardId, level.random, killerPlayer);
+            ItemStack drop = BountyLoot.createDrop(rewardId, tier, level.random, killerPlayer);
             if (!drop.isEmpty()) {
                 ItemEntity dropEntity = new ItemEntity(level, mob.getX(), mob.getY() + 0.4d,
                         mob.getZ(), drop);
@@ -208,6 +235,20 @@ public final class BountyEvents {
                 killerPlayer.displayClientMessage(Component.translatable("naruto.bounty.drop",
                         drop.getHoverName()).withStyle(ChatFormatting.GOLD), false);
             }
+        }
+        // Beside the promised reward every target leaves a bundle of ninja supplies; its size
+        // and the rarity of the pool grow with the tier (T1-T2 mini-bosses, T3-T5 bosses).
+        com.sekwah.narutoaddon.loot.NinjaMobDrops.dropBountyKit(level, mob, tier, level.random);
+        // The scroll of Earth Breath is a separate rare find from rank-one targets: one in four
+        // kills leaves it on the ground in addition to whatever the note itself promised.
+        if (rules == BountyTier.T1 && level.random.nextFloat() < EARTH_BREATH_DROP_CHANCE) {
+            ItemStack scroll = new ItemStack(NarutoItems.SCROLL_EARTH_BREATH.get());
+            ItemEntity dropEntity = new ItemEntity(level, mob.getX(), mob.getY() + 0.4d,
+                    mob.getZ(), scroll);
+            dropEntity.setDefaultPickUpDelay();
+            level.addFreshEntity(dropEntity);
+            killerPlayer.displayClientMessage(Component.translatable("naruto.bounty.drop",
+                    scroll.getHoverName()).withStyle(ChatFormatting.GOLD), false);
         }
         level.playSound(null, killerPlayer.getX(), killerPlayer.getY(), killerPlayer.getZ(),
                 SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.8f, 1.0f);
@@ -225,6 +266,100 @@ public final class BountyEvents {
                 }
             }
         }
+    }
+
+    private static boolean lastHitFresh(CompoundTag data, long now) {
+        if (!data.contains(LAST_HIT_TICK_KEY)) {
+            return true;
+        }
+        long last = data.getLong(LAST_HIT_TICK_KEY);
+        return now < last || now - last <= LAST_HIT_GRACE_TICKS;
+    }
+
+    /**
+     * Keeps a spawned contract pointing at the body after a transformation (henge disguise or
+     * restore) replaces the entity with a new UUID. Matches by the contract id stored on the body,
+     * so a body whose tags are carried over from the pre-transformation snapshot still updates the
+     * contract even when the old UUID was already replaced once.
+     */
+    public static void retargetSpawnedContract(Mob source, Entity newEntity) {
+        CompoundTag data = source.getPersistentData();
+        UUID contractId = parseUuid(data.getString(MobArts.TAG_CONTRACT_ID));
+        UUID ownerId = parseUuid(data.getString(MobArts.TAG_CONTRACT_OWNER));
+        if (contractId == null || ownerId == null) {
+            return;
+        }
+        MinecraftServer server = source.getServer();
+        if (server == null) {
+            return;
+        }
+        ServerPlayer owner = server.getPlayerList().getPlayer(ownerId);
+        if (owner == null) {
+            return;
+        }
+        INinjaData ownerData = owner.getCapability(NinjaCapabilityHandler.NINJA_DATA).resolve().orElse(null);
+        if (ownerData == null) {
+            return;
+        }
+        BountyContract contract = ownerData.getBountyData().find(contractId);
+        if (contract == null || contract.getState() != BountyContract.STATE_SPAWNED) {
+            return;
+        }
+        contract.setMobUuid(newEntity.getUUID().toString());
+        contract.setMobPos(newEntity.getX(), newEntity.getY(), newEntity.getZ());
+        AddonDataSync.send(owner);
+    }
+
+    /** Returns a spawned contract whose target is gone to the search state at its marked spot. */
+    private static void resetContract(ServerPlayer owner, BountyContract contract) {
+        contract.setState(BountyContract.STATE_READY);
+        contract.setMobUuid("");
+        contract.setMobPos(contract.getX() + 0.5d, contract.getY(), contract.getZ() + 0.5d);
+        AddonDataSync.send(owner);
+        owner.displayClientMessage(Component.translatable("naruto.bounty.reset",
+                Component.literal(contract.getName())).withStyle(ChatFormatting.YELLOW), false);
+    }
+
+    /**
+     * Holder chose to give up a contract from the tablet: the spawned target (if any) is removed
+     * and the contract is marked failed, so it can be dismissed like any other finished hunt.
+     */
+    public static boolean abandonFromTablet(ServerPlayer owner, UUID contractId) {
+        INinjaData data = owner.getCapability(NinjaCapabilityHandler.NINJA_DATA).resolve().orElse(null);
+        if (data == null) {
+            return false;
+        }
+        BountyData bounties = data.getBountyData();
+        BountyContract contract = bounties.find(contractId);
+        if (contract == null || !contract.isActive()) {
+            return false;
+        }
+        if (contract.getState() == BountyContract.STATE_SPAWNED) {
+            ServerLevel level = bountyLevel(owner, contract);
+            if (level != null) {
+                discardSpawnedTarget(level, contract, parseUuid(contract.getMobUuid()), null);
+            }
+        }
+        if (!bounties.abandon(contractId)) {
+            return false;
+        }
+        AddonDataSync.send(owner);
+        owner.displayClientMessage(Component.translatable("naruto.bounty.abandoned",
+                Component.literal(contract.getName())).withStyle(ChatFormatting.RED), false);
+        return true;
+    }
+
+    @Nullable
+    private static ServerLevel bountyLevel(ServerPlayer owner, BountyContract contract) {
+        if (owner.getServer() == null) {
+            return null;
+        }
+        ResourceLocation key = ResourceLocation.tryParse(contract.getDimension());
+        if (key == null) {
+            return null;
+        }
+        return owner.getServer().getLevel(ResourceKey.create(
+                net.minecraft.core.registries.Registries.DIMENSION, key));
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -272,13 +407,50 @@ public final class BountyEvents {
                                 changed = true;
                                 continue;
                             }
+                            long now = level.getGameTime();
                             Entity target = level.getEntity(mobId);
                             if (target != null && !target.isAlive()) {
-                                // The death handler resolves the contract; wait for it instead of
-                                // mistaking a dying target for a vanished one.
+                                // The death handler normally settles the contract right away; if the
+                                // death event was skipped or could not resolve the owner, settle it
+                                // here after a short grace instead of leaving the hunt stuck forever.
+                                Long since = MISSING_SINCE.putIfAbsent(contract.getId(), now);
+                                if (since == null) {
+                                    since = now;
+                                }
+                                if (now - since >= STUCK_GRACE_TICKS) {
+                                    MISSING_SINCE.remove(contract.getId());
+                                    if (target instanceof Mob deadMob
+                                            && contract.getState() == BountyContract.STATE_SPAWNED) {
+                                        resolveTargetDeath(level, deadMob, null);
+                                    }
+                                    if (contract.getState() == BountyContract.STATE_SPAWNED) {
+                                        resetContract(player, contract);
+                                        changed = true;
+                                    }
+                                }
                                 continue;
                             }
-                            if (target != null) {
+                            if (target == null) {
+                                // A target out of loaded chunks is not gone; only a loaded, empty
+                                // chunk proves the entity vanished (e.g. removed without a death).
+                                int chunkX = Mth.floor(contract.getMobX()) >> 4;
+                                int chunkZ = Mth.floor(contract.getMobZ()) >> 4;
+                                if (level.hasChunk(chunkX, chunkZ)) {
+                                    Long since = MISSING_SINCE.putIfAbsent(contract.getId(), now);
+                                    if (since == null) {
+                                        since = now;
+                                    }
+                                    if (now - since >= STUCK_GRACE_TICKS) {
+                                        MISSING_SINCE.remove(contract.getId());
+                                        resetContract(player, contract);
+                                        changed = true;
+                                        continue;
+                                    }
+                                } else {
+                                    MISSING_SINCE.remove(contract.getId());
+                                }
+                            } else {
+                                MISSING_SINCE.remove(contract.getId());
                                 contract.setMobPos(target.getX(), target.getY(), target.getZ());
                             }
                             double dx = contract.getMobX() - player.getX();
@@ -353,6 +525,19 @@ public final class BountyEvents {
      */
     private static void abandonContract(ServerLevel level, BountyContract contract, ServerPlayer owner,
                                         UUID mobId, Entity loadedTarget) {
+        discardSpawnedTarget(level, contract, mobId, loadedTarget);
+        contract.setState(BountyContract.STATE_FAILED);
+        contract.setMobUuid("");
+        owner.displayClientMessage(Component.translatable("naruto.bounty.abandoned",
+                Component.literal(contract.getName())).withStyle(ChatFormatting.RED), false);
+    }
+
+    /** Removes a spawned contract target from the world and clears its boss bar. */
+    private static void discardSpawnedTarget(ServerLevel level, BountyContract contract,
+                                             UUID mobId, @Nullable Entity loadedTarget) {
+        if (mobId == null) {
+            return;
+        }
         Entity target = loadedTarget;
         if (target == null) {
             int chunkX = Mth.floor(contract.getMobX()) >> 4;
@@ -364,10 +549,6 @@ public final class BountyEvents {
         if (target != null && target.isAlive()) {
             target.discard();
         }
-        contract.setState(BountyContract.STATE_FAILED);
-        contract.setMobUuid("");
-        owner.displayClientMessage(Component.translatable("naruto.bounty.abandoned",
-                Component.literal(contract.getName())).withStyle(ChatFormatting.RED), false);
     }
 
     private static void createBossBar(Mob mob, BountyTier tier) {

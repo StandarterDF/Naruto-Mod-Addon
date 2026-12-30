@@ -132,7 +132,7 @@ public class BountyNoteItem extends Item {
         tooltip.add(Component.translatable("naruto.bounty.note.coords",
                         contract.getX(), contract.getY(), contract.getZ())
                 .withStyle(ChatFormatting.AQUA));
-        tooltip.add(Component.translatable("naruto.bounty.note.xp", contract.getXpReward())
+        tooltip.add(Component.translatable("naruto.bounty.note.xp", contract.getExperienceReward())
                 .withStyle(ChatFormatting.GREEN));
         ResourceLocation rewardId = ResourceLocation.tryParse(contract.getRewardItem());
         var reward = rewardId == null ? null : ForgeRegistries.ITEMS.getValue(rewardId);

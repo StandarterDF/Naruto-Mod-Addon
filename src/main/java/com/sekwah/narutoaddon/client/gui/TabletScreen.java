@@ -11,6 +11,7 @@ import com.sekwah.narutoaddon.client.gui.flat.FlatCardButton;
 import com.sekwah.narutoaddon.client.gui.flat.FlatScrollArea;
 import com.sekwah.narutoaddon.client.gui.flat.FlatTheme;
 import com.sekwah.narutoaddon.network.PacketHandler;
+import com.sekwah.narutoaddon.network.c2s.ServerBountyAbandonPacket;
 import com.sekwah.narutoaddon.network.c2s.ServerBountyRemovePacket;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -35,8 +36,8 @@ import java.util.UUID;
  * its coordinates, distance, reward and the rumours the note leaked.
  *
  * <p>Data comes from the local player's synced {@link BountyData}, so the screen updates on its
- * own when the server changes a contract. Dismissing a finished contract goes through a C2S
- * packet; active contracts cannot be removed.</p>
+ * own when the server changes a contract. The action button dismisses a finished contract or
+ * gives up an active one through C2S packets.</p>
  */
 public class TabletScreen extends Screen {
 
@@ -55,7 +56,7 @@ public class TabletScreen extends Screen {
 
     private final FlatScrollArea list = new FlatScrollArea();
     private String selectedId = "";
-    private FlatCardButton removeButton;
+    private FlatCardButton actionButton;
 
     private TabletScreen() {
         super(Component.translatable("naruto.bounty.tablet.title"));
@@ -145,15 +146,15 @@ public class TabletScreen extends Screen {
         this.list.setBounds(this.contentsLeft(), this.listTop(), this.dividerX() - this.contentsLeft() - 4,
                 this.pageBottom() - this.listTop());
         int bottom = this.panelTop() + this.panelHeight();
-        this.removeButton = this.addRenderableWidget(new FlatCardButton(this.pageRight() - 124,
-                bottom - 19, 62, 14, Component.translatable("naruto.bounty.tablet.remove"),
-                this::removeSelected));
-        this.removeButton.active = false;
+        this.actionButton = this.addRenderableWidget(new FlatCardButton(this.pageRight() - 132,
+                bottom - 19, 70, 14, Component.translatable("naruto.bounty.tablet.remove"),
+                this::actionSelected));
+        this.actionButton.active = false;
         this.addRenderableWidget(new FlatCardButton(this.pageRight() - 58, bottom - 19, 50, 14,
                 Component.translatable("naruto.guide.close"), this::onClose));
     }
 
-    private void removeSelected() {
+    private void actionSelected() {
         if (this.selectedId.isEmpty()) {
             return;
         }
@@ -163,7 +164,16 @@ public class TabletScreen extends Screen {
         } catch (IllegalArgumentException broken) {
             return;
         }
-        PacketHandler.sendToServer(new ServerBountyRemovePacket(id));
+        BountyData data = localBounties();
+        BountyContract selected = data == null ? null : data.find(id);
+        if (selected == null) {
+            return;
+        }
+        if (selected.isActive()) {
+            PacketHandler.sendToServer(new ServerBountyAbandonPacket(id));
+        } else {
+            PacketHandler.sendToServer(new ServerBountyRemovePacket(id));
+        }
         this.selectedId = "";
         Minecraft.getInstance().getSoundManager()
                 .play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN, 0.8f));
@@ -245,8 +255,11 @@ public class TabletScreen extends Screen {
         this.renderDetails(graphics, selected);
         this.renderFooter(graphics, contracts);
 
-        if (this.removeButton != null) {
-            this.removeButton.active = selected != null && selected.isFinished();
+        if (this.actionButton != null) {
+            boolean activeContract = selected != null && selected.isActive();
+            this.actionButton.active = selected != null;
+            this.actionButton.setMessage(Component.translatable(activeContract
+                    ? "naruto.bounty.tablet.abandon" : "naruto.bounty.tablet.remove"));
         }
         super.render(graphics, mouseX, mouseY, partialTick);
     }
@@ -336,7 +349,7 @@ public class TabletScreen extends Screen {
         lines.add(new DetailLine(Component.translatable("naruto.bounty.tablet.reward_title")
                 .withStyle(net.minecraft.ChatFormatting.BOLD), FlatTheme.TEXT));
         lines.add(new DetailLine(Component.translatable("naruto.bounty.tablet.xp",
-                contract.getXpReward()), FlatTheme.GOOD));
+                contract.getExperienceReward()), FlatTheme.GOOD));
         Component itemName = rewardName(contract.getRewardItem());
         int percent = Math.round(tier.dropChance() * 100.0f);
         lines.add(new DetailLine(Component.translatable("naruto.bounty.tablet.item",
