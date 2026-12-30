@@ -72,6 +72,58 @@
   }
 
   /* ------------------------------------------------------------------------
+     1b. Мобильное меню разделов (выдвижная панель)
+     ------------------------------------------------------------------------ */
+
+  function initMobileNav() {
+    var head = document.querySelector(".site-head__inner");
+    var side = document.querySelector(".side");
+    if (!head || !side) { return; }
+
+    var toggle = document.createElement("button");
+    toggle.className = "nav-toggle";
+    toggle.type = "button";
+    toggle.textContent = "☰";
+    toggle.setAttribute("aria-controls", "wiki-side");
+    toggle.setAttribute("aria-expanded", "false");
+
+    function label() {
+      toggle.setAttribute(
+        "aria-label",
+        window.NARUTO_I18N ? window.NARUTO_I18N.t("Разделы вики", "Wiki sections") : "Разделы вики"
+      );
+    }
+    label();
+    document.addEventListener("naruto-lang", label);
+
+    side.id = "wiki-side";
+    head.insertBefore(toggle, head.firstChild);
+
+    var backdrop = document.createElement("div");
+    backdrop.className = "nav-backdrop";
+    document.body.appendChild(backdrop);
+
+    function setOpen(open) {
+      document.body.classList.toggle("nav-open", open);
+      toggle.setAttribute("aria-expanded", open ? "true" : "false");
+    }
+
+    toggle.addEventListener("click", function () {
+      setOpen(!document.body.classList.contains("nav-open"));
+    });
+    backdrop.addEventListener("click", function () { setOpen(false); });
+    side.addEventListener("click", function (event) {
+      if (event.target && event.target.closest && event.target.closest("a[href]")) { setOpen(false); }
+    });
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape" && document.body.classList.contains("nav-open")) { setOpen(false); }
+    });
+    window.addEventListener("resize", function () {
+      if (window.innerWidth > 900) { setOpen(false); }
+    });
+  }
+
+  /* ------------------------------------------------------------------------
      2. Поиск
      ------------------------------------------------------------------------ */
 
@@ -345,6 +397,7 @@
 
   function init() {
     markActiveNav();
+    initMobileNav();
     initSearch();
     initTocSpy();
     initHeadingLinks();

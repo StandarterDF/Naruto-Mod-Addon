@@ -74,6 +74,8 @@ body {
 
 img { max-width: 100%; }
 
+h1, h2, h3 { overflow-wrap: break-word; }
+
 a { color: var(--accent-hi); text-decoration: none; text-underline-offset: 3px; }
 a:hover { color: var(--accent); text-decoration: underline; }
 a:focus-visible, button:focus-visible, input:focus-visible, summary:focus-visible {
@@ -605,7 +607,7 @@ kbd {
 
 /* Двухколоночная сетка блоков ---------------------------------------------- */
 
-.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; margin: 0 0 16px; }
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 14px; margin: 0 0 16px; }
 .cols > * { margin: 0; }
 
 .panel {
@@ -801,6 +803,27 @@ h2:hover .hlink, h3:hover .hlink, .hlink:focus-visible { color: var(--accent); }
    9. Адаптив
    --------------------------------------------------------------------------- */
 
+/* Кнопка мобильного меню и затемнение (элементы добавляет app.js) */
+.nav-toggle {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  font: inherit;
+  font-size: 18px;
+  line-height: 1;
+  color: var(--text-dim);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.nav-toggle:hover { color: var(--accent-hi); border-color: var(--accent-dim); }
+.nav-backdrop { display: none; }
+
 @media (max-width: 1080px) {
   .layout { grid-template-columns: 1fr; gap: 0; }
   .side {
@@ -834,6 +857,94 @@ h2:hover .hlink, h3:hover .hlink, .hlink:focus-visible { color: var(--accent); }
   .doc__meta { font-size: 12px; gap: 4px 10px; }
   .tbl { font-size: 12.5px; }
   .tbl th, .tbl td { padding: 6px 8px; }
+}
+
+/* Телефоны и узкие планшеты: меню — выдвижная панель, шапка в одну строку */
+@media (max-width: 900px) {
+  .nav-toggle { display: inline-flex; }
+  .site-head__inner { gap: 8px; padding: 0 10px; }
+  .site-head__spacer { display: none; }
+  .head-link { display: none; }
+  .brand { flex: none; gap: 6px; }
+  .search { flex: 1 1 auto; width: auto; min-width: 0; }
+  .search__hint { display: none; }
+  .search__panel {
+    position: fixed;
+    top: calc(var(--head-h) + 6px);
+    left: 8px;
+    right: 8px;
+    max-height: calc(100vh - var(--head-h) - 20px);
+    max-height: calc(100dvh - var(--head-h) - 20px);
+  }
+
+  .side {
+    position: fixed;
+    top: var(--head-h);
+    left: 0;
+    bottom: 0;
+    width: min(320px, 86vw);
+    max-height: none;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 14px 12px 30px;
+    background: var(--panel);
+    border-right: 1px solid var(--border);
+    border-bottom: 0;
+    box-shadow: var(--shadow);
+    z-index: 70;
+    display: block;
+    transform: translateX(-105%);
+    visibility: hidden;
+    transition: transform 0.2s ease, visibility 0.2s;
+  }
+  body.nav-open .side { transform: none; visibility: visible; }
+  body.nav-open { overflow: hidden; }
+  .nav-backdrop {
+    display: block;
+    position: fixed;
+    inset: var(--head-h) 0 0 0;
+    z-index: 55;
+    background: rgba(5, 6, 9, 0.62);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+  }
+  body.nav-open .nav-backdrop { opacity: 1; pointer-events: auto; }
+  .side__group { margin: 0 0 14px; }
+  .side__label { padding: 0 10px; }
+  .side__link {
+    display: flex;
+    padding: 9px 10px;
+    font-size: 14.5px;
+    border-left: 2px solid transparent;
+  }
+  .side__link.is-active { border-left-color: var(--accent); box-shadow: none; }
+  .side__note { display: block; padding: 4px 10px 0; }
+
+  .tbl-wrap { -webkit-overflow-scrolling: touch; }
+  .doc a { overflow-wrap: break-word; }
+}
+
+@media (max-width: 560px) {
+  .brand > span:last-child { display: none; }
+  .brand__mark { font-size: 24px; }
+  .page-toc { padding: 10px 12px 12px; }
+  .page-toc li { font-size: 13px; }
+  .kv { grid-template-columns: 1fr; gap: 2px 0; }
+  .kv dt { white-space: normal; margin-top: 8px; }
+  .kv dt:first-child { margin-top: 0; }
+  .doc__meta { padding-top: 10px; }
+  .tbl th, .tbl td { padding: 5px 7px; }
+  .site-foot { padding: 22px 14px 28px; }
+  .site-foot__inner { gap: 16px 24px; }
+  .site-foot__col { min-width: 140px; }
+}
+
+@media (max-width: 380px) {
+  body { font-size: 14.5px; }
+  h1 { font-size: 21px; }
+  h2 { font-size: 17px; }
+  .search__input { font-size: 13px; }
 }
 
 /* ---------------------------------------------------------------------------
