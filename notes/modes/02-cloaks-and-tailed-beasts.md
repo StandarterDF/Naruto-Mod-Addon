@@ -17,7 +17,7 @@
 | Совершенный плащ `perfect_cloak` | toggle | `2133` | `ability:tailed_cloak` | сосуд (целостность ≥ 40) |
 | Шар хвостатого зверя `tailed_ball` | channeled | `3213` | `ability:perfect_cloak` | beast chakra в теле (см. §7) |
 | Хвостатый плащ `tailed_cloak` | toggle | `3231` | `ability:chakra_cloak` | активный Плащ чакры |
-| Переноска зверя `beast_carry` | toggle | `23112` | независимая (`independent`) | — |
+| Переноска зверя `beast_carry` | toggle | `13` (удержание) | независимая (`independent`) | — |
 
 Техники освоения (TechniqueDependencies): `chakra_cloak` требует `chakra_charge`; `tailed_cloak`
 вес 0.30 от `chakra_cloak`; `perfect_cloak` вес 0.25 от `chakra_cloak` + 0.25 от `tailed_cloak`;
@@ -291,7 +291,7 @@ MIN_INTEGRITY (40)`, иначе `jutsu.fail.seal_vessel.weak`. Уже надет
 
 ## 8. Переноска зверя `beast_carry`
 
-**Класс:** `BeastCarryAbility`. **Тип:** `TOGGLE`. **Комбо:** `23112`.
+**Класс:** `BeastCarryAbility`. **Тип:** `TOGGLE`. **Комбо:** `13` (удержание).
 
 Вход (при пустых руках): цель — сущность в `RANGE 4.0` блоках:
 

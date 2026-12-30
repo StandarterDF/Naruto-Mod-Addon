@@ -82,7 +82,7 @@
 | `narutoaddon:tailed_ball` | channeled | `3213` | 0.5/тик (открытие 80) | шар хвостатого зверя | `TailedBallAbility.java` |
 | `narutoaddon:seal_vessel` | instant (ритуал) | `2122` | разовый 190 | печать-сосуд, целостность | `SealVesselAbility.java` |
 | `narutoaddon:seal_break` | instant | `2132` | разовый | разрыв печати, свип каждые 20 тиков | `SealBreakAbility.java` |
-| `narutoaddon:beast_carry` | toggle | `23112` | 0.15/тик × вес | переноска существа | `BeastCarryAbility.java` |
+| `narutoaddon:beast_carry` | toggle | `13` (удержание) | 0.15/тик × вес | переноска существа | `BeastCarryAbility.java` |
 
 ## 4. Устойчивые трансформации тела (toggle/флаги)
 
@@ -131,7 +131,6 @@
 | `narutoaddon:item_attraction` | `3121` (shift) | 0.1 + 0.5*items/тик | притяжение предметов | `ItemAttractionAbility.java` |
 | `narutoaddon:ore_vein_mining` | `2312` | 0.05/тик | жила руды | `OreVeinMiningAbility.java` |
 | `narutoaddon:wide_dig` | `311` | по действию | широкая копка 3×3 | `WideDigAbility.java` |
-| `narutoaddon:clone_sacrifice` | `1223` | 0.2/тик | подмена жизнью клона | `CloneSacrificeAbility.java` |
 | `narutoaddon:clone_sparring` | `2211` | 0.4/тик | спарринг с клоном | `CloneSparringAbility.java` |
 | `narutoaddon:senrigan_deathmark` | `3112` (shift) | 0 | метка смерти | `SenriganDeathmarkAbility.java` |
 | `narutoaddon:senrigan_evasion` | `3121` (click) | 0.5/тик + 5/удар | уклонение от снарядов | `SenriganEvasionAbility.java` |

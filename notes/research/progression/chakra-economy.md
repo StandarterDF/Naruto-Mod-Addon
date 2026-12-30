@@ -333,7 +333,7 @@ K ≈ 0.0082 чакры/с²
 | `chakraHardCap` | 500 | safety cap пула |
 | `treeChakraDiminishing` | true | мягкое снижение поздних бонусов |
 | `cloneChakraCapacityCap` | 200 | предел бонуса пула от медитации |
-| `cloneRecoveryFalloff` | 0.5 | рост регена после первого клона |
+| `cloneRecoveryFalloff` | — | удалена: пассивный реген медитации 1–3% макс./с от пары |
 | `batteryCuriosSlotEnabled` | true | слот `chakra_battery` в Curios |
 | `batteryHudSumEnabled` | true | бар показывает `пул + батареи` |
 | `batteryUpkeepFromCuriosFirst` | true | подпитка upkeep сначала из Curios |

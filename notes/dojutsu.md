@@ -488,7 +488,15 @@ toggle (иначе удержание гасило только что откр�
   `NarutoConfig.byakuganScreenFx` отключает его вместе с венами. Файл `shaders/post/byakugan.json`
   оставлен неиспользуемым;
 - HUD `client/ByakuganVisionOverlay` рисует `textures/gui/byakugan_veins.png` (сгенерирован
-  `tools/gen_byakugan_veins.py`, только stdlib) после хотбара, с пульсацией альфы; центр текстуры прозрачный.
+  `tools/gen_byakugan_veins.py`, только stdlib) ванильным шейдером `position_tex` с временной GUI-ортопроекцией
+  на `RenderLevelStageEvent.AFTER_LEVEL` (после грейда, до HUD; вызов из `ByakuganPostEffect.onRenderLevelStage`),
+  с пульсацией альфы через `setShaderColor`; центр текстуры прозрачный. Полное GL-состояние (framebuffer,
+  матрицы, маски, depth/blend/cull/scissor, shader, `shaderTextures[0]`, активный текстурный юнит) возвращается
+  после прохода. Раньше рисовался в `RenderGuiEvent.Pre` через `GuiGraphics.blit` — это ломало террейн миникарты
+  Xaero (оставались только компас и стрелка), хотя состояние RenderSystem и возвращалось.
+- Экранные эффекты Бьякугана разделены под `byakuganScreenEffects` двумя под-флагами:
+  `byakuganGradeEffect` (пост-грейд `ByakuganPostEffect`; сохраняет и возвращает полное GL-состояние,
+  включая framebuffer, depth func, маски, shader/texture slot) и `byakuganVeinOverlay` (вены).
 
 ### Закрытие глаза
 (`AddonNinjaData.getToggleAbilityData()`), включённая комбо — в наборе базовой капибилити
