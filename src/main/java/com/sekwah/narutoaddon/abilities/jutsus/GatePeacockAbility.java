@@ -4,6 +4,10 @@ import com.sekwah.narutoaddon.NarutoAddonMod;
 import com.sekwah.narutoaddon.abilities.Ability;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.friends.Friends;
+import com.sekwah.narutoaddon.util.ChakraScaling;
+import com.sekwah.narutoaddon.util.KillCredit;
+import com.sekwah.narutoaddon.util.ScalingDamage;
+import com.sekwah.narutoaddon.util.Targeting;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -11,8 +15,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
@@ -24,21 +27,13 @@ import net.minecraft.world.phys.Vec3;
 import java.util.List;
 
 /**
- * The Morning Peacock: the first of the gates' finishing blows.
+ * The Morning Peacock: the single-target finisher of the gates.
  *
- * <p>With three gates open the body is already faster than it can be followed, and speed alone
- * becomes a weapon. The caster crosses the gap and puts a palm into every body on their line eight
- * times before the first blow has finished landing, each one wrapped in flame from the sheer heat of
- * the movement. Nothing about the technique is clever; it is simply more punches than a body can be
- * hit with in one breath.</p>
- *
- * <p>The blows run straight through whatever stands in front of the caster, up to twenty-four blocks
- * away: everything on that line is caught at once. A wall still stops the technique - a body behind
- * solid cover is never reached.</p>
- *
- * <p>It costs more than stamina. Forcing the arms to move that fast leaves the caster weak for five
- * seconds afterwards, so the flurry is an opening or a finisher, never something to trade blows
- * with.</p>
+ * <p>The caster closes the gap in one burst and lands eight flaming palms on the aimed body before
+ * the first blow has finished landing. Everything on the target's line is no longer caught: the
+ * flurry is aimed at one body, with only a small share of fire splashing onto neighbours within a
+ * couple of blocks. With no target the caster simply dashes forward, which keeps the key useful
+ * for closing distance.</p>
  */
 public class GatePeacockAbility extends Ability implements Ability.Cooldown {
 
@@ -53,21 +48,25 @@ public class GatePeacockAbility extends Ability implements Ability.Cooldown {
     /** How many of the inner gates have to be open before the arms can move this fast. */
     private static final int GATES_REQUIRED = 3;
 
-    /** How far down the line the flurry can be delivered, and what it costs. */
-    private static final double RANGE = 24.0d;
-    /** How close a body's centre has to pass to the line of the blows to be caught by them. */
-    private static final double LINE_RADIUS = 1.0d;
-    private static final float COST = 40.0f;
+    /** How far away the aimed body may be, and how far a dash without a target carries. */
+    private static final double RANGE = 18.0d;
+    private static final double DASH_DISTANCE = 8.0d;
+    private static final double STOP_DISTANCE = 1.6d;
+    private static final float COST = 35.0f;
     private static final int STAMINA_REGEN_DELAY = 20;
-    private static final int COOLDOWN = 400;
+    private static final int COOLDOWN = 240;
 
-    /** Eight palms: physical 2.0 + magic 2.5 per hit, scaled by mastery and open gates. */
+    /** Eight palms: physical 3.0 + magic 3.0 per hit, scaled by mastery and open gates. */
     private static final int HITS = 8;
-    private static final float PHYSICAL_PER_HIT = 2.0f;
-    private static final float MAGIC_PER_HIT = 2.5f;
+    private static final float PHYSICAL_PER_HIT = 3.0f;
+    private static final float MAGIC_PER_HIT = 3.0f;
 
-    /** How long the caster's arms are left shaking after the flurry. */
-    private static final int WEAKNESS_TICKS = 100;
+    /** Share of the target's max health, split across the eight palms and scaled by gates/mastery. */
+    private static final float SHARE_PER_SCALE = 0.045f;
+
+    /** Fire that spills onto bodies packed next to the aimed target. */
+    private static final double SPLASH_RADIUS = 2.0d;
+    private static final float SPLASH_FRACTION = 0.30f;
 
     @Override
     public ActivationType activationType() {
@@ -104,63 +103,126 @@ public class GatePeacockAbility extends Ability implements Ability.Cooldown {
         }
 
         float scale = EightGatesAbility.techniqueScale(ninjaData);
-        float physical = PHYSICAL_PER_HIT * scale;
-        float magic = MAGIC_PER_HIT * scale;
+        LivingEntity target = findTarget(player);
+        if (target == null) {
+            dashForward(level, player);
+            return;
+        }
 
-        Vec3 eye = player.getEyePosition();
+        dashToTarget(level, player, target);
+        strike(level, player, ninjaData, target, scale);
+    }
+
+    /** @return the living body under the caster's gaze inside range, or null. */
+    private static LivingEntity findTarget(Player player) {
+        Entity aimed = Targeting.softTarget(player, RANGE, e -> e instanceof LivingEntity);
+        if (aimed instanceof LivingEntity living && canStrike(player, living)) {
+            return living;
+        }
+        return null;
+    }
+
+    /** Steps most of the way to the target, stopping a body-width short so the flurry stays in reach. */
+    private static void dashToTarget(ServerLevel level, Player player, LivingEntity target) {
+        Vec3 from = player.position();
+        Vec3 to = target.position();
+        double dx = from.x - to.x;
+        double dz = from.z - to.z;
+        double horizontal = Math.sqrt(dx * dx + dz * dz);
+        if (horizontal < 0.01d) {
+            Vec3 look = player.getLookAngle();
+            dx = -look.x;
+            dz = -look.z;
+            horizontal = Math.sqrt(dx * dx + dz * dz);
+        }
+        if (horizontal < 0.01d) {
+            return;
+        }
+        double step = Math.min(horizontal, STOP_DISTANCE);
+        Vec3 destination = new Vec3(to.x + dx / horizontal * step, to.y, to.z + dz / horizontal * step);
+        tryTeleport(level, player, destination);
+    }
+
+    /** A short dash along the look direction, stopped by solid blocks. */
+    private static void dashForward(ServerLevel level, Player player) {
+        Vec3 start = player.position();
         Vec3 look = player.getLookAngle();
-        Vec3 end = eye.add(look.scale(RANGE));
-        AABB area = new AABB(eye, end).inflate(1.5d);
-        List<LivingEntity> caught = level.getEntitiesOfClass(LivingEntity.class, area, t -> canStrike(player, t));
-        for (LivingEntity target : caught) {
-            Vec3 centre = target.position().add(0.0d, target.getBbHeight() * 0.5d, 0.0d);
-            // Distance from the body's centre to the line.
-            Vec3 toCentre = centre.subtract(eye);
-            double along = toCentre.dot(look);
-            if (along < 0.0d || along > RANGE) {
-                continue;
-            }
-            Vec3 onLine = eye.add(look.scale(along));
-            if (onLine.distanceToSqr(centre) > LINE_RADIUS * LINE_RADIUS) {
-                continue;
-            }
-            // No punching through walls: a block between the eye and the body stops the line.
-            BlockHitResult clip = level.clip(new ClipContext(eye, centre,
-                    ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
-            if (clip.getType() == HitResult.Type.BLOCK
-                    && clip.getLocation().distanceToSqr(eye) < centre.distanceToSqr(eye) - 0.25d) {
-                continue;
-            }
+        Vec3 horizontal = new Vec3(look.x, 0.0d, look.z);
+        if (horizontal.lengthSqr() < 0.0001d) {
+            horizontal = look;
+        }
+        horizontal = horizontal.normalize();
+        Vec3 desired = start.add(horizontal.scale(DASH_DISTANCE));
 
-            for (int hit = 0; hit < HITS && target.isAlive(); hit++) {
-                // Every palm has to land: the flurry is one long opening rather than eight separate
-                // blows, so the invulnerability window of the one before is cleared rather than waited
-                // out. Without that only the first of the eight would count.
-                com.sekwah.narutoaddon.util.KillCredit.credit(player, target);
-                target.invulnerableTime = 0;
-                target.hurt(player.damageSources().playerAttack(player),
-                        com.sekwah.narutoaddon.util.ChakraScaling.scaleFlat(ninjaData, physical));
-                target.invulnerableTime = 0;
-                target.hurt(player.damageSources().magic(),
-                        com.sekwah.narutoaddon.util.ChakraScaling.scaleFlat(ninjaData, magic));
+        BlockHitResult clip = level.clip(new ClipContext(
+                player.getEyePosition(),
+                player.getEyePosition().add(horizontal.scale(DASH_DISTANCE + 1.0d)),
+                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+        if (clip.getType() == HitResult.Type.BLOCK) {
+            desired = new Vec3(clip.getLocation().x, start.y, clip.getLocation().z)
+                    .add(horizontal.scale(-0.5d));
+        }
+        tryTeleport(level, player, desired);
+    }
 
-                Vec3 at = target.position().add(0.0d, target.getBbHeight() * 0.6d, 0.0d);
-                level.sendParticles(ParticleTypes.FLAME, at.x, at.y, at.z,
-                        4, 0.25d, 0.25d, 0.25d, 0.02d);
-            }
+    /** Moves only into free space; an unsafe dash leaves the caster where they were. */
+    private static void tryTeleport(ServerLevel level, Player player, Vec3 destination) {
+        Vec3 delta = destination.subtract(player.position());
+        if (delta.lengthSqr() < 0.0001d) {
+            return;
+        }
+        AABB box = player.getBoundingBox().move(delta);
+        if (!level.noCollision(player, box) || !level.noCollision(player, box.deflate(0.01d))) {
+            return;
+        }
+        player.teleportTo(destination.x, destination.y, destination.z);
+        player.fallDistance = 0.0f;
+    }
+
+    /** Lands the eight-palm flurry on one body and spills fire onto its neighbours. */
+    private static void strike(ServerLevel level, Player player, INinjaData ninjaData,
+                               LivingEntity target, float scale) {
+        float flatPerHit = PHYSICAL_PER_HIT * scale;
+        float magicPerHit = MAGIC_PER_HIT * scale;
+        float sharePerHit = SHARE_PER_SCALE * scale / HITS;
+
+        for (int hit = 0; hit < HITS && target.isAlive(); hit++) {
+            KillCredit.credit(player, target);
+            target.invulnerableTime = 0;
+            target.hurt(player.damageSources().playerAttack(player),
+                    ScalingDamage.percentPlusFlat(target,
+                            ChakraScaling.scaleFlat(ninjaData, flatPerHit), sharePerHit));
+            target.invulnerableTime = 0;
+            target.hurt(player.damageSources().magic(),
+                    ChakraScaling.scaleFlat(ninjaData, magicPerHit));
+
+            Vec3 at = target.position().add(0.0d, target.getBbHeight() * 0.6d, 0.0d);
+            level.sendParticles(ParticleTypes.FLAME, at.x, at.y, at.z,
+                    4, 0.25d, 0.25d, 0.25d, 0.02d);
+            level.sendParticles(ParticleTypes.SWEEP_ATTACK, at.x, at.y, at.z,
+                    1, 0.1d, 0.1d, 0.1d, 0.0d);
         }
 
-        // The line the blows travelled down, drawn once so the reach of the technique is readable.
-        for (int step = 1; step <= 24; step++) {
-            Vec3 at = eye.add(look.scale(step));
-            level.sendParticles(ParticleTypes.SWEEP_ATTACK, at.x, at.y, at.z, 1, 0.0d, 0.0d, 0.0d, 0.0d);
-            if (step % 2 == 0) {
-                level.sendParticles(ParticleTypes.FLAME, at.x, at.y, at.z, 1, 0.0d, 0.0d, 0.0d, 0.0d);
+        Vec3 centre = target.position().add(0.0d, target.getBbHeight() * 0.5d, 0.0d);
+        float splashFlat = ChakraScaling.scaleFlat(ninjaData,
+                (PHYSICAL_PER_HIT + MAGIC_PER_HIT) * HITS * scale * SPLASH_FRACTION);
+        float splashShare = SHARE_PER_SCALE * scale * SPLASH_FRACTION;
+        AABB area = target.getBoundingBox().inflate(SPLASH_RADIUS);
+        List<LivingEntity> caught = level.getEntitiesOfClass(LivingEntity.class, area,
+                other -> other != target && canStrike(player, other));
+        for (LivingEntity other : caught) {
+            if (other.position().add(0.0d, other.getBbHeight() * 0.5d, 0.0d)
+                    .distanceToSqr(centre) > SPLASH_RADIUS * SPLASH_RADIUS) {
+                continue;
             }
+            KillCredit.credit(player, other);
+            other.invulnerableTime = 0;
+            other.hurt(player.damageSources().magic(),
+                    ScalingDamage.percentOrFlat(other, splashFlat, splashShare));
+            level.sendParticles(ParticleTypes.FLAME, other.getX(),
+                    other.getY() + other.getBbHeight() * 0.6d, other.getZ(),
+                    6, 0.3d, 0.3d, 0.3d, 0.03d);
         }
-
-        // The heat of the movement is paid for by the body that made it.
-        player.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, WEAKNESS_TICKS, 0, false, true));
 
         Vec3 chest = player.position().add(0.0d, player.getBbHeight() * 0.6d, 0.0d);
         level.sendParticles(ParticleTypes.SWEEP_ATTACK, chest.x, chest.y, chest.z,

@@ -6,6 +6,7 @@ import com.sekwah.narutoaddon.abilities.jutsus.FireBreathJutsuAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.WaterBreathAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.WindBreathAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.WoodBreathAbility;
+import com.sekwah.narutoaddon.abilities.jutsus.EarthBreathAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.SubstitutionJutsuAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.ChakraSensingAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.ChakraThreadAbility;
@@ -66,7 +67,6 @@ import com.sekwah.narutoaddon.abilities.jutsus.SealBreakAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.PerfectCloakAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.TailedBallAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.CloneSparringAbility;
-import com.sekwah.narutoaddon.abilities.jutsus.CloneSacrificeAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.IronGuardianAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.BladeRainAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.ExplosionSilencerAbility;
@@ -449,6 +449,13 @@ public class NarutoAbilities {
             ABILITY.register("wood_breath", WoodBreathAbility::new);
 
     /**
+     * The breath that mends the ground: it replays the blocks explosions destroyed in the last ten
+     * minutes, restoring earth and stone inside the cone. See {@link EarthBreathAbility}.
+     */
+    public static final RegistryObject<EarthBreathAbility> EARTH_BREATH =
+            ABILITY.register("earth_breath", EarthBreathAbility::new);
+
+    /**
      * Chakra spread under the hands and feet to walk up a wall. The slow, always-available cousin of
      * the chakra thread. See {@link ChakraAdhesionAbility}.
      */
@@ -639,10 +646,6 @@ public class NarutoAbilities {
     /** Training against your own clone. See {@link CloneSparringAbility}. */
     public static final RegistryObject<CloneSparringAbility> CLONE_SPARRING =
             ABILITY.register("clone_sparring", CloneSparringAbility::new);
-
-    /** Spending a clone in the caster's place. See {@link CloneSacrificeAbility}. */
-    public static final RegistryObject<CloneSacrificeAbility> CLONE_SACRIFICE =
-            ABILITY.register("clone_sacrifice", CloneSacrificeAbility::new);
 
     /** The iron guardian. See {@link IronGuardianAbility}. */
     public static final RegistryObject<IronGuardianAbility> IRON_GUARDIAN =

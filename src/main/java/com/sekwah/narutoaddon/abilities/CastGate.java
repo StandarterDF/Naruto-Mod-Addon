@@ -158,6 +158,11 @@ public final class CastGate {
     public static MutableComponent missingUnlockMessage(INinjaData ninjaData, ResourceLocation id, Ability ability) {
         MutableComponent technique = Component.translatable(ability.getTranslationKey(ninjaData))
                 .withStyle(ChatFormatting.YELLOW);
+        // Scroll-only techniques have no node at all: telling the caster to unlock them in the tree
+        // sends them looking for a row that does not exist. Point at the scroll instead.
+        if (AbilityUnlocks.isScrollOnly(id)) {
+            return Component.translatable("jutsu.fail.scroll_required", technique);
+        }
         boolean nodeLearned = SkillTree.hasUnlock(ninjaData.getSkillData().getUnlocked(),
                 AbilityUnlocks.unlockKey(id));
         if (nodeLearned) {

@@ -6,6 +6,7 @@ import com.sekwah.narutoaddon.entity.jutsuprojectile.ChakraOrbEntity;
 import com.sekwah.narutoaddon.entity.jutsuprojectile.DharmaCubeEntity;
 import com.sekwah.narutoaddon.entity.jutsuprojectile.EarthWallEntity;
 import com.sekwah.narutoaddon.entity.jutsuprojectile.FireballJutsuEntity;
+import com.sekwah.narutoaddon.entity.jutsuprojectile.GateTigerEntity;
 import com.sekwah.narutoaddon.entity.jutsuprojectile.MindTransferProjectileEntity;
 import com.sekwah.narutoaddon.entity.jutsuprojectile.RasenshurikenJutsuEntity;
 import com.sekwah.narutoaddon.entity.jutsuprojectile.TailedBallEntity;
@@ -70,6 +71,10 @@ public class NarutoEntities {
 
     public static final RegistryObject<EntityType<ChakraOrbEntity>> CHAKRA_ORB = register("chakra_orb",
             EntityType.Builder.<ChakraOrbEntity>of(ChakraOrbEntity::new, MobCategory.MISC).fireImmune().sized(0.6F, 0.6F).clientTrackingRange(8).updateInterval(10));
+
+    /** The compressed-air Daytime Tiger: a fast straight projectile with a cloud trail. */
+    public static final RegistryObject<EntityType<GateTigerEntity>> GATE_TIGER = register("gate_tiger",
+            EntityType.Builder.<GateTigerEntity>of(GateTigerEntity::new, MobCategory.MISC).fireImmune().sized(1.4F, 1.4F).clientTrackingRange(8).updateInterval(2));
 
     /**
      * The travelling wind arc. It never moves, and the front is a function of its age. Most kinds

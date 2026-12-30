@@ -67,7 +67,9 @@ public final class ToggleGate {
 
         // 1. Unlock gate (matches the packet's AbilityUnlocks.isUnlocked check).
         if (!AbilityUnlocks.isUnlocked(ninjaData, abilityId)) {
-            player.displayClientMessage(Component.translatable("jutsu.fail.notunlocked",
+            String failKey = AbilityUnlocks.isScrollOnly(abilityId)
+                    ? "jutsu.fail.scroll_required" : "jutsu.fail.notunlocked";
+            player.displayClientMessage(Component.translatable(failKey,
                     Component.translatable(ability.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
                     .withStyle(ChatFormatting.RED), true);
             return false;

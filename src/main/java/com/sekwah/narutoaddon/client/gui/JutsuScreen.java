@@ -194,6 +194,7 @@ public class JutsuScreen extends Screen {
             Map.entry("water_breath", Category.ELEMENTAL),
             Map.entry("wind_breath", Category.ELEMENTAL),
             Map.entry("wood_breath", Category.ELEMENTAL),
+            Map.entry("earth_breath", Category.ELEMENTAL),
             Map.entry("rasengan", Category.ELEMENTAL),
             Map.entry("rasenshuriken", Category.ELEMENTAL),
             Map.entry("kirin", Category.ELEMENTAL),
@@ -1523,8 +1524,9 @@ public class JutsuScreen extends Screen {
         appendForms(lines, id);
         if (locked) {
             lines.add(Component.empty());
-            lines.add(Component.translatable("naruto.gui.jutsu.hover.locked")
-                    .withStyle(ChatFormatting.RED));
+            String lockedKey = AbilityUnlocks.isScrollOnly(id)
+                    ? "naruto.gui.jutsu.hover.locked_scroll" : "naruto.gui.jutsu.hover.locked";
+            lines.add(Component.translatable(lockedKey).withStyle(ChatFormatting.RED));
         } else {
             if (this.isClickable(row.entry())) {
                 lines.add(Component.empty());
@@ -1774,7 +1776,14 @@ public class JutsuScreen extends Screen {
             if (ability != null && this.minecraft != null && this.minecraft.player != null) {
                 // Two reasons a one-shot row is refused here, and the player is told which one it is:
                 // not learned yet, or simply not something the menu switches.
-                String reason = this.isUnlocked(row.entry()) ? "jutsu.fail.notcontrollable" : "jutsu.fail.notunlocked";
+                String reason;
+                if (this.isUnlocked(row.entry())) {
+                    reason = "jutsu.fail.notcontrollable";
+                } else if (AbilityUnlocks.isScrollOnly(id)) {
+                    reason = "jutsu.fail.scroll_required";
+                } else {
+                    reason = "jutsu.fail.notunlocked";
+                }
                 this.minecraft.player.displayClientMessage(
                         Component.translatable(reason,
                                 Component.translatable(ability.getTranslationKey(this.ninjaData))

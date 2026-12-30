@@ -116,6 +116,7 @@ public class NarutoCreativeTabs {
             acceptOwn(event, NarutoItems.COMPRESSED_CHAKRA_SEAL_1.get());
             acceptOwn(event, NarutoItems.COMPRESSED_CHAKRA_SEAL_2.get());
             acceptOwn(event, NarutoItems.SCROLL_KIRIN.get());
+            acceptOwn(event, NarutoItems.SCROLL_EARTH_BREATH.get());
             acceptOwn(event, NarutoItems.SCROLL_AMATERASU.get());
             acceptOwn(event, NarutoItems.SCROLL_IZANAGI.get());
             acceptOwn(event, NarutoItems.SCROLL_IZANAMI.get());

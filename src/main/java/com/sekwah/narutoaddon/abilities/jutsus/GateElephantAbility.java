@@ -6,33 +6,36 @@ import com.sekwah.narutoaddon.abilities.NarutoAbilities;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.friends.Friends;
+import com.sekwah.narutoaddon.util.ChakraScaling;
+import com.sekwah.narutoaddon.util.KillCredit;
 import com.sekwah.narutoaddon.util.ScalingDamage;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.TickTask;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
 
 /**
- * The Evening Elephant: the last thing the gates can be asked for without dying.
+ * The Evening Elephant: three expanding shockwaves of compressed air.
  *
  * <p>Six gates open, and the arm can move so fast that the air ahead of it is compressed into a
- * single step of a stair. The fist lands on the ground and the shockwave follows it outward for
- * eight paces in every direction at once, one great wave that lifts everything it touches off the
- * ground and throws it back. It is not aimed and it is not a strike: a body anywhere inside the ring
- * is a body inside the ring.</p>
+ * step of a stair. The fist lands and the shockwave follows it outward three times in quick
+ * succession, each ring wider than the last (8, 9 and 10 paces). A body at the centre is caught by
+ * all three waves; a body at the edge only by the outer one.</p>
  *
- * <p>The price is the caster's own body: the caster loses 20% to 8% of their max health (reduced by
- * mastery), never below 1 HP, because a technique that spends everything short of the eighth gate has
- * to spend something real. It breaks no blocks: the shockwave is aimed at bodies, and the ground is
- * only where they were standing.</p>
+ * <p>The price is the caster's own body: the caster loses 12% to 5% of their max health (reduced
+ * by mastery), never below 1 HP. It breaks no blocks: the shockwave is aimed at bodies, and the
+ * ground is only where they were standing.</p>
  */
 public class GateElephantAbility extends Ability implements Ability.Cooldown {
 
@@ -47,20 +50,20 @@ public class GateElephantAbility extends Ability implements Ability.Cooldown {
     /** How many of the inner gates have to be open before the arm can carry this much force. */
     private static final int GATES_REQUIRED = 6;
 
-    /** How far the shockwave reaches, what it costs and how long the body needs to be worth casting again. */
-    private static final double RADIUS = 8.0d;
+    /** The innermost shockwave radius, its growth per wave, and timing between waves. */
+    private static final double BASE_RADIUS = 8.0d;
+    private static final int WAVES = 3;
+    private static final int PULSE_INTERVAL_TICKS = 5;
+
     private static final float COST = 50.0f;
     private static final int STAMINA_REGEN_DELAY = 20;
-    private static final int COOLDOWN = 500;
+    private static final int COOLDOWN = 400;
 
-    /** What the shockwave does: the damage, the throw up and back. Health cost is a fraction of max
-     *  health, reduced by mastery, and never kills the caster. */
-    private static final float DAMAGE = 40.0f;
+    /** Each wave: 24 damage or 4% max health, whichever is higher, scaled by gates/mastery. */
+    private static final float DAMAGE = 24.0f;
+    private static final float SHARE_PER_SCALE = 0.04f;
     private static final double LIFT = 0.8d;
     private static final double PUSH = 2.0d;
-
-    /** Share of the target's max health per point of gate/mastery scale; paid in full. */
-    private static final float SHARE_PER_SCALE = 0.075f;
 
     @Override
     public ActivationType activationType() {
@@ -96,66 +99,83 @@ public class GateElephantAbility extends Ability implements Ability.Cooldown {
             return;
         }
         Vec3 centre = player.position().add(0.0d, player.getBbHeight() * 0.5d, 0.0d);
-
         float scale = EightGatesAbility.techniqueScale(ninjaData);
-        List<LivingEntity> caught = level.getEntitiesOfClass(LivingEntity.class,
-                player.getBoundingBox().inflate(RADIUS), target -> canStrike(player, target));
-        for (LivingEntity target : caught) {
-            if (target.position().add(0.0d, target.getBbHeight() * 0.5d, 0.0d)
-                    .distanceToSqr(centre) > RADIUS * RADIUS) {
-                continue;
-            }
-            shockwave(level, player, target, scale);
-        }
 
-        // The wave itself: a ring of cloud pushed out to the full reach of the shockwave, so the
-        // player can read how far it goes rather than guess from the damage.
-        for (int point = 0; point < 36; point++) {
-            double angle = Math.PI * 2.0d * point / 36.0d;
-            double x = player.getX() + Math.cos(angle) * RADIUS;
-            double z = player.getZ() + Math.sin(angle) * RADIUS;
-            level.sendParticles(ParticleTypes.CLOUD, x, player.getY() + 0.2d, z,
-                    1, 0.1d, 0.1d, 0.1d, 0.02d);
+        pulse(level, player, centre, 0, scale);
+        for (int wave = 1; wave < WAVES; wave++) {
+            schedulePulse(level, player, centre, wave, scale);
         }
-        // Drawn rather than detonated, for the same reason as the Daytime Tiger: the ground stays
-        // where it is, and the numbers stay exactly the ones written above.
-        level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, centre.x, centre.y, centre.z,
-                1, 0.0d, 0.0d, 0.0d, 0.0d);
-        level.sendParticles(ParticleTypes.CLOUD, centre.x, centre.y, centre.z,
-                60, RADIUS * 0.5d, RADIUS * 0.35d, RADIUS * 0.5d, 0.1d);
-        level.playSound(null, centre.x, centre.y, centre.z,
-                SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 1.4f, 0.7f);
 
         // The body is spent by the technique, not wounded by anything the target did: nothing may
         // soak this up, which is why it goes straight onto the health bar. Cost scales with mastery.
         float mastery = Mastery.level(ninjaData, NarutoAbilities.EIGHT_GATES.getId());
-        float costRatio = 0.20f - 0.12f * mastery;
+        float costRatio = 0.12f - 0.07f * mastery;
         if (costRatio < 0.0f) {
             costRatio = 0.0f;
         }
         float healthCost = player.getMaxHealth() * costRatio;
-        // Only ever lowers the health bar: a body already below one heart is not lifted back up by
-        // the technique's own cost.
         float newHealth = Math.min(player.getHealth(), Math.max(1.0f, player.getHealth() - healthCost));
         player.setHealth(newHealth);
     }
 
-    /** One body in the shockwave: struck, thrown up and back. */
-    private static void shockwave(ServerLevel level, Player caster, LivingEntity target, float scale) {
-        float share = SHARE_PER_SCALE * scale;
-        target.hurt(caster.damageSources().playerAttack(caster),
-                ScalingDamage.percentOrFlat(target,
-                        com.sekwah.narutoaddon.util.ChakraScaling.scaleFlat(caster, DAMAGE * scale), share));
-        target.knockback(PUSH, target.getX() - caster.getX(), target.getZ() - caster.getZ());
-        // The lift is set after the knockback so the body leaves the ground whatever the shove did
-        // to its height; a shockwave that only rolled bodies along the floor would not be one.
-        Vec3 momentum = target.getDeltaMovement();
-        target.setDeltaMovement(momentum.x, LIFT, momentum.z);
-        target.hurtMarked = true;
+    private static void schedulePulse(ServerLevel level, Player caster, Vec3 centre, int wave, float scale) {
+        MinecraftServer server = level.getServer();
+        if (server == null) {
+            return;
+        }
+        int delay = wave * PULSE_INTERVAL_TICKS;
+        try {
+            server.tell(new TickTask(server.getTickCount() + delay, () -> {
+                if (caster.isRemoved() || !caster.isAlive() || caster.level() != level) {
+                    return;
+                }
+                pulse(level, caster, centre, wave, scale);
+            }));
+        } catch (RuntimeException ignored) {
+            // Never let a shutting-down server throw out of a technique.
+        }
+    }
 
-        level.sendParticles(ParticleTypes.CLOUD, target.getX(),
-                target.getY() + target.getBbHeight() * 0.6d, target.getZ(),
-                10, 0.3d, 0.4d, 0.3d, 0.06d);
+    /** One expanding ring: hurts, lifts and throws every enemy inside its radius. */
+    private static void pulse(ServerLevel level, Player caster, Vec3 centre, int wave, float scale) {
+        double radius = BASE_RADIUS + wave;
+        float flat = ChakraScaling.scaleFlat(caster, DAMAGE * scale);
+        float share = SHARE_PER_SCALE * scale;
+
+        List<LivingEntity> caught = level.getEntitiesOfClass(LivingEntity.class,
+                new AABB(centre, centre).inflate(radius), target -> canStrike(caster, target));
+        for (LivingEntity target : caught) {
+            if (target.position().add(0.0d, target.getBbHeight() * 0.5d, 0.0d)
+                    .distanceToSqr(centre) > radius * radius) {
+                continue;
+            }
+            KillCredit.credit(caster, target);
+            target.invulnerableTime = 0;
+            target.hurt(caster.damageSources().playerAttack(caster),
+                    ScalingDamage.percentOrFlat(target, flat, share));
+            target.knockback(PUSH, target.getX() - centre.x, target.getZ() - centre.z);
+            Vec3 momentum = target.getDeltaMovement();
+            target.setDeltaMovement(momentum.x, Math.max(momentum.y, LIFT), momentum.z);
+            target.hurtMarked = true;
+
+            level.sendParticles(ParticleTypes.CLOUD, target.getX(),
+                    target.getY() + target.getBbHeight() * 0.6d, target.getZ(),
+                    10, 0.3d, 0.4d, 0.3d, 0.06d);
+        }
+
+        for (int point = 0; point < 48; point++) {
+            double angle = Math.PI * 2.0d * point / 48.0d;
+            double x = centre.x + Math.cos(angle) * radius;
+            double z = centre.z + Math.sin(angle) * radius;
+            level.sendParticles(ParticleTypes.CLOUD, x, centre.y - 0.4d, z,
+                    1, 0.1d, 0.1d, 0.1d, 0.02d);
+        }
+        level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, centre.x, centre.y, centre.z,
+                1, 0.0d, 0.0d, 0.0d, 0.0d);
+        level.sendParticles(ParticleTypes.CLOUD, centre.x, centre.y, centre.z,
+                60, radius * 0.5d, radius * 0.35d, radius * 0.5d, 0.1d);
+        level.playSound(null, centre.x, centre.y, centre.z, SoundEvents.GENERIC_EXPLODE,
+                SoundSource.PLAYERS, 1.4f, 0.7f + 0.1f * wave);
     }
 
     /** Anything alive is fair game except the caster, their allies and the untouchable. */

@@ -7,6 +7,7 @@ import com.sekwah.narutoaddon.client.model.jutsu.FireballJutsuModel;
 import com.sekwah.narutoaddon.client.model.jutsu.WaterBulletModel;
 import com.sekwah.narutoaddon.client.renderer.entity.*;
 import com.sekwah.narutoaddon.client.renderer.entity.jutsuprojectile.FireballJutsuRenderer;
+import com.sekwah.narutoaddon.client.renderer.entity.jutsuprojectile.GateTigerRenderer;
 import com.sekwah.narutoaddon.client.renderer.entity.jutsuprojectile.RasenshurikenJutsuRenderer;
 import com.sekwah.narutoaddon.client.renderer.entity.jutsuprojectile.ChakraOrbRenderer;
 import com.sekwah.narutoaddon.client.renderer.entity.jutsuprojectile.TailedBallRenderer;
@@ -53,6 +54,7 @@ public class NarutoRenderEvents {
         event.registerEntityRenderer(NarutoEntities.RASENSHURIKEN_JUTSU.get(), RasenshurikenJutsuRenderer::new);
         event.registerEntityRenderer(NarutoEntities.TAILED_BALL.get(), TailedBallRenderer::new);
         event.registerEntityRenderer(NarutoEntities.CHAKRA_ORB.get(), ChakraOrbRenderer::new);
+        event.registerEntityRenderer(NarutoEntities.GATE_TIGER.get(), GateTigerRenderer::new);
         event.registerEntityRenderer(NarutoEntities.TRAVELLING_ARC.get(), TravellingArcRenderer::new);
 
         event.registerEntityRenderer(NarutoEntities.SUBSTITUTION_LOG.get(), SubstitutionLogRenderer::new);

@@ -10,6 +10,7 @@ import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.sekwah.narutoaddon.abilities.Ability;
+import com.sekwah.narutoaddon.abilities.AbilityUnlocks;
 import com.sekwah.narutoaddon.abilities.NarutoAbilities;
 import com.sekwah.narutoaddon.abilities.ToggleState;
 import com.sekwah.narutoaddon.abilities.jutsus.EightGatesAbility;
@@ -687,7 +688,7 @@ public final class NarutoDebugCommand {
 
     /**
      * Teaches every scroll there is: the ones the tree wants for its deepest nodes, plus the
-     * scroll-only techniques that never appear on the tree at all ({@code kirin}).
+     * scroll-only techniques that never appear on the tree at all.
      */
     private static int learnEveryScroll(INinjaData data) {
         int learned = 0;
@@ -696,10 +697,12 @@ public final class NarutoDebugCommand {
                 learned++;
             }
         }
-        // Scroll-only techniques have no node to ask for them, so they are named here. This is the
-        // same set the ability gate checks, see AbilityUnlocks#SCROLL_ONLY.
-        if (data.getSkillData().learnScroll(new ResourceLocation("narutoaddon", "kirin"))) {
-            learned++;
+        // Scroll-only techniques have no node to ask for them, so they come from the same set the
+        // ability gate checks (AbilityUnlocks#SCROLL_ONLY).
+        for (ResourceLocation scrollOnly : AbilityUnlocks.scrollOnlyIds()) {
+            if (data.getSkillData().learnScroll(scrollOnly)) {
+                learned++;
+            }
         }
         return learned;
     }

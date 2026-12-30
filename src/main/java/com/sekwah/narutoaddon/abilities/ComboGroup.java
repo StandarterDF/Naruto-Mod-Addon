@@ -60,8 +60,20 @@ public final class ComboGroup {
     private static final Map<Long, List<Group>> BY_COMBO = new HashMap<>();
     private static final Map<ResourceLocation, Group> BY_MEMBER = new HashMap<>();
     private static final Map<ResourceLocation, ResourceLocation> REQUIRED = new HashMap<>();
+    /** Contextual techniques that fall back to their base arm while the contextual art is not learned. */
+    private static final Map<ResourceLocation, ResourceLocation> FALLBACK = new HashMap<>();
 
     static {
+        // Eight Gates over the eye-openers. While the gates are open the eyes are closed and cannot
+        // be opened, so their three-key combos are free: they cast the gate finishing arts instead.
+        // Outside the gates the gate groups are not running and the same keys open the eyes again.
+        group(122L, "gate_peacock", null, null);
+        group(313L, "gate_tiger", null, null);
+        group(321L, "gate_elephant", null, null);
+        group(122L, "sharingan", null, null);
+        group(313L, "byakugan", null, null);
+        group(321L, "rinnegan", null, null);
+
         // Branch 1 - Byakugan. The eye keeps at most two abilities per combo: the channels stay on
         // hold, and its purges moved to the contextual donors at the bottom of this block.
         group(3112L, "juken_stance", null, "sixty_four_palms");
@@ -167,8 +179,16 @@ public final class ComboGroup {
         // breath that used to own these keys, and only answers with the eye shut.
         group(1323L, "amaterasu", null, "amaterasu");
         group(1323L, "fire_breath", null, "fire_breath");
-        group(13L, "water_bullet", null, "water_breath");
+        // With the Sharingan open but Amaterasu not learned, CBVB keeps its base reading (fire
+        // breath) instead of refusing with "learn Amaterasu".
+        fallback("amaterasu", "fire_breath");
+        // Water Breath moved to its own combo (1212); the hold arm of the Water Bullet pair now carries
+        // the beast carry stance.
+        group(13L, "water_bullet", null, "beast_carry");
         group(3211L, "mokuton_growth", null, "wood_breath");
+        // Earth Breath is scroll-only and has no tree node or tap partner: the same keys cast the
+        // single short puff on a press and hold the full breath down.
+        group(3313L, "earth_breath", null, "earth_breath");
         // The hand pairs are the same split: a tap sends a wave, holding wears the stance.
         group(133L, "flame_wave", null, "flame_fist");
         group(211L, "water_wave", null, "water_hand");
@@ -355,6 +375,11 @@ public final class ComboGroup {
         REQUIRED.put(id(ability), id(toggle));
     }
 
+    /** Names the base technique of a contextual combo to use while the overriding art is unlearned. */
+    private static void fallback(String contextual, String base) {
+        FALLBACK.put(id(contextual), id(base));
+    }
+
     /**
      * The requirement that stands for sage mode. Unlike every other entry in {@link #REQUIRED} it is
      * not a stance in the toggle sets: sage mode is a flag on the caster ({@code INinjaData#isSageMode}),
@@ -452,10 +477,12 @@ public final class ComboGroup {
      * <p>Order: a running mode claims the combo. Its arm wins even when it is not learned yet, so
      * the server can name the exact technique to unlock; if the running mode has no arm for this
      * press, {@code null} is returned and the caller says the slot does not use it - the contextual
-     * donor is never reached while a mode claims the combo. Only with no mode running does a learned
-     * arm get preferred (the server then asks for its eye), then any arm. VBVV is exclusive and has
-     * no such fallback: an unsupported eye state leaves the combo empty instead of selecting
-     * Kamui.</p>
+     * donor is never reached while a mode claims the combo. The one exception is a declared
+     * fallback pair (Sharingan Amaterasu on CBVB falling back to fire breath while not learned):
+     * the base arm is cast if it is learned and its requirement holds. Only with no mode running
+     * does a learned arm get preferred (the server then asks for its eye), then any arm. VBVV is
+     * exclusive and has no such fallback: an unsupported eye state leaves the combo empty instead
+     * of selecting Kamui.</p>
      */
     public static ResourceLocation resolveForCast(long combo, Modifier modifier, @Nullable INinjaData data) {
         List<Group> groups = groupsFor(combo);
@@ -469,6 +496,14 @@ public final class ComboGroup {
             if (member == null) {
                 // A running mode claims the combo; an empty arm returns null, the donor must not fill it.
                 return null;
+            }
+            if (AbilityUnlocks.isUnlocked(data, member)) {
+                return member;
+            }
+            ResourceLocation fallback = FALLBACK.get(member);
+            if (fallback != null && isRunning(requiredFor(fallback), data)
+                    && AbilityUnlocks.isUnlocked(data, fallback)) {
+                return fallback;
             }
             return member;
         }

@@ -111,6 +111,7 @@ public final class TradeEvents {
         event.getGenericTrades().add(sell(NarutoItems.SCROLL_KAGUTSUCHI.get(), 40, 1, 1, 25));
         event.getRareTrades().add(sell(NarutoItems.SCROLL_SAGE_MODE.get(), 48, 1, 1, 20));
         event.getRareTrades().add(sell(NarutoItems.SCROLL_KIRIN.get(), 64, 1, 1, 25));
+        event.getRareTrades().add(sell(NarutoItems.SCROLL_EARTH_BREATH.get(), 64, 1, 1, 25));
         event.getRareTrades().add(sell(NarutoItems.SCROLL_KAMUI.get(), 64, 1, 1, 20));
         event.getRareTrades().add(sell(NarutoItems.SCROLL_RASENSHURIKEN.get(), 56, 1, 1, 20));
         event.getRareTrades().add(sell(NarutoItems.SCROLL_TENSEIGAN.get(), 96, 1, 1, 40));

@@ -3,36 +3,23 @@ package com.sekwah.narutoaddon.abilities.jutsus;
 import com.sekwah.narutoaddon.NarutoAddonMod;
 import com.sekwah.narutoaddon.abilities.Ability;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
-import com.sekwah.narutoaddon.friends.Friends;
-import com.sekwah.narutoaddon.util.ScalingDamage;
-import com.sekwah.narutoaddon.util.Targeting;
+import com.sekwah.narutoaddon.entity.jutsuprojectile.GateTigerEntity;
+import com.sekwah.narutoaddon.util.ChakraScaling;
 import net.minecraft.ChatFormatting;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.phys.Vec3;
-
-import java.util.List;
 
 /**
- * The Daytime Tiger: a fistful of air punched into a body that is standing too close.
+ * The Daytime Tiger: a compressed-air projectile fired straight ahead.
  *
- * <p>The fourth gate makes the arm fast enough that the air in front of it cannot get out of the
- * way. The punch closes a fist inside a bubble of compressed air and drives it into the body under
- * the caster's gaze, and what arrives is not a blow but a blast: the aimed body takes it full in the
- * chest, everything packed tighter around that point takes half of it, and all of them are thrown
- * back hard. The caster is not harmed by their own shockwave.</p>
- *
- * <p>It is a single strike, not a wave: the caster has to be looking at the body that will wear it,
- * within eight paces, and the air only reaches four paces from the point of impact.</p>
- *
- * <p>It breaks nothing. The force is aimed at bodies, not at the world, and a technique that
- * rearranged the terrain every time it was used would be a technique nobody could use indoors.</p>
+ * <p>The caster punches the air and a tiger-shaped shockwave leaves along the look direction, with
+ * no target required. It flies up to thirty-six blocks until it meets the first body or solid
+ * block, strikes that body for full damage and bursts, hitting the bodies around it for half. It
+ * breaks no blocks: the force is aimed at bodies, not at the world.</p>
  */
 public class GateTigerAbility extends Ability implements Ability.Cooldown {
 
@@ -47,19 +34,16 @@ public class GateTigerAbility extends Ability implements Ability.Cooldown {
     /** How many of the inner gates have to be open before the air can be punched. */
     private static final int GATES_REQUIRED = 4;
 
-    /** How far the gaze reaches, how wide the impact is, what it costs and how long the fist needs afterwards. */
-    private static final double RANGE = 8.0d;
-    private static final double RADIUS = 4.0d;
-    private static final float COST = 35.0f;
+    private static final float COST = 40.0f;
     private static final int STAMINA_REGEN_DELAY = 20;
     private static final int COOLDOWN = 300;
 
-    /** What the impact does to a body: the damage and the throw away from the caster. */
-    private static final float DAMAGE = 30.0f;
-    private static final double KNOCKBACK = 2.6d;
+    /** Primary body: 50 damage or 7.5% max health, whichever is higher, scaled by gates/mastery. */
+    private static final float DAMAGE = 50.0f;
+    private static final float SHARE_PER_SCALE = 0.075f;
 
-    /** Share of the target's max health per point of gate/mastery scale; paid in full. */
-    private static final float SHARE_PER_SCALE = 0.05f;
+    /** How wide the burst around the point of impact is. */
+    private static final float BLAST_RADIUS = 4.5f;
 
     @Override
     public ActivationType activationType() {
@@ -79,11 +63,6 @@ public class GateTigerAbility extends Ability implements Ability.Cooldown {
                     .withStyle(ChatFormatting.RED), true);
             return false;
         }
-        if (!(Targeting.softTarget(player, RANGE, e -> e instanceof LivingEntity) instanceof LivingEntity aimed) || !canStrike(player, aimed)) {
-            player.displayClientMessage(Component.translatable("jutsu.fail.gate_tiger.notarget")
-                    .withStyle(ChatFormatting.RED), true);
-            return false;
-        }
         float cost = this.masteryCost(ninjaData, COST);
         if (ninjaData.getStamina() < cost) {
             player.displayClientMessage(Component.translatable("jutsu.fail.notenoughstamina",
@@ -99,61 +78,12 @@ public class GateTigerAbility extends Ability implements Ability.Cooldown {
         if (!(player.level() instanceof ServerLevel level)) {
             return;
         }
-        if (!(Targeting.softTarget(player, RANGE, e -> e instanceof LivingEntity) instanceof LivingEntity aimed) || !canStrike(player, aimed)) {
-            return;
-        }
-        // The air is packed into the chest of the body that was aimed at, not into the caster's
-        // own footing: this strike lands somewhere, and that somewhere is what gets thrown back.
-        Vec3 centre = aimed.position().add(0.0d, aimed.getBbHeight() * 0.5d, 0.0d);
-
         float scale = EightGatesAbility.techniqueScale(ninjaData);
-        List<LivingEntity> caught = level.getEntitiesOfClass(LivingEntity.class,
-                aimed.getBoundingBox().inflate(RADIUS), target -> canStrike(player, target));
-        for (LivingEntity target : caught) {
-            // The box is square; the impact is not, so the corner of the box is not inside it.
-            if (target.position().add(0.0d, target.getBbHeight() * 0.5d, 0.0d)
-                    .distanceToSqr(centre) > RADIUS * RADIUS) {
-                continue;
-            }
-            blast(level, player, target, scale, target == aimed);
-        }
-
-        // The impact is drawn by hand rather than detonated: a real explosion would break the world
-        // and would decide its own damage, and this one has to leave both alone.
-        level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, centre.x, centre.y, centre.z,
-                1, 0.0d, 0.0d, 0.0d, 0.0d);
-        level.sendParticles(ParticleTypes.CLOUD, centre.x, centre.y, centre.z,
-                40, RADIUS * 0.5d, RADIUS * 0.4d, RADIUS * 0.5d, 0.08d);
-        level.playSound(null, centre.x, centre.y, centre.z,
-                SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 1.0f, 0.9f);
-    }
-
-    /** One body in the impact: the aimed body takes it whole, the ones packed against it take half,
-     *  and every one of them is thrown away from the caster. */
-    private static void blast(ServerLevel level, Player caster, LivingEntity target, float scale,
-                              boolean primary) {
-        float damage = primary ? DAMAGE * scale : DAMAGE * scale * 0.5f;
-        // The bodies packed against the aimed one take half of the hit, and half of its share of
-        // health as well: otherwise the percentage alone made them take the full hit.
-        float share = SHARE_PER_SCALE * scale * (primary ? 1.0f : 0.5f);
-        target.hurt(caster.damageSources().playerAttack(caster),
-                ScalingDamage.percentOrFlat(target,
-                        com.sekwah.narutoaddon.util.ChakraScaling.scaleFlat(caster, damage), share));
-        target.knockback(KNOCKBACK, target.getX() - caster.getX(), target.getZ() - caster.getZ());
-        target.hurtMarked = true;
-        level.sendParticles(ParticleTypes.CLOUD, target.getX(),
-                target.getY() + target.getBbHeight() * 0.6d, target.getZ(),
-                8, 0.3d, 0.3d, 0.3d, 0.05d);
-    }
-
-    /** Anything alive is fair game except the caster, their allies and the untouchable. */
-    private static boolean canStrike(Player caster, LivingEntity target) {
-        if (target == caster || target.isRemoved() || !target.isAlive() || target.isSpectator()) {
-            return false;
-        }
-        if (target instanceof Player other && (other.isCreative() || other.isSpectator())) {
-            return false;
-        }
-        return !Friends.isOwnSide(caster, target);
+        float flat = ChakraScaling.scaleFlat(player, DAMAGE * scale);
+        float share = SHARE_PER_SCALE * scale;
+        GateTigerEntity tiger = GateTigerEntity.launch(player, flat, share, BLAST_RADIUS);
+        level.addFreshEntity(tiger);
+        level.playSound(null, player.getX(), player.getY(), player.getZ(),
+                SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 1.2f, 0.7f);
     }
 }

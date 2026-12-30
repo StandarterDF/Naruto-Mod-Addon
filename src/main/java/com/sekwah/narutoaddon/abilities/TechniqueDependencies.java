@@ -262,8 +262,7 @@ public final class TechniqueDependencies {
         // --- Clones. ---
         require("shadow_clone", "chakra_charge");
         require("multi_shadow_clone", "shadow_clone");
-        for (String clone : List.of("clone_recall",
-                "clone_sparring", "clone_sacrifice")) {
+        for (String clone : List.of("clone_recall", "clone_sparring")) {
             require(clone, "shadow_clone");
         }
         require("chakra_meditation", "shadow_clone");
@@ -276,6 +275,8 @@ public final class TechniqueDependencies {
         require("wind_breath", "chakra_charge");
         require("mokuton_growth", "chakra_charge");
         require("wood_breath", "mokuton_growth");
+        // Earth Breath is learned from its scroll alone and has no tree node or base technique.
+        independent("earth_breath");
         require("rasengan", "chakra_charge");
         require("rasenshuriken", "rasengan");
         require("body_adaptation", "chakra_charge");
@@ -474,7 +475,7 @@ public final class TechniqueDependencies {
     /**
      * The skill-tree branch a technique belongs to, or null for the basics that no board owns. The
      * tree is the source of truth: a node says where it sits, and every registered ability has one.
-     * The only addition is the single scroll-only technique with no node (kirin).
+     * The only additions are the scroll-only techniques with no node (kirin, earth_breath).
      */
     public static SkillBranch branchOf(ResourceLocation ability) {
         if (ability == null) {
@@ -537,7 +538,7 @@ public final class TechniqueDependencies {
         return sum / techniques.size();
     }
 
-    /** Builds the branch map once, from the skill tree plus the two scroll-only exceptions. */
+    /** Builds the branch map once, from the skill tree plus the scroll-only exceptions. */
     private static void ensureBranches() {
         if (BRANCH_OF != null) {
             return;
@@ -578,6 +579,8 @@ public final class TechniqueDependencies {
         // casts are not practice of the discipline, so counting it only pulled the branch average
         // down (it counted as an untouched 0.5 in every Byakugan technique).
         addToBranch(of, techniques, "kirin", SkillBranch.WIND);
+        // Earth Breath is scroll-only too, and feels the Wood Release discipline it belongs to.
+        addToBranch(of, techniques, "earth_breath", SkillBranch.WOOD);
 
         Map<SkillBranch, List<ResourceLocation>> frozen = new EnumMap<>(SkillBranch.class);
         techniques.forEach((branch, list) ->

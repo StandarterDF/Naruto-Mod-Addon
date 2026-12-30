@@ -44,7 +44,8 @@ public final class AbilityUnlocks {
      * is the single check both sides share.
      */
     private static final Set<String> SCROLL_ONLY = Set.of(
-            "kirin");
+            "kirin",
+            "earth_breath");
 
     /**
      * Techniques that have to be learned before another one, in the order they are checked. Most
@@ -354,6 +355,23 @@ public final class AbilityUnlocks {
     /** @return whether this technique is one of the basics every ninja starts with. */
     public static boolean isBasic(ResourceLocation abilityId) {
         return abilityId != null && BASIC.contains(abilityId.getPath());
+    }
+
+    /**
+     * @return whether this technique has no skill-tree node and is learned from its scroll alone,
+     *         so a locked one should point the caster at the scroll rather than at the tree.
+     */
+    public static boolean isScrollOnly(ResourceLocation abilityId) {
+        return abilityId != null && SCROLL_ONLY.contains(abilityId.getPath());
+    }
+
+    /** Every technique learned from its scroll alone, as registry ids under the addon namespace. */
+    public static List<ResourceLocation> scrollOnlyIds() {
+        List<ResourceLocation> ids = new ArrayList<>();
+        for (String path : SCROLL_ONLY) {
+            ids.add(new ResourceLocation("narutoaddon", path));
+        }
+        return List.copyOf(ids);
     }
 
     /** @return whether the caster has learned the technique, whether from the tree, a scroll or a basic. */

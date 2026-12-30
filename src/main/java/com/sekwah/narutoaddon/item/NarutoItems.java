@@ -346,6 +346,7 @@ public class NarutoItems {
     public static final RegistryObject<Item> SCROLL_SAGE_MODE = createScroll("sage_mode", "senjutsu_charging");
     public static final RegistryObject<Item> SCROLL_IMPURE_RESURRECTION = createScroll("impure_resurrection", "sage_mode");
     public static final RegistryObject<Item> SCROLL_KIRIN = createScroll("kirin", "lightning_mode");
+    public static final RegistryObject<Item> SCROLL_EARTH_BREATH = createScroll("earth_breath");
     public static final RegistryObject<Item> SCROLL_RINNEGAN = createScroll("rinnegan", "sharingan");
     public static final RegistryObject<Item> SCROLL_CHIBAKU_TENSEI = createScroll("chibaku_tensei", "rinnegan");
     public static final RegistryObject<Item> SCROLL_SHARINGAN = createScroll("sharingan", null);
