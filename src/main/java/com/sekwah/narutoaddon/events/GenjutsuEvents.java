@@ -28,6 +28,7 @@ import com.sekwah.narutoaddon.abilities.jutsus.KuraiAbility;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutoaddon.config.NarutoConfig;
+import com.sekwah.narutoaddon.entity.ShadowCloneEntity;
 import com.sekwah.narutoaddon.friends.Friends;
 import com.sekwah.narutoaddon.util.MobArts;
 import com.sekwah.narutoaddon.network.GenjutsuBroadcast;
@@ -151,7 +152,17 @@ public class GenjutsuEvents {
 
     public static boolean apply(Player caster, Mob victim, int duration, boolean rinnegan,
                                 boolean refreshExisting) {
-        return apply((Entity) caster, victim, duration, rinnegan, refreshExisting);
+        return apply((Entity) caster, victim, duration, rinnegan, refreshExisting, false);
+    }
+
+    /**
+     * Kotoamatsukami's path: it replaces an existing hold and cannot be resisted by a boss, an
+     * illusionist, a ninja's half-resistance or a fresh Kai shield. The Sharingan's final illusion
+     * is meant to bend even a boss's mind; ordinary genjutsu keeps all of its usual refusals.
+     */
+    public static boolean applyIrresistible(Player caster, Mob victim, int duration, boolean rinnegan,
+                                            boolean refreshExisting) {
+        return apply((Entity) caster, victim, duration, rinnegan, refreshExisting, true);
     }
 
     /**
@@ -162,17 +173,24 @@ public class GenjutsuEvents {
      */
     public static boolean apply(Entity caster, Mob victim, int duration, boolean rinnegan,
                                 boolean refreshExisting) {
+        return apply(caster, victim, duration, rinnegan, refreshExisting, false);
+    }
+
+    private static boolean apply(Entity caster, Mob victim, int duration, boolean rinnegan,
+                                 boolean refreshExisting, boolean irresistible) {
         // Archetype traits: an illusionist's mind is closed to illusions, a ninja shakes half of
-        // one off.
-        if (isIllusionImmune(victim)) {
-            return false;
-        }
-        if (MobArts.hasTrait(victim, "ninja")) {
-            duration = Math.max(20, duration / 2);
-        }
-        // Kai leaves a short window in which the mind refuses another illusion.
-        if (isKaiShielded(victim)) {
-            return false;
+        // one off. Kotoamatsukami is irresistible and skips all of these checks.
+        if (!irresistible) {
+            if (isIllusionImmune(victim)) {
+                return false;
+            }
+            if (MobArts.hasTrait(victim, "ninja")) {
+                duration = Math.max(20, duration / 2);
+            }
+            // Kai leaves a short window in which the mind refuses another illusion.
+            if (isKaiShielded(victim)) {
+                return false;
+            }
         }
         CompoundTag data = victim.getPersistentData();
         long now = victim.level().getGameTime();
@@ -747,6 +765,19 @@ public class GenjutsuEvents {
             }
             maybeSpreadChain(mob);
 
+            // A clone caught in a player's ordinary illusion believes the illusionist is its caster
+            // and turns on the player who really owns it for as long as the hold lasts. Kotoamatsukami
+            // keeps its own broader enemy-of-the-caster targeting below.
+            if (mob instanceof ShadowCloneEntity clone) {
+                Player illusionMaster = getIllusionMaster(clone);
+                Player realOwner = clone.getOwner();
+                if (illusionMaster != null && realOwner != null && realOwner != illusionMaster
+                        && isValidVictim(clone, realOwner) && currentTarget(clone) != realOwner) {
+                    // Bypasses the worker target filter too: a mind-bent copy is not doing its job.
+                    clone.setGuardTarget(realOwner);
+                }
+            }
+
             // Brain-driven mobs attack from ATTACK_TARGET, goal-driven ones from Mob#target. The
             // current victim is read from whichever the mob actually uses, so a hoglin or zoglin
             // no longer stands there while its brain remembers a target nobody validates.
@@ -829,11 +860,20 @@ public class GenjutsuEvents {
         }
         UUID casterId = getCasterUUID(mob);
         Player caster = getCaster(mob);
+        // An ordinary illusion on somebody else's shadow clone makes the copy take the illusionist
+        // for its caster: its real owner becomes the only player it can see as an enemy.
+        Player illusionMaster = getIllusionMaster(mob);
         // The ordinary genjutsu hides players from its victim completely: not the caster, not
         // anybody else. Kotoamatsukami is the exception - the charmed body is meant to fight the
         // caster's enemies, and `SharinganIllusionEvents#onKotoLivingTick` already points it at
         // them; refusing every Player here would silently cancel that order.
         if (candidate instanceof Player other) {
+            if (illusionMaster != null && mob instanceof ShadowCloneEntity clone) {
+                if (other == illusionMaster || other.isCreative() || other.isSpectator()) {
+                    return false;
+                }
+                return clone.getOwnerUUID().map(uuid -> uuid.equals(other.getUUID())).orElse(false);
+            }
             if (!underKoto(mob)) {
                 return false;
             }
@@ -843,7 +883,7 @@ public class GenjutsuEvents {
             }
             return caster == null || !Friends.isOwnSide(caster, other);
         }
-        if (candidate instanceof com.sekwah.narutoaddon.entity.ShadowCloneEntity) {
+        if (candidate instanceof ShadowCloneEntity) {
             return false;
         }
         if (candidate instanceof Mob other && isUnderGenjutsu(other)) {
@@ -868,6 +908,31 @@ public class GenjutsuEvents {
         CompoundTag data = mob.getPersistentData();
         return data.getLong(TARGET_BLACKLIST_UNTIL_TAG) > mob.level().getGameTime()
                 && candidate.getStringUUID().equals(data.getString(TARGET_BLACKLIST_UUID_TAG));
+    }
+
+    /**
+     * @return whether this shadow clone is currently made to serve another player by an ordinary
+     *     Genjutsu: it believes that player is its caster and turns on its real owner.
+     */
+    public static boolean isEnthralledClone(Mob mob) {
+        return mob instanceof ShadowCloneEntity && getIllusionMaster(mob) != null;
+    }
+
+    /**
+     * The player a shadow clone currently mistakes for its caster: an ordinary Genjutsu laid on
+     * the copy by another player. Kotoamatsukami has its own enemy-of-the-caster targeting and
+     * mob casters do not claim an owner, so both return null here.
+     */
+    private static Player getIllusionMaster(Mob mob) {
+        if (!(mob instanceof ShadowCloneEntity clone)
+                || !isUnderGenjutsu(clone) || underKoto(clone)) {
+            return null;
+        }
+        Player caster = getCaster(clone);
+        if (caster == null || caster == clone.getOwner()) {
+            return null;
+        }
+        return caster;
     }
 
     /** @return whether the mob is still held by a Kotoamatsukami belief (the charmed-body mode). */

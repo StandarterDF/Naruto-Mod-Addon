@@ -7,6 +7,7 @@ import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.config.NarutoConfig;
 import com.sekwah.narutoaddon.events.GenjutsuEvents;
 import com.sekwah.narutoaddon.friends.Friends;
+import com.sekwah.narutoaddon.util.MobArts;
 import com.sekwah.narutoaddon.util.Targeting;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
@@ -37,12 +38,14 @@ import net.minecraft.world.entity.player.Player;
  * the caster strikes it, which is the whole shape of the technique: it buys a way past a guard
  * rather than a way through one, and the first blow has to be worth the thirty minutes it ends.</p>
  *
- * <p>A mind that is too strong cannot be told something it does not already believe: creatures
- * with more than fifty times the caster's own maximum health - five thousand percent - are refused,
- * and a boss is refused outright whatever its bar says. The mark itself is a timestamp and the
- * caster's UUID in the creature's persistent data: the belief has to survive the creature walking
- * out of the loaded chunks and back, and no reference to a player object should be held for that.
- * {@code SharinganIllusionEvents} is what reads it on every target change.</p>
+ * <p>An ordinary mind that is too strong cannot be told something it does not already believe:
+ * creatures with more than fifty times the caster's own maximum health - five thousand percent -
+ * are refused. Among bosses only the mod's cartographer bounties of tiers 1 to 4 can be bent;
+ * vanilla and Forge bosses (Wither, Ender Dragon, Warden, Elder Guardian, any {@code forge:bosses}
+ * body), tier 5 bounties and other large boss bodies refuse the eye outright. The mark itself is a
+ * timestamp and the caster's UUID in the creature's persistent data: the belief has to survive the
+ * creature walking out of the loaded chunks and back, and no reference to a player object should
+ * be held for that. {@code SharinganIllusionEvents} is what reads it on every target change.</p>
  */
 public class KotoamatsukamiAbility extends Ability implements Ability.Cooldown {
 
@@ -122,15 +125,10 @@ public class KotoamatsukamiAbility extends Ability implements Ability.Cooldown {
                     .withStyle(ChatFormatting.RED), true);
             return false;
         }
-        // A boss is not a mind that can be told anything: the eye refuses it before the chakra is
-        // taken. Below that, the limit is relative to the caster's own body, not an absolute bar.
-        if (isBoss(target)) {
-            player.displayClientMessage(Component.translatable("jutsu.fail.kotoamatsukami.boss",
-                    Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
-                    .withStyle(ChatFormatting.RED), true);
-            return false;
-        }
-        if (isTooStrong(player, target)) {
+        // Only the mod's cartographer bounties of tiers 1-4 are a boss this eye can bend; vanilla
+        // and Forge bosses, tier 5 bounties and other boss bodies refuse it. Ordinary minds keep
+        // the fiftyfold limit.
+        if (isRefusedTarget(player, target)) {
             player.displayClientMessage(Component.translatable("jutsu.fail.kotoamatsukami.boss",
                     Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW))
                     .withStyle(ChatFormatting.RED), true);
@@ -158,7 +156,7 @@ public class KotoamatsukamiAbility extends Ability implements Ability.Cooldown {
             return;
         }
         // The look was paid for a moment ago; the body can have died or been swapped since.
-        if (!isValidTarget(player, target) || isBoss(target) || isTooStrong(player, target)) {
+        if (!isValidTarget(player, target) || isRefusedTarget(player, target)) {
             return;
         }
 
@@ -178,8 +176,13 @@ public class KotoamatsukamiAbility extends Ability implements Ability.Cooldown {
         // the caster's enemies, and draws the WITCH particles that mark a mind being worked on.
         // Kotoamatsukami is a separate art and replaces the remaining hold of the same caster,
         // so the over-the-head countdown moves to the new duration even if a plain genjutsu is
-        // already active on this victim.
-        GenjutsuEvents.apply(player, target, duration, false, true);
+        // already active on this victim. Only the mod's tier 1-4 bounty bosses get the
+        // irresistible path; ordinary mobs keep the ordinary checks.
+        if (isAllowedModBoss(target)) {
+            GenjutsuEvents.applyIrresistible(player, target, duration, false, true);
+        } else {
+            GenjutsuEvents.apply(player, target, duration, false, true);
+        }
         // A mind persuaded of your friendship stays yours: tame unowned animals the same way a
         // plain genjutsu does, so the bond outlasts the illusion.
         GenjutsuJutsuAbility.tryTame(player, target);
@@ -203,24 +206,52 @@ public class KotoamatsukamiAbility extends Ability implements Ability.Cooldown {
 
     /**
      * One line for ordinary bodies: a mind with more than {@link #TARGET_HEALTH_RATIO} times the
-     * caster's own maximum health is too set in its ways to be told anything. Bosses are refused
-     * separately by {@link #isBoss}, so this ratio can stay generous without turning a named boss
-     * into a follower.
+     * caster's own maximum health is too set in its ways to be told anything. Mod bounty bosses
+     * of tiers 1-4 are exempt and do not reach this check.
      */
     private boolean isTooStrong(Player caster, LivingEntity target) {
         float maxHealth = caster.getMaxHealth() * TARGET_HEALTH_RATIO;
         return target.getMaxHealth() > maxHealth;
     }
 
+    /** @return whether Kotoamatsukami must refuse this target before spending chakra. */
+    private boolean isRefusedTarget(Player caster, LivingEntity target) {
+        if (isAllowedModBoss(target)) {
+            return false;
+        }
+        if (isBossTarget(target)) {
+            return true;
+        }
+        return isTooStrong(caster, target);
+    }
+
+    /** @return whether the target is one of the mod's cartographer bounty bosses, tiers 1 to 4. */
+    private static boolean isAllowedModBoss(LivingEntity target) {
+        if (!(target instanceof Mob mob) || !MobArts.isContractTarget(mob)) {
+            return false;
+        }
+        int tier = mob.getPersistentData().getInt(MobArts.TAG_CONTRACT_TIER);
+        return tier >= 1 && tier <= 4;
+    }
+
     /**
-     * @return whether the creature is a boss, which no suggestion may take: the Forge boss tag,
-     *         the vanilla boss classes, and the bodies a boss bar belongs to all count
+     * @return whether the creature is a boss Kotoamatsukami refuses: vanilla/Forge bosses, any
+     *         cartographer bounty outside tiers 1-4, or another large boss body
      */
-    private static boolean isBoss(LivingEntity target) {
-        return target.getType().is(FORGE_BOSSES)
+    private static boolean isBossTarget(LivingEntity target) {
+        if (target.getType().is(FORGE_BOSSES)
                 || target instanceof WitherBoss
                 || target instanceof EnderDragon
                 || target instanceof Warden
-                || target instanceof ElderGuardian;
+                || target instanceof ElderGuardian) {
+            return true;
+        }
+        if (!(target instanceof Mob mob)) {
+            return false;
+        }
+        if (MobArts.isContractTarget(mob)) {
+            return true;
+        }
+        return MobArts.isBossBody(mob);
     }
 }

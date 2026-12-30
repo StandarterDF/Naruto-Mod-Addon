@@ -1,10 +1,10 @@
 package com.sekwah.narutoaddon.events;
 
 import com.sekwah.narutoaddon.config.NarutoConfig;
-import com.sekwah.narutoaddon.entity.ai.MobStyleGenerator;
 import com.sekwah.narutoaddon.entity.projectile.ShurikenEntity;
-import com.sekwah.narutoaddon.item.NarutoItems;
+import com.sekwah.narutoaddon.util.BossSaveCleanse;
 import com.sekwah.narutoaddon.util.MobArts;
+import com.sekwah.narutoaddon.util.MobCopyArts;
 import com.sekwah.narutoaddon.util.MobJutsuProgress;
 import com.sekwah.narutoaddon.events.AmaterasuEvents;
 import net.minecraft.core.particles.ParticleTypes;
@@ -21,10 +21,8 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.entity.projectile.Projectile;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
@@ -141,6 +139,25 @@ public final class MobJutsuEvents {
                 && MobArts.isValidCloneTarget(defendingClone, cloneAttacker)) {
             defendingClone.setTarget(cloneAttacker);
         }
+        // Any blow resets the out-of-combat heal timer of a tier 2-5 contract boss, even if a
+        // shield or a substitution ends up absorbing it.
+        if (NarutoConfig.mobJutsuEnabled && victim instanceof Mob contactMob) {
+            MobArts.markContractCombatContact(contactMob, now);
+        }
+        // A thrown weapon marks its shooter and puts the mob on its ranged-duel response. Run
+        // before the off-hand shield check so even a fully blocked shot still provokes a reaction.
+        if (NarutoConfig.mobJutsuEnabled && victim instanceof Mob rangedVictim
+                && direct instanceof Projectile projectile) {
+            LivingEntity shooter = source instanceof LivingEntity living && living != rangedVictim
+                    ? living : null;
+            if (shooter == null && projectile.getOwner() instanceof LivingEntity owner
+                    && owner != rangedVictim) {
+                shooter = owner;
+            }
+            MobArts.onProjectileHit(rangedVictim, shooter, direct, now);
+            MobCopyArts.onPlayerProjectileHit(rangedVictim, shooter, direct,
+                    event.getSource(), now);
+        }
         if (victim instanceof Mob shieldBearer && source instanceof LivingEntity shieldAttacker
                 && shieldAttacker != shieldBearer
                 && MobArts.tryShieldBlock(shieldBearer, shieldAttacker, event, now)) {
@@ -252,6 +269,14 @@ public final class MobJutsuEvents {
             return;
         }
 
+        // Contract bosses of tier 2-5 swap out with a substitution log on a lethal blow.
+        if (victim instanceof Mob substitutionVictim
+                && MobArts.trySubstitutionSave(substitutionVictim,
+                        source instanceof LivingEntity livingAttacker ? livingAttacker : null,
+                        event, now)) {
+            return;
+        }
+
         // Melee stances and the chakra fist on the attacker's side.
         if (source instanceof Mob attacker && attacker != victim && direct == attacker) {
             MobArts.onMeleeHit(attacker, victim, event, attacker.level().getGameTime());
@@ -337,7 +362,7 @@ public final class MobJutsuEvents {
         if (MobArts.tryIzanagiSave(mob, event, now)) {
             return;
         }
-        if (!MobArts.hasMove(mob, MobStyleGenerator.CLONE_SACRIFICE)) {
+        if (!MobArts.canUseCloneSacrifice(mob)) {
             return;
         }
         if (event.getAmount() < mob.getHealth()) {
@@ -350,6 +375,7 @@ public final class MobJutsuEvents {
         clone.discard();
         event.setCanceled(true);
         mob.setHealth(1.0f);
+        BossSaveCleanse.cleanseBoss(mob);
         mob.invulnerableTime = 20;
         if (mob.level() instanceof ServerLevel level) {
             level.sendParticles(ParticleTypes.CLOUD, clone.getX(),
@@ -377,18 +403,7 @@ public final class MobJutsuEvents {
         if (MobArts.isHengeDisguise(mob) || !(entity.level() instanceof ServerLevel level)) {
             return;
         }
-        String moves = mob.getPersistentData().getString(MobArts.TAG_MOVES);
-        if (moves.isEmpty() || mob.getRandom().nextFloat() >= 0.20f) {
-            return;
-        }
-        ItemStack loot = switch (mob.getRandom().nextInt(4)) {
-            case 0 -> new ItemStack(NarutoItems.KUNAI.get());
-            case 1 -> new ItemStack(NarutoItems.SHURIKEN.get());
-            case 2 -> new ItemStack(NarutoItems.NINJA_NOTE.get());
-            default -> new ItemStack(NarutoItems.CHAKRA_CRYSTAL.get());
-        };
-        event.getDrops().add(new ItemEntity(level, mob.getX(),
-                mob.getY() + mob.getBbHeight() * 0.5d, mob.getZ(), loot));
+        com.sekwah.narutoaddon.loot.NinjaMobDrops.onStyledMobDrops(mob, level, event);
     }
 
     /** A shadow shuriken that lands leaves a shadow clone of its mob thrower at the victim. */

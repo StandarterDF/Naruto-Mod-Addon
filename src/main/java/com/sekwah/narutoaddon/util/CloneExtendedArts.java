@@ -191,13 +191,18 @@ public final class CloneExtendedArts {
         }
         tickDharmaSize(clone, owner, data, tick);
         tickTraversal(clone, owner, data);
+        boolean enthralled = com.sekwah.narutoaddon.events.GenjutsuEvents.isEnthralledClone(clone);
         if (tick % 20 == 0 && !(clone instanceof com.sekwah.narutoaddon.entity.ImpurePlayerEntity)) {
-            tickFieldMedic(clone, owner, data);
+            if (!enthralled) {
+                tickFieldMedic(clone, owner, data);
+            }
             tickWorkerDistress(clone, owner);
             tickPotionUse(clone, owner, data);
             tickCourier(clone, owner, data);
         } else if (tick % 20 == 0) {
-            tickFieldMedic(clone, owner, data);
+            if (!enthralled) {
+                tickFieldMedic(clone, owner, data);
+            }
         }
         if (tick % SAGE_REST_INTERVAL == 0) {
             tickSageRest(clone, owner, data);

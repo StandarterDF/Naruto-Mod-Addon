@@ -147,6 +147,9 @@ public final class TechniqueDamage {
         active.push(new Frame(caster, path));
         try {
             body.run();
+            if (caster != null && !caster.level().isClientSide) {
+                MobCopyArts.onPlayerCast(caster, ability);
+            }
         } finally {
             active.pop();
         }

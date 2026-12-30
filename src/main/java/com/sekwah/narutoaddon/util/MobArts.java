@@ -7,6 +7,7 @@ import com.sekwah.narutoaddon.abilities.jutsus.CamelliaDanceAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.HiramekareiAbility;
 import com.sekwah.narutoaddon.block.NarutoBlocks;
 import com.sekwah.narutoaddon.abilities.jutsus.KaiAbility;
+import com.sekwah.narutoaddon.abilities.jutsus.ShadowGrabAbility;
 import com.sekwah.narutoaddon.bounty.BountyTier;
 import com.sekwah.narutoaddon.bounty.ContractProfile;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
@@ -14,6 +15,8 @@ import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutoaddon.capabilities.enemychakra.EnemyChakra;
 import com.sekwah.narutoaddon.client.renderer.ModeAura;
 import com.sekwah.narutoaddon.config.NarutoConfig;
+import com.sekwah.narutoaddon.entity.ShadowCloneEntity;
+import com.sekwah.narutoaddon.entity.SubstitutionLogEntity;
 import com.sekwah.narutoaddon.entity.ai.MobStyleGenerator;
 import com.sekwah.narutoaddon.entity.ai.SafeMeleeAttackGoal;
 import com.sekwah.narutoaddon.entity.jutsuprojectile.TravellingArcEntity;
@@ -26,12 +29,14 @@ import com.sekwah.narutoaddon.item.weapons.KibaItem;
 import com.sekwah.narutoaddon.item.weapons.NuibariItem;
 import com.sekwah.narutoaddon.item.weapons.SamehadaItem;
 import com.sekwah.narutoaddon.events.AmaterasuEvents;
+import com.sekwah.narutoaddon.events.BountyEvents;
 import com.sekwah.narutoaddon.events.GenjutsuEvents;
 import com.sekwah.narutoaddon.events.ImpureResurrectionEvents;
 import com.sekwah.narutoaddon.friends.Friends;
 import com.sekwah.narutoaddon.network.MobAuraBroadcast;
 import com.sekwah.narutoaddon.network.PacketHandler;
 import com.sekwah.narutoaddon.network.s2c.ClientboundHengePacket;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -39,6 +44,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -47,6 +53,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.ai.attributes.Attribute;
@@ -60,7 +67,9 @@ import net.minecraft.world.entity.monster.PatrollingMonster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.entity.projectile.Arrow;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.ThrownPotion;
+import net.minecraft.world.entity.raid.Raider;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -69,6 +78,7 @@ import net.minecraft.world.item.TridentItem;
 import net.minecraft.world.item.alchemy.PotionUtils;
 import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.biome.MobSpawnSettings;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.ForgeMod;
@@ -76,6 +86,7 @@ import net.minecraftforge.registries.ForgeRegistries;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
@@ -155,11 +166,37 @@ public final class MobArts {
     public static final String TAG_PENDING_MOVE = "narutoaddon:mob_pending_move";
     public static final String TAG_PENDING_UNTIL = "narutoaddon:mob_pending_until";
     public static final String TAG_PENDING_TARGET = "narutoaddon:mob_pending_target";
+    /** UUID of the body a contract boss or elite currently holds with Shadow Imitation. */
+    public static final String TAG_MOB_SHADOW_TARGET = "narutoaddon:mob_shadow_target";
+    private static final float SHADOW_GRAB_OPEN_COST = 20.0f;
+    private static final int SHADOW_GRAB_MOB_CD = 300;
+    private static final String SHADOW_GRAB_MOB_CD_KEY = "shadow_grab_mob";
     public static final String TAG_COPIED_NATURE = "narutoaddon:mob_copied_nature";
     public static final String TAG_COPIED_UNTIL = "narutoaddon:mob_copied_until";
     public static final String TAG_HEAVY_CAST_UNTIL = "narutoaddon:mob_heavy_cast_until";
     public static final String TAG_MENTAL_CD = "narutoaddon:mob_mental_cd_until";
     public static final int MAX_HEAVY_CASTERS = 2;
+
+    /** Ranged-duel AI: who shot us, how long we keep hunting them, and when we are under fire. */
+    public static final String TAG_RANGED_ATTACKER = "narutoaddon:mob_ranged_attacker";
+    public static final String TAG_RANGED_ATTACKER_UNTIL = "narutoaddon:mob_ranged_attacker_until";
+    public static final String TAG_RANGED_PRESSURE_UNTIL = "narutoaddon:mob_ranged_pressure_until";
+    public static final String TAG_DODGE_UNTIL = "narutoaddon:mob_dodge_until";
+    private static final int RANGED_HUNT_TICKS = 160;
+    private static final int RANGED_PRESSURE_TICKS = 100;
+    private static final double RANGED_REACTION_RADIUS = 9.0d;
+    private static final double RANGED_REACTION_RADIUS_PRIORITY = 12.0d;
+    /** Contract bosses of tier 2 and above may swap out with a substitution log. */
+    private static final float SUBSTITUTION_COST = 20.0f;
+    private static final int SUBSTITUTION_CD = 300;
+    private static final int SUBSTITUTION_INVIS_TICKS = 10;
+    /** Tier 2-5 contract bosses regenerate and, after 15 s without being hit, channel healing. */
+    private static final int CONTRACT_HEAL_DELAY = 300;
+    private static final int CONTRACT_HEAL_INTERVAL = 10;
+    private static final float CONTRACT_HEAL_SHARE = 0.04f;
+    private static final float CONTRACT_HEAL_COST = 6.0f;
+    public static final String TAG_LAST_HURT_TICK = "narutoaddon:contract_last_hurt_tick";
+    public static final String TAG_HEAL_CHANNEL_UNTIL = "narutoaddon:contract_heal_until";
 
     public static final String TAG_CLONE = "narutoaddon:mob_clone";
     public static final String TAG_CLONE_OWNER = "narutoaddon:mob_clone_owner";
@@ -176,6 +213,12 @@ public final class MobArts {
 
     public static final String TAG_HENGE = "narutoaddon:mob_henge";
     public static final String TAG_HENGE_TYPE = "narutoaddon:mob_henge_type";
+    /** The disguise type chosen from nearby peaceful mobs / the local environment, once per mob. */
+    public static final String TAG_HENGE_DISGUISE = "narutoaddon:mob_henge_disguise_type";
+    /** How far around the spawn point the one-time disguise scan looks. */
+    public static final double HENGE_SCAN_RADIUS = 64.0d;
+    /** The original mob's custom name, empty when it had none. */
+    public static final String TAG_HENGE_NAME = "narutoaddon:mob_henge_name";
     public static final String TAG_HENGE_NBT = "narutoaddon:mob_henge_nbt";
     public static final String TAG_HENGE_HP = "narutoaddon:mob_henge_hp";
     public static final String TAG_HENGE_UNTIL = "narutoaddon:mob_henge_until";
@@ -309,6 +352,15 @@ public final class MobArts {
         return entity.getPersistentData().getBoolean(TAG_HENGE);
     }
 
+    /**
+     * A raider that still belongs to an ongoing raid. Vanilla's raid keeps the raider entity in
+     * its wave list, so swapping it for a non-raider disguise would make the raid drop it and
+     * end the wave early; such a mob must not use henge while the raid is active.
+     */
+    public static boolean isActiveRaidRaider(Mob mob) {
+        return mob instanceof Raider raider && raider.hasActiveRaid();
+    }
+
     public static boolean isMobClone(Entity entity) {
         return entity.getPersistentData().getBoolean(TAG_CLONE);
     }
@@ -337,6 +389,7 @@ public final class MobArts {
         data.remove(TAG_CLONE_COUNT);
         data.remove(TAG_NATURE);
         data.remove(TAG_HENGE_KIND);
+        data.remove(TAG_HENGE_DISGUISE);
         data.remove(TAG_KAMAE_STANCE);
         data.remove(TAG_ARCHETYPE);
         data.remove(TAG_POWER_BONUS);
@@ -349,6 +402,13 @@ public final class MobArts {
         data.remove(TAG_RETREAT_UNTIL);
         data.remove(TAG_COPIED_NATURE);
         data.remove(TAG_COPIED_UNTIL);
+        data.remove(MobCopyArts.TAG_LEARNED);
+        data.remove(TAG_RANGED_ATTACKER);
+        data.remove(TAG_RANGED_ATTACKER_UNTIL);
+        data.remove(TAG_RANGED_PRESSURE_UNTIL);
+        data.remove(TAG_DODGE_UNTIL);
+        data.remove(TAG_LAST_HURT_TICK);
+        data.remove(TAG_HEAL_CHANNEL_UNTIL);
         removeModifier(mob, Attributes.ATTACK_DAMAGE, TRAIT_ATTACK_ID);
         removeModifier(mob, Attributes.MOVEMENT_SPEED, TRAIT_SPEED_ID);
         removeModifier(mob, Attributes.ARMOR, TRAIT_ARMOR_ID);
@@ -539,6 +599,7 @@ public final class MobArts {
         data.putInt(TAG_CLONE_COUNT, style.cloneCount);
         data.putInt(TAG_NATURE, style.nature);
         data.putInt(TAG_HENGE_KIND, style.hengeKind);
+        prepareHengeDisguise(mob, style.hengeKind, moves.contains(MobStyleGenerator.HENGE));
         data.putInt(TAG_KAMAE_STANCE, style.kamaeStance);
         data.putInt(TAG_ARCHETYPE, style.archetype);
         // All style tags (eye, gates, elite, trait) are now in place, so rebuild the hidden pool
@@ -594,9 +655,12 @@ public final class MobArts {
         data.putInt(TAG_CLONE_COUNT, profile.cloneCount);
         data.putInt(TAG_NATURE, profile.nature);
         data.putInt(TAG_HENGE_KIND, profile.hengeKind);
+        prepareHengeDisguise(mob, profile.hengeKind, moves.contains(MobStyleGenerator.HENGE));
         data.putInt(TAG_KAMAE_STANCE, profile.kamaeStance);
         data.putInt(TAG_ARCHETYPE, profile.archetype);
         data.putBoolean(TAG_ELITE, true);
+        data.putLong(TAG_LAST_HURT_TICK, mob.level().getGameTime());
+        data.remove(TAG_HEAL_CHANNEL_UNTIL);
         data.putBoolean(TAG_STYLE_READY, true);
         data.putInt(TAG_STYLE_VERSION, STYLE_VERSION);
 
@@ -660,8 +724,17 @@ public final class MobArts {
         if (debug != ModeAura.NONE) {
             return debug;
         }
-        if (isMobClone(mob) || isHengeDisguise(mob)) {
+        if (isHengeDisguise(mob)) {
             return ModeAura.NONE;
+        }
+        if (isMobClone(mob)) {
+            // A shadow copy wears the same stance shell as its creator, so it cannot be told
+            // apart from the real boss by the aura alone.
+            Mob owner = cloneOwner(mob);
+            if (owner == null || owner == mob || isMobClone(owner)) {
+                return ModeAura.NONE;
+            }
+            return auraCode(owner);
         }
         CompoundTag data = mob.getPersistentData();
         long now = mob.level().getGameTime();
@@ -1096,7 +1169,7 @@ public final class MobArts {
         return false;
     }
 
-    private static boolean pay(Mob mob, float cost) {
+    static boolean pay(Mob mob, float cost) {
         if (EnemyChakra.isSilenced(mob)) {
             return false;
         }
@@ -1130,7 +1203,7 @@ public final class MobArts {
     }
 
     /** Whether this target may be hit by a blinding/illusion technique. Mobs are always fair game. */
-    private static boolean mayIllude(LivingEntity target) {
+    static boolean mayIllude(LivingEntity target) {
         if (!(target instanceof Player player)) {
             return true;
         }
@@ -1139,25 +1212,25 @@ public final class MobArts {
     }
 
     /** Shared anti-chain cooldown: one blinding/illusion reach on a player per 15 seconds. */
-    private static void markMental(LivingEntity target, long now) {
+    static void markMental(LivingEntity target, long now) {
         if (target instanceof Player player) {
             player.getPersistentData().putLong(TAG_MENTAL_CD, now + MENTAL_CD);
         }
     }
 
-    private static boolean ready(Mob mob, String move, long now) {
+    static boolean ready(Mob mob, String move, long now) {
         return mob.getPersistentData().getLong(CD_PREFIX + move) <= now;
     }
 
-    private static void setCooldown(Mob mob, String move, long now, int ticks) {
+    static void setCooldown(Mob mob, String move, long now, int ticks) {
         mob.getPersistentData().putLong(CD_PREFIX + move, now + ticks);
     }
 
-    private static boolean active(Mob mob, String move, long now) {
+    static boolean active(Mob mob, String move, long now) {
         return mob.getPersistentData().getLong(UNTIL_PREFIX + move) > now;
     }
 
-    private static void setActive(Mob mob, String move, long now, int ticks) {
+    static void setActive(Mob mob, String move, long now, int ticks) {
         mob.getPersistentData().putLong(UNTIL_PREFIX + move, now + ticks);
     }
 
@@ -1234,6 +1307,38 @@ public final class MobArts {
         }
     }
 
+    /**
+     * Wakes a sleeping Sharingan so a mob can read a technique that is happening right now. The
+     * regular {@link #maintainEye} opens the eye only after a target has been acquired, which can
+     * be a tick too late for a projectile that is already in flight; a copy observation uses this
+     * helper instead so the eye is open at the moment the technique is seen.
+     */
+    public static boolean openEyeForCopy(Mob mob, long now) {
+        if (!isSharinganEye(mob)) {
+            return false;
+        }
+        if (eyeOpen(mob, now)) {
+            return true;
+        }
+        CompoundTag data = mob.getPersistentData();
+        if (data.getLong(TAG_EYE_CD_UNTIL) > now
+                || EnemyChakra.ratio(mob) <= 0.1f
+                || !pay(mob, 10.0f)) {
+            return false;
+        }
+        data.putLong(TAG_EYE_OPEN_UNTIL, now + 300L);
+        data.putLong(TAG_EYE_CD_UNTIL, now + 400L);
+        if (mob.level() instanceof ServerLevel level) {
+            level.sendParticles(eyeOf(mob) == EYE_MANGEKYO ? ParticleTypes.SOUL_FIRE_FLAME : ParticleTypes.CRIT,
+                    mob.getX(), mob.getY() + mob.getBbHeight() * 0.7d, mob.getZ(),
+                    12, 0.4d, 0.3d, 0.4d, 0.02d);
+            level.playSound(null, mob.getX(), mob.getY(), mob.getZ(),
+                    SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.PLAYERS, 0.5f,
+                    eyeOf(mob) == EYE_MANGEKYO ? 0.7f : 1.1f);
+        }
+        return true;
+    }
+
     // ---------------------------------------------------------------------------------------------
     // Main tick
     // ---------------------------------------------------------------------------------------------
@@ -1247,7 +1352,12 @@ public final class MobArts {
         long now = level.getGameTime();
         MobAuraBroadcast.tick(mob);
         maintainStates(mob, now);
+        if (maintainShadowHold(mob, level, now)) {
+            return;
+        }
         maintainEye(mob, now);
+        maintainContractBossPassives(mob, level, now);
+        maintainRangedCombat(mob, level, now);
         if (processPending(mob, level, now)) {
             return;
         }
@@ -1266,6 +1376,546 @@ public final class MobArts {
         chooseAndCast(mob, level, now);
     }
 
+    // ---------------------------------------------------------------------------------------------
+    // Ranged-duel AI: react to thrown weapons, dodge, close in and shoot back
+    // ---------------------------------------------------------------------------------------------
+
+    /** Vanilla bosses that must always be able to answer a sniper even without a rolled style. */
+    public static boolean isBossBody(Mob mob) {
+        EntityType<?> type = mob.getType();
+        return type == EntityType.WITHER || type == EntityType.ENDER_DRAGON
+                || type == EntityType.WARDEN || type == EntityType.ELDER_GUARDIAN
+                || mob.getMaxHealth() >= 150.0f;
+    }
+
+    /** True for every body the mob-jutsu module treats as a Naruto combatant. */
+    private static boolean isNarutoCombatant(Mob mob) {
+        return mob != null && (hasNarutoStyle(mob) || isContractTarget(mob) || isBossBody(mob));
+    }
+
+    /** Marked bounty targets and bosses get quicker, longer-ranged and more evasive reactions. */
+    public static boolean isPriorityRangedDuelist(Mob mob) {
+        return mob != null && (isContractTarget(mob) || isBossBody(mob));
+    }
+
+    public static boolean underRangedPressure(Mob mob, long now) {
+        if (mob == null) {
+            return false;
+        }
+        CompoundTag data = mob.getPersistentData();
+        return data.getLong(TAG_RANGED_PRESSURE_UNTIL) > now
+                || data.getLong(TAG_RANGED_ATTACKER_UNTIL) > now;
+    }
+
+    /** Called from the hurt hook when a projectile lands on a styled mob or a boss. */
+    public static void onProjectileHit(Mob victim, LivingEntity shooter, Entity direct, long now) {
+        if (victim == null || victim.level().isClientSide
+                || isMobClone(victim) || isHengeDisguise(victim)) {
+            return;
+        }
+        // A mob hit before its first tick still gets its roll now, so the answer is not lost.
+        ensureStyle(victim);
+        if (!isNarutoCombatant(victim)) {
+            return;
+        }
+        CompoundTag data = victim.getPersistentData();
+        data.putLong(TAG_RANGED_PRESSURE_UNTIL, Math.max(data.getLong(TAG_RANGED_PRESSURE_UNTIL),
+                now + 80L));
+        if (shooter != null && isValidRangedAttacker(victim, shooter)) {
+            recordRangedAttacker(victim, shooter, now);
+        }
+        Vec3 motion = direct == null ? Vec3.ZERO : direct.getDeltaMovement();
+        if (motion.lengthSqr() < 1.0E-4d && shooter != null) {
+            motion = victim.position().subtract(shooter.position());
+        }
+        triggerDodge(victim, motion, now);
+    }
+
+    private static void recordRangedAttacker(Mob mob, LivingEntity attacker, long now) {
+        CompoundTag data = mob.getPersistentData();
+        data.putString(TAG_RANGED_ATTACKER, attacker.getStringUUID());
+        data.putLong(TAG_RANGED_ATTACKER_UNTIL, now + RANGED_HUNT_TICKS);
+        data.putLong(TAG_RANGED_PRESSURE_UNTIL, Math.max(data.getLong(TAG_RANGED_PRESSURE_UNTIL),
+                now + RANGED_PRESSURE_TICKS));
+        LivingEntity current = mob.getTarget();
+        if (current == null || !current.isAlive() || !isValidRangedAttacker(mob, current)) {
+            mob.setTarget(attacker);
+        }
+    }
+
+    private static boolean isValidRangedAttacker(Mob mob, LivingEntity candidate) {
+        if (candidate == null || candidate == mob || !candidate.isAlive() || candidate.isSpectator()) {
+            return false;
+        }
+        if (!(candidate instanceof Player) && !(candidate instanceof Mob)) {
+            return false;
+        }
+        if (candidate instanceof Player player) {
+            if (player.isCreative() || player.isSpectator()) {
+                return false;
+            }
+            Player master = playerSideOf(mob);
+            if (master != null && (master.getUUID().equals(player.getUUID())
+                    || Friends.isOwnSide(master, player))) {
+                return false;
+            }
+            return true;
+        }
+        if (candidate instanceof Mob other && isMobClone(other)
+                && mob.getStringUUID().equals(other.getPersistentData().getString(TAG_CLONE_OWNER))) {
+            return false;
+        }
+        return true;
+    }
+
+    private static LivingEntity resolveTaggedLiving(Mob mob, ServerLevel level, String id) {
+        if (id == null || id.isEmpty()) {
+            return null;
+        }
+        try {
+            Entity found = level.getEntity(UUID.fromString(id));
+            return found instanceof LivingEntity living && living.isAlive() ? living : null;
+        } catch (IllegalArgumentException ignored) {
+            return null;
+        }
+    }
+
+    private static void maintainRangedCombat(Mob mob, ServerLevel level, long now) {
+        if (!mob.isAlive() || mob.isRemoved() || mob.isNoAi()) {
+            return;
+        }
+        if (!isNarutoCombatant(mob)) {
+            return;
+        }
+        CompoundTag data = mob.getPersistentData();
+        if (data.getLong(TAG_RETREAT_UNTIL) > now) {
+            return;
+        }
+        long attackerUntil = data.getLong(TAG_RANGED_ATTACKER_UNTIL);
+        if (attackerUntil > now) {
+            LivingEntity attacker = resolveTaggedLiving(mob, level,
+                    data.getString(TAG_RANGED_ATTACKER));
+            if (attacker != null && isValidRangedAttacker(mob, attacker)) {
+                LivingEntity current = mob.getTarget();
+                if (current == null || !current.isAlive() || !isValidRangedAttacker(mob, current)) {
+                    mob.setTarget(attacker);
+                }
+                LivingEntity targetNow = mob.getTarget();
+                if (targetNow != null) {
+                    mob.getLookControl().setLookAt(targetNow, 30.0f, 30.0f);
+                }
+            } else if (attackerUntil > 0L) {
+                data.remove(TAG_RANGED_ATTACKER);
+                data.remove(TAG_RANGED_ATTACKER_UNTIL);
+            }
+        }
+        if (data.getLong(TAG_RANGED_PRESSURE_UNTIL) > now) {
+            LivingEntity target = mob.getTarget();
+            if (target != null && target.isAlive()) {
+                mob.getLookControl().setLookAt(target, 30.0f, 30.0f);
+                applyRangedStrafe(mob, target, now);
+                if (mob.tickCount % 20 == 0) {
+                    MobEffectInstance speed = mob.getEffect(MobEffects.MOVEMENT_SPEED);
+                    if (speed == null || speed.getDuration() < 30) {
+                        mob.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 40, 0, false, false));
+                    }
+                }
+            }
+        }
+        if ((mob.tickCount & 1) == 0) {
+            scanIncomingProjectiles(mob, level, now);
+        }
+    }
+
+    private static void scanIncomingProjectiles(Mob mob, ServerLevel level, long now) {
+        double radius = isPriorityRangedDuelist(mob)
+                ? RANGED_REACTION_RADIUS_PRIORITY : RANGED_REACTION_RADIUS;
+        AABB box = mob.getBoundingBox().inflate(radius);
+        Vec3 center = mob.getBoundingBox().getCenter();
+        Projectile threat = null;
+        LivingEntity threatOwner = null;
+        double bestTime = Double.MAX_VALUE;
+        double hitRadius = Math.max(mob.getBbWidth(), mob.getBbHeight()) * 0.5d + 0.75d;
+        for (Entity entity : level.getEntitiesOfClass(Entity.class, box)) {
+            if (!(entity instanceof Projectile projectile) || !projectile.isAlive()) {
+                continue;
+            }
+            Entity owner = projectile.getOwner();
+            if (owner == mob) {
+                continue;
+            }
+            LivingEntity ownerLiving = owner instanceof LivingEntity living ? living : null;
+            if (ownerLiving != null && !isValidRangedAttacker(mob, ownerLiving)) {
+                continue;
+            }
+            Vec3 rel = projectile.position().subtract(center);
+            double distSqr = rel.lengthSqr();
+            if (distSqr < 1.0E-4d || distSqr > radius * radius) {
+                continue;
+            }
+            Vec3 vel = projectile.getDeltaMovement();
+            double speedSqr = vel.lengthSqr();
+            if (speedSqr < 0.04d) {
+                continue;
+            }
+            double approachT = -rel.dot(vel) / speedSqr;
+            if (approachT < 0.0d || approachT > 16.0d) {
+                continue;
+            }
+            Vec3 closest = rel.add(vel.scale(approachT));
+            if (closest.lengthSqr() > hitRadius * hitRadius) {
+                continue;
+            }
+            if (approachT < bestTime) {
+                bestTime = approachT;
+                threat = projectile;
+                threatOwner = ownerLiving;
+            }
+        }
+        if (threat == null) {
+            return;
+        }
+        if (threatOwner != null && isValidRangedAttacker(mob, threatOwner)) {
+            recordRangedAttacker(mob, threatOwner, now);
+        }
+        if (tryProjectileDefense(mob, level, threat, threatOwner, now)) {
+            return;
+        }
+        triggerDodge(mob, threat.getDeltaMovement(), now);
+    }
+
+    private static boolean tryProjectileDefense(Mob mob, ServerLevel level, Projectile projectile,
+                                                LivingEntity shooter, long now) {
+        CompoundTag data = mob.getPersistentData();
+        // Substitution: a marked contract boss leaves a log and slips out of the projectile's path.
+        if (canSubstitute(mob) && performSubstitution(mob, shooter, level, now)) {
+            return true;
+        }
+        // Byakugan Rotation: the chakra shell swats the blade back at its thrower.
+        if (isByakuganEye(mob) && hasMove(mob, MobStyleGenerator.ROTATION)
+                && data.getLong(TAG_ROTATION_UNTIL) <= now
+                && ready(mob, MobStyleGenerator.ROTATION, now)
+                && pay(mob, 10.0f)) {
+            castRotation(mob, level, now);
+            data.putLong(TAG_ROTATION_UNTIL, now + 30L);
+            setCooldown(mob, MobStyleGenerator.ROTATION, now, ROTATION_CD);
+            return true;
+        }
+        // Mangekyo Kamui: slip behind the shooter (or just let the blade pass through).
+        if (eyeOf(mob) == EYE_MANGEKYO && hasMove(mob, MobStyleGenerator.KAMUI)
+                && data.getLong(TAG_KAMUI_UNTIL) <= now
+                && ready(mob, MobStyleGenerator.KAMUI, now)
+                && pay(mob, 30.0f)) {
+            if (shooter != null && shooter.isAlive()
+                    && shooter.distanceToSqr(mob) <= 24.0d * 24.0d) {
+                castKamui(mob, level, shooter, now);
+            } else {
+                data.putLong(TAG_KAMUI_UNTIL, now + 20L);
+                data.putLong(UNTIL_PREFIX + MobStyleGenerator.KAMUI, now + 20L);
+                level.sendParticles(ParticleTypes.PORTAL, mob.getX(),
+                        mob.getY() + mob.getBbHeight() * 0.5d, mob.getZ(),
+                        20, 0.4d, 0.6d, 0.4d, 0.08d);
+                level.playSound(null, mob.getX(), mob.getY(), mob.getZ(),
+                        SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.7f, 0.8f);
+            }
+            setCooldown(mob, MobStyleGenerator.KAMUI, now, KAMUI_CD);
+            return true;
+        }
+        // Susanoo: the ribcage takes the hit.
+        if (eyeOf(mob) == EYE_MANGEKYO && hasMove(mob, MobStyleGenerator.SUSANOO)
+                && !active(mob, MobStyleGenerator.SUSANOO, now)
+                && ready(mob, MobStyleGenerator.SUSANOO, now)
+                && heavySlotAvailable(mob, now) && pay(mob, 40.0f)) {
+            castSusanoo(mob, level, now);
+            setCooldown(mob, MobStyleGenerator.SUSANOO, now, SUSANOO_CD);
+            return true;
+        }
+        // Chakra shield: a defensive bubble against a volley.
+        if (hasMove(mob, MobStyleGenerator.CHAKRA_SHIELD)
+                && data.getFloat(TAG_SHIELD_POINTS) <= 0.0f
+                && ready(mob, MobStyleGenerator.CHAKRA_SHIELD, now)
+                && pay(mob, SHIELD_COST)) {
+            activateChakraShield(mob, level, now);
+            setCooldown(mob, MobStyleGenerator.CHAKRA_SHIELD, now, SHIELD_CD);
+            return true;
+        }
+        // Circular block: soften the blow when a full shield is not available.
+        if (isByakuganEye(mob) && hasMove(mob, MobStyleGenerator.CIRCULAR_BLOCK)
+                && data.getLong(TAG_CIRCULAR_UNTIL) <= now
+                && ready(mob, MobStyleGenerator.CIRCULAR_BLOCK, now)
+                && pay(mob, 10.0f)) {
+            data.putLong(TAG_CIRCULAR_UNTIL, now + 80L);
+            setCooldown(mob, MobStyleGenerator.CIRCULAR_BLOCK, now, CIRCULAR_BLOCK_CD);
+            level.sendParticles(ParticleTypes.ENCHANT, mob.getX(),
+                    mob.getY() + mob.getBbHeight() * 0.6d, mob.getZ(),
+                    20, 0.5d, 0.6d, 0.5d, 0.02d);
+            return true;
+        }
+        return false;
+    }
+
+    // ---- Substitution (contract bosses tier 2-5) ----
+
+    private static boolean hasContractTierAtLeast(Mob mob, int minTier) {
+        return mob != null && isContractTarget(mob)
+                && mob.getPersistentData().getInt(TAG_CONTRACT_TIER) >= minTier;
+    }
+
+    /** True for marked bounty targets of tier 2 and above. */
+    public static boolean canSubstitute(Mob mob) {
+        return hasContractTierAtLeast(mob, 2);
+    }
+
+    /** Records that a tier 2-5 contract boss took a blow, resetting its out-of-combat heal timer. */
+    public static void markContractCombatContact(Mob mob, long now) {
+        if (!hasContractTierAtLeast(mob, 2)) {
+            return;
+        }
+        CompoundTag data = mob.getPersistentData();
+        data.putLong(TAG_LAST_HURT_TICK, now);
+        data.remove(TAG_HEAL_CHANNEL_UNTIL);
+    }
+
+    /**
+     * Tier 2 contract bosses carry Regeneration I, tiers 3-5 Regeneration II. After 15 seconds
+     * without being hit they start a healing technique: every 0.5 s they spend 6 chakra to mend
+     * 4 % of max health (at least 1 HP) with green particles until full or struck again.
+     */
+    private static void maintainContractBossPassives(Mob mob, ServerLevel level, long now) {
+        if (!hasContractTierAtLeast(mob, 2)) {
+            return;
+        }
+        CompoundTag data = mob.getPersistentData();
+        int tier = data.getInt(TAG_CONTRACT_TIER);
+        int regenAmplifier = tier <= 2 ? 0 : 1;
+        if (mob.tickCount % 20 == 0) {
+            MobEffectInstance current = mob.getEffect(MobEffects.REGENERATION);
+            if (current == null || current.getAmplifier() < regenAmplifier
+                    || current.getDuration() < 100) {
+                mob.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 400,
+                        regenAmplifier, false, false, false));
+            }
+        }
+        long lastHurt = data.getLong(TAG_LAST_HURT_TICK);
+        if (lastHurt <= 0L || now - lastHurt < CONTRACT_HEAL_DELAY) {
+            return;
+        }
+        if (mob.getHealth() >= mob.getMaxHealth() - 1.0E-3f) {
+            return;
+        }
+        if (!ready(mob, "contract_heal", now) || !pay(mob, CONTRACT_HEAL_COST)) {
+            return;
+        }
+        setCooldown(mob, "contract_heal", now, CONTRACT_HEAL_INTERVAL);
+        mob.heal(Math.max(1.0f, mob.getMaxHealth() * CONTRACT_HEAL_SHARE));
+        boolean starting = data.getLong(TAG_HEAL_CHANNEL_UNTIL) <= now;
+        data.putLong(TAG_HEAL_CHANNEL_UNTIL, now + CONTRACT_HEAL_INTERVAL + 5L);
+        level.sendParticles(ParticleTypes.HAPPY_VILLAGER, mob.getX(),
+                mob.getY() + mob.getBbHeight() * 0.6d, mob.getZ(),
+                12, 0.4d, 0.5d, 0.4d, 0.02d);
+        level.sendParticles(ParticleTypes.HEART, mob.getX(),
+                mob.getY() + mob.getBbHeight() * 0.9d, mob.getZ(),
+                2, 0.3d, 0.2d, 0.3d, 0.0d);
+        if (starting) {
+            level.playSound(null, mob.getX(), mob.getY(), mob.getZ(),
+                    SoundEvents.EVOKER_CAST_SPELL, SoundSource.PLAYERS, 0.7f, 1.4f);
+        }
+    }
+
+    /**
+     * Clone sacrifice is rolled through the normal style, but a marked boss of tier 3-5 may always
+     * sacrifice one of its living copies when a blow would kill it.
+     */
+    public static boolean canUseCloneSacrifice(Mob mob) {
+        if (mob == null) {
+            return false;
+        }
+        if (hasMove(mob, MobStyleGenerator.CLONE_SACRIFICE)) {
+            return true;
+        }
+        return hasContractTierAtLeast(mob, 3);
+    }
+
+    /**
+     * Reactive substitution on a lethal blow: cancels the hit, leaves a log where the boss stood
+     * and blinks the body to a nearby safe spot away from the attacker. Returns true when saved.
+     */
+    public static boolean trySubstitutionSave(Mob mob, LivingEntity attacker,
+                                              net.minecraftforge.event.entity.living.LivingHurtEvent event,
+                                              long now) {
+        if (event.isCanceled() || event.getAmount() < mob.getHealth()
+                || event.getSource().is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            return false;
+        }
+        // With a copy at hand, a tier 3-5 boss spends the clone first; substitution is the backup.
+        if (canUseCloneSacrifice(mob) && nearestClone(mob, 16.0d) != null) {
+            return false;
+        }
+        if (!(mob.level() instanceof ServerLevel level)
+                || !performSubstitution(mob, attacker, level, now)) {
+            return false;
+        }
+        event.setCanceled(true);
+        mob.invulnerableTime = Math.max(mob.invulnerableTime, 20);
+        return true;
+    }
+
+    private static boolean performSubstitution(Mob mob, LivingEntity threat, ServerLevel level, long now) {
+        if (!canSubstitute(mob) || !ready(mob, "substitution", now)
+                || !pay(mob, SUBSTITUTION_COST)) {
+            return false;
+        }
+        Vec3 spot = findSubstitutionSpot(mob, threat, level);
+        if (spot == null) {
+            return false;
+        }
+        Vec3 origin = mob.position();
+        setCooldown(mob, "substitution", now, SUBSTITUTION_CD);
+        SubstitutionLogEntity log = new SubstitutionLogEntity(level);
+        log.setPos(origin.x, origin.y + 1.0d, origin.z);
+        level.addFreshEntity(log);
+        mob.getNavigation().stop();
+        mob.teleportTo(spot.x, spot.y, spot.z);
+        mob.fallDistance = 0.0f;
+        BossSaveCleanse.cleanseBoss(mob);
+        mob.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, SUBSTITUTION_INVIS_TICKS,
+                0, false, false));
+        level.sendParticles(ParticleTypes.CLOUD, origin.x,
+                origin.y + mob.getBbHeight() * 0.5d, origin.z,
+                80, 0.5d, 0.7d, 0.5d, 0.0d);
+        level.playSound(null, origin.x, origin.y, origin.z,
+                com.sekwah.narutoaddon.sounds.NarutoSounds.SHADOW_CLONE_POOF.get(),
+                SoundSource.PLAYERS, 0.7f, 1.3f);
+        return true;
+    }
+
+    /** Finds a standable spot in a ring around the boss, preferably further away from the attacker. */
+    static Vec3 findSubstitutionSpot(Mob mob, LivingEntity threat, ServerLevel level) {
+        Vec3 from = mob.position();
+        double[] radii = {8.0d, 12.0d, 6.0d, 16.0d};
+        Vec3 away = threat == null ? Vec3.ZERO : from.subtract(threat.position());
+        double baseAngle = away.x * away.x + away.z * away.z > 1.0E-4d
+                ? Math.atan2(away.z, away.x) : Double.NaN;
+        // Two passes: first a cone away from the attacker, then a full ring if the cone is blocked.
+        for (int pass = 0; pass < 2; pass++) {
+            for (double radius : radii) {
+                for (int attempt = 0; attempt < 12; attempt++) {
+                    double angle = Double.isNaN(baseAngle) || pass > 0
+                            ? mob.getRandom().nextDouble() * Math.PI * 2.0d
+                            : baseAngle + (mob.getRandom().nextDouble() - 0.5d) * 2.4d;
+                    double x = from.x + Math.cos(angle) * radius;
+                    double z = from.z + Math.sin(angle) * radius;
+                    for (int dy = 1; dy >= -3; dy--) {
+                        double y = from.y + dy;
+                        if (y <= level.getMinBuildHeight() || y >= level.getMaxBuildHeight() - 1) {
+                            continue;
+                        }
+                        BlockPos feet = BlockPos.containing(x, y, z);
+                        if (!level.isLoaded(feet)
+                                || !level.getBlockState(feet).isAir()
+                                || !level.getBlockState(feet.above()).isAir()
+                                || !level.getBlockState(feet.below()).blocksMotion()
+                                || !level.getFluidState(feet).isEmpty()
+                                || !level.getFluidState(feet.above()).isEmpty()) {
+                            continue;
+                        }
+                        Vec3 target = new Vec3(feet.getX() + 0.5d, feet.getY(), feet.getZ() + 0.5d);
+                        if (!level.noCollision(mob, mob.getBoundingBox().move(target.subtract(from)))) {
+                            continue;
+                        }
+                        if (threat != null && threat.position().distanceToSqr(target) < 4.0d * 4.0d) {
+                            continue;
+                        }
+                        return target;
+                    }
+                }
+            }
+            if (Double.isNaN(baseAngle)) {
+                break;
+            }
+        }
+        return null;
+    }
+
+    static void activateChakraShield(Mob mob, ServerLevel level, long now) {
+        CompoundTag data = mob.getPersistentData();
+        data.putFloat(TAG_SHIELD_POINTS, mob.getMaxHealth() * 0.75f);
+        setActive(mob, MobStyleGenerator.CHAKRA_SHIELD, now, SHIELD_DURATION);
+        level.sendParticles(ParticleTypes.ENCHANT, mob.getX(), mob.getY() + mob.getBbHeight() * 0.5d,
+                mob.getZ(), 30, 0.5d, 0.7d, 0.5d, 0.05d);
+        level.playSound(null, mob.getX(), mob.getY(), mob.getZ(),
+                SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.PLAYERS, 0.6f, 1.1f);
+    }
+
+    private static void triggerDodge(Mob mob, Vec3 projectileVelocity, long now) {
+        if (mob == null || projectileVelocity == null) {
+            return;
+        }
+        Vec3 flat = new Vec3(projectileVelocity.x, 0.0d, projectileVelocity.z);
+        if (flat.lengthSqr() < 1.0E-4d) {
+            return;
+        }
+        flat = flat.normalize();
+        CompoundTag data = mob.getPersistentData();
+        if (data.getLong(TAG_DODGE_UNTIL) > now) {
+            return;
+        }
+        double side = mob.getRandom().nextBoolean() ? 1.0d : -1.0d;
+        Vec3 lateral = new Vec3(-flat.z, 0.0d, flat.x).scale(side);
+        if (!mob.level().noCollision(mob,
+                mob.getBoundingBox().move(lateral.x * 0.55d, 0.0d, lateral.z * 0.55d))) {
+            side = -side;
+            lateral = lateral.scale(-1.0d);
+            if (!mob.level().noCollision(mob,
+                    mob.getBoundingBox().move(lateral.x * 0.55d, 0.0d, lateral.z * 0.55d))) {
+                return;
+            }
+        }
+        double strength = isPriorityRangedDuelist(mob) ? 0.62d : 0.46d;
+        Vec3 current = mob.getDeltaMovement();
+        double lift = mob.onGround() ? 0.12d : 0.0d;
+        mob.setDeltaMovement(current.x + lateral.x * strength, current.y + lift,
+                current.z + lateral.z * strength);
+        mob.hurtMarked = true;
+        data.putLong(TAG_DODGE_UNTIL, now + 14L);
+        if (mob.level() instanceof ServerLevel level) {
+            level.sendParticles(ParticleTypes.CLOUD, mob.getX(), mob.getY() + 0.1d, mob.getZ(),
+                    3, 0.2d, 0.05d, 0.2d, 0.01d);
+        }
+    }
+
+    private static void applyRangedStrafe(Mob mob, LivingEntity target, long now) {
+        if ((mob.tickCount & 3) != 0 || mob.distanceToSqr(target) < 6.25d) {
+            return;
+        }
+        Vec3 to = target.position().subtract(mob.position());
+        Vec3 flat = new Vec3(to.x, 0.0d, to.z);
+        if (flat.lengthSqr() < 1.0E-4d) {
+            return;
+        }
+        CompoundTag data = mob.getPersistentData();
+        if (data.getLong(TAG_DODGE_UNTIL) > now) {
+            return;
+        }
+        double side = (((now / 25L) + mob.getId()) & 1L) == 0L ? 1.0d : -1.0d;
+        flat = flat.normalize();
+        Vec3 lateral = new Vec3(-flat.z, 0.0d, flat.x).scale(side);
+        if (!mob.level().noCollision(mob,
+                mob.getBoundingBox().move(lateral.x * 0.35d, 0.0d, lateral.z * 0.35d))) {
+            side = -side;
+            lateral = lateral.scale(-1.0d);
+            if (!mob.level().noCollision(mob,
+                    mob.getBoundingBox().move(lateral.x * 0.35d, 0.0d, lateral.z * 0.35d))) {
+                return;
+            }
+        }
+        double push = isPriorityRangedDuelist(mob) ? 0.16d : 0.11d;
+        Vec3 current = mob.getDeltaMovement();
+        mob.setDeltaMovement(current.x + lateral.x * push, current.y,
+                current.z + lateral.z * push);
+        mob.hurtMarked = true;
+    }
+
     // ---- Pending strong casts (telegraph) ----
 
     private static void telegraph(Mob mob, ServerLevel level, long now) {
@@ -1276,7 +1926,7 @@ public final class MobArts {
                 8, 0.35d, 0.4d, 0.35d, 0.02d);
     }
 
-    private static boolean heavySlotAvailable(Mob mob, long now) {
+    static boolean heavySlotAvailable(Mob mob, long now) {
         int active = 0;
         for (Mob other : mob.level().getEntitiesOfClass(Mob.class,
                 mob.getBoundingBox().inflate(32.0d))) {
@@ -1291,7 +1941,7 @@ public final class MobArts {
         return true;
     }
 
-    private static boolean queueStrongCast(Mob mob, LivingEntity target, String move, long now) {
+    static boolean queueStrongCast(Mob mob, LivingEntity target, String move, long now) {
         CompoundTag data = mob.getPersistentData();
         data.putString(TAG_PENDING_MOVE, move);
         data.putLong(TAG_PENDING_UNTIL, now + 20L);
@@ -1565,6 +2215,190 @@ public final class MobArts {
     }
 
     // ---------------------------------------------------------------------------------------------
+    // Shadow Imitation hold (elites and contract bosses)
+    // ---------------------------------------------------------------------------------------------
+
+    private static boolean isShadowGrabber(Mob mob) {
+        CompoundTag data = mob.getPersistentData();
+        return data.getBoolean(TAG_ELITE) || data.getBoolean(TAG_CONTRACT_BOSS);
+    }
+
+    private static float shadowUpkeep(Mob caster, LivingEntity target) {
+        float ratio = Math.min(20.0f, Math.max(0.0f,
+                target.getMaxHealth() / Math.max(1.0f, caster.getMaxHealth())));
+        return 0.2f + 0.25f * ratio;
+    }
+
+    /**
+     * Starts a full Shadow Imitation hold from a mob: the mob stands still and pays upkeep from
+     * its hidden chakra each tick, while the target is bound by the shared mark. Any living target
+     * (player, clone or mob) is fair game while it is not on the mob's side and not already held.
+     */
+    public static boolean beginShadowHold(Mob mob, ServerLevel level, LivingEntity target) {
+        if (target == null || target == mob || !target.isAlive() || target.isSpectator()
+                || target.isRemoved() || target.level() != level
+                || target instanceof SubstitutionLogEntity) {
+            return false;
+        }
+        CompoundTag data = mob.getPersistentData();
+        if (!data.getString(TAG_MOB_SHADOW_TARGET).isEmpty()) {
+            return false;
+        }
+        data.putString(TAG_MOB_SHADOW_TARGET, target.getStringUUID());
+        ShadowGrabAbility.applyHold(target, mob.getUUID(), level);
+        mob.setNoAi(true);
+        mob.getNavigation().stop();
+        mob.setDeltaMovement(Vec3.ZERO);
+        return true;
+    }
+
+    private static void stopShadowHold(Mob mob, ServerLevel level, long now) {
+        CompoundTag data = mob.getPersistentData();
+        String targetId = data.getString(TAG_MOB_SHADOW_TARGET);
+        data.remove(TAG_MOB_SHADOW_TARGET);
+        if (!targetId.isEmpty()) {
+            LivingEntity target = resolveTaggedLiving(mob, level, targetId);
+            if (target != null && mob.getStringUUID().equals(
+                    target.getPersistentData().getString(ShadowGrabAbility.SOURCE_TAG))) {
+                ShadowGrabAbility.releaseHold(target, level);
+            }
+        }
+        if (mob.isAlive()) {
+            boolean stillHeld = data.contains(ShadowGrabAbility.UNTIL_TAG)
+                    && data.getLong(ShadowGrabAbility.UNTIL_TAG) > now;
+            if (!stillHeld) {
+                mob.setNoAi(false);
+            }
+        }
+    }
+
+    /** Runs every tick while the mob holds a target; returns true while the hold stays active. */
+    private static boolean maintainShadowHold(Mob mob, ServerLevel level, long now) {
+        CompoundTag data = mob.getPersistentData();
+        String targetId = data.getString(TAG_MOB_SHADOW_TARGET);
+        if (targetId.isEmpty()) {
+            return false;
+        }
+        LivingEntity target = resolveTaggedLiving(mob, level, targetId);
+        boolean ok = target != null && target.isAlive() && !target.isRemoved()
+                && target.level() == level
+                && mob.distanceToSqr(target) <= ShadowGrabAbility.RANGE * ShadowGrabAbility.RANGE
+                && mob.hasLineOfSight(target)
+                && mob.getStringUUID().equals(
+                target.getPersistentData().getString(ShadowGrabAbility.SOURCE_TAG))
+                && pay(mob, shadowUpkeep(mob, target));
+        if (!ok) {
+            stopShadowHold(mob, level, now);
+            return false;
+        }
+        ShadowGrabAbility.applyHold(target, mob.getUUID(), level);
+        mob.setNoAi(true);
+        mob.getNavigation().stop();
+        mob.setDeltaMovement(Vec3.ZERO);
+        mob.getLookControl().setLookAt(target, 30.0f, 30.0f);
+        if (now % 5 == 0) {
+            ShadowGrabAbility.drawShadow(level, mob.position(), target.position());
+        }
+        if (!isMobClone(mob)) {
+            maybeHandoffShadowToClone(mob, target, level, now);
+        }
+        return true;
+    }
+
+    /**
+     * A boss that is holding a body sometimes steps back and hands the hold to one of its own
+     * shadow clones, leaving itself free to fight. It is a situational move, not a script: checked
+     * every 1.5 s with a chance to fire when a suitable clone is nearby.
+     */
+    private static boolean maybeHandoffShadowToClone(Mob holder, LivingEntity target,
+                                                     ServerLevel level, long now) {
+        if (now % 30 != 0 || holder.getRandom().nextFloat() >= 0.35f) {
+            return false;
+        }
+        Mob clone = nearestClone(holder, ShadowGrabAbility.RANGE);
+        if (clone == null || !clone.isAlive() || clone.isRemoved()) {
+            return false;
+        }
+        if (!clone.getPersistentData().getString(TAG_MOB_SHADOW_TARGET).isEmpty()) {
+            return false;
+        }
+        if (holder.distanceToSqr(clone) > ShadowGrabAbility.RANGE * ShadowGrabAbility.RANGE
+                || !holder.hasLineOfSight(clone)) {
+            return false;
+        }
+        if (clone.distanceToSqr(target) > ShadowGrabAbility.RANGE * ShadowGrabAbility.RANGE
+                || !clone.hasLineOfSight(target)) {
+            return false;
+        }
+        if (EnemyChakra.ratio(clone) < 0.2f) {
+            return false;
+        }
+        if (!beginShadowHold(clone, level, target)) {
+            return false;
+        }
+        holder.getPersistentData().remove(TAG_MOB_SHADOW_TARGET);
+        CompoundTag holderData = holder.getPersistentData();
+        boolean stillHeld = holderData.contains(ShadowGrabAbility.UNTIL_TAG)
+                && holderData.getLong(ShadowGrabAbility.UNTIL_TAG) > now;
+        if (!stillHeld) {
+            holder.setNoAi(false);
+        }
+        setCooldown(holder, SHADOW_GRAB_MOB_CD_KEY, now, SHADOW_GRAB_MOB_CD);
+        level.sendParticles(ParticleTypes.CLOUD, clone.getX(),
+                clone.getY() + clone.getBbHeight() * 0.5d, clone.getZ(),
+                20, 0.3d, 0.4d, 0.3d, 0.02d);
+        return true;
+    }
+
+    /** Drops a mob's shadow-hold tag and frees the body it was bound to, if still bound by it. */
+    private static void releaseMobShadowTarget(Mob holder, ServerLevel level) {
+        CompoundTag data = holder.getPersistentData();
+        String targetId = data.getString(TAG_MOB_SHADOW_TARGET);
+        data.remove(TAG_MOB_SHADOW_TARGET);
+        if (targetId.isEmpty()) {
+            return;
+        }
+        LivingEntity target = resolveTaggedLiving(holder, level, targetId);
+        if (target != null && holder.getStringUUID().equals(
+                target.getPersistentData().getString(ShadowGrabAbility.SOURCE_TAG))) {
+            ShadowGrabAbility.releaseHold(target, level);
+        }
+    }
+
+    private static boolean tryStartShadowHold(Mob mob, ServerLevel level, LivingEntity target,
+                                              long now, double distance, boolean los) {
+        if (!isShadowGrabber(mob) || target == null) {
+            return false;
+        }
+        CompoundTag data = mob.getPersistentData();
+        if (!data.getString(TAG_MOB_SHADOW_TARGET).isEmpty()
+                || !ready(mob, SHADOW_GRAB_MOB_CD_KEY, now)) {
+            return false;
+        }
+        if (distance < 2.0d || distance > ShadowGrabAbility.RANGE || !los) {
+            return false;
+        }
+        if (!(target instanceof Player || target instanceof ShadowCloneEntity
+                || target instanceof Mob)) {
+            return false;
+        }
+        if (target instanceof Player player && (player.isCreative() || player.isSpectator())) {
+            return false;
+        }
+        if (Friends.isOwnSide(mob, target)) {
+            return false;
+        }
+        if (target.getPersistentData().getLong(ShadowGrabAbility.UNTIL_TAG) > now) {
+            return false;
+        }
+        if (!pay(mob, SHADOW_GRAB_OPEN_COST) || !beginShadowHold(mob, level, target)) {
+            return false;
+        }
+        setCooldown(mob, SHADOW_GRAB_MOB_CD_KEY, now, SHADOW_GRAB_MOB_CD);
+        return true;
+    }
+
+    // ---------------------------------------------------------------------------------------------
     // Action selection
     // ---------------------------------------------------------------------------------------------
 
@@ -1588,19 +2422,27 @@ public final class MobArts {
         }
         double distance = Math.sqrt(mob.distanceToSqr(target));
         boolean los = mob.hasLineOfSight(target);
+        boolean underFire = underRangedPressure(mob, now);
+        boolean priority = isPriorityRangedDuelist(mob);
+        double rangedCap = priority ? 32.0d : (underFire ? 24.0d : 18.0d);
+
+        // ---- Shadow Imitation: elites and contract bosses root a target under their gaze ----
+        if (tryStartShadowHold(mob, level, target, now, distance, los)) {
+            return;
+        }
+
+        // ---- Techniques copied by the Sharingan ----
+        if (MobCopyArts.tryCastCopied(mob, level, target, now, distance, los)) {
+            return;
+        }
 
         // ---- Defensive ----
         if (hasMove(mob, MobStyleGenerator.CHAKRA_SHIELD) && hpShare < 0.6f
                 && data.getFloat(TAG_SHIELD_POINTS) <= 0.0f
                 && ready(mob, MobStyleGenerator.CHAKRA_SHIELD, now)
                 && pay(mob, SHIELD_COST)) {
-            data.putFloat(TAG_SHIELD_POINTS, mob.getMaxHealth() * 0.75f);
-            setActive(mob, MobStyleGenerator.CHAKRA_SHIELD, now, SHIELD_DURATION);
+            activateChakraShield(mob, level, now);
             setCooldown(mob, MobStyleGenerator.CHAKRA_SHIELD, now, SHIELD_CD);
-            level.sendParticles(ParticleTypes.ENCHANT, mob.getX(), mob.getY() + mob.getBbHeight() * 0.5d,
-                    mob.getZ(), 30, 0.5d, 0.7d, 0.5d, 0.05d);
-            level.playSound(null, mob.getX(), mob.getY(), mob.getZ(),
-                    SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.PLAYERS, 0.6f, 1.1f);
             return;
         }
 
@@ -1616,7 +2458,7 @@ public final class MobArts {
             return;
         }
         if (hasMove(mob, MobStyleGenerator.HENGE) && target instanceof Player
-                && !isHengeDisguise(mob) && NarutoConfig.hengeEnabled
+                && !isHengeDisguise(mob) && !isActiveRaidRaider(mob) && NarutoConfig.hengeEnabled
                 && ready(mob, MobStyleGenerator.HENGE, now)
                 && distance >= 4.0d && distance <= 20.0d && pay(mob, HENGE_COST)) {
             setCooldown(mob, MobStyleGenerator.HENGE, now, HENGE_CD);
@@ -1702,9 +2544,9 @@ public final class MobArts {
         }
         if (hasMove(mob, MobStyleGenerator.SHURIKEN_SHADOW)
                 && ready(mob, MobStyleGenerator.SHURIKEN_SHADOW, now)
-                && distance >= 4.0d && distance <= 18.0d && los
+                && distance >= 4.0d && distance <= rangedCap && los
                 && pay(mob, SHURIKEN_SHADOW_COST)) {
-            castShadowShuriken(mob, level, now);
+            castShadowShuriken(mob, level, target, now);
             setCooldown(mob, MobStyleGenerator.SHURIKEN_SHADOW, now, SHURIKEN_SHADOW_CD);
             return;
         }
@@ -1718,17 +2560,27 @@ public final class MobArts {
         }
         if (hasMove(mob, MobStyleGenerator.KUNAI_THROW)
                 && ready(mob, MobStyleGenerator.KUNAI_THROW, now)
-                && distance >= 4.0d && distance <= 18.0d && los
+                && distance >= 4.0d && distance <= rangedCap && los
                 && pay(mob, KUNAI_COST)) {
             castKunai(mob, level, target);
             setCooldown(mob, MobStyleGenerator.KUNAI_THROW, now, KUNAI_CD);
             return;
         }
+        // Under fire, a shinobi without a thrown-weapon style answers with a basic blade.
+        if (underFire && !hasMove(mob, MobStyleGenerator.KUNAI_THROW)
+                && ready(mob, "return_fire", now)
+                && distance >= 6.0d && distance <= rangedCap && los
+                && pay(mob, KUNAI_COST)) {
+            castKunai(mob, level, target);
+            setCooldown(mob, "return_fire", now, KUNAI_CD);
+            return;
+        }
 
         // ---- Gap closer ----
+        double dashReach = priority ? 22.0d : (underFire ? 16.0d : 12.0d);
         if (hasMove(mob, MobStyleGenerator.CHAKRA_DASH)
                 && ready(mob, MobStyleGenerator.CHAKRA_DASH, now)
-                && distance >= 4.0d && distance <= 12.0d && los
+                && distance >= 4.0d && distance <= dashReach && (los || underFire)
                 && mob.onGround() && !mob.isInWater() && !mob.isInLava()
                 && Math.abs(target.getY() - mob.getY()) <= 3.0d
                 && pay(mob, DASH_COST) && castChakraDash(mob, level, target)) {
@@ -1928,8 +2780,11 @@ public final class MobArts {
             }
             if (hasMove(mob, MobStyleGenerator.BLACK_SHURIKEN)
                     && ready(mob, MobStyleGenerator.BLACK_SHURIKEN, now)
-                    && distance >= 4.0d && distance <= 16.0d && los && pay(mob, 20.0f)) {
-                castBlackShuriken(mob, level);
+                    && distance >= 4.0d
+                    && distance <= (isPriorityRangedDuelist(mob) ? 30.0d
+                            : (underRangedPressure(mob, now) ? 22.0d : 16.0d))
+                    && los && pay(mob, 20.0f)) {
+                castBlackShuriken(mob, level, target);
                 setCooldown(mob, MobStyleGenerator.BLACK_SHURIKEN, now, BLACK_SHURIKEN_CD);
                 return true;
             }
@@ -2044,7 +2899,7 @@ public final class MobArts {
         return found;
     }
 
-    private static void castTsukuyomi(Mob mob, ServerLevel level, LivingEntity target, long now) {
+    static void castTsukuyomi(Mob mob, ServerLevel level, LivingEntity target, long now) {
         if (target instanceof Player player && !GenjutsuEvents.playerFallsForIllusion(player)) {
             return;
         }
@@ -2064,7 +2919,7 @@ public final class MobArts {
                 SoundEvents.ILLUSIONER_CAST_SPELL, SoundSource.PLAYERS, 0.9f, 0.6f);
     }
 
-    private static void castKotoamatsukami(Mob mob, ServerLevel level, LivingEntity target, long now) {
+    static void castKotoamatsukami(Mob mob, ServerLevel level, LivingEntity target, long now) {
         if (target instanceof Player player && !GenjutsuEvents.playerFallsForIllusion(player)) {
             return;
         }
@@ -2083,7 +2938,7 @@ public final class MobArts {
                 SoundEvents.EVOKER_CAST_SPELL, SoundSource.PLAYERS, 0.9f, 0.7f);
     }
 
-    private static void castSusanoo(Mob mob, ServerLevel level, long now) {
+    static void castSusanoo(Mob mob, ServerLevel level, long now) {
         mob.getPersistentData().putLong(TAG_SUSANOO_UNTIL, now + 200L);
         mob.getPersistentData().putFloat(TAG_SUSANOO_SHIELD, mob.getMaxHealth() * 0.5f);
         level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, mob.getX(),
@@ -2093,7 +2948,7 @@ public final class MobArts {
                 SoundEvents.EVOKER_CAST_SPELL, SoundSource.PLAYERS, 0.9f, 0.6f);
     }
 
-    private static void castKamui(Mob mob, ServerLevel level, LivingEntity target, long now) {
+    static void castKamui(Mob mob, ServerLevel level, LivingEntity target, long now) {
         Vec3 behind = target.position().subtract(target.getLookAngle().scale(2.0d));
         double dx = behind.x - mob.getX();
         double dy = behind.y - mob.getY();
@@ -2110,7 +2965,7 @@ public final class MobArts {
                 SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.7f, 0.8f);
     }
 
-    private static void castKagutsuchi(Mob mob, ServerLevel level, long now) {
+    static void castKagutsuchi(Mob mob, ServerLevel level, long now) {
         for (LivingEntity victim : enemiesAround(mob, mob.position(), 12.0d)) {
             AmaterasuEvents.igniteForMob(level, victim, mob, 120, 4.0f);
         }
@@ -2121,9 +2976,10 @@ public final class MobArts {
                 SoundEvents.BLAZE_SHOOT, SoundSource.PLAYERS, 1.0f, 0.6f);
     }
 
-    private static void castBlackShuriken(Mob mob, ServerLevel level) {
+    static void castBlackShuriken(Mob mob, ServerLevel level, LivingEntity target) {
         level.playSound(null, mob.getX(), mob.getY(), mob.getZ(),
                 SoundEvents.ARROW_SHOOT, SoundSource.PLAYERS, 0.9f, 1.1f);
+        Vec3 aim = aimDirection(mob, target, 2.6d);
         for (int i = 0; i < 2; i++) {
             ShurikenEntity blade = new ShurikenEntity(level, mob);
             blade.markTechniqueBlade();
@@ -2131,9 +2987,39 @@ public final class MobArts {
             blade.setBaseDamage(2.4d);
             blade.getPersistentData().putBoolean(TAG_BLACK_SHURIKEN, true);
             float spread = i == 0 ? -6.0f : 6.0f;
-            blade.shootFromRotation(mob, mob.getXRot(), mob.getYRot() + spread, 0.0f, 2.6f, 0.8f);
+            Vec3 dir = rotateY(aim, spread);
+            blade.shoot(dir.x, dir.y, dir.z, 2.6f, 0.5f);
             level.addFreshEntity(blade);
         }
+    }
+
+    /** Predicts where a moving target will be when a shot of the given speed reaches it. */
+    private static Vec3 aimPoint(Mob mob, LivingEntity target, double projectileSpeed) {
+        Vec3 eye = mob.getEyePosition();
+        Vec3 center = target.getBoundingBox().getCenter();
+        double distance = eye.distanceTo(center);
+        double travel = distance / Math.max(0.25d, projectileSpeed);
+        Vec3 lead = target.getDeltaMovement().scale(travel * 0.75d);
+        double maxLead = Math.min(6.0d, distance * 0.35d);
+        if (lead.lengthSqr() > maxLead * maxLead) {
+            lead = lead.normalize().scale(maxLead);
+        }
+        return center.add(lead);
+    }
+
+    private static Vec3 aimDirection(Mob mob, LivingEntity target, double projectileSpeed) {
+        Vec3 dir = aimPoint(mob, target, projectileSpeed).subtract(mob.getEyePosition());
+        if (dir.lengthSqr() < 1.0E-4d) {
+            dir = mob.getViewVector(1.0f);
+        }
+        return dir.normalize();
+    }
+
+    private static Vec3 rotateY(Vec3 dir, float degrees) {
+        double radians = Math.toRadians(degrees);
+        double cos = Math.cos(radians);
+        double sin = Math.sin(radians);
+        return new Vec3(dir.x * cos - dir.z * sin, dir.y, dir.x * sin + dir.z * cos).normalize();
     }
 
     private static void castRotation(Mob mob, ServerLevel level, long now) {
@@ -2316,7 +3202,7 @@ public final class MobArts {
                 SoundEvents.EVOKER_CAST_SPELL, SoundSource.PLAYERS, 0.8f, 0.6f);
     }
 
-    private static void faceToward(Mob mob, LivingEntity target) {
+    static void faceToward(Mob mob, LivingEntity target) {
         Vec3 to = target.getEyePosition().subtract(mob.getEyePosition());
         double dx = to.x;
         double dy = to.y;
@@ -2700,8 +3586,15 @@ public final class MobArts {
         return true;
     }
 
+    /** Kotoamatsukami is the Sharingan's final illusion: a charmed boss cannot shrug it off with Kai. */
+    private static boolean underKoto(Mob mob) {
+        return mob != null && mob.getPersistentData().getLong(
+                com.sekwah.narutoaddon.abilities.jutsus.KotoamatsukamiAbility.UNTIL_TAG)
+                > mob.level().getGameTime();
+    }
+
     private static boolean needsKai(Mob mob) {
-        if (GenjutsuEvents.isUnderGenjutsu(mob)) {
+        if (GenjutsuEvents.isUnderGenjutsu(mob) && !underKoto(mob)) {
             return true;
         }
         for (MobEffectInstance effect : mob.getActiveEffects()) {
@@ -2713,7 +3606,7 @@ public final class MobArts {
     }
 
     private static void castKai(Mob mob, ServerLevel level, long now) {
-        if (GenjutsuEvents.isUnderGenjutsu(mob)) {
+        if (GenjutsuEvents.isUnderGenjutsu(mob) && !underKoto(mob)) {
             GenjutsuEvents.clear(mob);
         }
         for (MobEffectInstance effect : new ArrayList<>(mob.getActiveEffects())) {
@@ -2741,7 +3634,7 @@ public final class MobArts {
     }
 
     /** "Genjutsu: stranger's mind": blindness, vertigo and darkness on another player. */
-    private static void castPlayerGenjutsu(Mob mob, ServerLevel level, Player target) {
+    static void castPlayerGenjutsu(Mob mob, ServerLevel level, Player target) {
         int duration = hasTrait(mob, "illusionist") ? 200 : 160;
         markMental(target, level.getGameTime());
         // Registered with the shared genjutsu machinery so it counts as being held by an illusion
@@ -2761,7 +3654,7 @@ public final class MobArts {
                 SoundEvents.ILLUSIONER_CAST_SPELL, SoundSource.PLAYERS, 0.8f, 0.7f);
     }
 
-    private static void castGenjutsu(Mob mob, ServerLevel level, LivingEntity target) {
+    static void castGenjutsu(Mob mob, ServerLevel level, LivingEntity target) {
         boolean illusionist = hasTrait(mob, "illusionist");
         if (target instanceof Player player) {
             markMental(player, level.getGameTime());
@@ -2779,12 +3672,13 @@ public final class MobArts {
                 SoundEvents.ILLUSIONER_CAST_SPELL, SoundSource.PLAYERS, 0.7f, 0.8f);
     }
 
-    private static void castShadowShuriken(Mob mob, ServerLevel level, long now) {
+    static void castShadowShuriken(Mob mob, ServerLevel level, LivingEntity target, long now) {
         CompoundTag saved = new CompoundTag();
         mob.saveWithoutId(saved);
         String typeKey = ForgeRegistries.ENTITY_TYPES.getKey(mob.getType()).toString();
         saved.putString("id", typeKey);
         int copies = 2;
+        Vec3 aim = aimDirection(mob, target, 2.8d);
         level.playSound(null, mob.getX(), mob.getY(), mob.getZ(),
                 SoundEvents.ARROW_SHOOT, SoundSource.PLAYERS, 0.9f, 1.1f);
         for (int i = 0; i < copies; i++) {
@@ -2798,14 +3692,16 @@ public final class MobArts {
                 blade.getPersistentData().putString(TAG_SHADOW_BLADE_OWNER, mob.getStringUUID());
             }
             float spread = copies == 1 ? 0.0f : -8.0f + (16.0f * i / (copies - 1));
-            blade.shootFromRotation(mob, mob.getXRot(), mob.getYRot() + spread, 0.0f, 2.8f, 0.8f);
+            Vec3 dir = rotateY(aim, spread);
+            blade.shoot(dir.x, dir.y, dir.z, 2.8f, 0.5f);
             level.addFreshEntity(blade);
         }
     }
 
-    private static void castWaterBullet(Mob mob, ServerLevel level, LivingEntity target) {
+    static void castWaterBullet(Mob mob, ServerLevel level, LivingEntity target) {
         Vec3 eye = mob.getEyePosition();
-        Vec3 dir = target.getBoundingBox().getCenter().subtract(eye);
+        // The bullet moves at roughly 0.52 blocks a tick and lives 30 ticks, so lead by its pace.
+        Vec3 dir = aimPoint(mob, target, 0.52d).subtract(eye);
         if (dir.lengthSqr() < 1.0E-4d) {
             return;
         }
@@ -2823,17 +3719,17 @@ public final class MobArts {
         blade.markTechniqueBlade();
         blade.pickup = AbstractArrow.Pickup.CREATIVE_ONLY;
         blade.setBaseDamage(3.5d);
-        Vec3 dir = target.getBoundingBox().getCenter().subtract(mob.getEyePosition());
-        if (dir.lengthSqr() < 1.0E-4d) {
-            dir = mob.getViewVector(1.0f);
-        }
-        blade.shoot(dir.x, dir.y, dir.z, 2.2f, 0.8f);
+        boolean priority = isPriorityRangedDuelist(mob);
+        float speed = priority ? 2.6f : 2.2f;
+        float inaccuracy = priority ? 0.25f : (underRangedPressure(mob, level.getGameTime()) ? 0.4f : 0.7f);
+        Vec3 dir = aimDirection(mob, target, speed);
+        blade.shoot(dir.x, dir.y, dir.z, speed, inaccuracy);
         level.addFreshEntity(blade);
         level.playSound(null, mob.getX(), mob.getY(), mob.getZ(),
                 SoundEvents.ARROW_SHOOT, SoundSource.PLAYERS, 0.7f, 1.3f);
     }
 
-    private static boolean castChakraDash(Mob mob, ServerLevel level, LivingEntity target) {
+    static boolean castChakraDash(Mob mob, ServerLevel level, LivingEntity target) {
         double distance = Math.sqrt(mob.distanceToSqr(target));
         double wanted = Math.min(6.0d, distance - 1.5d);
         if (wanted < 1.0d) {
@@ -2947,12 +3843,16 @@ public final class MobArts {
     /** Movement speed bonus per gate count 1..8 (20% ... 55%). */
     private static final double[] GATE_SPEED = {0.20d, 0.25d, 0.30d, 0.35d, 0.40d, 0.45d, 0.50d, 0.55d};
 
-    private static void castGates(Mob mob, int gates) {
+    private static void applyGateModifiers(Mob mob, int gates) {
         int index = Math.max(0, Math.min(GATE_DAMAGE.length - 1, gates - 1));
         applyModifier(mob, Attributes.ATTACK_DAMAGE, new AttributeModifier(GATES_DAMAGE_ID,
                 "narutoaddon:mob_gates_damage", GATE_DAMAGE[index], AttributeModifier.Operation.MULTIPLY_BASE));
         applyModifier(mob, Attributes.MOVEMENT_SPEED, new AttributeModifier(GATES_SPEED_ID,
                 "narutoaddon:mob_gates_speed", GATE_SPEED[index], AttributeModifier.Operation.MULTIPLY_BASE));
+    }
+
+    private static void castGates(Mob mob, int gates) {
+        applyGateModifiers(mob, gates);
         if (mob.level() instanceof ServerLevel level) {
             level.playSound(null, mob.getX(), mob.getY(), mob.getZ(),
                     SoundEvents.PLAYER_ATTACK_CRIT, SoundSource.PLAYERS, 1.0f, 0.7f);
@@ -3380,12 +4280,30 @@ public final class MobArts {
         CompoundTag data = clone.getPersistentData();
         long now = clone.level().getGameTime();
         clone.skipDropExperience();
+        if (!(clone.level() instanceof ServerLevel level)) {
+            return;
+        }
         if (now >= data.getLong(TAG_CLONE_UNTIL) || !clone.isAlive()) {
+            releaseMobShadowTarget(clone, level);
             poof(clone);
             clone.discard();
             return;
         }
-        if (clone.tickCount % 10 == 0 && clone.level() instanceof ServerLevel level) {
+        MobAuraBroadcast.tick(clone);
+        // A clone left to hold a body by its creator stands still and pays the upkeep itself; it
+        // still pops with its creator, releasing the hold when it goes.
+        if (maintainShadowHold(clone, level, now)) {
+            if (clone.tickCount % 10 == 0) {
+                Mob ownerMob = cloneOwner(clone);
+                if (ownerMob == null || !ownerMob.isAlive()) {
+                    releaseMobShadowTarget(clone, level);
+                    poof(clone);
+                    clone.discard();
+                }
+            }
+            return;
+        }
+        if (clone.tickCount % 10 == 0) {
             String ownerId = data.getString(TAG_CLONE_OWNER);
             Entity owner = null;
             if (!ownerId.isEmpty()) {
@@ -3398,10 +4316,12 @@ public final class MobArts {
             // A shadow clone cannot outlive its creator: once the owner is dead, removed or gone,
             // the copy pops with it instead of wandering the world on its own timer.
             if (!(owner instanceof Mob ownerMob) || !ownerMob.isAlive()) {
+                releaseMobShadowTarget(clone, level);
                 poof(clone);
                 clone.discard();
                 return;
             }
+            mirrorOwnerModes(clone, ownerMob, now);
             // Defending the creator always comes first: whoever just hit the creator is the target.
             LivingEntity ownerThreat = resolveRecordedThreat(clone, ownerMob, now);
             if (ownerThreat != null) {
@@ -3426,6 +4346,78 @@ public final class MobArts {
             if (data.getBoolean(TAG_CLONE_CAMELLIA)) {
                 tryCloneCamellia(clone, now);
             }
+        }
+    }
+
+    /**
+     * Keeps a boss's shadow copy in the same visible and mechanical modes as the boss. Gates,
+     * curse seals, the open eye and Susanoo live in persistent tags and attribute modifiers on the
+     * owner; copying only the spawn snapshot left a clone plain whenever the boss entered a mode
+     * after the clone appeared.
+     */
+    private static void mirrorOwnerModes(Mob clone, Mob owner, long now) {
+        CompoundTag cloneData = clone.getPersistentData();
+        CompoundTag ownerData = owner.getPersistentData();
+        int gates = ownerData.getInt(TAG_GATES_LEVEL);
+        boolean gatesActive = active(owner, MobStyleGenerator.EIGHT_GATES, now);
+        boolean curseOne = active(owner, MobStyleGenerator.CURSE_SEAL_ONE, now);
+        boolean curseTwo = active(owner, MobStyleGenerator.CURSE_SEAL_TWO, now);
+
+        mirrorActiveTag(cloneData, ownerData, MobStyleGenerator.EIGHT_GATES, gatesActive);
+        mirrorActiveTag(cloneData, ownerData, MobStyleGenerator.CURSE_SEAL_ONE, curseOne);
+        mirrorActiveTag(cloneData, ownerData, MobStyleGenerator.CURSE_SEAL_TWO, curseTwo);
+
+        if (gatesActive && gates > 0) {
+            applyGateModifiers(clone, gates);
+        } else {
+            removeModifier(clone, Attributes.ATTACK_DAMAGE, GATES_DAMAGE_ID);
+            removeModifier(clone, Attributes.MOVEMENT_SPEED, GATES_SPEED_ID);
+        }
+        if (curseOne) {
+            applyModifier(clone, Attributes.ATTACK_DAMAGE, new AttributeModifier(CURSE_DAMAGE_ID,
+                    "narutoaddon:mob_curse_damage", 0.15d, AttributeModifier.Operation.MULTIPLY_BASE));
+            clone.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 60, 0, false, false));
+            clone.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 60, 0, false, false));
+        } else {
+            removeModifier(clone, Attributes.ATTACK_DAMAGE, CURSE_DAMAGE_ID);
+        }
+        if (curseTwo) {
+            applyModifier(clone, Attributes.ATTACK_DAMAGE, new AttributeModifier(CURSE_TWO_DAMAGE_ID,
+                    "narutoaddon:mob_curse_two_damage", 0.25d, AttributeModifier.Operation.MULTIPLY_BASE));
+            clone.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 60, 1, false, false));
+            clone.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 60, 1, false, false));
+        } else {
+            removeModifier(clone, Attributes.ATTACK_DAMAGE, CURSE_TWO_DAMAGE_ID);
+        }
+
+        // Eye state follows the owner too (Sharingan / Byakugan / Mangekyo).
+        if (eyeOpen(owner, now)) {
+            cloneData.putInt(TAG_EYE, ownerData.getInt(TAG_EYE));
+            cloneData.putLong(TAG_EYE_OPEN_UNTIL, ownerData.getLong(TAG_EYE_OPEN_UNTIL));
+        } else {
+            cloneData.remove(TAG_EYE_OPEN_UNTIL);
+        }
+
+        // Susanoo is a timed shell as well: copy its window and a thin echo of the shield.
+        long susanooUntil = ownerData.getLong(TAG_SUSANOO_UNTIL);
+        if (susanooUntil > now) {
+            cloneData.putLong(TAG_SUSANOO_UNTIL, susanooUntil);
+            if (cloneData.getFloat(TAG_SUSANOO_SHIELD) <= 0.0f) {
+                cloneData.putFloat(TAG_SUSANOO_SHIELD, clone.getMaxHealth() * 0.5f);
+            }
+        } else {
+            cloneData.remove(TAG_SUSANOO_UNTIL);
+            cloneData.remove(TAG_SUSANOO_SHIELD);
+        }
+    }
+
+    private static void mirrorActiveTag(CompoundTag cloneData, CompoundTag ownerData,
+                                        String move, boolean active) {
+        String key = UNTIL_PREFIX + move;
+        if (active) {
+            cloneData.putLong(key, ownerData.getLong(key));
+        } else {
+            cloneData.remove(key);
         }
     }
 
@@ -3589,7 +4581,7 @@ public final class MobArts {
         }
     }
 
-    private static void poof(Mob clone) {
+    static void poof(Mob clone) {
         if (clone.level() instanceof ServerLevel level) {
             level.sendParticles(ParticleTypes.CLOUD, clone.getX(), clone.getY() + clone.getBbHeight() * 0.5d,
                     clone.getZ(), 20, 0.4d, 0.6d, 0.4d, 0.02d);
@@ -3598,22 +4590,187 @@ public final class MobArts {
         }
     }
 
+    /**
+     * Picks the disguise once, when the mob first receives its style, and remembers it. The scan
+     * looks for peaceful mobs already living around the spawn point (vanilla or modded) and copies
+     * one of their kinds; if none are found it falls back to the local biome: fish in water, a
+     * biome creature on land. The player-copy kind stays a player copy.
+     */
+    private static void prepareHengeDisguise(Mob mob, int kind, boolean knowsHenge) {
+        if (!knowsHenge || kind >= 4) {
+            return;
+        }
+        CompoundTag data = mob.getPersistentData();
+        if (data.contains(TAG_HENGE_DISGUISE) || !(mob.level() instanceof ServerLevel level)) {
+            return;
+        }
+        EntityType<?> chosen = chooseHengeDisguise(mob, level);
+        if (chosen == null) {
+            return;
+        }
+        ResourceLocation key = ForgeRegistries.ENTITY_TYPES.getKey(chosen);
+        if (key != null) {
+            data.putString(TAG_HENGE_DISGUISE, key.toString());
+        }
+    }
+
+    private static EntityType<?> cachedHengeType(Mob mob, ServerLevel level) {
+        CompoundTag data = mob.getPersistentData();
+        String raw = data.getString(TAG_HENGE_DISGUISE);
+        if (raw.isEmpty()) {
+            // Old saves and mobs whose scan found nothing yet: choose once now and keep it.
+            int kind = data.getInt(TAG_HENGE_KIND);
+            if (kind < 4) {
+                EntityType<?> chosen = chooseHengeDisguise(mob, level);
+                if (chosen != null) {
+                    ResourceLocation chosenKey = ForgeRegistries.ENTITY_TYPES.getKey(chosen);
+                    if (chosenKey != null) {
+                        data.putString(TAG_HENGE_DISGUISE, chosenKey.toString());
+                        raw = chosenKey.toString();
+                    }
+                }
+            }
+        }
+        if (raw.isEmpty()) {
+            return null;
+        }
+        ResourceLocation key = ResourceLocation.tryParse(raw);
+        EntityType<?> type = key == null ? null : ForgeRegistries.ENTITY_TYPES.getValue(key);
+        return canUseHengeType(level, type) ? type : null;
+    }
+
+    private static EntityType<?> chooseHengeDisguise(Mob mob, ServerLevel level) {
+        List<EntityType<?>> nearby = nearbyHengeTypes(mob, level);
+        if (!nearby.isEmpty()) {
+            return nearby.get(mob.getRandom().nextInt(nearby.size()));
+        }
+        BlockPos pos = mob.blockPosition();
+        boolean wet = mob.isInWater()
+                || level.getFluidState(pos).is(FluidTags.WATER)
+                || level.getFluidState(pos.above()).is(FluidTags.WATER);
+        EntityType<?> biomeMob = pickBiomeHengeType(mob, level,
+                wet ? MobCategory.WATER_CREATURE : MobCategory.CREATURE);
+        if (biomeMob != null) {
+            return biomeMob;
+        }
+        if (wet) {
+            EntityType<?>[] fish = {EntityType.COD, EntityType.SALMON,
+                    EntityType.TROPICAL_FISH, EntityType.PUFFERFISH};
+            return fish[mob.getRandom().nextInt(fish.length)];
+        }
+        return null;
+    }
+
+    private static List<EntityType<?>> nearbyHengeTypes(Mob mob, ServerLevel level) {
+        double radius = HENGE_SCAN_RADIUS;
+        AABB box = new AABB(mob.getX() - radius, mob.getY() - radius, mob.getZ() - radius,
+                mob.getX() + radius, mob.getY() + radius, mob.getZ() + radius);
+        LinkedHashSet<EntityType<?>> types = new LinkedHashSet<>();
+        for (Mob candidate : level.getEntitiesOfClass(Mob.class, box,
+                candidate -> candidate != mob && isPeacefulHengeCandidate(candidate))) {
+            types.add(candidate.getType());
+        }
+        List<EntityType<?>> valid = new ArrayList<>();
+        for (EntityType<?> type : types) {
+            if (canUseHengeType(level, type)) {
+                valid.add(type);
+            }
+        }
+        return valid;
+    }
+
+    private static boolean isPeacefulHengeCandidate(Mob candidate) {
+        if (!candidate.isAlive() || candidate.isRemoved() || candidate instanceof Enemy
+                || candidate.getType().getCategory() == MobCategory.MONSTER) {
+            return false;
+        }
+        if (isMobClone(candidate) || isHengeDisguise(candidate) || isExcludedMob(candidate)
+                || isContractTarget(candidate) || isBossBody(candidate)) {
+            return false;
+        }
+        return true;
+    }
+
+    private static EntityType<?> pickBiomeHengeType(Mob mob, ServerLevel level, MobCategory category) {
+        List<MobSpawnSettings.SpawnerData> entries = level.getBiome(mob.blockPosition()).value()
+                .getMobSettings().getMobs(category).unwrap();
+        List<MobSpawnSettings.SpawnerData> valid = new ArrayList<>();
+        int total = 0;
+        for (MobSpawnSettings.SpawnerData entry : entries) {
+            if (canUseHengeType(level, entry.type)) {
+                valid.add(entry);
+                total += Math.max(1, entry.getWeight().asInt());
+            }
+        }
+        if (valid.isEmpty() || total <= 0) {
+            return null;
+        }
+        int roll = mob.getRandom().nextInt(total);
+        for (MobSpawnSettings.SpawnerData entry : valid) {
+            roll -= Math.max(1, entry.getWeight().asInt());
+            if (roll < 0) {
+                return entry.type;
+            }
+        }
+        return valid.get(0).type;
+    }
+
+    private static boolean canUseHengeType(ServerLevel level, EntityType<?> type) {
+        if (type == null || type.getCategory() == MobCategory.MONSTER) {
+            return false;
+        }
+        Entity probe = type.create(level);
+        return probe instanceof Mob mob && !(mob instanceof Enemy)
+                && mob.getType().getCategory() != MobCategory.MONSTER;
+    }
+
+    /**
+     * Picks the face for a player-copy henge. Copying the player it is fighting gives the disguise
+     * away on sight, so another online player is preferred; the target is used only when nobody
+     * else is around to copy.
+     */
+    private static Player pickHengePlayer(Mob mob, ServerLevel level, Player target) {
+        List<Player> sameLevel = new ArrayList<>();
+        List<Player> elsewhere = new ArrayList<>();
+        for (Player online : level.getServer().getPlayerList().getPlayers()) {
+            if (online == target || !online.isAlive() || online.isSpectator()) {
+                continue;
+            }
+            if (online.level() == level) {
+                sameLevel.add(online);
+            } else {
+                elsewhere.add(online);
+            }
+        }
+        List<Player> pool = !sameLevel.isEmpty() ? sameLevel : elsewhere;
+        if (pool.isEmpty()) {
+            return target;
+        }
+        return pool.get(mob.getRandom().nextInt(pool.size()));
+    }
+
     /** Turns a mob into a harmless-looking animal that still walks up and hits its target. */
     public static boolean startHenge(Mob mob, ServerLevel level, long now) {
-        if (isHengeDisguise(mob)) {
+        if (isHengeDisguise(mob) || isActiveRaidRaider(mob)) {
             return false;
         }
         Player copiedPlayer = mob.getPersistentData().getInt(TAG_HENGE_KIND) >= 4
-                && mob.getTarget() instanceof Player player ? player : null;
-        EntityType<?> disguiseType = copiedPlayer != null
-                // A villager body has a player-like hitbox; the client draws the copied skin over it.
-                ? EntityType.VILLAGER
-                : switch (mob.getPersistentData().getInt(TAG_HENGE_KIND)) {
+                && mob.getTarget() instanceof Player player ? pickHengePlayer(mob, level, player) : null;
+        EntityType<?> disguiseType;
+        if (copiedPlayer != null) {
+            // A villager body has a player-like hitbox; the client draws the copied skin over it.
+            disguiseType = EntityType.VILLAGER;
+        } else {
+            disguiseType = cachedHengeType(mob, level);
+            if (disguiseType == null) {
+                disguiseType = switch (mob.getPersistentData().getInt(TAG_HENGE_KIND)) {
                     case 1 -> EntityType.COW;
                     case 2 -> EntityType.SHEEP;
                     case 3 -> EntityType.CHICKEN;
                     default -> EntityType.PIG;
                 };
+            }
+        }
         CompoundTag saved = new CompoundTag();
         mob.saveWithoutId(saved);
         String typeKey = ForgeRegistries.ENTITY_TYPES.getKey(mob.getType()).toString();
@@ -3637,8 +4794,11 @@ public final class MobArts {
             pathfinder.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(pathfinder, Player.class, true));
         }
         CompoundTag data = disguise.getPersistentData();
+        String originalName = mob.hasCustomName() && mob.getCustomName() != null
+                ? mob.getCustomName().getString() : "";
         data.putBoolean(TAG_HENGE, true);
         data.putString(TAG_HENGE_TYPE, typeKey);
+        data.putString(TAG_HENGE_NAME, originalName);
         data.put(TAG_HENGE_NBT, saved.copy());
         data.putFloat(TAG_HENGE_HP, mob.getHealth());
         data.putLong(TAG_HENGE_UNTIL, now + HENGE_DURATION);
@@ -3655,10 +4815,11 @@ public final class MobArts {
         if (!level.addFreshEntity(disguise)) {
             return false;
         }
-        if (copiedPlayer != null) {
-            PacketHandler.sentToTracking(new ClientboundHengePacket(disguise.getId(),
-                    copiedPlayer.getUUID().toString(), "", copiedPlayer.getGameProfile().getName()), disguise);
-        }
+        BountyEvents.retargetSpawnedContract(mob, disguise);
+        String copiedUuid = copiedPlayer == null ? "" : copiedPlayer.getUUID().toString();
+        String copiedName = copiedPlayer == null ? "" : copiedPlayer.getGameProfile().getName();
+        PacketHandler.sentToTracking(new ClientboundHengePacket(disguise.getId(),
+                copiedUuid, "", copiedName, typeKey, originalName), disguise);
         level.sendParticles(ParticleTypes.CLOUD, mob.getX(), mob.getY() + mob.getBbHeight() * 0.5d,
                 mob.getZ(), 20, 0.4d, 0.6d, 0.4d, 0.02d);
         level.playSound(null, mob.getX(), mob.getY(), mob.getZ(),
@@ -3677,6 +4838,7 @@ public final class MobArts {
         ResourceLocation key = ResourceLocation.tryParse(typeKey);
         EntityType<?> type = key == null ? null : ForgeRegistries.ENTITY_TYPES.getValue(key);
         if (type == null) {
+            clearHengeDisguise(disguise);
             disguise.discard();
             return null;
         }
@@ -3684,6 +4846,7 @@ public final class MobArts {
         saved.putString("id", typeKey);
         Entity loaded = EntityType.loadEntityRecursive(saved, level, e -> e);
         if (!(loaded instanceof Mob restored)) {
+            clearHengeDisguise(disguise);
             disguise.discard();
             return null;
         }
@@ -3695,13 +4858,12 @@ public final class MobArts {
         float hp = data.getFloat(TAG_HENGE_HP);
         LivingEntity target = disguise.getTarget();
         level.addFreshEntity(restored);
+        BountyEvents.retargetSpawnedContract(restored, restored);
         restored.setHealth(Math.max(1.0f, Math.min(hp, restored.getMaxHealth())));
         if (target instanceof Player player && player.isAlive()) {
             restored.setTarget(player);
         }
-        if (!data.getString(TAG_HENGE_PLAYER_UUID).isEmpty()) {
-            PacketHandler.sentToTracking(new ClientboundHengePacket(disguise.getId(), "", "", ""), disguise);
-        }
+        clearHengeDisguise(disguise);
         level.sendParticles(ParticleTypes.CLOUD, disguise.getX(), disguise.getY() + disguise.getBbHeight() * 0.5d,
                 disguise.getZ(), 20, 0.4d, 0.6d, 0.4d, 0.02d);
         level.playSound(null, disguise.getX(), disguise.getY(), disguise.getZ(),
@@ -3710,17 +4872,31 @@ public final class MobArts {
         return restored;
     }
 
+    /** Tells every viewer that this body is no longer disguised, for both the face and true identity. */
+    private static void clearHengeDisguise(Mob disguise) {
+        PacketHandler.sentToTracking(new ClientboundHengePacket(disguise.getId(), "", "", "", "", ""),
+                disguise);
+    }
+
     /** Called every tick on a henge disguise: drops it when its time runs out or a creeper closes in. */
     public static void tickHenge(Mob disguise) {
         if (!(disguise.level() instanceof ServerLevel level)) {
             return;
         }
         CompoundTag data = disguise.getPersistentData();
+        String typeKey = data.getString(TAG_HENGE_TYPE);
+        // Re-send the disguise identity while it lasts: the first packet can race the spawn packet
+        // on a newly added disguise entity, and a viewer that missed it could never reveal the mob.
+        if (disguise.tickCount % 10 == 0) {
+            PacketHandler.sentToTracking(new ClientboundHengePacket(disguise.getId(),
+                    data.getString(TAG_HENGE_PLAYER_UUID), "",
+                    data.getString(TAG_HENGE_PLAYER_NAME), typeKey,
+                    data.getString(TAG_HENGE_NAME)), disguise);
+        }
         // A creeper's disguise is a stalking trick: it walks up as a harmless animal, and the
         // moment it is close enough to blow it drops the face and becomes a creeper again BEFORE
         // the fuse starts, so the player sees the real threat and has the vanilla fuse window to
         // step away.
-        String typeKey = data.getString(TAG_HENGE_TYPE);
         boolean creeper = typeKey.endsWith(":creeper") || typeKey.equals("creeper");
         if (creeper) {
             LivingEntity target = disguise.getTarget();
@@ -3839,6 +5015,7 @@ public final class MobArts {
         CompoundTag data = mob.getPersistentData();
         event.setCanceled(true);
         mob.setHealth(Math.max(1.0f, mob.getMaxHealth() * 0.2f));
+        BossSaveCleanse.cleanseBoss(mob);
         mob.invulnerableTime = 20;
         data.remove(TAG_EYE_OPEN_UNTIL);
         data.putLong(TAG_EYE_CD_UNTIL, now + 1200L);
