@@ -139,7 +139,7 @@ public final class ModeResourceCurve {
     /**
      * Flat, absolute rates for the few stances still priced in chakra points rather than as a share
      * of the pool: water walk (priced live by {@code NinjaData#updateModeForecast}), silence,
-     * chakra adhesion (also priced live), body adaptation and the clone sacrifice channel. A
+     * chakra adhesion (also priced live) and body adaptation. A
      * percentage row would make a big bar pay proportionally more for the exact same service; these
      * rows always cost the same number of points per second. The toggles that were converted to
      * curved rows keep their old point price as the base percentage of a 500-point pool.
@@ -156,7 +156,6 @@ public final class ModeResourceCurve {
      */
     // Toggles, reported by ToggleState in either namespace.
     private static final float SILENCE_FLAT = 0.2f * 20.0f;
-    private static final float CLONE_SACRIFICE_FLAT = 0.2f * 20.0f;
     // Grip base; the forecast reads the live price from ChakraAdhesionAbility and pays nothing
     // while the toggle is up but the caster is not pressed into a surface.
     private static final float CHAKRA_ADHESION_FLAT = 0.15f * 20.0f;
@@ -325,7 +324,6 @@ public final class ModeResourceCurve {
                     FLOOR_5X, 27.748f)),
             Map.entry("beast_carry", new Curve(0.60f, 0.0030f, 90.0f, false, 0f, true,
                     FLOOR_5X, 26.844f)),
-            Map.entry("clone_sacrifice", new Curve(0f, 0f, 30f, false, CLONE_SACRIFICE_FLAT, true)),
             Map.entry("clone_sparring", new Curve(1.60f, 0.0030f, 90.0f, false, 0f, false,
                     FLOOR_5X, 3.442f)),
             Map.entry("chakra_adhesion", new Curve(0f, 0f, 30f, false, CHAKRA_ADHESION_FLAT, true)),

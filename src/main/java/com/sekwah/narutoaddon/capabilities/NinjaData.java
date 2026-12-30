@@ -16,7 +16,6 @@ import com.sekwah.narutoaddon.abilities.jutsus.ChakraRegenerationAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.EightGatesAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.ChakraSensingAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.ChakraTransferAbility;
-import com.sekwah.narutoaddon.abilities.jutsus.CloneSacrificeAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.ItemAttractionAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.JukenStanceAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.KamuiPhaseAbility;
@@ -3117,9 +3116,9 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
     /**
      * The wall-clock lifetime some modes carry on top of their chakra price. A stance with its own
      * expiry ends while the pool may still be full, so promising a longer hold from chakra alone
-     * would be a lie. Kamui closes itself after {@link NarutoConfig#kamuiPhaseMaxSeconds}, the clone
-     * sacrifice runs out with its copy, and the two long channels stop themselves after their own
-     * tick budget; every other row ends only when the pool does. The Susanoo stages are not here
+     * would be a lie. Kamui closes itself after {@link NarutoConfig#kamuiPhaseMaxSeconds}, and the
+     * two long channels stop themselves after their own tick budget; every other row ends only when
+     * the pool does. The Susanoo stages are not here
      * anymore: their eye gives out on accumulated strain, which the chakra forecast already prices
      * through the mode's own ramp, and the stage holds while the stance is up.
      *
@@ -3132,8 +3131,6 @@ public class NinjaData implements INinjaData, ICapabilityProvider {
             String path = modeId.getPath();
             if ("kamui_phase".equals(path)) {
                 cap = Math.min(cap, this.kamuiPhaseRemainingSeconds(player));
-            } else if ("clone_sacrifice".equals(path)) {
-                cap = Math.min(cap, CloneSacrificeAbility.remainingHoldSeconds(player, this));
             } else if ("chakra_transfer".equals(path)) {
                 int maxTicks = adapter == null
                         ? ChakraTransferAbility.maxHoldTicks()

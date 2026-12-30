@@ -22,7 +22,7 @@ Eight Trigrams Seal outlasts it. Divided Cloak is still bounded by the seal's
     flight, Sharingan + Susanoo + Kagutsuchi, Rinnegan + Outer Armor,
     Tenseigan + Projectile Reflect, Six Paths + Gudodama Guard;
   * flat rows that still pay fixed points (water walk, silence, chakra
-    regeneration, adhesion, body adaptation, clone sacrifice, Byakugan
+    regeneration, adhesion, body adaptation, Byakugan
     farsight).
 
 Two builds are printed:
@@ -90,7 +90,6 @@ FLAT_MODES = [
     ("byakugan_farsight", "Бьякуган: Дальнозоркость"),
     ("chakra_adhesion", "Чакра-адгезия"),
     ("body_adaptation", "Адаптация тела"),
-    ("clone_sacrifice", "Жертва клона"),
 ]
 
 

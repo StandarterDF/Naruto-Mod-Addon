@@ -207,9 +207,10 @@ public final class SummonMedicineEvents {
      *
      * <p>Runs on the post-armor damage event, like the other death saves in the project, so the amount
      * being compared is what really reaches the health bar after armor and resistances, and the
-     * decision is made against the health that would really have been lost. The copy is taken out of
-     * the world outright - a decoy that survived would be a second life rather than a trade - and the
-     * mark is cleared so one blow can never spend two copies.</p>
+     * decision is made against the health that would really have been lost. The passive is always
+     * on once the {@code clone_sacrifice} tree node is learned and costs no chakra. The copy is taken
+     * out of the world outright - a decoy that survived would be a second life rather than a trade -
+     * and the hit is cancelled so one blow can never spend two copies.</p>
      */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onLethalHurt(LivingDamageEvent event) {
@@ -219,9 +220,9 @@ public final class SummonMedicineEvents {
         if (!(event.getEntity() instanceof Player caster) || caster.level().isClientSide) {
             return;
         }
-        CompoundTag data = caster.getPersistentData();
-        long now = caster.level().getGameTime();
-        if (data.getLong(CloneSacrificeAbility.SACRIFICE_UNTIL_KEY) <= now) {
+        INinjaData ninjaData = caster.getCapability(NinjaCapabilityHandler.NINJA_DATA)
+                .resolve().orElse(null);
+        if (!CloneSacrificeAbility.isLearned(ninjaData)) {
             return;
         }
         if (event.getAmount() < caster.getHealth()) {
@@ -237,7 +238,6 @@ public final class SummonMedicineEvents {
         }
 
         copy.discard();
-        data.remove(CloneSacrificeAbility.SACRIFICE_UNTIL_KEY);
         if (caster instanceof ServerPlayer serverPlayer && !serverPlayer.isCreative()) {
             NarutoAdvancements.fireEvent(serverPlayer, "clone_event", "sacrifice");
         }

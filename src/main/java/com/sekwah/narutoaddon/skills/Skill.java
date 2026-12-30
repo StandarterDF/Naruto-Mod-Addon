@@ -474,7 +474,7 @@ public final class Skill {
         unlock("clone_sparring", SkillBranch.CLONES, 2, 0, 30,
                 "ability:clone_sparring", "clone_focus");
         unlock("clone_sacrifice", SkillBranch.CLONES, 1, 4, 34,
-                "ability:clone_sacrifice", "clone_vitality");
+                "mechanic:clone_sacrifice", "clone_vitality");
         node("agility_volley", SkillBranch.ATHLETICS, 2, 1, 20,
                 SkillEffect.ATTACK_DAMAGE, 0.5f, "agility_swift");
         unlock("agility_blade_rain", SkillBranch.ATHLETICS, 2, 2, 30,

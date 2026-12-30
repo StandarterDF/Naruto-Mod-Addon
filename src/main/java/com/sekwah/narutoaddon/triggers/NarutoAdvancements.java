@@ -23,7 +23,7 @@ public final class NarutoAdvancements {
             "six_paths_mode", "chakra_cloak", "tailed_cloak", "divided_cloak", "perfect_cloak",
             "sage_mode", "lightning_mode", "kamui_phasing", "eight_gates", "curse_seal_one",
             "curse_seal_two", "outer_armor", "otsutsuki_will", "susanoo", "susanoo_kagutsuchi",
-            "clone_sparring", "clone_sacrifice");
+            "clone_sparring");
 
     private static final Set<String> UTILITY_IDS = Set.of(
             "leap", "chakra_dash", "water_walk", "chakra_charge", "double_jump", "chakra_fist",

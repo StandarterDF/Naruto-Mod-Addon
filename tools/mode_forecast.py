@@ -172,7 +172,6 @@ MODES = {
         "chakra",
         "curve 0.6% pool/s + ramp, regen pinned",
     ),
-    "clone_sacrifice": (0.0, 0.0, 30.0, "chakra", "flat 4/s upkeep, regen pinned"),
     "clone_sparring": (
         1.600,
         0.00300,
@@ -391,7 +390,6 @@ PINS_REGEN = {
     "silence",
     "chakra_adhesion",
     "body_adaptation",
-    "clone_sacrifice",
     "chakra_fist",
     "juken_stance",
     "chakra_regeneration",
@@ -469,7 +467,6 @@ FLAT_RATES = {
     "silence": 0.2 * 20.0,
     # Periodic heal: 6 chakra per heal, one heal per 10 ticks at no mastery (~12/s baseline).
     "chakra_regeneration": 6.0 * 20.0 / 10.0,
-    "clone_sacrifice": 0.2 * 20.0,
     "chakra_adhesion": 0.15 * 20.0,
     "body_adaptation": 0.2 * 20.0,
     # Channels (kamui here is the channel, not the kamui_phasing body mode).
