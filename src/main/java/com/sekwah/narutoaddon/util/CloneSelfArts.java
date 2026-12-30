@@ -2,13 +2,17 @@ package com.sekwah.narutoaddon.util;
 
 import com.sekwah.narutoaddon.abilities.AbilityUnlocks;
 import com.sekwah.narutoaddon.abilities.ToggleState;
+import com.sekwah.narutoaddon.abilities.jutsus.BodyAdaptationAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.ChakraTransferAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.DividedCloakAbility;
+import com.sekwah.narutoaddon.abilities.jutsus.KaiAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.RinneganAbility;
+import com.sekwah.narutoaddon.abilities.jutsus.SageModeAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.SixPathsModeAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.TenseiganAbility;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
+import com.sekwah.narutoaddon.config.NarutoConfig;
 import com.sekwah.narutoaddon.entity.ImpurePlayerEntity;
 import com.sekwah.narutoaddon.entity.ShadowCloneEntity;
 import com.sekwah.narutoaddon.entity.ai.WorkerTrace;
@@ -21,6 +25,7 @@ import java.util.List;
 import java.util.Locale;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -157,9 +162,11 @@ public final class CloneSelfArts {
         INinjaData data = CloneModes.dataOf(clone);
         int tick = clone.tickCount;
 
-        bodyAdaptation(clone);
-        kai(clone);
-        if (owner != null && data != null) {
+        bodyAdaptation(clone, data);
+        kai(clone, data);
+        // A copy that believes another player is its caster no longer tends its real owner:
+        // healing, chakra transfer and the owner-side modes would fight the illusion's own blow.
+        if (owner != null && data != null && !GenjutsuEvents.isEnthralledClone(clone)) {
             emergencyHeal(clone, owner, data);
             if (TenseiganAbility.isActive(data) && tick % GRAVITY_PULSE_INTERVAL == 0) {
                 gravityPulse(clone, owner, data);
@@ -175,16 +182,21 @@ public final class CloneSelfArts {
             }
             if (SixPathsEsotericEvents.isSixPathsActive(owner)
                     || ToggleState.isActive(data, SixPathsModeAbility.ID)) {
-                yinYang(clone, owner);
-                sixPathsCleanse(clone, owner);
+                yinYang(clone, owner, data);
+                sixPathsCleanse(clone, owner, data);
             }
             if (tick % KATSUYU_INTERVAL == 0 && data.isSageMode()) {
-                katsuyu(clone, owner);
+                katsuyu(clone, owner, data);
             }
             if (tick % MEDIC_INTERVAL == 0) {
                 medic(clone, owner, data);
             }
         }
+    }
+
+    /** @return whether the caster has learned the technique before a copy may use it. */
+    private static boolean ownerKnows(INinjaData data, ResourceLocation abilityId) {
+        return data != null && AbilityUnlocks.isUnlocked(data, abilityId);
     }
 
     /** @return whether the copy can pay this price without dropping below its reserve. */
@@ -196,7 +208,11 @@ public final class CloneSelfArts {
     // ---------------------------------------------------------------------------------------------
     // 1. Body adaptation: the copy rewrites its body to fit wherever it is standing.
     // ---------------------------------------------------------------------------------------------
-    private static void bodyAdaptation(ShadowCloneEntity clone) {
+    private static void bodyAdaptation(ShadowCloneEntity clone, INinjaData data) {
+        if (!NarutoConfig.adaptationEnabled
+                || !ownerKnows(data, BodyAdaptationAbility.ID)) {
+            return;
+        }
         if (clone.isInWater()) {
             // Only breathe water once its own air is nearly gone: the copy spends its supply first,
             // and a WATER_BREATHING stance then stops it drowning instead of refreshing it forever.
@@ -225,7 +241,10 @@ public final class CloneSelfArts {
     // ---------------------------------------------------------------------------------------------
     // 2. Kai: break an illusion or a harmful effect off the copy.
     // ---------------------------------------------------------------------------------------------
-    private static void kai(ShadowCloneEntity clone) {
+    private static void kai(ShadowCloneEntity clone, INinjaData data) {
+        if (!ownerKnows(data, KaiAbility.ID)) {
+            return;
+        }
         if (!hasHarmfulEffect(clone) && !GenjutsuEvents.isUnderGenjutsu(clone)) {
             return;
         }
@@ -270,8 +289,9 @@ public final class CloneSelfArts {
         if (!ownerLow) {
             return;
         }
-        boolean legacyEye = RinneganAbility.isActive(data);
-        boolean knowsTransfer = AbilityUnlocks.isUnlocked(data, ChakraTransferAbility.ID);
+        boolean legacyEye = RinneganAbility.isActive(data)
+                && ownerKnows(data, RinneganAbility.ID);
+        boolean knowsTransfer = ownerKnows(data, ChakraTransferAbility.ID);
         float cloneMax = Math.max(1.0f, clone.getMaxCloneChakra());
         boolean cloneHasSurplus = clone.getCloneChakra() >= cloneMax * TRANSFER_CLONE_SURPLUS_SHARE;
         if (!legacyEye && !(knowsTransfer && cloneHasSurplus)) {
@@ -301,6 +321,9 @@ public final class CloneSelfArts {
      * copy's own chakra once every three seconds; the caster, allies and other copies are ignored.
      */
     private static void gravityPulse(ShadowCloneEntity clone, Player owner, INinjaData data) {
+        if (!ownerKnows(data, TenseiganAbility.ID)) {
+            return;
+        }
         if (!canSpend(clone, GRAVITY_PULSE_COST)) {
             return;
         }
@@ -363,6 +386,9 @@ public final class CloneSelfArts {
      * pass two on, and never dips into its self-arts reserve.
      */
     private static void dividedShare(ShadowCloneEntity clone, Player owner, INinjaData ownerData) {
+        if (!ownerKnows(ownerData, DividedCloakAbility.ID)) {
+            return;
+        }
         if (!(clone.level() instanceof ServerLevel level) || !canSpend(clone, CLOAK_SHARE_COST)) {
             return;
         }
@@ -419,7 +445,10 @@ public final class CloneSelfArts {
     // ---------------------------------------------------------------------------------------------
     // 4. Yin-Yang: a Six Paths caster's copy mends the caster's wounds and shores up its own body.
     // ---------------------------------------------------------------------------------------------
-    private static void yinYang(ShadowCloneEntity clone, Player owner) {
+    private static void yinYang(ShadowCloneEntity clone, Player owner, INinjaData data) {
+        if (!ownerKnows(data, SixPathsModeAbility.ID)) {
+            return;
+        }
         boolean impure = clone instanceof ImpurePlayerEntity;
         if (impure && !CloneCooldowns.ready(clone, "self_yin_yang")) {
             return;
@@ -452,7 +481,10 @@ public final class CloneSelfArts {
      * Runs at most once per twenty seconds per copy and once per ten seconds for the whole squad;
      * the fifteen chakra comes from the copy's own pool and is only paid when something is removed.
      */
-    private static void sixPathsCleanse(ShadowCloneEntity clone, Player owner) {
+    private static void sixPathsCleanse(ShadowCloneEntity clone, Player owner, INinjaData data) {
+        if (!ownerKnows(data, SixPathsModeAbility.ID)) {
+            return;
+        }
         if (!owner.isAlive() || owner.isSpectator() || owner.isCreative()
                 || owner.level() != clone.level()
                 || clone.distanceToSqr(owner) > SIX_PATHS_CLEANSE_RADIUS * SIX_PATHS_CLEANSE_RADIUS) {
@@ -502,7 +534,10 @@ public final class CloneSelfArts {
     // ---------------------------------------------------------------------------------------------
     // 5. Katsuyu: a sage's copy lends the slug's mending to the caster and every ally nearby.
     // ---------------------------------------------------------------------------------------------
-    private static void katsuyu(ShadowCloneEntity clone, Player owner) {
+    private static void katsuyu(ShadowCloneEntity clone, Player owner, INinjaData data) {
+        if (!ownerKnows(data, SageModeAbility.ID)) {
+            return;
+        }
         boolean impure = clone instanceof ImpurePlayerEntity;
         if (impure && !CloneCooldowns.ready(clone, "self_katsuyu")) {
             return;

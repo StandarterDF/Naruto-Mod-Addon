@@ -33,6 +33,19 @@ public class StorageChestAbility extends Ability implements Ability.Channeled, A
 
     /** Looking inside is free, but reopening it in a loop must not train the technique. */
     private static final int COOLDOWN = 20 * 10;
+
+    /**
+     * The chest is used now and then, not every few seconds, and the ten-second cooldown is there
+     * only to stop a reopen loop from being practice. At the ordinary rate that makes it the
+     * slowest bar in the book, so one opening is worth six casts: ninety percent lands in about
+     * forty openings, a few minutes of real use instead of a grind. Mastery only shortens the
+     * cooldown, never adds slots or storage.
+     */
+    @Override
+    public float masteryGain() {
+        return 6.0f;
+    }
+
     /**
      * How far a cast of this technique carries as a game event. Silent: nothing here disturbs the world.
      */

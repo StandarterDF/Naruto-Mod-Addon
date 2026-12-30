@@ -86,9 +86,20 @@ public class ChakraShieldAbility extends Ability implements Ability.ShiftCast {
      */
     private static final UUID SHIELD_MODIFIER_ID = UUID.fromString("9d1d5f11-2e3b-4d0a-9c5e-6f4c7b8a2d31");
 
-    public static final float ACTIVATION_MASTERY_CREDIT = 0.2f;
+    /**
+     * One shaping pays a full ordinary instant cast before the global pace multiplier, so a caster
+     * who dismisses the shield by hand still makes normal progress instead of earning a tenth of a
+     * cast per press.
+     */
+    public static final float ACTIVATION_MASTERY_CREDIT = 1.0f;
 
-    public static final float BREAK_MASTERY_CREDIT = 30.0f * 20.0f * MASTERY_CREDIT_PER_TICK;
+    /**
+     * A shattered shield is the main practice of this technique: five cast-equivalents before the
+     * pace multiplier. With the activation above one raise-and-break cycle is worth three casts
+     * after {@code Mastery.PACE}, so reaching the 95% mastery gate takes about 59 full shields
+     * instead of about 160.
+     */
+    public static final float BREAK_MASTERY_CREDIT = 5.0f;
 
     /**
      * The Shift reading carried by the cast packet. The server's own sneak flag is a separate packet

@@ -23,7 +23,8 @@ public class CloneKunaiGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        return CloneCombatAI.shouldThrowKunai(this.clone);
+        return CloneCombatAI.shouldThrowKunai(this.clone)
+                || CloneCombatAI.canConsiderMinatoTeleport(this.clone);
     }
 
     @Override
@@ -35,6 +36,18 @@ public class CloneKunaiGoal extends Goal {
 
     @Override
     public void start() {
+        // A clone carrying Minato's kunai may fly to a blade it already planted near the target.
+        // The roll fails most of the time; when it does, the clone may still make its normal throw.
+        if (CloneCombatAI.canConsiderMinatoTeleport(this.clone)
+                && CloneCombatAI.rollMinatoTeleport(this.clone)) {
+            if (this.clone.teleportToOwnMinatoKunai()) {
+                CloneCombatAI.onMinatoTeleported(this.clone);
+            }
+            return;
+        }
+        if (!CloneCombatAI.shouldThrowKunai(this.clone)) {
+            return;
+        }
         LivingEntity target = this.clone.getTarget();
         if (target == null) {
             return;
@@ -44,7 +57,11 @@ public class CloneKunaiGoal extends Goal {
             return;
         }
         this.clone.getLookControl().setLookAt(target, 30.0f, 30.0f);
-        this.clone.throwKunaiAt(target);
+        if (this.clone.isHoldingMinatoKunai()) {
+            this.clone.throwMinatoKunaiAt(target);
+        } else {
+            this.clone.throwKunaiAt(target);
+        }
         CloneCombatAI.onKunaiThrown(this.clone);
     }
 

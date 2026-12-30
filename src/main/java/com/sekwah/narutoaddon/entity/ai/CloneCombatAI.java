@@ -88,6 +88,12 @@ public final class CloneCombatAI {
     private static final String KUNAI_LAST_THROWN_TAG = "narutoaddon:clone_kunai_last";
     private static final String KUNAI_VOLLEY_READY_TAG = "narutoaddon:clone_kunai_volley_ready";
 
+    /** Minato kunai teleport pacing: a short retry when the roll fails, then a real cooldown. */
+    private static final String MINATO_TP_READY_TAG = "narutoaddon:clone_minato_tp_ready";
+    private static final int MINATO_TP_RETRY = 10;
+    private static final int MINATO_TP_COOLDOWN = 120;
+    private static final float MINATO_TP_CHANCE = 0.22f;
+
     /** How long after a blocked shot the clone waits before testing the line again. */
     private static final int KUNAI_BLOCKED_DELAY = 10;
 
@@ -260,11 +266,15 @@ public final class CloneCombatAI {
                 || effectiveRole(clone) == Role.SUPPORT) {
             return false;
         }
-        if (!clone.hasThrowableKunai()) {
+        // A Minato kunai held in either hand is its own throwable: it is not spent and needs no
+        // copied kunai pouch.
+        boolean minatoKunai = clone.isHoldingMinatoKunai();
+        if (!minatoKunai && !clone.hasThrowableKunai()) {
             return false;
         }
-        // A bow, crossbow or trident in usable shape is the ranged weapon of choice.
-        if (clone.getRangedWeaponHand() != null && clone.hasUsableRangedWeapon()) {
+        // A bow, crossbow or trident in usable shape is the ranged weapon of choice, unless a
+        // Minato kunai is already in one of the clone's hands.
+        if (!minatoKunai && clone.getRangedWeaponHand() != null && clone.hasUsableRangedWeapon()) {
             return false;
         }
         LivingEntity target = clone.getTarget();
@@ -342,6 +352,45 @@ public final class CloneCombatAI {
     public static void delayKunaiAfterBlockedShot(ShadowCloneEntity clone) {
         long now = clone.level().getGameTime();
         clone.getPersistentData().putLong(KUNAI_READY_TAG, now + KUNAI_BLOCKED_DELAY);
+    }
+
+    /**
+     * Whether a clone holding Minato's kunai may consider flying to a kunai it already planted.
+     * The geometry lives on the entity (a stuck blade closer to the target than the clone is),
+     * while pacing is kept here so the teleport does not fire on every throw.
+     */
+    public static boolean canConsiderMinatoTeleport(ShadowCloneEntity clone) {
+        if (clone.level().isClientSide || !clone.isHoldingMinatoKunai()
+                || clone.isMeditating() || clone.isWorker()
+                || clone.isExplosive() || CloneSparringAbility.isSparring(clone)
+                || effectiveRole(clone) == Role.SUPPORT) {
+            return false;
+        }
+        if (!clone.hasStuckMinatoKunaiNearTarget()) {
+            return false;
+        }
+        return clone.getPersistentData().getLong(MINATO_TP_READY_TAG) <= clone.level().getGameTime();
+    }
+
+    /** Rolls the teleport chance and writes either the long cooldown or a short retry pause. */
+    public static boolean rollMinatoTeleport(ShadowCloneEntity clone) {
+        long now = clone.level().getGameTime();
+        CompoundTag data = clone.getPersistentData();
+        if (clone.getRandom().nextFloat() >= MINATO_TP_CHANCE) {
+            data.putLong(MINATO_TP_READY_TAG, now + MINATO_TP_RETRY);
+            return false;
+        }
+        data.putLong(MINATO_TP_READY_TAG,
+                now + MINATO_TP_COOLDOWN + clone.getRandom().nextInt(40));
+        return true;
+    }
+
+    /** Records a Minato-kunai teleport in the clone trace. */
+    public static void onMinatoTeleported(ShadowCloneEntity clone) {
+        LivingEntity target = clone.getTarget();
+        WorkerTrace.event(clone, "MINATO_TELEPORT",
+                "technique=minato_kunai target="
+                        + (target == null ? "?" : target.getName().getString()));
     }
 
     /**
