@@ -48,6 +48,7 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
@@ -1096,7 +1097,9 @@ public final class MindTransferManager {
             return;
         }
         STRAY_SHOTS.remove(owner.getUUID());
-        arrow.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 600));
+        if (arrow instanceof Arrow tippedArrow) {
+            tippedArrow.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 600));
+        }
     }
 
     /** @return whether a shell still belongs to a running hold; orphan shells dissolve on their own. */
@@ -1206,7 +1209,8 @@ public final class MindTransferManager {
      */
     @SubscribeEvent
     public static void onEntityInteract(PlayerInteractEvent.EntityInteract event) {
-        if (!(event.getEntity() instanceof Player player) || player.level().isClientSide) {
+        Player player = event.getEntity();
+        if (player.level().isClientSide) {
             return;
         }
         Session session = BY_CASTER.get(player.getUUID());
