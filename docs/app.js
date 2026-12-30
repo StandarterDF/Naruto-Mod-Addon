@@ -78,6 +78,10 @@
   function initSearch() {
     var root = document.getElementById("search");
     if (!root) { return; }
+    // Строчки интерфейса поиска на двух языках (см. docs/i18n.js).
+    function t(ru, en) {
+      return window.NARUTO_I18N ? window.NARUTO_I18N.t(ru, en) : ru;
+    }
 
     var input = document.getElementById("search-input");
     var panel = document.getElementById("search-panel");
@@ -101,7 +105,7 @@
       };
       script.onerror = function () {
         index = { pages: [], items: [] };
-        panel.innerHTML = '<div class="search__none">Не удалось загрузить поисковый индекс.</div>';
+        panel.innerHTML = '<div class="search__none">' + esc(t("Не удалось загрузить поисковый индекс.", "Failed to load the search index.")) + "</div>";
         open();
       };
       document.head.appendChild(script);
@@ -174,17 +178,19 @@
       var tokens = norm(query).split(" ").filter(function (t) { return t.length > 0; });
       if (!tokens.length) { close(); return; }
       if (!hits.length) {
-        panel.innerHTML = '<div class="search__none">Ничего не найдено. Попробуйте короче: «клоны», «камуи», «рецепт».</div>';
+        panel.innerHTML = '<div class="search__none">' + esc(t("Ничего не найдено. Попробуйте короче: «клоны», «камуи», «рецепт».", "Nothing found. Try something shorter: clones, Kamui, recipe.")) + "</div>";
         open();
         return;
       }
-      var html = '<div class="search__meta">Найдено: ' + hits.length +
-        (hits.length === 24 ? " (первые 24)" : "") + "</div>";
+      var html = '<div class="search__meta">' + esc(t("Найдено: ", "Found: ")) + hits.length +
+        (hits.length === 24 ? esc(t(" (первые 24)", " (first 24)")) : "") + "</div>";
       hits.forEach(function (hit, i) {
         var item = hit.item;
         var dir = indexBase.replace(/[^/]*$/, "");
         var url = dir + item[0] + (item[1] ? "#" + item[1] : "");
-        var page = index.pages[item[4]];
+        var pages = window.NARUTO_I18N && window.NARUTO_I18N.lang() === "en" && index.pages_en
+          ? index.pages_en : index.pages;
+        var page = pages[item[4]] || index.pages[item[4]];
         html += '<a class="search__hit' + (i === cursor ? " is-cursor" : "") + '" href="' + url + '">' +
           '<span class="search__hit-title">' + titleHtml(item[2], tokens) + "</span>" +
           '<span class="search__hit-where">' + esc(page) + "</span>" +
@@ -307,7 +313,12 @@
       link.className = "hlink";
       link.href = "#" + heading.id;
       link.textContent = "#";
-      link.setAttribute("aria-label", "Ссылка на раздел");
+      link.setAttribute(
+        "aria-label",
+        window.NARUTO_I18N
+          ? window.NARUTO_I18N.t("Ссылка на раздел", "Link to section")
+          : "Ссылка на раздел"
+      );
       heading.appendChild(link);
     });
   }

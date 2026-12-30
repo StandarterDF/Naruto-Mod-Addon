@@ -3,140 +3,143 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Урон режимов: проценты и конфиг — Naruto Mod</title>
+<title data-en="Mode damage: percentages and config — Naruto Mod">Урон режимов: проценты и конфиг — Naruto Mod</title>
 <meta name="description" content="Сколько процентов урона даёт каждый режим Naruto Mod, как это меняется в narutoaddon-common.toml и почему плоская Сила больше не используется.">
 <meta name="theme-color" content="#0d0e12">
 <link rel="icon" type="image/png" href="assets/favicon.png">
 <link rel="apple-touch-icon" href="assets/favicon.png">
-<link rel="stylesheet" href="style.css?v=9e6f9d0e">
+<link rel="stylesheet" href="style.css?v=cf790d0f">
 <script src="app.js" defer></script>
 </head>
 <body>
-<a class="skip-link" href="#main">К содержимому</a>
+<a class="skip-link" href="#main" data-en="Skip to content">К содержимому</a>
 
 <!-- NAV:START -->
 <header class="site-head">
   <div class="site-head__inner">
     <a class="brand" href="index.html">
       <span class="brand__mark" aria-hidden="true">忍</span>
-      <span>Naruto Mod<span class="brand__sub">1.20.1 / Forge · вики форка</span></span>
+      <span>Naruto Mod<span class="brand__sub" data-en="fork wiki">1.20.1 / Forge · вики форка</span></span>
     </a>
     <span class="site-head__spacer"></span>
-    <a class="head-link" href="techniques.html">Техники</a>
-    <a class="head-link" href="skills.html">Скилы</a>
-    <a class="head-link" href="faq.html">FAQ</a>
+    <a class="head-link" href="techniques.html" data-en="Techniques">Техники</a>
+    <a class="head-link" href="skills.html" data-en="Skills">Скилы</a>
+    <a class="head-link" href="faq.html" data-en="FAQ">FAQ</a>
     <div class="search" id="search">
       <div class="search__field">
         <span class="search__glyph" aria-hidden="true">⌕</span>
-        <input class="search__input" id="search-input" type="search" placeholder="Поиск: клоны, камуи, рецепт…" autocomplete="off" spellcheck="false" aria-label="Поиск по вики">
+        <input class="search__input" id="search-input" type="search" placeholder="Поиск: клоны, камуи, рецепт…" data-en-placeholder="Search: clones, Kamui, recipes…" autocomplete="off" spellcheck="false" aria-label="Поиск по вики" data-en-aria-label="Search the wiki">
         <span class="search__hint">Ctrl K</span>
       </div>
-      <div class="search__panel" id="search-panel" role="listbox" aria-label="Результаты поиска"></div>
+      <div class="search__panel" id="search-panel" role="listbox" aria-label="Результаты поиска" data-en-aria-label="Search results"></div>
     </div>
+    <button class="lang-toggle" id="lang-toggle" type="button" aria-label="Switch language">RU</button>
+    <script src="i18n.js" defer></script>
   </div>
 </header>
 <!-- NAV:END -->
 
 <div class="layout">
   <!-- SIDE:START -->
-<aside class="side" aria-label="Разделы вики">
+<aside class="side" aria-label="Разделы вики" data-en-aria-label="Wiki sections">
     <nav>
       <div class="side__group">
-        <div class="side__label">Старт</div>
-        <a class="side__link" href="start.html">Первые 15 минут</a>
-        <a class="side__link" href="install.html">Установка</a>
-        <a class="side__link" href="get-techniques.html">Как получить технику</a>
-        <a class="side__link" href="index.html">Обзор</a>
+        <div class="side__label" data-en="Start">Старт</div>
+        <a class="side__link" href="start.html" data-en="First 15 minutes">Первые 15 минут</a>
+        <a class="side__link" href="install.html" data-en="Installation">Установка</a>
+        <a class="side__link" href="mods.html" data-en="Which mods">Какие моды</a>
+        <a class="side__link" href="get-techniques.html" data-en="How to get a technique">Как получить технику</a>
+        <a class="side__link" href="index.html" data-en="Overview">Обзор</a>
       </div>
       <div class="side__group">
-        <div class="side__label">Играть</div>
-        <a class="side__link" href="basics.html">Основы</a>
-        <a class="side__link" href="techniques.html">Техники</a>
-        <a class="side__link" href="clones.html">Клоны и рабочие</a>
+        <div class="side__label" data-en="Play">Играть</div>
+        <a class="side__link" href="basics.html" data-en="Basics">Основы</a>
+        <a class="side__link" href="techniques.html" data-en="Techniques">Техники</a>
+        <a class="side__link" href="clones.html" data-en="Clones and workers">Клоны и рабочие</a>
       </div>
       <div class="side__group">
-        <div class="side__label">Пути и режимы</div>
-        <a class="side__link" href="modes-sharingan.html">Шаринган</a>
-        <a class="side__link" href="modes-byakugan.html">Бьякуган</a>
-        <a class="side__link" href="modes-rinnegan.html">Риннеган</a>
-        <a class="side__link" href="modes-tenseigan.html">Тенсейган</a>
-        <a class="side__link" href="modes-senrigan.html">Сенриган</a>
-        <a class="side__link" href="modes-dharma.html">Глаз Дхармы</a>
-        <a class="side__link" href="modes.html">Сравнение режимов</a>
-        <a class="side__link is-active" href="mode-damage.html" aria-current="page">Урон режимов</a>
+        <div class="side__label" data-en="Paths and modes">Пути и режимы</div>
+        <a class="side__link" href="modes-sharingan.html" data-en="Sharingan">Шаринган</a>
+        <a class="side__link" href="modes-byakugan.html" data-en="Byakugan">Бьякуган</a>
+        <a class="side__link" href="modes-rinnegan.html" data-en="Rinnegan">Риннеган</a>
+        <a class="side__link" href="modes-tenseigan.html" data-en="Tenseigan">Тенсейган</a>
+        <a class="side__link" href="modes-senrigan.html" data-en="Senrigan">Сенриган</a>
+        <a class="side__link" href="modes-dharma.html" data-en="Dharma Eye">Глаз Дхармы</a>
+        <a class="side__link" href="modes.html" data-en="Mode comparison">Сравнение режимов</a>
+        <a class="side__link is-active" href="mode-damage.html" aria-current="page" data-en="Mode damage">Урон режимов</a>
       </div>
       <div class="side__group">
-        <div class="side__label">Развитие</div>
-        <a class="side__link" href="skills.html">Дерево скилов</a>
-        <a class="side__link" href="mastery.html">Освоение</a>
+        <div class="side__label" data-en="Progression">Развитие</div>
+        <a class="side__link" href="skills.html" data-en="Skill tree">Дерево скилов</a>
+        <a class="side__link" href="mastery.html" data-en="Mastery">Освоение</a>
       </div>
       <div class="side__group">
-        <div class="side__label">Справочник</div>
-        <a class="side__link" href="items.html">Предметы и рецепты</a>
-        <a class="side__link" href="enchantments.html">Зачарования</a>
-        <a class="side__link" href="world.html">Мир и Камуи</a>
-        <a class="side__link" href="structures.html">Постройки</a>
-        <a class="side__link" href="config.html">Настройки сервера</a>
-        <a class="side__link" href="faq.html">Вопросы</a>
+        <div class="side__label" data-en="Reference">Справочник</div>
+        <a class="side__link" href="items.html" data-en="Items and recipes">Предметы и рецепты</a>
+        <a class="side__link" href="enchantments.html" data-en="Enchantments">Зачарования</a>
+        <a class="side__link" href="world.html" data-en="World and Kamui">Мир и Камуи</a>
+        <a class="side__link" href="structures.html" data-en="Structures">Постройки</a>
+        <a class="side__link" href="config.html" data-en="Server settings">Настройки сервера</a>
+        <a class="side__link" href="faq.html" data-en="FAQ">Вопросы</a>
       </div>
     </nav>
-    <p class="side__note">Версия мода <strong>1.9.0</strong> · Minecraft 1.20.1 · Forge 47.1.62.<br>Числа на страницах — из кода, а не из старых версий.</p>
+    <p class="side__note"><span data-en="Mod version 2.0.0 · Minecraft 1.20.1 · Forge 47.1.62. Numbers on the pages come from the code, not from old versions.">Версия мода <strong>2.0.0</strong> · Minecraft 1.20.1 · Forge 47.1.62.<br>Числа на страницах — из кода, а не из старых версий.</span></p>
   </aside>
 <!-- SIDE:END -->
 
   <main class="doc" id="main">
     <header class="doc__head">
-      <div class="doc__kicker">Игра · режимы</div>
-      <h1>Урон режимов</h1>
-      <p class="doc__lead">
+      <div class="doc__kicker" data-en="Play · modes">Игра · режимы</div>
+      <h1 data-en="Mode damage">Урон режимов</h1>
+      <p class="doc__lead" data-en-html="Every mode raises damage by a percentage of the hit itself, it does not add flat «Strength» points. So the bonus grows with your weapon and techniques and does not go stale by the end of the game. All percentages are the default values from <code>config/narutoaddon-common.toml</code>, section <code>[mode-damage]</code>; you can change them without rebuilding the mod.">
         Каждый режим повышает урон на процент от самого удара, а не добавляет плоские очки «Силы».
         Так бонус растёт вместе с оружием и техниками и не устаревает к концу игры. Все проценты —
         значения по умолчанию из <code>config/narutoaddon-common.toml</code>, секция
         <code>[mode-damage]</code>; их можно менять без пересборки мода.
       </p>
       <div class="doc__meta">
-        <span>Кап по умолчанию: +250%</span>
-        <span>Считается: удары и техники</span>
-        <span>Клоны наследуют</span>
+        <span data-en="Default cap: +250%">Кап по умолчанию: +250%</span>
+        <span data-en="Applies to: hits and techniques">Считается: удары и техники</span>
+        <span data-en="Clones inherit">Клоны наследуют</span>
       </div>
     </header>
 
-    <nav class="page-toc" aria-label="На этой странице">
-      <div class="page-toc__title">На этой странице</div>
+    <nav class="page-toc" aria-label="На этой странице" data-en-aria-label="On this page">
+      <div class="page-toc__title" data-en="On this page">На этой странице</div>
       <ol>
-        <li class="toc-l2"><a href="#table">Таблица процентов</a></li>
-        <li class="toc-l2"><a href="#config">Как менять в конфиге</a></li>
-        <li class="toc-l2"><a href="#examples">Примеры расчёта</a></li>
-        <li class="toc-l2"><a href="#what">Что считается и что нет</a></li>
-        <li class="toc-l2"><a href="#why">Почему проценты</a></li>
+        <li class="toc-l2"><a href="#table" data-en="Percentage table">Таблица процентов</a></li>
+        <li class="toc-l2"><a href="#config" data-en="How to change it in the config">Как менять в конфиге</a></li>
+        <li class="toc-l2"><a href="#examples" data-en="Calculation examples">Примеры расчёта</a></li>
+        <li class="toc-l2"><a href="#what" data-en="What counts and what does not">Что считается и что нет</a></li>
+        <li class="toc-l2"><a href="#why" data-en="Why percentages">Почему проценты</a></li>
       </ol>
     </nav>
 
     <section id="table">
-      <h2 id="s-table">Таблица процентов</h2>
+      <h2 id="s-table" data-en="Percentage table">Таблица процентов</h2>
       <div class="tbl-wrap">
         <table class="tbl">
-          <thead><tr><th>Режим</th><th>Ключ в конфиге</th><th>По умолчанию</th><th>Примечание</th></tr></thead>
+          <thead><tr><th data-en="Mode">Режим</th><th data-en="Config key">Ключ в конфиге</th><th data-en="Default">По умолчанию</th><th data-en="Note">Примечание</th></tr></thead>
           <tbody>
-            <tr><td><strong>Гудодама-форма</strong></td><td><code>gudodamaForm</code></td><td><strong>+120%</strong></td><td>Вспомогательная форма поверх Шести Путей</td></tr>
-            <tr><td><strong>Воля Ооцуцуки</strong></td><td><code>otsutsukiWill</code></td><td><strong>+100%</strong></td><td>Ниже Шести Путей по канону и по дизайну</td></tr>
-            <tr><td><strong>Шесть Путей</strong></td><td><code>sixPaths</code></td><td><strong>+80%</strong></td><td>Основная часть сильнейшего устойчивого режима</td></tr>
-            <tr><td><strong>Совершенный плащ</strong></td><td><code>perfectCloak</code></td><td><strong>+80%</strong></td><td>Полный Курама</td></tr>
-            <tr><td><strong>Плащ хвостатого</strong></td><td><code>tailedCloak</code></td><td><strong>+50%</strong></td><td>Ниже совершенного</td></tr>
-            <tr><td><strong>Тенсейган</strong> (чакра-режим)</td><td><code>tenseigan</code></td><td><strong>+40%</strong></td><td>Глазной режим</td></tr>
-            <tr><td><strong>Режим Мудреца</strong></td><td><code>sage</code></td><td><strong>+30%</strong></td><td>Ниже курама-плащей</td></tr>
-            <tr><td><strong>Плащ чакры</strong></td><td><code>chakraCloak</code></td><td><strong>+25%</strong></td><td>Базовый плащ</td></tr>
-            <tr><td><strong>Печать II</strong></td><td><code>curseSealTwo</code></td><td><strong>+20%</strong></td><td>Заменяет Печать I, пока надета</td></tr>
-            <tr><td><strong>Рёбра Кагуцути</strong></td><td><code>kagutsuchi</code></td><td><strong>+40%</strong></td><td>Рёбра — начальная, защитная стадия Сусаноо; Кагуцути добавляет чёрное пламя при ударе</td></tr>
-            <tr><td><strong>Разделённый плащ</strong></td><td><code>dividedCloak</code></td><td><strong>+15%</strong></td><td>Плюс бафы союзникам</td></tr>
-            <tr><td><strong>Режим молнии</strong></td><td><code>lightningMode</code></td><td><strong>+10%</strong></td><td>Плюс ответный разряд</td></tr>
-            <tr><td><strong>Печать I</strong></td><td><code>curseSealOne</code></td><td><strong>+15%</strong></td><td>Младшая печать</td></tr>
-            <tr><td><strong>Глаз Дхармы</strong></td><td><code>dharmaEye</code></td><td><strong>+10%</strong></td><td>Пассив глаза</td></tr>
-            <tr><td><strong>Кап</strong></td><td><code>cap</code></td><td><strong>+250%</strong></td><td>Предел суммы всех открытых режимов</td></tr>
+            <tr><td data-en-html="<strong>Truth-Seeking Form</strong>"><strong>Гудодама-форма</strong></td><td><code>gudodamaForm</code></td><td><strong>+120%</strong></td><td data-en="Auxiliary form worn over Six Paths">Вспомогательная форма поверх Шести Путей</td></tr>
+            <tr><td data-en-html="<strong>Will of Otsutsuki</strong>"><strong>Воля Ооцуцуки</strong></td><td><code>otsutsukiWill</code></td><td><strong>+100%</strong></td><td data-en="Below Six Paths in canon and by design">Ниже Шести Путей по канону и по дизайну</td></tr>
+            <tr><td data-en-html="<strong>Six Paths Mode</strong>"><strong>Шесть Путей</strong></td><td><code>sixPaths</code></td><td><strong>+80%</strong></td><td data-en="The main part of the strongest sustained mode">Основная часть сильнейшего устойчивого режима</td></tr>
+            <tr><td data-en-html="<strong>Perfect Cloak</strong>"><strong>Совершенный плащ</strong></td><td><code>perfectCloak</code></td><td><strong>+80%</strong></td><td data-en="Full Kurama">Полный Курама</td></tr>
+            <tr><td data-en-html="<strong>Tailed Beast Cloak</strong>"><strong>Плащ хвостатого</strong></td><td><code>tailedCloak</code></td><td><strong>+50%</strong></td><td data-en="Below the perfect one">Ниже совершенного</td></tr>
+            <tr><td data-en-html="<strong>Tenseigan</strong> (chakra mode)"><strong>Тенсейган</strong> (чакра-режим)</td><td><code>tenseigan</code></td><td><strong>+40%</strong></td><td data-en="Eye mode">Глазной режим</td></tr>
+            <tr><td data-en-html="<strong>Sage Mode</strong>"><strong>Режим Мудреца</strong></td><td><code>sage</code></td><td><strong>+30%</strong></td><td data-en="Below the Kurama cloaks">Ниже курама-плащей</td></tr>
+            <tr><td data-en-html="<strong>Chakra Cloak</strong>"><strong>Плащ чакры</strong></td><td><code>chakraCloak</code></td><td><strong>+25%</strong></td><td data-en="The base cloak">Базовый плащ</td></tr>
+            <tr><td data-en-html="<strong>Curse Seal II</strong>"><strong>Печать II</strong></td><td><code>curseSealTwo</code></td><td><strong>+20%</strong></td><td data-en="Replaces Curse Seal I while worn">Заменяет Печать I, пока надета</td></tr>
+            <tr><td data-en-html="<strong>Kagutsuchi ribs</strong>"><strong>Рёбра Кагуцути</strong></td><td><code>kagutsuchi</code></td><td><strong>+40%</strong></td><td data-en="The ribs are the early, protective stage of Susanoo; Kagutsuchi adds black flame on hit">Рёбра — начальная, защитная стадия Сусаноо; Кагуцути добавляет чёрное пламя при ударе</td></tr>
+            <tr><td data-en-html="<strong>Divided Cloak</strong>"><strong>Разделённый плащ</strong></td><td><code>dividedCloak</code></td><td><strong>+15%</strong></td><td data-en="Plus buffs to allies">Плюс бафы союзникам</td></tr>
+            <tr><td data-en-html="<strong>Lightning Mode</strong>"><strong>Режим молнии</strong></td><td><code>lightningMode</code></td><td><strong>+10%</strong></td><td data-en="Plus the answering shock">Плюс ответный разряд</td></tr>
+            <tr><td data-en-html="<strong>Curse Seal I</strong>"><strong>Печать I</strong></td><td><code>curseSealOne</code></td><td><strong>+15%</strong></td><td data-en="The lesser seal">Младшая печать</td></tr>
+            <tr><td data-en-html="<strong>Dharma Eye</strong>"><strong>Глаз Дхармы</strong></td><td><code>dharmaEye</code></td><td><strong>+10%</strong></td><td data-en="Eye passive">Пассив глаза</td></tr>
+            <tr><td data-en-html="<strong>Cap</strong>"><strong>Кап</strong></td><td><code>cap</code></td><td><strong>+250%</strong></td><td data-en="The limit of the sum of all open modes">Предел суммы всех открытых режимов</td></tr>
           </tbody>
         </table>
       </div>
-      <p class="small muted">
+      <p class="small muted" data-en-html="<strong>The Eight Inner Gates</strong> are not in this table: they have their own 15…180% multiplier for melee only, paid with health (see <a href=&quot;modes.html&quot;>Mode comparison</a>). Curse Seal II does not stack with Curse Seal I: while the second is worn, only it counts.">
         <strong>Восемь Врат</strong> в эту таблицу не входят: у них свой множитель 15…180% только по
         ближнему бою, оплаченный здоровьем (см. <a href="modes.html">Сравнение режимов</a>).
         Печать II не складывается с Печатью I: пока надета вторая, считается только она.
@@ -144,8 +147,8 @@
     </section>
 
     <section id="config">
-      <h2 id="s-config">Как менять в конфиге</h2>
-      <p>Откройте <code>config/narutoaddon-common.toml</code> и найдите секцию <code>[mode-damage]</code>:</p>
+      <h2 id="s-config" data-en="How to change it in the config">Как менять в конфиге</h2>
+      <p data-en-html="Open <code>config/narutoaddon-common.toml</code> and find the <code>[mode-damage]</code> section:">Откройте <code>config/narutoaddon-common.toml</code> и найдите секцию <code>[mode-damage]</code>:</p>
       <pre><code>[mode-damage]
   sixPaths = 80.0
   gudodamaForm = 120.0
@@ -162,7 +165,7 @@
   lightningMode = 10.0
   kagutsuchi = 40.0
   cap = 250.0</code></pre>
-      <p>
+      <p data-en-html="The numbers are set in percent: <code>80.0</code> means <strong>+80%</strong>. Save the file — Forge re-reads the config; no mod rebuild is needed. The values apply to hits and techniques of everyone wearing the mode, clones included: a clone strikes with its caster's percentages.">
         Числа заданы в процентах: <code>80.0</code> — это <strong>+80%</strong>.
         Сохраните файл — Forge перечитает конфиг; отдельная пересборка мода не нужна. Значения
         применяются к ударам и техникам всех, кто носит режим, включая клонов: клон бьёт с процентами
@@ -171,29 +174,29 @@
     </section>
 
     <section id="examples">
-      <h2 id="s-examples">Примеры расчёта</h2>
+      <h2 id="s-examples" data-en="Calculation examples">Примеры расчёта</h2>
       <ul>
-        <li>Удар на <strong>10</strong> урона в Шести Путях (+80%): <code>10 × 1.8 = 18</code>.</li>
-        <li>Тот же удар в Шести Путях с Гудодамой (+80% +120% = +200%): <code>10 × 3.0 = 30</code>.</li>
-        <li>Плащ чакры (+20%) и Печать II (+15%) — телесные режимы, вместе не включатся; если бы
-        сложились, было бы <code>10 × 1.35 = 13.5</code>.</li>
-        <li>Сумма выше капа (+250%) обрезается: <code>10 × 3.5 = 35</code> — максимум.</li>
+        <li data-en-html="A <strong>10</strong>-damage hit in Six Paths (+80%): <code>10 × 1.8 = 18</code>.">Удар на <strong>10</strong> урона в Шести Путях (+80%): <code>10 × 1.8 = 18</code>.</li>
+        <li data-en-html="The same hit in Six Paths with Truth-Seeking Form (+80% +120% = +200%): <code>10 × 3.0 = 30</code>.">Тот же удар в Шести Путях с Гудодамой (+80% +120% = +200%): <code>10 × 3.0 = 30</code>.</li>
+        <li data-en-html="Chakra Cloak (+25%) and Curse Seal II (+20%) are body modes and will not turn on together; if they did stack, it would be <code>10 × 1.45 = 14.5</code>.">Плащ чакры (+25%) и Печать II (+20%) — телесные режимы, вместе не включатся; если бы
+        сложились, было бы <code>10 × 1.45 = 14.5</code>.</li>
+        <li data-en-html="A sum above the cap (+250%) is cut: <code>10 × 3.5 = 35</code> — the maximum.">Сумма выше капа (+250%) обрезается: <code>10 × 3.5 = 35</code> — максимум.</li>
       </ul>
     </section>
 
     <section id="what">
-      <h2 id="s-what">Что считается и что нет</h2>
-      <p><strong>Считается:</strong> всё, что наносит сам носитель режима — рука, оружие, техника, удар клона
+      <h2 id="s-what" data-en="What counts and what does not">Что считается и что нет</h2>
+      <p data-en-html="<strong>Counts:</strong> everything the mode wearer deals themselves — hand, weapon, technique, a clone's hit of this caster."><strong>Считается:</strong> всё, что наносит сам носитель режима — рука, оружие, техника, удар клона
       этого кастера.</p>
-      <p><strong>Не считается:</strong> автоматические площадные вспышки режимов (Гудодама-шок, метеор
+      <p data-en-html="<strong>Does not count:</strong> the modes' automatic area flashes (the Truth-Seeking shock, the Tenseigan meteor, Dharma splashes) — they have their own numbers. Non-modes do not count either: Akimichi potions and food, Samehada, training weights, stat scrolls, the skill tree, body size and weapons — they keep their flat bonus."><strong>Не считается:</strong> автоматические площадные вспышки режимов (Гудодама-шок, метеор
       Тенсейгана, брызги Дхармы) — у них свои числа. Не считаются и не-режимы: зелья и еда Акимичи,
       Samehada, тренировочные грузы, свитки статов, дерево скилов, размер тела и оружие — у них плоский
       бонус остаётся.</p>
     </section>
 
     <section id="why">
-      <h2 id="s-why">Почему проценты</h2>
-      <p>
+      <h2 id="s-why" data-en="Why percentages">Почему проценты</h2>
+      <p data-en="Flat «Strength» adds fixed points to a hit: on early weapons it doubles the damage, on late ones it is invisible. A percentage grows with the body and techniques, so the mode does not go stale, and the mode comparison table becomes fair: you can see how much each mode adds, not how many points it once gave on a specific sword. The mod used to have two multipliers at once (the `ModePower` percent and separate multipliers in the damage handler) — now there is one source, and it is configurable.">
         Плоская «Сила» прибавляет фиксированные очки к удару: на раннем оружии это удваивает урон, а на
         позднем — незаметно. Процент растёт вместе с телом и техниками, поэтому режим не устаревает, а
         таблица сравнения режимов становится честной: видно, сколько каждый режим добавляет, а не сколько
@@ -208,42 +211,43 @@
 <footer class="site-foot">
   <div class="site-foot__inner">
     <div class="site-foot__col">
-      <div class="site-foot__title">Вики</div>
-      <a href="index.html">Обзор</a>
-      <a href="install.html">Установка</a>
-      <a href="basics.html">Основы</a>
-      <a href="techniques.html">Техники</a>
+      <div class="site-foot__title" data-en="Wiki">Вики</div>
+      <a href="index.html" data-en="Overview">Обзор</a>
+      <a href="install.html" data-en="Installation">Установка</a>
+      <a href="basics.html" data-en="Basics">Основы</a>
+      <a href="techniques.html" data-en="Techniques">Техники</a>
     </div>
     <div class="site-foot__col">
-      <div class="site-foot__title">Режимы</div>
-      <a href="modes.html">Сравнение режимов</a>
-      <a href="mode-damage.html">Урон режимов</a>
+      <div class="site-foot__title" data-en="Modes">Режимы</div>
+      <a href="modes.html" data-en="Mode comparison">Сравнение режимов</a>
+      <a href="mode-damage.html" data-en="Mode damage">Урон режимов</a>
     </div>
     <div class="site-foot__col">
-      <div class="site-foot__title">Развитие</div>
-      <a href="clones.html">Клоны и рабочие</a>
-      <a href="skills.html">Дерево скилов</a>
-      <a href="mastery.html">Освоение</a>
+      <div class="site-foot__title" data-en="Progression">Развитие</div>
+      <a href="clones.html" data-en="Clones and workers">Клоны и рабочие</a>
+      <a href="skills.html" data-en="Skill tree">Дерево скилов</a>
+      <a href="mastery.html" data-en="Mastery">Освоение</a>
     </div>
     <div class="site-foot__col">
-      <div class="site-foot__title">Справочник</div>
-      <a href="items.html">Предметы и рецепты</a>
-      <a href="enchantments.html">Зачарования</a>
-      <a href="world.html">Мир и Камуи</a>
-      <a href="structures.html">Постройки</a>
-      <a href="config.html">Настройки</a>
-      <a href="faq.html">Вопросы</a>
+      <div class="site-foot__title" data-en="Reference">Справочник</div>
+      <a href="items.html" data-en="Items and recipes">Предметы и рецепты</a>
+      <a href="enchantments.html" data-en="Enchantments">Зачарования</a>
+      <a href="world.html" data-en="World and Kamui">Мир и Камуи</a>
+      <a href="structures.html" data-en="Structures">Постройки</a>
+      <a href="config.html" data-en="Settings">Настройки</a>
+      <a href="faq.html" data-en="FAQ">Вопросы</a>
     </div>
     <div class="site-foot__col">
-      <div class="site-foot__title">Ссылки</div>
-      <a href="https://github.com/StandarterDF/Naruto-Mod" rel="noopener">Исходники форка</a>
-      <a href="https://github.com/sekwah41/Naruto-Mod" rel="noopener">Оригинал Sekwah</a>
+      <div class="site-foot__title" data-en="Links">Ссылки</div>
+      <a href="https://github.com/StandarterDF/Naruto-Mod" rel="noopener" data-en="Fork sources">Исходники форка</a>
+      <a href="https://github.com/sekwah41/Naruto-Mod" rel="noopener" data-en="Sekwah original">Оригинал Sekwah</a>
     </div>
   </div>
   <div class="site-foot__tail">
-    Naruto Mod 1.9.0 · Minecraft 1.20.1 · Forge 47.1.62. Вики собрана по коду мода; на серверах
-    с изменённым конфигом числа могут отличаться.
-    <div>Обновлено: 26.12.2026</div>
+    <span data-en="Naruto Mod 2.0.0 · Minecraft 1.20.1 · Forge 47.1.62. This wiki is built from the mod code; servers
+    with a changed config may have different numbers.">Naruto Mod 2.0.0 · Minecraft 1.20.1 · Forge 47.1.62. Вики собрана по коду мода; на серверах
+    с изменённым конфигом числа могут отличаться.</span>
+    <div><span data-en="Updated: 30.12.2026">Обновлено: 30.12.2026</span></div>
   </div>
 </footer>
 <!-- FOOT:END -->

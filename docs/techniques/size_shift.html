@@ -4,158 +4,161 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Дхарма: Размер — техники Naruto Mod</title>
+<title data-en="Dharma: Size — Naruto Mod techniques">Дхарма: Размер — техники Naruto Mod</title>
 <meta name="description" content="Циферблат размера: зажмите комбо и крутите колесо — рост поедет от половины до пяти раз, отпустите, чтобы его оставить; тап возвращает обычный. Копание огромным">
 <meta name="theme-color" content="#0d0e12">
 <link rel="icon" href="../assets/favicon.png">
-<link rel="stylesheet" href="../style.css?v=9e6f9d0e">
+<link rel="stylesheet" href="../style.css?v=cf790d0f">
 <script src="../app.js" defer data-search-index="../search-index.js"></script>
 </head>
 <body>
-<a class="skip-link" href="#main">К содержимому</a>
+<a class="skip-link" href="#main" data-en="Skip to content">К содержимому</a>
 
 <!-- NAV:START -->
 <header class="site-head">
   <div class="site-head__inner">
     <a class="brand" href="../index.html">
       <span class="brand__mark" aria-hidden="true">忍</span>
-      <span>Naruto Mod<span class="brand__sub">1.20.1 / Forge · вики форка</span></span>
+      <span>Naruto Mod<span class="brand__sub" data-en="fork wiki">1.20.1 / Forge · вики форка</span></span>
     </a>
     <span class="site-head__spacer"></span>
-    <a class="head-link" href="../techniques.html" aria-current="page">Техники</a>
-    <a class="head-link" href="../skills.html">Скилы</a>
-    <a class="head-link" href="../faq.html">FAQ</a>
+    <a class="head-link" href="../techniques.html" aria-current="page" data-en="Techniques">Техники</a>
+    <a class="head-link" href="../skills.html" data-en="Skills">Скилы</a>
+    <a class="head-link" href="../faq.html" data-en="FAQ">FAQ</a>
     <div class="search" id="search">
       <div class="search__field">
         <span class="search__glyph" aria-hidden="true">⌕</span>
-        <input class="search__input" id="search-input" type="search" placeholder="Поиск: клоны, камуи, рецепт…" autocomplete="off" spellcheck="false" aria-label="Поиск по вики">
+        <input class="search__input" id="search-input" type="search" placeholder="Поиск: клоны, камуи, рецепт…" data-en-placeholder="Search: clones, Kamui, recipes…" autocomplete="off" spellcheck="false" aria-label="Поиск по вики" data-en-aria-label="Search the wiki">
         <span class="search__hint">Ctrl K</span>
       </div>
-      <div class="search__panel" id="search-panel" role="listbox" aria-label="Результаты поиска"></div>
+      <div class="search__panel" id="search-panel" role="listbox" aria-label="Результаты поиска" data-en-aria-label="Search results"></div>
     </div>
+    <button class="lang-toggle" id="lang-toggle" type="button" aria-label="Switch language">RU</button>
+    <script src="../i18n.js" defer></script>
   </div>
 </header>
 <!-- NAV:END -->
 
 <div class="layout">
 <!-- SIDE:START -->
-<aside class="side" aria-label="Разделы вики">
+<aside class="side" aria-label="Разделы вики" data-en-aria-label="Wiki sections">
     <nav>
       <div class="side__group">
-        <div class="side__label">Старт</div>
-        <a class="side__link" href="../start.html">Первые 15 минут</a>
-        <a class="side__link" href="../install.html">Установка</a>
-        <a class="side__link" href="../get-techniques.html">Как получить технику</a>
-        <a class="side__link" href="../index.html">Обзор</a>
+        <div class="side__label" data-en="Start">Старт</div>
+        <a class="side__link" href="../start.html" data-en="First 15 minutes">Первые 15 минут</a>
+        <a class="side__link" href="../install.html" data-en="Installation">Установка</a>
+        <a class="side__link" href="../mods.html" data-en="Which mods">Какие моды</a>
+        <a class="side__link" href="../get-techniques.html" data-en="How to get a technique">Как получить технику</a>
+        <a class="side__link" href="../index.html" data-en="Overview">Обзор</a>
       </div>
       <div class="side__group">
-        <div class="side__label">Играть</div>
-        <a class="side__link" href="../basics.html">Основы</a>
-        <a class="side__link is-active" href="../techniques.html" aria-current="page">Техники</a>
-        <a class="side__link" href="../clones.html">Клоны и рабочие</a>
+        <div class="side__label" data-en="Play">Играть</div>
+        <a class="side__link" href="../basics.html" data-en="Basics">Основы</a>
+        <a class="side__link is-active" href="../techniques.html" aria-current="page" data-en="Techniques">Техники</a>
+        <a class="side__link" href="../clones.html" data-en="Clones and workers">Клоны и рабочие</a>
       </div>
       <div class="side__group">
-        <div class="side__label">Пути и режимы</div>
-        <a class="side__link" href="../modes-sharingan.html">Шаринган</a>
-        <a class="side__link" href="../modes-byakugan.html">Бьякуган</a>
-        <a class="side__link" href="../modes-rinnegan.html">Риннеган</a>
-        <a class="side__link" href="../modes-tenseigan.html">Тенсейган</a>
-        <a class="side__link" href="../modes-senrigan.html">Сенриган</a>
-        <a class="side__link" href="../modes-dharma.html">Глаз Дхармы</a>
-        <a class="side__link" href="../modes.html">Сравнение режимов</a>
-        <a class="side__link" href="../mode-damage.html">Урон режимов</a>
+        <div class="side__label" data-en="Paths and modes">Пути и режимы</div>
+        <a class="side__link" href="../modes-sharingan.html" data-en="Sharingan">Шаринган</a>
+        <a class="side__link" href="../modes-byakugan.html" data-en="Byakugan">Бьякуган</a>
+        <a class="side__link" href="../modes-rinnegan.html" data-en="Rinnegan">Риннеган</a>
+        <a class="side__link" href="../modes-tenseigan.html" data-en="Tenseigan">Тенсейган</a>
+        <a class="side__link" href="../modes-senrigan.html" data-en="Senrigan">Сенриган</a>
+        <a class="side__link" href="../modes-dharma.html" data-en="Dharma Eye">Глаз Дхармы</a>
+        <a class="side__link" href="../modes.html" data-en="Mode comparison">Сравнение режимов</a>
+        <a class="side__link" href="../mode-damage.html" data-en="Mode damage">Урон режимов</a>
       </div>
       <div class="side__group">
-        <div class="side__label">Развитие</div>
-        <a class="side__link" href="../skills.html">Дерево скилов</a>
-        <a class="side__link" href="../mastery.html">Освоение</a>
+        <div class="side__label" data-en="Progression">Развитие</div>
+        <a class="side__link" href="../skills.html" data-en="Skill tree">Дерево скилов</a>
+        <a class="side__link" href="../mastery.html" data-en="Mastery">Освоение</a>
       </div>
       <div class="side__group">
-        <div class="side__label">Справочник</div>
-        <a class="side__link" href="../items.html">Предметы и рецепты</a>
-        <a class="side__link" href="../enchantments.html">Зачарования</a>
-        <a class="side__link" href="../world.html">Мир и Камуи</a>
-        <a class="side__link" href="../structures.html">Постройки</a>
-        <a class="side__link" href="../config.html">Настройки сервера</a>
-        <a class="side__link" href="../faq.html">Вопросы</a>
+        <div class="side__label" data-en="Reference">Справочник</div>
+        <a class="side__link" href="../items.html" data-en="Items and recipes">Предметы и рецепты</a>
+        <a class="side__link" href="../enchantments.html" data-en="Enchantments">Зачарования</a>
+        <a class="side__link" href="../world.html" data-en="World and Kamui">Мир и Камуи</a>
+        <a class="side__link" href="../structures.html" data-en="Structures">Постройки</a>
+        <a class="side__link" href="../config.html" data-en="Server settings">Настройки сервера</a>
+        <a class="side__link" href="../faq.html" data-en="FAQ">Вопросы</a>
       </div>
     </nav>
-    <p class="side__note">Версия мода <strong>1.9.0</strong> · Minecraft 1.20.1 · Forge 47.1.62.<br>Числа на страницах — из кода, а не из старых версий.</p>
+    <p class="side__note"><span data-en="Mod version 2.0.0 · Minecraft 1.20.1 · Forge 47.1.62. Numbers on the pages come from the code, not from old versions.">Версия мода <strong>2.0.0</strong> · Minecraft 1.20.1 · Forge 47.1.62.<br>Числа на страницах — из кода, а не из старых версий.</span></p>
   </aside>
 <!-- SIDE:END -->
 
 <main class="doc" id="main">
-  <nav class="crumbs" aria-label="Хлебные крошки"><ol><li><a href="../index.html">Главная</a></li><li><a href="../techniques.html#dojutsu">Техники</a></li><li>Додзюцу</li><li class="crumbs__current" aria-current="page">Дхарма: Размер</li></ol></nav>
+  <nav class="crumbs" aria-label="Хлебные крошки" data-en-aria-label="Breadcrumbs"><ol><li><a href="../index.html" data-en="Home">Главная</a></li><li><a href="../techniques.html#dojutsu" data-en="Techniques">Техники</a></li><li data-en="Dojutsu">Додзюцу</li><li class="crumbs__current" aria-current="page" data-en="Dharma: Size">Дхарма: Размер</li></ol></nav>
   <header class="doc__head">
-    <div class="doc__kicker">Додзюцу · техника</div>
-    <h1>Дхарма: Размер</h1>
-    <p class="doc__lead">Циферблат размера: зажмите комбо и крутите колесо — рост поедет от половины до пяти раз, отпустите, чтобы его оставить; тап возвращает обычный.</p>
+    <div class="doc__kicker" data-en="Dojutsu · technique">Додзюцу · техника</div>
+    <h1 data-en="Dharma: Size">Дхарма: Размер</h1>
+    <p class="doc__lead" data-en="The size dial: hold the combo and scroll from half to five times your size, then let go to keep it; tap to snap back.">Циферблат размера: зажмите комбо и крутите колесо — рост поедет от половины до пяти раз, отпустите, чтобы его оставить; тап возвращает обычный.</p>
     <div class="doc__meta">
-      <span>Комбо: BBVC 3321</span>
-      <span>Ввод: тап или удержание</span>
-      <span>Цена: 0,15/тик</span>
-      <span>Узел: 40 очков</span>
+      <span data-en="Combo: BBVC 3321">Комбо: BBVC 3321</span>
+      <span data-en="Input: tap or hold">Ввод: тап или удержание</span>
+      <span data-en="Price: 0,15/tick">Цена: 0,15/тик</span>
+      <span data-en="40 points">Узел: 40 очков</span>
     </div>
   </header>
 
-  <nav class="page-toc" aria-label="На этой странице">
-    <div class="page-toc__title">На этой странице</div>
+  <nav class="page-toc" aria-label="На этой странице" data-en-aria-label="On this page">
+    <div class="page-toc__title" data-en="On this page">На этой странице</div>
     <ol>
-      <li class="toc-l2"><a href="#how">Как получить</a></li>
-      <li class="toc-l2"><a href="#stats">Параметры</a></li>
-      <li class="toc-l2"><a href="#about">Что делает</a></li>
-      <li class="toc-l2"><a href="#mechanics">Механики и взаимодействия</a></li>
-      <li class="toc-l2"><a href="#links">Соседние техники</a></li>
+      <li class="toc-l2"><a href="#how" data-en="How to get">Как получить</a></li>
+      <li class="toc-l2"><a href="#stats" data-en="Stats">Параметры</a></li>
+      <li class="toc-l2"><a href="#about" data-en="What it does">Что делает</a></li>
+      <li class="toc-l2"><a href="#mechanics" data-en="Mechanics and interactions">Механики и взаимодействия</a></li>
+      <li class="toc-l2"><a href="#links" data-en="Nearby techniques">Соседние техники</a></li>
     </ol>
   </nav>
 
   <section id="how">
-    <h2 id="s-how">Как получить</h2>
-    <p><strong>Узел дерева:</strong> Дхарма: Размер · ветка DHARMA · 40 очков</p>
-    <p><strong>Требуется:</strong> Фокус размера</p>
-    <div class="node-schema"><div class="node-schema__head"><span>Ветка <strong>Дхарма</strong></span><span class="node-schema__tier">тир 4 из 5</span><a class="node-schema__link" href="../skills.html#b-dharma">Открыть в дереве</a></div><ol class="node-ladder"><li class="node-ladder__row"><span class="node-ladder__tier">тир 1</span><span>—</span></li><li class="node-ladder__row"><span class="node-ladder__tier">тир 2</span><span>Дхарма: Врата, Шовный карман</span></li><li class="node-ladder__row"><span class="node-ladder__tier">тир 3</span><span>Шовный замок, Колесо Дхармы, Аура Сукунахиконы, Дхарма: Пространственный бур, Дхарма: Чёрный стержень, Дхарма: Куб</span></li><li class="node-ladder__row current"><span class="node-ladder__tier">тир 4</span><span>Взлом пространства, Дхарма: Размер, Дхарма: Изгнание, Дхарма: Обрушение брони</span></li><li class="node-ladder__row"><span class="node-ladder__tier">тир 5</span><span>—</span></li></ol><p class="small muted">нужно 18 узлов ветки · всего очков на цепочку: 136 очков</p><p class="small muted">Ещё в ветке на тире 4: <a href="dimension_banish.html">Дхарма: Изгнание</a>, <a href="armor_collapse.html">Дхарма: Коллапс брони</a></p></div>
-    <p><strong>Нужен свиток:</strong> «Свиток: Смена размера».</p><p><strong>Где искать:</strong></p><ul><li>сундуки древних городов</li></ul><p class="small muted">Свиток читается правой кнопкой; после прочтения узел можно купить в дереве скилов.</p>
+    <h2 id="s-how" data-en="How to get">Как получить</h2>
+    <p data-en-html="Skill tree node: Dharma: Size · branch Dharma · 40 points"><strong data-en="Skill tree node:">Узел дерева:</strong> Дхарма: Размер · ветка Дхарма · 40 очков</p>
+    <p data-en-html="<strong>Requires:</strong> Matter Size Focus"><strong>Требуются:</strong> Фокус размера</p>
+    <div class="node-schema"><div class="node-schema__head"><span data-en-html="Branch <strong>Dharma</strong>">Ветка <strong>Дхарма</strong></span><span class="node-schema__tier" data-en="tier 4 of 5">тир 4 из 5</span><a class="node-schema__link" href="../skills.html#b-dharma" data-en="Open in tree">Открыть в дереве</a></div><ol class="node-ladder"><li class="node-ladder__row"><span class="node-ladder__tier" data-en="tier 1">тир 1</span><span>—</span></li><li class="node-ladder__row"><span class="node-ladder__tier" data-en="tier 2">тир 2</span><span data-en="Dharma Gate, Sewing Pocket">Дхарма: Врата, Шовный карман</span></li><li class="node-ladder__row"><span class="node-ladder__tier" data-en="tier 3">тир 3</span><span data-en="Sewing Lock, Dharma Wheel, Sukunahikona Aura, Dharma: Space Drill, Dharma: Black Rod, Dharma: Cube">Шовный замок, Колесо Дхармы, Аура Сукунахиконы, Дхарма: Пространственный бур, Дхарма: Чёрный стержень, Дхарма: Куб</span></li><li class="node-ladder__row current"><span class="node-ladder__tier" data-en="tier 4">тир 4</span><span data-en="Space Hack, Dharma: Size, Dharma: Banishment, Dharma: Armour Collapse">Взлом пространства, Дхарма: Размер, Дхарма: Изгнание, Дхарма: Обрушение брони</span></li><li class="node-ladder__row"><span class="node-ladder__tier" data-en="tier 5">тир 5</span><span>—</span></li></ol><p class="small muted" data-en-html="needs 18 branch nodes · total points for the chain: 136 points">нужно 18 узлов ветки · всего очков на цепочку: 136 очков</p><p class="small muted" data-en-html="Also in the branch at tier 4: <a href=&quot;dimension_banish.html&quot;>Dharma: Banishment</a>, <a href=&quot;armor_collapse.html&quot;>Dharma: Armour Collapse</a>">Ещё в ветке на тире 4: <a href="dimension_banish.html">Дхарма: Изгнание</a>, <a href="armor_collapse.html">Дхарма: Коллапс брони</a></p></div>
+    <p data-en-html="<strong>Scroll needed:</strong> &quot;Scroll: Size Shift&quot;."><strong>Нужен свиток:</strong> «Свиток: Смена размера».</p><p><strong data-en="Where to find:">Где искать:</strong></p><ul><li data-en="ancient city chests">сундуки древних городов</li></ul><p class="small muted" data-en="The scroll is read with the right mouse button; after reading it, the node can be bought in the skill tree.">Свиток читается правой кнопкой; после прочтения узел можно купить в дереве скилов.</p>
   </section>
 
   <section id="stats">
-    <h2 id="s-stats">Параметры</h2>
+    <h2 id="s-stats" data-en="Stats">Параметры</h2>
     <div class="tbl-wrap">
       <table class="tbl">
-        <thead><tr><th>Параметр</th><th>Значение</th></tr></thead>
+        <thead><tr><th data-en="Stat">Параметр</th><th data-en="Value">Значение</th></tr></thead>
         <tbody>
-          <tr><td>Комбо</td><td>BBVC 3321</td></tr>
-          <tr><td>Ввод</td><td>тап или удержание</td></tr>
-          <tr><td>Тип</td><td>Канал</td></tr>
-          <tr><td>Цена</td><td>0,15/тик</td></tr>
-          <tr><td>КД</td><td>—</td></tr>
-          <tr><td>Урон</td><td>—</td></tr>
-          <tr><td>Радиус / дальность</td><td>—</td></tr>
-          <tr><td>Стихия</td><td>—</td></tr>
-          <tr><td>Шум</td><td>0</td></tr>
-          <tr><td>Узел</td><td>40 очков</td></tr>
+          <tr><td data-en="Combo">Комбо</td><td>BBVC 3321</td></tr>
+          <tr><td data-en="Input">Ввод</td><td data-en="tap or hold">тап или удержание</td></tr>
+          <tr><td data-en="Type">Тип</td><td data-en="Channel">Канал</td></tr>
+          <tr><td data-en="Price">Цена</td><td data-en="0,15/tick">0,15/тик</td></tr>
+          <tr><td data-en="Cooldown">КД</td><td>—</td></tr>
+          <tr><td data-en="Damage">Урон</td><td>—</td></tr>
+          <tr><td data-en="Radius / range">Радиус / дальность</td><td>—</td></tr>
+          <tr><td data-en="Element">Стихия</td><td>—</td></tr>
+          <tr><td data-en="Noise">Шум</td><td>0</td></tr>
+          <tr><td data-en="Node">Узел</td><td data-en="40 points">40 очков</td></tr>
         </tbody>
       </table>
     </div>
-    <p class="small muted">Цена и КД — базовые, без скидки освоения; подробнее — <a href="../mastery.html">Освоение</a>. Урон и радиус — константы из кода, где они есть.</p>
+    <p class="small muted"><span data-en="Price and cooldown are base values, without the mastery discount; more — ">Цена и КД — базовые, без скидки освоения; подробнее — </span><a href="../mastery.html" data-en="Mastery">Освоение</a><span data-en=". Damage and radius are constants from the code, where they exist.">. Урон и радиус — константы из кода, где они есть.</span></p>
     
   </section>
 
   <section id="about">
-    <h2 id="s-about">Что делает</h2>
-    <p>Циферблат размера: зажмите комбо и крутите колесо — рост поедет от половины до пяти раз, отпустите, чтобы его оставить; тап возвращает обычный. Копание огромным телом расширяется в куб N×N×N и ломает блоки с зажатым стаком — Удача и Шёлковое касание работают.</p>
-    <details class="deep" id="lang-desc"><summary>Описание в игре</summary><div class="deep__body"><p>Циферблат размера: зажмите комбо и крутите колесо — рост поедет от половины до пяти раз, отпустите, чтобы его оставить; тап возвращает обычный. Крупное тело получает впятеро больше здоровья, тяжело шагает и выламывает куб до 5×5×5, мелкое — быстрее, не боится падения и не привлекает мобов дальше трёх блоков.</p></div></details>
+    <h2 id="s-about" data-en="What it does">Что делает</h2>
+    <p data-en="The size dial: hold the combo and scroll from half to five times your size, then let go to keep it; tap to snap back. A grown body has five times the health, strides heavily and breaks a cube up to 5x5x5, while a small one is faster, takes no fall damage and slips past mobs beyond three blocks.">Циферблат размера: зажмите комбо и крутите колесо — рост поедет от половины до пяти раз, отпустите, чтобы его оставить; тап возвращает обычный. Копание огромным телом расширяется в куб N×N×N и ломает блоки с зажатым стаком — Удача и Шёлковое касание работают.</p>
+    <details class="deep" id="lang-desc"><summary data-en="In-game description">Описание в игре</summary><div class="deep__body"><p data-en="The size dial: hold the combo and scroll from half to five times your size, then let go to keep it; tap to snap back. A grown body has five times the health, strides heavily and breaks a cube up to 5x5x5, while a small one is faster, takes no fall damage and slips past mobs beyond three blocks.">Циферблат размера: зажмите комбо и крутите колесо — рост поедет от половины до пяти раз, отпустите, чтобы его оставить; тап возвращает обычный. Крупное тело получает впятеро больше здоровья, тяжело шагает и выламывает куб до 5×5×5, мелкое — быстрее, не боится падения и не привлекает мобов дальше трёх блоков.</p></div></details>
   </section>
 
   <section id="mechanics">
-    <h2 id="s-mechanics">Механики и взаимодействия</h2>
-    <p class="muted">Отдельных скрытых механик в коде для этой техники не найдено; действуют общие правила освоения и дерева.</p>
+    <h2 id="s-mechanics" data-en="Mechanics and interactions">Механики и взаимодействия</h2>
+    <p class="muted" data-en="No separate hidden mechanics were found in the code for this technique; the general mastery and tree rules apply.">Отдельных скрытых механик в коде для этой техники не найдено; действуют общие правила освоения и дерева.</p>
   </section>
 
   <section id="links">
-    <h2 id="s-links">Соседние техники</h2>
-    <p><a href="senrigan_world.html">← Сенриган: Власть над Миром</a></p>
-    <p><a href="space_drill.html">Дхарма: Бур пространства →</a></p>
-    <p><a href="../techniques.html#dojutsu">Все техники</a></p>
+    <h2 id="s-links" data-en="Nearby techniques">Соседние техники</h2>
+    <p><a href="senrigan_world.html" data-en="← Senrigan: Dominion of the World">← Сенриган: Власть над Миром</a></p>
+    <p><a href="space_drill.html" data-en="Dharma: Space Drill →">Дхарма: Бур пространства →</a></p>
+    <p><a href="../techniques.html#dojutsu" data-en="All techniques">Все техники</a></p>
   </section>
 </main>
 </div>
@@ -164,42 +167,43 @@
 <footer class="site-foot">
   <div class="site-foot__inner">
     <div class="site-foot__col">
-      <div class="site-foot__title">Вики</div>
-      <a href="../index.html">Обзор</a>
-      <a href="../install.html">Установка</a>
-      <a href="../basics.html">Основы</a>
-      <a href="../techniques.html">Техники</a>
+      <div class="site-foot__title" data-en="Wiki">Вики</div>
+      <a href="../index.html" data-en="Overview">Обзор</a>
+      <a href="../install.html" data-en="Installation">Установка</a>
+      <a href="../basics.html" data-en="Basics">Основы</a>
+      <a href="../techniques.html" data-en="Techniques">Техники</a>
     </div>
     <div class="site-foot__col">
-      <div class="site-foot__title">Режимы</div>
-      <a href="../modes.html">Сравнение режимов</a>
-      <a href="../mode-damage.html">Урон режимов</a>
+      <div class="site-foot__title" data-en="Modes">Режимы</div>
+      <a href="../modes.html" data-en="Mode comparison">Сравнение режимов</a>
+      <a href="../mode-damage.html" data-en="Mode damage">Урон режимов</a>
     </div>
     <div class="site-foot__col">
-      <div class="site-foot__title">Развитие</div>
-      <a href="../clones.html">Клоны и рабочие</a>
-      <a href="../skills.html">Дерево скилов</a>
-      <a href="../mastery.html">Освоение</a>
+      <div class="site-foot__title" data-en="Progression">Развитие</div>
+      <a href="../clones.html" data-en="Clones and workers">Клоны и рабочие</a>
+      <a href="../skills.html" data-en="Skill tree">Дерево скилов</a>
+      <a href="../mastery.html" data-en="Mastery">Освоение</a>
     </div>
     <div class="site-foot__col">
-      <div class="site-foot__title">Справочник</div>
-      <a href="../items.html">Предметы и рецепты</a>
-      <a href="../enchantments.html">Зачарования</a>
-      <a href="../world.html">Мир и Камуи</a>
-      <a href="../structures.html">Постройки</a>
-      <a href="../config.html">Настройки</a>
-      <a href="../faq.html">Вопросы</a>
+      <div class="site-foot__title" data-en="Reference">Справочник</div>
+      <a href="../items.html" data-en="Items and recipes">Предметы и рецепты</a>
+      <a href="../enchantments.html" data-en="Enchantments">Зачарования</a>
+      <a href="../world.html" data-en="World and Kamui">Мир и Камуи</a>
+      <a href="../structures.html" data-en="Structures">Постройки</a>
+      <a href="../config.html" data-en="Settings">Настройки</a>
+      <a href="../faq.html" data-en="FAQ">Вопросы</a>
     </div>
     <div class="site-foot__col">
-      <div class="site-foot__title">Ссылки</div>
-      <a href="https://github.com/StandarterDF/Naruto-Mod" rel="noopener">Исходники форка</a>
-      <a href="https://github.com/sekwah41/Naruto-Mod" rel="noopener">Оригинал Sekwah</a>
+      <div class="site-foot__title" data-en="Links">Ссылки</div>
+      <a href="https://github.com/StandarterDF/Naruto-Mod" rel="noopener" data-en="Fork sources">Исходники форка</a>
+      <a href="https://github.com/sekwah41/Naruto-Mod" rel="noopener" data-en="Sekwah original">Оригинал Sekwah</a>
     </div>
   </div>
   <div class="site-foot__tail">
-    Naruto Mod 1.9.0 · Minecraft 1.20.1 · Forge 47.1.62. Вики собрана по коду мода; на серверах
-    с изменённым конфигом числа могут отличаться.
-    <div>Обновлено: 26.12.2026</div>
+    <span data-en="Naruto Mod 2.0.0 · Minecraft 1.20.1 · Forge 47.1.62. This wiki is built from the mod code; servers
+    with a changed config may have different numbers.">Naruto Mod 2.0.0 · Minecraft 1.20.1 · Forge 47.1.62. Вики собрана по коду мода; на серверах
+    с изменённым конфигом числа могут отличаться.</span>
+    <div><span data-en="Updated: 30.12.2026">Обновлено: 30.12.2026</span></div>
   </div>
 </footer>
 <!-- FOOT:END -->

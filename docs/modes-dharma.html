@@ -3,120 +3,123 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Глаз Дхармы — путь глаза — Naruto Mod</title>
+<title data-en="Dharma Eye — the eye path — Naruto Mod">Глаз Дхармы — путь глаза — Naruto Mod</title>
 <meta name="description" content="Путь Глаза Дхармы: как открыть глаз, управление размером и пространством (куб, швы, бур), техники по освоению, удержание, клоны и что открывается дальше.">
 <meta name="theme-color" content="#0d0e12">
 <link rel="icon" type="image/png" href="assets/favicon.png">
 <link rel="apple-touch-icon" href="assets/favicon.png">
-<link rel="stylesheet" href="style.css?v=9e6f9d0e">
+<link rel="stylesheet" href="style.css?v=cf790d0f">
 <script src="app.js" defer></script>
 </head>
 <body>
-<a class="skip-link" href="#main">К содержимому</a>
+<a class="skip-link" href="#main" data-en="Skip to content">К содержимому</a>
 
 <!-- NAV:START -->
 <header class="site-head">
   <div class="site-head__inner">
     <a class="brand" href="index.html">
       <span class="brand__mark" aria-hidden="true">忍</span>
-      <span>Naruto Mod<span class="brand__sub">1.20.1 / Forge · вики форка</span></span>
+      <span>Naruto Mod<span class="brand__sub" data-en="fork wiki">1.20.1 / Forge · вики форка</span></span>
     </a>
     <span class="site-head__spacer"></span>
-    <a class="head-link" href="techniques.html">Техники</a>
-    <a class="head-link" href="skills.html">Скилы</a>
-    <a class="head-link" href="faq.html">FAQ</a>
+    <a class="head-link" href="techniques.html" data-en="Techniques">Техники</a>
+    <a class="head-link" href="skills.html" data-en="Skills">Скилы</a>
+    <a class="head-link" href="faq.html" data-en="FAQ">FAQ</a>
     <div class="search" id="search">
       <div class="search__field">
         <span class="search__glyph" aria-hidden="true">⌕</span>
-        <input class="search__input" id="search-input" type="search" placeholder="Поиск: клоны, камуи, рецепт…" autocomplete="off" spellcheck="false" aria-label="Поиск по вики">
+        <input class="search__input" id="search-input" type="search" placeholder="Поиск: клоны, камуи, рецепт…" data-en-placeholder="Search: clones, Kamui, recipes…" autocomplete="off" spellcheck="false" aria-label="Поиск по вики" data-en-aria-label="Search the wiki">
         <span class="search__hint">Ctrl K</span>
       </div>
-      <div class="search__panel" id="search-panel" role="listbox" aria-label="Результаты поиска"></div>
+      <div class="search__panel" id="search-panel" role="listbox" aria-label="Результаты поиска" data-en-aria-label="Search results"></div>
     </div>
+    <button class="lang-toggle" id="lang-toggle" type="button" aria-label="Switch language">RU</button>
+    <script src="i18n.js" defer></script>
   </div>
 </header>
 <!-- NAV:END -->
 
 <div class="layout">
   <!-- SIDE:START -->
-<aside class="side" aria-label="Разделы вики">
+<aside class="side" aria-label="Разделы вики" data-en-aria-label="Wiki sections">
     <nav>
       <div class="side__group">
-        <div class="side__label">Старт</div>
-        <a class="side__link" href="start.html">Первые 15 минут</a>
-        <a class="side__link" href="install.html">Установка</a>
-        <a class="side__link" href="get-techniques.html">Как получить технику</a>
-        <a class="side__link" href="index.html">Обзор</a>
+        <div class="side__label" data-en="Start">Старт</div>
+        <a class="side__link" href="start.html" data-en="First 15 minutes">Первые 15 минут</a>
+        <a class="side__link" href="install.html" data-en="Installation">Установка</a>
+        <a class="side__link" href="mods.html" data-en="Which mods">Какие моды</a>
+        <a class="side__link" href="get-techniques.html" data-en="How to get a technique">Как получить технику</a>
+        <a class="side__link" href="index.html" data-en="Overview">Обзор</a>
       </div>
       <div class="side__group">
-        <div class="side__label">Играть</div>
-        <a class="side__link" href="basics.html">Основы</a>
-        <a class="side__link" href="techniques.html">Техники</a>
-        <a class="side__link" href="clones.html">Клоны и рабочие</a>
+        <div class="side__label" data-en="Play">Играть</div>
+        <a class="side__link" href="basics.html" data-en="Basics">Основы</a>
+        <a class="side__link" href="techniques.html" data-en="Techniques">Техники</a>
+        <a class="side__link" href="clones.html" data-en="Clones and workers">Клоны и рабочие</a>
       </div>
       <div class="side__group">
-        <div class="side__label">Пути и режимы</div>
-        <a class="side__link" href="modes-sharingan.html">Шаринган</a>
-        <a class="side__link" href="modes-byakugan.html">Бьякуган</a>
-        <a class="side__link" href="modes-rinnegan.html">Риннеган</a>
-        <a class="side__link" href="modes-tenseigan.html">Тенсейган</a>
-        <a class="side__link" href="modes-senrigan.html">Сенриган</a>
-        <a class="side__link is-active" href="modes-dharma.html" aria-current="page">Глаз Дхармы</a>
-        <a class="side__link" href="modes.html">Сравнение режимов</a>
-        <a class="side__link" href="mode-damage.html">Урон режимов</a>
+        <div class="side__label" data-en="Paths and modes">Пути и режимы</div>
+        <a class="side__link" href="modes-sharingan.html" data-en="Sharingan">Шаринган</a>
+        <a class="side__link" href="modes-byakugan.html" data-en="Byakugan">Бьякуган</a>
+        <a class="side__link" href="modes-rinnegan.html" data-en="Rinnegan">Риннеган</a>
+        <a class="side__link" href="modes-tenseigan.html" data-en="Tenseigan">Тенсейган</a>
+        <a class="side__link" href="modes-senrigan.html" data-en="Senrigan">Сенриган</a>
+        <a class="side__link is-active" href="modes-dharma.html" aria-current="page" data-en="Dharma Eye">Глаз Дхармы</a>
+        <a class="side__link" href="modes.html" data-en="Mode comparison">Сравнение режимов</a>
+        <a class="side__link" href="mode-damage.html" data-en="Mode damage">Урон режимов</a>
       </div>
       <div class="side__group">
-        <div class="side__label">Развитие</div>
-        <a class="side__link" href="skills.html">Дерево скилов</a>
-        <a class="side__link" href="mastery.html">Освоение</a>
+        <div class="side__label" data-en="Progression">Развитие</div>
+        <a class="side__link" href="skills.html" data-en="Skill tree">Дерево скилов</a>
+        <a class="side__link" href="mastery.html" data-en="Mastery">Освоение</a>
       </div>
       <div class="side__group">
-        <div class="side__label">Справочник</div>
-        <a class="side__link" href="items.html">Предметы и рецепты</a>
-        <a class="side__link" href="enchantments.html">Зачарования</a>
-        <a class="side__link" href="world.html">Мир и Камуи</a>
-        <a class="side__link" href="structures.html">Постройки</a>
-        <a class="side__link" href="config.html">Настройки сервера</a>
-        <a class="side__link" href="faq.html">Вопросы</a>
+        <div class="side__label" data-en="Reference">Справочник</div>
+        <a class="side__link" href="items.html" data-en="Items and recipes">Предметы и рецепты</a>
+        <a class="side__link" href="enchantments.html" data-en="Enchantments">Зачарования</a>
+        <a class="side__link" href="world.html" data-en="World and Kamui">Мир и Камуи</a>
+        <a class="side__link" href="structures.html" data-en="Structures">Постройки</a>
+        <a class="side__link" href="config.html" data-en="Server settings">Настройки сервера</a>
+        <a class="side__link" href="faq.html" data-en="FAQ">Вопросы</a>
       </div>
     </nav>
-    <p class="side__note">Версия мода <strong>1.9.0</strong> · Minecraft 1.20.1 · Forge 47.1.62.<br>Числа на страницах — из кода, а не из старых версий.</p>
+    <p class="side__note"><span data-en="Mod version 2.0.0 · Minecraft 1.20.1 · Forge 47.1.62. Numbers on the pages come from the code, not from old versions.">Версия мода <strong>2.0.0</strong> · Minecraft 1.20.1 · Forge 47.1.62.<br>Числа на страницах — из кода, а не из старых версий.</span></p>
   </aside>
 <!-- SIDE:END -->
 
   <main class="doc" id="main">
     <header class="doc__head">
-      <div class="doc__kicker">Игра · режимы</div>
-      <h1>Глаз Дхармы — путь глаза</h1>
-      <p class="doc__lead">
+      <div class="doc__kicker" data-en="Play · modes">Игра · режимы</div>
+      <h1 data-en="Dharma Eye — the eye path">Глаз Дхармы — путь глаза</h1>
+      <p class="doc__lead" data-en-html="Dharma is an eye stance (combo <code>322</code>): command of matter and space — body size 0.5–5×, a portal to a personal cube, sewing on doors and chests, armour collapse, a space drill, black rods, a cube strike. The eye itself is a body: Strength I, Speed I, incoming damage ×0.90 (×0.85 at size ≥3). The tree branch is <strong>DHARMA</strong>.">
         Дхарма — глаз-стойка (комбо <code>322</code>): управление материей и пространством —
         размер тела 0.5–5×, портал в личный куб, швы на дверях и сундуках, коллапс брони, бур
         пространства, чёрные стержни, куб-удар. Глаз сам по себе — тело: Strength I, Speed I,
         входящий урон ×0.90 (×0.85 при размере ≥3). Ветка дерева — <strong>DHARMA</strong>.
       </p>
       <div class="doc__meta">
-        <span>Стойка, комбо 322</span>
-        <span>Независимый путь</span>
-        <span>Конфиг: <code>dojutsu.dharmaEyeEnabled</code></span>
+        <span data-en="Stance, combo 322">Стойка, комбо 322</span>
+        <span data-en="Independent path">Независимый путь</span>
+        <span data-en-html="Config: <code>dojutsu.dharmaEyeEnabled</code>">Конфиг: <code>dojutsu.dharmaEyeEnabled</code></span>
       </div>
     </header>
 
-    <nav class="page-toc" aria-label="На этой странице">
-      <div class="page-toc__title">На этой странице</div>
+    <nav class="page-toc" aria-label="На этой странице" data-en-aria-label="On this page">
+      <div class="page-toc__title" data-en="On this page">На этой странице</div>
       <ol>
-        <li class="toc-l2"><a href="#path">Что это за путь</a></li>
-        <li class="toc-l2"><a href="#open">Как открыть</a></li>
-        <li class="toc-l2"><a href="#effects">Что даёт режим</a></li>
-        <li class="toc-l2"><a href="#upkeep">Удержание, цена, усталость</a></li>
-        <li class="toc-l2"><a href="#play">Как это играется</a></li>
-        <li class="toc-l2"><a href="#clones">Клоны и друзья</a></li>
-        <li class="toc-l2"><a href="#next">Что открывается дальше</a></li>
+        <li class="toc-l2"><a href="#path" data-en="What this path is">Что это за путь</a></li>
+        <li class="toc-l2"><a href="#open" data-en="How to open it">Как открыть</a></li>
+        <li class="toc-l2"><a href="#effects" data-en="What the mode gives">Что даёт режим</a></li>
+        <li class="toc-l2"><a href="#upkeep" data-en="Upkeep, price, fatigue">Удержание, цена, усталость</a></li>
+        <li class="toc-l2"><a href="#play" data-en="How it plays">Как это играется</a></li>
+        <li class="toc-l2"><a href="#clones" data-en="Clones and friends">Клоны и друзья</a></li>
+        <li class="toc-l2"><a href="#next" data-en="What opens next">Что открывается дальше</a></li>
       </ol>
     </nav>
 
     <section id="path">
-      <h2>Что это за путь</h2>
-      <p>
+      <h2 data-en="What this path is">Что это за путь</h2>
+      <p data-en-html="The <strong>DHARMA</strong> branch of the skill tree: the eye + 10 actives + 3 mechanics. The role: space and size. The branch techniques: size shift (body size 0.5–5×), <a href=&quot;techniques/dimension_step.html&quot;>Dharma: Gate</a> (a portal to your own cube), banishment into the cube (Dharma: Banishment), <a href=&quot;techniques/sewing_pocket.html&quot;>Sewing Pocket</a> (an ender chest), <a href=&quot;techniques/sewing_lock.html&quot;>Sewing Lock</a>, armour collapse, a space drill, <a href=&quot;techniques/black_rod.html&quot;>Black Rod throw</a>, cube summon.">
         Ветка <strong>DHARMA</strong> дерева скилов: глаз + 10 активов + 3 механики. Роль:
         пространство и размер. Техники ветки: сдвиг размера (размер тела 0.5–5×),
         <a href="techniques/dimension_step.html">врата Дхармы</a> (портал в свой куб),
@@ -126,7 +129,7 @@
         (space drill), <a href="techniques/black_rod.html">бросок чёрного стержня</a>,
         призыв куба (cube summon).
       </p>
-      <p>
+      <p data-en="The branch mechanics: the Dharma Wheel (a repeat hit of the same damage type within 15 s — ×0.5); the Sukunahikona aura (any projectiles vanish within 8 blocks while the eye is open); opening containers under a solid block.">
         Механики ветки: колесо Дхармы (повторный удар того же типа урона в течение 15 с — ×0.5);
         аура Сукунахиконы (любые снаряды исчезают в 8 блоках, пока глаз открыт); открытие
         контейнеров под цельным блоком.
@@ -134,24 +137,24 @@
     </section>
 
     <section id="open">
-      <h2>Как открыть</h2>
+      <h2 data-en="How to open it">Как открыть</h2>
       <ul>
-        <li><strong>Свиток обязателен</strong> (узел в списке <code>SCROLL_GATED</code>):
+        <li data-en-html="<strong>The scroll is required</strong> (a node in the <code>SCROLL_GATED</code> list): <code>scroll_dharma_eye</code>, no base. Sources: tier-3 loot (<code>loot_modifiers/scrolls_tier3.json</code>), the level-5 librarian for 80 emeralds, the wandering trader in rare trades for 96."><strong>Свиток обязателен</strong> (узел в списке <code>SCROLL_GATED</code>):
           <code>scroll_dharma_eye</code>, без базы. Источники: лут третьего круга
           (<code>loot_modifiers/scrolls_tier3.json</code>), библиотекарь 5-го уровня за 80
           изумрудов, странствующий торговец в редких сделках за 96.</li>
-        <li><strong>Дерево:</strong> ветка DHARMA, узел <code>dharma_eye</code> (48 очков,
+        <li data-en-html="<strong>Tree:</strong> the DHARMA branch, node <code>dharma_eye</code> (48 points, requires <code>dharma_base</code>, scroll-gated). All 9 branch techniques check the open eye through the <code>EyeRequirement</code> table."><strong>Дерево:</strong> ветка DHARMA, узел <code>dharma_eye</code> (48 очков,
           требует <code>dharma_base</code>, свиток-гейт). Все 9 техник ветки проверяют открытый
           глаз через таблицу <code>EyeRequirement</code>.</li>
-        <li><strong>Вехи боссов:</strong> при жёсткой прогрессии — <strong>Иссушение</strong>.</li>
-        <li><strong>Конфиг:</strong> <code>dojutsu.dharmaEyeEnabled</code> (по умолчанию
+        <li data-en-html="Boss milestones: with hard progression — the <strong>Wither</strong>."><strong>Вехи боссов:</strong> при жёсткой прогрессии — <strong>Иссушение</strong>.</li>
+        <li data-en-html="<strong>Config:</strong> <code>dojutsu.dharmaEyeEnabled</code> (default <code>true</code>). Dharma is independent: it requires no other eyes."><strong>Конфиг:</strong> <code>dojutsu.dharmaEyeEnabled</code> (по умолчанию
           <code>true</code>). Дхарма независима: не требует других глаз.</li>
       </ul>
     </section>
 
     <section id="effects">
-      <h2>Что даёт режим</h2>
-      <p>
+      <h2 data-en="What the mode gives">Что даёт режим</h2>
+      <p data-en-html="Dharma gives a damage percentage of its own (the <a href=&quot;modes.html#table&quot;>summary table</a> row: «+10%, incoming ×0.90»). Below is what changes with mastery and size (0% → 100%). The numbers are from the code (<code>notes/modes/05</code>, checked against Java).">
         Дхарма даёт процент к урону сама по себе (строка
         <a href="modes.html#table">сводной таблицы</a>: «+10 %, входящий ×0.90»). Ниже — что
         меняется с освоением и размером (0 % → 100 %). Числа из кода (<code>notes/modes/05</code>,
@@ -159,19 +162,19 @@
       </p>
       <div class="tbl-wrap">
         <table class="tbl">
-          <thead><tr><th>Эффект</th><th>0 % освоения</th><th>100 % освоения</th></tr></thead>
+          <thead><tr><th data-en="Effect">Эффект</th><th data-en="0% mastery">0 % освоения</th><th data-en="100% mastery">100 % освоения</th></tr></thead>
           <tbody>
-            <tr><td>Размер тела (сдвиг размера)</td><td>0.5–5.0×</td><td>0.5–5.0×</td></tr>
-            <tr><td>Урон от размера: <code>(scale−1)×2</code></td><td>0 на 1×</td><td>+8 на 5× (12 урона/удар, 57.6 DPS)</td></tr>
-            <tr><td>Скорость от размера</td><td>1/√s (медленнее при s&lt;1)</td><td>s^0.8 при s≥1 (~+262 % на 5×)</td></tr>
-            <tr><td>Входящий урон (тело глаза)</td><td>×0.90</td><td>×0.90 (×0.85 при размере ≥3)</td></tr>
-            <tr><td>Регенерация при размере ≥3</td><td>1 HP / 4 с</td><td>1 HP / 4 с</td></tr>
-            <tr><td>Колесо Дхармы: повторный удар того же типа</td><td>×0.5 (окно 15 с)</td><td>×0.5 (окно 15 с)</td></tr>
-            <tr><td>Штраф частичного увеличения (<code>size_expansion</code>)</td><td>−25 % скорости, reach +2</td><td>−25 % скорости, reach +2</td></tr>
+            <tr><td data-en="Body size (size shift)">Размер тела (сдвиг размера)</td><td>0.5–5.0×</td><td>0.5–5.0×</td></tr>
+            <tr><td data-en-html="Damage from size: <code>(scale−1)×2</code>">Урон от размера: <code>(scale−1)×2</code></td><td data-en="0 at 1×">0 на 1×</td><td data-en-html="+8 at 5× (12 damage per hit, 57.6 DPS)">+8 на 5× (12 урона/удар, 57.6 DPS)</td></tr>
+            <tr><td data-en="Speed from size">Скорость от размера</td><td data-en-html="1/√s (slower at s&lt;1)">1/√s (медленнее при s&lt;1)</td><td data-en-html="s^0.8 at s≥1 (~+262% at 5×)">s^0.8 при s≥1 (~+262 % на 5×)</td></tr>
+            <tr><td data-en="Incoming damage (the eye's body)">Входящий урон (тело глаза)</td><td>×0.90</td><td data-en="×0.90 (×0.85 at size ≥3)">×0.90 (×0.85 при размере ≥3)</td></tr>
+            <tr><td data-en="Regeneration at size ≥3">Регенерация при размере ≥3</td><td data-en="1 HP / 4 s">1 HP / 4 с</td><td data-en="1 HP / 4 s">1 HP / 4 с</td></tr>
+            <tr><td data-en="Dharma Wheel: repeat hit of the same type">Колесо Дхармы: повторный удар того же типа</td><td data-en="×0.5 (15 s window)">×0.5 (окно 15 с)</td><td data-en="×0.5 (15 s window)">×0.5 (окно 15 с)</td></tr>
+            <tr><td data-en-html="Partial enlargement penalty (<code>size_expansion</code>)">Штраф частичного увеличения (<code>size_expansion</code>)</td><td data-en="−25% speed, reach +2">−25 % скорости, reach +2</td><td data-en="−25% speed, reach +2">−25 % скорости, reach +2</td></tr>
           </tbody>
         </table>
       </div>
-      <p class="small muted">
+      <p class="small muted" data-en="The eye's body: Strength I and Speed I every 10 ticks while the eye is open. Closing the eye returns the size to normal, cuts the branch channels, and returns those stuck in the cube home. The common incoming-damage floor <code>DR_FLOOR = 0.35</code> applies after all reductions.">
         Тело глаза: Strength I и Speed I каждые 10 тиков, пока глаз открыт. При закрытии глаза
         размер возвращается к обычному, каналы ветки обрываются, застрявшие в кубе возвращаются
         домой. Общий пол входящего урона <code>DR_FLOOR = 0.35</code> действует после всех редукций.
@@ -179,36 +182,36 @@
     </section>
 
     <section id="upkeep">
-      <h2>Удержание, цена, усталость</h2>
-      <p>
+      <h2 data-en="Upkeep, price, fatigue">Удержание, цена, усталость</h2>
+      <p data-en-html="The eye's upkeep is a growing <code>ModeResourceCurve</code>: base <strong>0.10%</strong> of maximum chakra, ramp <strong>0.004%/s</strong>, tau 90 s. (The old flat price of 0.4/tick is stale — per the code it is now a curve.) Mastery slows the growth but does not make the eye free: at 100% mastery the upkeep window is <strong>×3</strong> (reference build: 1200 chakra, regen 23.6/s, 19 clones).">
         Удержание глаза — растущая кривая <code>ModeResourceCurve</code>: база <strong>0.10 %</strong>
         максимума чакры, рампа <strong>0.004 %/с</strong>, tau 90 с. (Старая плоская цена 0.4/тик —
         устарела, по коду теперь кривая.) Освоение замедляет рост, но не делает глаз бесплатным:
         на 100 % освоения окно удержания <strong>×3</strong> (эталонная сборка: 1200 чакры,
         реген 23.6/с, 19 клонов).
       </p>
-      <p>
+      <p data-en="The actives' price: gate 60 (leaving the cube is free, cooldown 1200 t), banishment 50 (cooldown 100 t), pocket 30 (cooldown 600 t), lock 25 for the first seal, armour collapse 45 (cooldown 200 t), drill 0.5/tick (vanish) or 1.2/tick (drop) × size, rod 25 (cooldown 120 t), cube 60 (cooldown 200 t), size shift 0.15/tick (reset is free).">
         Плата активов: врата 60 (выход из куба бесплатен, КД 1200 т), изгнание 50 (КД 100 т),
         карман 30 (КД 600 т), замок 25 за первую печать, обрушение брони 45 (КД 200 т), бур
         0.5/тик (исчезновение) или 1.2/тик (дроп) × размер, стержень 25 (КД 120 т), куб 60
         (КД 200 т), сдвиг размера 0.15/тик (сброс бесплатен).
       </p>
-      <p class="small muted">
+      <p class="small muted" data-en-html="The general mode-upkeep rules are in the <a href=&quot;modes.html#table&quot;>summary table</a>; the percentage mode damage and its config are on <a href=&quot;mode-damage.html&quot;>Mode damage</a>.">
         Общие правила удержания режимов — <a href="modes.html#table">сводная таблица</a>;
         процентный урон режимов и его конфиг — <a href="mode-damage.html">«Урон режимов»</a>.
       </p>
     </section>
 
     <section id="play">
-      <h2>Как это играется</h2>
-      <p>
+      <h2 data-en="How it plays">Как это играется</h2>
+      <p data-en-html="The basic loop: keep the eye open — projectiles vanish within 8 blocks (the Sukunahikona aura), the Dharma Wheel cancels a repeat hit of the same type at ×0.5, the body gets Strength I and Speed I. Size is both weapon and mobility: at 5× damage +8 and speed ~+262%, but the hitbox and camera grow, and partial enlargement (<code>size_expansion</code>) pays −25% speed.">
         Базовый цикл: держи глаз открытым — снаряды исчезают в 8 блоках (аура Сукунахиконы),
         колесо Дхармы гасит повторный удар того же типа на ×0.5, тело получает Strength I и
         Speed I. Размер — это и оружие, и мобильность: на 5× урон +8 и скорость ~+262 %, но
         хитбокс и камера растут, а частичное увеличение (<code>size_expansion</code>) платит
         −25 % скорости.
       </p>
-      <p>
+      <p data-en="Space is utility and control: the personal cube as a base (the gate, banishing mobs to the centre of your own room), the sewing lock on doors and chests (holds for 600 ticks after release), the sewing pocket (an ender chest for 200 ticks), a drill through stone, armour collapse (strips all of the target's armour + Weakness II), a cube strike from 12 blocks up. The alternative is the Tenseigan: it gives −25% incoming and flight; Dharma gives size and space and is slightly stronger than the Tenseigan in sustained DPS, but weaker than Six Paths.">
         Пространство — утилита и контроль: личный куб как база (врата, изгнание мобов в центр
         своей комнаты), швейный замок на дверях и сундуках (держится 600 тиков после отпускания),
         швейный карман (эндер-сундук на 200 тиков), бур сквозь породу, обрушение брони (снимает
@@ -219,13 +222,13 @@
     </section>
 
     <section id="clones">
-      <h2>Клоны и друзья</h2>
-      <p>
+      <h2 data-en="Clones and friends">Клоны и друзья</h2>
+      <p data-en-html="Combat clones inherit the caster's eye aura and capacity (<code>CloneModes</code>); the Dharma Wheel records hits on the clone too (<code>DharmaWheel.recordHit</code>). Worker shifts do not carry the combat aura, but they inherit speed and step from the caster's modes.">
         Боевые клоны наследуют ауру глаза и ёмкость кастера (<code>CloneModes</code>); колесо
         Дхармы записывает попадания и на клоне (<code>DharmaWheel.recordHit</code>). Рабочие смены
         боевую ауру не носят, но скорость и шаг наследуют от режимов кастера.
       </p>
-      <p>
+      <p data-en-html="The branch techniques take targets of not-your-side: armour collapse and the rod throw require «not own side», banishment takes a mob under your gaze. The portal leads to <em>your own</em> cube (coordinates by nickname); dying inside the cube respawns you at the return point with full HP.">
         Техники ветки берут цели не своей стороны: обрушение брони и бросок стержня требуют
         «не своя сторона», изгнание — моб под прицелом. Портал ведёт в <em>свой</em> куб
         (координаты по нику), при смерти в кубе — респавн на точку возврата с полным HP.
@@ -233,13 +236,13 @@
     </section>
 
     <section id="next">
-      <h2>Что открывается дальше</h2>
+      <h2 data-en="What opens next">Что открывается дальше</h2>
       <ul>
-        <li>Дхарма — <strong>независимый путь</strong>: не требует других глаз и не является базой
+        <li data-en-html="Dharma is an <strong>independent path</strong>: it requires no other eyes and is not a base for Six Paths (those require the Rinnegan or the Tenseigan).">Дхарма — <strong>независимый путь</strong>: не требует других глаз и не является базой
           для Шести Путей (те требуют Риннеган или Тенсейган).</li>
-        <li>Соседи по утилите — <a href="modes-senrigan.html">Сенриган</a> (чтение мира) и
+        <li data-en-html="The utility neighbours are <a href=&quot;modes-senrigan.html&quot;>Senrigan</a> (reading the world) and <a href=&quot;modes-byakugan.html&quot;>Byakugan</a> (sight); all eyes are mutually exclusive.">Соседи по утилите — <a href="modes-senrigan.html">Сенриган</a> (чтение мира) и
           <a href="modes-byakugan.html">Бьякуган</a> (зрение); все глаза взаимоисключаются.</li>
-        <li>Вершина прогрессии для глаза-тела — <a href="modes-tenseigan.html">Тенсейган</a>
+        <li data-en-html="The progression peak for a body eye is the <a href=&quot;modes-tenseigan.html&quot;>Tenseigan</a> (−25% incoming, flight) and further <a href=&quot;techniques/six_paths_mode.html&quot;>Six Paths</a>; Dharma does not enter that line.">Вершина прогрессии для глаза-тела — <a href="modes-tenseigan.html">Тенсейган</a>
           (−25 % входящего, полёт) и далее <a href="techniques/six_paths_mode.html">Шесть Путей</a>;
           Дхарма в эту линию не входит.</li>
       </ul>
@@ -251,42 +254,43 @@
 <footer class="site-foot">
   <div class="site-foot__inner">
     <div class="site-foot__col">
-      <div class="site-foot__title">Вики</div>
-      <a href="index.html">Обзор</a>
-      <a href="install.html">Установка</a>
-      <a href="basics.html">Основы</a>
-      <a href="techniques.html">Техники</a>
+      <div class="site-foot__title" data-en="Wiki">Вики</div>
+      <a href="index.html" data-en="Overview">Обзор</a>
+      <a href="install.html" data-en="Installation">Установка</a>
+      <a href="basics.html" data-en="Basics">Основы</a>
+      <a href="techniques.html" data-en="Techniques">Техники</a>
     </div>
     <div class="site-foot__col">
-      <div class="site-foot__title">Режимы</div>
-      <a href="modes.html">Сравнение режимов</a>
-      <a href="mode-damage.html">Урон режимов</a>
+      <div class="site-foot__title" data-en="Modes">Режимы</div>
+      <a href="modes.html" data-en="Mode comparison">Сравнение режимов</a>
+      <a href="mode-damage.html" data-en="Mode damage">Урон режимов</a>
     </div>
     <div class="site-foot__col">
-      <div class="site-foot__title">Развитие</div>
-      <a href="clones.html">Клоны и рабочие</a>
-      <a href="skills.html">Дерево скилов</a>
-      <a href="mastery.html">Освоение</a>
+      <div class="site-foot__title" data-en="Progression">Развитие</div>
+      <a href="clones.html" data-en="Clones and workers">Клоны и рабочие</a>
+      <a href="skills.html" data-en="Skill tree">Дерево скилов</a>
+      <a href="mastery.html" data-en="Mastery">Освоение</a>
     </div>
     <div class="site-foot__col">
-      <div class="site-foot__title">Справочник</div>
-      <a href="items.html">Предметы и рецепты</a>
-      <a href="enchantments.html">Зачарования</a>
-      <a href="world.html">Мир и Камуи</a>
-      <a href="structures.html">Постройки</a>
-      <a href="config.html">Настройки</a>
-      <a href="faq.html">Вопросы</a>
+      <div class="site-foot__title" data-en="Reference">Справочник</div>
+      <a href="items.html" data-en="Items and recipes">Предметы и рецепты</a>
+      <a href="enchantments.html" data-en="Enchantments">Зачарования</a>
+      <a href="world.html" data-en="World and Kamui">Мир и Камуи</a>
+      <a href="structures.html" data-en="Structures">Постройки</a>
+      <a href="config.html" data-en="Settings">Настройки</a>
+      <a href="faq.html" data-en="FAQ">Вопросы</a>
     </div>
     <div class="site-foot__col">
-      <div class="site-foot__title">Ссылки</div>
-      <a href="https://github.com/StandarterDF/Naruto-Mod" rel="noopener">Исходники форка</a>
-      <a href="https://github.com/sekwah41/Naruto-Mod" rel="noopener">Оригинал Sekwah</a>
+      <div class="site-foot__title" data-en="Links">Ссылки</div>
+      <a href="https://github.com/StandarterDF/Naruto-Mod" rel="noopener" data-en="Fork sources">Исходники форка</a>
+      <a href="https://github.com/sekwah41/Naruto-Mod" rel="noopener" data-en="Sekwah original">Оригинал Sekwah</a>
     </div>
   </div>
   <div class="site-foot__tail">
-    Naruto Mod 1.9.0 · Minecraft 1.20.1 · Forge 47.1.62. Вики собрана по коду мода; на серверах
-    с изменённым конфигом числа могут отличаться.
-    <div>Обновлено: 26.12.2026</div>
+    <span data-en="Naruto Mod 2.0.0 · Minecraft 1.20.1 · Forge 47.1.62. This wiki is built from the mod code; servers
+    with a changed config may have different numbers.">Naruto Mod 2.0.0 · Minecraft 1.20.1 · Forge 47.1.62. Вики собрана по коду мода; на серверах
+    с изменённым конфигом числа могут отличаться.</span>
+    <div><span data-en="Updated: 30.12.2026">Обновлено: 30.12.2026</span></div>
   </div>
 </footer>
 <!-- FOOT:END -->

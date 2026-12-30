@@ -29,6 +29,21 @@
     var id = byShort.get(short) || (/^narutomod:/.test(short) ? short : null);
     return id && byId[id] ? { id: id, recipes: byId[id] } : null;
   }
+  // Язык интерфейса: имена и алиасы берём из EN-набора, когда сайт на английском.
+  function isEn() {
+    return !!(window.NARUTO_I18N && window.NARUTO_I18N.lang() === 'en');
+  }
+  function namesMap() {
+    return (isEn() && data.namesEn) ? data.namesEn : data.names;
+  }
+  function craftTitle() {
+    return window.NARUTO_I18N
+      ? window.NARUTO_I18N.t('Показать крафт', 'Show crafting')
+      : 'Показать крафт';
+  }
+  function aliasesMap() {
+    return (isEn() && data.aliasesEn) ? data.aliasesEn : data.aliases;
+  }
   function iconHtml(entry, extraClass) {
     if (!entry) return '';
     if (entry.icon) {
@@ -41,7 +56,8 @@
 
   function slotHtml(id, count) {
     if (!id) return '<div class="craft__slot craft__slot--empty" aria-hidden="true"></div>';
-    var name = (data.names && data.names[id]) || id.split(':').pop().replace(/_/g, ' ');
+    var names = namesMap();
+    var name = (names && names[id]) || id.split(':').pop().replace(/_/g, ' ');
     var icon = (data.icons && data.icons[id]) || null;
     var entry = { icon: icon, name: name };
     return '<div class="craft__slot" title="' + escapeHtml(entry.name) + '">' +
@@ -175,11 +191,11 @@
       var nameCell = row.querySelector('td');
       if (nameCell && !nameCell.querySelector('[data-item]')) {
         nameCell.innerHTML = '<button type="button" class="item-link" data-item="' +
-          escapeHtml(id) + '" title="Показать крафт">' + nameCell.innerHTML + '</button>';
+          escapeHtml(id) + '" title="' + escapeHtml(craftTitle()) + '">' + nameCell.innerHTML + '</button>';
       }
       if (!cell.querySelector('[data-item]')) {
         cell.innerHTML = '<button type="button" class="item-link" data-item="' +
-          escapeHtml(id) + '" title="Показать крафт">' + escapeHtml(cell.textContent.trim()) +
+          escapeHtml(id) + '" title="' + escapeHtml(craftTitle()) + '">' + escapeHtml(cell.textContent.trim()) +
           '</button>';
       }
     });
@@ -189,13 +205,14 @@
 
   function linkNames() {
     var main = document.querySelector('main.doc') || document.querySelector('.doc');
-    if (!main || !data.aliases) return;
-    var aliases = Object.keys(data.aliases).sort(function (a, b) { return b.length - a.length; });
-    if (!aliases.length) return;
+    var aliases = aliasesMap();
+    if (!main || !aliases) return;
+    var aliasKeys = Object.keys(aliases).sort(function (a, b) { return b.length - a.length; });
+    if (!aliasKeys.length) return;
 
     var pattern;
     try {
-      pattern = new RegExp('(?<![\\p{L}\\p{N}_-])(' + aliases.map(function (text) {
+      pattern = new RegExp('(?<![\\p{L}\\p{N}_-])(' + aliasKeys.map(function (text) {
         return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       }).join('|') + ')(?![\\p{L}\\p{N}_-])', 'giu');
     } catch (error) {
@@ -226,15 +243,15 @@
       var match;
       pattern.lastIndex = 0;
       while ((match = pattern.exec(text)) !== null) {
-        var id = data.aliases[match[1].toLowerCase()] ||
-          data.aliases[match[1].toLowerCase().replace(/ё/g, 'е')];
+        var id = aliases[match[1].toLowerCase()] ||
+          aliases[match[1].toLowerCase().replace(/ё/g, 'е')];
         if (!id || match.index <= last - 1) continue;
         pieces.push(document.createTextNode(text.slice(last, match.index)));
         var button = document.createElement('button');
         button.type = 'button';
         button.className = 'item-link';
         button.setAttribute('data-item', id);
-        button.setAttribute('title', 'Показать крафт');
+        button.setAttribute('title', craftTitle());
         button.textContent = match[1];
         pieces.push(button);
         last = match.index + match[1].length;
@@ -252,6 +269,12 @@
     wireTables();
     linkNames();
   }
+
+  document.addEventListener('naruto-lang', function () {
+    // После переключения языка блоки data-en-html перестроены: ссылки на
+    // предметы внутри них потеряны — пересобираем их заново.
+    boot();
+  });
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', boot);

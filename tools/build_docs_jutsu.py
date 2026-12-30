@@ -403,6 +403,17 @@ def extract_jutsu_data() -> dict:
         if cell and cell != cur and _first_sentence(cur) != cell:
             t["desc"] = cell
 
+    # English side for every technique, manual rows included: description from
+    # en_us lang, activation type from the fixed map.
+    for t in techniques:
+        tid = t.get("id") or t.get("slug")
+        if not t.get("descEn"):
+            t["descEn"] = re.sub(
+                r"\s+", " ", lang_en.get("narutoaddon:%s.desc" % tid, "")
+            ).strip()
+        if not t.get("typeEn"):
+            t["typeEn"] = _TYPE_EN.get(t.get("type") or "", "")
+
     # Categories: existing order first, then any new ones (e.g. "Прочее").
     cat_order = [c["id"] for c in old_categories]
     for t in techniques:
@@ -412,6 +423,7 @@ def extract_jutsu_data() -> dict:
         {
             "id": cat_id,
             "name": category_names.get(cat_id, cat_id),
+            "nameEn": _CATEGORY_EN.get(cat_id, cat_id),
             "slugs": [t["slug"] for t in techniques if t["categoryId"] == cat_id],
         }
         for cat_id in cat_order
@@ -451,6 +463,32 @@ _TYPE_TAG = {
     "Удержание": ("channel", "Удержание"),
 }
 
+# Activation display text -> English (for the data-en side of type cells).
+_TYPE_EN = {
+    "Мгновенный": "Instant",
+    "Канал": "Channel",
+    "Стойка": "Toggle",
+    "Удержание": "Hold",
+}
+
+# Category id -> English name (jutsu-data.json categories carry nameEn).
+_CATEGORY_EN = {
+    "basics": "Basics",
+    "clones": "Shadow Clones",
+    "defence": "Defense and Healing",
+    "elemental": "Elemental Ninjutsu",
+    "space": "Space-Time",
+    "body": "Body and Senjutsu",
+    "dojutsu": "Dojutsu",
+    "illusion": "Illusions and Transformations",
+    "taijutsu": "Taijutsu and Kenjutsu",
+    "seals": "Seals, Cloaks and Tailed Beasts",
+    "sixpaths": "Six Paths",
+    "athletics": "Movement and Thrown",
+    "extra": "No combo: jump and riding",
+    "other": "Other",
+}
+
 
 def _first_sentence(desc: str) -> str:
     """First sentence of a description; the whole text when it has no stop."""
@@ -463,16 +501,24 @@ def _type_cell(t: dict) -> str:
     if not info:
         return '<td><span class="muted small">—</span></td>'
     cls, text = info
-    return '<td><span class="tag tag--%s">%s</span></td>' % (cls, text)
+    en = _TYPE_EN.get(text, "")
+    data_en = ' data-en="%s"' % en if en else ""
+    return '<td><span class="tag tag--%s"%s>%s</span></td>' % (cls, data_en, text)
 
 
 def _table_row(t: dict, wide: bool) -> str:
     """One generated row. ``wide`` adds the КД/Узел columns of the 7-column tables."""
     name = t["name"]
+    name_en = t.get("nameEn") or ""
+    name_cell = '<td><strong><a href="techniques/%s.html"%s>%s</a></strong></td>' % (
+        t["slug"],
+        ' data-en="%s"' % _html.escape(name_en, quote=True) if name_en else "",
+        name,
+    )
     desc = _first_sentence(t.get("desc") or name)
+    desc_en = _first_sentence(t.get("descEn") or "")
     cells = [
-        '<td><strong><a href="techniques/%s.html">%s</a></strong></td>'
-        % (t["slug"], name),
+        name_cell,
         combo_cell(t),
         _type_cell(t),
         '<td class="num">%s</td>' % (t.get("cost") or "—"),
@@ -481,7 +527,11 @@ def _table_row(t: dict, wide: bool) -> str:
         cells.append('<td class="num">%s</td>' % (t.get("cooldown") or "—"))
         node = t.get("skillCost")
         cells.append('<td class="num">%s</td>' % (node if node is not None else "—"))
-    cells.append("<td>%s</td>" % desc)
+    desc_cell = "<td%s>%s</td>" % (
+        ' data-en="%s"' % _html.escape(desc_en, quote=True) if desc_en else "",
+        desc,
+    )
+    cells.append(desc_cell)
     return (
         "            <tr>\n"
         + "\n".join("              " + c for c in cells)
@@ -549,22 +599,22 @@ _TOC_EXTRA = '<li class="toc-l2"><a href="#extra">Без комбо: прыжо�
 _TOC_OTHER = '<li class="toc-l2"><a href="#other">Прочее</a></li>'
 
 
-# Meta counters in docs/techniques.html header: section id -> display label,
-# in the order the spans appear. Counts are derived from the actual technique
-# rows of each section, so they never drift from the table.
-_META_LABELS: list[tuple[str, str]] = [
-    ("basics", "Основы"),
-    ("clones", "Клоны"),
-    ("defence", "Защита"),
-    ("elemental", "Стихии"),
-    ("space", "Пространство"),
-    ("body", "Тело и сендзюцу"),
-    ("dojutsu", "Додзюцу"),
-    ("illusion", "Иллюзии"),
-    ("taijutsu", "Тайдзюцу"),
-    ("seals", "Печати"),
-    ("sixpaths", "Шесть Путей"),
-    ("athletics", "Движение"),
+# Meta counters in docs/techniques.html header: section id -> (display label,
+# English label), in the order the spans appear. Counts are derived from the
+# actual technique rows of each section, so they never drift from the table.
+_META_LABELS: list[tuple[str, str, str]] = [
+    ("basics", "Основы", "Basics"),
+    ("clones", "Клоны", "Clones"),
+    ("defence", "Защита", "Defense"),
+    ("elemental", "Стихии", "Elemental"),
+    ("space", "Пространство", "Space-Time"),
+    ("body", "Тело и сендзюцу", "Body and Senjutsu"),
+    ("dojutsu", "Додзюцу", "Dojutsu"),
+    ("illusion", "Иллюзии", "Illusions"),
+    ("taijutsu", "Тайдзюцу", "Taijutsu"),
+    ("seals", "Печати", "Seals"),
+    ("sixpaths", "Шесть Путей", "Six Paths"),
+    ("athletics", "Движение", "Movement"),
 ]
 
 
@@ -572,11 +622,14 @@ def _update_meta_counters(html: str) -> str:
     """Rewrite the doc__meta counters from the actual technique rows per section."""
     sections = dict(re.findall(r'<section id="([a-z]+)">(.*?)</section>', html, re.S))
     spans = []
-    for sid, label in _META_LABELS:
+    for sid, label, label_en in _META_LABELS:
         slugs = set(
             re.findall(r'href="techniques/([a-z0-9_-]+)\.html"', sections.get(sid, ""))
         )
-        spans.append("<span>%s: %d</span>" % (label, len(slugs)))
+        spans.append(
+            '<span data-en="%s: %d">%s: %d</span>'
+            % (label_en, len(slugs), label, len(slugs))
+        )
     block = (
         '<div class="doc__meta">\n        '
         + "\n        ".join(spans)

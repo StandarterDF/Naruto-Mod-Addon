@@ -4,6 +4,7 @@
     {
       "id": "basics",
       "name": "Основы",
+      "nameEn": "Basics",
       "slugs": [
         "chakra_charge",
         "water_walk",
@@ -13,18 +14,19 @@
     {
       "id": "clones",
       "name": "Теневые клоны",
+      "nameEn": "Shadow Clones",
       "slugs": [
         "shadow_clone",
         "multi_shadow_clone",
         "chakra_meditation",
         "clone_recall",
-        "clone_sacrifice",
         "clone_sparring"
       ]
     },
     {
       "id": "defence",
       "name": "Защита и лечение",
+      "nameEn": "Defense and Healing",
       "slugs": [
         "chakra_shield",
         "chakra_regeneration",
@@ -34,6 +36,7 @@
     {
       "id": "elemental",
       "name": "Стихийное ниндзюцу",
+      "nameEn": "Elemental Ninjutsu",
       "slugs": [
         "fireball",
         "campfire",
@@ -54,12 +57,14 @@
         "suiton_watering",
         "flame_wave",
         "ore_vein_mining",
-        "water_wave"
+        "water_wave",
+        "earth_breath"
       ]
     },
     {
       "id": "space",
       "name": "Пространство",
+      "nameEn": "Space-Time",
       "slugs": [
         "substitution",
         "chakra_marker",
@@ -74,6 +79,7 @@
     {
       "id": "body",
       "name": "Тело и сендзюцу",
+      "nameEn": "Body and Senjutsu",
       "slugs": [
         "senjutsu_charging",
         "sage_mode",
@@ -90,12 +96,12 @@
     {
       "id": "dojutsu",
       "name": "Додзюцу",
+      "nameEn": "Dojutsu",
       "slugs": [
         "rinnegan",
         "universal_force",
         "chibaku_tensei",
         "momoshiki_absorption",
-        "beast_carry",
         "naraka_path",
         "asura_missiles",
         "black_rod",
@@ -175,6 +181,7 @@
     {
       "id": "illusion",
       "name": "Иллюзии и превращения",
+      "nameEn": "Illusions and Transformations",
       "slugs": [
         "genjutsu",
         "henge",
@@ -190,6 +197,7 @@
     {
       "id": "taijutsu",
       "name": "Тайдзюцу и кендзюцу",
+      "nameEn": "Taijutsu and Kenjutsu",
       "slugs": [
         "kamae",
         "blade_parry",
@@ -222,6 +230,7 @@
     {
       "id": "seals",
       "name": "Печати, плащи и хвостатые",
+      "nameEn": "Seals, Cloaks and Tailed Beasts",
       "slugs": [
         "chakra_cloak",
         "curse_seal_one",
@@ -240,6 +249,7 @@
     {
       "id": "sixpaths",
       "name": "Шесть Путей",
+      "nameEn": "Six Paths",
       "slugs": [
         "six_paths_mode",
         "gudodama_launch",
@@ -253,22 +263,25 @@
     {
       "id": "athletics",
       "name": "Движение и метательное",
+      "nameEn": "Movement and Thrown",
       "slugs": [
+        "beast_carry",
         "chakra_dash",
         "shuriken_shadow",
         "blade_rain",
-        "beast_carry-perenoska",
         "double_jump"
       ]
     },
     {
       "id": "extra",
       "name": "Без комбо: прыжок и посадка",
+      "nameEn": "No combo: jump and riding",
       "slugs": []
     },
     {
       "id": "other",
       "name": "Прочее",
+      "nameEn": "Other",
       "slugs": []
     }
   ],
@@ -290,7 +303,9 @@
       "desc": "Набирает чакру: 0,5 за тик, стоя на месте; на бегу и в воздухе — в 5 раз медленнее. Тап не работает, только удержание. Освоение растёт от реально набранной чакры, а вместе с ним растёт и запас: на полном освоении техника навсегда даёт +25 к максимуму чакры.",
       "secret": "5/с, в движении 0.1/с; на полном освоении +25 к максимуму чакры навсегда\n  (`ChakraChargeAbility.java`). **Рывок** — 6 блоков (20 чакры, КД 3 с). **Кулак чакры** — +3 урона,\n  копание ×1.2–2.5, 1 чакра/блок и 3/удар (`ChakraFistAbility`)",
       "skillPath": null,
-      "skillCost": null
+      "skillCost": null,
+      "descEn": "Hold to pull chakra in quickly (or move for a slower trickle); a full bar briefly speeds up natural regeneration.",
+      "typeEn": "Channel"
     },
     {
       "slug": "water_walk",
@@ -309,7 +324,9 @@
       "desc": "Держит на поверхности воды и лавы: падение гасится, о поверхность можно отталкиваться; на лаве поверхность держится ровно, без «водяного покачивания», и огонь гасится. Резкий подъём из глубины — до 1 чакры за рывок, на поверхности — 0,12 за тик. Пока стойка держит, клоны кастера идут по воде и лаве как страйдеры: не горят и не «плавают».",
       "secret": null,
       "skillPath": "agility_water_walk",
-      "skillCost": 21
+      "skillCost": 21,
+      "descEn": "A toggle that lets you run across water and powder snow and gives a small speed boost. Lava holds only together with Water Hand. Costs chakra while it holds.",
+      "typeEn": "Toggle"
     },
     {
       "slug": "chakra_fist",
@@ -328,7 +345,9 @@
       "desc": "Скорость копания ×1,2 → ×2,5 по освоению, ближний удар +3 урона. Сверх стойки списывается 1 чакра за сломанный блок и 3 за удар; регенерация встаёт на 10–40 тиков. Освоение растёт от работы: 32 блока или 8 ударов — один каст, а простой даёт один каст лишь за полчаса.",
       "secret": "java:985-1106`, `util/CloneArms.java`)",
       "skillPath": "body_fist",
-      "skillCost": 15
+      "skillCost": 15,
+      "descEn": "A toggle that speeds up mining and hardens your melee hits, paid for in chakra as you break blocks and strike.",
+      "typeEn": "Toggle"
     },
     {
       "slug": "shadow_clone",
@@ -347,7 +366,9 @@
       "desc": "Боевой клон: 1 HP, урон 2, копирует экипировку. Печать не нужна.",
       "secret": null,
       "skillPath": "clone_shadow",
-      "skillCost": 20
+      "skillCost": 20,
+      "descEn": "Summons a fighting shadow clone that mirrors your gear. Sneak while casting to send it to work instead.",
+      "typeEn": ""
     },
     {
       "slug": "multi_shadow_clone",
@@ -366,7 +387,9 @@
       "desc": "Отряд. Нужна чакра-печать — всегда, независимо от освоения.",
       "secret": null,
       "skillPath": "clone_shadow",
-      "skillCost": 20
+      "skillCost": 20,
+      "descEn": "Summons four or five shadow clones at once for a large chakra price and one chakra seal. More clones come with mastery, but the seal is always paid, even at full mastery.",
+      "typeEn": ""
     },
     {
       "slug": "chakra_meditation",
@@ -382,10 +405,12 @@
       "cost": "бесплатно",
       "cooldown": "60 с",
       "node": "",
-      "desc": "Тап C поднимает чакра-пару: чакра не тратится, нужна чакра-печать, пока техника не освоена; перезарядка 60 с. Клоны кормят кастера: 0,2 → 0,5 чакры за тик за клона, +25 → 100 к максимуму чакры за живого клона и ускоренный КД. База радиуса — 50 блоков, дальше растёт с освоением до 512. Пара живёт 5 минут (до 10 с освоением и узлом клонов); одновременно только одна пара. В Камуи не исчезают; в обычном мире при уходе кастера в другое измерение или дальше 1024 блоков пара растворяется.",
+      "desc": "Тап C поднимает чакра-пару: чакра не тратится, нужна чакра-печать, пока техника не освоена; перезарядка 60 с. Пара пассивно восстанавливает 1 % → 3 % максимума чакры в секунду, где бы клоны ни стояли (один уцелевший клон — половину); каждый живой клон даёт +25 → 100 к максимуму чакры. В радиусе «Концентрация чакры» идёт втрое быстрее, КД техник — вдвое. База радиуса — 50 блоков, дальше растёт с освоением до 512. Пара живёт 5 минут (до 10 с освоением и узлом клонов); одновременно только одна пара. В Камуи не исчезают; в обычном мире при уходе кастера в другое измерение или дальше 1024 блоков пара растворяется.",
       "secret": null,
       "skillPath": "clone_meditation",
-      "skillCost": 18
+      "skillCost": 18,
+      "descEn": "Two clones meditate for about five minutes, up to ten with mastery and the clone branch. While the pair is alive it passively restores 1%% of your maximum chakra per second (up to 3%% with mastery), wherever it stands. In reach of the meditation, Chakra Charge gathers three times as fast and techniques cool down twice as fast. Each living clone raises your maximum chakra by 25 at first and up to 100 with both Chakra Charge and this meditation. A living pair trains both slowly on its own, and at full pace while it is actually restoring chakra; once the pair is gone the technique rests for a minute.",
+      "typeEn": ""
     },
     {
       "slug": "clone_recall",
@@ -404,26 +429,9 @@
       "desc": "Собирает своих клонов в радиусе 256 блоков к кастеру.",
       "secret": null,
       "skillPath": "clone_recall",
-      "skillCost": 24
-    },
-    {
-      "slug": "clone_sacrifice",
-      "id": "clone_sacrifice",
-      "name": "Жертва клоном",
-      "nameEn": "Clone Sacrifice Jutsu",
-      "categoryId": "clones",
-      "category": "Теневые клоны",
-      "combo": "1223",
-      "comboLetters": "CVVB",
-      "comboInput": "",
-      "type": "",
-      "cost": "30 + 0,2/тик",
-      "cooldown": "—",
-      "node": "",
-      "desc": "Стойка: смертельный удар забирает ближайшего клона и оставляет кастеру 4 сердца. Держится до 30 с. Узел 34.",
-      "secret": "java:120-189`)",
-      "skillPath": "clone_sacrifice",
-      "skillCost": 34
+      "skillCost": 24,
+      "descEn": "Dispels every clone you have - fighters, workers and meditating ones alike. Workers hand over their harvest and meditation ends with its rest.",
+      "typeEn": ""
     },
     {
       "slug": "clone_sparring",
@@ -442,7 +450,9 @@
       "desc": "Клон сдерживает удары, оба участника получают освоение. Узел 30.",
       "secret": null,
       "skillPath": "clone_sparring",
-      "skillCost": 30
+      "skillCost": 30,
+      "descEn": "A stance you switch on and off: pick one of your clones - it becomes unkillable and comes at you, both halves learn, and your blows on it pay experience (more of it as the technique is mastered). Switching it off ends the bout and the clone is friendly again.",
+      "typeEn": ""
     },
     {
       "slug": "chakra_shield",
@@ -461,7 +471,9 @@
       "desc": "Превращает чакру в щит — вторую полоску «брони». Урон уходит в щит раньше здоровья. Не стакается; исчезает при смерти и при переходе в другое измерение. Каст той же техники с зажатым Shift досрочно снимает щит (чакра не возвращается); обычный каст при активном щите отказывает.",
       "secret": "serializeNBT`)",
       "skillPath": "body_shield",
-      "skillCost": 40
+      "skillCost": 40,
+      "descEn": "Spends your chakra to raise a shield that absorbs damage hit by hit. It cannot be stacked; casting with Shift dismisses the shield early (the chakra is not refunded).",
+      "typeEn": "Instant"
     },
     {
       "slug": "chakra_regeneration",
@@ -480,7 +492,9 @@
       "desc": "Заряжает «вторую жизнь»: следующий смертельный удар не убивает, а оставляет 10 HP и вешает Darkness на 60 с (30 с на полном освоении). КД 10 минут.",
       "secret": "java:234-253`)",
       "skillPath": "body_breathe",
-      "skillCost": 20
+      "skillCost": 20,
+      "descEn": "A toggle that burns chakra and food to close your wounds - one food per two health - letting you heal in the middle of a fight.",
+      "typeEn": "Instant"
     },
     {
       "slug": "chakra_regeneration-regeneratsiya",
@@ -499,7 +513,9 @@
       "desc": "Лечит 1 HP раз в 10 тиков (2 HP/с). С едой: 6 чакры за HP и 1 единица еды за 2 HP. Голодным: 15 чакры и без расхода еды.",
       "secret": null,
       "skillPath": "body_regen",
-      "skillCost": 45
+      "skillCost": 45,
+      "descEn": "A toggle that burns chakra and food to close your wounds - one food per two health - letting you heal in the middle of a fight.",
+      "typeEn": "Toggle"
     },
     {
       "slug": "fireball",
@@ -518,7 +534,9 @@
       "desc": "Снаряд вперёд; при попадании — ожог по площади (до 12 урона у центра, 8 с горения). Поджигает взрывчатку с цепной реакцией; с 50 % освоения — портал в обсидиановой рамке; на время освещает область.",
       "secret": "* **Сенриган** гасит бумажную бомбу в 6 блоках (`SenriganTrapEvents.java:25-82`)",
       "skillPath": null,
-      "skillCost": null
+      "skillCost": null,
+      "descEn": "Shapes a ball of fire and throws it where you are looking; it explodes on impact and sets the ground alight. With the Sharingan open and both Amaterasu and Kagutsuchi learned, it turns blue-black: the price rises by a quarter, the cooldown by a second, and targets catch a short black burn.",
+      "typeEn": "Instant"
     },
     {
       "slug": "campfire",
@@ -537,7 +555,9 @@
       "desc": "Поджигает бревно под прицелом (до 8 блоков), превращая его в горящий костёр.",
       "secret": "Постройки ставятся только на ровном участке (9×9 сэмплов в ±5–6 блоков) и досыпают землю\n  (`NarutoDungeonPiece.java:378-385,814-847`, `RamenStandPiece.java:273-294`,\n  `SacredTreePiece.java:602-640`, `StructureSite.java:46-68`)",
       "skillPath": "elem_campfire",
-      "skillCost": 10
+      "skillCost": 10,
+      "descEn": "Lights the log under your crosshair where it stands, leaving a campfire for light, cooking and warmth.",
+      "typeEn": "Instant"
     },
     {
       "slug": "ore_excavation",
@@ -556,7 +576,9 @@
       "desc": "Вынимает целые жилы руды вокруг прицела. Нужна кирка в руке. Блоки ломаются с зажатым стаком — Удача и Шёлковое касание работают.",
       "secret": null,
       "skillPath": "elem_ore_excavation",
-      "skillCost": 10
+      "skillCost": 10,
+      "descEn": "Tears the ore out of the ground around you and follows each vein through the rock. Works on anything the pack marks as an ore.",
+      "typeEn": "Instant"
     },
     {
       "slug": "wide_dig",
@@ -575,7 +597,9 @@
       "desc": "Каждый удар копает плоскость 3×3 вместо одного блока. Удача и Шёлковое касание применяются к каждому блоку.",
       "secret": null,
       "skillPath": "elem_wide_dig",
-      "skillCost": 18
+      "skillCost": 18,
+      "descEn": "A toggle that turns every block you break into a three-by-three tunnel face; the swing decides the direction. The centre block takes the average breaking time of the blocks in that plane.",
+      "typeEn": "Toggle"
     },
     {
       "slug": "ore_sense",
@@ -594,7 +618,9 @@
       "desc": "Показывает ближнюю руду сквозь породу на 3–6 секунд (по освоению). КД 30 с.",
       "secret": null,
       "skillPath": "elem_ore_sense",
-      "skillCost": 18
+      "skillCost": 18,
+      "descEn": "A short pulse that shows the ore around you through stone. One burst with a cooldown, not a held sense.",
+      "typeEn": "Instant"
     },
     {
       "slug": "fire_breath",
@@ -613,7 +639,9 @@
       "desc": "Конус жгучей чакры: урон 8–22,5 в секунду по освоению, поджигает на 4–8 секунд. Печь без топлива горит от одного пламени; с топливом плавка вдвое быстрее, но топливо тратится вдвое быстрее. Поджигает ТНТ, ТНТ-вагонетки, бумажные бомбы и печати-ловушки (цепная реакция); с 50 % освоения — портал в обсидиановой рамке. Испаряет порошок снега, сушит грязь в глину, тает снег послойно; сжигает паутину и лианы, зажигает ульи и гнёзда (пчёлы злятся), свечи и костры, включая душевные; плавит лёд, выкипает воду в котле. С 75 % освоения медленно плавит песок и красный песок в стекло, глину в терракоту, булыжник в камень. Согревает цели, союзников и животных: снимает замерзание и замедление.",
       "secret": "**Озноб**: Slowness, огненное дыхание на 25 % сильнее (`ElementalStates`,\n  `ElementalStateEvents.java:24-77`)",
       "skillPath": "elem_fire_breath",
-      "skillCost": 20
+      "skillCost": 20,
+      "descEn": "Hold to breathe a cone of flame that burns longer and reaches further the longer you channel. It sets anything not immune to fire alight, and drives furnaces and campfires faster the more the breath is mastered. Food on the ground browns one piece at a time: 1 item every 5 seconds at no mastery, up to 3 a second at full mastery.",
+      "typeEn": "Channel"
     },
     {
       "slug": "water_breath",
@@ -622,17 +650,19 @@
       "nameEn": "Water Style - Water Breath",
       "categoryId": "elemental",
       "category": "Стихийное ниндзюцу",
-      "combo": "13",
-      "comboLetters": "CB",
+      "combo": "1212",
+      "comboLetters": "CVCV",
       "comboInput": "hold",
       "type": "Канал",
       "cost": "0,5/тик",
       "cooldown": "",
       "node": "",
-      "desc": "Тушит огонь, сбивает пламя с существ, мочит губку, гасит костры. По существам, которых вода сама бьёт (вспыш, магмовый куб, эндермен), 2 → 8 урона по освоению. Моет руду: за пульс (раз в секунду) размывается ровно блок песка или гравия под прицелом, и вместе с ним выпадает руда по весам (уголь, медное/железное/золотое сырьё, редстоун, лазурит, кварц, изумруд, алмаз — самые редкие). Лежащая руда на земле раздувается с 5 до 18 кусков (железо и золото распадаются на самородки — 9 за руду); одна куча моется один раз. В Незере струя блоков не касается — промывка там не работает.",
+      "desc": "Удерживайте, чтобы выпустить холодную воду: тушит огонь и горящих существ и отталкивает их. Водные создания получают урон. Струя размывает песок или гравий ровно под прицелом и вымывает из него руду. Руду на земле струя промывает: железо и золото распадаются на самородки, остальные руды становятся богаче — тем сильнее, чем выше освоение.",
       "secret": null,
       "skillPath": "elem_water_breath",
-      "skillCost": 34
+      "skillCost": 34,
+      "descEn": "Hold to pour out cold water: it snuffs fire and burning creatures and pushes them back. Water-born creatures take damage. The jet washes the sand or gravel right under the crosshair and frees the ore in it. Ore lying on the ground is panned too: iron and gold break into nuggets, and the other ores come back richer - more so the more practised the breath.",
+      "typeEn": "Channel"
     },
     {
       "slug": "wind_breath",
@@ -651,7 +681,9 @@
       "desc": "Сдувает живых и сносит паутину, лианы и растяжки. Без урона.",
       "secret": null,
       "skillPath": "elem_wind_breath",
-      "skillCost": 34
+      "skillCost": 34,
+      "descEn": "Hold to blow a hard gust that harms nothing but shoves everything back, strips cobwebs and vines, and snuffs out flames.",
+      "typeEn": "Channel"
     },
     {
       "slug": "wood_breath",
@@ -670,7 +702,9 @@
       "desc": "Растит растения и саженцы, как костная мука.",
       "secret": null,
       "skillPath": "elem_wood_breath",
-      "skillCost": 47
+      "skillCost": 47,
+      "descEn": "Hold to breathe life into plants in front of you, growing crops, saplings, bamboo and vines like bonemeal.",
+      "typeEn": "Channel"
     },
     {
       "slug": "rasengan",
@@ -689,7 +723,9 @@
       "desc": "Шар в руке: чем дольше держишь, тем сильнее удар перед собой.",
       "secret": "java:35-133`)",
       "skillPath": null,
-      "skillCost": null
+      "skillCost": null,
+      "descEn": "Hold to grow a sphere of chakra in your hand; release to drive it into whatever is in front. A longer hold hits harder. Active stance coatings add flat damage: Flame Fist +25% (burn 6 s), Water Hand +15% (drowning 6 s), Susanoo Kagutsuchi +25% (Amaterasu), Tailed Cloak/Perfect Cloak +50% and 3% max health (capped at 250).",
+      "typeEn": "Channel"
     },
     {
       "slug": "rasenshuriken",
@@ -708,7 +744,9 @@
       "desc": "Диск, который подхватывает цель, поднимает её и рвёт серией взрывов.",
       "secret": null,
       "skillPath": "elem_rasenshuriken",
-      "skillCost": 112
+      "skillCost": 112,
+      "descEn": "Hold to charge the rasengan into a thrown wind disc. The longer the charge, the faster and harder it flies. Every active coating amplifies the direct hit, burst and storm by the same flat bonuses and applies its status to every body the disc touches.",
+      "typeEn": "Channel"
     },
     {
       "slug": "water_bullet",
@@ -727,7 +765,9 @@
       "desc": "Три-четыре водяные пули веером по освоению: 3 → 12 урона при попадании, 2 → 8 брызгами.",
       "secret": "* **Сенриган** гасит бумажную бомбу в 6 блоках (`SenriganTrapEvents.java:25-82`)",
       "skillPath": null,
-      "skillCost": null
+      "skillCost": null,
+      "descEn": "Fires a compact bullet of water that knocks back and douses whatever it hits.",
+      "typeEn": "Instant"
     },
     {
       "slug": "earth_wall",
@@ -746,7 +786,9 @@
       "desc": "Поднимает из земли настоящую стену 5 колонн: блоки вылезают из грунта по одному, держишь — растёт до 5 блоков, через 15 с тонет обратно.",
       "secret": null,
       "skillPath": "elem_earth_wall",
-      "skillCost": 24
+      "skillCost": 24,
+      "descEn": "Pulls a wall of the ground up as cover; it stops arrows and mobs, then sinks back and restores what was there.",
+      "typeEn": "Channel"
     },
     {
       "slug": "kirin",
@@ -765,7 +807,9 @@
       "desc": "Только в грозу: настоящая молния в точку взгляда. Мокрые цели получают больше и проводят разряд дальше.",
       "secret": "** Нужна именно гроза; бьёт до 30 блоков, урон 30→100, +8 мокрым; при союзнике в 3 блоках\n  от цели молния визуальная, но урон проходит (`KirinAbility.java:53-163`).\n\n## Бьякуган",
       "skillPath": null,
-      "skillCost": null
+      "skillCost": null,
+      "descEn": "Calls a real lightning bolt down on the spot you are looking at, but only during a thunderstorm.",
+      "typeEn": "Instant"
     },
     {
       "slug": "lightning_mode",
@@ -784,7 +828,9 @@
       "desc": "Тело под напряжением: на треть быстрее, бьёт током каждого, кто ударит в ближнем бою; вода и дождь гасят режим сразу. Узел 40",
       "secret": null,
       "skillPath": null,
-      "skillCost": null
+      "skillCost": null,
+      "descEn": "Speed grows with mastery from 1.5x to 3x for as long as the charge holds. Early on it drains more, settling to the old upkeep at 25% mastery; after that only speed improves. A shock answers every melee attacker; water or rain grounds it at once.",
+      "typeEn": "Toggle"
     },
     {
       "slug": "mokuton_growth",
@@ -803,7 +849,9 @@
       "desc": "Ускорите рост посевов и саженцев на небольшом участке земли. КД 15 с. Узел 26",
       "secret": null,
       "skillPath": null,
-      "skillCost": null
+      "skillCost": null,
+      "descEn": "Hurry the crops and saplings in a small patch of ground.",
+      "typeEn": "Instant"
     },
     {
       "slug": "suiton_watering",
@@ -822,7 +870,9 @@
       "desc": "Пропитайте влагой все вспаханные блоки вокруг без единой капли дождя. КД 20 с. Узел 22",
       "secret": null,
       "skillPath": "elem_water",
-      "skillCost": 15
+      "skillCost": 15,
+      "descEn": "Soak every tilled block around you without a drop of rain.",
+      "typeEn": "Instant"
     },
     {
       "slug": "substitution",
@@ -841,7 +891,9 @@
       "desc": "Тап — телепорт к метке или в сторону; удержание — поставить метку.",
       "secret": "5·mastery)` блоков, иначе случайный прыжок (`SubstitutionJutsuAbility.java:31-121`)",
       "skillPath": null,
-      "skillCost": null
+      "skillCost": null,
+      "descEn": "Hold to leave a marked log behind; tap to swap places with it or make a short random escape. Uses a substitution charge.",
+      "typeEn": "Channel"
     },
     {
       "slug": "chakra_marker",
@@ -860,7 +912,9 @@
       "desc": "Тап — обмен с бревном, удержание — поставить бревно. Работает на любой дистанции в одном измерении.",
       "secret": null,
       "skillPath": "space_marker",
-      "skillCost": 10
+      "skillCost": 10,
+      "descEn": "Hold to plant your return log, tap to trade places with it. Planting a new log erases the old one; strike your own to take it down.",
+      "typeEn": "Channel"
     },
     {
       "slug": "kamui",
@@ -879,7 +933,9 @@
       "desc": "Тап — шаг в карманное измерение и обратно (80 чакры, с освоением дешевле); удержание — затянуть цель в пустоту (4 чакры за тик + 60 за сам затяг). Боссов пустоту не берёт вовсе; друга затянуть можно.",
       "secret": "java:234-253`)",
       "skillPath": "space_kamui",
-      "skillCost": 65
+      "skillCost": 65,
+      "descEn": "A Sharingan-only technique. Tap VBVV to step into your pocket dimension and back. Hold to drag your target into the pocket; at 95% mastery, holding with no target opens the friends list so you can step to a friend instead.",
+      "typeEn": "Channel"
     },
     {
       "slug": "kamui_phasing",
@@ -898,7 +954,9 @@
       "desc": "Проходить сквозь стены и летать; урон почти полностью гасится. Тело фазера видно всем полупрозрачным призраком (без брони, предметов и ауры, имя скрыто). Взгляд не упирается в блок: чанки за стеной не пропадают, туман лавы и рыхлого снега не слепит, оверлеи воды и огня не рисуются — как у спектатора внутри блока.",
       "secret": null,
       "skillPath": "space_kamui",
-      "skillCost": 65
+      "skillCost": 65,
+      "descEn": "A toggle that turns your body to smoke, letting you pass through walls and blows: the body turns translucent for everyone and the view no longer stops at the block you are inside. Costs chakra every tick.",
+      "typeEn": "Toggle"
     },
     {
       "slug": "chakra_thread",
@@ -914,10 +972,12 @@
       "cost": "0,25/тик",
       "cooldown": "",
       "node": "",
-      "desc": "Отдельная клавиша R (удержание): граппл на блок или существо до 32 блоков; цепляется один раз за каст.",
+      "desc": "Отдельная клавиша R (удержание): граппл на блок или существо до 32 блоков; цепляется один раз за каст. Отпускание сбрасывает двойной прыжок и на секунду открывает «Прыжок» из воздуха.",
       "secret": null,
       "skillPath": "space_thread",
-      "skillCost": 10
+      "skillCost": 10,
+      "descEn": "Throw a line of chakra at what you are looking at. A caught creature is pulled to you; a caught block becomes a rope you swing on - movement pumps the swing, hold jump to reel yourself in and sneak to slide down, and letting go mid-swing keeps your momentum. Letting go also restores your double jump and lets you Leap from the air once within a second. The catch is fixed when the cast starts.",
+      "typeEn": "Channel"
     },
     {
       "slug": "senjutsu_charging",
@@ -936,7 +996,9 @@
       "desc": "Две формы: удержание копает сенин-ману 0,10 → 0,35 за тик по освоению, только пока стоишь на месте (у священного дерева вдвое быстрее); короткий тап поднимает пару клонов-сеннимедитаторов (0,02 → 0,12 сенина за тик за клона, +25 → 100 к максимуму сенина за живого клона). Удержание пару не поднимает.",
       "secret": null,
       "skillPath": null,
-      "skillCost": null
+      "skillCost": null,
+      "descEn": "Hold the keys and stand still to gather nature energy. The pool is kept when you move; it simply stops growing. A short tap raises the senin meditation pair; the hold itself only gathers and summons nothing.",
+      "typeEn": "Channel"
     },
     {
       "slug": "sage_mode",
@@ -955,7 +1017,9 @@
       "desc": "Усиление за природную энергию, которое само гаснет на нуле пула.",
       "secret": "** Цена по умолчанию ×0.8; у отдельных техник свой множитель (переноска зверя ×0.5 —\n  `BeastCarryAbility.java:38-41`). `Ability.sageModeCostMultiplier()`",
       "skillPath": "sage_entry",
-      "skillCost": 10
+      "skillCost": 10,
+      "descEn": "Spends the gathered nature energy to become faster, stronger and harder to kill. The mode ends when the pool runs dry.",
+      "typeEn": "Instant"
     },
     {
       "slug": "chakra_sensing",
@@ -974,7 +1038,9 @@
       "desc": "Удержание — видеть живое сквозь стены и искать структуры; тап — ночное зрение.",
       "secret": null,
       "skillPath": "mind_sensing",
-      "skillCost": 28
+      "skillCost": 28,
+      "descEn": "Hold to outline every living thing through walls, or tap for a cheaper self-sustaining night vision.",
+      "typeEn": "Channel"
     },
     {
       "slug": "eight_gates",
@@ -993,7 +1059,9 @@
       "desc": "Открывать врата одно за другим ценой собственной жизни.",
       "secret": "## Оружие, броня, предметы",
       "skillPath": "body_eight_gates",
-      "skillCost": 104
+      "skillCost": 104,
+      "descEn": "Each tap opens the next inner gate: faster, stronger and tougher while they are open. Melee gains +8..+99% of your current attack damage, up to +15..+180% at full mastery, and each open gate adds +0.25 swings per second (up to +2.0 on the eighth, before mastery scaling). Self-drain starts almost invisible and rises exponentially; at full mastery the eighth reaches 1 HP in about 180 seconds and closes on its own. Healing works on every gate. The gates' own drain never kills: it clamps you at 1 HP and closes them automatically. Gates 1-7 can be sealed by holding the last key; the eighth cannot be closed by hand. While any gate is open the gates own the whole body: other stances, dojutsu and Sage Mode are torn off when a gate opens and cannot be started until the gates close. Running out of stamina drops only the burst of that blow - the gates stay open and the upkeep keeps running.",
+      "typeEn": "Channel"
     },
     {
       "slug": "storage_chest",
@@ -1002,17 +1070,19 @@
       "nameEn": "Summoning: Supply Chest",
       "categoryId": "body",
       "category": "Тело и сендзюцу",
-      "combo": "23121",
-      "comboLetters": "VBCVC",
+      "combo": "2112",
+      "comboLetters": "VCCV",
       "comboInput": "",
       "type": "Мгновенный",
       "cost": "бесплатно",
       "cooldown": "",
       "node": "",
-      "desc": "Открывает личное хранилище: 6 рядов с прокруткой, стаки до 256.",
+      "desc": "Короткий тап открывает походный сундук из любого места — в том числе нажатием на эту строку в меню техник. Удержание последней клавиши призывает клона-сборщика с 1 HP, который минуту стоит на месте и подбирает предметы в ваш инвентарь.",
       "secret": "java:142-168`)",
       "skillPath": "clone_storage",
-      "skillCost": 28
+      "skillCost": 28,
+      "descEn": "A short tap opens the supply chest from anywhere - including a click on this row in the jutsu menu. Holding the last key summons an item-collector clone with 1 HP that stands still for a minute and picks dropped items into your inventory.",
+      "typeEn": "Instant"
     },
     {
       "slug": "chakra_adhesion",
@@ -1031,7 +1101,9 @@
       "desc": "Лазание по любой стене, к которой прижался. Скорость 0,14 → 0,30.",
       "secret": null,
       "skillPath": "agility_adhesion",
-      "skillCost": 21
+      "skillCost": 21,
+      "descEn": "A toggle that spreads chakra under your hands and feet, letting you stick to and climb walls and ceilings.",
+      "typeEn": "Channel"
     },
     {
       "slug": "body_adaptation",
@@ -1050,7 +1122,9 @@
       "desc": "Дышать под водой, не гореть в лаве, не мёрзнуть в снегу и не получать урон от колючего куста сладких ягод (замедление от куста остаётся). В лаве — 0,5/тик.",
       "secret": null,
       "skillPath": "space_adaptation",
-      "skillCost": 10
+      "skillCost": 10,
+      "descEn": "A survival toggle: under water you breathe, in lava you do not burn, in powder snow you do not freeze.",
+      "typeEn": "Toggle"
     },
     {
       "slug": "chakra_feeding",
@@ -1069,7 +1143,9 @@
       "desc": "Держит еду в запасе: голод поддерживается всегда, насыщение — только вне боя и на полном здоровье; запас тратится по 1 за пункт и голода, и насыщения. С 95 % освоения стойка сама даёт эффект «Насыщение»: сытость и насыщенность держатся сами, запас не тратится.",
       "secret": null,
       "skillPath": "body_feeding",
-      "skillCost": 21
+      "skillCost": 21,
+      "descEn": "Digests food from your pack into a reserve: the reserve restores hunger and, out of combat, saturation too, at one price each. Tap to switch the stance on and off; from 95% mastery it also keeps Saturation on you. When the reserve runs dry, feeding switches itself off.",
+      "typeEn": "Toggle"
     },
     {
       "slug": "rinnegan",
@@ -1088,7 +1164,9 @@
       "desc": "+60 к максимуму чакры и +30 к максимуму сенин-маны, пока глаз открыт.",
       "secret": "** +2 чакры/с за каждого пленника; при смерти призванного моба хозяин получает\n  Absorption `maxHP/10` на 3 мин, убийца — Weakness/Slowness II на 3 мин\n  (`RinneganExtraEvents.java:216-259,374-447`)",
       "skillPath": "eye_rinn",
-      "skillCost": 24
+      "skillCost": 24,
+      "descEn": "A toggle that opens the Rinnegan, raising your chakra and nature-energy capacity and making the powers behind it affordable.",
+      "typeEn": "Toggle"
     },
     {
       "slug": "universal_force",
@@ -1107,7 +1185,9 @@
       "desc": "Тап притягивает цель к кастеру, шифт разбрасывает всех вокруг. КД 5 с.",
       "secret": null,
       "skillPath": "eye_push",
-      "skillCost": 40
+      "skillCost": 40,
+      "descEn": "Tap to pull what you are looking at towards you. Hold with sneak to throw everything around you away.",
+      "typeEn": "Instant"
     },
     {
       "slug": "chibaku_tensei",
@@ -1126,7 +1206,9 @@
       "desc": "Собирает землю и всё на ней в шар над блоком под точкой прицела (чем дольше держишь, тем больше), затем обрушивает. Нужно достаточно свободного места для шара выбранного заряда вокруг точки прицела; пещеры, Нижний мир и Край допускаются.",
       "secret": null,
       "skillPath": null,
-      "skillCost": null
+      "skillCost": null,
+      "descEn": "Tap to drop the classic ball: it rises, pulls enemies in and falls back down. Hold to raise a single block above you first, then pull the surrounding blocks into it into a solid ball that follows you the whole time. Releasing sends it at whatever you are looking at, where it shatters once for heavy damage. A longer hold makes a bigger ball and a stronger burst. The opening seal takes half of your maximum chakra (a quarter at full mastery), then the ball drinks more every tick. Once the ball is released, a minute passes before the eye can shape another (half a minute at full mastery).",
+      "typeEn": "Channel"
     },
     {
       "slug": "momoshiki_absorption",
@@ -1145,26 +1227,30 @@
       "desc": "Ладонь удерживается открытой: глотает чужие техники целиком и возвращает их чакру усилением своей.",
       "secret": "** Ладонь ест стрелы (+10 чакры), взрывы в 10 блоках (+25, урон отменяется), техники (+15);\n  заряды до 3 на природу, следующая техника той же природы +50 % за заряд (`AbsorptionEvents.java:44-263`)",
       "skillPath": "eye_absorb",
-      "skillCost": 64
+      "skillCost": 64,
+      "descEn": "Hold your palm open to swallow thrown techniques whole, then hand the stolen element back with your next attack.",
+      "typeEn": "Channel"
     },
     {
       "slug": "beast_carry",
       "id": "beast_carry",
-      "name": "Путь Животных: Зов Стаи",
+      "name": "Переноска зверя",
       "nameEn": "Beast Carry",
-      "categoryId": "dojutsu",
-      "category": "Додзюцу",
-      "combo": "23112",
-      "comboLetters": "VBCCV",
-      "comboInput": "",
-      "type": "Мгновенный",
-      "cost": "70",
+      "categoryId": "athletics",
+      "category": "Движение и метательное",
+      "combo": "13",
+      "comboLetters": "CB",
+      "comboInput": "hold",
+      "type": "Стойка",
+      "cost": "0,15/тик",
       "cooldown": "",
       "node": "",
-      "desc": "Призывает трёх приручённых волков; они сражаются рядом минуту, а затем уходят обратно в землю. КД 30 с. Узел 46",
+      "desc": "Возьмите спокойное или приручённое существо на руки и несите его в безопасности; чем тяжелее зверь, тем больше чакры он тратит и тем медленнее вы идёте. Узел 24",
       "secret": null,
-      "skillPath": null,
-      "skillCost": null
+      "skillPath": "agility_beast_carry",
+      "skillCost": 24,
+      "descEn": "Take a calm or tame creature into your arms and carry it safely; the heavier the beast, the more chakra it drains and the slower you walk.",
+      "typeEn": "Toggle"
     },
     {
       "slug": "naraka_path",
@@ -1183,7 +1269,9 @@
       "desc": "Возводит двор на восемь секунд: союзники внутри лечатся и очищаются, враги слабеют. КД 35 с. Узел 44",
       "secret": null,
       "skillPath": "eye_naraka",
-      "skillCost": 44
+      "skillCost": 44,
+      "descEn": "Raises a court for eight seconds: allies inside are healed and cleansed, enemies are left weak.",
+      "typeEn": "Instant"
     },
     {
       "slug": "asura_missiles",
@@ -1202,7 +1290,9 @@
       "desc": "Три снаряда срываются с руки и через миг находят ближайших врагов; их не остановить стеной. КД 22 с. Узел 40",
       "secret": null,
       "skillPath": null,
-      "skillCost": null
+      "skillCost": null,
+      "descEn": "Three seekers leave your arm and strike the nearest enemies a moment later, through no wall and no shield.",
+      "typeEn": "Instant"
     },
     {
       "slug": "black_rod",
@@ -1221,7 +1311,9 @@
       "desc": "Вгоняет стержень Внешнего пути в грань блока. Всякий ниндзя в трёх блоках от него перестаёт восстанавливать чакру и подсвечивается. КД 5 с. Узел 32",
       "secret": "** Дренаж чакры 30–60 с по освоению; воткнутый в блок подавляет регенерацию ниндзя\n  в радиусе 3 и подсвечивает его. Бросок пригвождает на 60 с (Slowness V), а добивание даёт Wither II\n  в радиусе 10 (`BlackRodAbility`, `BlackRodEvents.java:33-108`)",
       "skillPath": "eye_rod",
-      "skillCost": 32
+      "skillCost": 32,
+      "descEn": "Drives a rod of the outer path into a block face. Every ninja within three blocks of it stops recovering chakra and is lit up.",
+      "typeEn": "Instant"
     },
     {
       "slug": "outer_chains",
@@ -1240,7 +1332,9 @@
       "desc": "Сковывает до трёх врагов перед вами, пока держится канал; они могут драться, но не двигаться. Узел 42",
       "secret": null,
       "skillPath": "eye_chains",
-      "skillCost": 42
+      "skillCost": 42,
+      "descEn": "Chains of the outer path: pin every enemy within 16 blocks around you while the channel holds (up to 6 seconds), blinding them and slowing them almost to a stop - though they can still strike and cast. Opening costs 50 chakra, then 1.5 a tick; those released are left weak and slow for 30 seconds.",
+      "typeEn": "Channel"
     },
     {
       "slug": "outer_armor",
@@ -1259,7 +1353,9 @@
       "desc": "Оболочка из чакры: больше брони, половина удара гасится, а весь исходный урон возвращается ударившему, никакого отбрасывания и медленный шаг. Полёт: двойной прыжок — взлёт, приседание — посадка; цена не меняется, полёт входит в те же 0,4 чакры/тик. Шесть Путей при открытии снимают оболочку вместе с её полётом — полёт переходит к Шести Путям через общий журнал. Узел 38",
       "secret": null,
       "skillPath": "eye_shell",
-      "skillCost": 38
+      "skillCost": 38,
+      "descEn": "A shell of the outer path: +6 armour and no knockback, half of every blow turned aside and the whole of it returned to whoever struck - at the cost of 10 percent of your speed and 0.4 chakra a tick while the Rinnegan is open. While the shell is worn the body flies like in creative: double-jump to lift off, sneak to land.",
+      "typeEn": "Toggle"
     },
     {
       "slug": "limbo",
@@ -1278,7 +1374,9 @@
       "desc": "Невидимое эхо повторяет каждый ваш удар в ближнем бою вполовину силы через четверть секунды. КД 32 с. Узел 52",
       "secret": null,
       "skillPath": null,
-      "skillCost": null
+      "skillCost": null,
+      "descEn": "An unseen copy of the caster holds the ground where they look and strikes from the border of the world.",
+      "typeEn": "Instant"
     },
     {
       "slug": "chakra_transfer",
@@ -1297,7 +1395,9 @@
       "desc": "Нить чакры к союзнику, оплачиваемая по тику. Узел 32",
       "secret": null,
       "skillPath": "eye_transfer",
-      "skillCost": 32
+      "skillCost": 32,
+      "descEn": "A thread of chakra to an ally, paid one tick at a time.",
+      "typeEn": "Channel"
     },
     {
       "slug": "gravity_press",
@@ -1316,7 +1416,9 @@
       "desc": "Прижимает всё вокруг к земле весом целого неба. КД 16 с. Узел 34",
       "secret": null,
       "skillPath": "eye_weight",
-      "skillCost": 34
+      "skillCost": 34,
+      "descEn": "Weighs every body around the caster down and pins it to the ground. Takes 2.5-4% of max health.",
+      "typeEn": "Instant"
     },
     {
       "slug": "gravity_well",
@@ -1335,7 +1437,9 @@
       "desc": "Держит тело под взглядом без гравитации и медленно поднимает его, пока жест удерживается. Узел 36",
       "secret": null,
       "skillPath": "eye_levitate",
-      "skillCost": 36
+      "skillCost": 36,
+      "descEn": "A black micro-hole drags every body into one heap and bursts. The burst takes 5-7.5% of max health.",
+      "typeEn": "Channel"
     },
     {
       "slug": "item_attraction",
@@ -1354,7 +1458,9 @@
       "desc": "Притягивает все свободные предметы в двенадцати блоках к руке заклинателя и снимает задержку подбора. КД 3 с. Узел 28",
       "secret": null,
       "skillPath": "eye_attract",
-      "skillCost": 28
+      "skillCost": 28,
+      "descEn": "Draws every loose item within twelve blocks to the caster's hand and clears its pickup delay.",
+      "typeEn": "Instant"
     },
     {
       "slug": "sharingan",
@@ -1373,7 +1479,9 @@
       "desc": "Читает цель под прицелом и снимает слепоту иллюзии с самого кастера.",
       "secret": "java:191-203`)",
       "skillPath": "sharingan_base",
-      "skillCost": 24
+      "skillCost": 24,
+      "descEn": "Opens the Sharingan: read a target's health, armour and effects, and shake off illusions and blindness.",
+      "typeEn": "Toggle"
     },
     {
       "slug": "amaterasu",
@@ -1382,17 +1490,19 @@
       "nameEn": "Amaterasu",
       "categoryId": "dojutsu",
       "category": "Додзюцу",
-      "combo": "3113",
-      "comboLetters": "BCCB",
+      "combo": "1323",
+      "comboLetters": "CBVB",
       "comboInput": "hold",
       "type": "Мгновенный",
       "cost": "150",
       "cooldown": "",
       "node": "",
-      "desc": "Тап назначает цель чёрному пламени, удержание — дышит; без Шарингана то же комбо даёт огненное дыхание. Поджигает цель чёрным пламенем на 6–14 минут (по освоению): каждый тик 5–10 урона плюс 1 % текущего HP. Поток и конус обрываются на первом блоке — цели за стеной или печкой не загораются (проверка видимости до глаз каждой цели). Греет одну печь под прицелом — ванильную и модовую (признаётся по инвентарю с рецептом плавки или «печному» id); с топливом плавка вдвое быстрее, топливо тратится вдвое быстрее. КД 20 с.",
+      "desc": "Тап назначает цель чёрному пламени, удержание — дышит; Шаринган закрыт или Аматэрасу не изучена — то же комбо даёт огненное дыхание. Поджигает цель чёрным пламенем на 6–14 минут (по освоению): каждый тик 5–10 урона плюс 1 % текущего HP. Поток и конус обрываются на первом блоке — цели за стеной или печкой не загораются (проверка видимости до глаз каждой цели). Греет одну печь под прицелом — ванильную и модовую (признаётся по инвентарю с рецептом плавки или «печному» id); с топливом плавка вдвое быстрее, топливо тратится вдвое быстрее. КД 20 с.",
       "secret": "** Тап 150 чакры / КД 20 с, канал 2/тик без КД; при открытом Риннегане тап дешевле на 30 %\n  (105). Поджигает печку под прицелом до 24 блоков (`AmaterasuAbility.java:81-117`). С освоением\n  (эффективным, с учётом Огненного дыхания и Шарингана) горение 6→14 мин, урон 3→5/с, поджог 4→8,\n  печка 20→60 с и +6→+12 прогресса плавки за тик; суммарный урон горения ограничен ×1.75 от базы\n  (`AmaterasuEvents.ignite`, теги `narutomod:amaterasu_until`/`_damage`). Печка без топлива работает\n  на одном пламени (`litTime ≥ 40`); если в слоте топлива есть горючее, огонь поддувает — прогресс\n  плавки вдвое выше (`+12→+24`), а топливо тратится вдвое быстрее (`util/FurnaceHeat`). Модовая\n  печь со своей блок-сущностью (не наследник `AbstractFurnaceBlockEntity`) ускоряется доп. тиками\n  своего тикера: `max(1, cook/2)` = 3…6 полных тиков за игровой тик, прогресс и её собственное\n  топливо идут вместе (`FurnaceHeat#overheat` + `FurnaceHeat#driveHeatedMachines`, тикер берётся\n  у блока через `EntityBlock#getTicker`; миксин на `Level` убран — 30.11.2026 он не ускорял\n  `ironfurnaces`, см. `notes/journal/2026-11-30-furnace-modded.md`)",
       "skillPath": "sharingan_amaterasu",
-      "skillCost": 64
+      "skillCost": 64,
+      "descEn": "Sets the creature you are looking at alight with black flame that ignores water and fire resistance and burns for ten seconds. Tap to fix it on one target; hold to breathe it as a cone, which costs no cooldown. The cone also melts items on the ground, 3 to 10 a second by mastery. It needs the fire breath: black fire is fire chakra cut by the eye. Together with Kagutsuchi and an open Sharingan, Amaterasu turns the fireball, the flame wave and the flame fist blue-black.",
+      "typeEn": "Instant"
     },
     {
       "slug": "tsukuyomi",
@@ -1411,7 +1521,9 @@
       "desc": "Держит разум под вашим взглядом в секунде ада: 6 → 9 урона по освоению, слепота, тьма, тошнота, слабость, усталость, голод и полная неподвижность (Замедление VII); пока метка держится, жертва не лечится. Дальность 12 → 30 блоков. КД 40 с. Узел 60",
       "secret": null,
       "skillPath": "sharingan_tsukuyomi",
-      "skillCost": 60
+      "skillCost": 60,
+      "descEn": "Holds the mind you are looking at: range grows from 12 to 30 blocks, and the victim is left blind, in darkness, nauseous, weak, exhausted and hungry, and rooted in place. No health regenerates while the illusion lasts; power and duration grow with mastery, damage from 6 to 9.",
+      "typeEn": "Instant"
     },
     {
       "slug": "izanagi",
@@ -1430,7 +1542,9 @@
       "desc": "Тратит глаз, чтобы переписать собственную смерть: пять секунд следующий смертельный удар не проходит, оставляя вас с 40% здоровья и слепым на сорок пять секунд. КД 40 с. Узел 64",
       "secret": null,
       "skillPath": "sharingan_izanagi",
-      "skillCost": 64
+      "skillCost": 64,
+      "descEn": "Spends the eye to rewrite your own death: the next killing blow is refused at any moment, however long it takes. Leaves you at 40% health, blind for forty-five seconds with no way to shake it off, and untouchable for thirty seconds; the Sharingan is burned out for ten minutes, five when mastered.",
+      "typeEn": "Instant"
     },
     {
       "slug": "izanami",
@@ -1449,7 +1563,9 @@
       "desc": "Стихия Жара: Хало-Харрикейн. Короткий тап по комбо Расенсюрикена выковывает чёрный сюрикен (8 использований, с освоением до 12; больше одного в инвентаре быть не может). Урон в ближнем бою — 30 до зачарований и 1,5 % максимума ХП цели, удар поджигает цель Аматэрасу; ПКМ бросает его как Расенсюрикен — диск подхватывает цель, поднимает и разлетается чёрным огнём, поджигая всё в зоне; бросок наносит ×2 урона обычного Расенсюрика (с освоением до ×3). Урон растёт от освоения Расенсюрикена и самой техники (до +50 %). Сюрикен живёт, пока открыт Шаринган: с закрытым глазом все копии рассыпаются дымом. КД 20 с. Цена — доля пула: до 80 % максимума чакры, освоение и узлы дерева режут её дальше, в Режиме Мудреца ещё ×0,8. Узел 58",
       "secret": null,
       "skillPath": "sharingan_izanami",
-      "skillCost": 58
+      "skillCost": 58,
+      "descEn": "Forge the black shuriken: eight blows or throws, a blow setting the target alight with Amaterasu, a right-click throwing it as a Rasenshuriken that carries its catch into the air and comes apart in black fire. No combo of its own: a short tap of the Rasenshuriken combo forges it, a full hold still throws the ordinary disc. It needs both the Rasenshuriken and Amaterasu - the disc gives the shape, the black flame the filling. It holds only while the Sharingan is open: the moment the eye shuts, the weapon comes apart.",
+      "typeEn": "Instant"
     },
     {
       "slug": "kotoamatsukami",
@@ -1468,7 +1584,9 @@
       "desc": "Убеждает существо под вашим взглядом, что вы его союзник, на тридцать минут (45 секунд с освоением): оно не возьмёт вас в цели и бьёт ваших врагов. Боссов (тег forge:bosses: Иссушитель, Дракон Края, Варден, Древний страж и модовые) не берёт вовсе; обычные мобы — до 50× максимума HP кастера. Приручения нет. КД 40 с. Узел 64",
       "secret": "** Ровно 10 минут (12000 тиков) и КД не сокращается освоением; берёт только `Mob`\n  с текущим HP ≤ 250 в 10 блоках; метка переживает выгрузку чанков (`KotoamatsukamiAbility.java:57-187`).\n  **⚠ lang** обещает «six seconds»",
       "skillPath": "sharingan_kotoamatsukami",
-      "skillCost": 64
+      "skillCost": 64,
+      "descEn": "Plants a belief in a mob within 10 blocks: for thirty minutes (up to forty-five with mastery) it will neither target nor strike you, turns on your enemies and follows you. Bounty bosses of tiers 1-4 cannot resist it; vanilla bosses, tier 5 bounties and ordinary mobs tougher than fifty times your own maximum health can. The belief survives your own blows. Costs 120 chakra; cooldown ten minutes.",
+      "typeEn": "Instant"
     },
     {
       "slug": "kurai",
@@ -1487,7 +1605,9 @@
       "desc": "Гасит свет в одном разуме: четыре секунды слепоты и три секунды помрачения, без единой раны. КД 30 с. Узел 42",
       "secret": "** Слепота 80 тиков + тошнота 60 тиков, 12 блоков, урона нет (`KuraiAbility.java:51-137`)",
       "skillPath": "sharingan_kurai",
-      "skillCost": 42
+      "skillCost": 42,
+      "descEn": "Puts out the lights in one mind: blindness from thirty seconds to two minutes and confusion from twenty-two seconds to ninety, with no wound left behind. The wait between casts shortens with mastery and is gone from the halfway point.",
+      "typeEn": "Instant"
     },
     {
       "slug": "suggestion",
@@ -1506,7 +1626,9 @@
       "desc": "Заставляет существо перед вами забыть вас на восемь секунд. Торговцу уступает в цене: от 30 % скидки на нуле освоения до 75 % на полном (цена — четверть запрошенной, минимум 1 предмет); с 50 % освоения каст сбрасывает «Кончилось» у всех распроданных офферов торговца. КД 20 с. Узел 34",
       "secret": null,
       "skillPath": "sharingan_suggestion",
-      "skillCost": 34
+      "skillCost": 34,
+      "descEn": "Makes the creature before you forget you for eight seconds, or a trader offer a lower price the better you and your Sharingan know the trick: from a third off at first down to three quarters off at full mastery. From half mastery it also restocks a trader's sold-out offers.",
+      "typeEn": "Instant"
     },
     {
       "slug": "chakra_trail",
@@ -1525,7 +1647,9 @@
       "desc": "Отмечает тело чакрой, которую Шаринган видит сквозь стены тридцать секунд. КД 15 с. Узел 30",
       "secret": null,
       "skillPath": "sharingan_chakra_trail",
-      "skillCost": 30
+      "skillCost": 30,
+      "descEn": "Marks a body with chakra the Sharingan can follow through walls for thirty seconds.",
+      "typeEn": "Instant"
     },
     {
       "slug": "susanoo",
@@ -1544,7 +1668,9 @@
       "desc": "Рёбра бога, надетые как стойка: удары приходятся по каркасу, а не по телу, ценой чакры каждый тик — и самого глаза после полутора минут непрерывного использования: на полном Шарингане пятнадцать минут, а с 90 % освоения выгорание отключается совсем, и держит рёбра только чакра. По чакре рампа замедлена в 2,5 раза, база гаснет до половины на полном освоении: типовой билд держится ~12 минут, предельный — ~28,5 (60-минутный потолок). Узел 70",
       "secret": "** Пул поглощения 40–160 HP, восстановление ~20 тиков, перезарядка 3 с; с активным Кагуцути\n  любой контактный удар (в обе стороны) поджигает цель (`SharinganAdvancedEvents.java:223-239`)",
       "skillPath": "sharingan_susanoo",
-      "skillCost": 70
+      "skillCost": 70,
+      "descEn": "The ribcage of a god, worn as a stance: chakra stands around the body as a solid shell. While it holds, blows spend the shell instead of your health, and the ribs mend it back to full as long as they stand. The pool grows with Sharingan mastery - 40 at first, up to 160 when mastered - a broken shell stays down for three seconds, and a full mend takes about twenty. It runs while chakra is paid; from 90% mastery the eye no longer burns out.",
+      "typeEn": "Toggle"
     },
     {
       "slug": "illusory_double",
@@ -1563,7 +1689,9 @@
       "desc": "Оставить копию себя там, где вас нет. У неё нет снаряжения, и она никому не может навредить, но всё, что охотилось на вас, пятнадцать секунд (дольше с освоением) бросается на неё — и только Шаринган видит, что это такое на самом деле. КД 12 с. Узел 44",
       "secret": "** Живёт 15 с, 40 HP, мобы в 16 блоках переключаются на него, урона не наносит.\n  **⚠ lang** обещает шесть секунд (`IllusoryDoubleAbility.java:45-66`)",
       "skillPath": "sharingan_illusory_double",
-      "skillCost": 44
+      "skillCost": 44,
+      "descEn": "Leaves a copy of yourself where you are not. It carries no gear, cannot hurt anything and comes apart in a few blows (40 health), but for 15 seconds - longer with mastery - every mob within 16 blocks that picks you as a target lunges at it instead, and only the Sharingan sees it for an illusion.",
+      "typeEn": "Instant"
     },
     {
       "slug": "byakugan",
@@ -1582,7 +1710,9 @@
       "desc": "Круговое зрение: все живые тела в 16 блоках видны сквозь стены.",
       "secret": "java:191-203`)",
       "skillPath": "byakugan_base",
-      "skillCost": 24
+      "skillCost": 24,
+      "descEn": "Opens the Byakugan: see living things and chakra through walls all around you. While it is open, the mouse wheel draws the world closer, up to ten times.",
+      "typeEn": "Toggle"
     },
     {
       "slug": "rotation",
@@ -1601,7 +1731,9 @@
       "desc": "Рвёт снаряды и отбрасывает всё живое в 5 блоках. КД 8 с.",
       "secret": null,
       "skillPath": "byakugan_rotation",
-      "skillCost": 56
+      "skillCost": 56,
+      "descEn": "Spin with chakra to destroy incoming projectiles and throw back everything standing close. A tap instead strips your debuffs and hands them to the next body you strike.",
+      "typeEn": "Instant"
     },
     {
       "slug": "sixty_four_palms",
@@ -1620,7 +1752,9 @@
       "desc": "Фиксирует тело перед собой и проводит по нему всю кату: ладонь каждые четыре тика, всего шестьдесят четыре, каждая забирает чакру и запечатывает тенкецу, а после последней тело остаётся обессиленным и медленным. КД 12 с. Узел 44",
       "secret": null,
       "skillPath": "byakugan_sixty_four",
-      "skillCost": 44
+      "skillCost": 44,
+      "descEn": "Fixes on the body in front of the caster and walks the whole kata into it: a palm every four ticks, sixty-four in all, each taking chakra and closing the tenketsu until the last leaves the body weak and slow.",
+      "typeEn": "Channel"
     },
     {
       "slug": "palm_lance",
@@ -1639,7 +1773,9 @@
       "desc": "Рывок ладонью по линии взгляда: заклинателя несёт к цели, а цель получает удар, отбрасывается и замедляется. КД 10 с. Узел 34",
       "secret": "** Волна растёт 5→8 блоков, полуугол 15→30°, пробивает +0.15×брони и сливает 6 чакры;\n  взмах стоит 8 стамины (`JukenEvents.java:33-177`)",
       "skillPath": "byakugan_palm",
-      "skillCost": 30
+      "skillCost": 30,
+      "descEn": "A lunging palm down the line of sight: the caster is carried into the target, which is struck, thrown back and left slow.",
+      "typeEn": "Instant"
     },
     {
       "slug": "air_palm",
@@ -1658,7 +1794,9 @@
       "desc": "Клин чакры, вытолкнутый из ладони: всё в конусе на шесть блоков отбрасывается, теряет чакру и слабеет на три секунды. КД 6 с. Узел 34",
       "secret": null,
       "skillPath": "byakugan_air_palm",
-      "skillCost": 34
+      "skillCost": 34,
+      "descEn": "A wedge of chakra pushed out of the hand: everything in a six-block cone is thrown back, drained of chakra and left weak for three seconds.",
+      "typeEn": "Instant"
     },
     {
       "slug": "chakra_grip",
@@ -1677,7 +1815,9 @@
       "desc": "Удерживает одно тело на месте и вытягивает из него чакру, пока рука сжата. Узел 34",
       "secret": null,
       "skillPath": null,
-      "skillCost": null
+      "skillCost": null,
+      "descEn": "Holds one body in place and leaks its chakra for as long as the hand stays closed.",
+      "typeEn": "Channel"
     },
     {
       "slug": "circular_block",
@@ -1696,7 +1836,9 @@
       "desc": "Вращающееся кольцо чакры вокруг тела: два удара из пяти отводятся, а нападающего отбрасывает от круга. Узел 32",
       "secret": null,
       "skillPath": "byakugan_circular_block",
-      "skillCost": 32
+      "skillCost": 32,
+      "descEn": "A turning ring of chakra around the body: two blows in five are turned away and their thrower is shoved off the circle.",
+      "typeEn": "Toggle"
     },
     {
       "slug": "juken_stance",
@@ -1715,7 +1857,9 @@
       "desc": "Круг удерживается вокруг тела: блок дополнительной досягаемости, а каждая попавшая ладонь бьёт по тенкецу цели вдвое сильнее, пока глаз открыт. Узел 34",
       "secret": null,
       "skillPath": null,
-      "skillCost": null
+      "skillCost": null,
+      "descEn": "Works only while the Byakugan is open. Every blow sends out a wave of chakra, burns the enemy's chakra and ignores part of their armour.",
+      "typeEn": "Toggle"
     },
     {
       "slug": "eight_trigrams_collapse",
@@ -1734,7 +1878,9 @@
       "desc": "Восемь ладоней одним движением: всё в полосе шириной три и глубиной восемь блоков перед заклинателем получает удар, взлетает в воздух и замедляется. КД 18 с. Узел 48",
       "secret": null,
       "skillPath": "byakugan_collapse",
-      "skillCost": 48
+      "skillCost": 48,
+      "descEn": "Eight palms walked in one motion: everything in a three-wide, eight-deep lane in front of the caster is struck, thrown into the air and left heavy.",
+      "typeEn": "Instant"
     },
     {
       "slug": "byakugan-skrytaya",
@@ -1753,7 +1899,9 @@
       "desc": "Прижимает невидимую печать к грани блока перед заклинателем. Она ждёт минуту и срабатывает на первом теле, которое не принадлежит заклинателю. КД 20 с. Узел 34",
       "secret": null,
       "skillPath": "byakugan_eye",
-      "skillCost": 48
+      "skillCost": 48,
+      "descEn": "Opens the Byakugan: see living things and chakra through walls all around you. While it is open, the mouse wheel draws the world closer, up to ten times.",
+      "typeEn": "Instant"
     },
     {
       "slug": "byakugan-zrenie",
@@ -1772,7 +1920,9 @@
       "desc": "Читает тела так, как читает медик: у всего живого в шестнадцати блоках видны остаток здоровья и число наложенных эффектов, а тела внутри поля восьми триграмм получают полосу здоровья. Узел 28",
       "secret": null,
       "skillPath": "byakugan_eye",
-      "skillCost": 48
+      "skillCost": 48,
+      "descEn": "Opens the Byakugan: see living things and chakra through walls all around you. While it is open, the mouse wheel draws the world closer, up to ten times.",
+      "typeEn": "Toggle"
     },
     {
       "slug": "byakugan-mekhanizmov",
@@ -1791,7 +1941,9 @@
       "desc": "Чтение ловушкарства: нажимные плиты, растяжки, заряды, спавнеры и любая тара в десяти блоках видны сквозь стены десять секунд. КД 15 с. Узел 30",
       "secret": null,
       "skillPath": "byakugan_eye",
-      "skillCost": 48
+      "skillCost": 48,
+      "descEn": "Opens the Byakugan: see living things and chakra through walls all around you. While it is open, the mouse wheel draws the world closer, up to ten times.",
+      "typeEn": "Instant"
     },
     {
       "slug": "byakugan-vzglyad",
@@ -1810,7 +1962,9 @@
       "desc": "Взгляд сквозь камень: все полости, жилы воды и карманы лавы в двадцати блоках на восемь секунд обводятся рамками перед глазами заклинателя. КД 20 с. Узел 36",
       "secret": null,
       "skillPath": "byakugan_eye",
-      "skillCost": 48
+      "skillCost": 48,
+      "descEn": "Opens the Byakugan: see living things and chakra through walls all around you. While it is open, the mouse wheel draws the world closer, up to ten times.",
+      "typeEn": "Instant"
     },
     {
       "slug": "byakugan-dalnee",
@@ -1829,7 +1983,9 @@
       "desc": "Сужает взгляд до одной далёкой точки. Больше ничего не даёт, пока удерживается. Узел 30",
       "secret": null,
       "skillPath": "byakugan_eye",
-      "skillCost": 48
+      "skillCost": 48,
+      "descEn": "Opens the Byakugan: see living things and chakra through walls all around you. While it is open, the mouse wheel draws the world closer, up to ten times.",
+      "typeEn": "Toggle"
     },
     {
       "slug": "byakugan-skvoz",
@@ -1848,7 +2004,9 @@
       "desc": "Отмечает невидимых и скрытых хенге в пределах досягаемости глаза, чтобы их было видно сквозь стены. Узел 28",
       "secret": null,
       "skillPath": "byakugan_eye",
-      "skillCost": 48
+      "skillCost": 48,
+      "descEn": "Opens the Byakugan: see living things and chakra through walls all around you. While it is open, the mouse wheel draws the world closer, up to ten times.",
+      "typeEn": "Toggle"
     },
     {
       "slug": "dimension_step",
@@ -1867,7 +2025,9 @@
       "desc": "Шаг до 12 блоков по взгляду сквозь стены. КД 60 с.",
       "secret": null,
       "skillPath": "dharma_gate",
-      "skillCost": 56
+      "skillCost": 56,
+      "descEn": "Opens a gate into your pocket cube and remembers the way back. Walking into it takes you there; casting again from inside brings you back, free and even while the gate is on cooldown.",
+      "typeEn": "Instant"
     },
     {
       "slug": "sewing_lock",
@@ -1886,7 +2046,9 @@
       "desc": "Пришивает дверь, калитку, люк, сундук или бочку к раме: шов держится, пока зажаты клавиши, и ещё 30 с после отпускания; тап распускает свой шов. КД 15 с. Узел 28",
       "secret": null,
       "skillPath": "dharma_lock",
-      "skillCost": 36
+      "skillCost": 36,
+      "descEn": "Hold: sew a door, gate, lid or chest to its frame for as long as you keep holding - paid once, free afterwards. A tap cuts the seam loose again. On a block that is not a door, gate, lid or chest a tap shears the block itself, which comes away whole.",
+      "typeEn": "Instant"
     },
     {
       "slug": "sewing_pocket",
@@ -1905,7 +2067,9 @@
       "desc": "Вырезает эндер-сундук из шва рядом с вами и держит его открытым десять секунд. КД 30 с. Узел 30",
       "secret": null,
       "skillPath": "dharma_pocket",
-      "skillCost": 40
+      "skillCost": 40,
+      "descEn": "Cut an ender chest out of the seam beside you and hold it open for ten seconds.",
+      "typeEn": "Instant"
     },
     {
       "slug": "kagutsuchi",
@@ -1924,7 +2088,9 @@
       "desc": "Тап на этом комбо — Котоамацуками; шифт Кагуцути тушит все чёрные огни в округе. КД 6 с.",
       "secret": "** Радиус 12; с открытым Ринне-Шаринганом цена ×0.7; тушение — Shift\n  (`KagutsuchiAbility.java:46-179`)",
       "skillPath": "sharingan_kagutsuchi",
-      "skillCost": 72
+      "skillCost": 72,
+      "descEn": "Shapes the black flame of Amaterasu: scatters it onto everyone around, or snuffs it out on everyone while sneaking. While the Sharingan is open, knowing both Amaterasu and Kagutsuchi turns the fireball, the flame wave and the flame fist blue-black.",
+      "typeEn": "Instant"
     },
     {
       "slug": "senrigan",
@@ -1943,7 +2109,9 @@
       "desc": "Самый дешёвый глаз: сам силы не даёт, но открывает вселение в клона и полёт.",
       "secret": "java:191-203`)",
       "skillPath": "senrigan_eye",
-      "skillCost": 48
+      "skillCost": 48,
+      "descEn": "Opens the Senrigan, the far eye: the gate for seeing and acting through your clones. While the eye is open, any trader you speak to offers their goods at a single item's price.",
+      "typeEn": "Toggle"
     },
     {
       "slug": "senrigan_sight",
@@ -1962,7 +2130,9 @@
       "desc": "Вселяется в своего клона: кастер встаёт на его место и дерётся его телом. Возврат — повторный каст.",
       "secret": null,
       "skillPath": "senrigan_sight",
-      "skillCost": 56
+      "skillCost": 56,
+      "descEn": "Takes over one of your shadow clones: you fight from its position with your own hands and inventory.",
+      "typeEn": "Instant"
     },
     {
       "slug": "senrigan_flight",
@@ -1981,7 +2151,9 @@
       "desc": "Держит кастера в воздухе, пока открыт любой глаз. Полёт возвращается в исходное состояние при выключении.",
       "secret": "1 чакры/тик вместо 0.3, Shift снимает (`SenriganFlightAbility.java:37-102`)",
       "skillPath": "senrigan_flight",
-      "skillCost": 56
+      "skillCost": 56,
+      "descEn": "Levitation of the Senrigan: a toggle that lends flight while the eye is open. 0.3 chakra a tick is paid only while the body is held up in the air (free on the ground, while jumping or falling). Double jump stays a normal double jump: after it, press jump in the air once more to start flying; sneak to touch down.",
+      "typeEn": "Toggle"
     },
     {
       "slug": "genjutsu",
@@ -2000,7 +2172,9 @@
       "desc": "Моб 30 секунд видит врагами своих же и не может выбрать целью игрока. Дальность — 24 блока. Длительность растёт от глаза: Шаринган ×2 → ×3, Риннеган ×3 → ×5. Под Риннеганом жертва получает Силу II и Скорость I на всё время иллюзии, а когда она кончается сама — моб умирает и приносит втрое больше опыта (досрочное снятие Кай и смерть от чужой руки — нет). Кастер видит над жертвой имя и таймер m:ss, последние 10 секунд красные; другие игроки ничего не видят. На союзника иллюзия не ложится — мод назовёт, кто на вашей стороне.",
       "secret": "java:36-109`).\n\n## Клоны",
       "skillPath": "mind_genjutsu",
-      "skillCost": 20
+      "skillCost": 20,
+      "descEn": "Hold the seal to take hold of the mob under your gaze. Past half mastery the held seal catches every mob in your line of sight, and the longer it is held the longer the illusion lingers. Under an open Sharingan the illusion lasts twice as long (three times at full eye mastery); under the Rinnegan, three times as long (five times at full). A Rinnegan victim is given Strength II and Speed I, and when the illusion lets go it dies and yields three times the experience.",
+      "typeEn": "Instant"
     },
     {
       "slug": "henge",
@@ -2019,7 +2193,9 @@
       "desc": "Облик цели на 60 секунд: скин другого игрока или модель моба. КД 5 с, дальность 16 блоков. Облик видят и другие игроки: сервер рассылает его наблюдателям (при входе в зону видимости, на логине и при смене измерения), поэтому личина, лягушка и подменённый ник видны всем. С опцией hengeReactionsEnabled облик монстра пугает жителей и злит железных големов.",
       "secret": "по умолчанию): монстр-маска пугает жителей в 8 блоках и злит железных големов\n  в 12 (`HengeReactions.java:37-77`)",
       "skillPath": "mind_henge",
-      "skillCost": 20
+      "skillCost": 20,
+      "descEn": "Copies the shape and name of the player or mob you are looking at for a minute. A disguise, not a real change.",
+      "typeEn": "Instant"
     },
     {
       "slug": "smoke_screen",
@@ -2038,7 +2214,9 @@
       "desc": "Облако на 8 секунд: мобы внутри теряют цель и не могут взять новую. КД 20 с.",
       "secret": null,
       "skillPath": "mind_smoke",
-      "skillCost": 34
+      "skillCost": 34,
+      "descEn": "Bursts a bank of smoke that hides everyone inside it, yourself included. Good for breaking a chase or a line of sight.",
+      "typeEn": "Instant"
     },
     {
       "slug": "silence",
@@ -2057,7 +2235,9 @@
       "desc": "Шаги и удары не слышны: скалк, шрикеры и Хранитель молчат, мобы замечают только в упор (8 блоков).",
       "secret": null,
       "skillPath": "mind_silence",
-      "skillCost": 18
+      "skillCost": 18,
+      "descEn": "A toggle that swallows the noise you make: sculk sensors, shriekers and the warden no longer hear your steps or jumps.",
+      "typeEn": "Toggle"
     },
     {
       "slug": "kai",
@@ -2076,7 +2256,9 @@
       "desc": "Развеять иллюзию на себе и на всех союзниках рядом. КД 8 с. Узел 22",
       "secret": null,
       "skillPath": "mind_kai",
-      "skillCost": 22
+      "skillCost": 22,
+      "descEn": "Break an illusion on yourself and on every ally beside you.",
+      "typeEn": "Instant"
     },
     {
       "slug": "face_swap",
@@ -2095,7 +2277,9 @@
       "desc": "Жертва видит ваше лицо на каждом, кто рядом, слепнет и теряет равновесие, а вы остаётесь невидимы шесть секунд. Работает, только если сервер разрешает иллюзии на игроков. КД 30 с. Узел 38",
       "secret": null,
       "skillPath": "mind_genjutsu",
-      "skillCost": 20
+      "skillCost": 20,
+      "descEn": "The victim sees your face on every other body, is left blind and reeling, and you go unseen for six seconds. Only works when the server allows illusions on players.",
+      "typeEn": "Instant"
     },
     {
       "slug": "player_genjutsu",
@@ -2114,12 +2298,14 @@
       "desc": "Обращает иллюзию на другого ниндзя: тьма, головокружение и сбитый ритм на несколько секунд. Работает только если сервер разрешает иллюзии на игроков. КД 30 с. Узел 36",
       "secret": null,
       "skillPath": "mind_genjutsu",
-      "skillCost": 20
+      "skillCost": 20,
+      "descEn": "Turns the illusion on another ninja: darkness, vertigo and a broken rhythm for a few seconds. Only works when the server allows illusions on players.",
+      "typeEn": "Instant"
     },
     {
       "slug": "mind_transfer",
       "id": "mind_transfer",
-      "name": "Перенос разума",
+      "name": "Переселение разума",
       "nameEn": "Mind Transfer",
       "categoryId": "illusion",
       "category": "Иллюзии и превращения",
@@ -2130,10 +2316,12 @@
       "cost": "35",
       "cooldown": "",
       "node": "",
-      "desc": "Вселение клана Яманака: разум на двадцать секунд уходит в существо из прицела, а собственное тело остаётся стоять без защиты и получает двойной урон. КД 30 с. Узел 46",
-      "secret": "75), слабое носится 400 тиков (мин. 60),\n  промах — КД 200 тиков; тело масштабируется 0.4–4 (`MindTransferManager.java`)",
+      "desc": "Вселение клана Яманака: импульс чакры летит прямо вперёд и, если попадёт в живое тело, разум уходит в него. Чем слабее тело, чем больше у кастера запас чакры, купленных узлов и преимущество в здоровье, тем дольше он его носит; сильные тела выбрасывают разум за пару секунд. Собственное тело кастера остаётся стоять там, где разум его покинул, и получает каждый удар, который принимает занятое тело. КД 30 с. Узел 46",
+      "secret": "Длительность ношения тела растёт от отношения здоровья кастера к здоровью тела, чакра и дерево дают по до ×1,8, освоение ×1,5, потолок десять минут",
       "skillPath": "mind_transfer",
-      "skillCost": 46
+      "skillCost": 46,
+      "descEn": "The Yamanaka transfer: a pulse of chakra flies straight ahead and, if it strikes a living body, the mind goes into it. The frailer the body, and the larger the caster's chakra pool, purchased tree nodes and health advantage, the longer the hold lasts; strong bodies throw the mind out in a couple of seconds. The caster's own body stands empty where the mind left it and shares every blow the worn body takes.",
+      "typeEn": "Channel"
     },
     {
       "slug": "kamae",
@@ -2152,7 +2340,9 @@
       "desc": "Три стойки меча — верхняя, средняя и нижняя. Каждое поднятие клинка переводит на следующую: верхняя даёт десятую часть урона, средняя — сопротивление, нижняя — десятую часть скорости. Тратит выносливость каждый тик и требует меч в руке. Убранный меч стойку не снимает: дары действуют только пока клинок в основной руке, а с возвращением та же стойка возобновляется сразу, без платы за открытие. Начать стойку без меча нельзя.",
       "secret": null,
       "skillPath": "ken_kamae",
-      "skillCost": 30
+      "skillCost": 30,
+      "descEn": "The three guards of the sword - high, middle and low. Each raising steps on to the next: high adds a tenth of damage, middle gives resistance, low gives a tenth of speed. Costs stamina every tick while a blade is in hand; sheathing the blade holds the guard but withholds its gift.",
+      "typeEn": "Toggle"
     },
     {
       "slug": "blade_parry",
@@ -2171,7 +2361,9 @@
       "desc": "Меч наготове: больше трети ударов уходят в сторону, а тот, кто замахнулся клинком, получает ответный удар (4 урона). ПКМ с катаной поднимает тот же клинок в парирующую стойку (8 стамины на подъём, окно 1,5 с, откат 1 с): следующий удар гасится целиком. Клоны парируют, если узел выучен на теле владельца и меч в руке клона; платят из своего уменьшенного запаса стамины.",
       "secret": null,
       "skillPath": "taijutsu_blade_parry",
-      "skillCost": 30
+      "skillCost": 30,
+      "descEn": "Raise the blade with a right click - a mod sword or a katana: the next blow or projectile is turned aside and answered with a cut of your own. Costs stamina.",
+      "typeEn": "Toggle"
     },
     {
       "slug": "kesa_giri",
@@ -2190,7 +2382,9 @@
       "desc": "Диагональный разрез на сто двадцать градусов на дистанции меча: до трёх тел получают шесть урона, четверть которого проходит сквозь броню.",
       "secret": null,
       "skillPath": "ken_kesa_giri",
-      "skillCost": 26
+      "skillCost": 26,
+      "descEn": "A diagonal cut across a hundred and twenty degrees at sword distance: up to three bodies take damage, a quarter of it straight through armour. Needs a sword in the main hand - a wooden one gives six, a diamond one twice that, and Sharpness adds more.",
+      "typeEn": "Instant"
     },
     {
       "slug": "kusa_giri",
@@ -2209,7 +2403,9 @@
       "desc": "Удар косой: веер ±40°, дальность 6 → 30 блоков с удержанием, дуга наклоняется вместе со взглядом. Срезает спелые посевы, кусты, листву и паутину, как будто собрано руками. Камень, почва и стволы остаются на месте.",
       "secret": null,
       "skillPath": "ken_kusa_giri",
-      "skillCost": 24
+      "skillCost": 24,
+      "descEn": "A scythe stroke through an 80-degree fan 6 blocks deep and 3 blocks tall; holding the seal extends it a block every two ticks, up to 30 at full mastery. It takes only ripe crops, flowers, bushes and leaves, as if picked by hand, and leaves stone, soil and trunks alone. Costs 12 stamina and 1 a tick while held; a stroke that really cuts something starts a 5-second cooldown.",
+      "typeEn": "Instant"
     },
     {
       "slug": "vacuum_blade",
@@ -2228,7 +2424,9 @@
       "desc": "Полумесяц ветра, срезанный с кромки клинка: короткий конус перед собой, четверть разреза проходит сквозь броню, а рана продолжает кровоточить.",
       "secret": null,
       "skillPath": "taijutsu_vacuum_blade",
-      "skillCost": 32
+      "skillCost": 32,
+      "descEn": "A crescent of wind drawn off the edge of the blade: a short cone is opened and part of the cut passes through armour. The sharper the blade, the deeper the cut: damage scales with the sword in hand.",
+      "typeEn": "Instant"
     },
     {
       "slug": "bleeding_blade",
@@ -2247,7 +2445,9 @@
       "desc": "Кромка, оставленная в ране: каждый разрез кровоточит пять секунд после того, как клинок уже ушёл.",
       "secret": null,
       "skillPath": "ken_bleeding_blade",
-      "skillCost": 34
+      "skillCost": 34,
+      "descEn": "The edge left in the wound: every cut keeps bleeding for five seconds after the blade has moved on.",
+      "typeEn": "Toggle"
     },
     {
       "slug": "elemental_edge",
@@ -2266,7 +2466,9 @@
       "desc": "Собственная стихия заклинателя в стали: каждый удар добавляет два урона этой стихией сквозь броню и оставляет цель горящей, промокшей или высушенной. Не даёт носителю замерзать.",
       "secret": null,
       "skillPath": "ken_elemental_edge",
-      "skillCost": 46
+      "skillCost": 46,
+      "descEn": "The caster's nature in steel: each blow adds two damage of that element through armour and leaves the target burning, soaked or parched. Under an open Sharingan the fire edge carries Amaterasu's black flame instead of ordinary fire. Hold Shift when activating to change the blade's element: fire burns, water freezes, wind throws, earth weakens, wood calls lightning.",
+      "typeEn": "Toggle"
     },
     {
       "slug": "chakra_whetstone",
@@ -2285,7 +2487,9 @@
       "desc": "Провести чакру по кромке меча в руке и вернуть четверть его прочности. Десять секунд, прежде чем рука сможет повторить.",
       "secret": null,
       "skillPath": "ken_chakra_whetstone",
-      "skillCost": 26
+      "skillCost": 26,
+      "descEn": "Run chakra along the edge of the held sword and put part of its durability back. A novice restores a twentieth, a master a quarter. Ten seconds before the arm can do it again.",
+      "typeEn": "Instant"
     },
     {
       "slug": "shibuki",
@@ -2304,7 +2508,9 @@
       "desc": "Взрывной меч: ПКМ — запечатанный заряд срабатывает в воздухе перед заклинателем (20–70 урона + 0,5 % максимума HP, радиус 3–4 блока, растут от числа убийств; мир не тронут). Присед+ПКМ — летящий снаряд: 6 блоков/с до 10 с или до стены, взрывы каждые 0,5 с на 15 + 1 % максимума HP в радиусе 2; фаербола нет — снаряд виден по дымному следу и взрывам.",
       "secret": null,
       "skillPath": "ken_shibuki",
-      "skillCost": 44
+      "skillCost": 44,
+      "descEn": "The blast sword's art, used by right-clicking Shibuki: a sealed charge set off in the air in front of the caster. Sneak while right-clicking to fire a beam that scorches everything along its path and detonates in one blast.",
+      "typeEn": "Instant"
     },
     {
       "slug": "hiramekarei",
@@ -2323,7 +2529,9 @@
       "desc": "Молот-клинок на оба плеча: пока удержание длится, каждый удар бьёт в полтора раза сильнее, а с приседом клинок уходит в камень под целью.",
       "secret": null,
       "skillPath": "ken_hiramekarei",
-      "skillCost": 48
+      "skillCost": 48,
+      "descEn": "The hammer-blade's art, used by right-clicking Hiramekarei: for ten seconds every blow lands half again as hard, and sneaking brings it down into the stone under the target.",
+      "typeEn": "Channel"
     },
     {
       "slug": "leap",
@@ -2339,10 +2547,12 @@
       "cost": "15",
       "cooldown": "8 с",
       "node": "",
-      "desc": "Прыжок вверх и вперёд через препятствие с опорой на клинок в руке или на твёрдую землю.",
+      "desc": "Прыжок в направлении взгляда с земли в воздух; с открытыми шестью вратами, Шестями Путями или секунду после отпускания чакра-нити — и из воздуха.",
       "secret": null,
       "skillPath": null,
-      "skillCost": null
+      "skillCost": null,
+      "descEn": "A stamina-powered leap in the direction you are looking, from the ground into the air. For a second after letting go of Chakra Thread it can also be used in the air.",
+      "typeEn": "Instant"
     },
     {
       "slug": "palm_block",
@@ -2361,7 +2571,9 @@
       "desc": "Пустые ладони вместо щита: половина ударов принимается на ладони, а нападающий получает ответ.",
       "secret": null,
       "skillPath": "taijutsu_palm_block",
-      "skillCost": 26
+      "skillCost": 26,
+      "descEn": "Empty hands raised as a guard: half of the blows that land are caught on the palms, and the striker is answered.",
+      "typeEn": "Toggle"
     },
     {
       "slug": "drunken_fist",
@@ -2380,7 +2592,9 @@
       "desc": "Нечитаемое покачивание: каждый четвёртый удар проходит мимо заклинателя, а каждый седьмой его удар — мимо цели.",
       "secret": "java:67-78`).\n\n## Режимы",
       "skillPath": "taijutsu_drunken_fist",
-      "skillCost": 32
+      "skillCost": 32,
+      "descEn": "The unreadable sway: one blow in four goes past the caster, and one in seven of the caster's own misses. Requires a drink of sake first, and the world swims while it is held.",
+      "typeEn": "Toggle"
     },
     {
       "slug": "silence-bezzvuchnoe",
@@ -2399,7 +2613,9 @@
       "desc": "Десять секунд беззвучных шагов и ударов со спины, которые бьют в полтора раза сильнее.",
       "secret": null,
       "skillPath": null,
-      "skillCost": null
+      "skillCost": null,
+      "descEn": "A toggle that swallows the noise you make: sculk sensors, shriekers and the warden no longer hear your steps or jumps.",
+      "typeEn": "Toggle"
     },
     {
       "slug": "projectile_cut",
@@ -2418,7 +2634,9 @@
       "desc": "Серп ветра разрубает стрелы, огненные шары и метательные снаряды, задевая всех в дуге.",
       "secret": null,
       "skillPath": "taijutsu_projectile_cut",
-      "skillCost": 26
+      "skillCost": 26,
+      "descEn": "A scythe of wind that cuts arrows, fireballs and thrown things out of the air and nicks every body in the arc.",
+      "typeEn": "Instant"
     },
     {
       "slug": "flame_fist",
@@ -2437,7 +2655,9 @@
       "desc": "Три горящих удара на длине руки, через четыре тика. Последний поджигает цель: +2 → +12 к удару по освоению, горение 3 → 8 секунд. Не даёт носителю замерзать. Под Шаринганом с Аматэрасу и Кагуцути — сине-чёрная форма: синие частицы, чёрное пламя 4–8 с вместо горения, +25 % к стойке (перезарядки нет).",
       "secret": null,
       "skillPath": "taijutsu_flame_fist",
-      "skillCost": 30
+      "skillCost": 30,
+      "descEn": "A fist wrapped in fire: blows set the target alight, and a mob that strikes you catches fire. Hold to toggle the stance; tap to throw a flame wave. With the Sharingan open and both Amaterasu and Kagutsuchi learned, the flame turns blue-black, blows and counters leave a short black burn, and the stance costs a quarter more.",
+      "typeEn": "Instant"
     },
     {
       "slug": "water_hand",
@@ -2456,7 +2676,9 @@
       "desc": "Плёнка воды на руке: два блока дополнительной досягаемости, толчок каждым ударом и собственный огонь гасится каждый тик.",
       "secret": null,
       "skillPath": "taijutsu_water_hand",
-      "skillCost": 26
+      "skillCost": 26,
+      "descEn": "A film of water worn over the arm: two blocks of extra reach, a push and a water aura that puts out fire, lets you breathe, and hits Nether creatures harder. Passively lets you stand on lava, but only while Water Walk is on. Hold to toggle the stance; tap to throw a water wave.",
+      "typeEn": "Toggle"
     },
     {
       "slug": "size_expansion",
@@ -2475,7 +2697,9 @@
       "desc": "Частичное изменение размера: рука достаёт на два блока дальше, но каждый шаг даётся на треть медленнее.",
       "secret": null,
       "skillPath": null,
-      "skillCost": null
+      "skillCost": null,
+      "descEn": "Partial Multi-Size: the arm reaches two blocks further, and every step costs a third of its pace.",
+      "typeEn": "Toggle"
     },
     {
       "slug": "bone_bullets",
@@ -2494,7 +2718,9 @@
       "desc": "Поток костяных осколков: каждые 3–10 тиков вылетает осколок (7 чакры за штуку), каждый бьёт по первой цели в конусе длиной 24 блока на 4 → 12 урона по освоению. Попадает весь поток: каждый осколок сбрасывает неуязвимость цели, а не один из пяти. Урон несёт кастер как атакующий, поэтому множители режимов (Шесть Путей, Мудрец, плащи) его видят.",
       "secret": null,
       "skillPath": "taijutsu_bone_bullets",
-      "skillCost": 34
+      "skillCost": 34,
+      "descEn": "Hold the seal to fire a stream of bone shards: one a second at first, accelerating to several a second. Each shard costs chakra, so the stream lasts only as long as the pool does.",
+      "typeEn": "Instant"
     },
     {
       "slug": "camellia_dance",
@@ -2513,7 +2739,9 @@
       "desc": "Костяной клинок Кагуя: десять секунд удары наносят на два больше, четверть всего урона проходит сквозь броню, а рана продолжает кровоточить.",
       "secret": null,
       "skillPath": "taijutsu_camellia_dance",
-      "skillCost": 38
+      "skillCost": 38,
+      "descEn": "Grows a bone blade in your hand or pack for a few dozen blows. Each blow hits for two to four more, a quarter of the damage pierces armour and the wound bleeds; mastery makes the blade last longer. It is never repaired or enchanted.",
+      "typeEn": "Instant"
     },
     {
       "slug": "gate_peacock",
@@ -2522,17 +2750,19 @@
       "nameEn": "Eight Gates: Morning Peacock",
       "categoryId": "taijutsu",
       "category": "Тайдзюцу и кендзюцу",
-      "combo": "1332",
-      "comboLetters": "CBBV",
+      "combo": "122",
+      "comboLetters": "CVV",
       "comboInput": "",
       "type": "Мгновенный",
-      "cost": "40",
-      "cooldown": "20 с",
+      "cost": "35",
+      "cooldown": "12 с",
       "node": "",
-      "desc": "Восемь огненных ладоней за один вдох — ценой собственных сил заклинателя.",
+      "desc": "Рывок к цели до 18 блоков и восемь огненных ладоней: 3,0 физ. + 3,0 маг. урона каждая (x8) плюс 4,5 % максимального здоровья цели; соседи в 2 блоках получают 30 % урона. Без цели — рывок вперёд на 8 блоков. Всё масштабируется освоением и числом врат. Нужно 3 врата и 35 стамины. КД 12 секунд.",
       "secret": null,
-      "skillPath": "body_eight_gates",
-      "skillCost": 104
+      "skillPath": "taijutsu_gate_peacock",
+      "skillCost": 44,
+      "descEn": "A dash to a target up to 18 blocks away and eight blazing palms: 3.0 physical + 3.0 magic damage each (x8) plus 4.5% of the target's max health; neighbours within 2 blocks take 30% damage. With no target, dash 8 blocks forward. Everything scales with mastery and the number of Gates. Needs 3 Gates and 35 stamina. Cooldown 12 seconds.",
+      "typeEn": "Instant"
     },
     {
       "slug": "gate_tiger",
@@ -2541,17 +2771,19 @@
       "nameEn": "Eight Gates: Daytime Tiger",
       "categoryId": "taijutsu",
       "category": "Тайдзюцу и кендзюцу",
-      "combo": "2113",
-      "comboLetters": "VCCB",
+      "combo": "313",
+      "comboLetters": "BCB",
       "comboInput": "",
       "type": "Мгновенный",
-      "cost": "35",
+      "cost": "40",
       "cooldown": "15 с",
       "node": "",
-      "desc": "Кулак сжатого воздуха: взрыв на пять блоков отбрасывает тела, не трогая землю.",
+      "desc": "Выстрел сжатого воздуха вперёд по взгляду, без выбора цели: тигр летит до 36 блоков до первого моба или стены. Основная цель получает 50 урона или 7,5 % максимального здоровья (что больше), всё в 4,5 блоках вокруг — половину, всех отбрасывает. Нужны 4 врата и 40 стамины; урон растёт с освоением и числом врат. Блоки не ломает. КД 15 секунд.",
       "secret": null,
-      "skillPath": "body_eight_gates",
-      "skillCost": 104
+      "skillPath": "taijutsu_gate_tiger",
+      "skillCost": 52,
+      "descEn": "A compressed-air shot straight along your look, no target needed: the tiger flies up to 36 blocks until it meets the first mob or wall. The primary target takes 50 damage or 7.5% of its max health, whichever is higher; everything within 4.5 blocks takes half, all of it thrown back. Needs 4 Gates and 40 stamina; damage grows with mastery and the number of Gates. Breaks no blocks. Cooldown 15 seconds.",
+      "typeEn": "Instant"
     },
     {
       "slug": "gate_elephant",
@@ -2560,17 +2792,19 @@
       "nameEn": "Eight Gates: Evening Elephant",
       "categoryId": "taijutsu",
       "category": "Тайдзюцу и кендзюцу",
-      "combo": "1331",
-      "comboLetters": "CBBC",
+      "combo": "321",
+      "comboLetters": "BVC",
       "comboInput": "",
       "type": "Мгновенный",
       "cost": "50",
-      "cooldown": "25 с",
+      "cooldown": "20 с",
       "node": "",
-      "desc": "Последний из трёх: ударная волна на восемь блоков, оставляющая заклинателю лишь два очка здоровья.",
+      "desc": "Последний из трёх: три расходящиеся ударные волны радиусом 8, 9 и 10 блоков. Каждая наносит 24 урона или 4 % максимального здоровья (что больше), поднимает и отбрасывает врагов. Нужны 6 врат и 50 стамины; сжигает 12 процентов максимального здоровья кастера — до 5 процентов с освоением, но не ниже 1 HP. Блоки не ломает. КД 20 секунд.",
       "secret": null,
-      "skillPath": "body_eight_gates",
-      "skillCost": 104
+      "skillPath": "taijutsu_gate_elephant",
+      "skillCost": 60,
+      "descEn": "The last of the three: three expanding shockwaves with radii of 8, 9 and 10 blocks. Each deals 24 damage or 4% of the target's max health, whichever is higher, lifts and throws enemies back. Needs 6 Gates and 50 stamina; burns 12 percent of the caster's max health - down to 5 percent with mastery, never below 1 HP. Breaks no blocks. Cooldown 20 seconds.",
+      "typeEn": "Instant"
     },
     {
       "slug": "chakra_cloak",
@@ -2589,7 +2823,9 @@
       "desc": "Слой чакры поверх кожи: четыре брони и два урона, свечение вас не выдаёт, но другую технику начать нельзя.",
       "secret": "java:83-90,126-144`)",
       "skillPath": null,
-      "skillCost": null
+      "skillCost": null,
+      "descEn": "A shell of chakra over the skin: four armour and two damage, no glow to give you away and no room for another technique. Only the tailed cloak, its bomb, the charging and Sage Mode - and the light basic arts - fit over it.",
+      "typeEn": "Toggle"
     },
     {
       "slug": "curse_seal_one",
@@ -2608,7 +2844,9 @@
       "desc": "Первая стадия печати проклятия: сила, скорость и стойкость, пока хватает чакры, — за здоровье при открытии и половину любого лечения, пока печать держится.",
       "secret": null,
       "skillPath": null,
-      "skillCost": null
+      "skillCost": null,
+      "descEn": "The first stage of the curse seal: strength, speed and toughness for as long as the chakra holds, paid for in health up front and half of every heal while it is open. Mastery softens both prices: healing is cut less and the opening costs less health.",
+      "typeEn": "Toggle"
     },
     {
       "slug": "curse_seal_two",
@@ -2627,7 +2865,9 @@
       "desc": "Носится поверх первой стадии: тяжелее удары, выше прыжок и креативный полёт (двойной прыжок — взлёт, спуск по Shift) — за голод и четверть любого лечения. Плавного падения (Slow Falling) у второй стадии больше нет.",
       "secret": null,
       "skillPath": null,
-      "skillCost": null
+      "skillCost": null,
+      "descEn": "Worn on top of the first stage: heavier blows and a higher leap, paid for in hunger and a quarter of all healing. Mastery eases the hunger and lets more healing through.",
+      "typeEn": "Toggle"
     },
     {
       "slug": "divided_cloak",
@@ -2646,7 +2886,9 @@
       "desc": "Делит чакру сосуда со всеми своими: раз в секунду кастер переливает 1 → 3 чакры каждому союзнику в радиусе 15 → 30 блоков, и каждый союзник получает заёмную регенерацию 15 → 45 чакры в секунду и +100 к запасу чакры (заём истекает через 2 секунды после выхода из радиуса). Союзники также получают Сопротивление I (II с 50 %), Силу I (II с 75 %), Скорость I и Регенерацию I; кастер — броню +2 → +4, урон +1 → +2, скорость +5 % → +10 % и Регенерацию I. Клоны тоже пьют из пула кастера. Союзник виден в ауре плаща. Работает только пока держится Печать Восьми Триграмм (её окно — 25:00 → 37:30). Совместим с Совершенным плащом (с хвостатым и чакра-плащом — нет).",
       "secret": "чакры и перелив 1–3/с, кастеру +2–4 брони и +1–2 урона\n  (`DividedCloakAbility.java:81-265`).\n\n## Растущий расход, напряжение и safety (26.11.2026)",
       "skillPath": "sage_divided_cloak",
-      "skillCost": 22
+      "skillCost": 22,
+      "descEn": "Divides the vessel's chakra among everyone on your side within fifteen blocks, thirty when mastered: the caster gains armour, force, speed and mending, while allies gain resistance, strength, speed, healing, +100 maximum chakra, a much faster chakra recovery and a visible cloak aura. Clones are fed too. It is worn with the Perfect Cloak, not instead of it.",
+      "typeEn": "Toggle"
     },
     {
       "slug": "perfect_cloak",
@@ -2665,7 +2907,9 @@
       "desc": "Носить чакру зверя по его согласию: Скорость II, Сопротивление III, Прыжок II, скорость копания, +10 → +15 урона, а две руки чакры бьют ближайшего врага на 12 → 24 урона каждую секунду. И заживляет: Регенерация II (у плаща чакры — I), раны закрываются вдвое быстрее низшей стойки; лечение снимается вместе с плащом.",
       "secret": "6 и 50 % урона о стену (`PerfectCloakAbility.java:186-268`)",
       "skillPath": "sage_perfect_cloak",
-      "skillCost": 30
+      "skillCost": 30,
+      "descEn": "Wear the beast's chakra with its agreement (at least 40 vessel integrity to open): Speed II, Resistance III, Jump Boost II, Haste II, Regeneration II and +10 attack damage. Two chakra arms strike up to four of the nearest enemies within 3-5 blocks every second for 12-24 damage, ending ordinary monsters outright and slamming bodies into walls. Opening costs 80 chakra, 1 a tick, and a point of vessel every five seconds at first, slowing to twenty seconds at full mastery.",
+      "typeEn": "Toggle"
     },
     {
       "slug": "tailed_cloak",
@@ -2684,7 +2928,9 @@
       "desc": "Плащ, вытянутый в хвост: восемь брони, удар хвостом по всему враждебному в четырёх блоках и рёв, выдающий врагов рядом.",
       "secret": null,
       "skillPath": null,
-      "skillCost": null
+      "skillCost": null,
+      "descEn": "The cloak drawn out into a tail: twelve armour, harder hits, faster feet, a higher leap and quicker digging, a sweep that answers whoever hunts you within five blocks, and a roar that marks out nearby mobs.",
+      "typeEn": "Toggle"
     },
     {
       "slug": "tailed_ball",
@@ -2703,7 +2949,9 @@
       "desc": "Открытие стоит 33 % максимума чакры, затем 0,5 за тик. Соберите чёрную чакру за три секунды и бросьте: прямое попадание 120–360 урона (с освоением) или 50 % максимума HP цели, взрыв радиусом 12–24 блока, который не ломает блоки.",
       "secret": null,
       "skillPath": "sage_tailed_ball",
-      "skillCost": 32
+      "skillCost": 32,
+      "descEn": "Hold the keys to grow a black sphere of beast chakra in front of you - three seconds for a full one - then let go to throw it. It flies where you look and comes apart in a heavy blast that by default wounds but breaks nothing; an operator can arm the blocks with /naruto debug bomb.",
+      "typeEn": "Channel"
     },
     {
       "slug": "seal_vessel",
@@ -2722,7 +2970,9 @@
       "desc": "Начертите клетку, в которую записывается хвостатый зверь: пять секунд неподвижности оставляют сосуд на три хвоста и сто единиц целостности, и всякая форма чакры зверя читается через него.",
       "secret": null,
       "skillPath": "sage_seal_vessel",
-      "skillCost": 26
+      "skillCost": 26,
+      "descEn": "Draw the cage a tailed beast is written into: five seconds of standing still leaves a vessel of three tails and one hundred integrity for twenty-five minutes (longer with mastery), and every form of the beast's chakra is read through it.",
+      "typeEn": "Instant"
     },
     {
       "slug": "seal_break",
@@ -2741,7 +2991,9 @@
       "desc": "Сорвать печать на восемь секунд: скорость, сила и шкура зверя, удар по площади каждую секунду и никакой пощады союзникам - затем шесть здоровья и пятая часть сосуда.",
       "secret": "java:84-214`)",
       "skillPath": "sage_seal_break",
-      "skillCost": 24
+      "skillCost": 24,
+      "descEn": "Force the seal open for eight seconds: speed, strength and a beast's hide, with a sweep every second and no allies spared - then six health and a fifth of the vessel are taken.",
+      "typeEn": "Instant"
     },
     {
       "slug": "orochimaru_body",
@@ -2760,7 +3012,9 @@
       "desc": "Сбросить израненное тело: огонь, яд, иссушение и замедление сходят, здоровье восстанавливается полностью, новое тело на 5–30 секунд укрывает Resistance V; сенин-мана обнуляется, Режим Мудреца закрывается без жабы. Цена — половина текущей чакры (не меньше десятой части максимума), КД 3 минуты, на полном освоении — 90 секунд. Усталость режимов снимается лишь частично: 5 % → 20 % по освоению, повторные сбросы перемножаются.",
       "secret": null,
       "skillPath": "sage_orochimaru_body",
-      "skillCost": 14
+      "skillCost": 14,
+      "descEn": "Shed a wounded body: fire, Amaterasu, poison, wither and slowness fall away, health is restored in full, and the new body is covered by Resistance V for 5 to 30 seconds. It also wipes the strain of modes, gates and the Sharingan and empties the whole senin pool: Sage Mode closes without the frog backlash. Senin is never required to cast it. Costs half of your current chakra (at least 10% of maximum); cooldown 180 seconds, 90 when fully mastered.",
+      "typeEn": "Instant"
     },
     {
       "slug": "iron_guardian",
@@ -2779,7 +3033,9 @@
       "desc": "Поднимите железного стража там, куда смотрите: он удерживает место минуту и охотится только на враждебных.",
       "secret": null,
       "skillPath": null,
-      "skillCost": null
+      "skillCost": null,
+      "descEn": "In sage mode, raise an iron guardian where you are looking; it holds that spot for a minute and only hunts the hostile.",
+      "typeEn": "Instant"
     },
     {
       "slug": "katsuyu_network",
@@ -2798,7 +3054,9 @@
       "desc": "В режиме мудреца откройте лечебное поле, которое лечит всех союзников рядом и снимает яд и иссушение.",
       "secret": null,
       "skillPath": "medical_katsuyu",
-      "skillCost": 14
+      "skillCost": 14,
+      "descEn": "In sage mode, open a healing field that mends every ally nearby by a share of their own maximum health and washes poison and withering away. Tap an ally under your gaze to pour the network into that one body instead.",
+      "typeEn": "Channel"
     },
     {
       "slug": "six_paths_mode",
@@ -2817,7 +3075,9 @@
       "desc": "Вершина ветки: режим на чакре (около 1/тик) даёт телу броню +6 → +12, урон +5 → +10, скорость +30 % → +50 % и сопротивление отбрасыванию 30 % → 60 % (растут с освоением), плюс Сопротивление II, полёт, лечение и иммунитеты к падению/лаве/утоплению. Сферы Истины копятся до восьми. Нужны Риннеган или Тенсейган и сотня природной энергии.",
       "secret": "** Для входа нужен активный **Риннеган или Тенсейган**; закрытие выбранного глаза завершает режим. Реген **5 HP каждые 160 тиков**, очищение каждые 20, орбы +1/200 тиков;\n  Resistance **II** постоянно, техники **×0.7**, форма Гудодама **×0.85**; при смерти — полное HP,\n  +20 чакры, −1 орб и 30 с без регенерации орбов; полёт отключается Shift; насыщение III и\n  +4 стамины (`SixPathsEvents.java:94–103,389`)",
       "skillPath": "six_paths_mode",
-      "skillCost": 120
+      "skillCost": 120,
+      "descEn": "Pours a hundred nature energy into the body of the sage-god while the chakra lasts (about 1 a tick): armour, force, speed, resistance and unshovable weight, flight, mending, cleansing and immunity to fall, lava, drowning and being stuck, plus a stock of up to 2-8 Truth-Seeking Orbs (it starts empty and gains one every 10 s, down to every 3 s at full mastery) and a hundred chakra. Everything but flight and the immunities grows with mastery. Needs an open Rinnegan or Tenseigan.",
+      "typeEn": "Toggle"
     },
     {
       "slug": "gudodama_launch",
@@ -2836,7 +3096,9 @@
       "desc": "Бросок чёрной сферы по взгляду. Тап — одна сфера; удержание каждые 0,5 с втягивает из кольца ещё одну (вплоть до всего запаса режима), отпускание бросает их разом узким веером. Каждая сфера бьёт на полную (50 урона на нуле освоения, до 250 на полном), поэтому залп из N сфер бьёт в N раз сильнее; каждая втянутая сфера стоит 40 чакры и одну сферу запаса. Останавливается на первой стене или теле, не трогая землю.",
       "secret": null,
       "skillPath": null,
-      "skillCost": null
+      "skillCost": null,
+      "descEn": "A tap throws one Truth-Seeking Orb along your gaze: it stops at the first wall or body and deals 50-250 damage (with mastery) to everything within four blocks, allies excluded. Holding draws another orb out of the halo every half second (up to the whole stock), and letting go throws them all at once in a tight fan: each orb strikes at full force, so a volley of N hits N times as hard. Every orb costs 40 chakra and one orb of the mode's stock. Cooldown 1 s. Requires the Six Paths mode.",
+      "typeEn": "Instant"
     },
     {
       "slug": "gudodama_guard",
@@ -2855,7 +3117,9 @@
       "desc": "Стойка брони: сферы ложатся бронёй вокруг тела — +4 брони (до +8 с освоением) — и только она держит спасение от смерти: смертельный удар принимает одна сфера вместо тела, после спасения сфера не копится 30 секунд. Снаряды стойка больше не глотает. При нуле сфер броня остаётся, спасать нечем.",
       "secret": null,
       "skillPath": null,
-      "skillCost": null
+      "skillCost": null,
+      "descEn": "A stance on a combo of its own: the Truth-Seeking Orbs are worn as plate around the body - +4 armour (+8 at full mastery) - and a killing blow is taken by one orb instead of the body; after that save the halo does not regrow an orb for 30 seconds. The orbs are the Six Paths mode's shared stock (it opens empty), so guarding and attacking draw on the same supply. Costs 0.2 chakra a tick (less with mastery): with no orbs the plate still holds, but there is nothing left to save you. Requires the Six Paths mode and is listed in the jutsu menu only while that mode is up.",
+      "typeEn": "Toggle"
     },
     {
       "slug": "gudodama_form",
@@ -2874,7 +3138,9 @@
       "desc": "Обращает сферу в оружие: +120 % урона, +1,7–3 скорости атаки, +3–4,5 отбрасывания, 15–30 % гашения входящего урона и взрыв 2 урона по соседям цели. Тратит сферу раз в 8 с (20 с при полном освоении).",
       "secret": null,
       "skillPath": null,
-      "skillCost": null
+      "skillCost": null,
+      "descEn": "Shapes an orb into a weapon: +120% damage (config), +1.7-3 attack speed, +3-4.5 knockback and 15-30% of incoming damage swallowed; every blow you land bursts for 2 damage on the bodies within two blocks. While worn, the shape holds two orbs of the stock, so the mode's allowance is two lower. Chakra burns on a rising curve - almost nothing at first, more and more the longer it is held - plus one orb every 8 seconds without mastery, stretching to 20 at full mastery. Requires the Six Paths mode.",
+      "typeEn": "Toggle"
     },
     {
       "slug": "limbo-limb",
@@ -2893,7 +3159,9 @@
       "desc": "Невидимая копия носителя удерживает место, куда он смотрит, и бьёт из-за грани мира.",
       "secret": null,
       "skillPath": null,
-      "skillCost": null
+      "skillCost": null,
+      "descEn": "An unseen copy of the caster holds the ground where they look and strikes from the border of the world.",
+      "typeEn": "Instant"
     },
     {
       "slug": "sharingan-rinne",
@@ -2912,7 +3180,9 @@
       "desc": "Третий глаз на лбу. Видит в темноте и удешевляет удержание иллюзий и чёрного пламени. Нужен режим Шести Путей.",
       "secret": null,
       "skillPath": "sharingan_eye",
-      "skillCost": 48
+      "skillCost": 48,
+      "descEn": "Opens the Sharingan: read a target's health, armour and effects, and shake off illusions and blindness.",
+      "typeEn": "Toggle"
     },
     {
       "slug": "yin_yang_heal",
@@ -2931,7 +3201,9 @@
       "desc": "Удерживаемая печать лечит союзника и выжигает из него яд, иссушение и слепоту.",
       "secret": null,
       "skillPath": null,
-      "skillCost": null
+      "skillCost": null,
+      "descEn": "A held seal that mends wounds fast - a share of the target's own maximum health each pulse, plus a smaller share for the caster - and burns poison, withering and blindness out of them. Tap an ally under your gaze for one strong directed burst instead.",
+      "typeEn": "Channel"
     },
     {
       "slug": "chakra_dash",
@@ -2950,7 +3222,9 @@
       "desc": "Короткий шаг по линии взгляда, который останавливается у первой стены. КД 3 с. Узел 22",
       "secret": null,
       "skillPath": "agility_dash",
-      "skillCost": 25
+      "skillCost": 25,
+      "descEn": "A short step along the look that stops at the first wall.",
+      "typeEn": "Instant"
     },
     {
       "slug": "shuriken_shadow",
@@ -2969,7 +3243,9 @@
       "desc": "Бросьте один сюрикен — за ним полетят две теневые копии. КД 4 с. Узел 20",
       "secret": null,
       "skillPath": null,
-      "skillCost": null
+      "skillCost": null,
+      "descEn": "Throw two shadow shurikens. The first to land vanishes and leaves a one-health combat clone in its place, armed with whatever you are holding. Costs two kunai, taken from your inventory or the Curios kunai slot.",
+      "typeEn": "Instant"
     },
     {
       "slug": "blade_rain",
@@ -2988,26 +3264,9 @@
       "desc": "Разверните свиток клинков: шестнадцать сюрикенов разлетаются веером по направлению взгляда. КД 20 с. Узел 30",
       "secret": null,
       "skillPath": "agility_blade_rain",
-      "skillCost": 30
-    },
-    {
-      "slug": "beast_carry-perenoska",
-      "id": "beast_carry",
-      "name": "Переноска зверя",
-      "nameEn": "Beast Carry",
-      "categoryId": "athletics",
-      "category": "Движение и метательное",
-      "combo": "23112",
-      "comboLetters": "VBCCV",
-      "comboInput": "",
-      "type": "Стойка",
-      "cost": "0,15/тик",
-      "cooldown": "",
-      "node": "",
-      "desc": "Взвалите небольшое существо на плечи и удерживайте его там. Узел 24",
-      "secret": null,
-      "skillPath": null,
-      "skillCost": null
+      "skillCost": 30,
+      "descEn": "Unroll the scroll of blades: steel falls from the sky evenly across a circle around you (the look direction does not matter) and seeks out the enemies inside it. Mastery brings more blades and a wider circle; holding keeps the rain falling while the chakra lasts. Blades fade after ten seconds and never hurt you.",
+      "typeEn": "Instant"
     },
     {
       "slug": "armor_collapse",
@@ -3023,10 +3282,12 @@
       "cost": "45",
       "cooldown": "10 с",
       "node": "",
-      "desc": "Сминает и срывает броню с тела, оставляя его слабым. Отнимает 4–6 % максимального здоровья.",
+      "desc": "Сминает всю броню цели, включая природную броню из характеристик, не оставляя предметов. Наносит 5 урона за каждое очко бывшей у неё брони, ослабляет её на пятнадцать секунд, а ваши удары проходят сквозь любую броню, пока цель жива.",
       "secret": null,
       "skillPath": "armor_collapse",
-      "skillCost": 38
+      "skillCost": 38,
+      "descEn": "Shatters every piece of the target's armour, including natural armour from its attributes, without dropping it. Deals 5 damage for each armour point it had before collapsing, weakens it for fifteen seconds, and lets your blows pass through any armour for as long as it lives.",
+      "typeEn": ""
     },
     {
       "slug": "black_rod_throw",
@@ -3045,7 +3306,9 @@
       "desc": "Бросает чёрный стержень, который на тридцать секунд прибивает цель к земле. Если убить её, пока стержень держит, он взрывается: каждый враг в радиусе десяти блоков получает иссушение на десять секунд.",
       "secret": null,
       "skillPath": "black_rod_throw",
-      "skillCost": 48
+      "skillCost": 48,
+      "descEn": "Hurls a black rod that pins the target to the ground for thirty seconds. If it is killed while pinned, the rod bursts: every enemy within ten blocks withers for ten seconds.",
+      "typeEn": ""
     },
     {
       "slug": "bone_tools",
@@ -3064,7 +3327,9 @@
       "desc": "Костяной мультитул из собственного скелета: копает как кирка, топор и лопата, бьёт, пашет и обдирает по правой кнопке. С освоением он крепнет и удачливее — от 32 до 256 использований и удача I–V на 50–99%, — но с незеритовым мечом сравнивается только к 90%. Не чинится.",
       "secret": null,
       "skillPath": "taijutsu_bone_tools",
-      "skillCost": 24
+      "skillCost": 24,
+      "descEn": "A bone multitool grown from your own skeleton: digs like pickaxe, axe and shovel, fights, tills and strips on right-click. Practice makes it harder and luckier - 32 to 256 uses and Fortune I-V at 50-99% - but it only equals a netherite sword at 90%. Not repairable.",
+      "typeEn": ""
     },
     {
       "slug": "byakugan_farsight",
@@ -3083,7 +3348,9 @@
       "desc": "Сужает взгляд до одной далёкой точки. Больше ничего не даёт, пока удерживается.",
       "secret": null,
       "skillPath": null,
-      "skillCost": null
+      "skillCost": null,
+      "descEn": "Narrows the view onto one distant thing. Nothing else is granted while it is held.",
+      "typeEn": "Channel"
     },
     {
       "slug": "byakugan_sonar",
@@ -3102,7 +3369,9 @@
       "desc": "Волна, как у вардена, расходится от блока, по которому вы бьёте, и подсвечивает все руды в радиусе двадцати четырёх блоков.",
       "secret": null,
       "skillPath": "byakugan_sonar",
-      "skillCost": 30
+      "skillCost": 30,
+      "descEn": "A warden-like pulse rings out from the block you strike and lights every ore within twenty-four blocks.",
+      "typeEn": ""
     },
     {
       "slug": "cube_summon",
@@ -3121,7 +3390,9 @@
       "desc": "Сбрасывает на цель чёрный куб, сминающий всё под собой. Бьёт на 7–10 % максимального здоровья.",
       "secret": null,
       "skillPath": "cube_summon",
-      "skillCost": 54
+      "skillCost": 54,
+      "descEn": "A small cube appears in your hands, rises into the air and grows to 3x3x3-5x5x5 with mastery. It flies at the target, breaks on it for area damage, then collapses to nothing inside the nearest enemy for a second hit. Each hit is the greater of 7-10% of max health and mastery-scaled damage.",
+      "typeEn": ""
     },
     {
       "slug": "dharma_eye",
@@ -3140,7 +3411,9 @@
       "desc": "Глаз материи: стойка, на которой держатся порталы, швы и управление размером.",
       "secret": null,
       "skillPath": "dharma_eye",
-      "skillCost": 48
+      "skillCost": 48,
+      "descEn": "The eye of matter: the bare stance behind the portals, the sewing and the control of size.",
+      "typeEn": ""
     },
     {
       "slug": "dimension_banish",
@@ -3159,7 +3432,9 @@
       "desc": "Сбрасывает моба под взглядом в карманный куб. Перезарядка пять секунд.",
       "secret": null,
       "skillPath": "dimension_banish",
-      "skillCost": 46
+      "skillCost": 46,
+      "descEn": "Drops the mob under your gaze into the pocket cube. Five second cooldown.",
+      "typeEn": ""
     },
     {
       "slug": "dimension_expel",
@@ -3178,7 +3453,9 @@
       "desc": "Выбрасывает тело, запертое в карманном кубе, обратно туда, откуда его взяли. Только изнутри куба.",
       "secret": null,
       "skillPath": null,
-      "skillCost": null
+      "skillCost": null,
+      "descEn": "Throws a body held in the pocket cube back out, to the spot it was taken from. Only from inside the cube.",
+      "typeEn": ""
     },
     {
       "slug": "double_jump",
@@ -3197,7 +3474,9 @@
       "desc": "Второй толчок в воздухе. Открывается узлом в ветке «Ловкость».",
       "secret": null,
       "skillPath": "agility_jump",
-      "skillCost": 20
+      "skillCost": 20,
+      "descEn": "A mid-air jump that costs a little chakra and stamina and resets your fall distance.",
+      "typeEn": ""
     },
     {
       "slug": "explosion_silencer",
@@ -3216,7 +3495,9 @@
       "desc": "Начертите печать, которая сорок пять секунд глотает взрывы вокруг: половина силы и ни одного разрушенного блока. Кольцо символов отмечает край заглушённой земли.",
       "secret": null,
       "skillPath": "space_silencer",
-      "skillCost": 34
+      "skillCost": 34,
+      "descEn": "Draw a seal that swallows blasts around it for forty-five seconds: half the force and no broken ground. A ring of glyphs marks the edge of the silenced ground.",
+      "typeEn": ""
     },
     {
       "slug": "field_repair",
@@ -3235,7 +3516,9 @@
       "desc": "Тап VBVV ремонтирует клинок в основной руке. Цена стамины, освоение и доля ремонта — как у Чакра-точила; нужна сама эта техника.",
       "secret": null,
       "skillPath": "ken_field_repair",
-      "skillCost": 26
+      "skillCost": 26,
+      "descEn": "Tap VBVV repairs the blade in your main hand. Stamina cost, mastery and repair share work like the Chakra Whetstone; the technique itself is required.",
+      "typeEn": ""
     },
     {
       "slug": "flame_wave",
@@ -3254,7 +3537,9 @@
       "desc": "Волна пламени, сорванная с руки: 6 → 40 урона по освоению, поджигает всё на пути. Поджигает взрывчатку с цепной реакцией; согревает и подсвечивает область. Под Шаринганом с Аматэрасу и Кагуцути — сине-чёрная форма: синие частицы, чёрное пламя 4–8 с вместо горения, +25 % к цене и +1 с перезарядки. Цена — доля максимума стамины.",
       "secret": null,
       "skillPath": null,
-      "skillCost": null
+      "skillCost": null,
+      "descEn": "A crescent of fire thrown from the hand: it sets everything in its path alight. With the Sharingan open and both Amaterasu and Kagutsuchi learned, it turns blue-black: the price rises by a quarter, the cooldown by a second, and targets catch a short black burn.",
+      "typeEn": ""
     },
     {
       "slug": "flesh_rupture",
@@ -3273,7 +3558,9 @@
       "desc": "Одновременно тянет и толкает одно тело, разрывая его. Снимает 12–20 % максимального здоровья (по мобам — до 300, по игрокам — до 12).",
       "secret": null,
       "skillPath": "flesh_rupture",
-      "skillCost": 46
+      "skillCost": 46,
+      "descEn": "Pulls and pushes one body at once, tearing it apart. Takes 12-20% of max health (up to 300 on mobs, 12 on players).",
+      "typeEn": ""
     },
     {
       "slug": "golden_wheel",
@@ -3292,7 +3579,9 @@
       "desc": "Золотой луч до сорока блоков: каждый тик 6 → 9 урона по телам плюс доля максимума HP цели (0,25 % → 0,4 %), мягкий рельеф режется до двух блоков за тик. С зажатым Shift блоки остаются на месте — урон, дальность и цена те же.",
       "secret": null,
       "skillPath": "golden_wheel",
-      "skillCost": 52
+      "skillCost": 52,
+      "descEn": "A golden beam up to forty blocks long that cuts bodies and landscape alike. Hold shift to cut only bodies, leaving blocks intact. Each tick takes 0.25-0.4% of max health.",
+      "typeEn": "Channel"
     },
     {
       "slug": "gravity_drill",
@@ -3311,7 +3600,9 @@
       "desc": "Режет каждые два тика туннель 3×3×3 вокруг и впереди кастера (на высоком освоении — до пяти в ширину): можно буквально идти сквозь породу, пока кнопка удерживается.",
       "secret": null,
       "skillPath": "gravity_drill",
-      "skillCost": 36
+      "skillCost": 36,
+      "descEn": "Shoves earth and stone aside while held, boring a tunnel through them.",
+      "typeEn": "Channel"
     },
     {
       "slug": "juken_purge",
@@ -3330,7 +3621,9 @@
       "desc": "Снимает все положительные эффекты.",
       "secret": null,
       "skillPath": "juken_purge",
-      "skillCost": 30
+      "skillCost": 30,
+      "descEn": "Strips every positive effect from the target.",
+      "typeEn": ""
     },
     {
       "slug": "mass_genjutsu",
@@ -3349,7 +3642,9 @@
       "desc": "Тап VBVV с открытым Риннеганом. Освоение увеличивает число целей с 3 до 10 и радиус с 5 до 15 блоков. Чем ближе моб, тем выше шанс его выбрать, поэтому толпа рядом предпочтительнее дальнего одиночки. Длительность — как у гендзюцу; цена 35 чакры до скидок. Нужен изученный и активный Риннеган.",
       "secret": null,
       "skillPath": null,
-      "skillCost": null
+      "skillCost": null,
+      "descEn": "Tap VBVV with the Rinnegan open. Mastery grows the target count from 3 to 10 and the radius from 5 to 15 blocks. Closer mobs have a higher selection chance, so a nearby crowd is favoured over a distant singleton. Duration follows Genjutsu; the cast costs 35 chakra before discounts. Requires a learned and active Rinnegan.",
+      "typeEn": ""
     },
     {
       "slug": "orb_cocoon",
@@ -3368,7 +3663,9 @@
       "desc": "Сферы смыкаются в кокон: пять секунд абсолютной безопасности.",
       "secret": null,
       "skillPath": "orb_cocoon",
-      "skillCost": 40
+      "skillCost": 40,
+      "descEn": "The orbs close into a cocoon: five seconds of absolute safety.",
+      "typeEn": ""
     },
     {
       "slug": "orb_shot",
@@ -3387,7 +3684,9 @@
       "desc": "Швыряет сферу истины, что взрывается, не ломая землю.",
       "secret": null,
       "skillPath": "orb_shot",
-      "skillCost": 38
+      "skillCost": 38,
+      "descEn": "Hurls a truth-seeking orb that bursts without breaking the ground.",
+      "typeEn": "Channel"
     },
     {
       "slug": "ore_vein_mining",
@@ -3406,7 +3705,9 @@
       "desc": "Стойка мастера-рудокопа: каждая руда, сломанная рукой, вырывает всю жилу за чакру — одна жила вместо двадцати взмахов. Удача и Шёлковое касание работают на каждом блоке жилы.",
       "secret": null,
       "skillPath": "elem_ore_vein",
-      "skillCost": 70
+      "skillCost": 70,
+      "descEn": "A stance for the mastered miner: every ore you break by hand pulls its whole vein out for chakra, so a seam is one swing instead of twenty. The stance stays on when the pickaxe leaves your hand.",
+      "typeEn": "Toggle"
     },
     {
       "slug": "otsutsuki_will",
@@ -3425,7 +3726,9 @@
       "desc": "Временное божество: +18–24 к урону, +65–85 % скорости, +40–60 к макс. HP, +6–10 брони, +2–4 прочности, −20–30 % входящего урона (складывается с −25 % глаза), регенерация I, +2,0 к скорости атаки и +1,5 спешки. Урон формы — режимный процент в ModePower (+100 % по умолчанию), он же ложится на клоны кастера. Пока Воля активна, удар на ≥25 % максимума HP тратит одну сферу Тенсейгана и гасит половину урона — не чаще раза в 10 тиков.",
       "secret": null,
       "skillPath": "otsutsuki_will",
-      "skillCost": 56
+      "skillCost": 56,
+      "descEn": "A temporary godhood: every stat climbs and the body knits its own wounds shut, while the orbs behind the caster take the heaviest blows - a hit worth at least a quarter of maximum health spends one orb and swallows half of it (at most once every 10 ticks).",
+      "typeEn": "Toggle"
     },
     {
       "slug": "projectile_reflect",
@@ -3444,7 +3747,9 @@
       "desc": "Щит, возвращающий стрелы и фаерболы тому, кто их выпустил.",
       "secret": null,
       "skillPath": "projectile_reflect",
-      "skillCost": 30
+      "skillCost": 30,
+      "descEn": "A shield that turns arrows and fireballs back at whoever threw them.",
+      "typeEn": "Toggle"
     },
     {
       "slug": "rinnegan_prison",
@@ -3463,7 +3768,9 @@
       "desc": "Тап запирает в тюрьме всех живых не-игроков в восьми блоках, убирая их из мира; удержание выпускает пленников кольцом вокруг носителя на десять минут. Они не роняют лут, не бьют хозяина, дерутся с его врагами и идут за ним, а он тем временем набирает чакру. Стоит 80 чакры, отдых 30 секунд, нужен открытый Риннеган.",
       "secret": null,
       "skillPath": "rinnegan_prison",
-      "skillCost": 64
+      "skillCost": 64,
+      "descEn": "Tap to imprison every non-player living creature within eight blocks, removing them from the world; hold and release to set them all loose in a ring around the caster for ten minutes. They drop no loot, never strike their keeper, fight his enemies and follow him, while he draws chakra from their captivity. Costs 80 chakra, rests 30 s, needs an open Rinnegan.",
+      "typeEn": "Channel"
     },
     {
       "slug": "senrigan_deathmark",
@@ -3482,7 +3789,9 @@
       "desc": "Пока режим включён, глаз оставляет метку там, где пал заклинатель, чтобы однажды можно было вернуться.",
       "secret": null,
       "skillPath": "senrigan_deathmark",
-      "skillCost": 56
+      "skillCost": 56,
+      "descEn": "While this mode is on, the eye leaves a separate fate-marker log where the caster falls; the chakra marker log stays untouched.",
+      "typeEn": "Toggle"
     },
     {
       "slug": "senrigan_deathstep",
@@ -3501,7 +3810,9 @@
       "desc": "Мгновенно переносит к метке, оставленной на месте смерти, и расходует её.",
       "secret": null,
       "skillPath": "senrigan_deathstep",
-      "skillCost": 60
+      "skillCost": 60,
+      "descEn": "Steps straight to the fate-marker log across any dimension, consumes it and grants Resistance V for 5 seconds.",
+      "typeEn": ""
     },
     {
       "slug": "senrigan_evasion",
@@ -3520,7 +3831,9 @@
       "desc": "Переключаемая техника, только при открытом Сенригане: снаряды проходят сквозь вас без урона, а урон в ближнем бою уменьшается вдвое. Тратит 0,5 чакры в тик и 5 чакры за каждый удар или снаряд, который должен был попасть; если чакры не хватило, техника гаснет и удар проходит полностью.",
       "secret": null,
       "skillPath": "senrigan_evasion",
-      "skillCost": 56
+      "skillCost": 56,
+      "descEn": "Toggle, Senrigan only: projectiles pass through you without harm and melee damage is halved. Drains 0.5 chakra per tick and 5 chakra per hit or projectile that would have landed; runs out of chakra and the stance ends, letting the next hit through in full.",
+      "typeEn": "Toggle"
     },
     {
       "slug": "senrigan_freecam",
@@ -3539,7 +3852,9 @@
       "desc": "Отправляет глаз из тела: камера свободно летит сквозь камень до пятидесяти блоков. Урон или закрытие глаза возвращают её.",
       "secret": null,
       "skillPath": "senrigan_freecam",
-      "skillCost": 60
+      "skillCost": 60,
+      "descEn": "Sends the eye out of the body: fly the camera freely through stone up to fifty blocks away. Recast the stance to return to the body and close it.",
+      "typeEn": "Toggle"
     },
     {
       "slug": "senrigan_guidance",
@@ -3558,7 +3873,9 @@
       "desc": "Переключаемая техника, только при открытом Сенригане: любой ваш удар перенаправляется на ближайшее к прицелу живое существо в радиусе 32 блоков и в пределах примерно 30 градусов от прицела, даже сквозь стены (намеренно); левый клик по блоку бьёт это существо вместо ломания блока. Тратит 0,4 чакры в тик.",
       "secret": null,
       "skillPath": "senrigan_guidance",
-      "skillCost": 56
+      "skillCost": 56,
+      "descEn": "Toggle, Senrigan only: every attack you make is redirected onto the living creature closest to your crosshair within 32 blocks and about 30 degrees of your aim, even through walls (intentionally); a left click on a block hits that creature instead of breaking the block. Drains 0.4 chakra per tick.",
+      "typeEn": "Toggle"
     },
     {
       "slug": "senrigan_pulse",
@@ -3577,7 +3894,9 @@
       "desc": "Один взмах дальнего глаза показывает сундуки, спавнеры и механизмы сквозь камень на десять секунд.",
       "secret": null,
       "skillPath": "senrigan_pulse",
-      "skillCost": 60
+      "skillCost": 60,
+      "descEn": "One sweep of the far eye reveals containers, spawners and mechanisms through the stone for ten seconds.",
+      "typeEn": ""
     },
     {
       "slug": "senrigan_world",
@@ -3596,7 +3915,9 @@
       "desc": "Открывает меню, подчиняющее час и погоду за большую плату чакры.",
       "secret": null,
       "skillPath": "senrigan_world",
-      "skillCost": 68
+      "skillCost": 68,
+      "descEn": "Opens a menu that bends the hour and the weather at a heavy chakra price.",
+      "typeEn": ""
     },
     {
       "slug": "shadow_grab",
@@ -3615,7 +3936,9 @@
       "desc": "Удерживайте печать, чтобы пригвоздить моба под взглядом к месту. Цена удержания — от отношения здоровья: 0,2 + 0,25 × (макс. HP жертвы / макс. HP кастера) за тик, отношение ограничено 20; открытие — 15.",
       "secret": null,
       "skillPath": "mind_shadow_grab",
-      "skillCost": 40
+      "skillCost": 40,
+      "descEn": "Hold the seal to root the target under your gaze where it stands. Chakra is paid per tick and grows with how much tougher the victim is than you. After releasing the hold, a Substitution tap within 1-2 s (grows with mastery) leaves a shadow clone holder in your place and blinks you up to 3 blocks away. Requires the basic Shadow Clone technique; 10-5 s cooldown.",
+      "typeEn": "Channel"
     },
     {
       "slug": "size_shift",
@@ -3634,7 +3957,9 @@
       "desc": "Циферблат размера: зажмите комбо и крутите колесо — рост поедет от половины до пяти раз, отпустите, чтобы его оставить; тап возвращает обычный. Копание огромным телом расширяется в куб N×N×N и ломает блоки с зажатым стаком — Удача и Шёлковое касание работают.",
       "secret": null,
       "skillPath": "size_shift",
-      "skillCost": 40
+      "skillCost": 40,
+      "descEn": "The size dial: hold the combo and scroll from half to five times your size, then let go to keep it; tap to snap back. A grown body has five times the health, strides heavily and breaks a cube up to 5x5x5, while a small one is faster, takes no fall damage and slips past mobs beyond three blocks.",
+      "typeEn": "Channel"
     },
     {
       "slug": "space_drill",
@@ -3653,7 +3978,9 @@
       "desc": "Выпускает луч разрезанного пространства: каждый тик он выедает дыру три на три там, куда попал. Тап с зажатым Shift переключает режим — блоки исчезают (дёшево) или выпадают предметами (дорого).",
       "secret": null,
       "skillPath": "space_drill",
-      "skillCost": 42
+      "skillCost": 42,
+      "descEn": "Fires a beam of cut space: it drills a three-by-three hole where it lands, every tick. A tap with Shift held switches between vanishing the blocks (cheap) and dropping them as items (costly).",
+      "typeEn": "Channel"
     },
     {
       "slug": "susanoo_kagutsuchi",
@@ -3672,7 +3999,9 @@
       "desc": "Вторая стадия Сусано: нажмите комбо Сусано ещё раз (не отпуская Shift), чтобы натянуть на поднятые рёбра чёрное пламя. Всякий, кто бьёт вас в ближнем бою, загорается Аматэрасу; каждый ваш удар любым оружием (и кулаком) поджигает цель. Цена — 25 чакры на вход и 0,4/тик. Стадия живёт только пока стоят голые рёбра и гаснет вместе с ними (выгорание глаза, смерть, смена режима); броня и поглощение урона первой стадии сохраняются.",
       "secret": null,
       "skillPath": "sharingan_susanoo_kagutsuchi",
-      "skillCost": 40
+      "skillCost": 40,
+      "descEn": "Press the Susanoo combo again to pull the black flame over the ribs. Anyone who strikes you is set alight with Amaterasu, and every blow you land with any weapon does the same. Worn only while the bare ribs are up, and only by a caster who already commands Amaterasu - the flame cannot be laid over ribs by someone who cannot call it.",
+      "typeEn": "Toggle"
     },
     {
       "slug": "telekinesis_loot",
@@ -3691,7 +4020,9 @@
       "desc": "Притягивает весь дроп в тридцати блоках сквозь стены к кастеру.",
       "secret": null,
       "skillPath": "telekinesis_loot",
-      "skillCost": 34
+      "skillCost": 34,
+      "descEn": "Draws every dropped item within thirty blocks through the walls to the caster.",
+      "typeEn": "Channel"
     },
     {
       "slug": "tenseigan",
@@ -3710,7 +4041,9 @@
       "desc": "Глаз гравитации: режим чакры, поглощающий часть каждого удара, дающий силу, полёт и хождение по воде и лаве.",
       "secret": null,
       "skillPath": "tenseigan_eye",
-      "skillCost": 48
+      "skillCost": 48,
+      "descEn": "The eye of gravity: a chakra mode that absorbs part of every blow, lends strength, lets the caster fly and walk on water and lava.",
+      "typeEn": ""
     },
     {
       "slug": "water_wave",
@@ -3729,7 +4062,9 @@
       "desc": "Волна воды, сорванная с руки: 6 → 40 урона по освоению, толкает всё на пути, тушит огонь и сильнее бьёт по обитателям Нижнего мира. Цена — доля максимума стамины.",
       "secret": null,
       "skillPath": null,
-      "skillCost": null
+      "skillCost": null,
+      "descEn": "A crescent of water thrown from the hand: it pushes everything in its path, puts out fire, and hits Nether creatures harder.",
+      "typeEn": ""
     },
     {
       "slug": "zero_gravity",
@@ -3748,7 +4083,9 @@
       "desc": "Поднимает всех врагов вокруг кастера в воздух, пока кнопка удерживается. Требует открытого Тенсейгана.",
       "secret": null,
       "skillPath": "zero_gravity",
-      "skillCost": 44
+      "skillCost": 44,
+      "descEn": "Lifts every enemy around the caster into the air while the key is held.",
+      "typeEn": "Channel"
     },
     {
       "slug": "chakra_seal_bomb",
@@ -3767,7 +4104,9 @@
       "desc": "Установите печать-ловушку на выбранную землю из любой печати чакры в главной руке (расходует одну). Не-союзник, наступивший на неё, запускает серию взрывов, не разрушающих блоки и не вредящих вам и союзникам. Обычная печать: 1 взрыв, радиус 4,0, 12 урона. Сжатая I: 9 взрывов, радиус 4,9, по 5 урона (максимум 45). Сжатая II: 81 взрыв, радиус 6,0, по 1,5 урона (максимум 121,5). До 8 ловушек на игрока, откат 1 с.",
       "secret": null,
       "skillPath": "taijutsu_chakra_seal_bomb",
-      "skillCost": 24
+      "skillCost": 24,
+      "descEn": "Plant a seal trap on the aimed ground from any chakra seal in your main hand (consumes one). A non-ally stepping on it triggers a series of explosions that never break blocks or hurt you or allies. Ordinary seal: 1 blast, radius 4.0, 12 damage. Compressed I: 9 blasts, radius 4.9, 5 damage each (max 45). Compressed II: 81 blasts, radius 6.0, 1.5 damage each (max 121.5). Up to 8 traps per player, 1 s cooldown.",
+      "typeEn": ""
     },
     {
       "slug": "chakra_workbench",
@@ -3786,7 +4125,9 @@
       "desc": "Открывает ванильный верстак 3×3: обычная сетка с книгой рецептов.",
       "secret": null,
       "skillPath": "space_workbench",
-      "skillCost": 10
+      "skillCost": 10,
+      "descEn": "Shapes a field crafting table out of chakra: the ordinary 3x3 grid with the recipe book. Costs 10 chakra. Replaces the old workbench scroll.",
+      "typeEn": ""
     },
     {
       "slug": "great_regeneration",
@@ -3805,7 +4146,9 @@
       "desc": "Удерживайте, чтобы списывать 1 чакру за тик (20/с) из запаса в резерв, либо нажмите с Shift, чтобы включать и выключать это накопление без удержания; резерв при этом растёт на 0,5 чакры за тик (10/с). Короткое нажатие освобождает весь резерв: 10 чакры за тик лечат 2 здоровья за тик (40 HP/с) и повышают максимум здоровья с x1,0 до x2,0 по мере освоения. Пока техника активна, резерв расходуется каждый тик, даже при полном здоровье. 10-минутный откат начинается, когда резерв иссякает.",
       "secret": null,
       "skillPath": "body_great_regeneration",
-      "skillCost": 32
+      "skillCost": 32,
+      "descEn": "Hold to drain 1 chakra per tick (20/s) from your pool into a reserve, or press with Shift to toggle that banking on or off without holding; the reserve fills at 0.5 chakra per tick (10/s) regardless. Tap to release the whole reserve: 10 chakra per tick heals 2 health per tick (40 HP/s) and raises your maximum health from x1.0 to x2.0 with mastery. The reserve drains every tick while active, even at full health. The 10-minute cooldown starts when the reserve runs dry.",
+      "typeEn": "Channel"
     },
     {
       "slug": "impure_resurrection",
@@ -3824,7 +4167,9 @@
       "desc": "В режиме мудреца стойте неподвижно 10 секунд и потратьте 300 чакры, чтобы открыть окно захвата (10–30 с по освоению). Убийство подходящего не-босса в этом окне даёт свиток пойманного существа, а убийство другого игрока — свиток пойманного игрока. Используйте свиток, чтобы призвать слугу: он следует за вами, как теневой клон, защищает вас от того, кто нападает на вас или на него, тратит чакру в секунду и при отзыве или гибели возвращает свиток с остатком здоровья. Воскрешённый игрок сохраняет скин жертвы и слепок её техник, освоения, дерева и режимов: он кастует техники как клон, имеет бесконечную чакру при реальных перезарядках, повторяет ваши активные режимы и сам входит в режимы, режим мудреца и врата, которые знал при жизни. Shift+комбо отзывает всех ваших слуг.",
       "secret": null,
       "skillPath": "body_impure_resurrection",
-      "skillCost": 44
+      "skillCost": 44,
+      "descEn": "In Sage Mode, stand still for 10 seconds and spend 300 chakra to open a capture window (10-30 s by mastery). Slaying an eligible non-boss creature in that window yields a captured-mob scroll; slaying another player yields a captured-player scroll. Use a scroll to summon a bound servant that follows you like a shadow clone, defends you against anything that attacks you or itself, costs chakra per second and returns its scroll (with remaining health) when recalled or defeated. A revived player keeps the victim's skin and a snapshot of their techniques, mastery, tree and modes: it casts clone arts, has endless chakra with real cooldowns, mirrors your active modes, and can enter the modes, sage state and gates it knew in life on its own. Shift+combo recalls all your summons.",
+      "typeEn": "Channel"
     },
     {
       "slug": "kamui_travel",
@@ -3843,15 +4188,38 @@
       "desc": "Техника только для Шарингана (Shift+VBVV). Открывает разлом Камуи — каменное измерение с рудами, где один блок равен восьми блокам исходного измерения. Внутри тап VBVV ставит видимую метку для текущей пары «откуда пришёл» и сразу открывает окно с выбором имени, удержание VBVV открывает менеджер меток (глаз скрывает метку, карандаш переименовывает, красный крест удаляет её), а повторный Shift+VBVV выводит в исходное измерение в координаты, умноженные на восемь. Внутри запрещены телепорты; пребывание сильно нагружает Шаринган и быстрее тратит чакру, а закрытие Шарингана (в том числе из-за нехватки чакры) безопасно выбрасывает наружу (поверхность Верхнего мира, суша в Незере вдали от лавы, в Энде высадка в пустоту запрещена).",
       "secret": null,
       "skillPath": "space_worldwalk",
-      "skillCost": 100
+      "skillCost": 100,
+      "descEn": "A Sharingan-only technique (Shift+VBVV). Opens the Kamui rift, a stone-and-ore travel dimension where one block equals eight blocks of the source dimension. Inside, tap VBVV to place a visible marker for the current origin pair and name it in the prompt that opens at once, hold VBVV to open the marker manager (eye hides a marker, pencil renames it, red cross deletes it), and press Shift+VBVV again to leave at the current coordinates times eight. Teleport techniques are locked inside; the rift strongly strains the Sharingan and drains chakra much faster, and closing the eye (including by running out of chakra) throws you out safely (overworld surface, Nether ground away from lava, and an End void exit is refused).",
+      "typeEn": ""
+    },
+    {
+      "slug": "earth_breath",
+      "id": "earth_breath",
+      "name": "Стиль Дерева - Дыхание Земли",
+      "nameEn": "Wood Style - Earth Breath",
+      "categoryId": "elemental",
+      "category": "Стихийное ниндзюцу",
+      "combo": "3313",
+      "comboLetters": "BBCB",
+      "comboInput": "tap+hold",
+      "type": "",
+      "cost": "4",
+      "cooldown": "",
+      "node": "",
+      "desc": "Удерживайте, чтобы дышать на землю, разрушенную взрывами за последние десять минут, и заделывать яму землёй и камнем снизу вверх. Конус восстанавливает до 4 блоков в секунду в начале и до 10 на полном освоении, по 4 чакры за блок (2 на полном освоении). На месте разрушенных блоков кладутся обычные земля (рыхлый грунт, песок, гравий и подобное) или камень (всё остальное), а не исходный блок. Запоминаются только обычные полные блоки: трава-растение, цветы, сундуки и прочие неполные блоки не восстанавливаются. Огонь продолжает гореть, чужие постройки не трогаются.",
+      "secret": null,
+      "skillPath": null,
+      "skillCost": null,
+      "descEn": "Hold to breathe on ground broken by explosions in the last ten minutes, filling the crater with earth and stone from the bottom up. The cone restores up to 4 blocks a second at first and 10 at full mastery, at 4 chakra per block (2 at full mastery). Restored spots are filled with plain dirt (loose soil, sand, gravel and the like) or stone (everything else) instead of the original block. Only full solid blocks are remembered: grass tufts, flowers, containers and other partial blocks are not brought back. Fire keeps burning and player-built blocks are left alone.",
+      "typeEn": ""
     }
   ],
   "unmatched": [],
   "meta": {
-    "techniques": 188,
-    "matched": 188,
+    "techniques": 187,
+    "matched": 187,
     "unmatched": 0,
-    "withSecrets": 39,
+    "withSecrets": 38,
     "withSkill": 153,
     "filteredRows": 0,
     "invalidSlugs": []

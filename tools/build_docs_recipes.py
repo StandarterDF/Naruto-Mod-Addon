@@ -294,7 +294,18 @@ def clean_name(text: str) -> str:
 def build(results: dict, icons: Icons, ru: dict, en: dict) -> dict:
     items: dict[str, list] = {}
     all_names: dict[str, str] = {}
+    all_names_en: dict[str, str] = {}
     all_icons: dict[str, str | None] = {}
+
+    def name_en(iid: str) -> str:
+        ns, short = split_id(iid)
+        if ns == "narutomod":
+            return (
+                en.get("item.narutomod." + short)
+                or en.get("block.narutomod." + short)
+                or short.replace("_", " ").title()
+            )
+        return short.replace("_", " ").title()
 
     for path in sorted(RECIPE_DIR.glob("*.json")):
         recipe = json.loads(read(path))
@@ -315,6 +326,7 @@ def build(results: dict, icons: Icons, ru: dict, en: dict) -> dict:
             name = VANILLA_RU.get(short, short.replace("_", " ").title())
         name = clean_name(name)
         all_names[rid] = name
+        all_names_en[rid] = name_en(rid)
 
         shaped = recipe.get("type", "").endswith("crafting_shaped")
         grid: list = [None] * 9
@@ -362,6 +374,7 @@ def build(results: dict, icons: Icons, ru: dict, en: dict) -> dict:
                     or VANILLA_RU.get(short)
                     or short.replace("_", " ").title()
                 )
+                all_names_en[iid] = name_en(iid)
 
         entry = {
             "id": rid,
@@ -384,8 +397,10 @@ def build(results: dict, icons: Icons, ru: dict, en: dict) -> dict:
     return {
         "recipes": items,
         "names": all_names,
+        "namesEn": all_names_en,
         "icons": all_icons,
         "aliases": aliases(items, all_names),
+        "aliasesEn": aliases(items, all_names_en),
     }
 
 

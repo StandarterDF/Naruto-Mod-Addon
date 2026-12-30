@@ -3,94 +3,97 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Освоение техник: кривая кастов, скидки и откат после смерти — Naruto Mod</title>
+<title data-en="Technique mastery: cast curve, discounts and death rollback — Naruto Mod">Освоение техник: кривая кастов, скидки и откат после смерти — Naruto Mod</title>
 <meta name="description" content="Как работает освоение техник в Naruto Mod 1.20.1: кривая кастов, скидки до −40 % к цене и откату, особые бонусы клонов, щита, сенсорики, запаса чакры и Режима Мудреца, рост медитации и откат прогресса после смерти.">
 <meta name="theme-color" content="#0d0e12">
 <link rel="icon" type="image/png" href="assets/favicon.png">
 <link rel="apple-touch-icon" href="assets/favicon.png">
-<link rel="stylesheet" href="style.css?v=9e6f9d0e">
+<link rel="stylesheet" href="style.css?v=cf790d0f">
 <script src="app.js" defer></script>
 <script src="recipes-data.js" defer></script>
 <script src="craft.js" defer></script>
 </head>
 <body>
-<a class="skip-link" href="#main">К содержимому</a>
+<a class="skip-link" href="#main" data-en="Skip to content">К содержимому</a>
 
 <!-- NAV:START -->
 <header class="site-head">
   <div class="site-head__inner">
     <a class="brand" href="index.html">
       <span class="brand__mark" aria-hidden="true">忍</span>
-      <span>Naruto Mod<span class="brand__sub">1.20.1 / Forge · вики форка</span></span>
+      <span>Naruto Mod<span class="brand__sub" data-en="fork wiki">1.20.1 / Forge · вики форка</span></span>
     </a>
     <span class="site-head__spacer"></span>
-    <a class="head-link" href="techniques.html">Техники</a>
-    <a class="head-link" href="skills.html">Скилы</a>
-    <a class="head-link" href="faq.html">FAQ</a>
+    <a class="head-link" href="techniques.html" data-en="Techniques">Техники</a>
+    <a class="head-link" href="skills.html" data-en="Skills">Скилы</a>
+    <a class="head-link" href="faq.html" data-en="FAQ">FAQ</a>
     <div class="search" id="search">
       <div class="search__field">
         <span class="search__glyph" aria-hidden="true">⌕</span>
-        <input class="search__input" id="search-input" type="search" placeholder="Поиск: клоны, камуи, рецепт…" autocomplete="off" spellcheck="false" aria-label="Поиск по вики">
+        <input class="search__input" id="search-input" type="search" placeholder="Поиск: клоны, камуи, рецепт…" data-en-placeholder="Search: clones, Kamui, recipes…" autocomplete="off" spellcheck="false" aria-label="Поиск по вики" data-en-aria-label="Search the wiki">
         <span class="search__hint">Ctrl K</span>
       </div>
-      <div class="search__panel" id="search-panel" role="listbox" aria-label="Результаты поиска"></div>
+      <div class="search__panel" id="search-panel" role="listbox" aria-label="Результаты поиска" data-en-aria-label="Search results"></div>
     </div>
+    <button class="lang-toggle" id="lang-toggle" type="button" aria-label="Switch language">RU</button>
+    <script src="i18n.js" defer></script>
   </div>
 </header>
 <!-- NAV:END -->
 
 <div class="layout">
   <!-- SIDE:START -->
-<aside class="side" aria-label="Разделы вики">
+<aside class="side" aria-label="Разделы вики" data-en-aria-label="Wiki sections">
     <nav>
       <div class="side__group">
-        <div class="side__label">Старт</div>
-        <a class="side__link" href="start.html">Первые 15 минут</a>
-        <a class="side__link" href="install.html">Установка</a>
-        <a class="side__link" href="get-techniques.html">Как получить технику</a>
-        <a class="side__link" href="index.html">Обзор</a>
+        <div class="side__label" data-en="Start">Старт</div>
+        <a class="side__link" href="start.html" data-en="First 15 minutes">Первые 15 минут</a>
+        <a class="side__link" href="install.html" data-en="Installation">Установка</a>
+        <a class="side__link" href="mods.html" data-en="Which mods">Какие моды</a>
+        <a class="side__link" href="get-techniques.html" data-en="How to get a technique">Как получить технику</a>
+        <a class="side__link" href="index.html" data-en="Overview">Обзор</a>
       </div>
       <div class="side__group">
-        <div class="side__label">Играть</div>
-        <a class="side__link" href="basics.html">Основы</a>
-        <a class="side__link" href="techniques.html">Техники</a>
-        <a class="side__link" href="clones.html">Клоны и рабочие</a>
+        <div class="side__label" data-en="Play">Играть</div>
+        <a class="side__link" href="basics.html" data-en="Basics">Основы</a>
+        <a class="side__link" href="techniques.html" data-en="Techniques">Техники</a>
+        <a class="side__link" href="clones.html" data-en="Clones and workers">Клоны и рабочие</a>
       </div>
       <div class="side__group">
-        <div class="side__label">Пути и режимы</div>
-        <a class="side__link" href="modes-sharingan.html">Шаринган</a>
-        <a class="side__link" href="modes-byakugan.html">Бьякуган</a>
-        <a class="side__link" href="modes-rinnegan.html">Риннеган</a>
-        <a class="side__link" href="modes-tenseigan.html">Тенсейган</a>
-        <a class="side__link" href="modes-senrigan.html">Сенриган</a>
-        <a class="side__link" href="modes-dharma.html">Глаз Дхармы</a>
-        <a class="side__link" href="modes.html">Сравнение режимов</a>
-        <a class="side__link" href="mode-damage.html">Урон режимов</a>
+        <div class="side__label" data-en="Paths and modes">Пути и режимы</div>
+        <a class="side__link" href="modes-sharingan.html" data-en="Sharingan">Шаринган</a>
+        <a class="side__link" href="modes-byakugan.html" data-en="Byakugan">Бьякуган</a>
+        <a class="side__link" href="modes-rinnegan.html" data-en="Rinnegan">Риннеган</a>
+        <a class="side__link" href="modes-tenseigan.html" data-en="Tenseigan">Тенсейган</a>
+        <a class="side__link" href="modes-senrigan.html" data-en="Senrigan">Сенриган</a>
+        <a class="side__link" href="modes-dharma.html" data-en="Dharma Eye">Глаз Дхармы</a>
+        <a class="side__link" href="modes.html" data-en="Mode comparison">Сравнение режимов</a>
+        <a class="side__link" href="mode-damage.html" data-en="Mode damage">Урон режимов</a>
       </div>
       <div class="side__group">
-        <div class="side__label">Развитие</div>
-        <a class="side__link" href="skills.html">Дерево скилов</a>
-        <a class="side__link is-active" href="mastery.html" aria-current="page">Освоение</a>
+        <div class="side__label" data-en="Progression">Развитие</div>
+        <a class="side__link" href="skills.html" data-en="Skill tree">Дерево скилов</a>
+        <a class="side__link is-active" href="mastery.html" aria-current="page" data-en="Mastery">Освоение</a>
       </div>
       <div class="side__group">
-        <div class="side__label">Справочник</div>
-        <a class="side__link" href="items.html">Предметы и рецепты</a>
-        <a class="side__link" href="enchantments.html">Зачарования</a>
-        <a class="side__link" href="world.html">Мир и Камуи</a>
-        <a class="side__link" href="structures.html">Постройки</a>
-        <a class="side__link" href="config.html">Настройки сервера</a>
-        <a class="side__link" href="faq.html">Вопросы</a>
+        <div class="side__label" data-en="Reference">Справочник</div>
+        <a class="side__link" href="items.html" data-en="Items and recipes">Предметы и рецепты</a>
+        <a class="side__link" href="enchantments.html" data-en="Enchantments">Зачарования</a>
+        <a class="side__link" href="world.html" data-en="World and Kamui">Мир и Камуи</a>
+        <a class="side__link" href="structures.html" data-en="Structures">Постройки</a>
+        <a class="side__link" href="config.html" data-en="Server settings">Настройки сервера</a>
+        <a class="side__link" href="faq.html" data-en="FAQ">Вопросы</a>
       </div>
     </nav>
-    <p class="side__note">Версия мода <strong>1.9.0</strong> · Minecraft 1.20.1 · Forge 47.1.62.<br>Числа на страницах — из кода, а не из старых версий.</p>
+    <p class="side__note"><span data-en="Mod version 2.0.0 · Minecraft 1.20.1 · Forge 47.1.62. Numbers on the pages come from the code, not from old versions.">Версия мода <strong>2.0.0</strong> · Minecraft 1.20.1 · Forge 47.1.62.<br>Числа на страницах — из кода, а не из старых версий.</span></p>
   </aside>
 <!-- SIDE:END -->
 
   <main class="doc" id="main">
     <header class="doc__head">
-      <div class="doc__kicker">Развитие · касты и проценты</div>
-      <h1>Освоение техник</h1>
-      <p class="doc__lead">
+      <div class="doc__kicker" data-en="Progression · casts and percentages">Развитие · касты и проценты</div>
+      <h1 data-en="Technique mastery">Освоение техник</h1>
+      <p class="doc__lead" data-en-html="Mastery is «how long a technique has lived in your hands». Each technique has its own counter of successful casts, and it drives the <strong>price discount</strong>, the <strong>cooldown reduction</strong> and the technique's own bonuses: number of clones, shield thickness, sensing range, Sage Mode duration. Progress doesn't burn on death — each death only rolls it back by a few percent.">
         Освоение — это «сколько техника пожила у вас в руках». У каждой техники свой счётчик
         успешных кастов, и от него растут <strong>скидка на цену</strong>, <strong>сокращение
         отката</strong> и собственные бонусы техники: число клонов, толщина щита, дальность
@@ -98,87 +101,87 @@
         лишь откатывает его на несколько процентов.
       </p>
       <div class="doc__meta">
-        <span>Счётчик кастов у каждой техники свой</span>
-        <span>Дерево скилов и освоение складываются</span>
-        <span>Особые бонусы у клонов, щита, сенсорики</span>
-        <span>Смерть откатывает 0,5–1,5 %</span>
+        <span data-en="Each technique has its own cast counter">Счётчик кастов у каждой техники свой</span>
+        <span data-en="Skill tree and mastery stack">Дерево скилов и освоение складываются</span>
+        <span data-en="Special bonuses for clones, shield, sensing">Особые бонусы у клонов, щита, сенсорики</span>
+        <span data-en="Death rolls back 0.5–1.5 %">Смерть откатывает 0,5–1,5 %</span>
       </div>
     </header>
 
-    <nav class="page-toc" aria-label="На этой странице">
-      <div class="page-toc__title">На этой странице</div>
+    <nav class="page-toc" aria-label="На этой странице" data-en-aria-label="On this page">
+      <div class="page-toc__title" data-en="On this page">На этой странице</div>
       <ol>
-        <li class="toc-l2"><a href="#how">Как это работает</a></li>
-        <li class="toc-l2"><a href="#curve">Кривая: касты в проценты</a></li>
-        <li class="toc-l2"><a href="#discounts">Скидки цены и отката</a></li>
-        <li class="toc-l2"><a href="#special">Особые бонусы</a></li>
-        <li class="toc-l3"><a href="#clone-numbers">Клоны</a></li>
-        <li class="toc-l3"><a href="#shield-breath">Щит и второе дыхание</a></li>
-        <li class="toc-l3"><a href="#sensing-steps">Чувство чакры</a></li>
-        <li class="toc-l3"><a href="#sage-steps">Режим Мудреца</a></li>
-        <li class="toc-l2"><a href="#by-work">Освоение по работе</a></li>
-        <li class="toc-l2"><a href="#meditation">Медитация и радиус</a></li>
-        <li class="toc-l2"><a href="#death">Смерть: откат прогресса</a></li>
+        <li class="toc-l2"><a href="#how" data-en="How it works">Как это работает</a></li>
+        <li class="toc-l2"><a href="#curve" data-en="The curve: casts into percents">Кривая: касты в проценты</a></li>
+        <li class="toc-l2"><a href="#discounts" data-en="Price and cooldown discounts">Скидки цены и отката</a></li>
+        <li class="toc-l2"><a href="#special" data-en="Special bonuses">Особые бонусы</a></li>
+        <li class="toc-l3"><a href="#clone-numbers" data-en="Clones">Клоны</a></li>
+        <li class="toc-l3"><a href="#shield-breath" data-en="Shield and second wind">Щит и второе дыхание</a></li>
+        <li class="toc-l3"><a href="#sensing-steps" data-en="Chakra sensing">Чувство чакры</a></li>
+        <li class="toc-l3"><a href="#sage-steps" data-en="Sage Mode">Режим Мудреца</a></li>
+        <li class="toc-l2"><a href="#by-work" data-en="Mastery by work">Освоение по работе</a></li>
+        <li class="toc-l2"><a href="#meditation" data-en="Meditation and radius">Медитация и радиус</a></li>
+        <li class="toc-l2"><a href="#death" data-en="Death: progress rollback">Смерть: откат прогресса</a></li>
       </ol>
     </nav>
 
     <section id="how">
-      <h2 id="s-how">Как это работает</h2>
-      <p>Освоение — не «уровни», а непрерывный процент от числа кастов. Счётчик хранится у каждой
+      <h2 id="s-how" data-en="How it works">Как это работает</h2>
+      <p data-en="Mastery is not «levels» but a continuous percentage of the number of casts. The counter is kept separately for each technique, survives death and logging out, and is converted to a percentage by a single curve: the more casts, the closer to 100 %, but exactly a hundred never happens. All effects — shared and special — are computed linearly from the percentage.">Освоение — не «уровни», а непрерывный процент от числа кастов. Счётчик хранится у каждой
         техники отдельно, переживает смерть и выход из игры, а переводится в проценты одной кривой:
         чем больше кастов, тем ближе к 100 %, но ровно сотни не бывает никогда. От процента линейно
         считаются все эффекты — и общие, и особые.</p>
       <div class="tbl-wrap">
         <table class="tbl">
           <thead>
-            <tr><th>Вопрос</th><th>Как на самом деле</th></tr>
+            <tr><th data-en="Question">Вопрос</th><th data-en="How it really works">Как на самом деле</th></tr>
           </thead>
           <tbody>
             <tr>
-              <td>Где видно</td>
-              <td>В меню техник <kbd>J</kbd>: у каждой строки слева процент, справа — полоска освоения.
+              <td data-en="Where it is visible">Где видно</td>
+              <td data-en-html="In the technique menu <kbd>J</kbd>: every row shows the percentage on the left and the mastery bar on the right. Percents are rounded, so the first casts show <strong>0 %</strong>, and half the bar — only at the 40th cast.">В меню техник <kbd>J</kbd>: у каждой строки слева процент, справа — полоска освоения.
                 Проценты округляются, поэтому первые касты показывают <strong>0 %</strong>, а половина
                 полосы — только на 40-м касте.</td>
             </tr>
             <tr>
-              <td>Что даёт</td>
-              <td>Базово — <strong>−40 %</strong> к цене и <strong>−40 %</strong> к откату на верхушке
+              <td data-en="What it gives">Что даёт</td>
+              <td data-en-html="By default — <strong>−40 %</strong> to price and <strong>−40 %</strong> to cooldown at the top of the curve. Some techniques grow their own numbers on top (clones, shield, sensing, Sage — the «Special bonuses» section). Techniques that spend «the whole bar» of chakra (<a href=&quot;techniques.html#defence&quot;>shield</a>, second wind) get no price discount — their bonus is qualitative.">Базово — <strong>−40 %</strong> к цене и <strong>−40 %</strong> к откату на верхушке
                 кривой. У части техник сверх этого растут собственные числа (клоны, щит, сенсорика,
                 Мудрец — раздел «Особые бонусы»). Техники, которые тратят «весь столб» чакры
                 (<a href="techniques.html#defence">щит</a>, второе дыхание), скидки цены не получают —
                 у них бонус качественный.</td>
             </tr>
             <tr>
-              <td>Что считается кастом</td>
-              <td>Мгновенная техника — каждый успешный каст. Стойка — <strong>включение</strong>
+              <td data-en="What counts as a cast">Что считается кастом</td>
+              <td data-en-html="An instant technique — every successful cast. A toggle — <strong>turning on</strong> (turning off gives nothing). A channel — a completed hold; a technique that can also work as a tap gets a cast for the allowed tap too. <strong>The counter doesn't tick per tick</strong> — otherwise it would pay to just hold the key.">Мгновенная техника — каждый успешный каст. Стойка — <strong>включение</strong>
                 (выключение не даёт ничего). Канал — завершённое удержание; техника, которая умеет
                 работать тапом, получает каст и за разрешённый тап. <strong>По тикам счётчик
                 не крутится</strong> — иначе выгодно было бы просто держать клавишу.</td>
             </tr>
             <tr>
-              <td>Техники «по работе»</td>
-              <td>Часть техник нельзя наспамить: их счётчик двигают набранная чакра, время удержания
+              <td data-en="«By work» techniques">Техники «по работе»</td>
+              <td data-en-html="Some techniques can't be spammed: their counter is moved by chakra gathered, hold time or blocks mined. That is the <a href=&quot;#by-work&quot;>separate section below</a>.">Часть техник нельзя наспамить: их счётчик двигают набранная чакра, время удержания
                 или вынутые блоки. Это <a href="#by-work">отдельный раздел ниже</a>.</td>
             </tr>
             <tr>
-              <td>Креатив</td>
-              <td>В креативе прогресс <strong>не растёт вообще</strong> — ни касты, ни работа. Проверить
+              <td data-en="Creative">Креатив</td>
+              <td data-en="In creative the progress <strong>doesn't grow at all</strong> — neither from casts nor from work. You can't test progression «in creative».">В креативе прогресс <strong>не растёт вообще</strong> — ни касты, ни работа. Проверить
                 прокачку «на креативе» не получится.</td>
             </tr>
             <tr>
-              <td>Смерть</td>
-              <td>Освоение не сгорает, но откатывается на 3–20 % — тем сильнее, чем ближе техника
+              <td data-en="Death">Смерть</td>
+              <td data-en-html="Mastery doesn't burn, but rolls back by 3–20 % — the closer the technique was to the finish, the harder. <a href=&quot;#death&quot;>Details</a>.">Освоение не сгорает, но откатывается на 3–20 % — тем сильнее, чем ближе техника
                 была к финишу. <a href="#death">Подробнее</a>.</td>
             </tr>
             <tr>
-              <td>Сброс</td>
-              <td>Операторская команда <code>/jutsu reset</code> стирает освоение всех техник,
+              <td data-en="Reset">Сброс</td>
+              <td data-en-html="The operator command <code>/jutsu reset</code> erases the mastery of all techniques, <code>/jutsu reset &lt;техника&gt;</code> — of one (an id like <code>narutomod:shadow_clone</code>). Operator level 2 is required.">Операторская команда <code>/jutsu reset</code> стирает освоение всех техник,
                 <code>/jutsu reset &lt;техника&gt;</code> — одной (id вида
                 <code>narutomod:shadow_clone</code>). Нужен уровень оператора 2.</td>
             </tr>
             <tr>
-              <td>Конфиг</td>
-              <td>Вся система включается, выключается и перетюнивается в
+              <td data-en="Config">Конфиг</td>
+              <td data-en-html="The whole system is switched on, off and retuned in the <a href=&quot;config.html#mastery&quot;>mastery section</a> of the server config. The cast counters themselves don't change — retuning the curve also applies to old saves.">Вся система включается, выключается и перетюнивается в
                 <a href="config.html#mastery">секции mastery</a> конфига сервера. Счётчики кастов при
                 этом не меняются — перетюнивание кривой действует и на старые сейвы.</td>
             </tr>
@@ -186,68 +189,69 @@
         </table>
       </div>
       <div class="callout callout--tip">
-        <div class="callout__title">Кривая награждает специализацию</div>
-        <p>Экспонента придушивает первые касты: 40 кастов в одну технику — это половина её полосы,
+        <div class="callout__title" data-en="The curve rewards specialization">Кривая награждает специализацию</div>
+        <p data-en="The exponent dampens the first casts: 40 casts into one technique is half of its bar, while forty different techniques with one cast each are under 0.1 % each. A few favorite moves will reach the discount faster than «one time everywhere».">Экспонента придушивает первые касты: 40 кастов в одну технику — это половина её полосы,
           а сорок разных техник по одному касту — меньше 0,1 % у каждой. Несколько любимых приёмов
           доведут до скидки быстрее, чем «по одному разу везде».</p>
       </div>
     </section>
 
     <section id="curve">
-      <h2 id="s-curve">Кривая: касты в проценты</h2>
-      <p>Процент считается формулой <code>m = касты² / (касты² + 40²)</code>. Двойка — конфиговая
+      <h2 id="s-curve" data-en="The curve: casts into percents">Кривая: касты в проценты</h2>
+      <p data-en-html="The percentage is computed by the formula <code>m = casts² / (casts² + 40²)</code>. The two is the config exponent (<code>exponent = 2</code>), the forty is the config <code>halfwayCasts</code>: that is, at 40 casts the bar is half for any exponent. Below is how it looks in practice.">Процент считается формулой <code>m = касты² / (касты² + 40²)</code>. Двойка — конфиговая
         экспонента (<code>exponent = 2</code>), сорок — конфиговое <code>halfwayCasts</code>: именно
         на 40 кастах половина полосы при любой экспоненте. Ниже — как это выглядит на практике.</p>
       <div class="tbl-wrap">
         <table class="tbl">
           <thead>
-            <tr><th class="num">Кастов</th><th class="num">Освоение</th><th class="num">Множитель цены и отката</th><th class="num">Мультиклон: 80 чакры</th></tr>
+            <tr><th class="num" data-en="Casts">Кастов</th><th class="num" data-en="Mastery">Освоение</th><th class="num" data-en="Price and cooldown multiplier">Множитель цены и отката</th><th class="num" data-en="Multi-clone: 80 chakra">Мультиклон: 80 чакры</th></tr>
           </thead>
           <tbody>
-            <tr><td class="num">1</td><td class="num">0,06 %</td><td class="num">×0,9998</td><td class="num">80</td></tr>
-            <tr><td class="num">5</td><td class="num">1,5 %</td><td class="num">×0,994</td><td class="num">79,5</td></tr>
-            <tr><td class="num">10</td><td class="num">5,9 %</td><td class="num">×0,976</td><td class="num">78,1</td></tr>
-            <tr><td class="num">20</td><td class="num">20 %</td><td class="num">×0,92</td><td class="num">73,6</td></tr>
-            <tr><td class="num">40</td><td class="num">50 %</td><td class="num">×0,80</td><td class="num">64</td></tr>
-            <tr><td class="num">60</td><td class="num">69,2 %</td><td class="num">×0,723</td><td class="num">57,8</td></tr>
-            <tr><td class="num">80</td><td class="num">80 %</td><td class="num">×0,68</td><td class="num">54,4</td></tr>
-            <tr><td class="num">120</td><td class="num">90 %</td><td class="num">×0,64</td><td class="num">51,2</td></tr>
-            <tr><td class="num">200</td><td class="num">96,2 %</td><td class="num">×0,615</td><td class="num">49,2</td></tr>
-            <tr><td class="num">500</td><td class="num">99,4 %</td><td class="num">×0,603</td><td class="num">48,2</td></tr>
+            <tr><td class="num">1</td><td class="num">0.06 %</td><td class="num">×0.9998</td><td class="num">80</td></tr>
+            <tr><td class="num">5</td><td class="num">1.5 %</td><td class="num">×0.994</td><td class="num">79.5</td></tr>
+            <tr><td class="num">10</td><td class="num">5.9 %</td><td class="num">×0.976</td><td class="num">78.1</td></tr>
+            <tr><td class="num">20</td><td class="num">20 %</td><td class="num">×0.92</td><td class="num">73.6</td></tr>
+            <tr><td class="num">40</td><td class="num">50 %</td><td class="num">×0.80</td><td class="num">64</td></tr>
+            <tr><td class="num">60</td><td class="num">69.2 %</td><td class="num">×0.723</td><td class="num">57.8</td></tr>
+            <tr><td class="num">80</td><td class="num">80 %</td><td class="num">×0.68</td><td class="num">54.4</td></tr>
+            <tr><td class="num">120</td><td class="num">90 %</td><td class="num">×0.64</td><td class="num">51.2</td></tr>
+            <tr><td class="num">200</td><td class="num">96.2 %</td><td class="num">×0.615</td><td class="num">49.2</td></tr>
+            <tr><td class="num">500</td><td class="num">99.4 %</td><td class="num">×0.603</td><td class="num">48.2</td></tr>
           </tbody>
         </table>
       </div>
-      <p class="small muted">Дальше кривая ползёт к сотне асимптотически (1000 кастов — 99,8 %), а
+      <p class="small muted" data-en="After that the curve creeps toward a hundred asymptotically (1000 casts — 99.8 %), and the discount hits its own 40 %: even at 500 casts the saving is 39.7 %, not 40. The numbers in the table are rounded; in game the percents are computed, and the price is taken from the base.">Дальше кривая ползёт к сотне асимптотически (1000 кастов — 99,8 %), а
         скидка упирается в свои 40 %: даже на 500 кастах экономия — 39,7 %, а не 40. Числа в таблице
         округлены; в игре считаются проценты, а цена берётся от базы.</p>
     </section>
 
     <section id="discounts">
-      <h2 id="s-discounts">Скидки цены и отката</h2>
-      <p>Обе общие скидки линейны от процента и применяются единой функцией — и при проверке
+      <h2 id="s-discounts" data-en="Price and cooldown discounts">Скидки цены и отката</h2>
+      <p data-en="Both shared discounts are linear in the percentage and are applied by a single function — both when checking «is there enough chakra» and when charging, so there is no mismatch between the price in the hint and the real charge. The discount also applies to the hold price: channels pay per tick through the same function, so at high mastery holding a technique becomes noticeably cheaper.">Обе общие скидки линейны от процента и применяются единой функцией — и при проверке
         «хватает ли чакры», и при списании, так что расхождений между ценой в подсказке и реальным
         списанием нет. Скидка работает и на цену удержания: каналы платят за каждый тик через ту же
         функцию, поэтому на высоком освоении держать технику становится заметно дешевле.</p>
-      <pre><code>цена   = база × (1 − 0,4 × m)
+      <pre><code data-en="price    = base × (1 − 0.4 × m)
+cooldown = base × (1 − 0.4 × m)">цена   = база × (1 − 0,4 × m)
 откат  = база × (1 − 0,4 × m)</code></pre>
       <div class="tbl-wrap">
         <table class="tbl">
           <thead>
-            <tr><th class="num">Освоение</th><th class="num">Цена и откат</th><th class="num">Пример: откат «Второго дыхания» (база 10 мин)</th></tr>
+            <tr><th class="num" data-en="Mastery">Освоение</th><th class="num" data-en="Price and cooldown">Цена и откат</th><th class="num" data-en="Example: «second wind» cooldown (base 10 min)">Пример: откат «Второго дыхания» (база 10 мин)</th></tr>
           </thead>
           <tbody>
-            <tr><td class="num">0 %</td><td class="num">×1,00</td><td class="num">10:00</td></tr>
-            <tr><td class="num">20 %</td><td class="num">×0,92</td><td class="num">9:12</td></tr>
-            <tr><td class="num">50 %</td><td class="num">×0,80</td><td class="num">8:00</td></tr>
-            <tr><td class="num">80 %</td><td class="num">×0,68</td><td class="num">6:48</td></tr>
-            <tr><td class="num">90 %</td><td class="num">×0,64</td><td class="num">6:24</td></tr>
-            <tr><td class="num">99 %</td><td class="num">×0,60</td><td class="num">≈6:02</td></tr>
+            <tr><td class="num">0 %</td><td class="num">×1.00</td><td class="num">10:00</td></tr>
+            <tr><td class="num">20 %</td><td class="num">×0.92</td><td class="num">9:12</td></tr>
+            <tr><td class="num">50 %</td><td class="num">×0.80</td><td class="num">8:00</td></tr>
+            <tr><td class="num">80 %</td><td class="num">×0.68</td><td class="num">6:48</td></tr>
+            <tr><td class="num">90 %</td><td class="num">×0.64</td><td class="num">6:24</td></tr>
+            <tr><td class="num">99 %</td><td class="num">×0.60</td><td class="num">≈6:02</td></tr>
           </tbody>
         </table>
       </div>
       <div class="callout callout--note">
-        <div class="callout__title">Складывается с деревом скилов — и упирается в предел</div>
-        <p>Скидки <a href="skills.html">дерева скилов</a> и освоения складываются, но их сумма
+        <div class="callout__title" data-en="It stacks with the skill tree — and hits a limit">Складывается с деревом скилов — и упирается в предел</div>
+        <p data-en-html="The discounts of the <a href=&quot;skills.html&quot;>skill tree</a> and of mastery stack, but their sum is cut at <strong>−90 %</strong>: a technique will never become cheaper than a tenth of the base or faster than a tenth of the cooldown. The worker summon (75 chakra) also goes through the discount — it counts as a cast of the clone technique it is cast with.">Скидки <a href="skills.html">дерева скилов</a> и освоения складываются, но их сумма
           обрезается на <strong>−90 %</strong>: дешевле десятой части базы или быстрее десятой части
           отката техника не станет никогда. Призыв рабочих (75 чакры) тоже проходит через скидку —
           он считается кастом той клоновой техники, которой кастуется.</p>
@@ -255,96 +259,96 @@
     </section>
 
     <section id="special">
-      <h2 id="s-special">Особые бонусы</h2>
-      <p>У части техник освоение двигает не только цену — оно меняет саму технику. Все эти бонусы
+      <h2 id="s-special" data-en="Special bonuses">Особые бонусы</h2>
+      <p data-en="For some techniques mastery moves not only the price — it changes the technique itself. All these bonuses grow linearly with the percentage and stack with the shared discounts above.">У части техник освоение двигает не только цену — оно меняет саму технику. Все эти бонусы
         растут линейно от процента и складываются с общими скидками выше.</p>
 
-      <h3 id="clone-numbers">Клоны: сколько выходит из тени</h3>
+      <h3 id="clone-numbers" data-en="Clones: how many come out of the shadow">Клоны: сколько выходит из тени</h3>
       <div class="tbl-wrap">
         <table class="tbl tbl--compact">
           <thead>
-            <tr><th>Техника</th><th class="num">Было → стало</th><th>Как растёт</th></tr>
+            <tr><th data-en="Technique">Техника</th><th class="num" data-en="Was → now">Было → стало</th><th data-en="How it grows">Как растёт</th></tr>
           </thead>
           <tbody>
             <tr>
-              <td><a href="techniques.html#clones">Теневой клон</a></td>
+              <td><a href="techniques.html#clones" data-en="Shadow Clone">Теневой клон</a></td>
               <td class="num">1 → 4</td>
-              <td>+1 клон на ≈17 %, 50 % и 83 % освоения</td>
+              <td data-en="+1 clone at ≈17 %, 50 % and 83 % mastery">+1 клон на ≈17 %, 50 % и 83 % освоения</td>
             </tr>
             <tr>
-              <td><a href="techniques.html#clones">Мульти-клон</a></td>
+              <td><a href="techniques.html#clones" data-en="Multi Shadow Clone">Мульти-клон</a></td>
               <td class="num">4–5 → 10</td>
-              <td>диапазон растёт и сжимается: на низком освоении число выбирается случайно (4 или 5),
+              <td data-en="the range grows and closes: at low mastery the number is chosen randomly (4 or 5), at the maximum always 10">диапазон растёт и сжимается: на низком освоении число выбирается случайно (4 или 5),
                 на максимуме всегда 10</td>
             </tr>
           </tbody>
         </table>
       </div>
-      <p class="small muted">Призыв рабочих берёт столько же клонов, сколько дал бы обычный каст этой
+      <p class="small muted" data-en="The worker summon takes as many clones as a normal cast of the technique would give — so the multi-clone «squad» grows with its mastery.">Призыв рабочих берёт столько же клонов, сколько дал бы обычный каст этой
         техники, — то есть «отряд» из мультиклона растёт вместе с его освоением.</p>
 
-      <h3 id="shield-breath">Щит и второе дыхание</h3>
+      <h3 id="shield-breath" data-en="Shield and second wind">Щит и второе дыхание</h3>
       <div class="tbl-wrap">
         <table class="tbl tbl--compact">
           <thead>
-            <tr><th>Техника</th><th>Что растёт</th><th class="num">На старте → на максимуме</th></tr>
+            <tr><th data-en="Technique">Техника</th><th data-en="What grows">Что растёт</th><th class="num" data-en="At the start → at the maximum">На старте → на максимуме</th></tr>
           </thead>
           <tbody>
             <tr>
-              <td><a href="techniques.html#defence">Чакра-щит</a></td>
-              <td>пул щита — доля максимального здоровья, умноженная на долю текущей чакры от максимума</td>
-              <td class="num">1 бар → 3 бара макс. ХП</td>
+              <td><a href="techniques.html#defence" data-en="Chakra Shield">Чакра-щит</a></td>
+              <td data-en="the shield pool — a share of max health times the share of current chakra from the maximum">пул щита — доля максимального здоровья, умноженная на долю текущей чакры от максимума</td>
+              <td class="num" data-en="1 heart → 3 hearts of max HP">1 бар → 3 бара макс. ХП</td>
             </tr>
             <tr>
-              <td><a href="techniques.html#defence">Второе дыхание</a></td>
-              <td>слепота Darkness после спасения от смертельного удара</td>
-              <td class="num">60 с → 30 с</td>
+              <td><a href="techniques.html#defence" data-en="Chakra Regeneration">Второе дыхание</a></td>
+              <td data-en="Darkness blindness after being saved from a lethal hit">слепота Darkness после спасения от смертельного удара</td>
+              <td class="num" data-en="60 s → 30 s">60 с → 30 с</td>
             </tr>
           </tbody>
         </table>
       </div>
-      <p class="small muted">Щит съедает урон 1:1 до здоровья. На полной чакре при 20 макс. ХП
+      <p class="small muted" data-en="The shield eats damage 1:1 before health. At full chakra with 20 max HP a beginner gets 20 points (1 heart), a master — 60 (3 hearts); at 40 max HP — 40 and 120. Bonus for a big pool: at full mastery current chakra above 1000 adds up to +2 hearts to the shield, linearly to 2000 — 1500 chakra is 4× max HP, 2000 and above — 5× (at 20 HP, 80 and 100 points). The cast still burns all chakra, so a partial share of current chakra from the maximum reduces the shield proportionally.">Щит съедает урон 1:1 до здоровья. На полной чакре при 20 макс. ХП
         новичок получает 20 очков (1 бар), мастер — 60 (3 бара); при 40 макс. ХП — 40 и 120.
         Бонус за большой пул: на полном освоении текущая чакра выше 1000 добавляет к щиту до
         +2 баров линейно к 2000 — 1500 чакры это 4× макс. ХП, 2000 и выше — 5× (при 20 ХП
         80 и 100 очков). Каст по-прежнему сжигает всю чакру, поэтому неполная доля текущей чакры
         от максимума уменьшает щит пропорционально.</p>
 
-      <h3 id="charge-capacity">Заряд чакры: запас растёт вместе с техникой</h3>
-      <p><a href="techniques.html#basics">Заряд чакры</a> (<span class="combo"><kbd>C</kbd></span>)
+      <h3 id="charge-capacity" data-en="Chakra Charge: the reserve grows with the technique">Заряд чакры: запас растёт вместе с техникой</h3>
+      <p data-en-html="<a href=&quot;techniques.html#basics&quot;>Chakra Charge</a> (<span class=&quot;combo&quot;><kbd>C</kbd></span>) is mastered by the chakra gathered, and the same mastery expands the reserve itself: every level adds a share of <strong>+25 to the chakra maximum</strong>. The bonus is linear like the rest, so at half mastery it is about <strong>+12.5</strong>, and at the limit — almost <strong>+25</strong> (the curve never reaches exactly 100 %)."><a href="techniques.html#basics">Заряд чакры</a> (<span class="combo"><kbd>C</kbd></span>)
         осваивается набранной чакрой, и это же освоение расширяет сам запас: каждый уровень
         прибавляет долю от <strong>+25 к максимуму чакры</strong>. Бонус линейный, как и остальные,
         поэтому на половине освоения это примерно <strong>+12,5</strong>, а на пределе — почти
         <strong>+25</strong> (кривая не доходит ровно до 100 %).</p>
-      <p class="small muted">Это не стойка и не бафф, который надо держать: освоение сохраняется
+      <p class="small muted" data-en="This is not a stance or a buff you have to keep: the mastery is stored with the player, so the bonus to the maximum stays forever — after death and logging out too. It stacks with the tree, armor, meditation and open-eye bonuses, and all chakra clamps and the HUD bar read the same maximum.">Это не стойка и не бафф, который надо держать: освоение сохраняется
         вместе с игроком, поэтому прибавка к максимуму остаётся навсегда — после смерти и выхода из
         игры тоже. Складывается она с бонусами дерева, брони, медитации и открытого глаза, а все
         клампы чакры и полоска HUD читают один и тот же максимум.</p>
 
-      <h3 id="sensing-steps">Чувство чакры: что и когда начинает видно</h3>
-      <p>Удержание сенсорики имеет <strong>двойную</strong> скидку освоения: сверх общей его цена
+      <h3 id="sensing-steps" data-en="Chakra sensing: what becomes visible and when">Чувство чакры: что и когда начинает видно</h3>
+      <p data-en-html="The sensing hold has a <strong>double</strong> mastery discount: on top of the shared one its price is multiplied by another «−80 % at the maximum», so the upkeep drops from 6 chakra per second to ~0.7. Night vision (tap) gets almost as cheap: 1 /s → 0.1 /s. The radius grows linearly, <strong>16 → 96 blocks</strong> (six chunks).">Удержание сенсорики имеет <strong>двойную</strong> скидку освоения: сверх общей его цена
         умножается ещё на «−80 % на максимуме», так что апкип падает с 6 чакры в секунду до
         ~0,7. Ночное зрение (тап) дешевеет почти так же: 1 /с → 0,1 /с. Радиус растёт линейно,
         <strong>16 → 96 блоков</strong> (шесть чанков).</p>
       <div class="tbl-wrap">
         <table class="tbl tbl--compact">
           <thead>
-            <tr><th>Кого видно</th><th class="num">Сначала — облако частиц</th><th class="num">Потом — полный силуэт сквозь стены</th></tr>
+            <tr><th data-en="Whom you see">Кого видно</th><th class="num" data-en="First — a particle cloud">Сначала — облако частиц</th><th class="num" data-en="Then — a full silhouette through walls">Потом — полный силуэт сквозь стены</th></tr>
           </thead>
           <tbody>
-            <tr><td>Животные</td><td class="num">сразу</td><td class="num">15 %</td></tr>
-            <tr><td>Враждебные мобы</td><td class="num">30 %</td><td class="num">45 %</td></tr>
-            <tr><td>Игроки</td><td class="num">60 %</td><td class="num">80 %</td></tr>
-            <tr><td>Структуры (метки на HUD)</td><td class="num">90 %</td><td class="num muted">—</td></tr>
+            <tr><td data-en="Animals">Животные</td><td class="num" data-en="right away">сразу</td><td class="num">15 %</td></tr>
+            <tr><td data-en="Hostile mobs">Враждебные мобы</td><td class="num">30 %</td><td class="num">45 %</td></tr>
+            <tr><td data-en="Players">Игроки</td><td class="num">60 %</td><td class="num">80 %</td></tr>
+            <tr><td data-en="Structures (HUD markers)">Структуры (метки на HUD)</td><td class="num">90 %</td><td class="num muted">—</td></tr>
           </tbody>
         </table>
       </div>
-      <p class="small muted">Сначала существо проступает редкими частицами, и лишь к порогу
+      <p class="small muted" data-en="At first a creature shows up as rare particles, and only at the «silhouette» threshold does it become a full model visible through stone. The 96-block radius is the config ceiling; it comes only at high mastery.">Сначала существо проступает редкими частицами, и лишь к порогу
         «силуэта» становится полноценной моделью, видимой через породу. Радиус в 96 блоков — это
         конфиговый потолок, он приходит только на высоком освоении.</p>
 
-      <h3 id="sage-steps">Режим Мудреца: расход и плюшки</h3>
-      <p>Расход сенин-маны начинает «жадным» и спадает к финишу: множитель расхода падает с
+      <h3 id="sage-steps" data-en="Sage Mode: drain and perks">Режим Мудреца: расход и плюшки</h3>
+      <p data-en-html="The senjutsu mana drain starts «greedy» and settles toward the finish: the drain multiplier falls from <strong>×12</strong> to <strong>×1</strong> with mastery. So the full pool of 100 lasts ~20 seconds at the start and about four minutes at the maximum. The chakra inflow in the mode grows from <strong>0.15</strong> to <strong>0.5 per tick</strong>, and the perks themselves unlock at thresholds:">Расход сенин-маны начинает «жадным» и спадает к финишу: множитель расхода падает с
         <strong>×12</strong> до <strong>×1</strong> от освоения. Поэтому полный пул в 100 держится
         на старте ~20 секунд, а на максимуме — около четырёх минут. Приток чакры в режиме растёт с
         <strong>0,15</strong> до <strong>0,5 за тик</strong>, а сами плюшки открываются порогами:
@@ -352,29 +356,29 @@
       <div class="tbl-wrap">
         <table class="tbl tbl--compact">
           <thead>
-            <tr><th class="num">Освоение</th><th>Что открывается</th></tr>
+            <tr><th class="num" data-en="Mastery">Освоение</th><th data-en="What unlocks">Что открывается</th></tr>
           </thead>
           <tbody>
             <tr><td class="num">15 %</td><td>Strength I</td></tr>
             <tr><td class="num">35 %</td><td>Resistance I</td></tr>
             <tr><td class="num">50 %</td><td>Jump Boost</td></tr>
-            <tr><td class="num">60 %</td><td>Speed I, Strength II — оба усиливаются</td></tr>
+            <tr><td class="num" data-en="60 %">60 %</td><td data-en="Speed I, Strength II — both amplified">Speed I, Strength II — оба усиливаются</td></tr>
             <tr><td class="num">70 %</td><td>Regeneration</td></tr>
           </tbody>
         </table>
       </div>
-      <p class="small muted">Освоение режима растёт <em>за время в режиме</em>, а не за вход:
+      <p class="small muted" data-en="The mode's mastery grows <em>for time in the mode</em>, not for entering: opening and closing it many times is not progression. That is why the first entries last only a few seconds.">Освоение режима растёт <em>за время в режиме</em>, а не за вход:
         открыть и закрыть его много раз — не прокачка. Первые входы длятся считаные секунды именно
         поэтому.</p>
 
-      <h3 id="adhesion">Сцепление чакрой</h3>
-      <p>Скорость подъёма по стене растёт с лёгкой руки мастера почти вдвое:
+      <h3 id="adhesion" data-en="Chakra Adhesion">Сцепление чакрой</h3>
+      <p data-en-html="The wall-climb speed grows almost twice as fast with a master's light hand: <strong>0.12 → 0.20 blocks per tick</strong> (2.4 → 4 blocks per second). This is the technique where mastery shows in the feel, not in the cost numbers.">Скорость подъёма по стене растёт с лёгкой руки мастера почти вдвое:
         <strong>0,12 → 0,20 блока за тик</strong> (2,4 → 4 блока в секунду). Это та техника, где
         освоение заметно именно в ощущении, а не в цифрах расхода.</p>
 
       <div class="callout callout--note">
-        <div class="callout__title">Печать чакры тоже освобождается</div>
-        <p>С <strong>90 %</strong> освоения печать чакры перестаёт требоваться мультиклону и
+        <div class="callout__title" data-en="The chakra seal is freed too">Печать чакры тоже освобождается</div>
+        <p data-en="From <strong>90 %</strong> mastery the chakra seal stops being required by the multi clone and meditation altogether — as if the technique were bought «turnkey». Regular clones and workers are always free, and a worker summon requires no seal at all — it is a cast mode, not a separate technique.">С <strong>90 %</strong> освоения печать чакры перестаёт требоваться мультиклону и
           медитации совсем — как если бы техника была куплена «под ключ». Обычные клоны и рабочие
           бесплатны всегда, а вот рабочий призыв печати не требует вовсе — это режим каста, а не
           отдельная техника.</p>
@@ -382,148 +386,153 @@
     </section>
 
     <section id="by-work">
-      <h2 id="s-by-work">Освоение по работе</h2>
-      <p>Техники, смысл которых в длительной работе, нельзя мастеровать щёлканьем клавиши. Их
+      <h2 id="s-by-work" data-en="Mastery by work">Освоение по работе</h2>
+      <p data-en="Techniques whose point is sustained work can't be mastered by key-clicking. Their counter is moved by <strong>result</strong> or <strong>time</strong>, measured in «cast-equivalents»: what has accumulated in fractions keeps accumulating and is not lost until it adds up to a whole cast. So two short channels give exactly as much as one long one.">Техники, смысл которых в длительной работе, нельзя мастеровать щёлканьем клавиши. Их
         счётчик двигают <strong>результат</strong> или <strong>время</strong>, измеренные в
         «каст-эквивалентах»: что накопилось дробью — копится и не теряется, пока не сложится в
         целый каст. Поэтому два коротких канала дадут ровно столько же, сколько один длинный.</p>
       <div class="tbl-wrap">
         <table class="tbl">
           <thead>
-            <tr><th>Техника</th><th>Что двигает счётчик</th><th>Сколько это в кастах</th></tr>
+            <tr><th data-en="Technique">Техника</th><th data-en="What moves the counter">Что двигает счётчик</th><th data-en="How much it is in casts">Сколько это в кастах</th></tr>
           </thead>
           <tbody>
             <tr>
-              <td><a href="techniques.html#basics">Заряд чакры</a></td>
-              <td>реально набранная чакра (не номинал: в полную полоску не влезет — не засчитается)</td>
-              <td>одна полная полоска = 1 каст</td>
+              <td><a href="techniques.html#basics" data-en="Chakra Charge">Заряд чакры</a></td>
+              <td data-en="chakra actually gathered (not nominal: what doesn't fit in a full bar doesn't count)">реально набранная чакра (не номинал: в полную полоску не влезет — не засчитается)</td>
+              <td data-en="one full bar = 1 cast">одна полная полоска = 1 каст</td>
             </tr>
             <tr>
-              <td><a href="techniques.html#senjutsu">Сбор природной энергии</a></td>
-              <td>набранная сенин-мана</td>
-              <td>полный пул = 1 каст</td>
+              <td><a href="techniques.html#senjutsu" data-en="Senjutsu: Gather Nature Energy">Сбор природной энергии</a></td>
+              <td data-en="senjutsu mana gathered">набранная сенин-мана</td>
+              <td data-en="full pool = 1 cast">полный пул = 1 каст</td>
             </tr>
             <tr>
-              <td><a href="techniques.html#mining">Широкий прокоп</a></td>
-              <td>каждый реально вынутый блок, а не время удержания</td>
-              <td>32 блока = 1 каст</td>
+              <td><a href="techniques.html#mining" data-en="Earth Style: Wide Dig">Широкий прокоп</a></td>
+              <td data-en="every block actually mined, not the hold time">каждый реально вынутый блок, а не время удержания</td>
+              <td data-en="32 blocks = 1 cast">32 блока = 1 каст</td>
             </tr>
             <tr>
-              <td><a href="techniques.html#basics">Кулак чакры</a></td>
-              <td>сломанный блок и удар по живому с включённой стойкой; простой почти не считается</td>
-              <td>32 блока = 1 каст, 8 ударов = 1 каст, полчаса простоя = 1 каст</td>
+              <td><a href="techniques.html#basics" data-en="Chakra Fist">Кулак чакры</a></td>
+              <td data-en="a block broken and a hit on a living thing with the stance on; idle counts almost not at all">сломанный блок и удар по живому с включённой стойкой; простой почти не считается</td>
+              <td data-en="32 blocks = 1 cast, 8 hits = 1 cast, half an hour idle = 1 cast">32 блока = 1 каст, 8 ударов = 1 каст, полчаса простоя = 1 каст</td>
             </tr>
             <tr>
-              <td>Поддерживающие техники</td>
-              <td>каждый тик, пока техника действительно работает</td>
-              <td>15 секунд = 1 каст</td>
+              <td data-en="Sustaining techniques">Поддерживающие техники</td>
+              <td data-en="every tick while the technique actually works">каждый тик, пока техника действительно работает</td>
+              <td data-en="15 seconds = 1 cast">15 секунд = 1 каст</td>
             </tr>
           </tbody>
         </table>
       </div>
-      <p>По времени мастерятся: <strong>регенерация чакрой</strong>,
+      <p data-en-html="Mastered by time: <strong>Chakra Regeneration</strong>, <strong>Water Walking</strong>, <strong>Kamui: Phasing Body</strong>, <strong>Body Adaptation</strong>, <strong>Silence</strong>, <strong>Chakra Feeding</strong>, <strong>Sage Mode</strong>, all four <strong>breaths</strong> and <strong>Chakra Sensing</strong> (both the hold and night vision). For all of them, turning the stance off or finishing the channel by itself gives no cast — otherwise clicking the toggle would be the most profitable.">По времени мастерятся: <strong>регенерация чакрой</strong>,
         <strong>хождение по воде</strong>, <strong>фазовое тело Камуи</strong>,
         <strong>адаптация тела</strong>, <strong>подавление звука</strong>,
         <strong>питание чакрой</strong>, <strong>Режим Мудреца</strong>, все четыре
         <strong>дыхания</strong> и <strong>чувство чакры</strong> (и удержание, и ночное зрение).
         У всех них выключение стойки или завершение канала сами по себе каста не дают — иначе
         выгоднее всего было бы щёлкать тумблером.</p>
-      <p><strong>Кулак чакры</strong> — отдельный случай: держать стойку впустую почти бесполезно
+      <p data-en-html="<strong>Chakra Fist</strong> is a special case: holding the stance idle is nearly useless (one cast per half an hour), and it grows from what it exists for — broken blocks and hits. So the technique is leveled by work, not by forgetting to turn it off."><strong>Кулак чакры</strong> — отдельный случай: держать стойку впустую почти бесполезно
         (один каст за полчаса), а растёт она от того, ради чего существует, — от сломанных блоков и
         ударов. Так техника прокачивается работой, а не тем, что её забыли выключить.</p>
       <div class="callout callout--tip">
-        <div class="callout__title">Стойка, которую держат впустую, не прокачивается</div>
-        <p>Кредит начисляется только за тики, в которых техника реально работала, и только за
+        <div class="callout__title" data-en="A stance held idle doesn't level up">Стойка, которую держат впустую, не прокачивается</div>
+        <p data-en="Credit is granted only for ticks in which the technique actually worked, and only for actual results: filling the chakra bar to the brim gives pennies, and a wide dig in an empty tunnel gives zero. Mastery here honestly reflects the time spent «in the technique».">Кредит начисляется только за тики, в которых техника реально работала, и только за
           фактический результат: заряд чакры в полную полоску даст копейки, а широкий прокоп в
           пустом туннеле — ноль. Освоение здесь честно отражает время, проведённое «в технике».</p>
       </div>
     </section>
 
     <section id="meditation">
-      <h2 id="s-meditation">Медитация и радиус</h2>
-      <p>Медитация — техника, в которой освоение меняет саму суть: радиус линка с клонами растёт
-        кубически, от восьми блоков до <strong>512 (32 чанка)</strong>, поэтому мастер может оставить
+      <h2 id="s-meditation" data-en="Meditation and radius">Медитация и радиус</h2>
+      <p data-en-html="Meditation is the technique where mastery changes the essence itself: the link radius with the clones grows from <strong>50 blocks to 512 (32 chunks)</strong>, so a master can leave the clones working and draw from them from afar. The full technique breakdown is in the <a href=&quot;clones.html#meditation&quot;>clones section</a>; here it is only about mastery.">Медитация — техника, в которой освоение меняет саму суть: радиус линка с клонами растёт
+        от <strong>50 блоков до 512 (32 чанка)</strong>, поэтому мастер может оставить
         клонов работать и черпать из них издалека. Полный разбор техники — в
         <a href="clones.html#meditation">разделе про клонов</a>, здесь — только освоение.</p>
       <div class="tbl-wrap">
         <table class="tbl tbl--compact">
           <thead>
-            <tr><th>Что</th><th>Как растёт</th><th>Примеры</th></tr>
+            <tr><th data-en="What">Что</th><th data-en="How it grows">Как растёт</th><th data-en="Examples">Примеры</th></tr>
           </thead>
           <tbody>
             <tr>
-              <td>Радиус линка</td>
-              <td><code>8 + 504 × m³</code></td>
-              <td class="small">50 % → 71 блок · 80 % → 266 · 95 % → 440 · 99 % → 497</td>
+              <td data-en="Link radius">Радиус линка</td>
+              <td><code>50 + 462 × m<sup>1.5</sup></code></td>
+              <td class="small" data-en="50 % → 213 blocks · 80 % → 381 · 95 % → 478 · 99 % → 505">50 % → 213 блок · 80 % → 381 · 95 % → 478 · 99 % → 505</td>
             </tr>
             <tr>
-              <td>Ёмкость чакры</td>
-              <td class="muted">не растёт</td>
-              <td class="small">+50 за каждого клона в радиусе</td>
+              <td data-en="Chakra recovery">Восстановление чакры</td>
+              <td data-en="1 % → 3 % of the maximum per second">1 % → 3 % максимума в секунду</td>
+              <td class="small" data-en="Linear with the mastery of «Chakra Concentration» and of meditation itself; wherever the pair stands. One surviving clone gives half of the pair">Линейно по освоению «Концентрации чакры» и самой медитации;
+                где бы пара ни стояла. Один уцелевший клон даёт половину пары</td>
             </tr>
             <tr>
-              <td>Приток чакры</td>
-              <td class="muted">не растёт</td>
-              <td class="small">+0,2 чакры за тик за клона (два клона — 8 в секунду); в Режиме Мудреца —
-                та же цифра в сенин-ману</td>
+              <td data-en="Chakra capacity">Ёмкость чакры</td>
+              <td data-en="+25 → +100 per clone">+25 → +100 за клона</td>
+              <td class="small" data-en-html="Grows with the same mastery; the ceiling is <code>cloneChakraCapacityCap</code> (200). Paid for each living clone, wherever it stands">Растёт по тому же освоению; потолок — <code>cloneChakraCapacityCap</code>
+                (200). Платится за каждого живого клона, где бы он ни стоял</td>
             </tr>
             <tr>
-              <td>Откаты техник</td>
-              <td class="muted">не растёт</td>
-              <td class="small">тикают вдвое быстрее: откат в 20 секунд — за 10</td>
+              <td data-en="«Chakra Concentration»">«Концентрация чакры»</td>
+              <td data-en="×3 within the radius">×3 в радиусе</td>
+              <td class="small" data-en="Holding the chakra charge near the pair works three times faster">Удержание заряда чакры рядом с парой идёт втрое быстрее</td>
             </tr>
             <tr>
-              <td>Пассив</td>
-              <td>с 95 % освоения</td>
-              <td class="small">каждый клон <em>вне</em> радиуса даёт +50 ёмкости чакры — клоны
-                полезны, даже если кастер ушёл за горизонт</td>
+              <td data-en="Technique cooldowns">Откаты техник</td>
+              <td data-en="×2 within the radius">×2 в радиусе</td>
+              <td class="small" data-en="they tick twice as fast: a 20-second cooldown — in 10">тикают вдвое быстрее: откат в 20 секунд — за 10</td>
             </tr>
           </tbody>
         </table>
       </div>
-      <p class="small muted">Сам каст медитации бесплатен (пара живёт 5 минут, до 10 на полном
+      <p class="small muted" data-en-html="The cast itself is free (the pair lives 5 minutes, up to 10 at full mastery); up to 90 % mastery it requires the <a href=&quot;clones.html#meditation&quot;>chakra seal</a>. The radius is computed over the clones that registered themselves at the caster, so it works through unloaded chunks too. A living pair teaches both techniques very slowly on its own; fully — only while it actually restores chakra.">Сам каст медитации бесплатен (пара живёт 5 минут, до 10 на полном
         освоении); до 90 % освоения требует
         <a href="clones.html#meditation">печать чакры</a>. Радиус считается по клонам, которые сами
-        зарегистрировались у кастера, поэтому он работает и через незагруженные чанки.</p>
+        зарегистрировались у кастера, поэтому он работает и через незагруженные чанки. Живая пара
+        сама по себе очень медленно учит обе техники; полноценно — пока реально восстанавливает
+        чакру.</p>
     </section>
 
     <section id="death">
-      <h2 id="s-death">Смерть: откат прогресса</h2>
-      <p>Настоящая смерть (телепорт между измерениями ею не считается) задевает каждую технику с
+      <h2 id="s-death" data-en="Death: progress rollback">Смерть: откат прогресса</h2>
+      <p data-en-html="A real death (teleporting between dimensions doesn't count) touches every technique with accumulated mastery: the game rolls back the <strong>percentage</strong>, not the cast counter, and recomputes the counter back along the curve. The penalty is small and nearly the same for all: <strong>0.5 percentage points at the start and 1.5 at full mastery</strong> — a finished technique drops to about 98.5, not to 85. A technique at 90 % and above has one death that <strong>doesn't drop it below 90 %</strong>: a 90 % floor.">Настоящая смерть (телепорт между измерениями ею не считается) задевает каждую технику с
         накопленным освоением: игра откатывает <strong>процент</strong>, а не счётчик кастов, и
         пересчитывает счётчик обратно по кривой. Штраф маленький и почти одинаковый для всех:
         <strong>0,5 процентного пункта на старте и 1,5 на полном освоении</strong> — законченная
         техника падает примерно до 98,5, а не до 85. У техники, стоявшей на 90 % и выше, одна смерть
         ниже 90 % <strong>не роняет</strong>: пол 90 %.</p>
-      <pre><code>откат  = 0,5 % + 1 % · освоение        (процентные пункты шкалы)
+      <pre><code data-en="penalty = 0.5 % + 1 % · mastery      (percentage points on the scale)
+floor   = 90 %, if mastery was ≥ 90 %
+m′      = max(floor, m − penalty)
+casts   = counter recomputed via the curve (inverse formula)">откат  = 0,5 % + 1 % · освоение        (процентные пункты шкалы)
 пол    = 90 %, если освоение было ≥ 90 %
 m′     = max(пол, m − откат)
 касты  = пересчёт счётчика по кривой (обратная формула)</code></pre>
       <div class="tbl-wrap">
         <table class="tbl">
           <thead>
-            <tr><th class="num">Освоение перед смертью</th><th class="num">Откат уровня</th><th class="num">Кастов было → стало</th></tr>
+            <tr><th class="num" data-en="Mastery before death">Освоение перед смертью</th><th class="num" data-en="Level rollback">Откат уровня</th><th class="num" data-en="Casts before → after">Кастов было → стало</th></tr>
           </thead>
           <tbody>
-            <tr><td class="num">50 % (40 кастов)</td><td class="num">1,0 %</td><td class="num">40 → 40 (кривая округляет)</td></tr>
-            <tr><td class="num">70 % (62 каста)</td><td class="num">1,2 %</td><td class="num">62 → 61</td></tr>
-            <tr><td class="num">80 % (80 кастов)</td><td class="num">1,3 %</td><td class="num">80 → 77</td></tr>
-            <tr><td class="num">90 % (120 кастов)</td><td class="num">1,4 %</td><td class="num">120 → 120 (пол 90 %)</td></tr>
-            <tr><td class="num">95 % (175 кастов)</td><td class="num">1,45 %</td><td class="num">175 → 153</td></tr>
-            <tr><td class="num">99 % (398 кастов)</td><td class="num">1,49 %</td><td class="num">398 → 251</td></tr>
+            <tr><td class="num" data-en="50 % (40 casts)">50 % (40 кастов)</td><td class="num">1.0 %</td><td class="num" data-en="40 → 40 (the curve rounds)">40 → 40 (кривая округляет)</td></tr>
+            <tr><td class="num" data-en="70 % (62 casts)">70 % (62 каста)</td><td class="num">1.2 %</td><td class="num">62 → 61</td></tr>
+            <tr><td class="num" data-en="80 % (80 casts)">80 % (80 кастов)</td><td class="num">1.3 %</td><td class="num">80 → 77</td></tr>
+            <tr><td class="num" data-en="90 % (120 casts)">90 % (120 кастов)</td><td class="num">1.4 %</td><td class="num" data-en="120 → 120 (90 % floor)">120 → 120 (пол 90 %)</td></tr>
+            <tr><td class="num" data-en="95 % (175 casts)">95 % (175 кастов)</td><td class="num">1.45 %</td><td class="num">175 → 153</td></tr>
+            <tr><td class="num" data-en="99 % (398 casts)">99 % (398 кастов)</td><td class="num">1.49 %</td><td class="num">398 → 251</td></tr>
           </tbody>
         </table>
       </div>
       <div class="callout callout--tip">
-        <div class="callout__title">Смерть — это царапина, а не приговор</div>
-        <p>Штраф одинаковый для всех техник и не растёт от смерти к смерти: две смерти подряд
+        <div class="callout__title" data-en="Death is a scratch, not a verdict">Смерть — это царапина, а не приговор</div>
+        <p data-en="The penalty is the same for all techniques and doesn't grow from death to death: two deaths in a row take the same 0.5–1.5 points, not «random 3–20 %». A technique at 90 % and above is protected by the floor: one death won't drop it below 90 %. The <code>keepInventory</code> gamerule doesn't affect progress — it is only about items.">Штраф одинаковый для всех техник и не растёт от смерти к смерти: две смерти подряд
           снимают те же 0,5–1,5 п.п., а не «случайные 3–20 %». Техника на 90 % и выше защищена
           полом: одна смерть не уронит её ниже 90 %. Геймрул <code>keepInventory</code> на прогресс
           не влияет — он только про предметы.</p>
       </div>
       <div class="callout callout--tip">
-        <div class="callout__title">Что при смерти не теряется</div>
-        <p>Узлы дерева скилов, купленные за очки навыка, остаются на месте — у них своя, независимая
+        <div class="callout__title" data-en="What is not lost on death">Что при смерти не теряется</div>
+        <p data-en-html="Skill tree nodes bought with skill points stay in place — they have their own, independent system. Mastery never drops below zero; a technique can only be returned to its starting state with the <code>/jutsu reset &lt;техника&gt;</code> command.">Узлы дерева скилов, купленные за очки навыка, остаются на месте — у них своя, независимая
           система. Освоение никогда не падает ниже нуля; вернуть технику в исходное состояние можно
           только командой <code>/jutsu reset &lt;техника&gt;</code>.</p>
       </div>
@@ -535,42 +544,43 @@ m′     = max(пол, m − откат)
 <footer class="site-foot">
   <div class="site-foot__inner">
     <div class="site-foot__col">
-      <div class="site-foot__title">Вики</div>
-      <a href="index.html">Обзор</a>
-      <a href="install.html">Установка</a>
-      <a href="basics.html">Основы</a>
-      <a href="techniques.html">Техники</a>
+      <div class="site-foot__title" data-en="Wiki">Вики</div>
+      <a href="index.html" data-en="Overview">Обзор</a>
+      <a href="install.html" data-en="Installation">Установка</a>
+      <a href="basics.html" data-en="Basics">Основы</a>
+      <a href="techniques.html" data-en="Techniques">Техники</a>
     </div>
     <div class="site-foot__col">
-      <div class="site-foot__title">Режимы</div>
-      <a href="modes.html">Сравнение режимов</a>
-      <a href="mode-damage.html">Урон режимов</a>
+      <div class="site-foot__title" data-en="Modes">Режимы</div>
+      <a href="modes.html" data-en="Mode comparison">Сравнение режимов</a>
+      <a href="mode-damage.html" data-en="Mode damage">Урон режимов</a>
     </div>
     <div class="site-foot__col">
-      <div class="site-foot__title">Развитие</div>
-      <a href="clones.html">Клоны и рабочие</a>
-      <a href="skills.html">Дерево скилов</a>
-      <a href="mastery.html">Освоение</a>
+      <div class="site-foot__title" data-en="Progression">Развитие</div>
+      <a href="clones.html" data-en="Clones and workers">Клоны и рабочие</a>
+      <a href="skills.html" data-en="Skill tree">Дерево скилов</a>
+      <a href="mastery.html" data-en="Mastery">Освоение</a>
     </div>
     <div class="site-foot__col">
-      <div class="site-foot__title">Справочник</div>
-      <a href="items.html">Предметы и рецепты</a>
-      <a href="enchantments.html">Зачарования</a>
-      <a href="world.html">Мир и Камуи</a>
-      <a href="structures.html">Постройки</a>
-      <a href="config.html">Настройки</a>
-      <a href="faq.html">Вопросы</a>
+      <div class="site-foot__title" data-en="Reference">Справочник</div>
+      <a href="items.html" data-en="Items and recipes">Предметы и рецепты</a>
+      <a href="enchantments.html" data-en="Enchantments">Зачарования</a>
+      <a href="world.html" data-en="World and Kamui">Мир и Камуи</a>
+      <a href="structures.html" data-en="Structures">Постройки</a>
+      <a href="config.html" data-en="Settings">Настройки</a>
+      <a href="faq.html" data-en="FAQ">Вопросы</a>
     </div>
     <div class="site-foot__col">
-      <div class="site-foot__title">Ссылки</div>
-      <a href="https://github.com/StandarterDF/Naruto-Mod" rel="noopener">Исходники форка</a>
-      <a href="https://github.com/sekwah41/Naruto-Mod" rel="noopener">Оригинал Sekwah</a>
+      <div class="site-foot__title" data-en="Links">Ссылки</div>
+      <a href="https://github.com/StandarterDF/Naruto-Mod" rel="noopener" data-en="Fork sources">Исходники форка</a>
+      <a href="https://github.com/sekwah41/Naruto-Mod" rel="noopener" data-en="Sekwah original">Оригинал Sekwah</a>
     </div>
   </div>
   <div class="site-foot__tail">
-    Naruto Mod 1.9.0 · Minecraft 1.20.1 · Forge 47.1.62. Вики собрана по коду мода; на серверах
-    с изменённым конфигом числа могут отличаться.
-    <div>Обновлено: 26.12.2026</div>
+    <span data-en="Naruto Mod 2.0.0 · Minecraft 1.20.1 · Forge 47.1.62. This wiki is built from the mod code; servers
+    with a changed config may have different numbers.">Naruto Mod 2.0.0 · Minecraft 1.20.1 · Forge 47.1.62. Вики собрана по коду мода; на серверах
+    с изменённым конфигом числа могут отличаться.</span>
+    <div><span data-en="Updated: 30.12.2026">Обновлено: 30.12.2026</span></div>
   </div>
 </footer>
 <!-- FOOT:END -->

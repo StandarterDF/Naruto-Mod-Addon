@@ -3,124 +3,127 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Мир и Камуи: карманное измерение — Naruto Mod</title>
+<title data-en="World and Kamui: the pocket dimension — Naruto Mod">Мир и Камуи: карманное измерение — Naruto Mod</title>
 <meta name="description" content="Единственное измерение Naruto Mod для Minecraft 1.20.1 — пустота Камуи: поле каменных столбов с рельефом, растущим от спавна, свойства измерения, таймер изгнания, команды и настройки.">
 <meta name="theme-color" content="#0d0e12">
 <link rel="icon" type="image/png" href="assets/favicon.png">
 <link rel="apple-touch-icon" href="assets/favicon.png">
-<link rel="stylesheet" href="style.css?v=9e6f9d0e">
+<link rel="stylesheet" href="style.css?v=cf790d0f">
 <script src="app.js" defer></script>
 <script src="recipes-data.js" defer></script>
 <script src="craft.js" defer></script>
 </head>
 <body>
-<a class="skip-link" href="#main">К содержимому</a>
+<a class="skip-link" href="#main" data-en="Skip to content">К содержимому</a>
 
 <!-- NAV:START -->
 <header class="site-head">
   <div class="site-head__inner">
     <a class="brand" href="index.html">
       <span class="brand__mark" aria-hidden="true">忍</span>
-      <span>Naruto Mod<span class="brand__sub">1.20.1 / Forge · вики форка</span></span>
+      <span>Naruto Mod<span class="brand__sub" data-en="fork wiki">1.20.1 / Forge · вики форка</span></span>
     </a>
     <span class="site-head__spacer"></span>
-    <a class="head-link" href="techniques.html">Техники</a>
-    <a class="head-link" href="skills.html">Скилы</a>
-    <a class="head-link" href="faq.html">FAQ</a>
+    <a class="head-link" href="techniques.html" data-en="Techniques">Техники</a>
+    <a class="head-link" href="skills.html" data-en="Skills">Скилы</a>
+    <a class="head-link" href="faq.html" data-en="FAQ">FAQ</a>
     <div class="search" id="search">
       <div class="search__field">
         <span class="search__glyph" aria-hidden="true">⌕</span>
-        <input class="search__input" id="search-input" type="search" placeholder="Поиск: клоны, камуи, рецепт…" autocomplete="off" spellcheck="false" aria-label="Поиск по вики">
+        <input class="search__input" id="search-input" type="search" placeholder="Поиск: клоны, камуи, рецепт…" data-en-placeholder="Search: clones, Kamui, recipes…" autocomplete="off" spellcheck="false" aria-label="Поиск по вики" data-en-aria-label="Search the wiki">
         <span class="search__hint">Ctrl K</span>
       </div>
-      <div class="search__panel" id="search-panel" role="listbox" aria-label="Результаты поиска"></div>
+      <div class="search__panel" id="search-panel" role="listbox" aria-label="Результаты поиска" data-en-aria-label="Search results"></div>
     </div>
+    <button class="lang-toggle" id="lang-toggle" type="button" aria-label="Switch language">RU</button>
+    <script src="i18n.js" defer></script>
   </div>
 </header>
 <!-- NAV:END -->
 
 <div class="layout">
   <!-- SIDE:START -->
-<aside class="side" aria-label="Разделы вики">
+<aside class="side" aria-label="Разделы вики" data-en-aria-label="Wiki sections">
     <nav>
       <div class="side__group">
-        <div class="side__label">Старт</div>
-        <a class="side__link" href="start.html">Первые 15 минут</a>
-        <a class="side__link" href="install.html">Установка</a>
-        <a class="side__link" href="get-techniques.html">Как получить технику</a>
-        <a class="side__link" href="index.html">Обзор</a>
+        <div class="side__label" data-en="Start">Старт</div>
+        <a class="side__link" href="start.html" data-en="First 15 minutes">Первые 15 минут</a>
+        <a class="side__link" href="install.html" data-en="Installation">Установка</a>
+        <a class="side__link" href="mods.html" data-en="Which mods">Какие моды</a>
+        <a class="side__link" href="get-techniques.html" data-en="How to get a technique">Как получить технику</a>
+        <a class="side__link" href="index.html" data-en="Overview">Обзор</a>
       </div>
       <div class="side__group">
-        <div class="side__label">Играть</div>
-        <a class="side__link" href="basics.html">Основы</a>
-        <a class="side__link" href="techniques.html">Техники</a>
-        <a class="side__link" href="clones.html">Клоны и рабочие</a>
+        <div class="side__label" data-en="Play">Играть</div>
+        <a class="side__link" href="basics.html" data-en="Basics">Основы</a>
+        <a class="side__link" href="techniques.html" data-en="Techniques">Техники</a>
+        <a class="side__link" href="clones.html" data-en="Clones and workers">Клоны и рабочие</a>
       </div>
       <div class="side__group">
-        <div class="side__label">Пути и режимы</div>
-        <a class="side__link" href="modes-sharingan.html">Шаринган</a>
-        <a class="side__link" href="modes-byakugan.html">Бьякуган</a>
-        <a class="side__link" href="modes-rinnegan.html">Риннеган</a>
-        <a class="side__link" href="modes-tenseigan.html">Тенсейган</a>
-        <a class="side__link" href="modes-senrigan.html">Сенриган</a>
-        <a class="side__link" href="modes-dharma.html">Глаз Дхармы</a>
-        <a class="side__link" href="modes.html">Сравнение режимов</a>
-        <a class="side__link" href="mode-damage.html">Урон режимов</a>
+        <div class="side__label" data-en="Paths and modes">Пути и режимы</div>
+        <a class="side__link" href="modes-sharingan.html" data-en="Sharingan">Шаринган</a>
+        <a class="side__link" href="modes-byakugan.html" data-en="Byakugan">Бьякуган</a>
+        <a class="side__link" href="modes-rinnegan.html" data-en="Rinnegan">Риннеган</a>
+        <a class="side__link" href="modes-tenseigan.html" data-en="Tenseigan">Тенсейган</a>
+        <a class="side__link" href="modes-senrigan.html" data-en="Senrigan">Сенриган</a>
+        <a class="side__link" href="modes-dharma.html" data-en="Dharma Eye">Глаз Дхармы</a>
+        <a class="side__link" href="modes.html" data-en="Mode comparison">Сравнение режимов</a>
+        <a class="side__link" href="mode-damage.html" data-en="Mode damage">Урон режимов</a>
       </div>
       <div class="side__group">
-        <div class="side__label">Развитие</div>
-        <a class="side__link" href="skills.html">Дерево скилов</a>
-        <a class="side__link" href="mastery.html">Освоение</a>
+        <div class="side__label" data-en="Progression">Развитие</div>
+        <a class="side__link" href="skills.html" data-en="Skill tree">Дерево скилов</a>
+        <a class="side__link" href="mastery.html" data-en="Mastery">Освоение</a>
       </div>
       <div class="side__group">
-        <div class="side__label">Справочник</div>
-        <a class="side__link" href="items.html">Предметы и рецепты</a>
-        <a class="side__link" href="enchantments.html">Зачарования</a>
-        <a class="side__link is-active" href="world.html" aria-current="page">Мир и Камуи</a>
-        <a class="side__link" href="structures.html">Постройки</a>
-        <a class="side__link" href="config.html">Настройки сервера</a>
-        <a class="side__link" href="faq.html">Вопросы</a>
+        <div class="side__label" data-en="Reference">Справочник</div>
+        <a class="side__link" href="items.html" data-en="Items and recipes">Предметы и рецепты</a>
+        <a class="side__link" href="enchantments.html" data-en="Enchantments">Зачарования</a>
+        <a class="side__link is-active" href="world.html" aria-current="page" data-en="World and Kamui">Мир и Камуи</a>
+        <a class="side__link" href="structures.html" data-en="Structures">Постройки</a>
+        <a class="side__link" href="config.html" data-en="Server settings">Настройки сервера</a>
+        <a class="side__link" href="faq.html" data-en="FAQ">Вопросы</a>
       </div>
     </nav>
-    <p class="side__note">Версия мода <strong>1.9.0</strong> · Minecraft 1.20.1 · Forge 47.1.62.<br>Числа на страницах — из кода, а не из старых версий.</p>
+    <p class="side__note"><span data-en="Mod version 2.0.0 · Minecraft 1.20.1 · Forge 47.1.62. Numbers on the pages come from the code, not from old versions.">Версия мода <strong>2.0.0</strong> · Minecraft 1.20.1 · Forge 47.1.62.<br>Числа на страницах — из кода, а не из старых версий.</span></p>
   </aside>
 <!-- SIDE:END -->
 
   <main class="doc" id="main">
     <header class="doc__head">
-      <div class="doc__kicker">Справочник · мир</div>
-      <h1>Мир и Камуи</h1>
-      <p class="doc__lead">
+      <div class="doc__kicker" data-en="Reference · world">Справочник · мир</div>
+      <h1 data-en="World and Kamui">Мир и Камуи</h1>
+      <p class="doc__lead" data-en-html="The mod adds almost nothing to the ordinary world: no ores, no biomes, no new mobs spawning. But it has its own <strong>dimension</strong> — the Kamui void, a field of stone pillars in the dark. Enemies are pulled here, people escape from here, and all of it has exact numbers, laid out below.">
         В обычный мир мод не добавляет почти ничего: ни руды, ни биомов, ни новых мобов на спавне.
         Зато у него есть собственное <strong>измерение</strong> — пустота Камуи, поле каменных
         столбов в темноте. Сюда затягивают противников, отсюда сбегают, и у всего этого есть
         точные числа, разложенные ниже.
       </p>
       <div class="doc__meta">
-        <span>1 новое измерение</span>
-        <span>Столбы 5×5 каждые 7 блоков</span>
-        <span>Высота 7–64, растёт к краю</span>
-        <span>Изгнание: 30 с</span>
+        <span data-en="1 new dimension">1 новое измерение</span>
+        <span data-en="Pillars 5×5 every 7 blocks">Столбы 5×5 каждые 7 блоков</span>
+        <span data-en="Height 7–64, growing towards the edge">Высота 7–64, растёт к краю</span>
+        <span data-en="Banishment: 30 s">Изгнание: 30 с</span>
       </div>
     </header>
 
-    <nav class="page-toc" aria-label="На этой странице">
-      <div class="page-toc__title">На этой странице</div>
+    <nav class="page-toc" aria-label="На этой странице" data-en-aria-label="On this page">
+      <div class="page-toc__title" data-en="On this page">На этой странице</div>
       <ol>
-        <li class="toc-l2"><a href="#world">Что мод добавляет в мир</a></li>
-        <li class="toc-l2"><a href="#structures">Постройки мира</a></li>
-        <li class="toc-l2"><a href="#kamui">Пустота Камуи</a></li>
-        <li class="toc-l3"><a href="#pillars">Поле столбов</a></li>
-        <li class="toc-l3"><a href="#rules">Свойства измерения</a></li>
-        <li class="toc-l3"><a href="#mobs">Спавн и обитатели</a></li>
-        <li class="toc-l2"><a href="#transfer">Изгнание и выход</a></li>
-        <li class="toc-l2"><a href="#admin">Команды и настройки</a></li>
+        <li class="toc-l2"><a href="#world" data-en="What the mod adds to the world">Что мод добавляет в мир</a></li>
+        <li class="toc-l2"><a href="#structures" data-en="World structures">Постройки мира</a></li>
+        <li class="toc-l2"><a href="#kamui" data-en="The Kamui void">Пустота Камуи</a></li>
+        <li class="toc-l3"><a href="#pillars" data-en="The pillar field">Поле столбов</a></li>
+        <li class="toc-l3"><a href="#rules" data-en="Dimension properties">Свойства измерения</a></li>
+        <li class="toc-l3"><a href="#mobs" data-en="Spawning and inhabitants">Спавн и обитатели</a></li>
+        <li class="toc-l2"><a href="#transfer" data-en="Banishment and exit">Изгнание и выход</a></li>
+        <li class="toc-l2"><a href="#admin" data-en="Commands and settings">Команды и настройки</a></li>
       </ol>
     </nav>
 
     <section id="world">
-      <h2 id="s-world">Что мод добавляет в мир</h2>
-      <p>Ответ для тех, кто ставит мод на давно живущий мир: <strong>ничего не ломается и ничего не
+      <h2 id="s-world" data-en="What the mod adds to the world">Что мод добавляет в мир</h2>
+      <p data-en-html="The answer for those who install the mod on a long-lived world: <strong>nothing breaks and nothing regenerates</strong>. Generation of already-created chunks is untouched. In new chunks the mod occasionally places its structures of vanilla blocks — there are <strong>nine</strong> of them: the Anbu camp, the outpost, the training grounds, the ramen stand, two shrines, the sacred tree, the dojo and the forge. Each structure has its own <a href=&quot;structures.html&quot;>reference page</a>.">Ответ для тех, кто ставит мод на давно живущий мир: <strong>ничего не ломается и ничего не
         регенерируется</strong>. Генерация уже созданных чанков не тронута. В новых чанках мод
         изредка ставит свои постройки из ванильных блоков — их <strong>девять</strong>: лагерь АНБУ,
         аванпост, полигон, раменная, два святилища, священное дерево, додзё и кузница. Каждой
@@ -128,27 +131,27 @@
       <div class="tbl-wrap">
         <table class="tbl tbl--compact">
           <thead>
-            <tr><th>Что</th><th>Где появляется</th></tr>
+            <tr><th data-en="What">Что</th><th data-en="Where it appears">Где появляется</th></tr>
           </thead>
           <tbody>
             <tr>
-              <td><strong>Генерация оверворлда</strong></td>
-              <td>Только постройки: <a href="structures.html">девять структур</a>. Руд,
+              <td data-en-html="<strong>Overworld generation</strong>"><strong>Генерация оверворлда</strong></td>
+              <td data-en-html="Structures only: the <a href=&quot;structures.html&quot;>nine structures</a>. The mod adds no ores, biomes or spawn rules; existing chunks are not changed.">Только постройки: <a href="structures.html">девять структур</a>. Руд,
                 биомов и правил спавна мод не добавляет, готовые чанки не меняются.</td>
             </tr>
             <tr>
-              <td><strong>Мобы мода</strong></td>
-              <td>Только от игроков: клоны призываются техниками, бревно-метка ставится, дымовая
+              <td data-en-html="<strong>Mod mobs</strong>"><strong>Мобы мода</strong></td>
+              <td data-en="Only from players: clones are summoned by techniques, the log marker is placed, the smoke screen is created, projectiles fly from casts. Nothing is added to natural spawning.">Только от игроков: клоны призываются техниками, бревно-метка ставится, дымовая
                 завеса создаётся, снаряды летят от каста. На спавне ничего не добавляется.</td>
             </tr>
             <tr>
-              <td><strong>Измерения</strong></td>
-              <td>Одно: <code>narutomod:kamui</code>. Попасть туда можно только техникой Камуи —
+              <td data-en-html="<strong>Dimensions</strong>"><strong>Измерения</strong></td>
+              <td data-en-html="One: <code>narutomod:kamui</code>. The only way in is the Kamui technique — the dimension has no portals or frames.">Одно: <code>narutomod:kamui</code>. Попасть туда можно только техникой Камуи —
                 порталов и рамок у измерения нет.</td>
             </tr>
             <tr>
-              <td><strong>Датапак мода</strong></td>
-              <td>Типы урона, измерение Камуи, рецепты, девять построек и их сундуки —
+              <td data-en-html="<strong>The mod datapack</strong>"><strong>Датапак мода</strong></td>
+              <td data-en="Damage types, the Kamui dimension, recipes, the nine structures and their chests — all of it lives in the mod's datapack and works on an ordinary server without a resource pack.">Типы урона, измерение Камуи, рецепты, девять построек и их сундуки —
                 всё это лежит в датапаке мода и работает на обычном сервере без
                 ресурспака.</td>
             </tr>
@@ -156,16 +159,16 @@
         </table>
       </div>
       <div class="callout callout--note">
-        <div class="callout__title">Мод совместим с существующими мирами</div>
-        <p>Установка мода на старый мир безопасна: ни одна существующая постройка не пострадает —
+        <div class="callout__title" data-en="The mod is compatible with existing worlds">Мод совместим с существующими мирами</div>
+        <p data-en="Installing the mod on an old world is safe: no existing structure will be harmed — the structures will appear only in chunks the world has not generated yet. All numbers and recipes on this wiki come from the current code.">Установка мода на старый мир безопасна: ни одна существующая постройка не пострадает —
           структуры появятся только в чанках, которые мир ещё не генерировал. Все числа и рецепты
           на этой вики — из текущего кода.</p>
       </div>
     </section>
 
     <section id="structures">
-      <h2 id="s-structures">Постройки мира</h2>
-      <p>Девять построек мода собраны из ванильных блоков, поэтому не требуют ни ресурспака, ни
+      <h2 id="s-structures" data-en="World structures">Постройки мира</h2>
+      <p data-en-html="The mod's nine structures are built from vanilla blocks, so they need no resource pack and no mod blocks. They appear only in new chunks, each in its own set of biomes, and all of them are in the shared treasure-map target list: a <a href=&quot;items.html#misc&quot;>map fragment</a> can lead to any of them. You find them on foot, by map or with the command <code>/locate structure narutoaddon:&lt;id&gt;</code>.">Девять построек мода собраны из ванильных блоков, поэтому не требуют ни ресурспака, ни
         модовых блоков. Появляются они только в новых чанках, каждая — в своём наборе биомов, и все
         входят в общий список целей карт сокровищ: <a href="items.html#misc">обрывок карты</a>
         может вести к любой из них. Ищут их ногами, по карте или командой
@@ -173,79 +176,81 @@
       <div class="tbl-wrap">
         <table class="tbl">
           <thead>
-            <tr><th>Постройка</th><th>Где искать</th><th>Что ищут внутри</th></tr>
+            <tr><th data-en="Structure">Постройка</th><th data-en="Where to look">Где искать</th><th data-en="What people look for inside">Что ищут внутри</th></tr>
           </thead>
           <tbody>
             <tr>
-              <td><strong>Лагерь АНБУ</strong></td>
-              <td class="small">леса, тайга, джунгли, саванна, тёмный лес</td>
-              <td class="small">маска АНБУ, компас чакры, свитки мульти-клона и Расенгана</td>
+              <td data-en-html="<strong>Anbu camp</strong>"><strong>Лагерь АНБУ</strong></td>
+              <td class="small" data-en="forests, taiga, jungles, savanna, dark forest">леса, тайга, джунгли, саванна, тёмный лес</td>
+              <td class="small" data-en="Anbu mask, Chakra Compass, Multi Shadow Clone and Rasengan scrolls">маска АНБУ, компас чакры, свитки мульти-клона и Расенгана</td>
             </tr>
             <tr>
-              <td><strong>Заброшенный аванпост</strong></td>
-              <td class="small">леса, горы, холмы, саванна, бедленды</td>
-              <td class="small">скрытая бочка на мезонине, свитки мульти-клона и Расенгана</td>
+              <td data-en-html="<strong>Abandoned outpost</strong>"><strong>Заброшенный аванпост</strong></td>
+              <td class="small" data-en="forests, mountains, hills, savanna, badlands">леса, горы, холмы, саванна, бедленды</td>
+              <td class="small" data-en="a hidden barrel on the mezzanine, Multi Shadow Clone and Rasengan scrolls">скрытая бочка на мезонине, свитки мульти-клона и Расенгана</td>
             </tr>
             <tr>
-              <td><strong>Разрушенный полигон</strong></td>
-              <td class="small">леса, горы, холмы, саванна, бедленды</td>
-              <td class="small">сундук в склепе за четырьмя ловушками, обрывок карты, Расенган</td>
+              <td data-en-html="<strong>Ruined training grounds</strong>"><strong>Разрушенный полигон</strong></td>
+              <td class="small" data-en="forests, mountains, hills, savanna, badlands">леса, горы, холмы, саванна, бедленды</td>
+              <td class="small" data-en="the chest in the crypt behind four traps, a map fragment, Rasengan">сундук в склепе за четырьмя ловушками, обрывок карты, Расенган</td>
             </tr>
             <tr>
-              <td><strong>Раменная</strong></td>
-              <td class="small">равнины, луга, леса, саванна, пляжи</td>
-              <td class="small">рамен, данго, пластинка, свитки Расенгана и мульти-клона</td>
+              <td data-en-html="<strong>Ramen stand</strong>"><strong>Раменная</strong></td>
+              <td class="small" data-en="plains, meadows, forests, savanna, beaches">равнины, луга, леса, саванна, пляжи</td>
+              <td class="small" data-en="ramen, dango, a record, Rasengan and Multi Shadow Clone scrolls">рамен, данго, пластинка, свитки Расенгана и мульти-клона</td>
             </tr>
             <tr>
-              <td><strong>Святилище Инари</strong></td>
-              <td class="small">леса, джунгли, саванна, равнины, сакура, бамбук</td>
-              <td class="small">свиток Бьякугана, подношения, свитки характеристик</td>
+              <td data-en-html="<strong>Inari shrine</strong>"><strong>Святилище Инари</strong></td>
+              <td class="small" data-en="forests, jungles, savanna, plains, cherry, bamboo">леса, джунгли, саванна, равнины, сакура, бамбук</td>
+              <td class="small" data-en="Byakugan scroll, offerings, stat scrolls">свиток Бьякугана, подношения, свитки характеристик</td>
             </tr>
             <tr>
-              <td><strong>Храм Нака</strong></td>
-              <td class="small">леса, тёмный лес, саванна, равнины, сакура</td>
-              <td class="small">потайная комната под татами, свиток Шарингана, алмазы</td>
+              <td data-en-html="<strong>Naka shrine</strong>"><strong>Храм Нака</strong></td>
+              <td class="small" data-en="forests, dark forest, savanna, plains, cherry">леса, тёмный лес, саванна, равнины, сакура</td>
+              <td class="small" data-en="a hidden room under the tatami, Sharingan scroll, diamonds">потайная комната под татами, свиток Шарингана, алмазы</td>
             </tr>
             <tr>
-              <td><strong>Священное дерево</strong></td>
-              <td class="small">леса, джунгли, саванна, равнины, сакура</td>
-              <td class="small">сенин-энергия вдвое быстрее, кристаллы чакры, военные пилюли</td>
+              <td data-en-html="<strong>Sacred tree</strong>"><strong>Священное дерево</strong></td>
+              <td class="small" data-en="forests, jungles, savanna, plains, cherry">леса, джунгли, саванна, равнины, сакура</td>
+              <td class="small" data-en="senjin energy twice as fast, Chakra Crystals, Military Pills">сенин-энергия вдвое быстрее, кристаллы чакры, военные пилюли</td>
             </tr>
             <tr>
-              <td><strong>Самурайское додзё</strong></td>
-              <td class="small">тайга, горы, леса, саванна, снежные равнины</td>
-              <td class="small">катана, пилюли Акимичи, свитки Восьми врат</td>
+              <td data-en-html="<strong>Samurai dojo</strong>"><strong>Самурайское додзё</strong></td>
+              <td class="small" data-en="taiga, mountains, forests, savanna, snowy plains">тайга, горы, леса, саванна, снежные равнины</td>
+              <td class="small" data-en="katana, Akimichi pills, Eight Gates scrolls">катана, пилюли Акимичи, свитки Восьми врат</td>
             </tr>
             <tr>
-              <td><strong>Кузница мечника</strong></td>
-              <td class="small">горы, тайга, леса, саванна, каменистый берег</td>
-              <td class="small">катана, взрывные кунаи, батарея чакры, свиток-верстак</td>
+              <td data-en-html="<strong>Swordsmith forge</strong>"><strong>Кузница мечника</strong></td>
+              <td class="small" data-en="mountains, taiga, forests, savanna, stony shore">горы, тайга, леса, саванна, каменистый берег</td>
+              <td class="small" data-en="katana, exploding kunai, Chakra Battery, workbench scroll">катана, взрывные кунаи, батарея чакры, свиток-верстак</td>
             </tr>
           </tbody>
         </table>
       </div>
-      <p>В сундуках построек почти всегда (85 %) лежит 1–2 свитка — техника или характеристика, —
+      <p data-en="Structure chests almost always (85%) hold 1–2 scrolls — technique or stat — and some structures have their own thematic pool: the Naka shrine and the Inari shrine answer for dojutsu, the dojo for the Eight Gates, the Anbu camp and the outpost for the clone and Rasengan.">В сундуках построек почти всегда (85 %) лежит 1–2 свитка — техника или характеристика, —
         а у части построек есть свой тематический пул: храм Нака и святилище Инари отвечают за
         додзюцу, додзё — за Восемь врат, лагерь АНБУ и аванпост — за клона и Расенган.</p>
       <div class="callout callout--tip">
-        <div class="callout__title">Полный справочник — <a href="structures.html">Постройки</a></div>
-        <p>Там разобрана каждая из девяти: где стоит, что лежит в сундуках и бочках, где спрятаны
+        <div class="callout__title" data-en-html="The full reference is <a href=&quot;structures.html&quot;>Structures</a>">Полный справочник — <a href="structures.html">Постройки</a></div>
+        <p data-en="Each of the nine is covered there: where it stands, what is in the chests and barrels, where the traps and hatches are hidden, what chance the thematic scroll has, and how to find the structure by command.">Там разобрана каждая из девяти: где стоит, что лежит в сундуках и бочках, где спрятаны
           ловушки и люки, какой шанс у тематического свитка, и как найти постройку командой.</p>
       </div>
-      <p class="small muted">Священное дерево — единственная постройка с эффектом на игрока:
+      <p class="small muted" data-en-html="The sacred tree is the only structure with an effect on the player: inside it, nature energy for <a href=&quot;techniques.html#senjutsu&quot;>Sage Mode</a> gathers twice as fast. The mod queries the structure index, so it works in old worlds too.">Священное дерево — единственная постройка с эффектом на игрока:
         внутри него природная энергия для <a href="techniques.html#senjutsu">режима Мудреца</a>
         копится вдвое быстрее. Мод спрашивает индекс структур, поэтому работает и в старых мирах.</p>
     </section>
 
     <section id="kamui">
-      <h2 id="s-kamui">Пустота Камуи</h2>
-      <p>Карманное измерение, которое открывает техника <a href="techniques.html#kamui">Камуи</a>.
+      <h2 id="s-kamui" data-en="The Kamui void">Пустота Камуи</h2>
+      <p data-en-html="The pocket dimension opened by the <a href=&quot;techniques.html#kamui&quot;>Kamui</a> technique. This is not «a private corner» but a void proper: a field of stone pillars under an End sky, with no ore, no food, no mobs — only what you brought with you. This page describes the world itself; how to cast, what it costs and how the pull looks are on the <a href=&quot;techniques.html#space&quot;>techniques</a> page.">
+        Карманное измерение, которое открывает техника <a href="techniques.html#kamui">Камуи</a>.
         Это не «свой уголок», а именно пустота: поле каменных столбов под небом Края, где нет ни
         руды, ни еды, ни мобов — только то, что принесли с собой. Здесь описан сам мир; как кастовать,
         сколько это стоит и как выглядит затяг — на странице <a href="techniques.html#space">техник</a>.</p>
 
-      <h3 id="pillars">Поле столбов</h3>
-      <p>Рельеф измерения — сетка квадратных столбов: каждый столб <strong>5×5 блока</strong>,
+      <h3 id="pillars" data-en="The pillar field">Поле столбов</h3>
+      <p data-en-html="The dimension's terrain is a grid of square pillars: each pillar is <strong>5×5 blocks</strong>, between pillars <strong>2 blocks of void</strong> (the grid step is 7). The pillar height is not random: a smooth average grows with the distance from spawn (roughly <strong>7 + 0.1 × distance</strong>), a random step is added to it (up to ~72 blocks far away), and the result is clamped to <strong>7..64</strong>. Near spawn neighbouring pillars differ by 0–1 block, at the edge — by 5–8. Already-generated chunks stay old: the terrain changes only in new ones. The world floor is <strong>bedrock</strong>, so the field cannot be dug out from under your feet; everything above bedrock is ordinary stone. Below <code>y = 0</code> there are no blocks at all.">
+        Рельеф измерения — сетка квадратных столбов: каждый столб <strong>5×5 блока</strong>,
         между столбами <strong>2 блока пустоты</strong> (шаг сетки — 7). Высота столбов не
         шахматная: гладкое среднее растёт с расстоянием от спавна (примерно <strong>7 + 0,1 ×
         расстояние</strong>), к нему добавляется случайная ступень (вдали — до ~72 блоков), итог
@@ -254,113 +259,113 @@
         Дно мира — <strong>бедрок</strong>, поэтому поле нельзя вырыть из-под ног; всё выше
         бедрока — обычный камень. Ниже <code>y = 0</code> блоков нет вовсе.</p>
       <div class="kv">
-        <dt>Формула</dt><dd>столб есть там, где <code>(x mod 7) &lt; 5</code> и
+        <dt data-en="Formula">Формула</dt><dd data-en-html="a pillar exists where <code>(x mod 7) &lt; 5</code> and <code>(z mod 7) &lt; 5</code>. The remainder is «mathematical» (floorMod), so the grid continues the same way into negative coordinates — you can orient yourself from any corner.">столб есть там, где <code>(x mod 7) &lt; 5</code> и
           <code>(z mod 7) &lt; 5</code>. Остаток берётся «математический» (floorMod), поэтому сетка
           одинаково продолжается и в отрицательные координаты — сориентироваться можно с любого угла.</dd>
-        <dt>Высоты</dt><dd>высота = гладкое среднее <code>7 + 0.1 × расстояние</code> от спавна +
+        <dt data-en="Heights">Высоты</dt><dd data-en-html="height = the smooth average <code>7 + 0.1 × distance</code> from spawn + a random step (a deterministic hash of the pillar indices, independent of the seed and chunk order), the result clamped to <code>7..64</code>. Near spawn the drops are 0–1 blocks, at the edge up to 5–8; it does not grow above 64.">высота = гладкое среднее <code>7 + 0.1 × расстояние</code> от спавна +
           случайная ступень (детерминированный хеш индексов столба, не зависит от seed и порядка
           чанков), итог клампится в <code>7..64</code>. У спавна перепады 0–1 блок, у края — до
           5–8; выше 64 не растёт.</dd>
-        <dt>Точка прибытия</dt><dd>кастер появляется на первом столбе — <code>0.5 / 7 / 0.5</code>,
+        <dt data-en="Arrival point">Точка прибытия</dt><dd data-en-html="the caster appears on the first pillar — <code>0.5 / 7 / 0.5</code>, the pulled target on the same pillar but to the side: <code>3.5 / 7 / 0.5</code>.">кастер появляется на первом столбе — <code>0.5 / 7 / 0.5</code>,
           затянутая цель — на том же столбе, но в стороне: <code>3.5 / 7 / 0.5</code>.</dd>
-        <dt>Внизу</dt><dd>самый нижний слой каждого столба — бедрок, остальное камень. Ни руды, ни
+        <dt data-en="Below">Внизу</dt><dd data-en="the bottom layer of every pillar is bedrock, the rest is stone. No ores, no caves, no water generate here, and even biome «decorations» are disabled — the vanilla starting platform in the void above the arrival point no longer appears.">самый нижний слой каждого столба — бедрок, остальное камень. Ни руды, ни
           пещер, ни воды здесь не генерируется, и даже биомные «украшения» отключены — ванильная
           стартовая площадка в пустоте над точкой прибытия больше не появляется.</dd>
-        <dt>Провал</dt><dd>промежутки между столбами — воздух до самого низа мира. Упавший в щель
+        <dt data-en="The drop">Провал</dt><dd data-en="the gaps between the pillars are air all the way to the bottom of the world. Anyone who falls into a gap flies past the world and dies in the void.">промежутки между столбами — воздух до самого низа мира. Упавший в щель
           летит мимо мира и погибает в пустоте.</dd>
       </div>
 
-      <h3 id="rules">Свойства измерения</h3>
-      <p>Числа ниже — из <code>data/narutomod/dimension_type/kamui.json</code>, то есть это свойства
+      <h3 id="rules" data-en="Dimension properties">Свойства измерения</h3>
+      <p data-en-html="The numbers below come from <code>data/narutomod/dimension_type/kamui.json</code>, that is they are properties of the dimension itself, not a mod setting.">Числа ниже — из <code>data/narutomod/dimension_type/kamui.json</code>, то есть это свойства
         самого измерения, а не настройка мода.</p>
       <div class="tbl-wrap">
         <table class="tbl">
           <thead>
-            <tr><th>Свойство</th><th>Значение</th><th>Что видит игрок</th></tr>
+            <tr><th data-en="Property">Свойство</th><th data-en="Value">Значение</th><th data-en="What the player sees">Что видит игрок</th></tr>
           </thead>
           <tbody>
             <tr>
-              <td><strong>Небо</strong></td>
+              <td data-en-html="<strong>Sky</strong>"><strong>Небо</strong></td>
               <td class="mono">effects: the_end</td>
-              <td>Небо Края: тёмное, со звёздами, без солнца и луны.</td>
+              <td data-en="The End sky: dark, with stars, no sun and moon.">Небо Края: тёмное, со звёздами, без солнца и луны.</td>
             </tr>
             <tr>
-              <td><strong>Время</strong></td>
+              <td data-en-html="<strong>Time</strong>"><strong>Время</strong></td>
               <td class="mono">fixed_time: 18000</td>
-              <td>Вечная полночь: цикла дня и ночи нет, время никуда не идёт.</td>
+              <td data-en="Eternal midnight: there is no day/night cycle, time goes nowhere.">Вечная полночь: цикла дня и ночи нет, время никуда не идёт.</td>
             </tr>
             <tr>
-              <td><strong>Свет</strong></td>
+              <td data-en-html="<strong>Light</strong>"><strong>Свет</strong></td>
               <td class="mono">ambient_light: 0.25, has_skylight: false</td>
-              <td>Столбы освещены ровным полумраком даже без факелов; обычный свет работает как везде.</td>
+              <td data-en="The pillars are lit by an even half-light even without torches; normal light works as everywhere.">Столбы освещены ровным полумраком даже без факелов; обычный свет работает как везде.</td>
             </tr>
             <tr>
-              <td><strong>Погода</strong></td>
+              <td data-en-html="<strong>Weather</strong>"><strong>Погода</strong></td>
               <td class="mono">has_ceiling: true, has_raids: false</td>
-              <td>Неба «над головой» нет: ни дождя, ни грозы, ни рейдов.</td>
+              <td data-en="There is no sky «above your head»: no rain, no thunder, no raids.">Неба «над головой» нет: ни дождя, ни грозы, ни рейдов.</td>
             </tr>
             <tr>
-              <td><strong>Высота</strong></td>
+              <td data-en-html="<strong>Height</strong>"><strong>Высота</strong></td>
               <td class="mono">min_y: 0, height: 256</td>
-              <td>Мир от бедрока поля до y = 256. Ниже нуля — пустота.</td>
+              <td data-en="The world runs from the field's bedrock to y = 256. Below zero — the void.">Мир от бедрока поля до y = 256. Ниже нуля — пустота.</td>
             </tr>
             <tr>
-              <td><strong>Масштаб</strong></td>
+              <td data-en-html="<strong>Scale</strong>"><strong>Масштаб</strong></td>
               <td class="mono">coordinate_scale: 1.0</td>
-              <td>Координаты совпадают с оверворлдом один к одному (не как в Нижнем мире).</td>
+              <td data-en="Coordinates match the overworld one to one (unlike the Nether).">Координаты совпадают с оверворлдом один к одному (не как в Нижнем мире).</td>
             </tr>
             <tr>
-              <td><strong>Жар</strong></td>
+              <td data-en-html="<strong>Heat</strong>"><strong>Жар</strong></td>
               <td class="mono">ultrawarm: false</td>
-              <td>Измерение не «нижнее»: вода из ведра не испаряется.</td>
+              <td data-en="The dimension is not «the Nether»: water in a bucket does not evaporate.">Измерение не «нижнее»: вода из ведра не испаряется.</td>
             </tr>
             <tr>
-              <td><strong>Кровать</strong></td>
+              <td data-en-html="<strong>Bed</strong>"><strong>Кровать</strong></td>
               <td class="mono">bed_works: false</td>
-              <td>Лечь нельзя — кровать взрывается, как в Нижнем мире и Краю.</td>
+              <td data-en="You cannot lie down — the bed explodes, as in the Nether and the End.">Лечь нельзя — кровать взрывается, как в Нижнем мире и Краю.</td>
             </tr>
             <tr>
-              <td><strong>Якорь возрождения</strong></td>
+              <td data-en-html="<strong>Respawn anchor</strong>"><strong>Якорь возрождения</strong></td>
               <td class="mono">respawn_anchor_works: false</td>
-              <td>Не работает: точку возрождения в пустоте поставить нельзя.</td>
+              <td data-en="Does not work: a respawn point cannot be set in the void.">Не работает: точку возрождения в пустоте поставить нельзя.</td>
             </tr>
           </tbody>
         </table>
       </div>
-      <p class="small muted">Остальные поля файла (<span class="mono">piglin_safe</span>,
+      <p class="small muted" data-en-html="The rest of the file's fields (<span class=&quot;mono&quot;>piglin_safe</span>, <span class=&quot;mono&quot;>infiniburn</span>, <span class=&quot;mono&quot;>logical_height</span>, <span class=&quot;mono&quot;>monster_spawn_block_light_limit</span>) do not affect play in the void: there are no piglins, no lava, no fire here, and mob spawning is forbidden by code — see below.">Остальные поля файла (<span class="mono">piglin_safe</span>,
         <span class="mono">infiniburn</span>, <span class="mono">logical_height</span>,
         <span class="mono">monster_spawn_block_light_limit</span>) на игру в пустоте не влияют: здесь
         нет ни пиглинов, ни лавы, ни огня, а спавн мобов запрещён кодом — см. ниже.</p>
       <div class="callout callout--tip">
-        <div class="callout__title">Пустоту можно обжить</div>
-        <p>Ставить и ломать блоки здесь никто не запрещает: столбы — обычный камень, координаты
+        <div class="callout__title" data-en="The void can be lived in">Пустоту можно обжить</div>
+        <p data-en="Nobody forbids placing and breaking blocks here: the pillars are ordinary stone, the coordinates are 1:1 with the overworld, water does not evaporate, and mobs do not spawn at all. From the blocks you bring, a quiet base can be made here — with the caveat that any other Kamui caster can drop by with the same tap.">Ставить и ломать блоки здесь никто не запрещает: столбы — обычный камень, координаты
           1:1 с оверворлдом, вода не испаряется, а мобы не спавнятся вовсе. Из принесённых блоков
           тут получается тихая база — с той оговоркой, что любой другой кастер Камуи может наведаться
           тем же тапом.</p>
       </div>
 
-      <h3 id="mobs">Спавн и обитатели</h3>
+      <h3 id="mobs" data-en="Spawning and inhabitants">Спавн и обитатели</h3>
       <ul>
-        <li><strong>Естественного спавна нет.</strong> Мод отказывает любому появлению мобов в
+        <li data-en-html="<strong>There is no natural spawning.</strong> The mod rejects any mob spawn in the dimension at the position-check stage, so nobody spawns on their own — in the dark, in the light, or on the pillars."><strong>Естественного спавна нет.</strong> Мод отказывает любому появлению мобов в
           измерении на этапе проверки позиции, поэтому ни в темноте, ни на свету, ни на столбах
           никто не заводится сам.</li>
-        <li><strong>Затянутый моб не деспавнится</strong>, пока идёт его срок: даже если в пустоте
+        <li data-en-html="<strong>A pulled mob does not despawn</strong> while its term lasts: even if there is nobody else in the void and nobody is watching the chunk, it will wait for the timer and return."><strong>Затянутый моб не деспавнится</strong>, пока идёт его срок: даже если в пустоте
           больше никого нет и чанк никто не смотрит, он дождётся таймера и вернётся.</li>
-        <li><strong>Яйцо призыва работает.</strong> Моб, призванный прямо в пустоте, своего «места,
+        <li data-en-html="<strong>The spawn egg works.</strong> A mob summoned directly in the void has no «place it came from» — it can only be taken out by throwing it through the caster's door (see below). This is how «zoos» appear in the void."><strong>Яйцо призыва работает.</strong> Моб, призванный прямо в пустоте, своего «места,
           откуда его взяли», не имеет — вытащить его можно только выбросом через дверь кастера
           (см. ниже). Так в пустоте и появляются «зоопарки».</li>
-        <li><strong>Лута здесь нет:</strong> ни руды в столбах, ни сундуков. Всё мало-мальски ценное
+        <li data-en-html="<strong>There is no loot here:</strong> no ore in the pillars, no chests. Everything at all valuable is brought into the void with you."><strong>Лута здесь нет:</strong> ни руды в столбах, ни сундуков. Всё мало-мальски ценное
           в пустоту приносят с собой.</li>
       </ul>
     </section>
 
     <section id="transfer">
-      <h2 id="s-transfer">Изгнание и выход</h2>
-      <p>Пустота задумана как <strong>временная</strong> тюрьма, а не способ стереть чужое: всё, что
+      <h2 id="s-transfer" data-en="Banishment and exit">Изгнание и выход</h2>
+      <p data-en-html="The void is meant as a <strong>temporary</strong> prison, not a way to erase someone else's: everything pulled here sooner or later returns to the very place it was taken from. The term and the exit rules differ for everyone.">Пустота задумана как <strong>временная</strong> тюрьма, а не способ стереть чужое: всё, что
         сюда затянули, рано или поздно возвращается на то самое место, откуда его взяли. Срок и
         правила выхода у всех разные.</p>
       <div class="kv">
-        <dt>Таймер изгнания</dt><dd>каждая затянутая сущность несёт собственный счётчик, и срок
+        <dt data-en="Banishment timer">Таймер изгнания</dt><dd data-en-html="each pulled entity carries its own counter, and the term is <strong>not fixed</strong>: it is computed as <code>kamuiTransferBaseSeconds / (1 + maxHP / 20)</code>, weak bodies (below 20 HP) are multiplied by <code>(20 / maxHP)^1.2</code>, then by mastery <code>(0.5 + 1.5·m)</code>, the ceiling is 600 s. A chicken (4 HP) holds ~170 s without mastery and hits 600 s at 80–85% mastery; a player/zombie (20 HP) ~15/60 s; a ravager (100 HP) ~5/20 s. The base is <code>kamuiTransferBaseSeconds</code> (default <strong>60</strong>, configurable from 1 to 600); the old <code>kamuiTransferSeconds</code> is no longer read. The countdown runs only while the entity is in the void; when it ends, the entity is thrown out <strong>exactly to the same place and dimension it was taken from</strong>. The counter lives in the entity's own data, so it survives both world saves and server restarts. Only non-bosses are <strong>never</strong> thrown out at 95% caster mastery.">каждая затянутая сущность несёт собственный счётчик, и срок
           <strong>не фиксированный</strong>: он считается как
           <code>kamuiTransferBaseSeconds / (1 + maxHP / 20)</code>, слабые тела (ниже 20 HP)
           домножаются на <code>(20 / maxHP)^1,2</code>, затем на освоение <code>(0,5 + 1,5·m)</code>,
@@ -372,146 +377,146 @@
           измерение, откуда взяли</strong>. Счётчик живёт в данных самой сущности, поэтому переживает
           и сохранение мира, и перезапуск сервера. <strong>Навсегда</strong> не выкидывает только
           не-боссов при 95 % освоения кастера.</dd>
-        <dt>Кастер — без срока</dt><dd>на себя таймер не ставится: сколько сидеть в пустоте, решает
+        <dt data-en="The caster has no term">Кастер — без срока</dt><dd data-en-html="no timer is set on himself: how long to sit in the void is decided by the caster himself. Back — with another tap (80 chakra, cheaper with mastery). The return point (<code>kamuiReturn</code> and <code>kamuiReturnDimension</code> in the player data) survives leaving the game, so you can get out «the next day». If the recorded dimension is unavailable, the release goes to the overworld world spawn.">на себя таймер не ставится: сколько сидеть в пустоте, решает
           сам кастер. Обратно — повторным тапом (80 чакры, с освоением дешевле). Точка возврата
           (<code>kamuiReturn</code> и <code>kamuiReturnDimension</code> в данных игрока) переживает
           выход из игры, так что выйти можно «на следующий день». Если записанное измерение
           недоступно, выпуск идёт на мировой спавн оверворлда.</dd>
-        <dt>Затянутый игрок</dt><dd>выходит тем же тапом, что и кастер, но ведут его не к чужой
+        <dt data-en="A pulled player">Затянутый игрок</dt><dd data-en="gets out with the same tap as the caster, but is led not to someone else's point but to his own — to the place he was yanked out of.">выходит тем же тапом, что и кастер, но ведут его не к чужой
           точке, а к его собственной — туда, откуда его выдернули.</dd>
-        <dt>Выброс</dt><dd>тот же удержанный каст, наведённый на того, кто <em>уже</em> внутри:
+        <dt data-en="Throwing out">Выброс</dt><dd data-en-html="the same held cast, aimed at someone who is <em>already</em> inside: for 60 chakra (cheaper with mastery) the target is thrown out. A pulled one is sent to its own return address, and one born in the void — «through the door» of the caster: to where the caster stepped himself (or to the world spawn if there is none).">тот же удержанный каст, наведённый на того, кто <em>уже</em> внутри:
           за 60 чакры (с освоением дешевле) цель выбрасывает наружу. Затянутую отправляет по её
           собственному адресу возврата, а родившуюся в пустоте — «в дверь» кастера: туда, откуда
           кастер шагнул сам (или на мировой спавн, если и того нет).</dd>
-        <dt>Смерть внутри</dt><dd>обычная смерть по обычным правилам: точку возрождения в пустоте
+        <dt data-en="Death inside">Смерть внутри</dt><dd data-en="an ordinary death by ordinary rules: a respawn point cannot be set in the void (the bed explodes, the anchor does not work), so the player respawns at his usual place. The mod does not «return» anything from the body.">обычная смерть по обычным правилам: точку возрождения в пустоте
           не поставить (кровать взрывается, якорь не работает), поэтому игрок возрождается в своём
           обычном месте. Мод с тела ничего не «возвращает».</dd>
       </div>
       <div class="callout callout--warn">
-        <div class="callout__title">Выход — это техника, а не портал</div>
-        <p>Другого выхода из измерения нет: ни порталов, ни рамок. Если Камуи выключен на сервере
+        <div class="callout__title" data-en="The exit is a technique, not a portal">Выход — это техника, а не портал</div>
+        <p data-en-html="There is no other way out of the dimension: no portals, no frames. If Kamui is disabled on the server or there is not enough chakra for the step — the only way out is death (or an admin teleport). More in the <a href=&quot;#admin&quot;>settings</a>.">Другого выхода из измерения нет: ни порталов, ни рамок. Если Камуи выключен на сервере
           или не хватает чакры на шаг — выбраться можно только смертью (или телепортом от админа).
           Подробнее — в <a href="#admin">настройках</a>.</p>
       </div>
     </section>
 
     <section id="admin">
-      <h2 id="s-admin">Команды и настройки</h2>
-      <p>Мод добавляет команды <code>/jutsu</code> и <code>/naruto debug</code>: первые две про
+      <h2 id="s-admin" data-en="Commands and settings">Команды и настройки</h2>
+      <p data-en-html="The mod adds the <code>/jutsu</code> and <code>/naruto debug</code> commands: the first two are about techniques, the last one is an operator set for checking progression, not about the dimension: you cannot tap into the void «through the console» with stock means.">Мод добавляет команды <code>/jutsu</code> и <code>/naruto debug</code>: первые две про
         техники, последняя — операторский набор для проверки прогресса, а не про измерение: попать в
         пустоту «через консоль» штатными средствами нельзя.</p>
       <div class="tbl-wrap">
         <table class="tbl">
           <thead>
-            <tr><th>Команда</th><th>Права</th><th>Что делает</th></tr>
+            <tr><th data-en="Command">Команда</th><th data-en="Permission">Права</th><th data-en="What it does">Что делает</th></tr>
           </thead>
           <tbody>
             <tr>
               <td class="nowrap"><code>/jutsu list</code></td>
-              <td>все</td>
-              <td>Печатает в чат список техник с их комбо (id + клавиши). Тот же список удобнее
+              <td data-en="everyone">все</td>
+              <td data-en-html="Prints the list of techniques with their combos (id + keys) to chat. The same list is more convenient to view in the <kbd>J</kbd> menu — the command just prints the lines.">Печатает в чат список техник с их комбо (id + клавиши). Тот же список удобнее
                 смотреть в меню <kbd>J</kbd> — команда просто выводит строки.</td>
             </tr>
             <tr>
               <td class="nowrap"><code>/jutsu reset</code></td>
               <td>OP (2)</td>
-              <td>Обнуляет освоение всех техник у игрока, выполнившего команду. Отладочный
+              <td data-en="Zeroes the mastery of all techniques for the player who ran the command. A debug tool: progress cannot be given back.">Обнуляет освоение всех техник у игрока, выполнившего команду. Отладочный
                 инструмент: вернуть прогресс обратно нельзя.</td>
             </tr>
             <tr>
-              <td class="nowrap"><code>/jutsu reset &lt;техника&gt;</code></td>
+              <td class="nowrap"><code data-en="/jutsu reset <technique>">/jutsu reset &lt;техника&gt;</code></td>
               <td>OP (2)</td>
-              <td>Обнуляет освоение одной техники, id подсказываются по <kbd>Tab</kbd>
+              <td data-en-html="Zeroes the mastery of one technique; the ids are completed with <kbd>Tab</kbd> (for example <code>narutomod:kamui</code>).">Обнуляет освоение одной техники, id подсказываются по <kbd>Tab</kbd>
                 (например <code>narutomod:kamui</code>).</td>
             </tr>
             <tr>
               <td class="nowrap"><code>/naruto debug points &lt;N&gt;</code><br>
                 <code>/naruto debug points all</code></td>
               <td>OP (2)</td>
-              <td>Выдаёт <code>N</code> очков навыка; <code>all</code> — сразу полную стоимость
+              <td data-en-html="Grants <code>N</code> skill points; <code>all</code> grants the full tree price at once, to check late techniques in a clean world.">Выдаёт <code>N</code> очков навыка; <code>all</code> — сразу полную стоимость
                 дерева, чтобы проверять поздние техники в чистом мире.</td>
             </tr>
             <tr>
-              <td class="nowrap"><code>/naruto debug unlock &lt;узел&gt;</code><br>
+              <td class="nowrap"><code data-en="/naruto debug unlock <node>">/naruto debug unlock &lt;узел&gt;</code><br>
                 <code>/naruto debug unlock all</code></td>
               <td>OP (2)</td>
-              <td>Открывает один узел по пути (<code>clone_focus</code>, <code>eye_absorb</code>);
+              <td data-en-html="Unlocks one node by its path (<code>clone_focus</code>, <code>eye_absorb</code>); <code>all</code> unlocks the whole tree and all scrolls.">Открывает один узел по пути (<code>clone_focus</code>, <code>eye_absorb</code>);
                 <code>all</code> открывает всё дерево и все свитки.</td>
             </tr>
             <tr>
-              <td class="nowrap"><code>/naruto debug mastery &lt;техника&gt; &lt;касты&gt;</code><br>
+              <td class="nowrap"><code data-en="/naruto debug mastery <technique> <casts>">/naruto debug mastery &lt;техника&gt; &lt;касты&gt;</code><br>
                 <code>/naruto debug mastery all max</code></td>
               <td>OP (2)</td>
-              <td>Ставит освоение техники на заданное число кастов; <code>max</code> — на полное.</td>
+              <td data-en-html="Sets a technique's mastery to a given number of casts; <code>max</code> sets it to full.">Ставит освоение техники на заданное число кастов; <code>max</code> — на полное.</td>
             </tr>
             <tr>
-              <td class="nowrap"><code>/naruto debug masteryspeed &lt;множитель&gt;</code><br>
+              <td class="nowrap"><code data-en="/naruto debug masteryspeed <multiplier>">/naruto debug masteryspeed &lt;множитель&gt;</code><br>
                 <code>/naruto debug masteryspeed reset</code></td>
               <td>OP (2)</td>
-              <td>Множитель скорости будущей прокачки освоения (0 — заморозить, reset — вернуть 1).
+              <td data-en="The speed multiplier of future mastery progression (0 — freeze, reset — back to 1). Already accumulated mastery does not change; after a restart it resets to 1.">Множитель скорости будущей прокачки освоения (0 — заморозить, reset — вернуть 1).
                 Уже накопленное не меняет, после перезапуска сбрасывается на 1.</td>
             </tr>
             <tr>
               <td class="nowrap"><code>/naruto debug refill</code></td>
               <td>OP (2)</td>
-              <td>Заполняет чакру, стамину и сенин-ману, снимает щит, врата и «второе дыхание».</td>
+              <td data-en="Fills chakra, stamina and senjin mana, removes the shield, the Gates and «second wind».">Заполняет чакру, стамину и сенин-ману, снимает щит, врата и «второе дыхание».</td>
             </tr>
             <tr>
               <td class="nowrap"><code>/naruto debug ninja</code></td>
               <td>OP (2)</td>
-              <td>Включает или выключает режим ниндзя.</td>
+              <td data-en="Turns ninja mode on or off.">Включает или выключает режим ниндзя.</td>
             </tr>
             <tr>
               <td class="nowrap"><code>/naruto debug scrolls</code></td>
               <td>OP (2)</td>
-              <td>Изучает все свитки, включая техники только по свитку (<code>kirin</code>).</td>
+              <td data-en-html="Learns all scrolls, including techniques that are scroll-only (<code>kirin</code>).">Изучает все свитки, включая техники только по свитку (<code>kirin</code>).</td>
             </tr>
             <tr>
               <td class="nowrap"><code>/naruto debug cooldowns</code></td>
               <td>OP (2)</td>
-              <td>Снимает все текущие откаты техник.</td>
+              <td data-en="Clears all current technique cooldowns.">Снимает все текущие откаты техник.</td>
             </tr>
             <tr>
               <td class="nowrap"><code>/naruto debug resetskills</code></td>
               <td>OP (2)</td>
-              <td>Сбрасывает дерево: узлы, свитки и очки навыка.</td>
+              <td data-en="Resets the tree: nodes, scrolls and skill points.">Сбрасывает дерево: узлы, свитки и очки навыка.</td>
             </tr>
           </tbody>
         </table>
       </div>
-      <p>Настройки измерения живут в общем файле <code>config/naruto-mod.toml</code>, в секции
+      <p data-en-html="The dimension settings live in the shared file <code>config/naruto-mod.toml</code>, in the <code>[server.kamui]</code> section:">Настройки измерения живут в общем файле <code>config/naruto-mod.toml</code>, в секции
         <code>[server.kamui]</code>:</p>
       <div class="tbl-wrap">
         <table class="tbl">
           <thead>
-            <tr><th>Ключ</th><th class="num">По умолчанию</th><th>Значение</th></tr>
+            <tr><th data-en="Key">Ключ</th><th class="num" data-en="Default">По умолчанию</th><th data-en="Value">Значение</th></tr>
           </thead>
           <tbody>
             <tr>
               <td class="mono">kamuiEnabled</td>
               <td class="num">true</td>
-              <td>Разрешает технику Камуи целиком — и шаг в пустоту, и затяг. При
+              <td data-en-html="Allows the Kamui technique entirely — both the step into the void and the pull. With <code>false</code> the cast refuses with a «disabled on this server» message; the phasing body is not affected — it is a separate technique.">Разрешает технику Камуи целиком — и шаг в пустоту, и затяг. При
                 <code>false</code> каст отказывает с сообщением «отключён на этом сервере»; на
                 фазовое тело это не влияет — оно отдельная техника.</td>
             </tr>
             <tr>
               <td class="mono">kamuiTransferSeconds</td>
               <td class="num">30</td>
-              <td>Сколько секунд затянутая сущность (кто угодно, кроме кастера) проводит в пустоте
+              <td data-en="How many seconds a pulled entity (anyone except the caster) spends in the void before returning. Allowed from 1 to 600.">Сколько секунд затянутая сущность (кто угодно, кроме кастера) проводит в пустоте
                 до возврата. Допустимо от 1 до 600.</td>
             </tr>
           </tbody>
         </table>
       </div>
       <div class="callout callout--warn">
-        <div class="callout__title">Админам: не выключайте Камуи, пока кто-то внутри</div>
-        <p>Выход из пустоты — это тот же каст Камуи, а при <code>kamuiEnabled = false</code> он
+        <div class="callout__title" data-en="Admins: do not disable Kamui while someone is inside">Админам: не выключайте Камуи, пока кто-то внутри</div>
+        <p data-en-html="The way out of the void is the same Kamui cast, and with <code>kamuiEnabled = false</code> it refuses for everyone, including the one already in the void: there will be no way out until the setting is returned. Disabling it in an empty dimension is safe.">Выход из пустоты — это тот же каст Камуи, а при <code>kamuiEnabled = false</code> он
           отказывает у всех, включая того, кто уже в пустоте: выбраться будет нечем, пока настройку
           не вернут. Выключение на пустом измерении безопасно.</p>
       </div>
       <div class="callout callout--note">
-        <div class="callout__title">Если измерения нет</div>
-        <p>Измерение — обычный датапак (<code>dimension_type/kamui.json</code> и
+        <div class="callout__title" data-en="If the dimension is missing">Если измерения нет</div>
+        <p data-en-html="The dimension is an ordinary datapack (<code>dimension_type/kamui.json</code> and <code>dimension/kamui.json</code>), and a server can override it with its own. If the files are broken or missing, the mod does not crash: the cast gets a «cannot open the void» message, and the technique simply does nothing.">Измерение — обычный датапак (<code>dimension_type/kamui.json</code> и
           <code>dimension/kamui.json</code>), и сервер может переопределить его своим. Если файлы
           битые или отсутствуют, мод не падает: на каст приходит сообщение «пустоту открыть не
           получается», и техника просто ничего не делает.</p>
@@ -524,42 +529,43 @@
 <footer class="site-foot">
   <div class="site-foot__inner">
     <div class="site-foot__col">
-      <div class="site-foot__title">Вики</div>
-      <a href="index.html">Обзор</a>
-      <a href="install.html">Установка</a>
-      <a href="basics.html">Основы</a>
-      <a href="techniques.html">Техники</a>
+      <div class="site-foot__title" data-en="Wiki">Вики</div>
+      <a href="index.html" data-en="Overview">Обзор</a>
+      <a href="install.html" data-en="Installation">Установка</a>
+      <a href="basics.html" data-en="Basics">Основы</a>
+      <a href="techniques.html" data-en="Techniques">Техники</a>
     </div>
     <div class="site-foot__col">
-      <div class="site-foot__title">Режимы</div>
-      <a href="modes.html">Сравнение режимов</a>
-      <a href="mode-damage.html">Урон режимов</a>
+      <div class="site-foot__title" data-en="Modes">Режимы</div>
+      <a href="modes.html" data-en="Mode comparison">Сравнение режимов</a>
+      <a href="mode-damage.html" data-en="Mode damage">Урон режимов</a>
     </div>
     <div class="site-foot__col">
-      <div class="site-foot__title">Развитие</div>
-      <a href="clones.html">Клоны и рабочие</a>
-      <a href="skills.html">Дерево скилов</a>
-      <a href="mastery.html">Освоение</a>
+      <div class="site-foot__title" data-en="Progression">Развитие</div>
+      <a href="clones.html" data-en="Clones and workers">Клоны и рабочие</a>
+      <a href="skills.html" data-en="Skill tree">Дерево скилов</a>
+      <a href="mastery.html" data-en="Mastery">Освоение</a>
     </div>
     <div class="site-foot__col">
-      <div class="site-foot__title">Справочник</div>
-      <a href="items.html">Предметы и рецепты</a>
-      <a href="enchantments.html">Зачарования</a>
-      <a href="world.html">Мир и Камуи</a>
-      <a href="structures.html">Постройки</a>
-      <a href="config.html">Настройки</a>
-      <a href="faq.html">Вопросы</a>
+      <div class="site-foot__title" data-en="Reference">Справочник</div>
+      <a href="items.html" data-en="Items and recipes">Предметы и рецепты</a>
+      <a href="enchantments.html" data-en="Enchantments">Зачарования</a>
+      <a href="world.html" data-en="World and Kamui">Мир и Камуи</a>
+      <a href="structures.html" data-en="Structures">Постройки</a>
+      <a href="config.html" data-en="Settings">Настройки</a>
+      <a href="faq.html" data-en="FAQ">Вопросы</a>
     </div>
     <div class="site-foot__col">
-      <div class="site-foot__title">Ссылки</div>
-      <a href="https://github.com/StandarterDF/Naruto-Mod" rel="noopener">Исходники форка</a>
-      <a href="https://github.com/sekwah41/Naruto-Mod" rel="noopener">Оригинал Sekwah</a>
+      <div class="site-foot__title" data-en="Links">Ссылки</div>
+      <a href="https://github.com/StandarterDF/Naruto-Mod" rel="noopener" data-en="Fork sources">Исходники форка</a>
+      <a href="https://github.com/sekwah41/Naruto-Mod" rel="noopener" data-en="Sekwah original">Оригинал Sekwah</a>
     </div>
   </div>
   <div class="site-foot__tail">
-    Naruto Mod 1.9.0 · Minecraft 1.20.1 · Forge 47.1.62. Вики собрана по коду мода; на серверах
-    с изменённым конфигом числа могут отличаться.
-    <div>Обновлено: 26.12.2026</div>
+    <span data-en="Naruto Mod 2.0.0 · Minecraft 1.20.1 · Forge 47.1.62. This wiki is built from the mod code; servers
+    with a changed config may have different numbers.">Naruto Mod 2.0.0 · Minecraft 1.20.1 · Forge 47.1.62. Вики собрана по коду мода; на серверах
+    с изменённым конфигом числа могут отличаться.</span>
+    <div><span data-en="Updated: 30.12.2026">Обновлено: 30.12.2026</span></div>
   </div>
 </footer>
 <!-- FOOT:END -->

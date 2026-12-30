@@ -136,6 +136,75 @@ SECTION_FLAVOUR = {
     "и Шесть Путей. У каждого глаза своя доска и свой центр.",
 }
 
+# English counterparts of the RU display strings below; kept side by side so the
+# generated block can carry data-en attributes for every visible string.
+
+FLAVOUR_EN = {
+    "CORE": "Core: raw reserves and stats. The entry node gives a little of everything — chakra, "
+    "stamina, health — and every chain after it pulls exactly one stat: health, armor, chakra "
+    "pool, regen, speed, damage, price and cooldown. All the build arithmetic lives here.",
+    "ATHLETICS": "Athletics: speed, stamina, substitution, double jump, soft landing, water "
+    "walking and chakra grip. Substitution charges live here too — without this branch they "
+    "cannot be raised above one.",
+    "TAIJUTSU": "Taijutsu: unarmed damage, chakra fist and the Eight Gates. Life paid through "
+    "the gates costs health, so the depth of the branch is how many gates the caster survives.",
+    "KENJUTSU": "Kenjutsu: blades — sharpening, stances, parrying and great swords (Hiramekarei, "
+    "Shibuki, Kubikiribōchō, Nuibari, Kabutowari). Weapon technique lives here, not in taijutsu.",
+    "GATES": "Gates: the Eight Gates steps — stamina under them, the gates themselves and the "
+    "pavilion, tiger and elephant techniques. Each step pays with health.",
+    "MEDICINE": "Medicine: chakra regen, chakra feeding, chakra shield and second wind. The "
+    "branch centre gives a little chakra regen; further on are ways to survive what ordinary "
+    "health cannot.",
+    "FIRE": "Fire: campfire, fireball and fire breath. The branch teaches burning — items, "
+    "furnaces and living targets alike.",
+    "WATER": "Water: water bullet and water breath. Extinguishes fire, wets sponges and pushes "
+    "the target away.",
+    "EARTH": "Earth: miner, wide dig and ore sense. The whole branch is about seeing and "
+    "extracting rock.",
+    "WIND": "Wind: wind breath and Rasengan with Rasenshuriken. Blows away, cuts and leaves no "
+    "fire.",
+    "WOOD": "Wood: growth breath and everything that sprouts. Bone meal in a cone instead of "
+    "damage.",
+    "CLONES": "Clones: shadow, chibi, multi-clone, meditation, clone recall, field chest and "
+    "worker shifts. A training passive always stands between techniques, so the path reads "
+    "technique → practice → technique.",
+    "SPACE": "Space: log marker, chakra thread, body adaptation and Kamui. The branch centre is "
+    "the anchor — without it no space trick opens.",
+    "MIND": "Mind: chakra sense and night vision, genjutsu, transformation, smoke screen and "
+    "sound suppression.",
+    "SAGE": "Senjutsu: natural energy reserve, its gathering and entering Sage Mode. Energy is "
+    "collected first, then the mode itself opens.",
+    "SHARINGAN": "Sharingan: the copying wheel, its perception, Amaterasu, Susanoo and eye "
+    "genjutsu. Techniques hang on passive sub-nodes, not on each other.",
+    "BYAKUGAN": "Byakugan: 360° vision, precise strikes, the gates and the clan's celestial "
+    "techniques. The branch starts with the eye itself, so it is visible from afar.",
+    "JOUGAN": "Jōgan: the eye that sees chakra flows and cuts them. The branch is about ranged "
+    "combat and breaking into another's technique.",
+    "RINNEGAN": "Rinnegan: the sage eye, its chakra reserve and senjin mana, attraction with "
+    "repulsion and Chibaku Tensei. Techniques hang on passive sub-nodes, not on each other.",
+    "SENRIGAN": "Senrigan: the eye that sees farther than anyone. The branch is about vision, "
+    "marks and shots across half the map.",
+    "TENSEIGAN": "Tenseigan: the eye that controls gravity and the Truth-Seeking Orb. "
+    "Attraction, pressure, meteor, projectile reflection and Ōtsutsuki will — all hang on the "
+    "branch eye.",
+    "DHARMA": "Dharma: the Dharma eye and its techniques — size change, banishment to another "
+    "dimension, the Dharma Cube, black rods and armor shred. The branch is about space and size, "
+    "not about power.",
+    "SIX_PATHS": "Six Paths: the path of pain, the animal path, the hungry path and the other "
+    "Rinnegan stances. Each path is a separate ability, not a passive.",
+}
+
+SECTION_FLAVOUR_EN = {
+    "PHYSICAL": "The physical path: body, movement, hand-to-hand, blades and medical ninjutsu. "
+    "Everything that grows out of the caster themselves.",
+    "NINJUTSU": "Ninjutsu and elements: a separate board per chakra nature, so the branches do "
+    "not crowd one board.",
+    "SPECIAL": "Special techniques: clones, space, mind, senjutsu and the Gates. What does not "
+    "reduce to a single element.",
+    "DOJUTSU": "Dojutsu: the eye clans — Sharingan, Byakugan, Rinnegan, Senrigan, Tenseigan, "
+    "Dharma and the Six Paths. Each eye has its own board and its own centre.",
+}
+
 # Bases the notes in the totals table refer to; the config defaults they mirror are checked by eye.
 BASE_CHAKRA = 25
 BASE_STAMINA = 100
@@ -161,6 +230,17 @@ def clean(value: float) -> str:
 def whole(value: float) -> str:
     """A whole number with thin-ish thousands separators: 1610 -> ``1 610``."""
     return format(int(round(value)), ",d").replace(",", " ")
+
+
+def clean_en(value: float) -> str:
+    """A float with an English decimal point: 0.03 -> ``0.03``, 2.0 -> ``2``."""
+    text = ("%.3f" % value).rstrip("0").rstrip(".")
+    return text or "0"
+
+
+def plural_en(count, one: str, many: str) -> str:
+    """English plural: 1 node, 2 nodes."""
+    return one if abs(int(count)) == 1 else many
 
 
 def plural(count, one: str, few: str, many: str) -> str:
@@ -244,7 +324,9 @@ def load_lang(nodes: list[dict], stats: list[str]) -> tuple[dict, dict]:
     for node in nodes:
         base = "naruto.skill." + node["path"]
         node["name"] = ru.get(base + ".name") or en.get(base + ".name") or node["path"]
+        node["nameEn"] = en.get(base + ".name") or node["name"]
         node["desc"] = ru.get(base + ".desc") or en.get(base + ".desc") or ""
+        node["descEn"] = en.get(base + ".desc") or ""
         if not ru.get(base + ".name"):
             stats.append("no ru name: %s" % node["path"])
     return ru, en
@@ -303,6 +385,59 @@ def amount_text(effect: str, amount: float) -> str:
     return esc(amount)
 
 
+def amount_text_en(effect: str, amount: float) -> str:
+    """English counterpart of :func:`amount_text`."""
+    if effect == "MAX_CHAKRA":
+        return "+%s to max chakra" % whole(amount)
+    if effect == "CHAKRA_REGEN":
+        return "+%s chakra/s" % clean_en(amount)
+    if effect == "MAX_STAMINA":
+        return "+%s to max stamina" % whole(amount)
+    if effect == "STAMINA_REGEN":
+        return "+%s stamina/s" % clean_en(amount)
+    if effect == "MAX_HEALTH":
+        return "+%s HP" % whole(amount)
+    if effect == "ARMOR":
+        return "+%s armor" % whole(amount)
+    if effect == "ATTACK_DAMAGE":
+        return "+%s attack damage" % whole(amount)
+    if effect == "MOVEMENT_SPEED":
+        return "+%s %% speed" % clean_en(amount / BASE_SPEED * 100)
+    if effect == "COST_REDUCTION":
+        return "−%s %% technique price" % clean_en(amount * 100)
+    if effect == "COOLDOWN_REDUCTION":
+        return "−%s %% technique cooldown" % clean_en(amount * 100)
+    if effect == "MAX_SUBSTITUTIONS":
+        return "+%s to max substitution charges" % whole(amount)
+    if effect == "ALL_ROUNDED":
+        return "+%s chakra, stamina and health" % whole(amount)
+    if effect == "CHAKRA_CHARGE_RATE":
+        return "+%s %% chakra charge per tick" % clean_en(amount * 100)
+    if effect == "SUBSTITUTION_REGEN":
+        return "+%s %% substitution charge return" % clean_en(amount * 100)
+    if effect == "SUBSTITUTION_INVISIBILITY":
+        return "+%s ticks of invisibility after substitution" % whole(amount)
+    if effect == "DOUBLE_JUMP_POWER":
+        return "+%s %% double jump height" % clean_en(amount * 100)
+    if effect == "CLONE_LIFETIME":
+        return "+%s %% combat clone lifetime" % clean_en(amount * 100)
+    if effect == "WORKER_LIFETIME":
+        return "+%s %% worker lifetime" % clean_en(amount * 100)
+    if effect == "SOFT_LANDING":
+        return "−%s %% stamina on soft landing" % clean_en(amount * 100)
+    if effect == "BYAKUGAN_RANGE":
+        return "+%s blocks of Byakugan vision" % whole(amount)
+    if effect == "SENIN_MANA":
+        return "+%s to max senjin mana" % whole(amount)
+    if effect == "SENIN_MANA_REGEN":
+        return "+%s %% natural energy gathering" % clean_en(amount * 100)
+    if effect == "SENIN_REGEN":
+        return "+%s %% passive natural energy regen" % clean_en(amount * 100)
+    if effect == "SAGE_ENTRY":
+        return "−%s %% Sage Mode entry threshold" % clean_en(amount * 100)
+    return esc(amount)
+
+
 def short_text(effect: str, amount: float) -> str:
     """The same, trimmed down for the branch summary line."""
     if effect == "MAX_CHAKRA":
@@ -356,6 +491,59 @@ def short_text(effect: str, amount: float) -> str:
     return esc(amount)
 
 
+def short_text_en(effect: str, amount: float) -> str:
+    """English counterpart of :func:`short_text`."""
+    if effect == "MAX_CHAKRA":
+        return "+%s chakra" % whole(amount)
+    if effect == "CHAKRA_REGEN":
+        return "+%s chakra/s" % clean_en(amount)
+    if effect == "MAX_STAMINA":
+        return "+%s stamina" % whole(amount)
+    if effect == "STAMINA_REGEN":
+        return "+%s stamina/s" % clean_en(amount)
+    if effect == "MAX_HEALTH":
+        return "+%s HP" % whole(amount)
+    if effect == "ARMOR":
+        return "+%s armor" % whole(amount)
+    if effect == "ATTACK_DAMAGE":
+        return "+%s damage" % whole(amount)
+    if effect == "MOVEMENT_SPEED":
+        return "+%s %% speed" % clean_en(amount / BASE_SPEED * 100)
+    if effect == "COST_REDUCTION":
+        return "−%s %% price" % clean_en(amount * 100)
+    if effect == "COOLDOWN_REDUCTION":
+        return "−%s %% cooldown" % clean_en(amount * 100)
+    if effect == "MAX_SUBSTITUTIONS":
+        return "+%s substitution charge" % whole(amount)
+    if effect == "ALL_ROUNDED":
+        return "+%s to everything" % whole(amount)
+    if effect == "CHAKRA_CHARGE_RATE":
+        return "+%s %% charge rate" % clean_en(amount * 100)
+    if effect == "SUBSTITUTION_REGEN":
+        return "+%s %% substitution return" % clean_en(amount * 100)
+    if effect == "SUBSTITUTION_INVISIBILITY":
+        return "+%s ticks invisibility" % whole(amount)
+    if effect == "DOUBLE_JUMP_POWER":
+        return "+%s %% jump height" % clean_en(amount * 100)
+    if effect == "CLONE_LIFETIME":
+        return "+%s %% clone lifetime" % clean_en(amount * 100)
+    if effect == "WORKER_LIFETIME":
+        return "+%s %% worker lifetime" % clean_en(amount * 100)
+    if effect == "SOFT_LANDING":
+        return "−%s %% landing stamina" % clean_en(amount * 100)
+    if effect == "BYAKUGAN_RANGE":
+        return "+%s blocks vision" % whole(amount)
+    if effect == "SENIN_MANA":
+        return "+%s senjin mana" % whole(amount)
+    if effect == "SENIN_MANA_REGEN":
+        return "+%s %% senjin gathering" % clean_en(amount * 100)
+    if effect == "SENIN_REGEN":
+        return "+%s %% passive regen" % clean_en(amount * 100)
+    if effect == "SAGE_ENTRY":
+        return "−%s %% entry threshold" % clean_en(amount * 100)
+    return esc(amount)
+
+
 def bare_text(effect: str, amount: float) -> str:
     """Just the number, for the "where does it come from" column."""
     if effect in ("CHAKRA_REGEN", "STAMINA_REGEN"):
@@ -396,6 +584,30 @@ def totals_value(effect: str, total: float) -> str:
         "SENIN_REGEN",
     ):
         return "+%s %%" % clean(total * 100)
+    if effect == "MAX_HEALTH":
+        return "+%s HP" % whole(total)
+    return "+%s" % whole(total)
+
+
+def totals_value_en(effect: str, total: float) -> str:
+    """English counterpart of :func:`totals_value` (only the units differ)."""
+    if effect in ("CHAKRA_REGEN", "STAMINA_REGEN"):
+        return "+%s/s" % clean_en(total)
+    if effect in ("COST_REDUCTION", "COOLDOWN_REDUCTION", "SAGE_ENTRY"):
+        return "−%s %%" % clean_en(total * 100)
+    if effect == "MOVEMENT_SPEED":
+        return "+%s %%" % clean_en(total / BASE_SPEED * 100)
+    if effect in (
+        "CHAKRA_CHARGE_RATE",
+        "SUBSTITUTION_REGEN",
+        "DOUBLE_JUMP_POWER",
+        "CLONE_LIFETIME",
+        "WORKER_LIFETIME",
+        "SOFT_LANDING",
+        "SENIN_MANA_REGEN",
+        "SENIN_REGEN",
+    ):
+        return "+%s %%" % clean_en(total * 100)
     if effect == "MAX_HEALTH":
         return "+%s HP" % whole(total)
     return "+%s" % whole(total)
@@ -465,6 +677,71 @@ def totals_note(effect: str, total: float) -> str:
     return ""
 
 
+def totals_note_en(effect: str, total: float) -> str:
+    """English counterpart of :func:`totals_note`."""
+    if effect == "MAX_CHAKRA":
+        return "%s from config + %s from tree = %s" % (
+            whole(BASE_CHAKRA),
+            whole(total),
+            whole(BASE_CHAKRA + total),
+        )
+    if effect == "CHAKRA_REGEN":
+        return "on top of the base 0.05 per tick (1 per second)"
+    if effect == "MAX_STAMINA":
+        return "%s from config + %s from tree = %s" % (
+            whole(BASE_STAMINA),
+            whole(total),
+            whole(BASE_STAMINA + total),
+        )
+    if effect == "STAMINA_REGEN":
+        return "on top of the base 0.4 per tick (8 per second)"
+    if effect == "MAX_HEALTH":
+        return "base %s HP (10 hearts) + %s" % (whole(BASE_HEALTH), whole(total))
+    if effect == "ARMOR":
+        return "armor bar, stacks with item armor"
+    if effect == "ATTACK_DAMAGE":
+        return "unarmed hit; weapon damage is counted separately"
+    if effect == "MOVEMENT_SPEED":
+        return "of the player's base %s speed" % clean_en(BASE_SPEED)
+    if effect == "COST_REDUCTION":
+        return "stacks with mastery, shared cap −90 %%"
+    if effect == "COOLDOWN_REDUCTION":
+        return "stacks with mastery, shared cap −90 %%"
+    if effect == "MAX_SUBSTITUTIONS":
+        return "base %s charge + %s from tree = %s" % (
+            whole(BASE_SUBSTITUTIONS),
+            whole(total),
+            whole(BASE_SUBSTITUTIONS + total),
+        )
+    if effect == "ALL_ROUNDED":
+        return "entry node; added to chakra, stamina and health at once"
+    if effect == "CHAKRA_CHARGE_RATE":
+        return "only the chakra charging technique"
+    if effect == "SUBSTITUTION_REGEN":
+        return "speed of substitution charge return"
+    if effect == "SUBSTITUTION_INVISIBILITY":
+        return "on top of the base invisibility after substitution"
+    if effect == "DOUBLE_JUMP_POWER":
+        return "double jump only"
+    if effect == "CLONE_LIFETIME":
+        return "combat clones (shadow, chibi, multi)"
+    if effect == "WORKER_LIFETIME":
+        return "worker clones"
+    if effect == "SOFT_LANDING":
+        return "discount on the soft landing cost"
+    if effect == "SENIN_MANA":
+        return "max natural energy, set by config"
+    if effect == "SENIN_MANA_REGEN":
+        return "natural energy gathering speed"
+    if effect == "SENIN_REGEN":
+        return "passive natural energy flow outside Sage Mode"
+    if effect == "BYAKUGAN_RANGE":
+        return "Byakugan circular vision radius"
+    if effect == "SAGE_ENTRY":
+        return "Sage Mode entry threshold"
+    return ""
+
+
 def unlock_label(unlock: str, lang_ru: dict) -> str:
     """Human name of what an unlock node teaches: ability, worker shift or mechanic."""
     kind, _, key = unlock.partition(":")
@@ -472,6 +749,16 @@ def unlock_label(unlock: str, lang_ru: dict) -> str:
         return lang_ru.get("narutoaddon:" + key, key.replace("_", " "))
     if kind == "worker":
         return lang_ru.get("naruto.worker." + key, key.replace("_", " "))
+    return ""
+
+
+def unlock_label_en(unlock: str, lang_en: dict) -> str:
+    """English counterpart of :func:`unlock_label`."""
+    kind, _, key = unlock.partition(":")
+    if kind == "ability":
+        return lang_en.get("narutoaddon:" + key, key.replace("_", " "))
+    if kind == "worker":
+        return lang_en.get("naruto.worker." + key, key.replace("_", " "))
     return ""
 
 
@@ -502,6 +789,16 @@ def build_tree_data(nodes, branches, sections, lang_ru, lang_en) -> str:
                         "Открывает механику"
                         if node["kind"] == "unlock"
                         else amount_text(node["effect"], node["amount"])
+                    )
+                ),
+                "gainEn": (
+                    "Unlocks: " + unlock_label_en(node["unlock"], lang_en)
+                    if node["kind"] == "unlock"
+                    and unlock_label_en(node["unlock"], lang_en)
+                    else (
+                        "Unlocks a mechanic"
+                        if node["kind"] == "unlock"
+                        else amount_text_en(node["effect"], node["amount"])
                     )
                 ),
             }
@@ -539,6 +836,8 @@ def build_block(nodes, branches, sections, lang_ru, lang_en, stats) -> str:
     by_path = {node["path"]: node for node in nodes}
     branch_names = {b["name"]: lang_ru.get(b["lang"], b["name"]) for b in branches}
     section_names = {s["name"]: lang_ru.get(s["lang"], s["name"]) for s in sections}
+    branch_names_en = {b["name"]: lang_en.get(b["lang"], b["name"]) for b in branches}
+    section_names_en = {s["name"]: lang_en.get(s["lang"], s["name"]) for s in sections}
 
     # Per-branch aggregates.
     per_branch: dict[str, dict] = {
@@ -581,50 +880,71 @@ def build_block(nodes, branches, sections, lang_ru, lang_en, stats) -> str:
     # The markup is generated so a regeneration never loses it; the drawing lives in
     # docs/skills-tree.js and the data in docs/skills-tree-data.js.
     line('<section id="tree">')
-    line('  <h2 id="s-tree">Карта дерева</h2>')
+    line('  <h2 id="s-tree" data-en="Tree map">Карта дерева</h2>')
     line(
-        "  <p>Та же доска, что в меню <kbd>J</kbd>, только без покупок: выберите раздел и ветку, "
+        '  <p data-en-html="The same board as the <kbd>J</kbd> menu, only without purchases: '
+        "pick a section and a branch, drag with the mouse, spin the wheel. Click a node — its "
+        "price, bonus and prerequisites appear on the right. The <strong>Full map</strong> "
+        'button lays out all %s %s at once, and search finds a node by name, effect or id.">'
+        "Та же доска, что в меню <kbd>J</kbd>, только без покупок: выберите раздел и ветку, "
         "потяните мышью, покрутите колесо. Узел можно нажать — справа появятся его цена, бонус и "
         "от чего он зависит. Кнопка <strong>«Вся карта»</strong> раскладывает все %s %s сразу, "
         "а поиск находит узел по названию, эффекту или id.</p>"
-        % (whole(len(branches)), plural(len(branches), "ветку", "ветки", "веток"))
+        % (
+            whole(len(branches)),
+            plural_en(len(branches), "branch", "branches"),
+            whole(len(branches)),
+            plural(len(branches), "ветку", "ветки", "веток"),
+        )
     )
     line('  <div class="tree" id="tree-app" data-tree-app>')
     line('    <div class="tree__head">')
     line(
-        '      <div class="tree__tabs" id="tree-sections" role="tablist" aria-label="Разделы дерева"></div>'
+        '      <div class="tree__tabs" id="tree-sections" role="tablist" aria-label="Разделы '
+        'дерева" data-en-aria-label="Tree sections"></div>'
     )
     line(
-        '      <div class="tree__tabs tree__tabs--sub" id="tree-branches" role="tablist" aria-label="Ветки"></div>'
+        '      <div class="tree__tabs tree__tabs--sub" id="tree-branches" role="tablist" '
+        'aria-label="Ветки" data-en-aria-label="Branches"></div>'
     )
     line("    </div>")
     line('    <div class="tree__body">')
     line('      <div class="tree__stage">')
     line(
-        '        <canvas id="tree-canvas" aria-label="Доска выбранной ветки"></canvas>'
+        '        <canvas id="tree-canvas" aria-label="Доска выбранной ветки" '
+        'data-en-aria-label="Selected branch board"></canvas>'
     )
     line(
-        '        <div class="tree__hint">Колесо — масштаб · перетаскивание — сдвиг · клик по узлу — подробности</div>'
+        '        <div class="tree__hint" data-en="Wheel — zoom · drag — pan · click a node — '
+        'details">Колесо — масштаб · перетаскивание — сдвиг · клик по узлу — подробности</div>'
     )
     line('        <div class="tree__tip" id="tree-tip" hidden></div>')
     line('        <div class="tree__toolbar">')
     line(
-        '          <button type="button" data-tree-zoom="in" title="Приблизить" aria-label="Приблизить">+</button>'
+        '          <button type="button" data-tree-zoom="in" title="Приблизить" '
+        'data-en-title="Zoom in" aria-label="Приблизить" data-en-aria-label="Zoom in">+</button>'
     )
     line(
-        '          <button type="button" data-tree-zoom="out" title="Отдалить" aria-label="Отдалить">−</button>'
+        '          <button type="button" data-tree-zoom="out" title="Отдалить" '
+        'data-en-title="Zoom out" aria-label="Отдалить" data-en-aria-label="Zoom out">−</button>'
     )
     line(
-        '          <button type="button" data-tree-zoom="fit" title="Вписать ветку">⤢</button>'
+        '          <button type="button" data-tree-zoom="fit" title="Вписать ветку" '
+        'data-en-title="Fit branch">⤢</button>'
     )
     line(
-        '          <button type="button" data-tree-wide title="Развернуть на весь экран" aria-label="Развернуть на весь экран">⛶</button>'
+        '          <button type="button" data-tree-wide title="Развернуть на весь экран" '
+        'data-en-title="Fullscreen" aria-label="Развернуть на весь экран" '
+        'data-en-aria-label="Fullscreen">⛶</button>'
     )
     line("        </div>")
     line("      </div>")
     line('      <aside class="tree__side">')
     line(
-        '        <label class="tree__search"><span aria-hidden="true">⌕</span><input id="tree-search" type="search" placeholder="Узел, техника, эффект…" autocomplete="off" aria-label="Поиск по дереву"></label>'
+        '        <label class="tree__search"><span aria-hidden="true">⌕</span><input '
+        'id="tree-search" type="search" placeholder="Узел, техника, эффект…" '
+        'data-en-placeholder="Node, technique, effect…" autocomplete="off" '
+        'aria-label="Поиск по дереву" data-en-aria-label="Search the tree"></label>'
     )
     line('        <div class="tree__results" id="tree-results" hidden></div>')
     line('        <div class="tree__info" id="tree-info"></div>')
@@ -632,19 +952,34 @@ def build_block(nodes, branches, sections, lang_ru, lang_en, stats) -> str:
     line("    </div>")
     line("  </div>")
     line(
-        '  <noscript><p class="small muted">Карта рисуется скриптом; ниже те же узлы собраны таблицами.</p></noscript>'
+        '  <noscript><p class="small muted" data-en="The map is drawn by a script; the same '
+        'nodes are listed in tables below.">Карта рисуется скриптом; ниже те же узлы собраны '
+        "таблицами.</p></noscript>"
     )
     line("</section>")
     line()
 
     # --- Totals -----------------------------------------------------------------------------
     line('<section id="totals">')
-    line('  <h2 id="s-totals">Что даёт всё дерево</h2>')
     line(
-        "  <p>Если выкупить дерево целиком: <strong>%s</strong> %s (из них %s %s и %s %s) "
+        '  <h2 id="s-totals" data-en="What the whole tree gives">Что даёт всё дерево</h2>'
+    )
+    line(
+        '  <p data-en-html="Buying the whole tree: <strong>%s</strong> %s (%s %s and %s %s of '
+        "them) for <strong>%s</strong> %s. This is the upper bound of a build — in practice "
+        'branches are picked to fit your style, and they can be bought in any order.">'
+        "Если выкупить дерево целиком: <strong>%s</strong> %s (из них %s %s и %s %s) "
         "за <strong>%s</strong> %s. Это верхняя граница билда — на практике ветки выбирают "
         "под стиль игры, а покупать их можно в любом порядке.</p>"
         % (
+            whole(len(nodes)),
+            plural_en(len(nodes), "node", "nodes"),
+            whole(total_unlocks),
+            plural_en(total_unlocks, "unlock", "unlocks"),
+            whole(total_passives),
+            plural_en(total_passives, "passive", "passives"),
+            whole(total_cost),
+            plural_en(total_cost, "skill point", "skill points"),
             whole(len(nodes)),
             plural(len(nodes), "узел", "узла", "узлов"),
             whole(total_unlocks),
@@ -659,7 +994,7 @@ def build_block(nodes, branches, sections, lang_ru, lang_en, stats) -> str:
     line('    <table class="tbl">')
     line("      <thead>")
     line(
-        '        <tr><th>Эффект</th><th class="num">Всего</th><th>Комментарий</th><th>Откуда</th></tr>'
+        '        <tr><th data-en="Effect">Эффект</th><th class="num" data-en="Total">Всего</th><th data-en="Comment">Комментарий</th><th data-en="Source">Откуда</th></tr>'
     )
     line("      </thead>")
     line("      <tbody>")
@@ -673,30 +1008,72 @@ def build_block(nodes, branches, sections, lang_ru, lang_en, stats) -> str:
             for b in branches
             if per_branch[b["name"]]["effects"].get(effect, 0.0) > 0
         )
-        line("        <tr>")
-        line("          <td>%s</td>" % esc(EFFECT_TITLES[effect]))
-        line('          <td class="num">%s</td>' % totals_value(effect, totals[effect]))
-        line(
-            '          <td class="small muted">%s</td>'
-            % esc(totals_note(effect, totals[effect]))
+        contribution_en = " · ".join(
+            "%s %s"
+            % (
+                branch_names_en[b["name"]],
+                bare_text(effect, per_branch[b["name"]]["effects"][effect]),
+            )
+            for b in branches
+            if per_branch[b["name"]]["effects"].get(effect, 0.0) > 0
         )
-        line('          <td class="small">%s</td>' % esc(contribution))
+        line("        <tr>")
+        line(
+            '          <td data-en="%s">%s</td>'
+            % (esc(EFFECT_TITLES_EN[effect]), esc(EFFECT_TITLES[effect]))
+        )
+        line(
+            '          <td class="num" data-en="%s">%s</td>'
+            % (
+                esc(totals_value_en(effect, totals[effect])),
+                totals_value(effect, totals[effect]),
+            )
+        )
+        line(
+            '          <td class="small muted" data-en="%s">%s</td>'
+            % (
+                esc(totals_note_en(effect, totals[effect])),
+                esc(totals_note(effect, totals[effect])),
+            )
+        )
+        line(
+            '          <td class="small" data-en="%s">%s</td>'
+            % (esc(contribution_en), esc(contribution))
+        )
         line("        </tr>")
     line("        <tr>")
-    line("          <td>%s</td>" % esc(EFFECT_TITLES["UNLOCK"]))
+    line(
+        '          <td data-en="%s">%s</td>'
+        % (esc(EFFECT_TITLES_EN["UNLOCK"]), esc(EFFECT_TITLES["UNLOCK"]))
+    )
     line('          <td class="num">%s</td>' % whole(total_unlocks))
     line(
-        '          <td class="small muted">в том числе %s %s рабочих; закрытые техники видны в меню '
-        "<kbd>J</kbd></td>"
-        % (whole(worker_unlocks), plural(worker_unlocks, "смена", "смены", "смен"))
+        '          <td class="small muted" data-en-html="including %s %s workers; locked '
+        'techniques are visible in the <kbd>J</kbd> menu">в том числе %s %s рабочих; закрытые '
+        "техники видны в меню <kbd>J</kbd></td>"
+        % (
+            whole(worker_unlocks),
+            plural_en(worker_unlocks, "worker shift", "worker shifts"),
+            whole(worker_unlocks),
+            plural(worker_unlocks, "смена", "смены", "смен"),
+        )
     )
-    line('          <td class="small">%s</td>' % esc("центры всех веток"))
+    line(
+        '          <td class="small" data-en="centres of all branches">центры всех веток</td>'
+    )
     line("        </tr>")
     line("      </tbody>")
     line("    </table>")
     line("  </div>")
     line(
-        '  <p class="small muted">Очки навыка покупаются за опыт: <strong>10 опыта = 1 очко</strong> '
+        '  <p class="small muted" data-en-html="Skill points are bought with experience: '
+        "<strong>10 experience = 1 point</strong> (the <em>+1</em>, <em>+10</em> and "
+        "<em>All</em> buttons at the bottom of the board). Node prices are the old experience "
+        "prices divided by the same rate, so buying the whole tree costs as much experience as "
+        "before. Price and cooldown discounts stack with technique mastery and together cap at "
+        "−90 %: a technique cannot become cheaper or faster than that threshold. A node cost "
+        'does not depend on the purchase order — the sum is the same on any route.">'
+        "Очки навыка покупаются за опыт: <strong>10 опыта = 1 очко</strong> "
         "(кнопки <em>+1</em>, <em>+10</em> и <em>Все</em> внизу доски). Цены узлов — это прежние "
         "цены в опыте, поделённые на тот же курс, поэтому выкуп всего дерева стоит столько же "
         "опыта, сколько и раньше. Скидки цены и отката складываются с освоением техник и вместе "
@@ -717,28 +1094,46 @@ def build_block(nodes, branches, sections, lang_ru, lang_en, stats) -> str:
             if meta is not None:
                 line('<section id="sec-%s">' % current_section.lower())
                 line(
-                    '  <h2 id="s-sec-%s"><span class="bcol" style="background:%s"></span>%s</h2>'
+                    '  <h2 id="s-sec-%s"><span class="bcol" style="background:%s"></span>'
+                    '<span data-en="%s">%s</span></h2>'
                     % (
                         current_section.lower(),
                         meta["colour"],
+                        esc(section_names_en[current_section]),
                         esc(section_names[current_section]),
                     )
                 )
-                line("  <p>%s</p>" % esc(SECTION_FLAVOUR.get(current_section, "")))
                 line(
-                    '  <p class="branch-meta">%s</p>'
-                    % esc(
-                        " · ".join(
-                            branch_names[x["name"]]
-                            for x in branches
-                            if x["section"] == current_section
-                        )
+                    '  <p data-en="%s">%s</p>'
+                    % (
+                        esc(SECTION_FLAVOUR_EN.get(current_section, "")),
+                        esc(SECTION_FLAVOUR.get(current_section, "")),
+                    )
+                )
+                line(
+                    '  <p class="branch-meta" data-en="%s">%s</p>'
+                    % (
+                        esc(
+                            " · ".join(
+                                branch_names_en[x["name"]]
+                                for x in branches
+                                if x["section"] == current_section
+                            )
+                        ),
+                        esc(
+                            " · ".join(
+                                branch_names[x["name"]]
+                                for x in branches
+                                if x["section"] == current_section
+                            )
+                        ),
                     )
                 )
                 line("</section>")
                 line()
 
         title = "Ветка «%s»" % branch_names[name]
+        title_en = "Branch: %s" % branch_names_en[name]
         facts = [
             "%s %s"
             % (
@@ -751,26 +1146,58 @@ def build_block(nodes, branches, sections, lang_ru, lang_en, stats) -> str:
                 plural(entry["cost"], "очко навыка", "очка навыка", "очков навыка"),
             ),
         ]
+        facts_en = [
+            "%s %s"
+            % (
+                whole(len(entry["nodes"])),
+                plural_en(len(entry["nodes"]), "node", "nodes"),
+            ),
+            "%s %s"
+            % (
+                whole(entry["cost"]),
+                plural_en(entry["cost"], "skill point", "skill points"),
+            ),
+        ]
         short = [
             short_text(effect, entry["effects"][effect])
             for effect in EFFECT_ORDER
             if entry["effects"].get(effect, 0.0) > 0
         ]
+        short_en = [
+            short_text_en(effect, entry["effects"][effect])
+            for effect in EFFECT_ORDER
+            if entry["effects"].get(effect, 0.0) > 0
+        ]
         if short:
             facts.append(", ".join(short))
+            facts_en.append(", ".join(short_en))
         line('<section id="b-%s">' % name.lower().replace("_", "-"))
         line(
-            '  <h2 id="s-b-%s"><span class="bcol" style="background:%s"></span>%s</h2>'
-            % (name.lower().replace("_", "-"), b["colour"], title)
+            '  <h2 id="s-b-%s"><span class="bcol" style="background:%s"></span>'
+            '<span data-en="%s">%s</span></h2>'
+            % (
+                name.lower().replace("_", "-"),
+                b["colour"],
+                esc(title_en),
+                esc(title),
+            )
         )
-        line('  <p class="branch-meta">%s</p>' % esc(" · ".join(facts)))
-        line("  <p>%s</p>" % esc(FLAVOUR.get(name, "")))
+        line(
+            '  <p class="branch-meta" data-en="%s">%s</p>'
+            % (esc(" · ".join(facts_en)), esc(" · ".join(facts)))
+        )
+        line(
+            '  <p data-en="%s">%s</p>'
+            % (esc(FLAVOUR_EN.get(name, "")), esc(FLAVOUR.get(name, "")))
+        )
         if not entry["nodes"]:
             line(
-                '  <div class="callout callout--note"><div class="callout__title">Ветка в '
-                "разработке</div><p>Узлов здесь пока нет: вкладка существует как каркас, покупок "
-                "в ней не делается. Как только у ветки появится свой набор техник, таблица "
-                "заполнится сама.</p></div>"
+                '  <div class="callout callout--note"><div class="callout__title" '
+                'data-en="Branch in development">Ветка в разработке</div><p data-en="No nodes '
+                "here yet: the tab exists as a frame, nothing can be bought in it. As soon as "
+                'the branch gets its own set of techniques, the table fills itself in.">Узлов '
+                "здесь пока нет: вкладка существует как каркас, покупок в ней не делается. Как "
+                "только у ветки появится свой набор техник, таблица заполнится сама.</p></div>"
             )
             line("</section>")
             line()
@@ -779,7 +1206,7 @@ def build_block(nodes, branches, sections, lang_ru, lang_en, stats) -> str:
         line('    <table class="tbl tbl--compact">')
         line("      <thead>")
         line(
-            '        <tr><th>Узел</th><th class="num">Цена</th><th>Что даёт</th><th>Нужны</th></tr>'
+            '        <tr><th data-en="Node">Узел</th><th class="num" data-en="Cost">Цена</th><th data-en="What it gives">Что даёт</th><th data-en="Requires">Нужны</th></tr>'
         )
         line("      </thead>")
         line("      <tbody>")
@@ -790,31 +1217,61 @@ def build_block(nodes, branches, sections, lang_ru, lang_en, stats) -> str:
                     if not node["unlock"].startswith("ability:")
                     else "техника"
                 )
+                tag_en = (
+                    "worker"
+                    if not node["unlock"].startswith("ability:")
+                    else "technique"
+                )
                 desc = node["desc"] or lang_en.get(
+                    "naruto.skill.%s.desc" % node["path"], ""
+                )
+                desc_en = node.get("descEn") or lang_en.get(
                     "naruto.skill.%s.desc" % node["path"], ""
                 )
                 if not desc:
                     stats.append("no desc: %s" % node["path"])
                     desc = "Открывает: %s" % node["unlock"]
-                effect_cell = '<span class="tag tag--unlock">%s</span> %s' % (
-                    tag,
-                    esc(desc),
+                effect_cell = (
+                    '<span class="tag tag--unlock" data-en="%s">%s</span> <span data-en="%s">%s</span>'
+                    % (
+                        tag_en,
+                        tag,
+                        esc(desc_en),
+                        esc(desc),
+                    )
                 )
             else:
-                effect_cell = esc(amount_text(node["effect"], node["amount"]))
+                effect_cell = '<td data-en="%s">%s</td>' % (
+                    esc(amount_text_en(node["effect"], node["amount"])),
+                    esc(amount_text(node["effect"], node["amount"])),
+                )
             requires = ", ".join(
                 by_path[req]["name"] for req in node["requires"] if req in by_path
+            )
+            requires_en = ", ".join(
+                by_path[req].get("nameEn") or by_path[req]["name"]
+                for req in node["requires"]
+                if req in by_path
             )
             for req in node["requires"]:
                 if req not in by_path:
                     stats.append("unknown prerequisite %s -> %s" % (node["path"], req))
             line("        <tr>")
-            line("          <td>%s</td>" % esc(node["name"]))
-            line('          <td class="num">%s</td>' % whole(node["cost"]))
-            line("          <td>%s</td>" % effect_cell)
             line(
-                '          <td class="muted small">%s</td>'
-                % (esc(requires) if requires else "—")
+                '          <td data-en="%s">%s</td>'
+                % (esc(node.get("nameEn", "")), esc(node["name"]))
+            )
+            line('          <td class="num">%s</td>' % whole(node["cost"]))
+            if node["kind"] == "unlock":
+                line("          <td>%s</td>" % effect_cell)
+            else:
+                line("          %s" % effect_cell)
+            line(
+                '          <td class="muted small"%s>%s</td>'
+                % (
+                    ' data-en="%s"' % esc(requires_en) if requires else "",
+                    esc(requires) if requires else "—",
+                )
             )
             line("        </tr>")
         line("      </tbody>")
@@ -854,6 +1311,34 @@ EFFECT_TITLES = {
     "SENIN_REGEN": "Пассивная регенерация природной энергии",
     "SAGE_ENTRY": "Порог Режима Мудреца",
     "UNLOCK": "Техники и механики",
+}
+
+EFFECT_TITLES_EN = {
+    "MAX_CHAKRA": "Max chakra",
+    "CHAKRA_REGEN": "Chakra regeneration",
+    "MAX_STAMINA": "Max stamina",
+    "STAMINA_REGEN": "Stamina regeneration",
+    "MAX_HEALTH": "Health",
+    "ARMOR": "Armor",
+    "ATTACK_DAMAGE": "Attack damage",
+    "MOVEMENT_SPEED": "Movement speed",
+    "COST_REDUCTION": "Technique price",
+    "COOLDOWN_REDUCTION": "Technique cooldown",
+    "MAX_SUBSTITUTIONS": "Substitution charges",
+    "ALL_ROUNDED": "A bit of everything",
+    "CHAKRA_CHARGE_RATE": "Chakra charging",
+    "SUBSTITUTION_REGEN": "Substitution recharge",
+    "SUBSTITUTION_INVISIBILITY": "Substitution invisibility",
+    "DOUBLE_JUMP_POWER": "Double jump height",
+    "CLONE_LIFETIME": "Clone lifetime",
+    "WORKER_LIFETIME": "Worker lifetime",
+    "SOFT_LANDING": "Soft landing",
+    "BYAKUGAN_RANGE": "Byakugan vision",
+    "SENIN_MANA": "Senjin mana",
+    "SENIN_MANA_REGEN": "Natural energy gathering",
+    "SENIN_REGEN": "Passive natural energy regen",
+    "SAGE_ENTRY": "Sage Mode threshold",
+    "UNLOCK": "Techniques and mechanics",
 }
 
 

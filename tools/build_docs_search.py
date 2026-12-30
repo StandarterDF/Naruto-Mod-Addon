@@ -196,6 +196,20 @@ def text_of(node: Dom, skip: tuple[Dom, ...] = ()) -> str:
     return SPACES.sub(" ", "".join(chunks)).strip()
 
 
+def en_of(node: Dom) -> str:
+    """The English side of a subtree: ``data-en`` attribute values, space-joined.
+
+    Pages are bilingual via ``data-en`` attributes (see ``docs/i18n.js``);
+    the search index carries both languages so a query matches either.
+    """
+    chunks = [node.attr("data-en")] if node.attr("data-en") else []
+    for child in walk(node):
+        value = child.attr("data-en")
+        if value:
+            chunks.append(value)
+    return SPACES.sub(" ", " ".join(chunks)).strip()
+
+
 def page_files() -> tuple[list[Path], list[Path]]:
     """(pages the wiki knows about, in sidebar order) and (any other html files)."""
     known, extra = [], []
@@ -229,6 +243,19 @@ def display_name(path: Path, warnings: list[str]) -> str:
     return path.stem
 
 
+def display_name_en(path: Path) -> str:
+    """English display name: sidebar map for known pages, ``data-en`` of the
+    ``<h1>`` for generated technique pages."""
+    relative = path.relative_to(DOCS)
+    if relative.parts and relative.parts[0] == "techniques":
+        tree = parse(path)
+        for node in walk(tree):
+            if node.tag == "h1":
+                return node.attr("data-en") or text_of(node)
+        return path.stem
+    return docs_nav.page_list_en().get(path.stem, display_name(path, []))
+
+
 def extract_items(
     path: Path, name: str, index: int, errors: list[str], warnings: list[str]
 ) -> list[list]:
@@ -241,7 +268,11 @@ def extract_items(
     items: list[list] = []
     heads = find_all(main, "header")
     rel = path.relative_to(DOCS).as_posix()
-    items.append([rel, "", name, text_of(heads[0]) if heads else "", index])
+    head_body = text_of(heads[0]) if heads else ""
+    head_en = en_of(heads[0]) if heads else ""
+    if head_en:
+        head_body = (head_body + " " + head_en).strip()
+    items.append([rel, "", name, head_body, index])
 
     for section in find_all(main, "section"):
         sid = section.attr("id")
@@ -267,19 +298,27 @@ def extract_items(
             for d in find_all(section, "details")
             if d.attr("id") and "deep" in d.attr("class")
         ]
-        items.append([rel, sid, title, text_of(section, tuple(own)), index])
+        body = text_of(section, tuple(own))
+        body_en = en_of(section)
+        if body_en:
+            body = (body + " " + body_en).strip()
+        items.append([rel, sid, title, body, index])
         for detail in own:
             summaries = find_all(detail, "summary")
             dtitle = text_of(summaries[0]) if summaries else title
             if not dtitle:
                 warnings.append("%s#%s: empty summary" % (path.name, detail.attr("id")))
                 dtitle = title
+            dbody = text_of(detail, tuple(summaries))
+            dbody_en = en_of(detail)
+            if dbody_en:
+                dbody = (dbody + " " + dbody_en).strip()
             items.append(
                 [
                     rel,
                     detail.attr("id"),
                     dtitle,
-                    text_of(detail, tuple(summaries)),
+                    dbody,
                     index,
                 ]
             )
@@ -287,13 +326,14 @@ def extract_items(
     return items
 
 
-def encode(pages: list[str], items: list[list]) -> str:
+def encode(pages: list[str], pages_en: list[str], items: list[list]) -> str:
     lines = [
         "/* Индекс поиска по вики. Собран скриптом tools/build_docs_search.py — правки затрёт.",
-        "   window.NARUTO_INDEX = { pages: [названия страниц],",
+        "   window.NARUTO_INDEX = { pages: [названия страниц], pages_en: [английские названия],",
         "                          items: [[файл, якорь, заголовок, текст, № страницы]] } */",
         "window.NARUTO_INDEX = {",
         '  "pages": %s,' % json.dumps(pages, ensure_ascii=False),
+        '  "pages_en": %s,' % json.dumps(pages_en, ensure_ascii=False),
         '  "items": [',
     ]
     for number, item in enumerate(items):
@@ -429,6 +469,7 @@ def main() -> int:
     known, extra = page_files()
     pages = [display_name(page, warnings) for page in known]
     pages += [display_name(page, warnings) for page in extra]
+    pages_en = [display_name_en(page) for page in known + extra]
 
     items: list[list] = []
     for index, page in enumerate(known + extra):
@@ -448,7 +489,7 @@ def main() -> int:
     check_sidebar(known, warnings)
     stamp, stamped = stamp_style(known + extra, args.check, errors, warnings)
 
-    generated = encode(pages, items)
+    generated = encode(pages, pages_en, items)
     existing = read(OUT) if OUT.exists() else ""
     stale = generated != existing
 

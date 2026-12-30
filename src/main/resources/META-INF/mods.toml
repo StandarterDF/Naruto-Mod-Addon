@@ -5,7 +5,7 @@ issueTrackerURL="https://github.com/StandarterDF/Naruto-Mod-Addon/issues"
 
 [[mods]]
     modId="narutoaddon"
-    version="1.0.0"
+    version="${file.jarVersion}"
     displayName="Naruto Mod Addon"
     authors="StandarterDF"
     credits="Sekwah41 - creator of the base NarutoMod this addon extends and requires"

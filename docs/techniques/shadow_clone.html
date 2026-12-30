@@ -4,162 +4,165 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Теневой клон — техники Naruto Mod</title>
+<title data-en="Shadow Clone Jutsu — Naruto Mod techniques">Теневой клон — техники Naruto Mod</title>
 <meta name="description" content="Боевой клон: 1 HP, урон 2, копирует экипировку. Печать не нужна.">
 <meta name="theme-color" content="#0d0e12">
 <link rel="icon" href="../assets/favicon.png">
-<link rel="stylesheet" href="../style.css?v=9e6f9d0e">
+<link rel="stylesheet" href="../style.css?v=cf790d0f">
 <script src="../app.js" defer data-search-index="../search-index.js"></script>
 </head>
 <body>
-<a class="skip-link" href="#main">К содержимому</a>
+<a class="skip-link" href="#main" data-en="Skip to content">К содержимому</a>
 
 <!-- NAV:START -->
 <header class="site-head">
   <div class="site-head__inner">
     <a class="brand" href="../index.html">
       <span class="brand__mark" aria-hidden="true">忍</span>
-      <span>Naruto Mod<span class="brand__sub">1.20.1 / Forge · вики форка</span></span>
+      <span>Naruto Mod<span class="brand__sub" data-en="fork wiki">1.20.1 / Forge · вики форка</span></span>
     </a>
     <span class="site-head__spacer"></span>
-    <a class="head-link" href="../techniques.html" aria-current="page">Техники</a>
-    <a class="head-link" href="../skills.html">Скилы</a>
-    <a class="head-link" href="../faq.html">FAQ</a>
+    <a class="head-link" href="../techniques.html" aria-current="page" data-en="Techniques">Техники</a>
+    <a class="head-link" href="../skills.html" data-en="Skills">Скилы</a>
+    <a class="head-link" href="../faq.html" data-en="FAQ">FAQ</a>
     <div class="search" id="search">
       <div class="search__field">
         <span class="search__glyph" aria-hidden="true">⌕</span>
-        <input class="search__input" id="search-input" type="search" placeholder="Поиск: клоны, камуи, рецепт…" autocomplete="off" spellcheck="false" aria-label="Поиск по вики">
+        <input class="search__input" id="search-input" type="search" placeholder="Поиск: клоны, камуи, рецепт…" data-en-placeholder="Search: clones, Kamui, recipes…" autocomplete="off" spellcheck="false" aria-label="Поиск по вики" data-en-aria-label="Search the wiki">
         <span class="search__hint">Ctrl K</span>
       </div>
-      <div class="search__panel" id="search-panel" role="listbox" aria-label="Результаты поиска"></div>
+      <div class="search__panel" id="search-panel" role="listbox" aria-label="Результаты поиска" data-en-aria-label="Search results"></div>
     </div>
+    <button class="lang-toggle" id="lang-toggle" type="button" aria-label="Switch language">RU</button>
+    <script src="../i18n.js" defer></script>
   </div>
 </header>
 <!-- NAV:END -->
 
 <div class="layout">
 <!-- SIDE:START -->
-<aside class="side" aria-label="Разделы вики">
+<aside class="side" aria-label="Разделы вики" data-en-aria-label="Wiki sections">
     <nav>
       <div class="side__group">
-        <div class="side__label">Старт</div>
-        <a class="side__link" href="../start.html">Первые 15 минут</a>
-        <a class="side__link" href="../install.html">Установка</a>
-        <a class="side__link" href="../get-techniques.html">Как получить технику</a>
-        <a class="side__link" href="../index.html">Обзор</a>
+        <div class="side__label" data-en="Start">Старт</div>
+        <a class="side__link" href="../start.html" data-en="First 15 minutes">Первые 15 минут</a>
+        <a class="side__link" href="../install.html" data-en="Installation">Установка</a>
+        <a class="side__link" href="../mods.html" data-en="Which mods">Какие моды</a>
+        <a class="side__link" href="../get-techniques.html" data-en="How to get a technique">Как получить технику</a>
+        <a class="side__link" href="../index.html" data-en="Overview">Обзор</a>
       </div>
       <div class="side__group">
-        <div class="side__label">Играть</div>
-        <a class="side__link" href="../basics.html">Основы</a>
-        <a class="side__link is-active" href="../techniques.html" aria-current="page">Техники</a>
-        <a class="side__link" href="../clones.html">Клоны и рабочие</a>
+        <div class="side__label" data-en="Play">Играть</div>
+        <a class="side__link" href="../basics.html" data-en="Basics">Основы</a>
+        <a class="side__link is-active" href="../techniques.html" aria-current="page" data-en="Techniques">Техники</a>
+        <a class="side__link" href="../clones.html" data-en="Clones and workers">Клоны и рабочие</a>
       </div>
       <div class="side__group">
-        <div class="side__label">Пути и режимы</div>
-        <a class="side__link" href="../modes-sharingan.html">Шаринган</a>
-        <a class="side__link" href="../modes-byakugan.html">Бьякуган</a>
-        <a class="side__link" href="../modes-rinnegan.html">Риннеган</a>
-        <a class="side__link" href="../modes-tenseigan.html">Тенсейган</a>
-        <a class="side__link" href="../modes-senrigan.html">Сенриган</a>
-        <a class="side__link" href="../modes-dharma.html">Глаз Дхармы</a>
-        <a class="side__link" href="../modes.html">Сравнение режимов</a>
-        <a class="side__link" href="../mode-damage.html">Урон режимов</a>
+        <div class="side__label" data-en="Paths and modes">Пути и режимы</div>
+        <a class="side__link" href="../modes-sharingan.html" data-en="Sharingan">Шаринган</a>
+        <a class="side__link" href="../modes-byakugan.html" data-en="Byakugan">Бьякуган</a>
+        <a class="side__link" href="../modes-rinnegan.html" data-en="Rinnegan">Риннеган</a>
+        <a class="side__link" href="../modes-tenseigan.html" data-en="Tenseigan">Тенсейган</a>
+        <a class="side__link" href="../modes-senrigan.html" data-en="Senrigan">Сенриган</a>
+        <a class="side__link" href="../modes-dharma.html" data-en="Dharma Eye">Глаз Дхармы</a>
+        <a class="side__link" href="../modes.html" data-en="Mode comparison">Сравнение режимов</a>
+        <a class="side__link" href="../mode-damage.html" data-en="Mode damage">Урон режимов</a>
       </div>
       <div class="side__group">
-        <div class="side__label">Развитие</div>
-        <a class="side__link" href="../skills.html">Дерево скилов</a>
-        <a class="side__link" href="../mastery.html">Освоение</a>
+        <div class="side__label" data-en="Progression">Развитие</div>
+        <a class="side__link" href="../skills.html" data-en="Skill tree">Дерево скилов</a>
+        <a class="side__link" href="../mastery.html" data-en="Mastery">Освоение</a>
       </div>
       <div class="side__group">
-        <div class="side__label">Справочник</div>
-        <a class="side__link" href="../items.html">Предметы и рецепты</a>
-        <a class="side__link" href="../enchantments.html">Зачарования</a>
-        <a class="side__link" href="../world.html">Мир и Камуи</a>
-        <a class="side__link" href="../structures.html">Постройки</a>
-        <a class="side__link" href="../config.html">Настройки сервера</a>
-        <a class="side__link" href="../faq.html">Вопросы</a>
+        <div class="side__label" data-en="Reference">Справочник</div>
+        <a class="side__link" href="../items.html" data-en="Items and recipes">Предметы и рецепты</a>
+        <a class="side__link" href="../enchantments.html" data-en="Enchantments">Зачарования</a>
+        <a class="side__link" href="../world.html" data-en="World and Kamui">Мир и Камуи</a>
+        <a class="side__link" href="../structures.html" data-en="Structures">Постройки</a>
+        <a class="side__link" href="../config.html" data-en="Server settings">Настройки сервера</a>
+        <a class="side__link" href="../faq.html" data-en="FAQ">Вопросы</a>
       </div>
     </nav>
-    <p class="side__note">Версия мода <strong>1.9.0</strong> · Minecraft 1.20.1 · Forge 47.1.62.<br>Числа на страницах — из кода, а не из старых версий.</p>
+    <p class="side__note"><span data-en="Mod version 2.0.0 · Minecraft 1.20.1 · Forge 47.1.62. Numbers on the pages come from the code, not from old versions.">Версия мода <strong>2.0.0</strong> · Minecraft 1.20.1 · Forge 47.1.62.<br>Числа на страницах — из кода, а не из старых версий.</span></p>
   </aside>
 <!-- SIDE:END -->
 
 <main class="doc" id="main">
-  <nav class="crumbs" aria-label="Хлебные крошки"><ol><li><a href="../index.html">Главная</a></li><li><a href="../techniques.html#clones">Техники</a></li><li>Теневые клоны</li><li class="crumbs__current" aria-current="page">Теневой клон</li></ol></nav>
+  <nav class="crumbs" aria-label="Хлебные крошки" data-en-aria-label="Breadcrumbs"><ol><li><a href="../index.html" data-en="Home">Главная</a></li><li><a href="../techniques.html#clones" data-en="Techniques">Техники</a></li><li data-en="Shadow Clones">Теневые клоны</li><li class="crumbs__current" aria-current="page" data-en="Shadow Clone Jutsu">Теневой клон</li></ol></nav>
   <header class="doc__head">
-    <div class="doc__kicker">Теневые клоны · техника</div>
-    <h1>Теневой клон</h1>
-    <p class="doc__lead">Боевой клон: 1 HP, урон 2, копирует экипировку.</p>
+    <div class="doc__kicker" data-en="Shadow Clones · technique">Теневые клоны · техника</div>
+    <h1 data-en="Shadow Clone Jutsu">Теневой клон</h1>
+    <p class="doc__lead" data-en="Summons a fighting shadow clone that mirrors your gear.">Боевой клон: 1 HP, урон 2, копирует экипировку.</p>
     <div class="doc__meta">
-      <span>Комбо: CC 11</span>
-      <span>Цена: 40</span>
-      <span>КД: 3 с*</span>
-      <span>Узел: 20 очков</span>
+      <span data-en="Combo: CC 11">Комбо: CC 11</span>
+      <span data-en="Price: 40">Цена: 40</span>
+      <span data-en="Cooldown: 3 s*">КД: 3 с*</span>
+      <span data-en="20 points">Узел: 20 очков</span>
     </div>
   </header>
 
-  <nav class="page-toc" aria-label="На этой странице">
-    <div class="page-toc__title">На этой странице</div>
+  <nav class="page-toc" aria-label="На этой странице" data-en-aria-label="On this page">
+    <div class="page-toc__title" data-en="On this page">На этой странице</div>
     <ol>
-      <li class="toc-l2"><a href="#how">Как получить</a></li>
-      <li class="toc-l2"><a href="#stats">Параметры</a></li>
-      <li class="toc-l2"><a href="#about">Что делает</a></li>
-      <li class="toc-l2"><a href="#mechanics">Механики и взаимодействия</a></li>
-      <li class="toc-l2"><a href="#links">Соседние техники</a></li>
+      <li class="toc-l2"><a href="#how" data-en="How to get">Как получить</a></li>
+      <li class="toc-l2"><a href="#stats" data-en="Stats">Параметры</a></li>
+      <li class="toc-l2"><a href="#about" data-en="What it does">Что делает</a></li>
+      <li class="toc-l2"><a href="#mechanics" data-en="Mechanics and interactions">Механики и взаимодействия</a></li>
+      <li class="toc-l2"><a href="#links" data-en="Nearby techniques">Соседние техники</a></li>
     </ol>
   </nav>
 
   <section id="how">
-    <h2 id="s-how">Как получить</h2>
-    <p><strong>Узел дерева:</strong> Теневой клон · ветка CLONES · 20 очков</p>
-    <p><strong>Требуется:</strong> Основы клонирования</p>
-    <div class="node-schema"><div class="node-schema__head"><span>Ветка <strong>Клоны</strong></span><span class="node-schema__tier">тир не требуется</span><a class="node-schema__link" href="../skills.html#b-clones">Открыть в дереве</a></div><ol class="node-ladder"><li class="node-ladder__row"><span class="node-ladder__tier">тир 1</span><span>Тень сюрикена</span></li><li class="node-ladder__row"><span class="node-ladder__tier">тир 2</span><span>Клон-медик, Спарринг с клоном</span></li><li class="node-ladder__row"><span class="node-ladder__tier">тир 3</span><span>Жертва клоном, Мульти-теневой клон, Лесоруб, Шахтёр, Рыбак</span></li><li class="node-ladder__row"><span class="node-ladder__tier">тир 4</span><span>Походный сундук</span></li><li class="node-ladder__row"><span class="node-ladder__tier">тир 5</span><span>—</span></li></ol><p class="small muted">всего очков на цепочку: 28 очков</p></div>
+    <h2 id="s-how" data-en="How to get">Как получить</h2>
+    <p data-en-html="Skill tree node: Shadow Clone · branch Clones · 20 points"><strong data-en="Skill tree node:">Узел дерева:</strong> Теневой клон · ветка Клоны · 20 очков</p>
+    <p data-en-html="<strong>Requires:</strong> Clone Basics"><strong>Требуются:</strong> Основы клонирования</p>
+    <div class="node-schema"><div class="node-schema__head"><span data-en-html="Branch <strong>Clones</strong>">Ветка <strong>Клоны</strong></span><span class="node-schema__tier" data-en="no tier required">тир не требуется</span><a class="node-schema__link" href="../skills.html#b-clones" data-en="Open in tree">Открыть в дереве</a></div><ol class="node-ladder"><li class="node-ladder__row"><span class="node-ladder__tier" data-en="tier 1">тир 1</span><span data-en="Shuriken Shadow">Тень сюрикена</span></li><li class="node-ladder__row"><span class="node-ladder__tier" data-en="tier 2">тир 2</span><span data-en="Medic Clone, Clone Sparring">Клон-медик, Спарринг с клоном</span></li><li class="node-ladder__row"><span class="node-ladder__tier" data-en="tier 3">тир 3</span><span data-en="Clone Sacrifice, Multi Shadow Clone, Lumberjack, Miner, Fisher">Жертва клоном, Мульти-теневой клон, Лесоруб, Шахтёр, Рыбак</span></li><li class="node-ladder__row"><span class="node-ladder__tier" data-en="tier 4">тир 4</span><span data-en="Supply Chest">Походный сундук</span></li><li class="node-ladder__row"><span class="node-ladder__tier" data-en="tier 5">тир 5</span><span>—</span></li></ol><p class="small muted" data-en-html="total points for the chain: 28 points">всего очков на цепочку: 28 очков</p></div>
   </section>
 
   <section id="stats">
-    <h2 id="s-stats">Параметры</h2>
+    <h2 id="s-stats" data-en="Stats">Параметры</h2>
     <div class="tbl-wrap">
       <table class="tbl">
-        <thead><tr><th>Параметр</th><th>Значение</th></tr></thead>
+        <thead><tr><th data-en="Stat">Параметр</th><th data-en="Value">Значение</th></tr></thead>
         <tbody>
-          <tr><td>Комбо</td><td>CC 11</td></tr>
-          <tr><td>Тип</td><td>Мгновенная</td></tr>
-          <tr><td>Цена</td><td>40</td></tr>
-          <tr><td>КД</td><td>3 с*</td></tr>
-          <tr><td>Урон</td><td>—</td></tr>
-          <tr><td>Радиус / дальность</td><td>1.6</td></tr>
-          <tr><td>Стихия</td><td>—</td></tr>
-          <tr><td>Шум</td><td>24</td></tr>
-          <tr><td>Узел</td><td>20 очков</td></tr>
+          <tr><td data-en="Combo">Комбо</td><td>CC 11</td></tr>
+          <tr><td data-en="Type">Тип</td><td data-en="Instant">Мгновенная</td></tr>
+          <tr><td data-en="Price">Цена</td><td data-en="40">40</td></tr>
+          <tr><td data-en="Cooldown">КД</td><td data-en="3 s*">3 с*</td></tr>
+          <tr><td data-en="Damage">Урон</td><td>—</td></tr>
+          <tr><td data-en="Radius / range">Радиус / дальность</td><td>1.6</td></tr>
+          <tr><td data-en="Element">Стихия</td><td>—</td></tr>
+          <tr><td data-en="Noise">Шум</td><td>24</td></tr>
+          <tr><td data-en="Node">Узел</td><td data-en="20 points">20 очков</td></tr>
         </tbody>
       </table>
     </div>
-    <p class="small muted">Цена и КД — базовые, без скидки освоения; подробнее — <a href="../mastery.html">Освоение</a>. Урон и радиус — константы из кода, где они есть.</p>
+    <p class="small muted"><span data-en="Price and cooldown are base values, without the mastery discount; more — ">Цена и КД — базовые, без скидки освоения; подробнее — </span><a href="../mastery.html" data-en="Mastery">Освоение</a><span data-en=". Damage and radius are constants from the code, where they exist.">. Урон и радиус — константы из кода, где они есть.</span></p>
     
   </section>
 
   <section id="about">
-    <h2 id="s-about">Что делает</h2>
-    <p>Боевой клон: 1 HP, урон 2, копирует экипировку. Печать не нужна.</p>
-    <details class="deep" id="lang-desc"><summary>Описание в игре</summary><div class="deep__body"><p>Призывает боевого теневого клона с вашим снаряжением. Если присесть при применении, он отправится работать.</p></div></details>
+    <h2 id="s-about" data-en="What it does">Что делает</h2>
+    <p data-en="Summons a fighting shadow clone that mirrors your gear. Sneak while casting to send it to work instead.">Боевой клон: 1 HP, урон 2, копирует экипировку. Печать не нужна.</p>
+    <details class="deep" id="lang-desc"><summary data-en="In-game description">Описание в игре</summary><div class="deep__body"><p data-en="Summons a fighting shadow clone that mirrors your gear. Sneak while casting to send it to work instead.">Призывает боевого теневого клона с вашим снаряжением. Если присесть при применении, он отправится работать.</p></div></details>
   </section>
 
   <section id="mechanics">
-    <h2 id="s-mechanics">Механики и взаимодействия</h2>
-    <h3>Как это играется</h3>
-    <p>Призывает боевого клона рядом с вами: он повторяет вашу экипировку и воюет вместе с вами. Печать не нужна — обычный клон бесплатен по печати.</p><p>Клон не ищет врагов сам: он дерётся, когда ударили его или ударили вас. Поэтому он не уходит бить тех, с кем вы мирно торгуете.</p><p>Присесть при применении — и клон отправится работать: добывать ресурсы и носить вещи в свой мешок.</p><p>Клон живёт ограниченное время и рассыпается сам, когда срок вышел; убитый клон оставляет только облако дыма, без лута и трупа.</p>
-    <h3>Ограничения и отказы</h3>
-    <ul><li>У боевого клона одно сердце: любой удар по нему его убирает.</li><li>По воде и лаве боевой клон ходит только если это разрешено настройками сервера или если вы держите «Хождение по воде».</li><li>Вещи рабочего клона не падают у вас под ногами: у него свой мешок, а остаток сначала уходит в походный сундук.</li></ul>
-    <h3>Взаимодействия</h3>
-    <ul><li>Стойки и режимы кастера дают клону щит-запас: удар должен съесть его, прежде чем достать единственное сердце клона.</li><li>Клон наследует ваш стиль боя: оружие и экипировка копируются в момент призыва.</li><li>Возврат клонов зовёт всех клонов каста обратно к вам — и рабочих, и бойцов; медитирующие остаются на месте.</li><li>Жертва клоном: смертельный удар забирает ближайшего клона вместо вас.</li></ul>
-    <h3>Сила растёт от</h3>
-    <ul><li><a href="chakra_charge.html">Заряд чакры</a></li></ul>
+    <h2 id="s-mechanics" data-en="Mechanics and interactions">Механики и взаимодействия</h2>
+    <h3 data-en="How it plays">Как это играется</h3>
+    <p data-en="Summons a combat clone next to you: it copies your equipment and fights alongside you. No seal needed — the basic clone is free of seals.">Призывает боевого клона рядом с вами: он повторяет вашу экипировку и воюет вместе с вами. Печать не нужна — обычный клон бесплатен по печати.</p><p data-en="The clone does not hunt enemies on its own: it fights back when it or you are hit. It will not attack people you trade with peacefully.">Клон не ищет врагов сам: он дерётся, когда ударили его или ударили вас. Поэтому он не уходит бить тех, с кем вы мирно торгуете.</p><p data-en="Sneak while casting and the clone goes to work: mining resources and carrying items into its own bag.">Присесть при применении — и клон отправится работать: добывать ресурсы и носить вещи в свой мешок.</p><p data-en="The clone lives for a limited time and crumbles on its own when the timer ends; a killed clone leaves only a smoke cloud, no loot and no body.">Клон живёт ограниченное время и рассыпается сам, когда срок вышел; убитый клон оставляет только облако дыма, без лута и трупа.</p>
+    <h3 data-en="Limits and failures">Ограничения и отказы</h3>
+    <ul><li data-en="A combat clone has one heart: any hit takes it out.">У боевого клона одно сердце: любой удар по нему его убирает.</li><li data-en="A combat clone walks on water and lava only if the server config allows it or if you hold Water Walking.">По воде и лаве боевой клон ходит только если это разрешено настройками сервера или если вы держите «Хождение по воде».</li><li data-en="A worker clone&#x27;s items do not drop at your feet: it has its own bag, and the overflow goes to the traveling chest first.">Вещи рабочего клона не падают у вас под ногами: у него свой мешок, а остаток сначала уходит в походный сундук.</li></ul>
+    <h3 data-en="Interactions">Взаимодействия</h3>
+    <ul><li data-en="The caster&#x27;s stances and modes give the clone a buffer shield: a hit must eat through it before it reaches the clone&#x27;s single heart.">Стойки и режимы кастера дают клону щит-запас: удар должен съесть его, прежде чем достать единственное сердце клона.</li><li data-en="The clone inherits your fighting style: weapons and gear are copied at the moment of summon.">Клон наследует ваш стиль боя: оружие и экипировка копируются в момент призыва.</li><li data-en="Clone Recall calls every clone of the cast back to you — workers and fighters alike; meditating ones stay put.">Возврат клонов зовёт всех клонов каста обратно к вам — и рабочих, и бойцов; медитирующие остаются на месте.</li><li data-en="Clone sacrifice: a lethal hit takes the nearest clone instead of you.">Жертва клоном: смертельный удар забирает ближайшего клона вместо вас.</li></ul>
+    <h3 data-en="Grows from">Сила растёт от</h3>
+    <ul><li data-en-html="<a href=&quot;chakra_charge.html&quot;>Chakra Charge</a>"><a href="chakra_charge.html">Заряд чакры</a></li></ul>
   </section>
 
   <section id="links">
-    <h2 id="s-links">Соседние техники</h2>
-    <p><a href="multi_shadow_clone.html">Мульти-теневой клон →</a></p>
-    <p><a href="../techniques.html#clones">Все техники</a></p>
+    <h2 id="s-links" data-en="Nearby techniques">Соседние техники</h2>
+    <p><a href="multi_shadow_clone.html" data-en="Multi Shadow Clone Jutsu →">Мульти-теневой клон →</a></p>
+    <p><a href="../techniques.html#clones" data-en="All techniques">Все техники</a></p>
   </section>
 </main>
 </div>
@@ -168,42 +171,43 @@
 <footer class="site-foot">
   <div class="site-foot__inner">
     <div class="site-foot__col">
-      <div class="site-foot__title">Вики</div>
-      <a href="../index.html">Обзор</a>
-      <a href="../install.html">Установка</a>
-      <a href="../basics.html">Основы</a>
-      <a href="../techniques.html">Техники</a>
+      <div class="site-foot__title" data-en="Wiki">Вики</div>
+      <a href="../index.html" data-en="Overview">Обзор</a>
+      <a href="../install.html" data-en="Installation">Установка</a>
+      <a href="../basics.html" data-en="Basics">Основы</a>
+      <a href="../techniques.html" data-en="Techniques">Техники</a>
     </div>
     <div class="site-foot__col">
-      <div class="site-foot__title">Режимы</div>
-      <a href="../modes.html">Сравнение режимов</a>
-      <a href="../mode-damage.html">Урон режимов</a>
+      <div class="site-foot__title" data-en="Modes">Режимы</div>
+      <a href="../modes.html" data-en="Mode comparison">Сравнение режимов</a>
+      <a href="../mode-damage.html" data-en="Mode damage">Урон режимов</a>
     </div>
     <div class="site-foot__col">
-      <div class="site-foot__title">Развитие</div>
-      <a href="../clones.html">Клоны и рабочие</a>
-      <a href="../skills.html">Дерево скилов</a>
-      <a href="../mastery.html">Освоение</a>
+      <div class="site-foot__title" data-en="Progression">Развитие</div>
+      <a href="../clones.html" data-en="Clones and workers">Клоны и рабочие</a>
+      <a href="../skills.html" data-en="Skill tree">Дерево скилов</a>
+      <a href="../mastery.html" data-en="Mastery">Освоение</a>
     </div>
     <div class="site-foot__col">
-      <div class="site-foot__title">Справочник</div>
-      <a href="../items.html">Предметы и рецепты</a>
-      <a href="../enchantments.html">Зачарования</a>
-      <a href="../world.html">Мир и Камуи</a>
-      <a href="../structures.html">Постройки</a>
-      <a href="../config.html">Настройки</a>
-      <a href="../faq.html">Вопросы</a>
+      <div class="site-foot__title" data-en="Reference">Справочник</div>
+      <a href="../items.html" data-en="Items and recipes">Предметы и рецепты</a>
+      <a href="../enchantments.html" data-en="Enchantments">Зачарования</a>
+      <a href="../world.html" data-en="World and Kamui">Мир и Камуи</a>
+      <a href="../structures.html" data-en="Structures">Постройки</a>
+      <a href="../config.html" data-en="Settings">Настройки</a>
+      <a href="../faq.html" data-en="FAQ">Вопросы</a>
     </div>
     <div class="site-foot__col">
-      <div class="site-foot__title">Ссылки</div>
-      <a href="https://github.com/StandarterDF/Naruto-Mod" rel="noopener">Исходники форка</a>
-      <a href="https://github.com/sekwah41/Naruto-Mod" rel="noopener">Оригинал Sekwah</a>
+      <div class="site-foot__title" data-en="Links">Ссылки</div>
+      <a href="https://github.com/StandarterDF/Naruto-Mod" rel="noopener" data-en="Fork sources">Исходники форка</a>
+      <a href="https://github.com/sekwah41/Naruto-Mod" rel="noopener" data-en="Sekwah original">Оригинал Sekwah</a>
     </div>
   </div>
   <div class="site-foot__tail">
-    Naruto Mod 1.9.0 · Minecraft 1.20.1 · Forge 47.1.62. Вики собрана по коду мода; на серверах
-    с изменённым конфигом числа могут отличаться.
-    <div>Обновлено: 26.12.2026</div>
+    <span data-en="Naruto Mod 2.0.0 · Minecraft 1.20.1 · Forge 47.1.62. This wiki is built from the mod code; servers
+    with a changed config may have different numbers.">Naruto Mod 2.0.0 · Minecraft 1.20.1 · Forge 47.1.62. Вики собрана по коду мода; на серверах
+    с изменённым конфигом числа могут отличаться.</span>
+    <div><span data-en="Updated: 30.12.2026">Обновлено: 30.12.2026</span></div>
   </div>
 </footer>
 <!-- FOOT:END -->

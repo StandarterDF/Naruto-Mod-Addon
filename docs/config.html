@@ -3,279 +3,282 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Настройки сервера: config/naruto-mod.toml — Naruto Mod</title>
+<title data-en="Server settings: config/naruto-mod.toml — Naruto Mod">Настройки сервера: config/naruto-mod.toml — Naruto Mod</title>
 <meta name="description" content="119 опций Naruto Mod для Minecraft 1.20.1 в одном файле config/naruto-mod.toml: чакра и стамина, освоение, урон режимов, клоны, усталость режимов и врат, чувство чакры, копание, взрывы, Камуи, додзюцу и восемь дизайнов полоски — с точными значениями по умолчанию.">
 <meta name="theme-color" content="#0d0e12">
 <link rel="icon" type="image/png" href="assets/favicon.png">
 <link rel="apple-touch-icon" href="assets/favicon.png">
-<link rel="stylesheet" href="style.css?v=9e6f9d0e">
+<link rel="stylesheet" href="style.css?v=cf790d0f">
 <script src="app.js" defer></script>
 <script src="recipes-data.js" defer></script>
 <script src="craft.js" defer></script>
 </head>
 <body>
-<a class="skip-link" href="#main">К содержимому</a>
+<a class="skip-link" href="#main" data-en="Skip to content">К содержимому</a>
 
 <!-- NAV:START -->
 <header class="site-head">
   <div class="site-head__inner">
     <a class="brand" href="index.html">
       <span class="brand__mark" aria-hidden="true">忍</span>
-      <span>Naruto Mod<span class="brand__sub">1.20.1 / Forge · вики форка</span></span>
+      <span>Naruto Mod<span class="brand__sub" data-en="fork wiki">1.20.1 / Forge · вики форка</span></span>
     </a>
     <span class="site-head__spacer"></span>
-    <a class="head-link" href="techniques.html">Техники</a>
-    <a class="head-link" href="skills.html">Скилы</a>
-    <a class="head-link" href="faq.html">FAQ</a>
+    <a class="head-link" href="techniques.html" data-en="Techniques">Техники</a>
+    <a class="head-link" href="skills.html" data-en="Skills">Скилы</a>
+    <a class="head-link" href="faq.html" data-en="FAQ">FAQ</a>
     <div class="search" id="search">
       <div class="search__field">
         <span class="search__glyph" aria-hidden="true">⌕</span>
-        <input class="search__input" id="search-input" type="search" placeholder="Поиск: клоны, камуи, рецепт…" autocomplete="off" spellcheck="false" aria-label="Поиск по вики">
+        <input class="search__input" id="search-input" type="search" placeholder="Поиск: клоны, камуи, рецепт…" data-en-placeholder="Search: clones, Kamui, recipes…" autocomplete="off" spellcheck="false" aria-label="Поиск по вики" data-en-aria-label="Search the wiki">
         <span class="search__hint">Ctrl K</span>
       </div>
-      <div class="search__panel" id="search-panel" role="listbox" aria-label="Результаты поиска"></div>
+      <div class="search__panel" id="search-panel" role="listbox" aria-label="Результаты поиска" data-en-aria-label="Search results"></div>
     </div>
+    <button class="lang-toggle" id="lang-toggle" type="button" aria-label="Switch language">RU</button>
+    <script src="i18n.js" defer></script>
   </div>
 </header>
 <!-- NAV:END -->
 
 <div class="layout">
   <!-- SIDE:START -->
-<aside class="side" aria-label="Разделы вики">
+<aside class="side" aria-label="Разделы вики" data-en-aria-label="Wiki sections">
     <nav>
       <div class="side__group">
-        <div class="side__label">Старт</div>
-        <a class="side__link" href="start.html">Первые 15 минут</a>
-        <a class="side__link" href="install.html">Установка</a>
-        <a class="side__link" href="get-techniques.html">Как получить технику</a>
-        <a class="side__link" href="index.html">Обзор</a>
+        <div class="side__label" data-en="Start">Старт</div>
+        <a class="side__link" href="start.html" data-en="First 15 minutes">Первые 15 минут</a>
+        <a class="side__link" href="install.html" data-en="Installation">Установка</a>
+        <a class="side__link" href="mods.html" data-en="Which mods">Какие моды</a>
+        <a class="side__link" href="get-techniques.html" data-en="How to get a technique">Как получить технику</a>
+        <a class="side__link" href="index.html" data-en="Overview">Обзор</a>
       </div>
       <div class="side__group">
-        <div class="side__label">Играть</div>
-        <a class="side__link" href="basics.html">Основы</a>
-        <a class="side__link" href="techniques.html">Техники</a>
-        <a class="side__link" href="clones.html">Клоны и рабочие</a>
+        <div class="side__label" data-en="Play">Играть</div>
+        <a class="side__link" href="basics.html" data-en="Basics">Основы</a>
+        <a class="side__link" href="techniques.html" data-en="Techniques">Техники</a>
+        <a class="side__link" href="clones.html" data-en="Clones and workers">Клоны и рабочие</a>
       </div>
       <div class="side__group">
-        <div class="side__label">Пути и режимы</div>
-        <a class="side__link" href="modes-sharingan.html">Шаринган</a>
-        <a class="side__link" href="modes-byakugan.html">Бьякуган</a>
-        <a class="side__link" href="modes-rinnegan.html">Риннеган</a>
-        <a class="side__link" href="modes-tenseigan.html">Тенсейган</a>
-        <a class="side__link" href="modes-senrigan.html">Сенриган</a>
-        <a class="side__link" href="modes-dharma.html">Глаз Дхармы</a>
-        <a class="side__link" href="modes.html">Сравнение режимов</a>
-        <a class="side__link" href="mode-damage.html">Урон режимов</a>
+        <div class="side__label" data-en="Paths and modes">Пути и режимы</div>
+        <a class="side__link" href="modes-sharingan.html" data-en="Sharingan">Шаринган</a>
+        <a class="side__link" href="modes-byakugan.html" data-en="Byakugan">Бьякуган</a>
+        <a class="side__link" href="modes-rinnegan.html" data-en="Rinnegan">Риннеган</a>
+        <a class="side__link" href="modes-tenseigan.html" data-en="Tenseigan">Тенсейган</a>
+        <a class="side__link" href="modes-senrigan.html" data-en="Senrigan">Сенриган</a>
+        <a class="side__link" href="modes-dharma.html" data-en="Dharma Eye">Глаз Дхармы</a>
+        <a class="side__link" href="modes.html" data-en="Mode comparison">Сравнение режимов</a>
+        <a class="side__link" href="mode-damage.html" data-en="Mode damage">Урон режимов</a>
       </div>
       <div class="side__group">
-        <div class="side__label">Развитие</div>
-        <a class="side__link" href="skills.html">Дерево скилов</a>
-        <a class="side__link" href="mastery.html">Освоение</a>
+        <div class="side__label" data-en="Progression">Развитие</div>
+        <a class="side__link" href="skills.html" data-en="Skill tree">Дерево скилов</a>
+        <a class="side__link" href="mastery.html" data-en="Mastery">Освоение</a>
       </div>
       <div class="side__group">
-        <div class="side__label">Справочник</div>
-        <a class="side__link" href="items.html">Предметы и рецепты</a>
-        <a class="side__link" href="enchantments.html">Зачарования</a>
-        <a class="side__link" href="world.html">Мир и Камуи</a>
-        <a class="side__link" href="structures.html">Постройки</a>
-        <a class="side__link is-active" href="config.html" aria-current="page">Настройки сервера</a>
-        <a class="side__link" href="faq.html">Вопросы</a>
+        <div class="side__label" data-en="Reference">Справочник</div>
+        <a class="side__link" href="items.html" data-en="Items and recipes">Предметы и рецепты</a>
+        <a class="side__link" href="enchantments.html" data-en="Enchantments">Зачарования</a>
+        <a class="side__link" href="world.html" data-en="World and Kamui">Мир и Камуи</a>
+        <a class="side__link" href="structures.html" data-en="Structures">Постройки</a>
+        <a class="side__link is-active" href="config.html" aria-current="page" data-en="Server settings">Настройки сервера</a>
+        <a class="side__link" href="faq.html" data-en="FAQ">Вопросы</a>
       </div>
     </nav>
-    <p class="side__note">Версия мода <strong>1.9.0</strong> · Minecraft 1.20.1 · Forge 47.1.62.<br>Числа на страницах — из кода, а не из старых версий.</p>
+    <p class="side__note"><span data-en="Mod version 2.0.0 · Minecraft 1.20.1 · Forge 47.1.62. Numbers on the pages come from the code, not from old versions.">Версия мода <strong>2.0.0</strong> · Minecraft 1.20.1 · Forge 47.1.62.<br>Числа на страницах — из кода, а не из старых версий.</span></p>
   </aside>
 <!-- SIDE:END -->
 
   <main class="doc" id="main">
     <header class="doc__head">
-      <div class="doc__kicker">Справочник · конфиг</div>
-      <h1>Настройки</h1>
-      <p class="doc__lead">
+      <div class="doc__kicker" data-en="Reference · config">Справочник · конфиг</div>
+      <h1 data-en="Settings">Настройки</h1>
+      <p class="doc__lead" data-en-html="The whole mod is configured with <strong>one file</strong>, <code>config/naruto-mod.toml</code> — it holds 119 options. They are all listed here, by section, with exact default values. The prices and cooldowns of the techniques themselves are not in the config: they are code constants, changed only in a build; mode damage is configured in the <code>mode-damage</code> section.">
         Весь мод настраивается <strong>одним файлом</strong> <code>config/naruto-mod.toml</code> —
         в нём 119 опций. Здесь перечислены все, по разделам, с точными значениями по умолчанию.
         Цены и перезарядки самих техник в конфиг не выведены: это константы кода, их правят только
         в сборке; урон режимов настраивается в разделе <code>mode-damage</code>.
       </p>
       <div class="doc__meta">
-        <span>1 файл · 119 опций</span>
-        <span>18 разделов</span>
-        <span>Правки — без перезапуска</span>
-        <span>Ключи: C / V / B / X / J</span>
+        <span data-en="1 file · 119 options">1 файл · 119 опций</span>
+        <span data-en="18 sections">18 разделов</span>
+        <span data-en="Edits apply without a restart">Правки — без перезапуска</span>
+        <span data-en="Keys: C / V / B / X / J">Ключи: C / V / B / X / J</span>
       </div>
     </header>
 
-    <nav class="page-toc" aria-label="На этой странице">
-      <div class="page-toc__title">На этой странице</div>
+    <nav class="page-toc" aria-label="На этой странице" data-en-aria-label="On this page">
+      <div class="page-toc__title" data-en="On this page">На этой странице</div>
       <ol>
-        <li class="toc-l2"><a href="#file">Файл и разделы</a></li>
-        <li class="toc-l2"><a href="#keys">Клавиши и каст техник</a></li>
-        <li class="toc-l2"><a href="#energy">Ресурсы</a></li>
-        <li class="toc-l2"><a href="#mastery">Освоение</a></li>
-        <li class="toc-l2"><a href="#mode-damage">Урон режимов</a></li>
-        <li class="toc-l2"><a href="#sensing">Чувство чакры</a></li>
-        <li class="toc-l2"><a href="#mining">Копание</a></li>
-        <li class="toc-l2"><a href="#stances">Стойки и уловки</a></li>
-        <li class="toc-l2"><a href="#clones">Клоны и рабочие</a></li>
-        <li class="toc-l2"><a href="#mobs">Мобы и техники</a></li>
-        <li class="toc-l2"><a href="#weapons">Оружие и взрывы</a></li>
-        <li class="toc-l2"><a href="#world">Мир и механики</a></li>
-        <li class="toc-l2"><a href="#modes">Усталость режимов</a></li>
-        <li class="toc-l2"><a href="#gates">Восемь врат</a></li>
-        <li class="toc-l2"><a href="#commonStrain">Общая усталость</a></li>
-        <li class="toc-l2"><a href="#kamui">Камуи</a></li>
-        <li class="toc-l2"><a href="#dojutsu">Додзюцу</a></li>
-        <li class="toc-l2"><a href="#friends">Друзья</a></li>
-        <li class="toc-l2"><a href="#client">Интерфейс</a></li>
-        <li class="toc-l3"><a href="#bars">Восемь дизайнов полоски</a></li>
+        <li class="toc-l2"><a href="#file" data-en="File and sections">Файл и разделы</a></li>
+        <li class="toc-l2"><a href="#keys" data-en="Keys and technique casting">Клавиши и каст техник</a></li>
+        <li class="toc-l2"><a href="#energy" data-en="Resources">Ресурсы</a></li>
+        <li class="toc-l2"><a href="#mastery" data-en="Mastery">Освоение</a></li>
+        <li class="toc-l2"><a href="#mode-damage" data-en="Mode damage">Урон режимов</a></li>
+        <li class="toc-l2"><a href="#sensing" data-en="Chakra sensing">Чувство чакры</a></li>
+        <li class="toc-l2"><a href="#mining" data-en="Mining">Копание</a></li>
+        <li class="toc-l2"><a href="#stances" data-en="Stances and tricks">Стойки и уловки</a></li>
+        <li class="toc-l2"><a href="#clones" data-en="Clones and workers">Клоны и рабочие</a></li>
+        <li class="toc-l2"><a href="#mobs" data-en="Mobs and techniques">Мобы и техники</a></li>
+        <li class="toc-l2"><a href="#weapons" data-en="Weapons and explosions">Оружие и взрывы</a></li>
+        <li class="toc-l2"><a href="#world" data-en="World and mechanics">Мир и механики</a></li>
+        <li class="toc-l2"><a href="#modes" data-en="Mode fatigue">Усталость режимов</a></li>
+        <li class="toc-l2"><a href="#gates" data-en="Eight Inner Gates">Восемь врат</a></li>
+        <li class="toc-l2"><a href="#commonStrain" data-en="Common strain">Общая усталость</a></li>
+        <li class="toc-l2"><a href="#kamui" data-en="Kamui">Камуи</a></li>
+        <li class="toc-l2"><a href="#dojutsu" data-en="Dojutsu">Додзюцу</a></li>
+        <li class="toc-l2"><a href="#friends" data-en="Friends">Друзья</a></li>
+        <li class="toc-l2"><a href="#client" data-en="Interface">Интерфейс</a></li>
+        <li class="toc-l3"><a href="#bars" data-en="Eight bar designs">Восемь дизайнов полоски</a></li>
       </ol>
     </nav>
 
     <section id="file">
-      <h2 id="s-file">Файл и разделы</h2>
-      <p>Мод регистрирует <strong>один общий</strong> (common) конфиг с жёстким именем
+      <h2 id="s-file" data-en="File and sections">Файл и разделы</h2>
+      <p data-en-html="The mod registers <strong>one common</strong> config with the hard name <code>config/naruto-mod.toml</code>. It is common by type, not by place: on a dedicated server everyone reads their <em>own</em> file, values are not transferred over the network. In practice this means the gameplay numbers (chakra, mastery, Kamui) are defined by the server file, and the client trinkets — bar design and key hold thresholds — by the client one.">Мод регистрирует <strong>один общий</strong> (common) конфиг с жёстким именем
         <code>config/naruto-mod.toml</code>. Общий он по типу, а не по месту: на выделенном сервере
         каждый читает <em>свой</em> файл, по сети значения не передаются. На практике это значит,
         что игровые числа (чакра, освоение, Камуи) определяет серверный файл, а клиентские мелочи —
         вид полоски и пороги удержания клавиш — клиентский.</p>
-      <p>Forge следит за файлом: сохранённые правки подхватываются на ходу, перезапуск не нужен —
+      <p data-en="Forge watches the file: saved edits are picked up on the fly, no restart needed — the mod re-reads the values on the config reload event.">Forge следит за файлом: сохранённые правки подхватываются на ходу, перезапуск не нужен —
         мод перечитывает значения по событию перезагрузки конфига.</p>
       <div class="tbl-wrap">
         <table class="tbl tbl--compact">
           <thead>
-            <tr><th>Раздел в файле</th><th class="nowrap">Опций</th><th>О чём</th></tr>
+            <tr><th data-en="Section in the file">Раздел в файле</th><th class="nowrap" data-en="Options">Опций</th><th data-en="About">О чём</th></tr>
           </thead>
           <tbody>
             <tr><td class="mono">[server.player.energy_bars]</td><td class="num">15</td>
-              <td>Чакра, стамина, замены, сенин-мана, хенге, режим Мудреца.</td></tr>
+              <td data-en="Chakra, stamina, substitutions, senjutsu mana, henge, Sage Mode.">Чакра, стамина, замены, сенин-мана, хенге, режим Мудреца.</td></tr>
             <tr><td class="mono">[server.player.mastery]</td><td class="num">11</td>
-              <td>Кривая освоения, скидки, штраф за смерть, ветки, медитация.</td></tr>
+              <td data-en="Mastery curve, discounts, death penalty, branches, meditation.">Кривая освоения, скидки, штраф за смерть, ветки, медитация.</td></tr>
             <tr><td class="mono">[server.player.mode-damage]</td><td class="num">15</td>
-              <td>На сколько процентов режимы повышают урон носителя и общий потолок.</td></tr>
+              <td data-en="How many percent modes raise the bearer's damage and the common ceiling.">На сколько процентов режимы повышают урон носителя и общий потолок.</td></tr>
             <tr><td class="mono">[server.player.sensing]</td><td class="num">2</td>
-              <td>Радиус сенсорики и цена ночного зрения.</td></tr>
+              <td data-en="Sensing radius and the price of night vision.">Радиус сенсорики и цена ночного зрения.</td></tr>
             <tr><td class="mono">[server.player.mining]</td><td class="num">2</td>
-              <td>Широкий прокоп и чутьё руды.</td></tr>
+              <td data-en="Wide dig and ore sense.">Широкий прокоп и чутьё руды.</td></tr>
             <tr><td class="mono">[server.player.techniques]</td><td class="num">5</td>
-              <td>Сцепление, адаптация, дым, тишина.</td></tr>
+              <td data-en="Adhesion, adaptation, smoke, silence.">Сцепление, адаптация, дым, тишина.</td></tr>
             <tr><td class="mono">[server.clones]</td><td class="num">8</td>
-              <td>Клоны и рабочие: лут, хождение по жидкостям, скорость от стоек, трассировка.</td></tr>
+              <td data-en="Clones and workers: loot, walking on liquids, speed from stances, tracing.">Клоны и рабочие: лут, хождение по жидкостям, скорость от стоек, трассировка.</td></tr>
             <tr><td class="mono">[server.mobs]</td><td class="num">1</td>
-              <td>Техники враждебных мобов из скрытого пула чакры (тестовый модуль).</td></tr>
+              <td data-en="Hostile mobs casting techniques from a hidden chakra pool (test module).">Техники враждебных мобов из скрытого пула чакры (тестовый модуль).</td></tr>
             <tr><td class="mono">[server.player.world]</td><td class="num">16</td>
-              <td>Погода и стихии, сон, шум техник, добыча, печати, ранги, иллюзии на игроков, строгая прогрессия.</td></tr>
+              <td data-en="Weather and elements, sleep, technique noise, mining, seals, ranks, illusions on players, hard progression.">Погода и стихии, сон, шум техник, добыча, печати, ранги, иллюзии на игроков, строгая прогрессия.</td></tr>
             <tr><td class="mono">[server.player.modes]</td><td class="num">11</td>
-              <td>Усталость режимов, отдых после сна, еда, потолок урона одним ударом.</td></tr>
+              <td data-en="Mode fatigue, rest after sleep, food, the one-hit damage ceiling.">Усталость режимов, отдых после сна, еда, потолок урона одним ударом.</td></tr>
             <tr><td class="mono">[server.player.gates]</td><td class="num">2</td>
-              <td>Остаточная усталость Восьми врат после запечатывания.</td></tr>
+              <td data-en="Residual Eight Inner Gates fatigue after sealing.">Остаточная усталость Восьми врат после запечатывания.</td></tr>
             <tr><td class="mono">[server.player.commonStrain]</td><td class="num">2</td>
-              <td>Общая усталость от любого активного режима, стойки или врат.</td></tr>
+              <td data-en="Common strain from any active mode, stance or gates.">Общая усталость от любого активного режима, стойки или врат.</td></tr>
             <tr><td class="mono">[server.weapons]</td><td class="num">7</td>
-              <td>Радиусы взрывов, ломание блоков и пороги клавиш каста.</td></tr>
+              <td data-en="Explosion radii, block breaking and key thresholds of casting.">Радиусы взрывов, ломание блоков и пороги клавиш каста.</td></tr>
             <tr><td class="mono">[server.kamui]</td><td class="num">6</td>
-              <td>Карманное измерение, фазация, путешествие и его цена.</td></tr>
+              <td data-en="The pocket dimension, phasing, travel and its price.">Карманное измерение, фазация, путешествие и его цена.</td></tr>
             <tr><td class="mono">[server.dojutsu]</td><td class="num">9</td>
-              <td>Шесть глаз и Чибаку Тенсэй: Риннеган, Шаринган, Бьякуган, Дхарма, Тенсейган, Сенриган.</td></tr>
+              <td data-en="Six eyes and Chibaku Tensei: Rinnegan, Sharingan, Byakugan, Dharma, Tenseigan, Senrigan.">Шесть глаз и Чибаку Тенсэй: Риннеган, Шаринган, Бьякуган, Дхарма, Тенсейган, Сенриган.</td></tr>
             <tr><td class="mono">[server.friends]</td><td class="num">2</td>
-              <td>Система друзей и урон по другу.</td></tr>
+              <td data-en="The friends system and damage to a friend.">Система друзей и урон по другу.</td></tr>
             <tr><td class="mono">[client.ui]</td><td class="num">2</td>
-              <td>Дизайн полоски чакры (плюс один устаревший ключ для совместимости).</td></tr>
+              <td data-en="Chakra bar design (plus one outdated key for compatibility).">Дизайн полоски чакры (плюс один устаревший ключ для совместимости).</td></tr>
             <tr><td class="mono">[client]</td><td class="num">3</td>
-              <td>Водоворот Камуи и частицы у камеры.</td></tr>
+              <td data-en="The Kamui vortex and particles near the camera.">Водоворот Камуи и частицы у камеры.</td></tr>
           </tbody>
         </table>
       </div>
       <div class="callout callout--note">
-        <div class="callout__title">Чего в конфиге нет</div>
-        <p>Расход чакры и КД техник, время жизни клонов, радиусы рудокопа и дыханий — всё это
+        <div class="callout__title" data-en="What is not in the config">Чего в конфиге нет</div>
+        <p data-en-html="Technique chakra costs and cooldowns, clone lifetimes, ore excavation and breath radii — all of these are code constants. Mode fatigue, gates and common strain, on the contrary, are configurable: the <code>modes</code>, <code>gates</code> and <code>commonStrain</code> sections.">Расход чакры и КД техник, время жизни клонов, радиусы рудокопа и дыханий — всё это
           константы кода. Усталость режимов, врат и общий стрейн, наоборот, настраиваются: разделы
           <code>modes</code>, <code>gates</code> и <code>commonStrain</code>.</p>
       </div>
     </section>
 
     <section id="keys">
-      <h2 id="s-keys">Клавиши и каст техник</h2>
-      <p>Сами клавиши мода в TOML не лежат — они обычные назначения, их меняют в
+      <h2 id="s-keys" data-en="Keys and technique casting">Клавиши и каст техник</h2>
+      <p data-en-html="The mod's own keys are not in the TOML — they are ordinary bindings, changed in <strong>Options → Controls</strong>. The mod registers five:">Сами клавиши мода в TOML не лежат — они обычные назначения, их меняют в
         <strong>Настройки → Управление</strong>. Мод регистрирует пять:</p>
       <div class="tbl-wrap">
         <table class="tbl">
           <thead>
-            <tr><th>Назначение</th><th>По умолчанию</th><th>Имя в переводе</th></tr>
+            <tr><th data-en="Binding">Назначение</th><th data-en="Default">По умолчанию</th><th data-en="Name in the translation">Имя в переводе</th></tr>
           </thead>
           <tbody>
             <tr>
-              <td><strong>Клавиша техник 1</strong></td>
+              <td data-en-html="<strong>Technique Key 1</strong>"><strong>Клавиша техник 1</strong></td>
               <td><span class="combo"><kbd>C</kbd></span></td>
-              <td class="small">Такт комбо с кодом <code>1</code>: в записях вида <code>13321</code>
+              <td class="small" data-en-html="Combo beat with code <code>1</code>: in entries like <code>13321</code> every digit is C, V or B.">Такт комбо с кодом <code>1</code>: в записях вида <code>13321</code>
                 каждая цифра — это C, V или B.</td>
             </tr>
             <tr>
-              <td><strong>Клавиша техник 2</strong></td>
+              <td data-en-html="<strong>Technique Key 2</strong>"><strong>Клавиша техник 2</strong></td>
               <td><span class="combo"><kbd>V</kbd></span></td>
-              <td class="small">Код <code>2</code>.</td>
+              <td class="small" data-en-html="Code <code>2</code>.">Код <code>2</code>.</td>
             </tr>
             <tr>
-              <td><strong>Клавиша техник 3</strong></td>
+              <td data-en-html="<strong>Technique Key 3</strong>"><strong>Клавиша техник 3</strong></td>
               <td><span class="combo"><kbd>B</kbd></span></td>
-              <td class="small">Код <code>3</code>.</td>
+              <td class="small" data-en-html="Code <code>3</code>.">Код <code>3</code>.</td>
             </tr>
             <tr>
-              <td><strong>Leap</strong> — рывок вперёд</td>
+              <td data-en-html="<strong>Leap</strong> — forward dash"><strong>Leap</strong> — рывок вперёд</td>
               <td><span class="combo"><kbd>X</kbd></span></td>
-              <td class="small">Отдельная клавиша, не комбо. В русском переводе её строки нет —
+              <td class="small" data-en="A separate key, not a combo. The Russian translation has no string for it — in the controls list it is labelled with the English «Leap».">Отдельная клавиша, не комбо. В русском переводе её строки нет —
                 в списке управления она подписана английским «Leap».</td>
             </tr>
             <tr>
-              <td><strong>Меню техник</strong></td>
+              <td data-en-html="<strong>Technique Menu</strong>"><strong>Меню техник</strong></td>
               <td><span class="combo"><kbd>J</kbd></span></td>
-              <td class="small">Список всех техник с комбо, освоением и меткой активных стоек —
+              <td class="small" data-en="The list of all techniques with combos, mastery and marks of active stances — «Меню Техник».">Список всех техник с комбо, освоением и меткой активных стоек —
                 «Меню Техник».</td>
             </tr>
           </tbody>
         </table>
       </div>
-      <p>Как из комбо получается каст — решают два порога в <code>[server.weapons]</code>, оба
+      <p data-en-html="How a combo becomes a cast is decided by two thresholds in <code>[server.weapons]</code>, both counted in <strong>ticks</strong> (20 ticks = 1 second):">Как из комбо получается каст — решают два порога в <code>[server.weapons]</code>, оба
         считаются в <strong>тиках</strong> (20 тиков = 1 секунда):</p>
       <div class="tbl-wrap">
         <table class="tbl">
           <thead>
-            <tr><th>Опция</th><th class="num">По умолчанию</th><th>Что делает</th></tr>
+            <tr><th data-en="Option">Опция</th><th class="num" data-en="Default">По умолчанию</th><th data-en="What it does">Что делает</th></tr>
           </thead>
           <tbody>
             <tr>
               <td class="mono">jutsuKeyHoldThreshold</td>
-              <td class="num">15 <span class="muted small">(0,75 с)</span></td>
-              <td>Удержание последней клавиши комбо превращает каст в <strong>канал</strong>: техника
+              <td class="num">15 <span class="muted small" data-en="(0.75 s)">(0,75 с)</span></td>
+              <td data-en-html="Holding the last key of a combo turns the cast into a <strong>channel</strong>: the technique starts while the key is held, and releasing it ends the technique. Only channel techniques understand this «hold».">Удержание последней клавиши комбо превращает каст в <strong>канал</strong>: техника
                 начинается, пока клавиша зажата, и отпускание — это её завершение. Такое «удержание»
                 понимают только техники-каналы.</td>
             </tr>
             <tr>
               <td class="mono">jutsuActivateDelay</td>
-              <td class="num">15 <span class="muted small">(0,75 с)</span></td>
-              <td>Пауза после последней клавиши комбо: если её не удержали, техника срабатывает —
+              <td class="num">15 <span class="muted small" data-en="(0.75 s)">(0,75 с)</span></td>
+              <td data-en-html="The pause after the last combo key: if it was not held, the technique fires — instant ones at once, stances toggle. A smaller value makes the cast «snappier», a larger one the input slower.">Пауза после последней клавиши комбо: если её не удержали, техника срабатывает —
                 мгновенная сразу, стойка переключается. Меньше значение — каст «нервнее», больше —
                 ввод медленнее.</td>
             </tr>
           </tbody>
         </table>
       </div>
-      <p class="small muted">Оба порога читает клиент: на выделенном сервере они берутся из файла
+      <p class="small muted" data-en="Both thresholds are read by the client: on a dedicated server they come from the client's file, not the server's.">Оба порога читает клиент: на выделенном сервере они берутся из файла
         клиента, а не сервера.</p>
     </section>
 
     <section id="energy">
-      <h2 id="s-energy">Ресурсы</h2>
-      <p>Раздел <code>[server.player.energy_bars]</code> — фундамент: сколько у игрока чакры, стамины
+      <h2 id="s-energy" data-en="Resources">Ресурсы</h2>
+      <p data-en-html="The <code>[server.player.energy_bars]</code> section is the foundation: how much chakra, stamina and substitutions the player has, and which branches are allowed at all.">Раздел <code>[server.player.energy_bars]</code> — фундамент: сколько у игрока чакры, стамины
         и замен, и какие ветки вообще разрешены.</p>
       <div class="tbl-wrap">
         <table class="tbl">
           <thead>
-            <tr><th>Опция</th><th class="num">По умолчанию</th><th>Что делает</th></tr>
+            <tr><th data-en="Option">Опция</th><th class="num" data-en="Default">По умолчанию</th><th data-en="What it does">Что делает</th></tr>
           </thead>
           <tbody>
             <tr>
               <td class="mono">overrideBasePool</td>
               <td class="num">true</td>
-              <td>Чьи числа считаются: при <code>true</code> максимумы и реген из этого раздела
+              <td data-en-html="Whose numbers count: with <code>true</code> the maximums and regen from this section override the base mod (its defaults are 100 chakra and 3 substitutions); with <code>false</code> the addon only adds its own bonuses (tree, armor, eyes, scrolls) on top of the base, and this section's regen is ignored.">Чьи числа считаются: при <code>true</code> максимумы и реген из этого раздела
                 перебивают базовый мод (его дефолты — 100 чакры и 3 замены); при <code>false</code>
                 аддон только добавляет свои бонусы (дерево, броня, глаза, свитки) поверх базы, и
                 реген этого раздела игнорируется.</td>
@@ -283,88 +286,82 @@
             <tr>
               <td class="mono">maxChakra</td>
               <td class="num">25</td>
-              <td>База максимальной чакры. К ней прибавляются бонусы: <strong>+6</strong> от корня
+              <td data-en-html="Base maximum chakra. Bonuses are added on top: <strong>+6</strong> from the root of the <a href=&quot;skills.html&quot;>skill tree</a> («Shinobi Foundation» for 4 points), branch additions, armor and meditating clones, so the «real» maximum in game is noticeably higher. The total is computed by <code>getMaxChakra()</code>.">База максимальной чакры. К ней прибавляются бонусы: <strong>+6</strong> от корня
                 <a href="skills.html">дерева скилов</a> («Основа синоби» за 4 очка), прибавки ветвей,
                 броня и медитирующие клоны, поэтому «настоящий» максимум в игре заметно выше.
                 Итог считает <code>getMaxChakra()</code>.</td>
             </tr>
             <tr>
               <td class="mono">chakraRegen</td>
-              <td class="num">0.05 <span class="muted small">(1/с)</span></td>
-              <td>Сколько чакры восстанавливается за тик после задержки регенерации (любой расход её
+              <td class="num">0.05 <span class="muted small" data-en="(1/s)">(1/с)</span></td>
+              <td data-en="How much chakra recovers per tick after the regen delay (any spend resets or refreshes it).">Сколько чакры восстанавливается за тик после задержки регенерации (любой расход её
                 сбрасывает или обновляет).</td>
             </tr>
             <tr>
               <td class="mono">cloneChakraCapacityCap</td>
               <td class="num">200</td>
-              <td>Потолок дополнительной ёмкости от живых клонов-медитаторов, даже когда связанных
+              <td data-en="Ceiling of extra capacity from living meditating clones, even when more than two are linked. Senjutsu mana meditation is not affected.">Потолок дополнительной ёмкости от живых клонов-медитаторов, даже когда связанных
                 больше двух. Медитация сенин-маны не затрагивается.</td>
-            </tr>
-            <tr>
-              <td class="mono">cloneRecoveryFalloff</td>
-              <td class="num">0.5</td>
-              <td>Восстановление от нескольких клонов в радиусе: второй и последующие добавляют эту
-                долю скорости одного клона вместо полной.</td>
             </tr>
             <tr>
               <td class="mono">maxStamina</td>
               <td class="num">100</td>
-              <td>База максимума стамины. Как и чакра, к ней прибавляются бонусы дерева скилов
+              <td data-en="Base stamina maximum. Like chakra, skill tree bonuses are added on top (up to +200 on all nodes). Stamina is spent by Body Flicker, Double Jump, the Eight Inner Gates and soft landing.">База максимума стамины. Как и чакра, к ней прибавляются бонусы дерева скилов
                 (до +200 на всех узлах). Тратят стамину рывок, двойной прыжок, Восемь врат и мягкая
                 посадка.</td>
             </tr>
             <tr>
               <td class="mono">staminaRegen</td>
-              <td class="num">0.4 <span class="muted small">(8/с)</span></td>
-              <td>Восстановление стамины за тик.</td>
+              <td class="num">0.4 <span class="muted small" data-en="(8/s)">(8/с)</span></td>
+              <td data-en="Stamina recovery per tick.">Восстановление стамины за тик.</td>
             </tr>
             <tr>
               <td class="mono">maxSubstitutions</td>
               <td class="num">1</td>
-              <td>Базовый максимум зарядов у техники «Замещение». Узлы дерева прибавляются к нему
+              <td data-en-html="Base charge maximum of the «Substitution» technique. Tree nodes are added to it (up to <strong>5</strong>). In creative the substitution is free.">Базовый максимум зарядов у техники «Замещение». Узлы дерева прибавляются к нему
                 (до <strong>5</strong>). В креативе замена бесплатна.</td>
             </tr>
             <tr>
               <td class="mono">substitutionRegenTime</td>
-              <td class="num">60 <span class="muted small">(с)</span></td>
-              <td>Время восстановления одного заряда <strong>в секундах</strong> — по умолчанию одна
+              <td class="num">60 <span class="muted small" data-en="(s)">(с)</span></td>
+              <td data-en-html="Time to recover one charge <strong>in seconds</strong> — by default one substitution per minute. In code the value is multiplied by 20, so it is treated exactly as seconds.">Время восстановления одного заряда <strong>в секундах</strong> — по умолчанию одна
                 замена в минуту. В коде значение умножается на 20, то есть трактуется именно как
                 секунды.</td>
             </tr>
             <tr>
               <td class="mono">maxSeninMana</td>
               <td class="num">100</td>
-              <td>Максимум природной энергии (сенин-маны): её копит сбор энергии, ею живёт
+              <td data-en-html="Maximum of nature energy (senjutsu mana): it is gathered by nature energy gathering and powers <a href=&quot;techniques.html#sage&quot;>Sage Mode</a>.">Максимум природной энергии (сенин-маны): её копит сбор энергии, ею живёт
                 <a href="techniques.html#sage">Режим Мудреца</a>.</td>
             </tr>
             <tr>
               <td class="mono">sageModeEnabled</td>
               <td class="num">true</td>
-              <td>Выключает всю ветку сендзюцу разом: ни собрать ману, ни войти в режим.</td>
+              <td data-en="Turns the whole senjutsu branch off at once: neither gathering mana nor entering the mode.">Выключает всю ветку сендзюцу разом: ни собрать ману, ни войти в режим.</td>
             </tr>
             <tr>
               <td class="mono">sageBuffsEnabled</td>
               <td class="num">true</td>
-              <td>Телесные бафы Режим Мудреца: голод не растёт и не падает ниже 18, нет урона от
+              <td data-en="Sage Mode body buffs: hunger neither grows nor drops below 18, no fall damage, stamina drains half as slowly, one negative effect is removed every 2 s, senjutsu perception lights enemies through walls.">Телесные бафы Режим Мудреца: голод не растёт и не падает ниже 18, нет урона от
                 падения, стамина тратится вдвое медленнее, раз в 2 с снимается один негативный
                 эффект, сендзюцу-восприятие светит врагов сквозь стены.</td>
             </tr>
             <tr>
               <td class="mono">sageKataEnabled</td>
               <td class="num">true</td>
-              <td>Ката Кавадзу-кумите: удар в режиме бьёт конусом за целью (50 % урона, 75 % на
+              <td data-en="Kawarumi kumite kata: a hit in the mode strikes in a cone behind the target (50% damage, 75% at 0.85 mastery) and extends reach by one block.">Ката Кавадзу-кумите: удар в режиме бьёт конусом за целью (50 % урона, 75 % на
                 освоении 0.85) и удлиняет досягаемость на блок.</td>
             </tr>
             <tr>
               <td class="mono">hengeEnabled</td>
               <td class="num">true</td>
-              <td>Разрешает <a href="techniques.html#illusion">Хенге</a> копировать чужой облик.
+              <td data-en-html="Allows <a href=&quot;techniques.html#illusion&quot;>Henge</a> to copy another's likeness. With <code>false</code> the technique refuses entirely.">Разрешает <a href="techniques.html#illusion">Хенге</a> копировать чужой облик.
                 При <code>false</code> техника отказывает целиком.</td>
             </tr>
             <tr>
               <td class="mono">hengeReactionsEnabled</td>
               <td class="num">false</td>
-              <td>Реакция мира на маску: лицо монстра пугает деревенских и разворачивает железных
+              <td data-en="The world's reaction to the mask: a monster's face scares villagers and turns iron golems against the bearer. Off by default — it changes the world's AI.">Реакция мира на маску: лицо монстра пугает деревенских и разворачивает железных
                 големов против носителя. По умолчанию выключено — меняет ИИ мира.</td>
             </tr>
           </tbody>
@@ -373,87 +370,87 @@
     </section>
 
     <section id="mastery">
-      <h2 id="s-mastery">Освоение</h2>
-      <p>Раздел <code>[server.player.mastery]</code> — вся прогрессия техник. Как кривая и штрафы
+      <h2 id="s-mastery" data-en="Mastery">Освоение</h2>
+      <p data-en-html="The <code>[server.player.mastery]</code> section is all of the techniques' progression. How the curve and the penalties add up in game is covered on the <a href=&quot;mastery.html&quot;>Mastery</a> page; here are the handles themselves.">Раздел <code>[server.player.mastery]</code> — вся прогрессия техник. Как кривая и штрафы
         складываются в игре, разобрано на странице <a href="mastery.html">Освоение</a>; здесь — сами
         ручки.</p>
       <div class="tbl-wrap">
         <table class="tbl">
           <thead>
-            <tr><th>Опция</th><th class="num">По умолчанию</th><th>Что делает</th></tr>
+            <tr><th data-en="Option">Опция</th><th class="num" data-en="Default">По умолчанию</th><th data-en="What it does">Что делает</th></tr>
           </thead>
           <tbody>
             <tr>
               <td class="mono">masteryEnabled</td>
               <td class="num">true</td>
-              <td>Общий выключатель освоения: при <code>false</code> техники не дешевеют, КД не
+              <td data-en-html="Master switch of mastery: with <code>false</code> techniques do not get cheaper, cooldowns do not shorten, the seal does not become free, and death takes nothing away.">Общий выключатель освоения: при <code>false</code> техники не дешевеют, КД не
                 сокращаются, печать не становится бесплатной, а смерть ничего не отнимает.</td>
             </tr>
             <tr>
               <td class="mono">halfwayCasts</td>
               <td class="num">40</td>
-              <td>Сколько кастов техники нужно, чтобы её освоение дошло до половины.</td>
+              <td data-en="How many casts of a technique it takes for its mastery to reach half.">Сколько кастов техники нужно, чтобы её освоение дошло до половины.</td>
             </tr>
             <tr>
               <td class="mono">exponent</td>
               <td class="num">2.0</td>
-              <td>Насколько медленно освоение «разгоняется». При <code>1</code> первые касты уже
+              <td data-en-html="How slowly mastery «spins up». At <code>1</code> the first casts already give a noticeable effect, at <code>2</code> — almost nothing, but half of the curve still lands on <code>halfwayCasts</code>.">Насколько медленно освоение «разгоняется». При <code>1</code> первые касты уже
                 дают заметный эффект, при <code>2</code> — почти ничего, но половина кривой всё
                 равно приходится на <code>halfwayCasts</code>.</td>
             </tr>
             <tr>
               <td class="mono">costReduction</td>
               <td class="num">0.4</td>
-              <td>Насколько дешевле становится полностью освоенная техника (0,4 = на 40 %).</td>
+              <td data-en="How much cheaper a fully mastered technique becomes (0.4 = by 40%).">Насколько дешевле становится полностью освоенная техника (0,4 = на 40 %).</td>
             </tr>
             <tr>
               <td class="mono">cooldownReduction</td>
               <td class="num">0.4</td>
-              <td>Насколько короче становится её перезарядка (0,4 = на 40 %).</td>
+              <td data-en="How much shorter its cooldown becomes (0.4 = by 40%).">Насколько короче становится её перезарядка (0,4 = на 40 %).</td>
             </tr>
             <tr>
               <td class="mono">sealFreeAt</td>
               <td class="num">0.9</td>
-              <td>Освоение, с которого <a href="items.html#consumables">чакра-печать</a> не нужна
+              <td data-en-html="The mastery at which the <a href=&quot;items.html#consumables&quot;>chakra seal</a> is not needed at all — even for the multi-clone.">Освоение, с которого <a href="items.html#consumables">чакра-печать</a> не нужна
                 вообще — даже для мульти-клона.</td>
             </tr>
             <tr>
               <td class="mono">crossMasteryEnabled</td>
               <td class="num">true</td>
-              <td>Техника растёт и от тех, из которых построена (Аматэрасу — от огненного дыхания и
+              <td data-en="A technique also grows from the ones it is built of (Amaterasu — from fire breathing and Sharingan, the perfect cloak — from both cloaks below). Turn it off to give each technique only its own cast counter.">Техника растёт и от тех, из которых построена (Аматэрасу — от огненного дыхания и
                 Шарингана, совершенный плащ — от обоих плащей ниже). Выключите, чтобы у каждой
                 техники был только свой счётчик кастов.</td>
             </tr>
             <tr>
               <td class="mono">branchMasteryEnabled</td>
               <td class="num">true</td>
-              <td>Техника опирается ещё и на среднее всей ветки дерева: прокачивать надо всю
+              <td data-en="A technique also leans on the average of the whole tree branch: the whole discipline must be leveled, not one technique.">Техника опирается ещё и на среднее всей ветки дерева: прокачивать надо всю
                 дисциплину, а не одну технику.</td>
             </tr>
             <tr>
               <td class="mono">branchMasteryWeight</td>
-              <td class="num">0.12 <span class="muted small">(0–0.3)</span></td>
-              <td>Доля эффективного освоения от среднего ветки (0,12 = 12 %). Вес берётся от прямых
+              <td class="num">0.12 <span class="muted small" data-en="(0–0.3)">(0–0.3)</span></td>
+              <td data-en="Share of effective mastery taken from the branch average (0.12 = 12%). The weight is taken from direct dependencies, so the technique's own share never falls below 40%.">Доля эффективного освоения от среднего ветки (0,12 = 12 %). Вес берётся от прямых
                 зависимостей, поэтому своя доля техники никогда не падает ниже 40 %.</td>
             </tr>
             <tr>
               <td class="mono">branchMasteryMinTechniques</td>
-              <td class="num">3 <span class="muted small">(1–30)</span></td>
-              <td>Ветки с меньшим числом техник слишком малы для среднего — они исключаются из
+              <td class="num">3 <span class="muted small" data-en="(1–30)">(1–30)</span></td>
+              <td data-en="Branches with too few techniques are too small for an average — they are excluded from branch mastery.">Ветки с меньшим числом техник слишком малы для среднего — они исключаются из
                 веткового освоения.</td>
             </tr>
             <tr>
               <td class="mono">meditationRadiusMax</td>
               <td class="num">512</td>
-              <td>Дальность связи медитирующих клонов на полном освоении, в блоках (по умолчанию —
+              <td data-en="Link range of meditating clones at full mastery, in blocks (by default — almost 32 chunks). Grows by the cube of mastery, starting from 8 blocks.">Дальность связи медитирующих клонов на полном освоении, в блоках (по умолчанию —
                 почти 32 чанка). Растёт по кубу освоения, начиная с 8 блоков.</td>
             </tr>
           </tbody>
         </table>
       </div>
       <div class="callout callout--note">
-        <div class="callout__title">Штраф считается по уровню, а не по счётчику</div>
-        <p>Смерть отнимает <strong>0,5 % + 1 % от уровня освоения</strong> (на старте 0,5 п.п., на
+        <div class="callout__title" data-en="The penalty is counted by level, not by counter">Штраф считается по уровню, а не по счётчику</div>
+        <p data-en-html="Death takes <strong>0.5% + 1% of the mastery level</strong> (at the start 0.5 pp, at full mastery 1.5 pp), and then recalculates the cast counter back along the curve. A technique at 90% and above does not fall below 90% — it is the floor. The exact formula and table are on the <a href=&quot;mastery.html#death&quot;>Mastery</a> page.">Смерть отнимает <strong>0,5 % + 1 % от уровня освоения</strong> (на старте 0,5 п.п., на
           полном освоении 1,5 п.п.), а затем пересчитывает счётчик кастов назад по кривой. Техника
           на 90 % и выше ниже 90 % не падает — пол. Точная формула и таблица — на странице
           <a href="mastery.html#death">Освоение</a>.</p>
@@ -461,93 +458,93 @@
     </section>
 
     <section id="mode-damage">
-      <h2 id="s-mode-damage">Урон режимов</h2>
-      <p>Раздел <code>[server.player.mode-damage]</code>: на сколько процентов режим повышает урон
+      <h2 id="s-mode-damage" data-en="Mode damage">Урон режимов</h2>
+      <p data-en-html="The <code>[server.player.mode-damage]</code> section: by how many percent a mode raises its bearer's damage. The values replaced the old flat strength bonuses: 180 means +180% to the hit. It applies to hits and techniques of the caster; the Eighth Inner Gates keep their melee multiplier in code.">Раздел <code>[server.player.mode-damage]</code>: на сколько процентов режим повышает урон
         своего носителя. Значения заменили старые плоские бонусы силы: 180 означает +180 % к удару.
         Действует на удары и техники кастера; Восьмые врата держат свой множитель ближнего боя в коде.</p>
       <div class="tbl-wrap">
         <table class="tbl">
           <thead>
-            <tr><th>Опция</th><th class="num">По умолчанию</th><th>Что делает</th></tr>
+            <tr><th data-en="Option">Опция</th><th class="num" data-en="Default">По умолчанию</th><th data-en="What it does">Что делает</th></tr>
           </thead>
           <tbody>
             <tr>
               <td class="mono">sixPaths</td>
               <td class="num">80</td>
-              <td>Шестипутевой режим: +% урона (основной режим тела, ниже вспомогательной формы шара).</td>
+              <td data-en="Six Paths Mode: +% damage (the main body mode, below the orb's auxiliary form).">Шестипутевой режим: +% урона (основной режим тела, ниже вспомогательной формы шара).</td>
             </tr>
             <tr>
               <td class="mono">otsutsukiWill</td>
               <td class="num">100</td>
-              <td>Воля Оцуцуки: +% урона.</td>
+              <td data-en="Otsutsuki Will: +% damage.">Воля Оцуцуки: +% урона.</td>
             </tr>
             <tr>
               <td class="mono">perfectCloak</td>
               <td class="num">80</td>
-              <td>Совершенный плащ: +% урона.</td>
+              <td data-en="Perfect Cloak: +% damage.">Совершенный плащ: +% урона.</td>
             </tr>
             <tr>
               <td class="mono">tailedCloak</td>
               <td class="num">50</td>
-              <td>Хвостатый плащ: +% урона.</td>
+              <td data-en="Tailed Cloak: +% damage.">Хвостатый плащ: +% урона.</td>
             </tr>
             <tr>
               <td class="mono">tenseigan</td>
               <td class="num">40</td>
-              <td>Режим чакры Тенсейгана: +% урона.</td>
+              <td data-en="Tenseigan chakra mode: +% damage.">Режим чакры Тенсейгана: +% урона.</td>
             </tr>
             <tr>
               <td class="mono">sage</td>
               <td class="num">30</td>
-              <td>Режим Мудреца: +% урона.</td>
+              <td data-en="Sage Mode: +% damage.">Режим Мудреца: +% урона.</td>
             </tr>
             <tr>
               <td class="mono">chakraCloak</td>
               <td class="num">25</td>
-              <td>Чакра-плащ: +% урона.</td>
+              <td data-en="Chakra Cloak: +% damage.">Чакра-плащ: +% урона.</td>
             </tr>
             <tr>
               <td class="mono">dividedCloak</td>
               <td class="num">15</td>
-              <td>Разделённый плащ: +% урона.</td>
+              <td data-en="Divided Cloak: +% damage.">Разделённый плащ: +% урона.</td>
             </tr>
             <tr>
               <td class="mono">curseSealTwo</td>
               <td class="num">20</td>
-              <td>Печатная метка проклятья, вторая ступень: +% урона (считается вместо первой, пока
+              <td data-en="Curse seal mark, second stage: +% damage (counted instead of the first while both are worn).">Печатная метка проклятья, вторая ступень: +% урона (считается вместо первой, пока
                 надеты обе).</td>
             </tr>
             <tr>
               <td class="mono">curseSealOne</td>
               <td class="num">15</td>
-              <td>Печатная метка проклятья, первая ступень: +% урона.</td>
+              <td data-en="Curse seal mark, first stage: +% damage.">Печатная метка проклятья, первая ступень: +% урона.</td>
             </tr>
             <tr>
               <td class="mono">gudodamaForm</td>
               <td class="num">120</td>
-              <td>Форма Шара Истины: +% урона (вспомогательная над Шестипутевым режимом, поэтому
+              <td data-en="Truth-Seeking Orb Form: +% damage (auxiliary over Six Paths Mode, so it pays more than the main one).">Форма Шара Истины: +% урона (вспомогательная над Шестипутевым режимом, поэтому
                 платит больше основного).</td>
             </tr>
             <tr>
               <td class="mono">dharmaEye</td>
               <td class="num">10</td>
-              <td>Глаз Дхармы: +% урона.</td>
+              <td data-en="Dharma Eye: +% damage.">Глаз Дхармы: +% урона.</td>
             </tr>
             <tr>
               <td class="mono">lightningMode</td>
               <td class="num">10</td>
-              <td>Молниевый режим: +% урона.</td>
+              <td data-en="Lightning Mode: +% damage.">Молниевый режим: +% урона.</td>
             </tr>
             <tr>
               <td class="mono">kagutsuchi</td>
               <td class="num">40</td>
-              <td>Рёбра Кагуцучи: +% урона (рёбра — начальная защитная ступень Susanoo; Кагуцучи
+              <td data-en="Kagutsuchi ribs: +% damage (the ribs are Susanoo's initial defensive stage; Kagutsuchi adds black flame on hit).">Рёбра Кагуцучи: +% урона (рёбра — начальная защитная ступень Susanoo; Кагуцучи
                 добавляет чёрное пламя при ударе).</td>
             </tr>
             <tr>
               <td class="mono">cap</td>
               <td class="num">250</td>
-              <td>Сколько вместе могут добавить открытые режимы, в процентах (250 = +250 %).</td>
+              <td data-en="How much the open modes can add together, in percent (250 = +250%).">Сколько вместе могут добавить открытые режимы, в процентах (250 = +250 %).</td>
             </tr>
           </tbody>
         </table>
@@ -555,24 +552,24 @@
     </section>
 
     <section id="sensing">
-      <h2 id="s-sensing">Чувство чакры</h2>
-      <p>Раздел <code>[server.player.sensing]</code>.</p>
+      <h2 id="s-sensing" data-en="Chakra sensing">Чувство чакры</h2>
+      <p data-en-html="The <code>[server.player.sensing]</code> section.">Раздел <code>[server.player.sensing]</code>.</p>
       <div class="tbl-wrap">
         <table class="tbl">
           <thead>
-            <tr><th>Опция</th><th class="num">По умолчанию</th><th>Что делает</th></tr>
+            <tr><th data-en="Option">Опция</th><th class="num" data-en="Default">По умолчанию</th><th data-en="What it does">Что делает</th></tr>
           </thead>
           <tbody>
             <tr>
               <td class="mono">radiusMax</td>
               <td class="num">96</td>
-              <td>Радиус сенсорики на полном освоении, в блоках (96 — шесть чанков). Необученное
+              <td data-en="Sensing radius at full mastery, in blocks (96 — six chunks). Untrained sensing always sees 16 blocks; beyond that the radius grows linearly.">Радиус сенсорики на полном освоении, в блоках (96 — шесть чанков). Необученное
                 чувство всегда видит на 16 блоков, дальше радиус растёт линейно.</td>
             </tr>
             <tr>
               <td class="mono">nightVisionChakraPerSecond</td>
               <td class="num">1.0</td>
-              <td>Сколько чакры в секунду съедает ночное зрение (тап по тому же комбо). Гаснет само
+              <td data-en="How much chakra per second night vision eats (tap on the same combo). It turns off on its own at zero chakra.">Сколько чакры в секунду съедает ночное зрение (тап по тому же комбо). Гаснет само
                 на нуле чакры.</td>
             </tr>
           </tbody>
@@ -581,24 +578,24 @@
     </section>
 
     <section id="mining">
-      <h2 id="s-mining">Копание</h2>
-      <p>Раздел <code>[server.player.mining]</code> — две техники, которые работают с породой.</p>
+      <h2 id="s-mining" data-en="Mining">Копание</h2>
+      <p data-en-html="The <code>[server.player.mining]</code> section — two techniques that work with stone.">Раздел <code>[server.player.mining]</code> — две техники, которые работают с породой.</p>
       <div class="tbl-wrap">
         <table class="tbl">
           <thead>
-            <tr><th>Опция</th><th class="num">По умолчанию</th><th>Что делает</th></tr>
+            <tr><th data-en="Option">Опция</th><th class="num" data-en="Default">По умолчанию</th><th data-en="What it does">Что делает</th></tr>
           </thead>
           <tbody>
             <tr>
               <td class="mono">wideDigEnabled</td>
               <td class="num">true</td>
-              <td>Разрешает <a href="techniques.html#mining">широкий прокоп</a>: каждый удар киркой
+              <td data-en-html="Allows <a href=&quot;techniques.html#mining&quot;>wide dig</a>: every pickaxe hit turns into a 3×3 plane.">Разрешает <a href="techniques.html#mining">широкий прокоп</a>: каждый удар киркой
                 превращается в плоскость 3×3.</td>
             </tr>
             <tr>
               <td class="mono">oreSenseEnabled</td>
               <td class="num">true</td>
-              <td>Разрешает <a href="techniques.html#oresense">чутьё руды</a> — импульс, который
+              <td data-en-html="Allows <a href=&quot;techniques.html#oresense&quot;>ore sense</a> — a pulse that highlights ore through stone. On a public server this is essentially a brief x-ray, which is why it was moved to the config.">Разрешает <a href="techniques.html#oresense">чутьё руды</a> — импульс, который
                 подсвечивает руду сквозь породу. На публичном сервере это по сути краткий x-ray,
                 поэтому его и вынесли в конфиг.</td>
             </tr>
@@ -608,42 +605,42 @@
     </section>
 
     <section id="stances">
-      <h2 id="s-stances">Стойки и уловки</h2>
-      <p>Раздел <code>[server.player.techniques]</code> — всё, что не про землю: лазание, выживание
+      <h2 id="s-stances" data-en="Stances and tricks">Стойки и уловки</h2>
+      <p data-en-html="The <code>[server.player.techniques]</code> section — everything not about the ground: climbing, surviving in a hostile environment, smoke and silence.">Раздел <code>[server.player.techniques]</code> — всё, что не про землю: лазание, выживание
         в агрессивной среде, дым и тишина.</p>
       <div class="tbl-wrap">
         <table class="tbl">
           <thead>
-            <tr><th>Опция</th><th class="num">По умолчанию</th><th>Что делает</th></tr>
+            <tr><th data-en="Option">Опция</th><th class="num" data-en="Default">По умолчанию</th><th data-en="What it does">Что делает</th></tr>
           </thead>
           <tbody>
             <tr>
               <td class="mono">adhesionEnabled</td>
               <td class="num">true</td>
-              <td>Разрешает стойку <a href="techniques.html#body">сцепления чакрой</a> — медленное
+              <td data-en-html="Allows the <a href=&quot;techniques.html#body&quot;>chakra adhesion</a> stance — slow climbing along the wall the caster pressed to.">Разрешает стойку <a href="techniques.html#body">сцепления чакрой</a> — медленное
                 лазание по стене, к которой прижался кастер.</td>
             </tr>
             <tr>
               <td class="mono">adaptationEnabled</td>
               <td class="num">true</td>
-              <td>Разрешает <a href="techniques.html#body">адаптацию тела</a>: дыхание под водой,
+              <td data-en-html="Allows <a href=&quot;techniques.html#body&quot;>body adaptation</a>: breathing underwater, fire immunity in lava, protection from freezing.">Разрешает <a href="techniques.html#body">адаптацию тела</a>: дыхание под водой,
                 огнеупорность в лаве, защита от обморожения.</td>
             </tr>
             <tr>
               <td class="mono">smokeEnabled</td>
               <td class="num">true</td>
-              <td>Разрешает <a href="techniques.html#illusion">дымовую завесу</a>.</td>
+              <td data-en-html="Allows the <a href=&quot;techniques.html#illusion&quot;>smoke screen</a>.">Разрешает <a href="techniques.html#illusion">дымовую завесу</a>.</td>
             </tr>
             <tr>
               <td class="mono">smokeBlindPlayers</td>
               <td class="num">true</td>
-              <td>Слепит ли дым попавших в него <strong>игроков</strong>, а не только мобов. На
+              <td data-en-html="Whether smoke blinds <strong>players</strong> caught in it, not only mobs. On a PvP server this can be turned off, leaving smoke as shelter from mobs.">Слепит ли дым попавших в него <strong>игроков</strong>, а не только мобов. На
                 PvP-сервере это можно выключить, оставив дым убежищем от мобов.</td>
             </tr>
             <tr>
               <td class="mono">silenceEnabled</td>
               <td class="num">true</td>
-              <td>Разрешает <a href="techniques.html#illusion">подавление звука</a>: шаги и удары
+              <td data-en-html="Allows <a href=&quot;techniques.html#illusion&quot;>silence</a>: the caster's footsteps and hits stop being heard by sculk sensors, shriekers, the Warden and mobs.">Разрешает <a href="techniques.html#illusion">подавление звука</a>: шаги и удары
                 кастера перестают слышать скалк-сенсоры, шрикеры, Хранитель и мобы.</td>
             </tr>
           </tbody>
@@ -652,48 +649,48 @@
     </section>
 
     <section id="clones">
-      <h2 id="s-clones">Клоны и рабочие</h2>
-      <p>Раздел <code>[server.clones]</code> — как мир относится к теневым клонам и что они умеют
+      <h2 id="s-clones" data-en="Clones and workers">Клоны и рабочие</h2>
+      <p data-en-html="The <code>[server.clones]</code> section — how the world treats shadow clones and what they can do themselves. Details about clones are on the <a href=&quot;clones.html&quot;>Clones and workers</a> page.">Раздел <code>[server.clones]</code> — как мир относится к теневым клонам и что они умеют
         сами. Подробности про клонов — на странице <a href="clones.html">Клоны и рабочие</a>.</p>
       <div class="tbl-wrap">
         <table class="tbl">
           <thead>
-            <tr><th>Опция</th><th class="num">По умолчанию</th><th>Что делает</th></tr>
+            <tr><th data-en="Option">Опция</th><th class="num" data-en="Default">По умолчанию</th><th data-en="What it does">Что делает</th></tr>
           </thead>
           <tbody>
             <tr>
               <td class="mono">mobsTargetClones</td>
               <td class="num">true</td>
-              <td>Видят ли враждебные мобы теневого клона как игрока и атакуют его сами, а не только
+              <td data-en="Whether hostile mobs see a shadow clone as a player and attack it on their own, not only in answer to a hit. The clone still does not start a fight without reason — it only answers whoever marked it.">Видят ли враждебные мобы теневого клона как игрока и атакуют его сами, а не только
                 в ответ на удар. Клон всё равно не начинает бой без причины — отвечает лишь тому, кто
                 его пометил.</td>
             </tr>
             <tr>
               <td class="mono">clonesPickUpLoot</td>
               <td class="num">true</td>
-              <td>Подбирают ли клоны лежащие предметы (и лут убитых мобов) и несут их в запасной
+              <td data-en="Whether clones pick up lying items (and loot of killed mobs) and carry them to the caster's spare chest. Turn it off to keep clones out of farms and from hauling the caster's things; worker shifts still carry their haul.">Подбирают ли клоны лежащие предметы (и лут убитых мобов) и несут их в запасной
                 сундук кастера. Выключите, чтобы клоны не лезли в фермы и не таскали вещи кастера;
                 рабочие смены всё равно несут свой урожай.</td>
             </tr>
             <tr>
               <td class="mono">clonesWaterWalk</td>
               <td class="num">true</td>
-              <td>Ходят ли клоны по воде и лаве сами, без Стойки водного хождения кастера: копия тела
+              <td data-en="Whether clones walk on water and lava on their own, without the caster's Water Walking stance: a copy of the body should cross the same liquids as the caster. Turn it off to make clones swim until the caster's stance is up.">Ходят ли клоны по воде и лаве сами, без Стойки водного хождения кастера: копия тела
                 должна пересекать те же жидкости, что и кастер. Выключите, чтобы клоны плавали, пока
                 стойка кастера не поднимена.</td>
             </tr>
             <tr>
               <td class="mono">workerModeHasteEnabled</td>
               <td class="num">true</td>
-              <td>Ускоряют ли открытые стойки кастера его рабочих клонов: врата, плащ или Шестипутевой
+              <td data-en="Whether the caster's open stances speed up his worker clones: gates, a cloak or Six Paths Mode make a worker strike and walk at the caster's pace. Each stance costs its own and scales with its own mastery and the mastery of the summoning technique (a fresh copy carries half of what the caster carries).">Ускоряют ли открытые стойки кастера его рабочих клонов: врата, плащ или Шестипутевой
                 режим заставляют рабочего бить и ходить в темпе кастера. Каждая стойка стоит
                 по-своему и масштабируется своим освоением и освоением техники призыва (свежая копия
                 несёт половину того, что носит кастер).</td>
             </tr>
             <tr>
               <td class="mono">workerModeHasteMaxPercent</td>
-              <td class="num">300 <span class="muted small">(0–500)</span></td>
-              <td>Потолок бонуса к скорости работы от стоек, в процентах: 300 — не больше четвертого
+              <td class="num">300 <span class="muted small" data-en="(0–500)">(0–500)</span></td>
+              <td data-en="Ceiling of the work-speed bonus from stances, in percent: 300 — no more than the fourth pace of a bare shift. Gates alone at full mastery and eight gates open give about +223%, so a low ceiling trims them. Movement speed is limited separately in code (a worker is no faster than his own 1.75×). 0 disables the bonus.">Потолок бонуса к скорости работы от стоек, в процентах: 300 — не больше четвертого
                 темпа голой смены. Одни врата на полном освоении и восьми вратах дают около +223 %,
                 поэтому низкий потолок их подрезает. Скорость перемещения ограничена отдельно в коде
                 (рабочий не быстрее своих 1,75×). 0 отключает бонус.</td>
@@ -701,7 +698,7 @@
             <tr>
               <td class="mono">workerDebugLog</td>
               <td class="num">true</td>
-              <td>Писать трассировку клонов (рабочих и боевых) в серверный лог: смена состояний,
+              <td data-en-html="Whether to write clone tracing (workers and fighting ones) to the server log: state changes, techniques and failures, with the <code>[CloneTrace]</code> prefix and the world time stamp. A player can toggle it on the fly with <code>/naruto debug clonelog on|off</code>; tracing does not go to chat until <code>cloneDebugChat</code> is on.">Писать трассировку клонов (рабочих и боевых) в серверный лог: смена состояний,
                 техники и сбои, с префиксом <code>[CloneTrace]</code> и меткой времени мира. Игрок
                 может переключить её на ходу командой <code>/naruto debug clonelog on|off</code>;
                 в чат трассировка не идёт, пока не включён <code>cloneDebugChat</code>.</td>
@@ -709,13 +706,13 @@
             <tr>
               <td class="mono">cloneDebugChat</td>
               <td class="num">false</td>
-              <td>Дублировать трассировку клонов в чат владельцу. По умолчанию выключено: трассировка
+              <td data-en="Whether to duplicate clone tracing to the owner's chat. Off by default: tracing goes only to the log, which remains a searchable trace.">Дублировать трассировку клонов в чат владельцу. По умолчанию выключено: трассировка
                 идёт только в лог, который остаётся поисковым следом.</td>
             </tr>
             <tr>
               <td class="mono">noteRepeatXpEnabled</td>
               <td class="num">true</td>
-              <td>Платят ли разорванные записки опыт, когда все 388 страниц уже прочитаны: знакомая
+              <td data-en="Whether torn notes pay experience when all 388 pages are already read: a familiar page gives 75–125 XP (5–25 for the first read). Notes come only from loot; turn it off if re-reading should stay a rarity.">Платят ли разорванные записки опыт, когда все 388 страниц уже прочитаны: знакомая
                 страница даёт 75–125 XP (5–25 за первое чтение). Записки только из лута; выключите,
                 если повторное чтение должно остаться редкостью.</td>
             </tr>
@@ -725,19 +722,19 @@
     </section>
 
     <section id="mobs">
-      <h2 id="s-mobs">Мобы и техники</h2>
-      <p>Раздел <code>[server.mobs]</code> — тестовый модуль: могут ли враждебные мобы кастовать
+      <h2 id="s-mobs" data-en="Mobs and techniques">Мобы и техники</h2>
+      <p data-en-html="The <code>[server.mobs]</code> section is a test module: whether hostile mobs can cast techniques from their hidden chakra pool.">Раздел <code>[server.mobs]</code> — тестовый модуль: могут ли враждебные мобы кастовать
         техники из своего скрытого пула чакры.</p>
       <div class="tbl-wrap">
         <table class="tbl">
           <thead>
-            <tr><th>Опция</th><th class="num">По умолчанию</th><th>Что делает</th></tr>
+            <tr><th data-en="Option">Опция</th><th class="num" data-en="Default">По умолчанию</th><th data-en="What it does">Что делает</th></tr>
           </thead>
           <tbody>
             <tr>
               <td class="mono">mobsUseJutsu</td>
               <td class="num">false</td>
-              <td>Могут ли враждебные мобы кастовать техники из скрытого пула чакры. По умолчанию
+              <td data-en="Whether hostile mobs can cast techniques from a hidden chakra pool. Off by default: it changes every fight in the world. When on, every hostile mob gets a generated fighting style (several techniques suited to its nature and weapon), pays for casts from its hidden pool and has its own cooldowns. The pool is the same one Byakugan and the soft fist drain; spending on its own techniques does not trigger the depleted-pool debuffs — only someone else's drain does.">Могут ли враждебные мобы кастовать техники из скрытого пула чакры. По умолчанию
                 выключено: это меняет каждый бой в мире. Когда включено, каждый враждебный моб
                 получает сгенерированный стиль боя (несколько техник под его природу и оружие),
                 платит за касты из своего скрытого пула и имеет свои КД. Пул тот же, что сливают
@@ -750,42 +747,42 @@
     </section>
 
     <section id="weapons">
-      <h2 id="s-weapons">Оружие и взрывы</h2>
-      <p>Раздел <code>[server.weapons]</code>: сила взрывов у бомбового арсенала. Два порога каста из
+      <h2 id="s-weapons" data-en="Weapons and explosions">Оружие и взрывы</h2>
+      <p data-en-html="The <code>[server.weapons]</code> section: the power of explosions in the bomb arsenal. The two casting thresholds from this same section are described above, in <a href=&quot;#keys&quot;>keys</a>.">Раздел <code>[server.weapons]</code>: сила взрывов у бомбового арсенала. Два порога каста из
         этого же раздела описаны выше, в <a href="#keys">клавишах</a>.</p>
       <div class="tbl-wrap">
         <table class="tbl">
           <thead>
-            <tr><th>Опция</th><th class="num">По умолчанию</th><th>Что делает</th></tr>
+            <tr><th data-en="Option">Опция</th><th class="num" data-en="Default">По умолчанию</th><th data-en="What it does">Что делает</th></tr>
           </thead>
           <tbody>
             <tr>
               <td class="mono">kunaiExplosionRadius</td>
               <td class="num">3</td>
-              <td>Радиус взрыва взрывного куная, в блоках.</td>
+              <td data-en="Explosion radius of the explosive kunai, in blocks.">Радиус взрыва взрывного куная, в блоках.</td>
             </tr>
             <tr>
               <td class="mono">kunaiExplosionBreakBlocks</td>
               <td class="num">true</td>
-              <td>Ломает ли взрыв куная блоки. Сам кунай и его поведение — на странице
+              <td data-en-html="Whether the kunai explosion breaks blocks. The kunai itself and its behavior are on the <a href=&quot;items.html#thrown&quot;>items</a> page.">Ломает ли взрыв куная блоки. Сам кунай и его поведение — на странице
                 <a href="items.html#thrown">предметов</a>.</td>
             </tr>
             <tr>
               <td class="mono">paperBombExplosionRadius</td>
               <td class="num">4</td>
-              <td>Радиус взрыва бумажной бомбы. Тем же числом пользуются клоны, призванные с бомбой
+              <td data-en="Explosion radius of the paper bomb. The same number is used by clones summoned with a bomb in hand.">Радиус взрыва бумажной бомбы. Тем же числом пользуются клоны, призванные с бомбой
                 в руке.</td>
             </tr>
             <tr>
               <td class="mono">paperBombExplosionBreakBlocks</td>
               <td class="num">true</td>
-              <td>Ломает ли блоки взрыв самой бомбы. Клон-взрывник исключение: его взрыв блоки не
+              <td data-en="Whether the bomb's own explosion breaks blocks. The exploding clone is an exception: its explosion never touches blocks, it is hardwired into the code.">Ломает ли блоки взрыв самой бомбы. Клон-взрывник исключение: его взрыв блоки не
                 трогает никогда, это жёстко зашито в код.</td>
             </tr>
             <tr>
               <td class="mono">tailedBallExplosionBreakBlocks</td>
               <td class="num">false</td>
-              <td>Ломает ли блоки бомба Хвостатого Зверя. По умолчанию выключено: бомба ранит, но
+              <td data-en-html="Whether the Tailed Beast bomb breaks blocks. Off by default: the bomb hurts but breaks nothing. An operator can toggle it on the fly with the <code>/naruto debug bomb</code> command.">Ломает ли блоки бомба Хвостатого Зверя. По умолчанию выключено: бомба ранит, но
                 ничего не ломает. Оператор может переключить это на ходу командой
                 <code>/naruto debug bomb</code>.</td>
             </tr>
@@ -793,122 +790,122 @@
         </table>
       </div>
       <div class="callout callout--warn">
-        <div class="callout__title">Бомбы бьют и по своим</div>
-        <p>Взрыв бумажной бомбы (и взрывного куная) фильтра союзников не имеет — в радиусе достаётся
+        <div class="callout__title" data-en="Bombs also hit your own side">Бомбы бьют и по своим</div>
+        <p data-en-html="The paper bomb explosion (and the explosive kunai) has no ally filter — the caster and his clones are caught in the radius too. Only the exploding clone's explosion and the Rasenshuriken series spare allies.">Взрыв бумажной бомбы (и взрывного куная) фильтра союзников не имеет — в радиусе достаётся
           и кастеру, и его клонам. Союзников щадит только взрыв клона-взрывника и серия расэнсюрикена.</p>
       </div>
     </section>
 
     <section id="world">
-      <h2 id="s-world">Мир и механики</h2>
-      <p>Раздел <code>[server.player.world]</code> — то, как мир реагирует на ниндзя: погода и стихии,
+      <h2 id="s-world" data-en="World and mechanics">Мир и механики</h2>
+      <p data-en-html="The <code>[server.player.world]</code> section — how the world reacts to ninjas: weather and elements, sleep, technique noise, chest loot, ranks. Almost everything here can be turned off without touching the techniques themselves.">Раздел <code>[server.player.world]</code> — то, как мир реагирует на ниндзя: погода и стихии,
         сон, шум техник, добыча в сундуках, звания. Почти всё здесь можно выключить, не трогая сами
         техники.</p>
       <div class="tbl-wrap">
         <table class="tbl">
           <thead>
-            <tr><th>Опция</th><th class="num">По умолчанию</th><th>Что делает</th></tr>
+            <tr><th data-en="Option">Опция</th><th class="num" data-en="Default">По умолчанию</th><th data-en="What it does">Что делает</th></tr>
           </thead>
           <tbody>
             <tr>
               <td class="mono">environmentEnabled</td>
               <td class="num">true</td>
-              <td>Влияют ли погода, биом и измерение на дыхания и на скорость сбора природной энергии.</td>
+              <td data-en="Whether weather, biome and dimension affect breathings and the speed of gathering nature energy.">Влияют ли погода, биом и измерение на дыхания и на скорость сбора природной энергии.</td>
             </tr>
             <tr>
               <td class="mono">scrollLootEnabled</td>
               <td class="num">true</td>
-              <td>Подмешивает свитки и снаряжение мода в ванильные сундуки. <code>false</code> оставляет
+              <td data-en-html="Mixes the mod's scrolls and gear into vanilla chests. <code>false</code> leaves chests fully vanilla; the scrolls will then have to be given by command.">Подмешивает свитки и снаряжение мода в ванильные сундуки. <code>false</code> оставляет
                 сундуки полностью ванильными; свитки тогда придётся выдать командой.</td>
             </tr>
             <tr>
               <td class="mono">sleepRestoresChakra</td>
               <td class="num">true</td>
-              <td>Полностью восстанавливает чакру и сенин-ману после сна до утра. Считается только
+              <td data-en="Fully restores chakra and senjutsu mana after sleeping until morning. Only natural waking counts, not waking from damage.">Полностью восстанавливает чакру и сенин-ману после сна до утра. Считается только
                 естественное пробуждение, не от урона.</td>
             </tr>
             <tr>
               <td class="mono">chakraFlowEnabled</td>
               <td class="num">true</td>
-              <td>Даёт короткий эффект «поток» (ускоренный пассивный приток) после того, как полоса
+              <td data-en="Gives a short «flow» effect (accelerated passive inflow) after the chakra bar has been filled manually.">Даёт короткий эффект «поток» (ускоренный пассивный приток) после того, как полоса
                 чакры заполнена вручную.</td>
             </tr>
             <tr>
               <td class="mono">chakraExhaustionEnabled</td>
               <td class="num">true</td>
-              <td>Замедляет кастера на почти пустой чакре. Мягкий штраф: снимается сам, как только пул
+              <td data-en="Slows the caster on almost empty chakra. A soft penalty: it lifts on its own as soon as the pool recovers.">Замедляет кастера на почти пустой чакре. Мягкий штраф: снимается сам, как только пул
                 восстановился.</td>
             </tr>
             <tr>
               <td class="mono">jutsuLoudnessEnabled</td>
               <td class="num">true</td>
-              <td>Слышит ли мир касты техник (скалк-сенсоры, шрикеры, Хранитель, уши мобов). Тихие
+              <td data-en="Whether the world hears technique casts (sculk sensors, shriekers, the Warden, mobs' ears). Quiet techniques stay silent either way.">Слышит ли мир касты техник (скалк-сенсоры, шрикеры, Хранитель, уши мобов). Тихие
                 техники молчат в любом случае.</td>
             </tr>
             <tr>
               <td class="mono">meditationAmbienceEnabled</td>
               <td class="num">true</td>
-              <td>Гудят ли медитирующие клоны и светятся ли мягким светом. Чисто косметика.</td>
+              <td data-en="Whether meditating clones hum and glow softly. Purely cosmetic.">Гудят ли медитирующие клоны и светятся ли мягким светом. Чисто косметика.</td>
             </tr>
             <tr>
               <td class="mono">lightningChargesBatteries</td>
               <td class="num">true</td>
-              <td>Молния в громоотвод подзаряжает чакра-батареи рядом. Единственный бесплатный способ
+              <td data-en="Lightning hitting a lightning rod recharges nearby chakra batteries. The only free way to charge a battery.">Молния в громоотвод подзаряжает чакра-батареи рядом. Единственный бесплатный способ
                 зарядить батарею.</td>
             </tr>
             <tr>
               <td class="mono">markerRespawnEnabled</td>
               <td class="num">true</td>
-              <td>Стоящее бревно-метка работает точкой возрождения, если у ниндзя нет кровати или якоря.
+              <td data-en="A placed log marker works as a respawn point if the ninja has no bed or anchor. Bed and anchor always take priority.">Стоящее бревно-метка работает точкой возрождения, если у ниндзя нет кровати или якоря.
                 Кровать и якорь всегда важнее.</td>
             </tr>
             <tr>
               <td class="mono">sentrySealRadius</td>
-              <td class="num">16 <span class="muted small">(4–64)</span></td>
-              <td>Радиус, в котором сторожевой печать видит враждебных мобов и держит зону чистой от
+              <td class="num">16 <span class="muted small" data-en="(4–64)">(4–64)</span></td>
+              <td data-en="The radius in which the sentry seal sees hostile mobs and keeps the zone free of spawns.">Радиус, в котором сторожевой печать видит враждебных мобов и держит зону чистой от
                 спавна.</td>
             </tr>
             <tr>
               <td class="mono">sentrySealSuppressesSpawns</td>
               <td class="num">false</td>
-              <td>Запрещает враждебным мобам спавниться внутри радиуса печати. По умолчанию выключено;
+              <td data-en="Forbids hostile mobs from spawning inside the seal's radius. Off by default; spawners are not affected.">Запрещает враждебным мобам спавниться внутри радиуса печати. По умолчанию выключено;
                 спавнеры не затрагиваются.</td>
             </tr>
             <tr>
               <td class="mono">genjutsuOnPlayers</td>
               <td class="num">true</td>
-              <td>Разрешает гендзюцу на других <strong>игроков</strong>: чужой разум, подмена лица.
+              <td data-en-html="Allows genjutsu on other <strong>players</strong>: another's mind, a face swap. Illusions on a living person are a PvP tool, and not every server wants it. On mobs illusions always work.">Разрешает гендзюцу на других <strong>игроков</strong>: чужой разум, подмена лица.
                 Иллюзии на живого человека — PvP-инструмент, и не каждый сервер его хочет. На мобов
                 иллюзии работают всегда.</td>
             </tr>
             <tr>
               <td class="mono">hardProgressionEnabled</td>
               <td class="num">true</td>
-              <td>Строгая прогрессия: гейты развития.</td>
+              <td data-en="Hard progression: development gates.">Строгая прогрессия: гейты развития.</td>
             </tr>
             <tr>
               <td class="mono">branchNodeGatingEnabled</td>
               <td class="num">true</td>
-              <td>Гейты узлов ветки: глубокие узлы разблокировки требуют прокачанной ветки.</td>
+              <td data-en="Branch node gates: deep unlock nodes require a leveled branch.">Гейты узлов ветки: глубокие узлы разблокировки требуют прокачанной ветки.</td>
             </tr>
             <tr>
               <td class="mono">elementalStatesEnabled</td>
               <td class="num">true</td>
-              <td>Оставляют ли дыхания состояния: промокшее существо не загорается и получает меньше
+              <td data-en="Whether breathings keep their states: a soaked creature does not catch fire and takes less fire damage, cold water slows until the creature warms up.">Оставляют ли дыхания состояния: промокшее существо не загорается и получает меньше
                 урона огнём, холодная вода замедляет, пока существо не согреется.</td>
             </tr>
             <tr>
               <td class="mono">ninjaRanksEnabled</td>
               <td class="num">true</td>
-              <td>Существуют ли звания Генин→S-ранг. Ранг считается по изученным узлам дерева и вехам за
+              <td data-en="Whether the Genin→S-rank titles exist. The rank is counted by learned tree nodes and boss milestones and opens as an advancement; turning it off removes the whole ladder.">Существуют ли звания Генин→S-ранг. Ранг считается по изученным узлам дерева и вехам за
                 боссов и открывается как ачивка; выключение убирает всю лестницу.</td>
             </tr>
           </tbody>
         </table>
       </div>
       <div class="callout callout--note">
-        <div class="callout__title">Свитки без добычи</div>
-        <p>Если <code>scrollLootEnabled = false</code>, техники, которым нужен свиток (Расэнсюрикен,
+        <div class="callout__title" data-en="Scrolls without loot">Свитки без добычи</div>
+        <p data-en-html="If <code>scrollLootEnabled = false</code>, techniques that need a scroll (Rasenshuriken, Kamui, Sage Mode, Earth Wall, Kirin) can only be obtained by command <code>/give @s narutomod:scroll_kirin</code> and so on. Kirin is not in the tree at all — it opens only with a scroll.">Если <code>scrollLootEnabled = false</code>, техники, которым нужен свиток (Расэнсюрикен,
           Камуи, Режим Мудреца, Стена Земли, Кирин), можно получить только командой
           <code>/give @s narutomod:scroll_kirin</code> и т. п. Кирин в дереве нет вовсе — она
           открывается только свитком.</p>
@@ -916,49 +913,49 @@
     </section>
 
     <section id="modes">
-      <h2 id="s-modes">Усталость режимов</h2>
-      <p>Раздел <code>[server.player.modes]</code> — остаточная усталость режимов, время её остывания
+      <h2 id="s-modes" data-en="Mode fatigue">Усталость режимов</h2>
+      <p data-en-html="The <code>[server.player.modes]</code> section — residual mode fatigue, its cooling time and the rest window after sleep. A quick re-entry into a mode starts expensive, a long rest — cheap.">Раздел <code>[server.player.modes]</code> — остаточная усталость режимов, время её остывания
         и окно отдыха после сна. Быстрый повторный вход в режим начинается дорого, долгий отдых —
         дёшево.</p>
       <div class="tbl-wrap">
         <table class="tbl">
           <thead>
-            <tr><th>Опция</th><th class="num">По умолчанию</th><th>Что делает</th></tr>
+            <tr><th data-en="Option">Опция</th><th class="num" data-en="Default">По умолчанию</th><th data-en="What it does">Что делает</th></tr>
           </thead>
           <tbody>
             <tr>
               <td class="mono">modeStrainEnabled</td>
               <td class="num">true</td>
-              <td>Остаётся ли у режима остаточная усталость после выключения: удерживаемые режимы
+              <td data-en="Whether a mode keeps residual fatigue after being turned off: held modes accumulate fatigue every tick, cooling ones follow exp(-rest/tau), so a quick re-entry starts expensive and a long rest returns to the cheap start.">Остаётся ли у режима остаточная усталость после выключения: удерживаемые режимы
                 копят усталость каждый тик, а остывающие — по exp(-rest/tau), поэтому быстрый
                 повторный вход начинается дорого, а долгий отдых возвращает к дешёвому старту.</td>
             </tr>
             <tr>
               <td class="mono">modeStrainTauScale</td>
-              <td class="num">1.0 <span class="muted small">(≥0.01)</span></td>
-              <td>Множитель времени остывания каждого режима (утилитарные 30 с, глаза 60 с, средние
+              <td class="num">1.0 <span class="muted small" data-en="(≥0.01)">(≥0.01)</span></td>
+              <td data-en="Multiplier of each mode's cooling time (utility 30 s, eyes 60 s, mid 90–120 s, late 180 s). Less — modes cool faster.">Множитель времени остывания каждого режима (утилитарные 30 с, глаза 60 с, средние
                 90–120 с, поздние 180 с). Меньше — режимы остывают быстрее.</td>
             </tr>
             <tr>
               <td class="mono">modeMasteryDrainFloor</td>
-              <td class="num">1.0 <span class="muted small">(0.05–1.0)</span></td>
-              <td>Сколько стартового содержания режимного графика остаётся при 100 % освоения.
+              <td class="num">1.0 <span class="muted small" data-en="(0.05–1.0)">(0.05–1.0)</span></td>
+              <td data-en="How much of the mode schedule's starting upkeep remains at 100% mastery. 1.0 disables the reduction; the growing part is never discounted, so a low value lengthens every hold and can push it past the 30-minute ceiling. Flat modes and Sage Mode keep their own pricing rules.">Сколько стартового содержания режимного графика остаётся при 100 % освоения.
                 1.0 отключает снижение; растущая часть никогда не скидывается, поэтому низкое
                 значение удлиняет каждое удержание и может вытолкнуть его за потолок в 30 минут.
                 Плоские режимы и Режим Мудреца держат свои правила цены.</td>
             </tr>
             <tr>
               <td class="mono">sageModeUpkeepMultiplier</td>
-              <td class="num">0.8 <span class="muted small">(0.1–1.0)</span></td>
-              <td>Во сколько раз Режим Мудреца удешевляет удержание и набор усталости любой другой
+              <td class="num">0.8 <span class="muted small" data-en="(0.1–1.0)">(0.1–1.0)</span></td>
+              <td data-en="How many times Sage Mode cheapens holding and fatigue buildup of any other stance: 0.8 makes it a fifth cheaper and a fifth slower; 1.0 disables the synergy. Senjutsu's own nature-energy cost, flat toggles (water walking, chakra fist) and one-time entry prices are not affected.">Во сколько раз Режим Мудреца удешевляет удержание и набор усталости любой другой
                 стойки: 0.8 делает её на пятую часть дешевле и на пятую часть медленнее; 1.0 выключает
                 синергию. Собственный расход природной энергии сендзюцу, плоские переключатели
                 (водное хождение, кулак чакры) и разовые цены входа не затрагиваются.</td>
             </tr>
             <tr>
               <td class="mono">modeIncomingDamageCapPercent</td>
-              <td class="num">50 <span class="muted small">(0–100)</span></td>
-              <td>Защита от ваншота: пока поднимена любая стойка (режим тела, глаз, Сендзюцу, открытые
+              <td class="num">50 <span class="muted small" data-en="(0–100)">(0–100)</span></td>
+              <td data-en-html="One-shot protection: while any stance is up (body mode, eye, Senjutsu, open gates, Susanoo, Truth-Seeking Orb Form etc.), a single hit from another creature does not take more than this share of the caster's maximum health. 50 means a caster at full health always survives one hit; armor, Resistance and the like are cut on top. 0 disables the ceiling. Anonymous scripted damage and the caster's own costs are not limited.">Защита от ваншота: пока поднимена любая стойка (режим тела, глаз, Сендзюцу, открытые
                 врата, Susanoo, форма Шара Истины и т. п.), один удар от другого существа не снимает
                 больше этой доли от максимума здоровья кастера. 50 означает, что кастер на полном
                 здоровье всегда переживает один удар; броня, Resistance и прочее режутся сверху.
@@ -968,7 +965,7 @@
             <tr>
               <td class="mono">cloneModeStrainEnabled</td>
               <td class="num">true</td>
-              <td>Ускоряют ли живые клоны кастера набор усталости его режимов: копия носит тот же плащ
+              <td data-en="Whether living clones speed up the caster's mode fatigue buildup: a copy wears the same cloak and eye as the caster, so a squad tires a mode faster than one body. The surcharge grows with diminishing returns (twenty copies are not twenty times one) and shrinks with the mastery of the clone techniques themselves. Short holds are barely affected: only the growing part of the upkeep scales, never the flat base. The same share speeds up mastery of the held mode, eye or channel — extra fatigue is extra practice.">Ускоряют ли живые клоны кастера набор усталости его режимов: копия носит тот же плащ
                 и глаз, что и кастер, поэтому отряд выматывает режим быстрее одного тела. Надбавка
                 растёт с убывающей отдачей (двадцать копий — не двадцать раз одна) и уменьшается от
                 освоения самой техники клонов. Короткие удержания почти не затрагиваются: масштабируется
@@ -977,21 +974,21 @@
             </tr>
             <tr>
               <td class="mono">cloneModeStrainMaxPercent</td>
-              <td class="num">35 <span class="muted small">(0–200)</span></td>
-              <td>Жёсткий потолок надбавки к усталости режимов от клонов, в процентах от ramp режима:
+              <td class="num">35 <span class="muted small" data-en="(0–200)">(0–200)</span></td>
+              <td data-en="Hard ceiling of the clone surcharge to mode fatigue, in percent of the mode's ramp: fifteen fresh fighting clones are about 20%, twenty — about 22%; a mastered multi-clone adds less than 8%. 0 disables the price.">Жёсткий потолок надбавки к усталости режимов от клонов, в процентах от ramp режима:
                 пятнадцать свежих боевых клонов — примерно 20 %, двадцать — примерно 22 %; освоенный
                 мульти-клон добавляет меньше 8 %. 0 отключает цену.</td>
             </tr>
             <tr>
               <td class="mono">sleepResetsStrain</td>
               <td class="num">true</td>
-              <td>Снимает ли естественный утренний подъём усталость всех режимов и даёт ли окно
+              <td data-en="Whether a natural morning rise removes all modes' fatigue and gives a window of rested chakra regeneration. Being hit or waking at night — never.">Снимает ли естественный утренний подъём усталость всех режимов и даёт ли окно
                 отдыхавшей регенерации чакры. Разбитие урона или ночное пробуждение — никогда.</td>
             </tr>
             <tr>
               <td class="mono">foodStrainReliefPercentPerFoodPoint</td>
-              <td class="num">0.5 <span class="muted small">(0–100)</span></td>
-              <td>Съеденная еда снимает часть остаточной усталости: остаточная усталость каждого
+              <td class="num">0.5 <span class="muted small" data-en="(0–100)">(0–100)</span></td>
+              <td data-en="Eaten food removes part of the residual fatigue: each mode's residual fatigue, common strain and the gates' aftertaste drop by this share per food point (restored hunger). 0.5% means a steak (8 points) removes 4% of the accumulated, bread (5) — 2.5%. 0 disables it. Sleep remains the real recovery: a natural rise still removes everything at once.">Съеденная еда снимает часть остаточной усталости: остаточная усталость каждого
                 режима, общая усталость и послевкусие врат уменьшаются на эту долю за каждое очко
                 еды (восстановленный голод). 0,5 % означает, что стейк (8 очков) снимает 4 %
                 накопленного, хлеб (5) — 2,5 %. 0 отключает. Сон остаётся настоящим восстановлением:
@@ -1000,14 +997,14 @@
             <tr>
               <td class="mono">restedChakraRegenMultiplier</td>
               <td class="num">3.0</td>
-              <td>Множитель регенерации чакры в окно отдыха после естественного ночного сна.
+              <td data-en="Chakra regeneration multiplier in the rest window after a natural night's sleep. Multiplied by the chakra flow bonus (×4), so together they give twelve times the usual inflow.">Множитель регенерации чакры в окно отдыха после естественного ночного сна.
                 Умножается на бонус потока чакры (×4), так что вместе они дают двенадцать раз больше
                 обычного притока.</td>
             </tr>
             <tr>
               <td class="mono">restedBuffSeconds</td>
-              <td class="num">30 <span class="muted small">(с)</span></td>
-              <td>Сколько длится окно отдыхавшей регенерации чакры после естественного подъёма,
+              <td class="num">30 <span class="muted small" data-en="(s)">(с)</span></td>
+              <td data-en="How long the rested chakra regeneration window lasts after a natural rise, in seconds (30 seconds = 600 ticks).">Сколько длится окно отдыхавшей регенерации чакры после естественного подъёма,
                 в секундах (30 секунд = 600 тиков).</td>
             </tr>
           </tbody>
@@ -1016,27 +1013,27 @@
     </section>
 
     <section id="gates">
-      <h2 id="s-gates">Восемь врат</h2>
-      <p>Раздел <code>[server.player.gates]</code> — остаточная усталость Восьми врат после
+      <h2 id="s-gates" data-en="Eight Inner Gates">Восемь врат</h2>
+      <p data-en-html="The <code>[server.player.gates]</code> section — residual Eight Inner Gates fatigue after sealing.">Раздел <code>[server.player.gates]</code> — остаточная усталость Восьми врат после
         запечатывания.</p>
       <div class="tbl-wrap">
         <table class="tbl">
           <thead>
-            <tr><th>Опция</th><th class="num">По умолчанию</th><th>Что делает</th></tr>
+            <tr><th data-en="Option">Опция</th><th class="num" data-en="Default">По умолчанию</th><th data-en="What it does">Что делает</th></tr>
           </thead>
           <tbody>
             <tr>
               <td class="mono">gateStrainEnabled</td>
               <td class="num">true</td>
-              <td>Остаётся ли у врат остаточная усталость после запечатывания: удерживаемые врата
+              <td data-en="Whether the gates keep residual fatigue after sealing: held gates accumulate fatigue every tick, sealed ones cool by exp(-rest/tau), and a quick re-entry starts higher on the growing damage curve. Off — every hold starts from scratch.">Остаётся ли у врат остаточная усталость после запечатывания: удерживаемые врата
                 копят усталость каждый тик, запечатанные остывают по exp(-rest/tau), а быстрый
                 повторный вход начинается выше по растущей кривой урона. Выключено — каждое
                 удержание начинается заново.</td>
             </tr>
             <tr>
               <td class="mono">gateStrainTauScale</td>
-              <td class="num">1.0 <span class="muted small">(≥0.01)</span></td>
-              <td>Множитель времени остывания каждой группы врат (ступени 1–3: 60 с, 4–5: 120 с,
+              <td class="num">1.0 <span class="muted small" data-en="(≥0.01)">(≥0.01)</span></td>
+              <td data-en="Multiplier of each gate group's cooling time (steps 1–3: 60 s, 4–5: 120 s, 6–8: 180 s). Less — the aftertaste fades faster.">Множитель времени остывания каждой группы врат (ступени 1–3: 60 с, 4–5: 120 с,
                 6–8: 180 с). Меньше — послевкусие угасает быстрее.</td>
             </tr>
           </tbody>
@@ -1045,25 +1042,25 @@
     </section>
 
     <section id="commonStrain">
-      <h2 id="s-commonStrain">Общая усталость</h2>
-      <p>Раздел <code>[server.player.commonStrain]</code> — усталость, которую копит каждый активный
+      <h2 id="s-commonStrain" data-en="Common strain">Общая усталость</h2>
+      <p data-en-html="The <code>[server.player.commonStrain]</code> section — fatigue accumulated by every active mode, stance or open gates.">Раздел <code>[server.player.commonStrain]</code> — усталость, которую копит каждый активный
         режим, стойка или открытые врата.</p>
       <div class="tbl-wrap">
         <table class="tbl">
           <thead>
-            <tr><th>Опция</th><th class="num">По умолчанию</th><th>Что делает</th></tr>
+            <tr><th data-en="Option">Опция</th><th class="num" data-en="Default">По умолчанию</th><th data-en="What it does">Что делает</th></tr>
           </thead>
           <tbody>
             <tr>
               <td class="mono">commonStrainEnabled</td>
               <td class="num">true</td>
-              <td>Копится ли общая усталость, пока активен любой режим, стойка или врата. Она медленно
+              <td data-en="Whether common strain accumulates while any mode, stance or gates is active. It cools slowly all the time and only slightly sharpens the non-flat ramps of mode upkeep.">Копится ли общая усталость, пока активен любой режим, стойка или врата. Она медленно
                 остывает всё время и лишь слегка заостряет неплоские ramp содержания режимов.</td>
             </tr>
             <tr>
               <td class="mono">commonStrainTauScale</td>
-              <td class="num">1.0 <span class="muted small">(≥0.01)</span></td>
-              <td>Множитель времени остывания общей усталости (база 300 с). Меньше — хроническое
+              <td class="num">1.0 <span class="muted small" data-en="(≥0.01)">(≥0.01)</span></td>
+              <td data-en="Multiplier of the common strain's cooling time (base 300 s). Less — chronic mode switching loses its extra upkeep price faster.">Множитель времени остывания общей усталости (база 300 с). Меньше — хроническое
                 переключение режимов быстрее теряет свою дополнительную цену содержания.</td>
             </tr>
           </tbody>
@@ -1072,26 +1069,26 @@
     </section>
 
     <section id="kamui">
-      <h2 id="s-kamui">Камуи</h2>
-      <p>Раздел <code>[server.kamui]</code> — карманное измерение целиком. Устройство самого мира —
+      <h2 id="s-kamui" data-en="Kamui">Камуи</h2>
+      <p data-en-html="The <code>[server.kamui]</code> section — the pocket dimension as a whole. The layout of the world itself is on the <a href=&quot;world.html#kamui&quot;>World and Kamui</a> page.">Раздел <code>[server.kamui]</code> — карманное измерение целиком. Устройство самого мира —
         на странице <a href="world.html#kamui">Мир и Камуи</a>.</p>
       <div class="tbl-wrap">
         <table class="tbl">
           <thead>
-            <tr><th>Опция</th><th class="num">По умолчанию</th><th>Что делает</th></tr>
+            <tr><th data-en="Option">Опция</th><th class="num" data-en="Default">По умолчанию</th><th data-en="What it does">Что делает</th></tr>
           </thead>
           <tbody>
             <tr>
               <td class="mono">kamuiEnabled</td>
               <td class="num">true</td>
-              <td>Разрешает технику Камуи целиком: и шаг в измерение <code>narutomod:kamui</code>,
+              <td data-en-html="Allows the Kamui technique entirely: both the step into the <code>narutomod:kamui</code> dimension and the target pull. With <code>false</code> the cast refuses with the message «disabled on this server»; the phasing body is a separate technique, this does not turn it off.">Разрешает технику Камуи целиком: и шаг в измерение <code>narutomod:kamui</code>,
                 и затяг цели. При <code>false</code> каст отказывает с сообщением «отключён на этом
                 сервере»; фазовое тело — отдельная техника, его это не выключает.</td>
             </tr>
             <tr>
               <td class="mono">kamuiTransferBaseSeconds</td>
-              <td class="num">60 <span class="muted small">(1–600)</span></td>
-              <td>Базовое время изгнания Камуи: время = база / (1 + макс. здоровье / 20), для тел
+              <td class="num">60 <span class="muted small" data-en="(1–600)">(1–600)</span></td>
+              <td data-en="Base Kamui banishment time: time = base / (1 + max health / 20), for bodies below 20 HP it is raised by the multiplier (20 / max health) ^ 1.2, then multiplied by the caster's Kamui mastery (zero — half, full — double). A player, a raider and a dragon keep the usual curve; a chick stays for minutes and hits the 600 s ceiling at about 80–85% mastery. At 95% Kamui mastery ordinary and weak bodies stay in the void forever, but a boss — never.">Базовое время изгнания Камуи: время = база / (1 + макс. здоровье / 20), для тел
                 ниже 20 HP поднимается множителем (20 / макс. здоровье) ^ 1.2, затем умножается на
                 освоение Камуи кастера (в ноль — половина, на полном — двойное). Игрок, разоритель и
                 дракон держат обычную кривую; цыплёнок остаётся на минуты и у потолка в 600 с
@@ -1101,21 +1098,21 @@
             <tr>
               <td class="mono">kamuiFriendTravel</td>
               <td class="num">true</td>
-              <td>Если удерживаемый каст Камуи на 95 % освоения не нашёл существо для затягивания —
+              <td data-en="If a held Kamui cast at 95% mastery finds no creature to pull — open the friends list and let the caster step to an online friend. The step costs the same chakra as pulling a target and requires an open Sharingan.">Если удерживаемый каст Камуи на 95 % освоения не нашёл существо для затягивания —
                 открыть список друзей и позволить кастеру шагнуть к онлайн-другу. Шаг стоит столько
                 же чакры, что и затягивание цели, и требует открытого Шарингана.</td>
             </tr>
             <tr>
               <td class="mono">kamuiPhaseMaxSeconds</td>
-              <td class="num">120 <span class="muted small">(0–3600)</span></td>
-              <td>Самая длинная непрерывная фазация Камуи, в секундах (по умолчанию 120 = 2400 тиков).
+              <td class="num">120 <span class="muted small" data-en="(0–3600)">(0–3600)</span></td>
+              <td data-en="Longest continuous Kamui phasing, in seconds (by default 120 = 2400 ticks). After it the body needs a second to materialize before phasing again. 0 — no limit, for example for builders.">Самая длинная непрерывная фазация Камуи, в секундах (по умолчанию 120 = 2400 тиков).
                 После неё телу нужна секунда на материализацию, прежде чем фазироваться снова.
                 0 — без лимита, например для строителей.</td>
             </tr>
             <tr>
               <td class="mono">kamuiTravelStrainPerSecond</td>
-              <td class="num">2.0 <span class="muted small">(0–60)</span></td>
-              <td>Дополнительная нагрузка Шарингана, в эквивалентных активных секундах, за каждую
+              <td class="num">2.0 <span class="muted small" data-en="(0–60)">(0–60)</span></td>
+              <td data-en="Extra Sharingan load, in equivalent active seconds, per real second in the Kamui travel dimension (the Shift+VBVV rift, 1 block = 8 blocks of the source world). The usual Sharingan load drips on top. There is no hard time limit: the stay ends only when the caster leaves or the Sharingan can no longer stay open.">Дополнительная нагрузка Шарингана, в эквивалентных активных секундах, за каждую
                 реальную секунду в измерении путешествия Камуи (разлом Shift+VBVV, 1 блок = 8 блоков
                 исходного мира). Обычная нагрузка Шарингана капает сверху. Жёсткого лимита времени
                 нет: пребывание заканчивается, только когда кастер уходит или Шаринган больше не
@@ -1123,8 +1120,8 @@
             </tr>
             <tr>
               <td class="mono">kamuiTravelExtraChakraPerSecond</td>
-              <td class="num">10.0 <span class="muted small">(0–200)</span></td>
-              <td>Дополнительный слив чакры в секунду, пока кастер стоит в измерении путешествия
+              <td class="num">10.0 <span class="muted small" data-en="(0–200)">(0–200)</span></td>
+              <td data-en="Extra chakra drain per second while the caster stands in the Kamui travel dimension, on top of the usual Sharingan upkeep. Raising the value tires the caster from the rift faster, without any timer.">Дополнительный слив чакры в секунду, пока кастер стоит в измерении путешествия
                 Камуи, поверх обычного содержания Шарингана. Повышение значения утомляет кастера от
                 разлома быстрее, без всякого таймера.</td>
             </tr>
@@ -1132,82 +1129,82 @@
         </table>
       </div>
       <div class="callout callout--warn">
-        <div class="callout__title">Не выключайте Камуи, пока кто-то внутри</div>
-        <p>Выход из пустоты — это тот же каст, поэтому при <code>kamuiEnabled = false</code>
+        <div class="callout__title" data-en="Do not turn Kamui off while someone is inside">Не выключайте Камуи, пока кто-то внутри</div>
+        <p data-en-html="Leaving the void is the same cast, so with <code>kamuiEnabled = false</code> there is no way out of the dimension: a player inside will be locked in until the setting is returned.">Выход из пустоты — это тот же каст, поэтому при <code>kamuiEnabled = false</code>
           выбраться из измерения нечем: игрок внутри окажется заперт, пока настройку не вернут.</p>
       </div>
     </section>
 
     <section id="dojutsu">
-      <h2 id="s-dojutsu">Додзюцу</h2>
-      <p>Раздел <code>[server.dojutsu]</code> — глазные стойки и техники, построенные на них.
+      <h2 id="s-dojutsu" data-en="Dojutsu">Додзюцу</h2>
+      <p data-en-html="The <code>[server.dojutsu]</code> section — eye stances and the techniques built on them. Mechanics details are on the <a href=&quot;techniques.html#dojutsu&quot;>Techniques</a> page.">Раздел <code>[server.dojutsu]</code> — глазные стойки и техники, построенные на них.
         Подробности механик — на странице <a href="techniques.html#dojutsu">Техники</a>.</p>
       <div class="tbl-wrap">
         <table class="tbl">
           <thead>
-            <tr><th>Опция</th><th class="num">По умолчанию</th><th>Что делает</th></tr>
+            <tr><th data-en="Option">Опция</th><th class="num" data-en="Default">По умолчанию</th><th data-en="What it does">Что делает</th></tr>
           </thead>
           <tbody>
             <tr>
               <td class="mono">rinneganEnabled</td>
               <td class="num">true</td>
-              <td>Разрешает открывать Риннеган. При <code>false</code> и стойка, и Вселенская сила
+              <td data-en-html="Allows opening the Rinnegan. With <code>false</code> both the stance and Universal Force refuse with «disabled on this server»; Chibaku Tensei and Momoshiki Absorption inherit the ban because they require an open eye (the absorption has no option of its own).">Разрешает открывать Риннеган. При <code>false</code> и стойка, и Вселенская сила
                 отказывают сообщением «отключён на этом сервере»; Чибаку Тенсэй и Поглощение Момошики
                 наследуют запрет, потому что требуют открытого глаза (своей опции у поглощения нет).</td>
             </tr>
             <tr>
               <td class="mono">chibakuTenseiEnabled</td>
               <td class="num">true</td>
-              <td>Разрешает Чибаку Тенсэй отдельно от глаза: можно оставить Риннеган игрокам, но
+              <td data-en="Allows Chibaku Tensei separately from the eye: the Rinnegan can be left to players while the heaviest technique is removed.">Разрешает Чибаку Тенсэй отдельно от глаза: можно оставить Риннеган игрокам, но
                 убрать самую тяжёлую технику.</td>
             </tr>
             <tr>
               <td class="mono">chibakuTenseiRadius</td>
-              <td class="num">16 <span class="muted small">(6–32)</span></td>
-              <td>Максимальный радиус шара Чибаку Тенсэй в блоках; тап даёт пятую часть этого.
+              <td class="num">16 <span class="muted small" data-en="(6–32)">(6–32)</span></td>
+              <td data-en="Maximum radius of the Chibaku Tensei orb in blocks; a tap gives a fifth of it. The size only changes the picture, the pull range and the weight of the hit — the technique does not break blocks.">Максимальный радиус шара Чибаку Тенсэй в блоках; тап даёт пятую часть этого.
                 Размер меняет только картинку, дальность притяжения и вес удара — блоки техника не
                 ломает.</td>
             </tr>
             <tr>
               <td class="mono">sharinganEnabled</td>
               <td class="num">true</td>
-              <td>Разрешает открывать Шаринган. При <code>false</code> отказывают и стойка, и
+              <td data-en-html="Allows opening the Sharingan. With <code>false</code> both the stance and Amaterasu refuse, because it requires an open eye.">Разрешает открывать Шаринган. При <code>false</code> отказывают и стойка, и
                 Аматэрасу, потому что оно требует открытого глаза.</td>
             </tr>
             <tr>
               <td class="mono">byakuganEnabled</td>
               <td class="num">true</td>
-              <td>Разрешает открывать Бьякуган и, вместе с ним, Вращение небес (оно требует глаза).</td>
+              <td data-en="Allows opening the Byakugan and, together with it, the Rotation (it requires the eye).">Разрешает открывать Бьякуган и, вместе с ним, Вращение небес (оно требует глаза).</td>
             </tr>
             <tr>
               <td class="mono">byakuganScreenEffects</td>
               <td class="num">true</td>
-              <td>Экранный декор Бьякугана: холодный выцветший грейд, вены и виньетка. Силуэты чакры
+              <td data-en="Byakugan screen decor: a cold faded grade, veins and vignette. Chakra silhouettes and tenketsu nodes are part of the sight itself and stay at any value.">Экранный декор Бьякугана: холодный выцветший грейд, вены и виньетка. Силуэты чакры
                 и узлы тенкецу — часть самого зрения и остаются при любом значении.</td>
             </tr>
             <tr>
               <td class="mono">dharmaEyeEnabled</td>
               <td class="num">true</td>
-              <td>Разрешает открывать Глаз Дхармы — базу техник Дхармы (врата, шов, размер).</td>
+              <td data-en="Allows opening the Dharma Eye — the base of Dharma techniques (gates, seam, size).">Разрешает открывать Глаз Дхармы — базу техник Дхармы (врата, шов, размер).</td>
             </tr>
             <tr>
               <td class="mono">tenseiganEnabled</td>
               <td class="num">true</td>
-              <td>Разрешает открывать Тенсейган и его режим чакры: поглощение урона, сила, полёт,
+              <td data-en="Allows opening the Tenseigan and its chakra mode: damage absorption, strength, flight, walking on water and lava.">Разрешает открывать Тенсейган и его режим чакры: поглощение урона, сила, полёт,
                 хождение по воде и лаве.</td>
             </tr>
             <tr>
               <td class="mono">senriganEnabled</td>
               <td class="num">true</td>
-              <td>Разрешает открывать Сенриган и, вместе с ним, Взор Сенригана (вселение в своего клона)
+              <td data-en="Allows opening the Senrigan and, together with it, Senrigan Sight (possessing one's own clone) and Senrigan Flight.">Разрешает открывать Сенриган и, вместе с ним, Взор Сенригана (вселение в своего клона)
                 и Полёт Сенригана.</td>
             </tr>
           </tbody>
         </table>
       </div>
       <div class="callout callout--note">
-        <div class="callout__title">Блоки не страдают</div>
-        <p>Чибаку Тенсэй вообще не трогает мир: шар собирается из местного грунта только на картинке,
+        <div class="callout__title" data-en="Blocks are not harmed">Блоки не страдают</div>
+        <p data-en-html="Chibaku Tensei does not touch the world at all: the orb is assembled from local ground only for the picture, no block is removed or broken, and where it lands there is dust and damage but no crater. This is not a setting but a code decision — the technique should be epic, not erase a village.">Чибаку Тенсэй вообще не трогает мир: шар собирается из местного грунта только на картинке,
           ни один блок не вынимается и не ломается, а на месте падения остаются пыль и урон, но не
           воронка. Это не настройка, а решение кода — техника должна быть эпичной, а не стирать
           деревню.</p>
@@ -1215,28 +1212,28 @@
     </section>
 
     <section id="friends">
-      <h2 id="s-friends">Друзья</h2>
-      <p>Раздел <code>[server.friends]</code>. Дружба — двусторонний договор между игроками: техники
+      <h2 id="s-friends" data-en="Friends">Друзья</h2>
+      <p data-en-html="The <code>[server.friends]</code> section. Friendship is a two-way agreement between players: the mod's techniques do not affect a friend, and clones count the caster's friends as their own. The list opens with the <strong>«Friends»</strong> button at the bottom right in the skill tree.">Раздел <code>[server.friends]</code>. Дружба — двусторонний договор между игроками: техники
         мода не задевают друга, а клоны считают друзей кастера своими. Список открывается кнопкой
         <strong>«Друзья»</strong> справа снизу в дереве скилов.</p>
       <div class="tbl-wrap">
         <table class="tbl">
           <thead>
-            <tr><th>Опция</th><th class="num">По умолчанию</th><th>Что делает</th></tr>
+            <tr><th data-en="Option">Опция</th><th class="num" data-en="Default">По умолчанию</th><th data-en="What it does">Что делает</th></tr>
           </thead>
           <tbody>
             <tr>
               <td class="mono">friendsEnabled</td>
               <td class="num">true</td>
-              <td>Включает систему друзей целиком. При <code>false</code> экран отвечает «друзья
+              <td data-en-html="Turns the whole friends system on. With <code>false</code> the screen answers «friends are disabled on this server», and requests are not saved. The friendship records themselves are <strong>not erased</strong>: turning it off only hides the mechanic, turning it on returns everything as it was.">Включает систему друзей целиком. При <code>false</code> экран отвечает «друзья
                 отключены на этом сервере», а запросы не сохраняются. Записи дружб при этом
                 <strong>не стираются</strong>: выключение только прячет механику, включение
                 возвращает всё как было.</td>
             </tr>
             <tr>
               <td class="mono">friendlyDamagePercent</td>
-              <td class="num">5 <span class="muted small">(0–100)</span></td>
-              <td>Сколько процентов обычного удара проходит, когда игрок бьёт друга. Техники мода и
+              <td class="num">5 <span class="muted small" data-en="(0–100)">(0–100)</span></td>
+              <td data-en="How many percent of an ordinary hit gets through when a player strikes a friend. The mod's techniques and the friend's shadow clones spare them completely; this scales only the remaining melee hit. An operator can change it on the fly by command.">Сколько процентов обычного удара проходит, когда игрок бьёт друга. Техники мода и
                 теневые клоны друга щадят полностью; это масштабирует только оставшийся melee-удар.
                 Оператор может менять это на ходу командой.</td>
             </tr>
@@ -1244,34 +1241,34 @@
         </table>
       </div>
       <div class="callout callout--note">
-        <div class="callout__title">Дружба живёт в мире</div>
-        <p>Список хранится в <code>saved_data/narutomod_friends.dat</code> мира, а не в данных игрока.
+        <div class="callout__title" data-en="Friendship lives in the world">Дружба живёт в мире</div>
+        <p data-en-html="The list is stored in the world's <code>saved_data/narutomod_friends.dat</code>, not in the player's data. That is why removal from friends works even if the second player is offline, and a request sent to an offline player waits for their next login.">Список хранится в <code>saved_data/narutomod_friends.dat</code> мира, а не в данных игрока.
           Поэтому удаление из друзей срабатывает, даже если второй игрок офлайн, а запрос, отправленный
           офлайн-игроку, ждёт его следующего входа.</p>
       </div>
     </section>
 
     <section id="client">
-      <h2 id="s-client">Интерфейс</h2>
-      <p>Раздел <code>[client.ui]</code> — только вид полоски, на игровые числа не влияет. Рядом
+      <h2 id="s-client" data-en="Interface">Интерфейс</h2>
+      <p data-en-html="The <code>[client.ui]</code> section is only the bar's look, it does not affect gameplay numbers. Next to it is <code>[client]</code> — screen cosmetics: the Kamui vortex and particles near the camera.">Раздел <code>[client.ui]</code> — только вид полоски, на игровые числа не влияет. Рядом
         лежит <code>[client]</code> — косметика экрана: водоворот Камуи и частицы у камеры.</p>
       <div class="tbl-wrap">
         <table class="tbl">
           <thead>
-            <tr><th>Опция</th><th class="num">По умолчанию</th><th>Что делает</th></tr>
+            <tr><th data-en="Option">Опция</th><th class="num" data-en="Default">По умолчанию</th><th data-en="What it does">Что делает</th></tr>
           </thead>
           <tbody>
             <tr>
               <td class="mono">chakraBarDesign</td>
-              <td class="num">0 <span class="muted small">(0–7)</span></td>
-              <td>Номер дизайна полоски чакры и стамины. Сенин-мана рисуется <strong>той же</strong>
+              <td class="num">0 <span class="muted small" data-en="(0–7)">(0–7)</span></td>
+              <td data-en-html="Number of the chakra and stamina bar design. Senjutsu mana is drawn with the <strong>same</strong> texture and geometry, just higher and with a green fill, and appears only when there is something to show.">Номер дизайна полоски чакры и стамины. Сенин-мана рисуется <strong>той же</strong>
                 текстурой и геометрией, просто выше и с зелёной заливкой, и появляется, только когда
                 есть что показывать.</td>
             </tr>
             <tr>
               <td class="mono">modeTimerHudEnabled</td>
               <td class="num">true</td>
-              <td><strong>Устарел, ни на что не влияет</strong>: оверлей таймера режимов удалён,
+              <td data-en-html="<strong>Outdated, affects nothing</strong>: the mode timer overlay was removed, the key is kept only so old configs with it keep parsing."><strong>Устарел, ни на что не влияет</strong>: оверлей таймера режимов удалён,
                 ключ оставлен только чтобы старые конфиги с ним продолжали парситься.</td>
             </tr>
           </tbody>
@@ -1280,24 +1277,24 @@
       <div class="tbl-wrap">
         <table class="tbl">
           <thead>
-            <tr><th>Опция</th><th class="num">По умолчанию</th><th>Что делает</th></tr>
+            <tr><th data-en="Option">Опция</th><th class="num" data-en="Default">По умолчанию</th><th data-en="What it does">Что делает</th></tr>
           </thead>
           <tbody>
             <tr>
               <td class="mono">kamuiVortexEnabled</td>
               <td class="num">true</td>
-              <td>Рисовать на экране клиента пост-эффект скручивания пространства Камуи.</td>
+              <td data-en="Draw the Kamui space-twisting post-effect on the client screen.">Рисовать на экране клиента пост-эффект скручивания пространства Камуи.</td>
             </tr>
             <tr>
               <td class="mono">kamuiVortexIntensity</td>
-              <td class="num">1.0 <span class="muted small">(0–3)</span></td>
-              <td>Множитель силы водоворота Камуи: 0 отключает искажение, 1 — обычный вид, 2
+              <td class="num">1.0 <span class="muted small" data-en="(0–3)">(0–3)</span></td>
+              <td data-en="Multiplier of the Kamui vortex strength: 0 disables the distortion, 1 is the usual look, 2 doubles it.">Множитель силы водоворота Камуи: 0 отключает искажение, 1 — обычный вид, 2
                 удваивает его.</td>
             </tr>
             <tr>
               <td class="mono">hideNearCameraParticles</td>
               <td class="num">true</td>
-              <td>Прятать частицы, спавнящиеся прямо на камере: режимы тела держат несколько частиц
+              <td data-en="Hide particles spawned right on the camera: body modes keep several particles around the bearer, and in first person they land over the middle of the screen. They are hidden only for this viewer — other players see the aura. Turn it off to see all particles.">Прятать частицы, спавнящиеся прямо на камере: режимы тела держат несколько частиц
                 вокруг носителя, и в первом лице они ложатся поверх середины экрана. Скрываются
                 только этому зрителю — другие игроки ауру видят. Выключите, чтобы видеть все
                 частицы.</td>
@@ -1306,43 +1303,43 @@
         </table>
       </div>
 
-      <h3 id="bars">Восемь дизайнов полоски</h3>
-      <p>Значение <code>chakraBarDesign</code> — это индекс в списке ниже, в порядке кода:</p>
+      <h3 id="bars" data-en="Eight bar designs">Восемь дизайнов полоски</h3>
+      <p data-en-html="The <code>chakraBarDesign</code> value is an index in the list below, in code order:">Значение <code>chakraBarDesign</code> — это индекс в списке ниже, в порядке кода:</p>
       <div class="gallery">
         <figure>
-          <img src="assets/textures/bar_default.png" alt="Полоска чакры, дизайн 0 — Default" loading="lazy" decoding="async">
-          <figcaption><b>0 · Default</b>базовая полоска</figcaption>
+          <img src="assets/textures/bar_default.png" alt="Chakra bar, design 0 — Default" loading="lazy" decoding="async">
+          <figcaption data-en-html="<b>0 · Default</b>the base bar"><b>0 · Default</b>базовая полоска</figcaption>
         </figure>
         <figure>
-          <img src="assets/textures/bar_katana.png" alt="Полоска чакры, дизайн 1 — Katana" loading="lazy" decoding="async">
-          <figcaption><b>1 · Katana</b>в форме катаны</figcaption>
+          <img src="assets/textures/bar_katana.png" alt="Chakra bar, design 1 — Katana" loading="lazy" decoding="async">
+          <figcaption data-en-html="<b>1 · Katana</b>in the shape of a katana"><b>1 · Katana</b>в форме катаны</figcaption>
         </figure>
         <figure>
-          <img src="assets/textures/bar_kubi.png" alt="Полоска чакры, дизайн 2 — Kubi" loading="lazy" decoding="async">
-          <figcaption><b>2 · Kubi</b>вариант «Куби»</figcaption>
+          <img src="assets/textures/bar_kubi.png" alt="Chakra bar, design 2 — Kubi" loading="lazy" decoding="async">
+          <figcaption data-en-html="<b>2 · Kubi</b>the «Kubi» variant"><b>2 · Kubi</b>вариант «Куби»</figcaption>
         </figure>
         <figure>
-          <img src="assets/textures/bar_kunai.png" alt="Полоска чакры, дизайн 3 — Kunai" loading="lazy" decoding="async">
-          <figcaption><b>3 · Kunai</b>в форме куная</figcaption>
+          <img src="assets/textures/bar_kunai.png" alt="Chakra bar, design 3 — Kunai" loading="lazy" decoding="async">
+          <figcaption data-en-html="<b>3 · Kunai</b>in the shape of a kunai"><b>3 · Kunai</b>в форме куная</figcaption>
         </figure>
         <figure>
-          <img src="assets/textures/bar_lampshade.png" alt="Полоска чакры, дизайн 4 — Lamp" loading="lazy" decoding="async">
-          <figcaption><b>4 · Lamp</b>вариант «Lamp»</figcaption>
+          <img src="assets/textures/bar_lampshade.png" alt="Chakra bar, design 4 — Lamp" loading="lazy" decoding="async">
+          <figcaption data-en-html="<b>4 · Lamp</b>the «Lamp» variant"><b>4 · Lamp</b>вариант «Lamp»</figcaption>
         </figure>
         <figure>
-          <img src="assets/textures/bar_scepter.png" alt="Полоска чакры, дизайн 5 — Scepter" loading="lazy" decoding="async">
-          <figcaption><b>5 · Scepter</b>вариант «Scepter»</figcaption>
+          <img src="assets/textures/bar_scepter.png" alt="Chakra bar, design 5 — Scepter" loading="lazy" decoding="async">
+          <figcaption data-en-html="<b>5 · Scepter</b>the «Scepter» variant"><b>5 · Scepter</b>вариант «Scepter»</figcaption>
         </figure>
         <figure>
-          <img src="assets/textures/bar_scroll.png" alt="Полоска чакры, дизайн 6 — Scroll" loading="lazy" decoding="async">
-          <figcaption><b>6 · Scroll</b>свиток</figcaption>
+          <img src="assets/textures/bar_scroll.png" alt="Chakra bar, design 6 — Scroll" loading="lazy" decoding="async">
+          <figcaption data-en-html="<b>6 · Scroll</b>scroll"><b>6 · Scroll</b>свиток</figcaption>
         </figure>
         <figure>
-          <img src="assets/textures/bar_unnamed.png" alt="Полоска чакры, дизайн 7 — Unnamed" loading="lazy" decoding="async">
-          <figcaption><b>7 · Unnamed</b>вариант «Unnamed»</figcaption>
+          <img src="assets/textures/bar_unnamed.png" alt="Chakra bar, design 7 — Unnamed" loading="lazy" decoding="async">
+          <figcaption data-en-html="<b>7 · Unnamed</b>the «Unnamed» variant"><b>7 · Unnamed</b>вариант «Unnamed»</figcaption>
         </figure>
       </div>
-      <p class="small muted">Скриншоты полосок сняты с текстур мода; в игре полоска рисуется поверх
+      <p class="small muted" data-en="The bar screenshots are taken from the mod's textures; in game the bar is drawn over the HUD in the top-right corner, with the stamina bar next to it.">Скриншоты полосок сняты с текстур мода; в игре полоска рисуется поверх
         HUD в правом верхнем углу, рядом с ней — полоска стамины.</p>
     </section>
   </main>
@@ -1352,42 +1349,43 @@
 <footer class="site-foot">
   <div class="site-foot__inner">
     <div class="site-foot__col">
-      <div class="site-foot__title">Вики</div>
-      <a href="index.html">Обзор</a>
-      <a href="install.html">Установка</a>
-      <a href="basics.html">Основы</a>
-      <a href="techniques.html">Техники</a>
+      <div class="site-foot__title" data-en="Wiki">Вики</div>
+      <a href="index.html" data-en="Overview">Обзор</a>
+      <a href="install.html" data-en="Installation">Установка</a>
+      <a href="basics.html" data-en="Basics">Основы</a>
+      <a href="techniques.html" data-en="Techniques">Техники</a>
     </div>
     <div class="site-foot__col">
-      <div class="site-foot__title">Режимы</div>
-      <a href="modes.html">Сравнение режимов</a>
-      <a href="mode-damage.html">Урон режимов</a>
+      <div class="site-foot__title" data-en="Modes">Режимы</div>
+      <a href="modes.html" data-en="Mode comparison">Сравнение режимов</a>
+      <a href="mode-damage.html" data-en="Mode damage">Урон режимов</a>
     </div>
     <div class="site-foot__col">
-      <div class="site-foot__title">Развитие</div>
-      <a href="clones.html">Клоны и рабочие</a>
-      <a href="skills.html">Дерево скилов</a>
-      <a href="mastery.html">Освоение</a>
+      <div class="site-foot__title" data-en="Progression">Развитие</div>
+      <a href="clones.html" data-en="Clones and workers">Клоны и рабочие</a>
+      <a href="skills.html" data-en="Skill tree">Дерево скилов</a>
+      <a href="mastery.html" data-en="Mastery">Освоение</a>
     </div>
     <div class="site-foot__col">
-      <div class="site-foot__title">Справочник</div>
-      <a href="items.html">Предметы и рецепты</a>
-      <a href="enchantments.html">Зачарования</a>
-      <a href="world.html">Мир и Камуи</a>
-      <a href="structures.html">Постройки</a>
-      <a href="config.html">Настройки</a>
-      <a href="faq.html">Вопросы</a>
+      <div class="site-foot__title" data-en="Reference">Справочник</div>
+      <a href="items.html" data-en="Items and recipes">Предметы и рецепты</a>
+      <a href="enchantments.html" data-en="Enchantments">Зачарования</a>
+      <a href="world.html" data-en="World and Kamui">Мир и Камуи</a>
+      <a href="structures.html" data-en="Structures">Постройки</a>
+      <a href="config.html" data-en="Settings">Настройки</a>
+      <a href="faq.html" data-en="FAQ">Вопросы</a>
     </div>
     <div class="site-foot__col">
-      <div class="site-foot__title">Ссылки</div>
-      <a href="https://github.com/StandarterDF/Naruto-Mod" rel="noopener">Исходники форка</a>
-      <a href="https://github.com/sekwah41/Naruto-Mod" rel="noopener">Оригинал Sekwah</a>
+      <div class="site-foot__title" data-en="Links">Ссылки</div>
+      <a href="https://github.com/StandarterDF/Naruto-Mod" rel="noopener" data-en="Fork sources">Исходники форка</a>
+      <a href="https://github.com/sekwah41/Naruto-Mod" rel="noopener" data-en="Sekwah original">Оригинал Sekwah</a>
     </div>
   </div>
   <div class="site-foot__tail">
-    Naruto Mod 1.9.0 · Minecraft 1.20.1 · Forge 47.1.62. Вики собрана по коду мода; на серверах
-    с изменённым конфигом числа могут отличаться.
-    <div>Обновлено: 26.12.2026</div>
+    <span data-en="Naruto Mod 2.0.0 · Minecraft 1.20.1 · Forge 47.1.62. This wiki is built from the mod code; servers
+    with a changed config may have different numbers.">Naruto Mod 2.0.0 · Minecraft 1.20.1 · Forge 47.1.62. Вики собрана по коду мода; на серверах
+    с изменённым конфигом числа могут отличаться.</span>
+    <div><span data-en="Updated: 30.12.2026">Обновлено: 30.12.2026</span></div>
   </div>
 </footer>
 <!-- FOOT:END -->

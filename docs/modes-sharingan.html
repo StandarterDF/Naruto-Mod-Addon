@@ -3,187 +3,190 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Шаринган — путь глаза — Naruto Mod</title>
+<title data-en="Sharingan — the eye path — Naruto Mod">Шаринган — путь глаза — Naruto Mod</title>
 <meta name="description" content="Путь Шарингана: как открыть глаз, что он даёт по освоению, удержание и напряжение, клоны, друзья и что открывается дальше.">
 <meta name="theme-color" content="#0d0e12">
 <link rel="icon" type="image/png" href="assets/favicon.png">
 <link rel="apple-touch-icon" href="assets/favicon.png">
-<link rel="stylesheet" href="style.css?v=9e6f9d0e">
+<link rel="stylesheet" href="style.css?v=cf790d0f">
 <script src="app.js" defer></script>
 </head>
 <body>
-<a class="skip-link" href="#main">К содержимому</a>
+<a class="skip-link" href="#main" data-en="Skip to content">К содержимому</a>
 
 <!-- NAV:START -->
 <header class="site-head">
   <div class="site-head__inner">
     <a class="brand" href="index.html">
       <span class="brand__mark" aria-hidden="true">忍</span>
-      <span>Naruto Mod<span class="brand__sub">1.20.1 / Forge · вики форка</span></span>
+      <span>Naruto Mod<span class="brand__sub" data-en="fork wiki">1.20.1 / Forge · вики форка</span></span>
     </a>
     <span class="site-head__spacer"></span>
-    <a class="head-link" href="techniques.html">Техники</a>
-    <a class="head-link" href="skills.html">Скилы</a>
-    <a class="head-link" href="faq.html">FAQ</a>
+    <a class="head-link" href="techniques.html" data-en="Techniques">Техники</a>
+    <a class="head-link" href="skills.html" data-en="Skills">Скилы</a>
+    <a class="head-link" href="faq.html" data-en="FAQ">FAQ</a>
     <div class="search" id="search">
       <div class="search__field">
         <span class="search__glyph" aria-hidden="true">⌕</span>
-        <input class="search__input" id="search-input" type="search" placeholder="Поиск: клоны, камуи, рецепт…" autocomplete="off" spellcheck="false" aria-label="Поиск по вики">
+        <input class="search__input" id="search-input" type="search" placeholder="Поиск: клоны, камуи, рецепт…" data-en-placeholder="Search: clones, Kamui, recipes…" autocomplete="off" spellcheck="false" aria-label="Поиск по вики" data-en-aria-label="Search the wiki">
         <span class="search__hint">Ctrl K</span>
       </div>
-      <div class="search__panel" id="search-panel" role="listbox" aria-label="Результаты поиска"></div>
+      <div class="search__panel" id="search-panel" role="listbox" aria-label="Результаты поиска" data-en-aria-label="Search results"></div>
     </div>
+    <button class="lang-toggle" id="lang-toggle" type="button" aria-label="Switch language">RU</button>
+    <script src="i18n.js" defer></script>
   </div>
 </header>
 <!-- NAV:END -->
 
 <div class="layout">
   <!-- SIDE:START -->
-<aside class="side" aria-label="Разделы вики">
+<aside class="side" aria-label="Разделы вики" data-en-aria-label="Wiki sections">
     <nav>
       <div class="side__group">
-        <div class="side__label">Старт</div>
-        <a class="side__link" href="start.html">Первые 15 минут</a>
-        <a class="side__link" href="install.html">Установка</a>
-        <a class="side__link" href="get-techniques.html">Как получить технику</a>
-        <a class="side__link" href="index.html">Обзор</a>
+        <div class="side__label" data-en="Start">Старт</div>
+        <a class="side__link" href="start.html" data-en="First 15 minutes">Первые 15 минут</a>
+        <a class="side__link" href="install.html" data-en="Installation">Установка</a>
+        <a class="side__link" href="mods.html" data-en="Which mods">Какие моды</a>
+        <a class="side__link" href="get-techniques.html" data-en="How to get a technique">Как получить технику</a>
+        <a class="side__link" href="index.html" data-en="Overview">Обзор</a>
       </div>
       <div class="side__group">
-        <div class="side__label">Играть</div>
-        <a class="side__link" href="basics.html">Основы</a>
-        <a class="side__link" href="techniques.html">Техники</a>
-        <a class="side__link" href="clones.html">Клоны и рабочие</a>
+        <div class="side__label" data-en="Play">Играть</div>
+        <a class="side__link" href="basics.html" data-en="Basics">Основы</a>
+        <a class="side__link" href="techniques.html" data-en="Techniques">Техники</a>
+        <a class="side__link" href="clones.html" data-en="Clones and workers">Клоны и рабочие</a>
       </div>
       <div class="side__group">
-        <div class="side__label">Пути и режимы</div>
-        <a class="side__link is-active" href="modes-sharingan.html" aria-current="page">Шаринган</a>
-        <a class="side__link" href="modes-byakugan.html">Бьякуган</a>
-        <a class="side__link" href="modes-rinnegan.html">Риннеган</a>
-        <a class="side__link" href="modes-tenseigan.html">Тенсейган</a>
-        <a class="side__link" href="modes-senrigan.html">Сенриган</a>
-        <a class="side__link" href="modes-dharma.html">Глаз Дхармы</a>
-        <a class="side__link" href="modes.html">Сравнение режимов</a>
-        <a class="side__link" href="mode-damage.html">Урон режимов</a>
+        <div class="side__label" data-en="Paths and modes">Пути и режимы</div>
+        <a class="side__link is-active" href="modes-sharingan.html" aria-current="page" data-en="Sharingan">Шаринган</a>
+        <a class="side__link" href="modes-byakugan.html" data-en="Byakugan">Бьякуган</a>
+        <a class="side__link" href="modes-rinnegan.html" data-en="Rinnegan">Риннеган</a>
+        <a class="side__link" href="modes-tenseigan.html" data-en="Tenseigan">Тенсейган</a>
+        <a class="side__link" href="modes-senrigan.html" data-en="Senrigan">Сенриган</a>
+        <a class="side__link" href="modes-dharma.html" data-en="Dharma Eye">Глаз Дхармы</a>
+        <a class="side__link" href="modes.html" data-en="Mode comparison">Сравнение режимов</a>
+        <a class="side__link" href="mode-damage.html" data-en="Mode damage">Урон режимов</a>
       </div>
       <div class="side__group">
-        <div class="side__label">Развитие</div>
-        <a class="side__link" href="skills.html">Дерево скилов</a>
-        <a class="side__link" href="mastery.html">Освоение</a>
+        <div class="side__label" data-en="Progression">Развитие</div>
+        <a class="side__link" href="skills.html" data-en="Skill tree">Дерево скилов</a>
+        <a class="side__link" href="mastery.html" data-en="Mastery">Освоение</a>
       </div>
       <div class="side__group">
-        <div class="side__label">Справочник</div>
-        <a class="side__link" href="items.html">Предметы и рецепты</a>
-        <a class="side__link" href="enchantments.html">Зачарования</a>
-        <a class="side__link" href="world.html">Мир и Камуи</a>
-        <a class="side__link" href="structures.html">Постройки</a>
-        <a class="side__link" href="config.html">Настройки сервера</a>
-        <a class="side__link" href="faq.html">Вопросы</a>
+        <div class="side__label" data-en="Reference">Справочник</div>
+        <a class="side__link" href="items.html" data-en="Items and recipes">Предметы и рецепты</a>
+        <a class="side__link" href="enchantments.html" data-en="Enchantments">Зачарования</a>
+        <a class="side__link" href="world.html" data-en="World and Kamui">Мир и Камуи</a>
+        <a class="side__link" href="structures.html" data-en="Structures">Постройки</a>
+        <a class="side__link" href="config.html" data-en="Server settings">Настройки сервера</a>
+        <a class="side__link" href="faq.html" data-en="FAQ">Вопросы</a>
       </div>
     </nav>
-    <p class="side__note">Версия мода <strong>1.9.0</strong> · Minecraft 1.20.1 · Forge 47.1.62.<br>Числа на страницах — из кода, а не из старых версий.</p>
+    <p class="side__note"><span data-en="Mod version 2.0.0 · Minecraft 1.20.1 · Forge 47.1.62. Numbers on the pages come from the code, not from old versions.">Версия мода <strong>2.0.0</strong> · Minecraft 1.20.1 · Forge 47.1.62.<br>Числа на страницах — из кода, а не из старых версий.</span></p>
   </aside>
 <!-- SIDE:END -->
 
   <main class="doc" id="main">
     <header class="doc__head">
-      <div class="doc__kicker">Игра · режимы</div>
-      <h1>Шаринган — путь глаза</h1>
-      <p class="doc__lead">
+      <div class="doc__kicker" data-en="Play · modes">Игра · режимы</div>
+      <h1 data-en="Sharingan — the eye path">Шаринган — путь глаза</h1>
+      <p class="doc__lead" data-en-html="The Sharingan is the first dojutsu eye: a stance (toggled by the combo <code>122</code>). On its own it gives no direct damage percentage — its value is in the foresight and evasion passives, and further it opens the Mangekyo line (Susanoo, Amaterasu, Tsukuyomi, Izanagi, Kotoamatsukami), genjutsu, Kamui and the phasing body. The tree branch is <strong>SHARINGAN</strong>.">
         Шаринган — первый глаз-додзюцу: стойка (включается и выключается комбо <code>122</code>).
         Сам по себе он прямого процента к урону не даёт — его ценность в пассивках предвидения и
         уклонения, а дальше открывает Мангекё-линию (Сусаноо, Аматэрасу, Цукуёми, Идзанаги,
         Котоамацуками), иллюзии, Камуи и фазовое тело. Ветка дерева — <strong>SHARINGAN</strong>.
       </p>
       <div class="doc__meta">
-        <span>Стойка, комбо 122</span>
-        <span>Свиток обязателен</span>
-        <span>Конфиг: <code>dojutsu.sharinganEnabled</code></span>
+        <span data-en="Stance, combo 122">Стойка, комбо 122</span>
+        <span data-en="Scroll required">Свиток обязателен</span>
+        <span data-en-html="Config: <code>dojutsu.sharinganEnabled</code>">Конфиг: <code>dojutsu.sharinganEnabled</code></span>
       </div>
     </header>
 
-    <nav class="page-toc" aria-label="На этой странице">
-      <div class="page-toc__title">На этой странице</div>
+    <nav class="page-toc" aria-label="На этой странице" data-en-aria-label="On this page">
+      <div class="page-toc__title" data-en="On this page">На этой странице</div>
       <ol>
-        <li class="toc-l2"><a href="#path">Что это за путь</a></li>
-        <li class="toc-l2"><a href="#open">Как открыть</a></li>
-        <li class="toc-l2"><a href="#effects">Что даёт режим</a></li>
-        <li class="toc-l2"><a href="#upkeep">Удержание, цена, усталость</a></li>
-        <li class="toc-l2"><a href="#play">Как это играется</a></li>
-        <li class="toc-l2"><a href="#clones">Клоны и друзья</a></li>
-        <li class="toc-l2"><a href="#next">Что открывается дальше</a></li>
+        <li class="toc-l2"><a href="#path" data-en="What this path is">Что это за путь</a></li>
+        <li class="toc-l2"><a href="#open" data-en="How to open it">Как открыть</a></li>
+        <li class="toc-l2"><a href="#effects" data-en="What the mode gives">Что даёт режим</a></li>
+        <li class="toc-l2"><a href="#upkeep" data-en="Upkeep, price, fatigue">Удержание, цена, усталость</a></li>
+        <li class="toc-l2"><a href="#play" data-en="How it plays">Как это играется</a></li>
+        <li class="toc-l2"><a href="#clones" data-en="Clones and friends">Клоны и друзья</a></li>
+        <li class="toc-l2"><a href="#next" data-en="What opens next">Что открывается дальше</a></li>
       </ol>
     </nav>
 
     <section id="path">
-      <h2>Что это за путь</h2>
-      <p>
+      <h2 data-en="What this path is">Что это за путь</h2>
+      <p data-en-html="The <strong>SHARINGAN</strong> branch of the skill tree. What the eye opens (per the code):">
         Ветка <strong>SHARINGAN</strong> дерева скилов. Что открывает глаз (по коду):
       </p>
       <ul>
-        <li><strong>Пассивки глаза:</strong> предвидение удара (снижение урона), окно полного
+        <li data-en-html="<strong>Eye passives:</strong> foresight of a hit (damage reduction), a full-evasion window, adaptation to the attacker's style, highlighting mobs under genjutsu (radius 20), clearing darkness every tick, the bound shuriken (exists only while the eye is open)."><strong>Пассивки глаза:</strong> предвидение удара (снижение урона), окно полного
           уклонения, адаптация к стилю атакующего, подсветка мобов под гендзюцу (радиус 20),
           снятие тьмы каждый тик, кованый сюрикен (существует только пока глаз открыт).</li>
-        <li><strong>Гендзюцу-линия:</strong> наведение, гендзюцу, Курай.</li>
-        <li><strong>Мангекё-линия:</strong> <a href="techniques/tsukuyomi.html">Цукуёми</a>,
+        <li data-en-html="<strong>Genjutsu line:</strong> aim, Genjutsu, Kurai."><strong>Гендзюцу-линия:</strong> наведение, гендзюцу, Курай.</li>
+        <li data-en-html="<strong>Mangekyo line:</strong> <a href=&quot;techniques/tsukuyomi.html&quot;>Tsukuyomi</a>, <a href=&quot;techniques/izanagi.html&quot;>Izanagi</a>, <a href=&quot;techniques/kotoamatsukami.html&quot;>Kotoamatsukami</a>, <a href=&quot;techniques/susanoo.html&quot;>Susanoo</a> (+ the black shell of <a href=&quot;techniques/kagutsuchi.html&quot;>Kagutsuchi</a>)."><strong>Мангекё-линия:</strong> <a href="techniques/tsukuyomi.html">Цукуёми</a>,
           <a href="techniques/izanagi.html">Идзанаги</a>,
           <a href="techniques/kotoamatsukami.html">Котоамацуками</a>,
           <a href="techniques/susanoo.html">Сусаноо</a> (+ чёрная оболочка
           <a href="techniques/kagutsuchi.html">Кагуцути</a>).</li>
-        <li><strong>Пламя-линия:</strong> <a href="techniques/amaterasu.html">Аматэрасу</a>,
+        <li data-en-html="<strong>Flame line:</strong> <a href=&quot;techniques/amaterasu.html&quot;>Amaterasu</a>, <a href=&quot;techniques/kagutsuchi.html&quot;>Kagutsuchi</a> (scatter/extinguish)."><strong>Пламя-линия:</strong> <a href="techniques/amaterasu.html">Аматэрасу</a>,
           <a href="techniques/kagutsuchi.html">Кагуцути</a> (разброс/тушение).</li>
-        <li><strong>Иллюзии:</strong> иллюзорный двойник (виден только через Шаринган).</li>
-        <li><strong>Камуи:</strong> <a href="techniques/kamui.html">Камуи</a> (шаг в карманное
+        <li data-en-html="<strong>Illusions:</strong> the Illusory Double (visible only through the Sharingan)."><strong>Иллюзии:</strong> иллюзорный двойник (виден только через Шаринган).</li>
+        <li data-en-html="<strong>Kamui:</strong> <a href=&quot;techniques/kamui.html&quot;>Kamui</a> (a step into the pocket dimension, a pull) and the <a href=&quot;techniques/kamui_phasing.html&quot;>phasing body</a>."><strong>Камуи:</strong> <a href="techniques/kamui.html">Камуи</a> (шаг в карманное
           измерение, затяг) и <a href="techniques/kamui_phasing.html">фазовое тело</a>.</li>
       </ul>
-      <p class="small muted">
+      <p class="small muted" data-en="The «Izanami» node exists in the tree, but there is no technique class for it in the code — per the notes this is missing content: buying the node activates nothing.">
         Узел «Идзанами» есть в дереве, но класса техники в коде нет — по заметкам это отсутствующий
         контент, покупка узла ничего не активирует.
       </p>
     </section>
 
     <section id="open">
-      <h2>Как открыть</h2>
+      <h2 data-en="How to open it">Как открыть</h2>
       <ul>
-        <li><strong>Свиток обязателен</strong> (узел в списке <code>SCROLL_GATED</code>):
+        <li data-en-html="<strong>The scroll is required</strong> (a node in the <code>SCROLL_GATED</code> list): <code>scroll_sharingan</code>, no base. Sources: the chest of the Nak shrine's underground hall, fishing, first/second-circle scrolls, trial rewards, vanilla first-circle chests — the detailed table is on <a href=&quot;get-techniques.html&quot;>How to get a technique</a>."><strong>Свиток обязателен</strong> (узел в списке <code>SCROLL_GATED</code>):
           <code>scroll_sharingan</code>, без базы. Источники: сундук подземного зала святилища
           Нака, рыбалка, свитки первого/второго круга, награды за испытания, ванильные сундуки
           первого круга — подробная таблица на <a href="get-techniques.html">«Как получить технику»</a>.</li>
-        <li><strong>Дерево:</strong> ветка SHARINGAN, узел <code>sharingan_eye</code> (48 очков,
+        <li data-en-html="<strong>Tree:</strong> the SHARINGAN branch, node <code>sharingan_eye</code> (48 points, requires <code>sharingan_insight</code>, scroll-gated). The chain: <code>sharingan_base</code> → <code>sharingan_insight</code> → <code>sharingan_eye</code>."><strong>Дерево:</strong> ветка SHARINGAN, узел <code>sharingan_eye</code> (48 очков,
           требует <code>sharingan_insight</code>, свиток-гейт). Цепочка:
           <code>sharingan_base</code> → <code>sharingan_insight</code> → <code>sharingan_eye</code>.</li>
-        <li><strong>Вехи боссов:</strong> нет — глаз не привязан к трофеям боссов.</li>
-        <li><strong>Конфиг:</strong> <code>dojutsu.sharinganEnabled</code> (по умолчанию
+        <li data-en="Boss milestones: none — the eye is not tied to boss trophies."><strong>Вехи боссов:</strong> нет — глаз не привязан к трофеям боссов.</li>
+        <li data-en-html="<strong>Config:</strong> <code>dojutsu.sharinganEnabled</code> (default <code>true</code>); a disabled eye refuses both the eye itself and the whole Mangekyo line."><strong>Конфиг:</strong> <code>dojutsu.sharinganEnabled</code> (по умолчанию
           <code>true</code>); выключенный глаз отказывает и самому глазу, и всей Мангекё-линии.</li>
       </ul>
     </section>
 
     <section id="effects">
-      <h2>Что даёт режим</h2>
-      <p>
+      <h2 data-en="What the mode gives">Что даёт режим</h2>
+      <p data-en-html="The eye is a stance: it gives no direct damage percentage (the <a href=&quot;modes.html#table&quot;>summary table</a> row: «their own passives»). Below is what changes with mastery (0% → 100%). The numbers are from the code (<code>notes/modes/04</code>, checked against Java).">
         Глаз — стойка: прямого процента к урону не даёт (строка
         <a href="modes.html#table">сводной таблицы</a>: «свои пассивки»). Ниже — что меняется
         с освоением (0 % → 100 %). Числа из кода (<code>notes/modes/04</code>, сверено по Java).
       </p>
       <div class="tbl-wrap">
         <table class="tbl">
-          <thead><tr><th>Эффект</th><th>0 % освоения</th><th>100 % освоения</th></tr></thead>
+          <thead><tr><th data-en="Effect">Эффект</th><th data-en="0% mastery">0 % освоения</th><th data-en="100% mastery">100 % освоения</th></tr></thead>
           <tbody>
-            <tr><td>Снижение урона от предвидения (кап 0.90)</td><td>×0.75</td><td>×0.85</td></tr>
-            <tr><td>Окно уклонения (полная отмена следующего удара)</td><td>10 тиков</td><td>10 тиков</td></tr>
-            <tr><td>Адаптация к стилю атакующего (стаки, кап 5)</td><td>до ×0.85</td><td>до ×0.85</td></tr>
-            <tr><td>Порог напряжения (принудительное закрытие)</td><td>100</td><td>160</td></tr>
-            <tr><td>Слепота после принудительного закрытия</td><td>200 тиков</td><td>100 тиков</td></tr>
-            <tr><td>Слепота при превышении порога напряжения</td><td>40 тиков</td><td>80 тиков</td></tr>
-            <tr><td>Сусаноо: щит-пул / реген щита</td><td>40 HP / 2 HP-с</td><td>160 HP / 6 HP-с</td></tr>
-            <tr><td>Аматэрасу: длительность пламени / урон за удар</td><td>6 мин / 3</td><td>14 мин / 5</td></tr>
-            <tr><td>Цукуёми: урон / дальность</td><td>6 / 12 блоков</td><td>9 / 30 блоков</td></tr>
-            <tr><td>Идзанаги: КД</td><td>6000 тиков</td><td>3600 тиков</td></tr>
-            <tr><td>Камуи: таймер заточения (множитель освоения)</td><td>×0.5</td><td>×2.0 (кап 600 с)</td></tr>
-            <tr><td>Кованый сюрикен: урон</td><td>×1</td><td>×1.5</td></tr>
+            <tr><td data-en="Foresight damage reduction (cap 0.90)">Снижение урона от предвидения (кап 0.90)</td><td>×0.75</td><td>×0.85</td></tr>
+            <tr><td data-en="Evasion window (fully cancels the next hit)">Окно уклонения (полная отмена следующего удара)</td><td data-en="10 ticks">10 тиков</td><td data-en="10 ticks">10 тиков</td></tr>
+            <tr><td data-en="Adaptation to the attacker's style (stacks, cap 5)">Адаптация к стилю атакующего (стаки, кап 5)</td><td data-en="up to ×0.85">до ×0.85</td><td data-en="up to ×0.85">до ×0.85</td></tr>
+            <tr><td data-en="Strain threshold (forced close)">Порог напряжения (принудительное закрытие)</td><td>100</td><td>160</td></tr>
+            <tr><td data-en="Blindness after a forced close">Слепота после принудительного закрытия</td><td data-en="200 ticks">200 тиков</td><td data-en="100 ticks">100 тиков</td></tr>
+            <tr><td data-en="Blindness on exceeding the strain threshold">Слепота при превышении порога напряжения</td><td data-en="40 ticks">40 тиков</td><td data-en="80 ticks">80 тиков</td></tr>
+            <tr><td data-en="Susanoo: shield pool / shield regen">Сусаноо: щит-пул / реген щита</td><td data-en="40 HP / 2 HP·s">40 HP / 2 HP-с</td><td data-en="160 HP / 6 HP·s">160 HP / 6 HP-с</td></tr>
+            <tr><td data-en="Amaterasu: flame duration / damage per hit">Аматэрасу: длительность пламени / урон за удар</td><td data-en="6 min / 3">6 мин / 3</td><td data-en="14 min / 5">14 мин / 5</td></tr>
+            <tr><td data-en="Tsukuyomi: damage / range">Цукуёми: урон / дальность</td><td data-en="6 / 12 blocks">6 / 12 блоков</td><td data-en="9 / 30 blocks">9 / 30 блоков</td></tr>
+            <tr><td data-en="Izanagi: cooldown">Идзанаги: КД</td><td data-en="6000 ticks">6000 тиков</td><td data-en="3600 ticks">3600 тиков</td></tr>
+            <tr><td data-en="Kamui: sealing timer (mastery multiplier)">Камуи: таймер заточения (множитель освоения)</td><td>×0.5</td><td data-en="×2.0 (cap 600 s)">×2.0 (кап 600 с)</td></tr>
+            <tr><td data-en="Bound shuriken: damage">Кованый сюрикен: урон</td><td>×1</td><td>×1.5</td></tr>
           </tbody>
         </table>
       </div>
-      <p class="small muted">
+      <p class="small muted" data-en-html="The Mangekyo techniques and Kamui are links only: <a href=&quot;techniques/susanoo.html&quot;>Susanoo</a>, <a href=&quot;techniques/amaterasu.html&quot;>Amaterasu</a>, <a href=&quot;techniques/tsukuyomi.html&quot;>Tsukuyomi</a>, <a href=&quot;techniques/izanagi.html&quot;>Izanagi</a>, <a href=&quot;techniques/kotoamatsukami.html&quot;>Kotoamatsukami</a>, <a href=&quot;techniques/kamui.html&quot;>Kamui</a>.">
         Мангекё-техники и Камуи — только ссылки:
         <a href="techniques/susanoo.html">Сусаноо</a>,
         <a href="techniques/amaterasu.html">Аматэрасу</a>,
@@ -195,15 +198,15 @@
     </section>
 
     <section id="upkeep">
-      <h2>Удержание, цена, усталость</h2>
-      <p>
+      <h2 data-en="Upkeep, price, fatigue">Удержание, цена, усталость</h2>
+      <p data-en-html="The eye's upkeep is a growing <code>ModeResourceCurve</code>: base <strong>0.10%</strong> of maximum chakra, ramp <strong>0.00328%/s</strong>, tau 60 s; the one-time opening fee and the 20-tick regen delay remain. Mastery slows the growth but does not make the eye free: at 100% mastery the upkeep window is <strong>×5</strong> (on the reference build of 1200 chakra, regen 23.6/s, 19 clones — 10:06 → 50:30).">
         Удержание глаза — растущая кривая <code>ModeResourceCurve</code>: база <strong>0.10 %</strong>
         максимума чакры, рампа <strong>0.00328 %/с</strong>, tau 60 с; разовая плата за открытие и
         задержка регена 20 тиков сохраняются. Освоение замедляет рост, но не делает глаз бесплатным:
         на 100 % освоения окно удержания <strong>×5</strong> (на эталонной сборке 1200 чакры,
         реген 23.6/с, 19 клонов — 10:06 → 50:30).
       </p>
-      <p>
+      <p data-en-html="«Fatigue» here is <strong>strain</strong>: it builds up with Mangekyo casts (Susanoo, Amaterasu, Kagutsuchi, Tsukuyomi, Izanagi, Kotoamatsukami). On exceeding the threshold (100–160 by mastery) the Sharingan and Susanoo force-close, with blindness 200→100 ticks; the strain cools down if there were no casts for 100 ticks. Susanoo burns out not by the clock but by accumulated strain: the threshold is 120 seconds of strain on a fresh Sharingan and 300 at full mastery; the upkeep is bounded by the chakra curve.">
         «Усталость» здесь — <strong>напряжение</strong> (strain): копится за Мангекё-касты
         (Сусаноо, Аматэрасу, Кагуцути, Цукуёми, Идзанаги, Котоамацуками). При превышении порога
         (100–160 по освоению) Шаринган и Сусаноо принудительно закрываются, слепота 200→100 тиков;
@@ -211,21 +214,21 @@
         накопленному напряжению: порог 120 секунд напряжения на свежем Шарингане и 300 на полном
         освоении; удержание ограничивает чакровая кривая.
       </p>
-      <p class="small muted">
+      <p class="small muted" data-en-html="The general mode-upkeep rules are in the <a href=&quot;modes.html#table&quot;>summary table</a>; the percentage mode damage and its config are on <a href=&quot;mode-damage.html&quot;>Mode damage</a>.">
         Общие правила удержания режимов — <a href="modes.html#table">сводная таблица</a>;
         процентный урон режимов и его конфиг — <a href="mode-damage.html">«Урон режимов»</a>.
       </p>
     </section>
 
     <section id="play">
-      <h2>Как это играется</h2>
-      <p>
+      <h2 data-en="How it plays">Как это играется</h2>
+      <p data-en="The basic loop: keep the eye open in a fight — foresight cancels 25–35% of incoming damage, and after each «read» attack a 10-tick window opens in which the next hit is fully canceled. This is the cheapest protection in the game: the only price is the upkeep chakra, no HP is spent. Against a single aggressive mob the adaptation stacks up to ×0.85 over 5 stacks.">
         Базовый цикл: держи глаз открытым в бою — предвидение гасит 25–35 % входящего урона, а после
         каждой «прочитанной» атаки открывается 10-тиковое окно, в котором следующий удар полностью
         отменяется. Это самая дешёвая защита в игре: плата только в чакре удержания, HP не тратится.
         Против одного агрессивного моба адаптация складывается до ×0.85 за 5 стаков.
       </p>
-      <p>
+      <p data-en-html="The Mangekyo line is burst and control, not sustained DPS: Susanoo (the 40–160 HP shield is spent after armour, like health; one hit is capped at 25% of max HP, with Kagutsuchi — 10%), Amaterasu (black flame 6–14 min, not extinguished by water), Tsukuyomi (immobilizes the target and blocks healing), Izanagi (a one-time rescue from a fatal hit). The price is strain: the more often you cast Mangekyo, the faster the eye itself closes. The alternative is cloaks and the Gates: they give a damage percentage but pay with chakra/HP; the Sharingan gives survival and control, not damage.">
         Мангекё-линия — это burst и контроль, а не sustained DPS: Сусаноо (щит 40–160 HP тратится
         после брони, как здоровье; потолок одного удара 25 % макс. HP, с Кагуцути — 10 %), Аматэрасу
         (чёрное пламя 6–14 мин, не гасится водой), Цукуёми (обездвиживает
@@ -237,14 +240,14 @@
     </section>
 
     <section id="clones">
-      <h2>Клоны и друзья</h2>
-      <p>
+      <h2 data-en="Clones and friends">Клоны и друзья</h2>
+      <p data-en-html="Combat clones inherit the caster's open eyes: the eye aura, the capacity (for the Rinnegan — +60 chakra is synchronized), the Sharingan foresight and evasion logic are mirrored on the clone (<code>CloneModes</code>, a mirror of <code>SharinganEvents</code>). Worker shifts do not carry the combat aura, but they inherit speed and step from the caster's modes (<code>WorkerHaste</code>).">
         Боевые клоны наследуют открытые глаза кастера: аура глаза, ёмкость (для Риннегана — +60
         чакры синхронизируется), логика предвидения и уклонения Шарингана повторяется на клоне
         (<code>CloneModes</code>, зеркало <code>SharinganEvents</code>). Рабочие смены боевую ауру
         не носят, но скорость и шаг наследуют от режимов кастера (<code>WorkerHaste</code>).
       </p>
-      <p>
+      <p data-en-html="Friends: Amaterasu does not set friends on fire (a <code>Friends.areFriends</code> check in <code>AmaterasuEvents</code>); Kamui does pull friends in, and with Kamui unlocked a friend can get out on their own; Izanagi, Kotoamatsukami and Tsukuyomi do not take friend targets. The foresight passives trigger on hits from non-players, so they do not protect the caster-clone from its own hits.">
         Друзья: Аматэрасу друзей не поджигает (проверка <code>Friends.areFriends</code> в
         <code>AmaterasuEvents</code>); Камуи затягивает друзей, и при разблокированном Камуи друг
         может выйти сам; Идзанаги, Котоамацуками и Цукуёми цели-друзей не берут. Пассивки предвидения
@@ -253,18 +256,18 @@
     </section>
 
     <section id="next">
-      <h2>Что открывается дальше</h2>
+      <h2 data-en="What opens next">Что открывается дальше</h2>
       <ul>
-        <li><strong><a href="techniques/rinnegan.html">Риннеган</a></strong> — следующий глаз пути.
+        <li data-en-html="<strong><a href=&quot;techniques/rinnegan.html&quot;>Rinnegan</a></strong> — the next eye of the path. Per the code: it requires the Sharingan <em>and</em> any Mangekyo technique (Tsukuyomi / Susanoo / Izanagi / Izanami); with hard progression — the <strong>End Dragon</strong> milestone. The <code>scroll_rinnegan</code> scroll (base — Sharingan) is in the game: End city vaults, the level-5 librarian for 80 emeralds, the wandering trader for 96; the tree node itself is not scroll-gated."><strong><a href="techniques/rinnegan.html">Риннеган</a></strong> — следующий глаз пути.
           По коду: нужно изучить Шаринган <em>и</em> любую Мангекё-технику (Цукуёми / Сусаноо /
           Идзанаги / Идзанами); при жёсткой прогрессии — веха <strong>Дракон Края</strong>.
           Свиток <code>scroll_rinnegan</code> (база — Шаринган) есть в игре: сокровищницы городов
           Энда, библиотекарь 5-го уровня за 80 изумрудов, странствующий торговец за 96; сам узел
           дерева свиток-гейтом не является.</li>
-        <li><strong><a href="techniques/six_paths_mode.html">Режим Шести Путей</a></strong> —
+        <li data-en-html="<strong><a href=&quot;techniques/six_paths_mode.html&quot;>Six Paths Mode</a></strong> — the peak: it requires a learned Rinnegan or Tenseigan and the eye active, 100 senjin (75 with Sage Mode open), the <code>six_paths_dragon</code> + <code>warden_six_paths</code> milestones."><strong><a href="techniques/six_paths_mode.html">Режим Шести Путей</a></strong> —
           вершина: требует изученный Риннеган или Тенсейган и активный этот глаз, 100 сенина
           (75 при открытом Мудреце), вехи <code>six_paths_dragon</code> + <code>warden_six_paths</code>.</li>
-        <li><strong>Камуи и фазовое тело</strong> уже внутри этого пути (узел <code>space_kamui</code>
+        <li data-en-html="<strong>Kamui and the phasing body</strong> are already inside this path (the <code>space_kamui</code> node requires a learned Sharingan; the Kamui phases are the <strong>End Guardian</strong> milestone)."><strong>Камуи и фазовое тело</strong> уже внутри этого пути (узел <code>space_kamui</code>
           требует изученного Шарингана; камуи-фазы — веха <strong>Страж Края</strong>).</li>
       </ul>
     </section>
@@ -275,42 +278,43 @@
 <footer class="site-foot">
   <div class="site-foot__inner">
     <div class="site-foot__col">
-      <div class="site-foot__title">Вики</div>
-      <a href="index.html">Обзор</a>
-      <a href="install.html">Установка</a>
-      <a href="basics.html">Основы</a>
-      <a href="techniques.html">Техники</a>
+      <div class="site-foot__title" data-en="Wiki">Вики</div>
+      <a href="index.html" data-en="Overview">Обзор</a>
+      <a href="install.html" data-en="Installation">Установка</a>
+      <a href="basics.html" data-en="Basics">Основы</a>
+      <a href="techniques.html" data-en="Techniques">Техники</a>
     </div>
     <div class="site-foot__col">
-      <div class="site-foot__title">Режимы</div>
-      <a href="modes.html">Сравнение режимов</a>
-      <a href="mode-damage.html">Урон режимов</a>
+      <div class="site-foot__title" data-en="Modes">Режимы</div>
+      <a href="modes.html" data-en="Mode comparison">Сравнение режимов</a>
+      <a href="mode-damage.html" data-en="Mode damage">Урон режимов</a>
     </div>
     <div class="site-foot__col">
-      <div class="site-foot__title">Развитие</div>
-      <a href="clones.html">Клоны и рабочие</a>
-      <a href="skills.html">Дерево скилов</a>
-      <a href="mastery.html">Освоение</a>
+      <div class="site-foot__title" data-en="Progression">Развитие</div>
+      <a href="clones.html" data-en="Clones and workers">Клоны и рабочие</a>
+      <a href="skills.html" data-en="Skill tree">Дерево скилов</a>
+      <a href="mastery.html" data-en="Mastery">Освоение</a>
     </div>
     <div class="site-foot__col">
-      <div class="site-foot__title">Справочник</div>
-      <a href="items.html">Предметы и рецепты</a>
-      <a href="enchantments.html">Зачарования</a>
-      <a href="world.html">Мир и Камуи</a>
-      <a href="structures.html">Постройки</a>
-      <a href="config.html">Настройки</a>
-      <a href="faq.html">Вопросы</a>
+      <div class="site-foot__title" data-en="Reference">Справочник</div>
+      <a href="items.html" data-en="Items and recipes">Предметы и рецепты</a>
+      <a href="enchantments.html" data-en="Enchantments">Зачарования</a>
+      <a href="world.html" data-en="World and Kamui">Мир и Камуи</a>
+      <a href="structures.html" data-en="Structures">Постройки</a>
+      <a href="config.html" data-en="Settings">Настройки</a>
+      <a href="faq.html" data-en="FAQ">Вопросы</a>
     </div>
     <div class="site-foot__col">
-      <div class="site-foot__title">Ссылки</div>
-      <a href="https://github.com/StandarterDF/Naruto-Mod" rel="noopener">Исходники форка</a>
-      <a href="https://github.com/sekwah41/Naruto-Mod" rel="noopener">Оригинал Sekwah</a>
+      <div class="site-foot__title" data-en="Links">Ссылки</div>
+      <a href="https://github.com/StandarterDF/Naruto-Mod" rel="noopener" data-en="Fork sources">Исходники форка</a>
+      <a href="https://github.com/sekwah41/Naruto-Mod" rel="noopener" data-en="Sekwah original">Оригинал Sekwah</a>
     </div>
   </div>
   <div class="site-foot__tail">
-    Naruto Mod 1.9.0 · Minecraft 1.20.1 · Forge 47.1.62. Вики собрана по коду мода; на серверах
-    с изменённым конфигом числа могут отличаться.
-    <div>Обновлено: 26.12.2026</div>
+    <span data-en="Naruto Mod 2.0.0 · Minecraft 1.20.1 · Forge 47.1.62. This wiki is built from the mod code; servers
+    with a changed config may have different numbers.">Naruto Mod 2.0.0 · Minecraft 1.20.1 · Forge 47.1.62. Вики собрана по коду мода; на серверах
+    с изменённым конфигом числа могут отличаться.</span>
+    <div><span data-en="Updated: 30.12.2026">Обновлено: 30.12.2026</span></div>
   </div>
 </footer>
 <!-- FOOT:END -->

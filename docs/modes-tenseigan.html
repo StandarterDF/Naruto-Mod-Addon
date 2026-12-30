@@ -3,120 +3,123 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Тенсейган — путь глаза — Naruto Mod</title>
+<title data-en="Tenseigan — the eye path — Naruto Mod">Тенсейган — путь глаза — Naruto Mod</title>
 <meta name="description" content="Путь Тенсейгана: как открыть глаз, чакра-режим (полёт, −25 % урона, сферы истины), гравитационные техники по освоению, удержание, клоны и что открывается дальше.">
 <meta name="theme-color" content="#0d0e12">
 <link rel="icon" type="image/png" href="assets/favicon.png">
 <link rel="apple-touch-icon" href="assets/favicon.png">
-<link rel="stylesheet" href="style.css?v=9e6f9d0e">
+<link rel="stylesheet" href="style.css?v=cf790d0f">
 <script src="app.js" defer></script>
 </head>
 <body>
-<a class="skip-link" href="#main">К содержимому</a>
+<a class="skip-link" href="#main" data-en="Skip to content">К содержимому</a>
 
 <!-- NAV:START -->
 <header class="site-head">
   <div class="site-head__inner">
     <a class="brand" href="index.html">
       <span class="brand__mark" aria-hidden="true">忍</span>
-      <span>Naruto Mod<span class="brand__sub">1.20.1 / Forge · вики форка</span></span>
+      <span>Naruto Mod<span class="brand__sub" data-en="fork wiki">1.20.1 / Forge · вики форка</span></span>
     </a>
     <span class="site-head__spacer"></span>
-    <a class="head-link" href="techniques.html">Техники</a>
-    <a class="head-link" href="skills.html">Скилы</a>
-    <a class="head-link" href="faq.html">FAQ</a>
+    <a class="head-link" href="techniques.html" data-en="Techniques">Техники</a>
+    <a class="head-link" href="skills.html" data-en="Skills">Скилы</a>
+    <a class="head-link" href="faq.html" data-en="FAQ">FAQ</a>
     <div class="search" id="search">
       <div class="search__field">
         <span class="search__glyph" aria-hidden="true">⌕</span>
-        <input class="search__input" id="search-input" type="search" placeholder="Поиск: клоны, камуи, рецепт…" autocomplete="off" spellcheck="false" aria-label="Поиск по вики">
+        <input class="search__input" id="search-input" type="search" placeholder="Поиск: клоны, камуи, рецепт…" data-en-placeholder="Search: clones, Kamui, recipes…" autocomplete="off" spellcheck="false" aria-label="Поиск по вики" data-en-aria-label="Search the wiki">
         <span class="search__hint">Ctrl K</span>
       </div>
-      <div class="search__panel" id="search-panel" role="listbox" aria-label="Результаты поиска"></div>
+      <div class="search__panel" id="search-panel" role="listbox" aria-label="Результаты поиска" data-en-aria-label="Search results"></div>
     </div>
+    <button class="lang-toggle" id="lang-toggle" type="button" aria-label="Switch language">RU</button>
+    <script src="i18n.js" defer></script>
   </div>
 </header>
 <!-- NAV:END -->
 
 <div class="layout">
   <!-- SIDE:START -->
-<aside class="side" aria-label="Разделы вики">
+<aside class="side" aria-label="Разделы вики" data-en-aria-label="Wiki sections">
     <nav>
       <div class="side__group">
-        <div class="side__label">Старт</div>
-        <a class="side__link" href="start.html">Первые 15 минут</a>
-        <a class="side__link" href="install.html">Установка</a>
-        <a class="side__link" href="get-techniques.html">Как получить технику</a>
-        <a class="side__link" href="index.html">Обзор</a>
+        <div class="side__label" data-en="Start">Старт</div>
+        <a class="side__link" href="start.html" data-en="First 15 minutes">Первые 15 минут</a>
+        <a class="side__link" href="install.html" data-en="Installation">Установка</a>
+        <a class="side__link" href="mods.html" data-en="Which mods">Какие моды</a>
+        <a class="side__link" href="get-techniques.html" data-en="How to get a technique">Как получить технику</a>
+        <a class="side__link" href="index.html" data-en="Overview">Обзор</a>
       </div>
       <div class="side__group">
-        <div class="side__label">Играть</div>
-        <a class="side__link" href="basics.html">Основы</a>
-        <a class="side__link" href="techniques.html">Техники</a>
-        <a class="side__link" href="clones.html">Клоны и рабочие</a>
+        <div class="side__label" data-en="Play">Играть</div>
+        <a class="side__link" href="basics.html" data-en="Basics">Основы</a>
+        <a class="side__link" href="techniques.html" data-en="Techniques">Техники</a>
+        <a class="side__link" href="clones.html" data-en="Clones and workers">Клоны и рабочие</a>
       </div>
       <div class="side__group">
-        <div class="side__label">Пути и режимы</div>
-        <a class="side__link" href="modes-sharingan.html">Шаринган</a>
-        <a class="side__link" href="modes-byakugan.html">Бьякуган</a>
-        <a class="side__link" href="modes-rinnegan.html">Риннеган</a>
-        <a class="side__link is-active" href="modes-tenseigan.html" aria-current="page">Тенсейган</a>
-        <a class="side__link" href="modes-senrigan.html">Сенриган</a>
-        <a class="side__link" href="modes-dharma.html">Глаз Дхармы</a>
-        <a class="side__link" href="modes.html">Сравнение режимов</a>
-        <a class="side__link" href="mode-damage.html">Урон режимов</a>
+        <div class="side__label" data-en="Paths and modes">Пути и режимы</div>
+        <a class="side__link" href="modes-sharingan.html" data-en="Sharingan">Шаринган</a>
+        <a class="side__link" href="modes-byakugan.html" data-en="Byakugan">Бьякуган</a>
+        <a class="side__link" href="modes-rinnegan.html" data-en="Rinnegan">Риннеган</a>
+        <a class="side__link is-active" href="modes-tenseigan.html" aria-current="page" data-en="Tenseigan">Тенсейган</a>
+        <a class="side__link" href="modes-senrigan.html" data-en="Senrigan">Сенриган</a>
+        <a class="side__link" href="modes-dharma.html" data-en="Dharma Eye">Глаз Дхармы</a>
+        <a class="side__link" href="modes.html" data-en="Mode comparison">Сравнение режимов</a>
+        <a class="side__link" href="mode-damage.html" data-en="Mode damage">Урон режимов</a>
       </div>
       <div class="side__group">
-        <div class="side__label">Развитие</div>
-        <a class="side__link" href="skills.html">Дерево скилов</a>
-        <a class="side__link" href="mastery.html">Освоение</a>
+        <div class="side__label" data-en="Progression">Развитие</div>
+        <a class="side__link" href="skills.html" data-en="Skill tree">Дерево скилов</a>
+        <a class="side__link" href="mastery.html" data-en="Mastery">Освоение</a>
       </div>
       <div class="side__group">
-        <div class="side__label">Справочник</div>
-        <a class="side__link" href="items.html">Предметы и рецепты</a>
-        <a class="side__link" href="enchantments.html">Зачарования</a>
-        <a class="side__link" href="world.html">Мир и Камуи</a>
-        <a class="side__link" href="structures.html">Постройки</a>
-        <a class="side__link" href="config.html">Настройки сервера</a>
-        <a class="side__link" href="faq.html">Вопросы</a>
+        <div class="side__label" data-en="Reference">Справочник</div>
+        <a class="side__link" href="items.html" data-en="Items and recipes">Предметы и рецепты</a>
+        <a class="side__link" href="enchantments.html" data-en="Enchantments">Зачарования</a>
+        <a class="side__link" href="world.html" data-en="World and Kamui">Мир и Камуи</a>
+        <a class="side__link" href="structures.html" data-en="Structures">Постройки</a>
+        <a class="side__link" href="config.html" data-en="Server settings">Настройки сервера</a>
+        <a class="side__link" href="faq.html" data-en="FAQ">Вопросы</a>
       </div>
     </nav>
-    <p class="side__note">Версия мода <strong>1.9.0</strong> · Minecraft 1.20.1 · Forge 47.1.62.<br>Числа на страницах — из кода, а не из старых версий.</p>
+    <p class="side__note"><span data-en="Mod version 2.0.0 · Minecraft 1.20.1 · Forge 47.1.62. Numbers on the pages come from the code, not from old versions.">Версия мода <strong>2.0.0</strong> · Minecraft 1.20.1 · Forge 47.1.62.<br>Числа на страницах — из кода, а не из старых версий.</span></p>
   </aside>
 <!-- SIDE:END -->
 
   <main class="doc" id="main">
     <header class="doc__head">
-      <div class="doc__kicker">Игра · режимы</div>
-      <h1>Тенсейган — путь глаза</h1>
-      <p class="doc__lead">
+      <div class="doc__kicker" data-en="Play · modes">Игра · режимы</div>
+      <h1 data-en="Tenseigan — the eye path">Тенсейган — путь глаза</h1>
+      <p class="doc__lead" data-en-html="The Tenseigan is the only eye that is itself a chakra mode: while it is open — flight, Strength II, Speed I, incoming damage ×0.75, walking on water/lava and 9 Truth-Seeking Orbs. Plus the branch's gravity techniques (well, press, drill, flesh rupture, golden wheel). The tree branch is <strong>TENSEIGAN</strong>.">
         Тенсейган — единственный глаз, который сам является чакра-режимом: пока он открыт,
         полёт, Strength II, Speed I, входящий урон ×0.75, ходьба по воде/лаве и 9 сфер истины.
         Плюс гравитационные техники ветки (колодец, пресс, бур, разрыв плоти, золотое колесо).
         Ветка дерева — <strong>TENSEIGAN</strong>.
       </p>
       <div class="doc__meta">
-        <span>Стойка, комбо 331</span>
-        <span>Требует изученного Бьякугана</span>
-        <span>Конфиг: <code>dojutsu.tenseiganEnabled</code></span>
+        <span data-en="Stance, combo 331">Стойка, комбо 331</span>
+        <span data-en="Requires a learned Byakugan">Требует изученного Бьякугана</span>
+        <span data-en-html="Config: <code>dojutsu.tenseiganEnabled</code>">Конфиг: <code>dojutsu.tenseiganEnabled</code></span>
       </div>
     </header>
 
-    <nav class="page-toc" aria-label="На этой странице">
-      <div class="page-toc__title">На этой странице</div>
+    <nav class="page-toc" aria-label="На этой странице" data-en-aria-label="On this page">
+      <div class="page-toc__title" data-en="On this page">На этой странице</div>
       <ol>
-        <li class="toc-l2"><a href="#path">Что это за путь</a></li>
-        <li class="toc-l2"><a href="#open">Как открыть</a></li>
-        <li class="toc-l2"><a href="#effects">Что даёт режим</a></li>
-        <li class="toc-l2"><a href="#upkeep">Удержание, цена, усталость</a></li>
-        <li class="toc-l2"><a href="#play">Как это играется</a></li>
-        <li class="toc-l2"><a href="#clones">Клоны и друзья</a></li>
-        <li class="toc-l2"><a href="#next">Что открывается дальше</a></li>
+        <li class="toc-l2"><a href="#path" data-en="What this path is">Что это за путь</a></li>
+        <li class="toc-l2"><a href="#open" data-en="How to open it">Как открыть</a></li>
+        <li class="toc-l2"><a href="#effects" data-en="What the mode gives">Что даёт режим</a></li>
+        <li class="toc-l2"><a href="#upkeep" data-en="Upkeep, price, fatigue">Удержание, цена, усталость</a></li>
+        <li class="toc-l2"><a href="#play" data-en="How it plays">Как это играется</a></li>
+        <li class="toc-l2"><a href="#clones" data-en="Clones and friends">Клоны и друзья</a></li>
+        <li class="toc-l2"><a href="#next" data-en="What opens next">Что открывается дальше</a></li>
       </ol>
     </nav>
 
     <section id="path">
-      <h2>Что это за путь</h2>
-      <p>
+      <h2 data-en="What this path is">Что это за путь</h2>
+      <p data-en-html="The <strong>TENSEIGAN</strong> branch of the skill tree: the mode eye + 11 actives. The role: mobility and protection (flight, −25% incoming damage, the orbs swallow hits) plus gravity control. The branch techniques: <a href=&quot;techniques/gravity_well.html&quot;>Gravity Well</a>, telekinesis loot, projectile reflection, <a href=&quot;techniques/gravity_press.html&quot;>Press</a>, Zero Gravity, Orb Shot, Orb Cocoon, Golden Wheel, Flesh Rupture, Gravity Drill, Will of Otsutsuki.">
         Ветка <strong>TENSEIGAN</strong> дерева скилов: глаз-режим + 11 активов. Роль: мобильность
         и защита (полёт, −25 % входящего урона, сферы гасят удары) плюс гравитационный контроль.
         Техники ветки: <a href="techniques/gravity_well.html">гравитационный колодец</a>,
@@ -130,22 +133,22 @@
     </section>
 
     <section id="open">
-      <h2>Как открыть</h2>
+      <h2 data-en="How to open it">Как открыть</h2>
       <ul>
-        <li><strong>Требует изученного Бьякугана</strong>: узел <code>tenseigan_eye</code> (48 очков)
+        <li data-en-html="<strong>Requires a learned Byakugan</strong>: the <code>tenseigan_eye</code> node (48 points) stands on the <code>ability:byakugan</code> base — without a learned Byakugan the Tenseigan cannot be bought."><strong>Требует изученного Бьякугана</strong>: узел <code>tenseigan_eye</code> (48 очков)
           стоит на базе <code>ability:byakugan</code> — без изученного Бьякугана Тенсейган не купить.</li>
-        <li><strong>Свиток обязателен</strong> (узел в списке <code>SCROLL_GATED</code>):
+        <li data-en-html="<strong>The scroll is required</strong> (a node in the <code>SCROLL_GATED</code> list): <code>scroll_tenseigan</code> (base — Byakugan). Sources: End city vaults, the level-5 librarian for 80 emeralds, the wandering trader in rare trades for 96."><strong>Свиток обязателен</strong> (узел в списке <code>SCROLL_GATED</code>):
           <code>scroll_tenseigan</code> (база — Бьякуган). Источники: сокровищницы городов Энда,
           библиотекарь 5-го уровня за 80 изумрудов, странствующий торговец в редких сделках за 96.</li>
-        <li><strong>Вехи боссов:</strong> при жёсткой прогрессии — <strong>Иссушение</strong>.</li>
-        <li><strong>Конфиг:</strong> <code>dojutsu.tenseiganEnabled</code> (по умолчанию
+        <li data-en-html="Boss milestones: with hard progression — the <strong>Wither</strong>."><strong>Вехи боссов:</strong> при жёсткой прогрессии — <strong>Иссушение</strong>.</li>
+        <li data-en-html="<strong>Config:</strong> <code>dojutsu.tenseiganEnabled</code> (default <code>true</code>)."><strong>Конфиг:</strong> <code>dojutsu.tenseiganEnabled</code> (по умолчанию
           <code>true</code>).</li>
       </ul>
     </section>
 
     <section id="effects">
-      <h2>Что даёт режим</h2>
-      <p>
+      <h2 data-en="What the mode gives">Что даёт режим</h2>
+      <p data-en-html="The Tenseigan is an eye with a damage percentage of its own (the <a href=&quot;modes.html#table&quot;>summary table</a> row: «+40%, incoming ×0.75»). Below is what changes with mastery (0% → 100%). The numbers are from the code (<code>notes/modes/05</code>, checked against Java).">
         Тенсейган — глаз с процентом к урону сам по себе (строка
         <a href="modes.html#table">сводной таблицы</a>: «+40 %, входящий ×0.75»). Ниже — что
         меняется с освоением (0 % → 100 %). Числа из кода (<code>notes/modes/05</code>, сверено
@@ -153,21 +156,21 @@
       </p>
       <div class="tbl-wrap">
         <table class="tbl">
-          <thead><tr><th>Эффект</th><th>0 % освоения</th><th>100 % освоения</th></tr></thead>
+          <thead><tr><th data-en="Effect">Эффект</th><th data-en="0% mastery">0 % освоения</th><th data-en="100% mastery">100 % освоения</th></tr></thead>
           <tbody>
-            <tr><td>Входящий урон (базовый режим глаза)</td><td>×0.75</td><td>×0.75</td></tr>
-            <tr><td>Сферы истины: максимум / регенерация</td><td>9 / 1 сфера за 75 тиков</td><td>9 / 1 сфера за 75 тиков</td></tr>
-            <tr><td>Выстрел сферой (9 сфер): урон</td><td>135</td><td>315</td></tr>
-            <tr><td>Золотое колесо: урон за тик (линия 40)</td><td>6</td><td>9</td></tr>
-            <tr><td>Разрыв плоти: доля текущего HP (кап)</td><td>25 % (кап 25 PvE / 8 PvP)</td><td>25 % (кап 25 / 8)</td></tr>
-            <tr><td>Воля Ооцуцуки: урон / скорость / макс. HP</td><td>+18 / +65 % / +40</td><td>+24 / +85 % / +60</td></tr>
-            <tr><td>Воля Ооцуцуки: входящий урон (складывается с −25 % глаза)</td><td>−20 %</td><td>−30 %</td></tr>
-            <tr><td>Воля Ооцуцуки: поглощение тяжёлого удара</td><td>≥25 % макс. HP → 1 сфера, ×0.5 урона, не чаще раза в 10 тиков</td><td>то же</td></tr>
-            <tr><td>Сферы гасят удар от тела (узел <code>truth_orbs</code>)</td><td>×0.5</td><td>×0.5</td></tr>
+            <tr><td data-en="Incoming damage (base eye mode)">Входящий урон (базовый режим глаза)</td><td>×0.75</td><td>×0.75</td></tr>
+            <tr><td data-en="Truth-Seeking Orbs: maximum / regeneration">Сферы истины: максимум / регенерация</td><td data-en="9 / 1 orb per 75 ticks">9 / 1 сфера за 75 тиков</td><td data-en="9 / 1 orb per 75 ticks">9 / 1 сфера за 75 тиков</td></tr>
+            <tr><td data-en="Orb Shot (9 orbs): damage">Выстрел сферой (9 сфер): урон</td><td>135</td><td>315</td></tr>
+            <tr><td data-en="Golden Wheel: damage per tick (line 40)">Золотое колесо: урон за тик (линия 40)</td><td>6</td><td>9</td></tr>
+            <tr><td data-en="Flesh Rupture: share of current HP (cap)">Разрыв плоти: доля текущего HP (кап)</td><td data-en="25% (cap 25 PvE / 8 PvP)">25 % (кап 25 PvE / 8 PvP)</td><td data-en="25% (cap 25 / 8)">25 % (кап 25 / 8)</td></tr>
+            <tr><td data-en="Will of Otsutsuki: damage / speed / max HP">Воля Ооцуцуки: урон / скорость / макс. HP</td><td>+18 / +65 % / +40</td><td>+24 / +85 % / +60</td></tr>
+            <tr><td data-en="Will of Otsutsuki: incoming damage (stacks with the eye's −25%)">Воля Ооцуцуки: входящий урон (складывается с −25 % глаза)</td><td>−20 %</td><td>−30 %</td></tr>
+            <tr><td data-en="Will of Otsutsuki: heavy-hit absorption">Воля Ооцуцуки: поглощение тяжёлого удара</td><td data-en="≥25% max HP → 1 orb, ×0.5 damage, at most once every 10 ticks">≥25 % макс. HP → 1 сфера, ×0.5 урона, не чаще раза в 10 тиков</td><td data-en="the same">то же</td></tr>
+            <tr><td data-en="The orbs swallow a body hit (node <code>truth_orbs</code>)">Сферы гасят удар от тела (узел <code>truth_orbs</code>)</td><td>×0.5</td><td>×0.5</td></tr>
           </tbody>
         </table>
       </div>
-      <p class="small muted">
+      <p class="small muted" data-en="Passive mechanics of the branch (require the open eye): ender pearls and arrows fly straight; infinite double jump; a fall from more than 15 blocks → an area hit (damage = height × 2); closing the eye resets the orbs to 9, closes the reflection and the Will, and removes flight.">
         Пассивные механики ветки (требуют открытого глаза): эндер-перлы и стрелы летят по прямой;
         бесконечный двойной прыжок; падение с высоты > 15 блоков → удар по площади (урон = высота × 2);
         при закрытии глаза сферы сбрасываются до 9, отражение и Воля закрываются, полёт снимается.
@@ -175,34 +178,34 @@
     </section>
 
     <section id="upkeep">
-      <h2>Удержание, цена, усталость</h2>
-      <p>
+      <h2 data-en="Upkeep, price, fatigue">Удержание, цена, усталость</h2>
+      <p data-en-html="The most expensive stance among the eyes by ramp: the <code>ModeResourceCurve</code> — base <strong>0.28%</strong> of maximum chakra, ramp <strong>0.0055%/s</strong>, tau 180 s. At 100% mastery the base is cut to <strong>1/3</strong> — the upkeep window is <strong>×3</strong> (reference build: 1200 chakra, regen 23.6/s, 19 clones), but the drain growth stays unbounded: the eye closes sooner or later.">
         Самая дорогая стойка среди глаз по рампе: кривая <code>ModeResourceCurve</code> — база
         <strong>0.28 %</strong> максимума чакры, рампа <strong>0.0055 %/с</strong>, tau 180 с.
         На 100 % освоения база срезается до <strong>1/3</strong> — окно удержания <strong>×3</strong>
         (эталонная сборка: 1200 чакры, реген 23.6/с, 19 клонов), но рост дренажа остаётся
         бесконечным: глаз рано или поздно закрывается.
       </p>
-      <p>
+      <p data-en="The actives' price: well 45 (cooldown 300 t), press 35 (cooldown 160 t), cocoon 60 (cooldown 600 t), Orb Shot — 30 to open + 0.35/tick (cooldown 100 t), wheel 0.8/tick, flesh rupture 40 (cooldown 240 t), drill 0.4/tick, Will 1.0/tick. The orbs are a separate resource: a shot spends 1+ orb.">
         Плата активов: колодец 45 (КД 300 т), пресс 35 (КД 160 т), cocoon 60 (КД 600 т),
         выстрел сферой — 30 за открытие + 0.35/тик (КД 100 т), колесо 0.8/тик, разрыв плоти 40
         (КД 240 т), бур 0.4/тик, Воля 1.0/тик. Сферы — отдельный ресурс: выстрел тратит 1+ сферу.
       </p>
-      <p class="small muted">
+      <p class="small muted" data-en-html="The general mode-upkeep rules are in the <a href=&quot;modes.html#table&quot;>summary table</a>; the percentage mode damage and its config are on <a href=&quot;mode-damage.html&quot;>Mode damage</a>.">
         Общие правила удержания режимов — <a href="modes.html#table">сводная таблица</a>;
         процентный урон режимов и его конфиг — <a href="mode-damage.html">«Урон режимов»</a>.
       </p>
     </section>
 
     <section id="play">
-      <h2>Как это играется</h2>
-      <p>
+      <h2 data-en="How it plays">Как это играется</h2>
+      <p data-en-html="The basic loop: keep the eye open for flight, −25% incoming damage and 9 orbs. The orbs are both protection (they swallow any body hit at ×0.5 with the <code>truth_orbs</code> node, which with DR gives ~×0.375 down to the common floor of 0.35) and a combat resource: an Orb Shot on 9 orbs at full mastery — 315 damage with a radius of ~13. The Golden Wheel is a sustained beam of ~120–180 DPS along the line.">
         Базовый цикл: держи глаз открытым ради полёта, −25 % входящего урона и 9 сфер. Сферы —
         это и защита (гасят любой удар от тела на ×0.5 при узле <code>truth_orbs</code>, что с DR
         даёт ~×0.375 до общего пола 0.35), и боевой ресурс: выстрел сферой на 9 сферах при полном
         освоении — 315 урона с радиусом ~13. Золотое колесо — sustained-луч ~120–180 DPS по линии.
       </p>
-      <p>
+      <p data-en="The gravity set is control and drilling: the well pulls enemies in and explodes, the press pins them to the ground, the drill cuts a tunnel through stone. The Will of Otsutsuki is the branch's final stance: +18…24 damage, +65…85% speed, +40…60 max HP, −20…30% incoming, regeneration and saturation. The alternative is cloaks: they give a damage percentage but take the body slot; the Tenseigan takes no body slot and gives mobility. Note: the Tenseigan and the tailed cloak are incompatible — the cloak opened first closes the eye.">
         Гравитационный набор — контроль и бур: колодец притягивает врагов и взрывается, пресс
         прибивает к земле, бур режет туннель сквозь породу. Воля Ооцуцуки — стойка-финал ветки:
         +18…24 к урону, +65…85 % скорости, +40…60 к макс. HP, −20…30 % входящего, реген и насыщение.
@@ -213,13 +216,13 @@
     </section>
 
     <section id="clones">
-      <h2>Клоны и друзья</h2>
-      <p>
+      <h2 data-en="Clones and friends">Клоны и друзья</h2>
+      <p data-en-html="Combat clones inherit the caster's eye aura and capacity (<code>CloneModes</code>). Worker shifts do not carry the combat aura, but they inherit speed and step from the caster's modes (<code>WorkerHaste</code>).">
         Боевые клоны наследуют ауру глаза и ёмкость кастера (<code>CloneModes</code>). Рабочие
         смены боевую ауру не носят, но скорость и шаг наследуют от режимов кастера
         (<code>WorkerHaste</code>).
       </p>
-      <p>
+      <p data-en-html="The meteor-hit mechanic filters allies (<code>Friends.isOwnSide</code>): friends, pets, clones and teammates take neither damage nor knockback. The branch techniques strike hostile targets; projectile reflection and the cocoon work on the caster himself.">
         Механика метеоритного удара фильтрует союзников (<code>Friends.isOwnSide</code>): друзья,
         питомцы, клоны и сокомандники не получают ни урона, ни отбрасывания. Техники ветки бьют по
         враждебным целям; отражение снарядов и cocoon работают на самом кастере.
@@ -227,15 +230,15 @@
     </section>
 
     <section id="next">
-      <h2>Что открывается дальше</h2>
+      <h2 data-en="What opens next">Что открывается дальше</h2>
       <ul>
-        <li><strong><a href="techniques/six_paths_mode.html">Режим Шести Путей</a></strong> —
+        <li data-en-html="<strong><a href=&quot;techniques/six_paths_mode.html&quot;>Six Paths Mode</a></strong> — the peak: the Tenseigan is one of the two interchangeable bases of the mode (together with the Rinnegan). It requires a learned Tenseigan and the eye active, 100 senjin (75 with Sage Mode open), the <code>six_paths_dragon</code> + <code>warden_six_paths</code> milestones. Closing the eye ends the mode."><strong><a href="techniques/six_paths_mode.html">Режим Шести Путей</a></strong> —
           вершина: Тенсейган — одна из двух взаимозаменяемых баз режима (вместе с Риннеганом).
           Требует изученный Тенсейган и активный этот глаз, 100 сенина (75 при открытом Мудреце),
           вехи <code>six_paths_dragon</code> + <code>warden_six_paths</code>. Закрытие глаза
           завершает режим.</li>
-        <li><strong>Гудодама</strong> (бросок/щит/форма) требует уже открытый Шесть Путей.</li>
-        <li>Предыдущая ступень пути — <a href="modes-byakugan.html">Бьякуган</a> (нужен изученный
+        <li data-en-html="<strong>Truth-Seeking Orbs</strong> (launch/guard/form) require Six Paths already open."><strong>Гудодама</strong> (бросок/щит/форма) требует уже открытый Шесть Путей.</li>
+        <li data-en-html="The previous step of the path is the <a href=&quot;modes-byakugan.html&quot;>Byakugan</a> (a learned one is needed to buy the Tenseigan). Dharma and Senrigan are independent of the Tenseigan.">Предыдущая ступень пути — <a href="modes-byakugan.html">Бьякуган</a> (нужен изученный
           для покупки Тенсейгана). Дхарма и Сенриган независимы от Тенсейгана.</li>
       </ul>
     </section>
@@ -246,42 +249,43 @@
 <footer class="site-foot">
   <div class="site-foot__inner">
     <div class="site-foot__col">
-      <div class="site-foot__title">Вики</div>
-      <a href="index.html">Обзор</a>
-      <a href="install.html">Установка</a>
-      <a href="basics.html">Основы</a>
-      <a href="techniques.html">Техники</a>
+      <div class="site-foot__title" data-en="Wiki">Вики</div>
+      <a href="index.html" data-en="Overview">Обзор</a>
+      <a href="install.html" data-en="Installation">Установка</a>
+      <a href="basics.html" data-en="Basics">Основы</a>
+      <a href="techniques.html" data-en="Techniques">Техники</a>
     </div>
     <div class="site-foot__col">
-      <div class="site-foot__title">Режимы</div>
-      <a href="modes.html">Сравнение режимов</a>
-      <a href="mode-damage.html">Урон режимов</a>
+      <div class="site-foot__title" data-en="Modes">Режимы</div>
+      <a href="modes.html" data-en="Mode comparison">Сравнение режимов</a>
+      <a href="mode-damage.html" data-en="Mode damage">Урон режимов</a>
     </div>
     <div class="site-foot__col">
-      <div class="site-foot__title">Развитие</div>
-      <a href="clones.html">Клоны и рабочие</a>
-      <a href="skills.html">Дерево скилов</a>
-      <a href="mastery.html">Освоение</a>
+      <div class="site-foot__title" data-en="Progression">Развитие</div>
+      <a href="clones.html" data-en="Clones and workers">Клоны и рабочие</a>
+      <a href="skills.html" data-en="Skill tree">Дерево скилов</a>
+      <a href="mastery.html" data-en="Mastery">Освоение</a>
     </div>
     <div class="site-foot__col">
-      <div class="site-foot__title">Справочник</div>
-      <a href="items.html">Предметы и рецепты</a>
-      <a href="enchantments.html">Зачарования</a>
-      <a href="world.html">Мир и Камуи</a>
-      <a href="structures.html">Постройки</a>
-      <a href="config.html">Настройки</a>
-      <a href="faq.html">Вопросы</a>
+      <div class="site-foot__title" data-en="Reference">Справочник</div>
+      <a href="items.html" data-en="Items and recipes">Предметы и рецепты</a>
+      <a href="enchantments.html" data-en="Enchantments">Зачарования</a>
+      <a href="world.html" data-en="World and Kamui">Мир и Камуи</a>
+      <a href="structures.html" data-en="Structures">Постройки</a>
+      <a href="config.html" data-en="Settings">Настройки</a>
+      <a href="faq.html" data-en="FAQ">Вопросы</a>
     </div>
     <div class="site-foot__col">
-      <div class="site-foot__title">Ссылки</div>
-      <a href="https://github.com/StandarterDF/Naruto-Mod" rel="noopener">Исходники форка</a>
-      <a href="https://github.com/sekwah41/Naruto-Mod" rel="noopener">Оригинал Sekwah</a>
+      <div class="site-foot__title" data-en="Links">Ссылки</div>
+      <a href="https://github.com/StandarterDF/Naruto-Mod" rel="noopener" data-en="Fork sources">Исходники форка</a>
+      <a href="https://github.com/sekwah41/Naruto-Mod" rel="noopener" data-en="Sekwah original">Оригинал Sekwah</a>
     </div>
   </div>
   <div class="site-foot__tail">
-    Naruto Mod 1.9.0 · Minecraft 1.20.1 · Forge 47.1.62. Вики собрана по коду мода; на серверах
-    с изменённым конфигом числа могут отличаться.
-    <div>Обновлено: 26.12.2026</div>
+    <span data-en="Naruto Mod 2.0.0 · Minecraft 1.20.1 · Forge 47.1.62. This wiki is built from the mod code; servers
+    with a changed config may have different numbers.">Naruto Mod 2.0.0 · Minecraft 1.20.1 · Forge 47.1.62. Вики собрана по коду мода; на серверах
+    с изменённым конфигом числа могут отличаться.</span>
+    <div><span data-en="Updated: 30.12.2026">Обновлено: 30.12.2026</span></div>
   </div>
 </footer>
 <!-- FOOT:END -->

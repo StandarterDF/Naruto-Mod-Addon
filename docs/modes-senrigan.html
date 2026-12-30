@@ -3,125 +3,128 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Сенриган — путь глаза — Naruto Mod</title>
+<title data-en="Senrigan — the eye path — Naruto Mod">Сенриган — путь глаза — Naruto Mod</title>
 <meta name="description" content="Путь Сенригана: как открыть глаз, пассивки удачи и судьбы, активные техники (взор, фрикам, полёт, наводка), удержание, клоны и что открывается дальше.">
 <meta name="theme-color" content="#0d0e12">
 <link rel="icon" type="image/png" href="assets/favicon.png">
 <link rel="apple-touch-icon" href="assets/favicon.png">
-<link rel="stylesheet" href="style.css?v=9e6f9d0e">
+<link rel="stylesheet" href="style.css?v=cf790d0f">
 <script src="app.js" defer></script>
 </head>
 <body>
-<a class="skip-link" href="#main">К содержимому</a>
+<a class="skip-link" href="#main" data-en="Skip to content">К содержимому</a>
 
 <!-- NAV:START -->
 <header class="site-head">
   <div class="site-head__inner">
     <a class="brand" href="index.html">
       <span class="brand__mark" aria-hidden="true">忍</span>
-      <span>Naruto Mod<span class="brand__sub">1.20.1 / Forge · вики форка</span></span>
+      <span>Naruto Mod<span class="brand__sub" data-en="fork wiki">1.20.1 / Forge · вики форка</span></span>
     </a>
     <span class="site-head__spacer"></span>
-    <a class="head-link" href="techniques.html">Техники</a>
-    <a class="head-link" href="skills.html">Скилы</a>
-    <a class="head-link" href="faq.html">FAQ</a>
+    <a class="head-link" href="techniques.html" data-en="Techniques">Техники</a>
+    <a class="head-link" href="skills.html" data-en="Skills">Скилы</a>
+    <a class="head-link" href="faq.html" data-en="FAQ">FAQ</a>
     <div class="search" id="search">
       <div class="search__field">
         <span class="search__glyph" aria-hidden="true">⌕</span>
-        <input class="search__input" id="search-input" type="search" placeholder="Поиск: клоны, камуи, рецепт…" autocomplete="off" spellcheck="false" aria-label="Поиск по вики">
+        <input class="search__input" id="search-input" type="search" placeholder="Поиск: клоны, камуи, рецепт…" data-en-placeholder="Search: clones, Kamui, recipes…" autocomplete="off" spellcheck="false" aria-label="Поиск по вики" data-en-aria-label="Search the wiki">
         <span class="search__hint">Ctrl K</span>
       </div>
-      <div class="search__panel" id="search-panel" role="listbox" aria-label="Результаты поиска"></div>
+      <div class="search__panel" id="search-panel" role="listbox" aria-label="Результаты поиска" data-en-aria-label="Search results"></div>
     </div>
+    <button class="lang-toggle" id="lang-toggle" type="button" aria-label="Switch language">RU</button>
+    <script src="i18n.js" defer></script>
   </div>
 </header>
 <!-- NAV:END -->
 
 <div class="layout">
   <!-- SIDE:START -->
-<aside class="side" aria-label="Разделы вики">
+<aside class="side" aria-label="Разделы вики" data-en-aria-label="Wiki sections">
     <nav>
       <div class="side__group">
-        <div class="side__label">Старт</div>
-        <a class="side__link" href="start.html">Первые 15 минут</a>
-        <a class="side__link" href="install.html">Установка</a>
-        <a class="side__link" href="get-techniques.html">Как получить технику</a>
-        <a class="side__link" href="index.html">Обзор</a>
+        <div class="side__label" data-en="Start">Старт</div>
+        <a class="side__link" href="start.html" data-en="First 15 minutes">Первые 15 минут</a>
+        <a class="side__link" href="install.html" data-en="Installation">Установка</a>
+        <a class="side__link" href="mods.html" data-en="Which mods">Какие моды</a>
+        <a class="side__link" href="get-techniques.html" data-en="How to get a technique">Как получить технику</a>
+        <a class="side__link" href="index.html" data-en="Overview">Обзор</a>
       </div>
       <div class="side__group">
-        <div class="side__label">Играть</div>
-        <a class="side__link" href="basics.html">Основы</a>
-        <a class="side__link" href="techniques.html">Техники</a>
-        <a class="side__link" href="clones.html">Клоны и рабочие</a>
+        <div class="side__label" data-en="Play">Играть</div>
+        <a class="side__link" href="basics.html" data-en="Basics">Основы</a>
+        <a class="side__link" href="techniques.html" data-en="Techniques">Техники</a>
+        <a class="side__link" href="clones.html" data-en="Clones and workers">Клоны и рабочие</a>
       </div>
       <div class="side__group">
-        <div class="side__label">Пути и режимы</div>
-        <a class="side__link" href="modes-sharingan.html">Шаринган</a>
-        <a class="side__link" href="modes-byakugan.html">Бьякуган</a>
-        <a class="side__link" href="modes-rinnegan.html">Риннеган</a>
-        <a class="side__link" href="modes-tenseigan.html">Тенсейган</a>
-        <a class="side__link is-active" href="modes-senrigan.html" aria-current="page">Сенриган</a>
-        <a class="side__link" href="modes-dharma.html">Глаз Дхармы</a>
-        <a class="side__link" href="modes.html">Сравнение режимов</a>
-        <a class="side__link" href="mode-damage.html">Урон режимов</a>
+        <div class="side__label" data-en="Paths and modes">Пути и режимы</div>
+        <a class="side__link" href="modes-sharingan.html" data-en="Sharingan">Шаринган</a>
+        <a class="side__link" href="modes-byakugan.html" data-en="Byakugan">Бьякуган</a>
+        <a class="side__link" href="modes-rinnegan.html" data-en="Rinnegan">Риннеган</a>
+        <a class="side__link" href="modes-tenseigan.html" data-en="Tenseigan">Тенсейган</a>
+        <a class="side__link is-active" href="modes-senrigan.html" aria-current="page" data-en="Senrigan">Сенриган</a>
+        <a class="side__link" href="modes-dharma.html" data-en="Dharma Eye">Глаз Дхармы</a>
+        <a class="side__link" href="modes.html" data-en="Mode comparison">Сравнение режимов</a>
+        <a class="side__link" href="mode-damage.html" data-en="Mode damage">Урон режимов</a>
       </div>
       <div class="side__group">
-        <div class="side__label">Развитие</div>
-        <a class="side__link" href="skills.html">Дерево скилов</a>
-        <a class="side__link" href="mastery.html">Освоение</a>
+        <div class="side__label" data-en="Progression">Развитие</div>
+        <a class="side__link" href="skills.html" data-en="Skill tree">Дерево скилов</a>
+        <a class="side__link" href="mastery.html" data-en="Mastery">Освоение</a>
       </div>
       <div class="side__group">
-        <div class="side__label">Справочник</div>
-        <a class="side__link" href="items.html">Предметы и рецепты</a>
-        <a class="side__link" href="enchantments.html">Зачарования</a>
-        <a class="side__link" href="world.html">Мир и Камуи</a>
-        <a class="side__link" href="structures.html">Постройки</a>
-        <a class="side__link" href="config.html">Настройки сервера</a>
-        <a class="side__link" href="faq.html">Вопросы</a>
+        <div class="side__label" data-en="Reference">Справочник</div>
+        <a class="side__link" href="items.html" data-en="Items and recipes">Предметы и рецепты</a>
+        <a class="side__link" href="enchantments.html" data-en="Enchantments">Зачарования</a>
+        <a class="side__link" href="world.html" data-en="World and Kamui">Мир и Камуи</a>
+        <a class="side__link" href="structures.html" data-en="Structures">Постройки</a>
+        <a class="side__link" href="config.html" data-en="Server settings">Настройки сервера</a>
+        <a class="side__link" href="faq.html" data-en="FAQ">Вопросы</a>
       </div>
     </nav>
-    <p class="side__note">Версия мода <strong>1.9.0</strong> · Minecraft 1.20.1 · Forge 47.1.62.<br>Числа на страницах — из кода, а не из старых версий.</p>
+    <p class="side__note"><span data-en="Mod version 2.0.0 · Minecraft 1.20.1 · Forge 47.1.62. Numbers on the pages come from the code, not from old versions.">Версия мода <strong>2.0.0</strong> · Minecraft 1.20.1 · Forge 47.1.62.<br>Числа на страницах — из кода, а не из старых версий.</span></p>
   </aside>
 <!-- SIDE:END -->
 
   <main class="doc" id="main">
     <header class="doc__head">
-      <div class="doc__kicker">Игра · режимы</div>
-      <h1>Сенриган — путь глаза</h1>
-      <p class="doc__lead">
+      <div class="doc__kicker" data-en="Play · modes">Игра · режимы</div>
+      <h1 data-en="Senrigan — the eye path">Сенриган — путь глаза</h1>
+      <p class="doc__lead" data-en-html="The Senrigan is an eye stance (combo <code>323</code>): utility and survival, not damage. Passively — Looting III, Fortune III, a trader discount, fate cancellation once every 30 minutes; actively — possession of a clone, free camera, flight, evasion, guidance, dominion over time and weather. The tree branch is <strong>SENRIGAN</strong>.">
         Сенриган — глаз-стойка (комбо <code>323</code>): утилита и выживание, а не урон.
         Пассивно — Looting III, Fortune III, скидка торговцев, отмена судьбы раз в 30 минут;
         активно — вселение в клона, фрикам, полёт, уклонение, наводка, власть над временем
         и погодой. Ветка дерева — <strong>SENRIGAN</strong>.
       </p>
       <div class="doc__meta">
-        <span>Стойка, комбо 323</span>
-        <span>Свиток обязателен</span>
-        <span>Конфиг: <code>senriganEnabled</code></span>
+        <span data-en="Stance, combo 323">Стойка, комбо 323</span>
+        <span data-en="Scroll required">Свиток обязателен</span>
+        <span data-en-html="Config: <code>senriganEnabled</code>">Конфиг: <code>senriganEnabled</code></span>
       </div>
     </header>
 
-    <nav class="page-toc" aria-label="На этой странице">
-      <div class="page-toc__title">На этой странице</div>
+    <nav class="page-toc" aria-label="На этой странице" data-en-aria-label="On this page">
+      <div class="page-toc__title" data-en="On this page">На этой странице</div>
       <ol>
-        <li class="toc-l2"><a href="#path">Что это за путь</a></li>
-        <li class="toc-l2"><a href="#open">Как открыть</a></li>
-        <li class="toc-l2"><a href="#effects">Что даёт режим</a></li>
-        <li class="toc-l2"><a href="#upkeep">Удержание, цена, усталость</a></li>
-        <li class="toc-l2"><a href="#play">Как это играется</a></li>
-        <li class="toc-l2"><a href="#clones">Клоны и друзья</a></li>
-        <li class="toc-l2"><a href="#next">Что открывается дальше</a></li>
+        <li class="toc-l2"><a href="#path" data-en="What this path is">Что это за путь</a></li>
+        <li class="toc-l2"><a href="#open" data-en="How to open it">Как открыть</a></li>
+        <li class="toc-l2"><a href="#effects" data-en="What the mode gives">Что даёт режим</a></li>
+        <li class="toc-l2"><a href="#upkeep" data-en="Upkeep, price, fatigue">Удержание, цена, усталость</a></li>
+        <li class="toc-l2"><a href="#play" data-en="How it plays">Как это играется</a></li>
+        <li class="toc-l2"><a href="#clones" data-en="Clones and friends">Клоны и друзья</a></li>
+        <li class="toc-l2"><a href="#next" data-en="What opens next">Что открывается дальше</a></li>
       </ol>
     </nav>
 
     <section id="path">
-      <h2>Что это за путь</h2>
-      <p>
+      <h2 data-en="What this path is">Что это за путь</h2>
+      <p data-en="The SENRIGAN branch of the skill tree: the eye + 9 actives. The role is reading the world and surviving: predicting loot, detecting traps, cancelling a fatal hit, possessing a clone, a free camera, attack guidance through walls.">
         Ветка <strong>SENRIGAN</strong> дерева скилов: глаз + 9 активов. Роль — чтение мира и
         выживание: предсказание лута, обнаружение ловушек, отмена смертельного удара, вселение
         в клона, свободная камера, наводка атак сквозь стены.
       </p>
-      <p>
+      <p data-en-html="The eye's passives (while open): fate cancellation (a fatal hit is cancelled once every 30 minutes — you stay at 1 HP and are knocked back 5 blocks; void and <code>/kill</code> are not stopped), Looting III, Fortune III, trader prices down to 1 item of the base currency, cancelling a paper bomb blast within radius 6, loot prediction (the mob's loot-table roll within radius 32 is bound for 5 minutes, at most 2048 records), night vision once every 20 ticks, removing invisibility within radius 32.">
         Пассивки глаза (пока открыт): отмена судьбы (смертельный удар отменяется один раз
         в 30 минут — остаёшься на 1 HP и отбрасываешься на 5 блоков; void и <code>/kill</code>
         не останавливаются), Looting III, Fortune III, цена у торговцев до 1 предмета базовой
@@ -129,7 +132,7 @@
         в радиусе 32 привязывается на 5 минут, максимум 2048 записей), ночное зрение раз в 20 тиков,
         снятие невидимости в радиусе 32.
       </p>
-      <p>
+      <p data-en-html="The active techniques: <a href=&quot;techniques/senrigan_sight.html&quot;>Senrigan Sight</a> (possession of your own clone, up to 128 blocks), <a href=&quot;techniques/senrigan_flight.html&quot;>Senrigan Flight</a>, evasion (projectiles pass through, blasts are swallowed, melee damage halved), Pulse (scanning containers/spawners/ores within radius 32), Fate's Mark and Fate's Step (teleport to the death mark, including between dimensions), Dominion of the World (time and weather), Guidance (attacks are redirected to the nearest creature in a ~30° cone within radius 32, through walls).">
         Активные техники: <a href="techniques/senrigan_sight.html">Взор</a> (вселение в свой клон,
         до 128 блоков), <a href="techniques/senrigan_flight.html">Полёт</a>,
         уклонение (снаряды проходят сквозь, взрывы поглощаются, рукопашной урон вдвое),
@@ -141,22 +144,22 @@
     </section>
 
     <section id="open">
-      <h2>Как открыть</h2>
+      <h2 data-en="How to open it">Как открыть</h2>
       <ul>
-        <li><strong>Свиток обязателен</strong> (узел в списке <code>SCROLL_GATED</code>):
+        <li data-en-html="<strong>The scroll is required</strong> (a node in the <code>SCROLL_GATED</code> list): <code>scroll_senrigan</code>, no base. The source is fishing (<code>loot_modifiers/scrolls_fishing_senrigan.json</code>)."><strong>Свиток обязателен</strong> (узел в списке <code>SCROLL_GATED</code>):
           <code>scroll_senrigan</code>, без базы. Источник — рыбалка
           (<code>loot_modifiers/scrolls_fishing_senrigan.json</code>).</li>
-        <li><strong>Дерево:</strong> ветка SENRIGAN, узел <code>senrigan_eye</code> (48 очков,
+        <li data-en-html="<strong>Tree:</strong> the SENRIGAN branch, node <code>senrigan_eye</code> (48 points, requires <code>senrigan_focus</code>, scroll-gated). All 9 branch actives are scroll-gated in the <code>SCROLL_GATED</code> list."><strong>Дерево:</strong> ветка SENRIGAN, узел <code>senrigan_eye</code> (48 очков,
           требует <code>senrigan_focus</code>, свиток-гейт). Все 9 активов ветки — свиток-гейт
           в списке <code>SCROLL_GATED</code>.</li>
-        <li><strong>Вехи боссов:</strong> нет.</li>
-        <li><strong>Конфиг:</strong> <code>senriganEnabled</code>.</li>
+        <li data-en="Boss milestones: none."><strong>Вехи боссов:</strong> нет.</li>
+        <li data-en-html="<strong>Config:</strong> <code>senriganEnabled</code>."><strong>Конфиг:</strong> <code>senriganEnabled</code>.</li>
       </ul>
     </section>
 
     <section id="effects">
-      <h2>Что даёт режим</h2>
-      <p>
+      <h2 data-en="What the mode gives">Что даёт режим</h2>
+      <p data-en-html="The eye stance gives no direct damage percentage (the <a href=&quot;modes.html#table&quot;>summary table</a> row: «their own passives»). Below are the key values (0% → 100% mastery; for the Senrigan the mastery scale barely affects anything — the effects are constant). The numbers are from the code (<code>notes/modes/06</code>, checked against Java).">
         Глаз-стойка прямого процента к урону не даёт (строка
         <a href="modes.html#table">сводной таблицы</a>: «свои пассивки»). Ниже — ключевые значения
         (0 % → 100 % освоения; у Сенригана шкала освоения почти ни на что не влияет — эффекты
@@ -164,56 +167,56 @@
       </p>
       <div class="tbl-wrap">
         <table class="tbl">
-          <thead><tr><th>Эффект</th><th>Значение</th></tr></thead>
+          <thead><tr><th data-en="Effect">Эффект</th><th data-en="Value">Значение</th></tr></thead>
           <tbody>
-            <tr><td>Отмена судьбы (смертельный удар)</td><td>1 раз в 30 минут; остаёшься на 1 HP</td></tr>
+            <tr><td data-en="Fate cancellation (fatal hit)">Отмена судьбы (смертельный удар)</td><td data-en="once every 30 minutes; you stay at 1 HP">1 раз в 30 минут; остаёшься на 1 HP</td></tr>
             <tr><td>Looting / Fortune</td><td>III / III</td></tr>
-            <tr><td>Предсказание лута: радиус / окно привязки / максимум записей</td><td>32 блока / 5 минут / 2048</td></tr>
-            <tr><td>Импульс: радиус / маркеры / контейнеры / структуры</td><td>32 блока / 1024 / 24 / 5×5 чанков</td></tr>
-            <tr><td>Взор: дальность вселения в клон</td><td>до 128 блоков</td></tr>
-            <tr><td>Фрикам: дальность камеры</td><td>до 50 блоков (тело уязвимо)</td></tr>
-            <tr><td>Полёт: плата</td><td>0.3/тик только пока тело реально в воздухе (полёт включён и ноги не на земле); ходьба, прыжок, падение, плавание и зелье левитации бесплатны</td></tr>
-            <tr><td>Уклонение: рукопашной урон</td><td>вдвое (падение/огонь не уклоняются)</td></tr>
-            <tr><td>Наводка: конус / радиус</td><td>~30° / 32 блока (сквозь стены)</td></tr>
+            <tr><td data-en="Loot prediction: radius / binding window / max records">Предсказание лута: радиус / окно привязки / максимум записей</td><td data-en="32 blocks / 5 minutes / 2048">32 блока / 5 минут / 2048</td></tr>
+            <tr><td data-en="Pulse: radius / markers / containers / structures">Импульс: радиус / маркеры / контейнеры / структуры</td><td data-en="32 blocks / 1024 / 24 / 5×5 chunks">32 блока / 1024 / 24 / 5×5 чанков</td></tr>
+            <tr><td data-en="Senrigan Sight: possession range">Взор: дальность вселения в клон</td><td data-en="up to 128 blocks">до 128 блоков</td></tr>
+            <tr><td data-en="Free camera: camera range">Фрикам: дальность камеры</td><td data-en="up to 50 blocks (the body is vulnerable)">до 50 блоков (тело уязвимо)</td></tr>
+            <tr><td data-en="Flight: price">Полёт: плата</td><td data-en="0.3/tick only while the body is really in the air (flight on and feet off the ground); walking, jumping, falling, swimming and the levitation potion are free">0.3/тик только пока тело реально в воздухе (полёт включён и ноги не на земле); ходьба, прыжок, падение, плавание и зелье левитации бесплатны</td></tr>
+            <tr><td data-en="Evasion: melee damage">Уклонение: рукопашной урон</td><td data-en="halved (fall/fire are not evaded)">вдвое (падение/огонь не уклоняются)</td></tr>
+            <tr><td data-en="Guidance: cone / radius">Наводка: конус / радиус</td><td data-en="~30° / 32 blocks (through walls)">~30° / 32 блока (сквозь стены)</td></tr>
           </tbody>
         </table>
       </div>
-      <p class="small muted">
+      <p class="small muted" data-en-html="A full hit cancel is the Kamui phase; the Senrigan and the free camera have none. Addon reductions cannot leave less than 35% of the original hit before armour (<code>DR_FLOOR = 0.35</code>).">
         Полная отмена удара — это Камуи-фаза; у Сенригана и фрикама её нет. Аддон-редукции не могут
         оставить меньше 35 % исходного удара до брони (<code>DR_FLOOR = 0.35</code>).
       </p>
     </section>
 
     <section id="upkeep">
-      <h2>Удержание, цена, усталость</h2>
-      <p>
+      <h2 data-en="Upkeep, price, fatigue">Удержание, цена, усталость</h2>
+      <p data-en-html="The eye's upkeep is a growing <code>ModeResourceCurve</code>: base <strong>0.08%</strong> of maximum chakra, ramp <strong>0.00260%/s</strong>, tau 60 s; chakra regeneration is delayed by 20 ticks. Mastery slows the growth but does not make the eye free: at 100% mastery the upkeep window is <strong>×3</strong> (reference build: 1200 chakra, regen 23.6/s, 19 clones); the Senrigan sub-stances paired with the eye are also ×3.">
         Удержание глаза — растущая кривая <code>ModeResourceCurve</code>: база <strong>0.08 %</strong>
         максимума чакры, рампа <strong>0.00260 %/с</strong>, tau 60 с; регенерация чакры задерживается
         на 20 тиков. Освоение замедляет рост, но не делает глаз бесплатным: на 100 % освоения окно
         удержания <strong>×3</strong> (эталонная сборка: 1200 чакры, реген 23.6/с, 19 клонов);
         подстойки Сенригана в связке с глазом — тоже ×3.
       </p>
-      <p>
+      <p data-en="The actives' price: Sight 40; free camera 2.0/tick; evasion 0.5/tick + 5 per hit; flight 0.3/tick (only while the body really hangs in the air); Pulse 80 (cooldown 15 s); Fate's Mark 0 (cooldown 10 s); Fate's Step 40 (cooldown 30 s); Dominion of the World 20 for the menu, 300/500 per action; Guidance 0.4/tick.">
         Плата активов: взор 40; фрикам 2.0/тик; уклонение 0.5/тик + 5 за удар; полёт 0.3/тик
         (только пока тело реально висит в воздухе);
         импульс 80 (КД 15 с); метка судьбы 0 (КД 10 с); шаг судьбы 40 (КД 30 с); власть над миром
         20 за меню, 300/500 за действие; наводка 0.4/тик.
       </p>
-      <p class="small muted">
+      <p class="small muted" data-en-html="The general mode-upkeep rules are in the <a href=&quot;modes.html#table&quot;>summary table</a>; the percentage mode damage and its config are on <a href=&quot;mode-damage.html&quot;>Mode damage</a>.">
         Общие правила удержания режимов — <a href="modes.html#table">сводная таблица</a>;
         процентный урон режимов и его конфиг — <a href="mode-damage.html">«Урон режимов»</a>.
       </p>
     </section>
 
     <section id="play">
-      <h2>Как это играется</h2>
-      <p>
+      <h2 data-en="How it plays">Как это играется</h2>
+      <p data-en="The basic loop: keep the eye open outside of combat — loot drops with Looting III and Fortune III, traders are cheaper, traps are defused, mob loot is predicted. Fate cancellation is insurance against one fatal hit every 30 minutes. This is S-tier utility: the value is not in damage but in gathering and survival.">
         Базовый цикл: держи глаз открытым вне боя — лут падает с Looting III и Fortune III,
         торговцы дешевле, ловушки гасятся, лут мобов предсказан. Отмена судьбы — страховка от
         одного смертельного удара раз в 30 минут. Это S-тир утилиты: ценность не в уроне, а в
         добыче и выживании.
       </p>
-      <p>
+      <p data-en="In combat: the free camera is scouting through blocks (but the body is vulnerable, incoming damage is not cancelled); evasion is against projectiles and blasts; guidance lets attacks complete on their own to the nearest target within radius 32, through walls; Sight is possession of your own clone up to 128 blocks (the clone's body has no HP regeneration). The alternative is the Byakugan: it gives sight and melee; the Senrigan gives utility and insurance.">
         В бою: фрикам — разведка сквозь блоки (но тело уязвимо, входящий урон не отменяется);
         уклонение — против снарядов и взрывов; наводка — атаки сами доводятся до ближайшей цели
         в радиусе 32, сквозь стены; взор — вселение в своего клона до 128 блоков (тело клона
@@ -223,14 +226,14 @@
     </section>
 
     <section id="clones">
-      <h2>Клоны и друзья</h2>
-      <p>
+      <h2 data-en="Clones and friends">Клоны и друзья</h2>
+      <p data-en-html="Sight possesses exactly your own clone (up to 128 blocks; without the eye/clone — a refusal; a dead body returns you to your own). Loot prediction triggers on a kill by the caster <em>or his clone</em>. Combat clones inherit the eye aura (<code>CloneModes</code>); worker shifts do not carry the combat aura.">
         Взор вселяется именно в своего клона (до 128 блоков; без глаза/клона — отказ; погибшее
         тело возвращает в своё). Предсказание лута срабатывает при убийстве кастером
         <em>или его клоном</em>. Боевые клоны наследуют ауру глаза (<code>CloneModes</code>);
         рабочие смены боевую ауру не носят.
       </p>
-      <p>
+      <p data-en="Guidance redirects attacks to the nearest creature in the cone — including allies near the target; it is the only technique of the branch where LOS is not checked (through walls is intentional). Fate's Mark/Step work on the caster himself and his marks.">
         Наводка перенаправляет атаки на ближайшее существо в конусе — включая союзников рядом
         с целью; это единственная техника ветки, где LOS не проверяется (сквозь стены намеренно).
         Метка/шаг судьбы работают на самом кастере и его метках.
@@ -238,13 +241,13 @@
     </section>
 
     <section id="next">
-      <h2>Что открывается дальше</h2>
+      <h2 data-en="What opens next">Что открывается дальше</h2>
       <ul>
-        <li>Сенриган — <strong>независимый путь</strong>: он не база для других глаз и не входит
+        <li data-en="The Senrigan is an independent path: it is not a base for other eyes and does not enter the Six Paths lines (those require the Rinnegan or the Tenseigan).">Сенриган — <strong>независимый путь</strong>: он не база для других глаз и не входит
           в линии Шести Путей (те требуют Риннеган или Тенсейган).</li>
-        <li>Полёт Сенригана требует любой открытый глаз; <code>field_repair</code> — наоборот,
+        <li data-en-html="Senrigan Flight requires any open eye; <code>field_repair</code>, on the contrary, requires the absence of an open eye.">Полёт Сенригана требует любой открытый глаз; <code>field_repair</code> — наоборот,
           требует отсутствия открытого глаза.</li>
-        <li>Соседи по утилите — <a href="modes-byakugan.html">Бьякуган</a> (зрение, руды) и
+        <li data-en-html="The utility neighbours are the <a href=&quot;modes-byakugan.html&quot;>Byakugan</a> (sight, ores) and <a href=&quot;modes-dharma.html&quot;>Dharma</a> (space); all three eyes are mutually exclusive: exactly one is open at a time.">Соседи по утилите — <a href="modes-byakugan.html">Бьякуган</a> (зрение, руды) и
           <a href="modes-dharma.html">Дхарма</a> (пространство); все три глаза взаимоисключаемы:
           одновременно открыт ровно один.</li>
       </ul>
@@ -256,42 +259,43 @@
 <footer class="site-foot">
   <div class="site-foot__inner">
     <div class="site-foot__col">
-      <div class="site-foot__title">Вики</div>
-      <a href="index.html">Обзор</a>
-      <a href="install.html">Установка</a>
-      <a href="basics.html">Основы</a>
-      <a href="techniques.html">Техники</a>
+      <div class="site-foot__title" data-en="Wiki">Вики</div>
+      <a href="index.html" data-en="Overview">Обзор</a>
+      <a href="install.html" data-en="Installation">Установка</a>
+      <a href="basics.html" data-en="Basics">Основы</a>
+      <a href="techniques.html" data-en="Techniques">Техники</a>
     </div>
     <div class="site-foot__col">
-      <div class="site-foot__title">Режимы</div>
-      <a href="modes.html">Сравнение режимов</a>
-      <a href="mode-damage.html">Урон режимов</a>
+      <div class="site-foot__title" data-en="Modes">Режимы</div>
+      <a href="modes.html" data-en="Mode comparison">Сравнение режимов</a>
+      <a href="mode-damage.html" data-en="Mode damage">Урон режимов</a>
     </div>
     <div class="site-foot__col">
-      <div class="site-foot__title">Развитие</div>
-      <a href="clones.html">Клоны и рабочие</a>
-      <a href="skills.html">Дерево скилов</a>
-      <a href="mastery.html">Освоение</a>
+      <div class="site-foot__title" data-en="Progression">Развитие</div>
+      <a href="clones.html" data-en="Clones and workers">Клоны и рабочие</a>
+      <a href="skills.html" data-en="Skill tree">Дерево скилов</a>
+      <a href="mastery.html" data-en="Mastery">Освоение</a>
     </div>
     <div class="site-foot__col">
-      <div class="site-foot__title">Справочник</div>
-      <a href="items.html">Предметы и рецепты</a>
-      <a href="enchantments.html">Зачарования</a>
-      <a href="world.html">Мир и Камуи</a>
-      <a href="structures.html">Постройки</a>
-      <a href="config.html">Настройки</a>
-      <a href="faq.html">Вопросы</a>
+      <div class="site-foot__title" data-en="Reference">Справочник</div>
+      <a href="items.html" data-en="Items and recipes">Предметы и рецепты</a>
+      <a href="enchantments.html" data-en="Enchantments">Зачарования</a>
+      <a href="world.html" data-en="World and Kamui">Мир и Камуи</a>
+      <a href="structures.html" data-en="Structures">Постройки</a>
+      <a href="config.html" data-en="Settings">Настройки</a>
+      <a href="faq.html" data-en="FAQ">Вопросы</a>
     </div>
     <div class="site-foot__col">
-      <div class="site-foot__title">Ссылки</div>
-      <a href="https://github.com/StandarterDF/Naruto-Mod" rel="noopener">Исходники форка</a>
-      <a href="https://github.com/sekwah41/Naruto-Mod" rel="noopener">Оригинал Sekwah</a>
+      <div class="site-foot__title" data-en="Links">Ссылки</div>
+      <a href="https://github.com/StandarterDF/Naruto-Mod" rel="noopener" data-en="Fork sources">Исходники форка</a>
+      <a href="https://github.com/sekwah41/Naruto-Mod" rel="noopener" data-en="Sekwah original">Оригинал Sekwah</a>
     </div>
   </div>
   <div class="site-foot__tail">
-    Naruto Mod 1.9.0 · Minecraft 1.20.1 · Forge 47.1.62. Вики собрана по коду мода; на серверах
-    с изменённым конфигом числа могут отличаться.
-    <div>Обновлено: 26.12.2026</div>
+    <span data-en="Naruto Mod 2.0.0 · Minecraft 1.20.1 · Forge 47.1.62. This wiki is built from the mod code; servers
+    with a changed config may have different numbers.">Naruto Mod 2.0.0 · Minecraft 1.20.1 · Forge 47.1.62. Вики собрана по коду мода; на серверах
+    с изменённым конфигом числа могут отличаться.</span>
+    <div><span data-en="Updated: 30.12.2026">Обновлено: 30.12.2026</span></div>
   </div>
 </footer>
 <!-- FOOT:END -->

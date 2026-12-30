@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-en="Recommended mods — Naruto Mod 1.20.1 / Forge">Какие моды желательны — Naruto Mod 1.20.1 / Forge</title>
+<meta name="description" content="Совместимые и полезные моды для Naruto Mod: JEI, Curios, шейдеры, а также состав dev-сборки из build.gradle.">
+<meta name="theme-color" content="#0d0e12">
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="apple-touch-icon" href="assets/favicon.png">
+<link rel="stylesheet" href="style.css?v=cf790d0f">
+<script src="app.js" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#main" data-en="Skip to content">К содержимому</a>
+
+<!-- NAV:START -->
+<header class="site-head">
+  <div class="site-head__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__mark" aria-hidden="true">忍</span>
+      <span>Naruto Mod<span class="brand__sub" data-en="fork wiki">1.20.1 / Forge · вики форка</span></span>
+    </a>
+    <span class="site-head__spacer"></span>
+    <a class="head-link" href="techniques.html" data-en="Techniques">Техники</a>
+    <a class="head-link" href="skills.html" data-en="Skills">Скилы</a>
+    <a class="head-link" href="faq.html" data-en="FAQ">FAQ</a>
+    <div class="search" id="search">
+      <div class="search__field">
+        <span class="search__glyph" aria-hidden="true">⌕</span>
+        <input class="search__input" id="search-input" type="search" placeholder="Поиск: клоны, камуи, рецепт…" data-en-placeholder="Search: clones, Kamui, recipes…" autocomplete="off" spellcheck="false" aria-label="Поиск по вики" data-en-aria-label="Search the wiki">
+        <span class="search__hint">Ctrl K</span>
+      </div>
+      <div class="search__panel" id="search-panel" role="listbox" aria-label="Результаты поиска" data-en-aria-label="Search results"></div>
+    </div>
+    <button class="lang-toggle" id="lang-toggle" type="button" aria-label="Switch language">RU</button>
+    <script src="i18n.js" defer></script>
+  </div>
+</header>
+<!-- NAV:END -->
+
+<div class="layout">
+  <!-- SIDE:START -->
+<aside class="side" aria-label="Разделы вики" data-en-aria-label="Wiki sections">
+    <nav>
+      <div class="side__group">
+        <div class="side__label" data-en="Start">Старт</div>
+        <a class="side__link" href="start.html" data-en="First 15 minutes">Первые 15 минут</a>
+        <a class="side__link" href="install.html" data-en="Installation">Установка</a>
+        <a class="side__link is-active" href="mods.html" aria-current="page" data-en="Which mods">Какие моды</a>
+        <a class="side__link" href="get-techniques.html" data-en="How to get a technique">Как получить технику</a>
+        <a class="side__link" href="index.html" data-en="Overview">Обзор</a>
+      </div>
+      <div class="side__group">
+        <div class="side__label" data-en="Play">Играть</div>
+        <a class="side__link" href="basics.html" data-en="Basics">Основы</a>
+        <a class="side__link" href="techniques.html" data-en="Techniques">Техники</a>
+        <a class="side__link" href="clones.html" data-en="Clones and workers">Клоны и рабочие</a>
+      </div>
+      <div class="side__group">
+        <div class="side__label" data-en="Paths and modes">Пути и режимы</div>
+        <a class="side__link" href="modes-sharingan.html" data-en="Sharingan">Шаринган</a>
+        <a class="side__link" href="modes-byakugan.html" data-en="Byakugan">Бьякуган</a>
+        <a class="side__link" href="modes-rinnegan.html" data-en="Rinnegan">Риннеган</a>
+        <a class="side__link" href="modes-tenseigan.html" data-en="Tenseigan">Тенсейган</a>
+        <a class="side__link" href="modes-senrigan.html" data-en="Senrigan">Сенриган</a>
+        <a class="side__link" href="modes-dharma.html" data-en="Dharma Eye">Глаз Дхармы</a>
+        <a class="side__link" href="modes.html" data-en="Mode comparison">Сравнение режимов</a>
+        <a class="side__link" href="mode-damage.html" data-en="Mode damage">Урон режимов</a>
+      </div>
+      <div class="side__group">
+        <div class="side__label" data-en="Progression">Развитие</div>
+        <a class="side__link" href="skills.html" data-en="Skill tree">Дерево скилов</a>
+        <a class="side__link" href="mastery.html" data-en="Mastery">Освоение</a>
+      </div>
+      <div class="side__group">
+        <div class="side__label" data-en="Reference">Справочник</div>
+        <a class="side__link" href="items.html" data-en="Items and recipes">Предметы и рецепты</a>
+        <a class="side__link" href="enchantments.html" data-en="Enchantments">Зачарования</a>
+        <a class="side__link" href="world.html" data-en="World and Kamui">Мир и Камуи</a>
+        <a class="side__link" href="structures.html" data-en="Structures">Постройки</a>
+        <a class="side__link" href="config.html" data-en="Server settings">Настройки сервера</a>
+        <a class="side__link" href="faq.html" data-en="FAQ">Вопросы</a>
+      </div>
+    </nav>
+    <p class="side__note"><span data-en="Mod version 2.0.0 · Minecraft 1.20.1 · Forge 47.1.62. Numbers on the pages come from the code, not from old versions.">Версия мода <strong>2.0.0</strong> · Minecraft 1.20.1 · Forge 47.1.62.<br>Числа на страницах — из кода, а не из старых версий.</span></p>
+  </aside>
+<!-- SIDE:END -->
+
+  <main class="doc" id="main">
+    <header class="doc__head">
+      <div class="doc__kicker" data-en="Start">Начало</div>
+      <h1 data-en="Recommended mods">Какие моды желательны</h1>
+      <p class="doc__lead" data-en="The addon stands on its own: everything works without other mods. The optional mods below only add convenience and extra slots. The dev build's mod list is listed separately — players don't need to install any of it.">
+        Аддон самодостаточен: без других модов всё работает. Необязательные моды ниже только
+        добавляют удобства и слоты. Отдельно перечислен состав dev-сборки — его ставить игроку
+        не нужно.
+      </p>
+      <div class="doc__meta">
+        <span>Minecraft 1.20.1</span>
+        <span>Forge 47.1.62</span>
+        <span>Java 17</span>
+      </div>
+    </header>
+
+    <nav class="page-toc" aria-label="На этой странице" data-en-aria-label="On this page">
+      <div class="page-toc__title" data-en="On this page">На этой странице</div>
+      <ol>
+        <li class="toc-l2"><a href="#req" data-en="Required">Что обязательно</a></li>
+        <li class="toc-l2"><a href="#optional" data-en="Recommended mods">Желательные моды</a></li>
+        <li class="toc-l2"><a href="#dev" data-en="Dev build mods">Состав dev-сборки</a></li>
+      </ol>
+    </nav>
+
+    <section id="req">
+      <h2 id="s-req" data-en="Required">Что обязательно</h2>
+      <p data-en-html="Minecraft <strong>1.20.1</strong>, Forge <strong>47.1.62</strong> (or a compatible 47.x), Java 17 and the mod jar itself. For installation see the <a href=&quot;install.html&quot;>Installation</a> page; it is not repeated here.">Minecraft <strong>1.20.1</strong>, Forge <strong>47.1.62</strong> (или совместимый 47.x),
+        Java 17 и сам jar мода. Установка — на странице <a href="install.html">Установка</a>,
+        здесь она не дублируется.</p>
+    </section>
+
+    <section id="optional">
+      <h2 id="s-optional" data-en="Recommended mods">Желательные моды</h2>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead>
+            <tr><th data-en="Mod">Мод</th><th data-en="Why">Зачем</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>JEI</strong> (Just Enough Items)</td>
+              <td data-en-html="View recipes and item uses right in the game. Not required: all recipes are on the <a href=&quot;items.html#craft&quot;>Items and recipes</a> page.">Просмотр рецептов и применений предметов прямо в игре. Не требование: все рецепты
+                есть на странице <a href="items.html#craft">Предметы и рецепты</a>.</td>
+            </tr>
+            <tr>
+              <td><strong>Curios</strong></td>
+              <td data-en-html="Slots <code>necklace</code>, <code>charm</code>, <code>belt</code>, <code>kunai</code>, <code>chakra_seal</code>, <code>chakra_battery</code>. Without Curios the items work from the inventory; with it they can be equipped into slots. The addon declares its own slots for the player — no configuration needed.">Слоты <code>necklace</code>, <code>charm</code>, <code>belt</code>,
+                <code>kunai</code>, <code>chakra_seal</code>, <code>chakra_battery</code>. Без
+                Curios предметы работают из инвентаря; с ним — надеваются в слоты. Аддон сам
+                объявляет свои слоты для игрока, настраивать ничего не нужно.</td>
+            </tr>
+            <tr>
+              <td data-en-html="<strong>Oculus</strong> + <strong>Embeddium</strong> (shaders)"><strong>Oculus</strong> + <strong>Embeddium</strong> (шейдеры)</td>
+              <td data-en-html="Shader pack support; the dev client ships Complementary Unbound <code>r5.9.3</code> and a patched variant with Euphoria Patches <code>1.10.5</code>. They also work in normal gameplay.">Поддержка шейдерпаков; в дев-клиенте лежат Complementary Unbound
+                <code>r5.9.3</code> и пропатченный вариант с Euphoria Patches
+                <code>1.10.5</code>. Работают и в обычной игре.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="dev">
+      <h2 id="s-dev" data-en="Dev build mods">Состав dev-сборки</h2>
+      <p data-en-html="The dev client (<code>run-dev-client.bat</code>) loads the mods from the <code>runtimeOnly</code> block in <code>build.gradle</code>. They are only for development and testing: they never end up in the release jar, and players don't need to install them.">Дев-клиент (<code>run-dev-client.bat</code>) поднимает моды из блока
+        <code>runtimeOnly</code> в <code>build.gradle</code>. Они нужны только для разработки и
+        тестов: в релизный jar не попадают, игроку ставить не обязательно.</p>
+      <div class="tbl-wrap">
+        <table class="tbl tbl--compact">
+          <thead>
+            <tr><th data-en="Mod">Мод</th><th data-en="Version">Версия</th><th data-en="Why it is in the dev build">Зачем в дев-сборке</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>JEI</td><td class="mono">15.71.0.224</td><td data-en="Recipes and item uses while testing.">Рецепты и применения предметов при тестах.</td></tr>
+            <tr><td>Curios</td><td class="mono">5.14.1+1.20.1</td><td data-en="Patched dev-jar: slot checks in the dev client.">Патченый dev-jar: проверка слотов в дев-клиенте.</td></tr>
+            <tr><td>Target Dummy</td><td class="mono">1.20-2.0.12-forge</td><td data-en="Patched dev-jar: a damage test target.">Патченый dev-jar: мишень для проверки урона.</td></tr>
+            <tr><td>Oculus</td><td class="mono">1.20.1-1.8.0</td><td data-en="Shaders in the dev client.">Шейдеры в дев-клиенте.</td></tr>
+            <tr><td>Embeddium</td><td class="mono">0.3.31+mc1.20.1</td><td data-en="Render optimization under shaders.">Оптимизация рендера под шейдерами.</td></tr>
+            <tr><td>Euphoria Patches</td><td class="mono">1.10.5-r5.9.3-forge</td><td data-en="Shader packs with Euphoria patches.">Паки шейдеров с Euphoria-патчами.</td></tr>
+            <tr><td>Moonlight</td><td class="mono">1.20-2.16.39-forge</td><td data-en="Library for the Sophisticated mods.">Библиотека для Sophisticated-модов.</td></tr>
+            <tr><td>Sophisticated Backpacks</td><td class="mono">1.20.1-3.26.21.2256</td><td data-en="Backpack from the Beyond Depth test modpack.">Рюкзак из тестового модпака Beyond Depth.</td></tr>
+            <tr><td>Sophisticated Core</td><td class="mono">1.20.1-1.5.37.2488</td><td data-en="Dependency of Sophisticated Backpacks.">Зависимость Sophisticated Backpacks.</td></tr>
+            <tr><td>Better Combat</td><td class="mono">1.9.0+1.20.1-forge</td><td data-en="Combat animations from the test modpack.">Анимации боя из тестового модпака.</td></tr>
+            <tr><td>Player Animator</td><td class="mono">1.0.2-rc1+1.20-forge</td><td data-en="Dependency of Better Combat.">Зависимость Better Combat.</td></tr>
+            <tr><td>Cloth Config</td><td class="mono">11.1.136+forge</td><td data-en="Config menu for the test modpack's mods.">Конфиг-меню для модов тестового модпака.</td></tr>
+            <tr><td>L2Hostility</td><td class="mono">2.5.19</td><td data-en="Mob aggression from the test modpack.">Агрессия мобов из тестового модпака.</td></tr>
+            <tr><td>L2Library</td><td class="mono">2.5.8</td><td data-en="Dependency of the L2 mods.">Зависимость L2-модов.</td></tr>
+            <tr><td>L2 Complements</td><td class="mono">2.6.1</td><td data-en="Add-on for the L2 mods.">Дополнение к L2-модам.</td></tr>
+            <tr><td>Patchouli</td><td class="mono">1.20.1-85-forge</td><td data-en="Library for in-game books.">Библиотека игровых книг.</td></tr>
+            <tr><td>Spark</td><td class="mono">1.10.53-forge</td><td data-en="Performance profiler.">Профайлер производительности.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout callout--note">
+        <div class="callout__title" data-en="Two mods are patched jars">Два мода — патченые jar</div>
+        <p data-en-html="Curios and Target Dummy are loaded not from Modrinth but as patched files from <code>libs/</code>: the release versions are reobfuscated and don't work in the dev client. Without these files the block in <code>build.gradle</code> is simply skipped.">Curios и Target Dummy подключаются не с Modrinth, а как пропатченные файлы из
+          <code>libs/</code>: релизные версии реобфусцированы и в дев-клиенте не работают.
+          Без этих файлов блок в <code>build.gradle</code> просто пропускается.</p>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- FOOT:START -->
+<footer class="site-foot">
+  <div class="site-foot__inner">
+    <div class="site-foot__col">
+      <div class="site-foot__title" data-en="Wiki">Вики</div>
+      <a href="index.html" data-en="Overview">Обзор</a>
+      <a href="install.html" data-en="Installation">Установка</a>
+      <a href="basics.html" data-en="Basics">Основы</a>
+      <a href="techniques.html" data-en="Techniques">Техники</a>
+    </div>
+    <div class="site-foot__col">
+      <div class="site-foot__title" data-en="Modes">Режимы</div>
+      <a href="modes.html" data-en="Mode comparison">Сравнение режимов</a>
+      <a href="mode-damage.html" data-en="Mode damage">Урон режимов</a>
+    </div>
+    <div class="site-foot__col">
+      <div class="site-foot__title" data-en="Progression">Развитие</div>
+      <a href="clones.html" data-en="Clones and workers">Клоны и рабочие</a>
+      <a href="skills.html" data-en="Skill tree">Дерево скилов</a>
+      <a href="mastery.html" data-en="Mastery">Освоение</a>
+    </div>
+    <div class="site-foot__col">
+      <div class="site-foot__title" data-en="Reference">Справочник</div>
+      <a href="items.html" data-en="Items and recipes">Предметы и рецепты</a>
+      <a href="enchantments.html" data-en="Enchantments">Зачарования</a>
+      <a href="world.html" data-en="World and Kamui">Мир и Камуи</a>
+      <a href="structures.html" data-en="Structures">Постройки</a>
+      <a href="config.html" data-en="Settings">Настройки</a>
+      <a href="faq.html" data-en="FAQ">Вопросы</a>
+    </div>
+    <div class="site-foot__col">
+      <div class="site-foot__title" data-en="Links">Ссылки</div>
+      <a href="https://github.com/StandarterDF/Naruto-Mod" rel="noopener" data-en="Fork sources">Исходники форка</a>
+      <a href="https://github.com/sekwah41/Naruto-Mod" rel="noopener" data-en="Sekwah original">Оригинал Sekwah</a>
+    </div>
+  </div>
+  <div class="site-foot__tail">
+    <span data-en="Naruto Mod 2.0.0 · Minecraft 1.20.1 · Forge 47.1.62. This wiki is built from the mod code; servers
+    with a changed config may have different numbers.">Naruto Mod 2.0.0 · Minecraft 1.20.1 · Forge 47.1.62. Вики собрана по коду мода; на серверах
+    с изменённым конфигом числа могут отличаться.</span>
+    <div><span data-en="Updated: 30.12.2026">Обновлено: 30.12.2026</span></div>
+  </div>
+</footer>
+<!-- FOOT:END -->
+</body>
+</html>

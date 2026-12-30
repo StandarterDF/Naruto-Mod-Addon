@@ -3,204 +3,208 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Предметы и рецепты: оружие, броня, расходники — Naruto Mod</title>
+<title data-en="Items and recipes: weapons, armor, consumables — Naruto Mod">Предметы и рецепты: оружие, броня, расходники — Naruto Mod</title>
 <meta name="description" content="Все 71 рецепт Naruto Mod для Minecraft 1.20.1: кунай, сюрикен, катана, Самехада, Кубикирибочо, 27 повязок, маски и броня АНБУ, ниндзя-кухня, чакра-батарея, бумажная бомба, утяжелители и точные числа из кода.">
 <meta name="theme-color" content="#0d0e12">
 <link rel="icon" type="image/png" href="assets/favicon.png">
 <link rel="apple-touch-icon" href="assets/favicon.png">
-<link rel="stylesheet" href="style.css?v=9e6f9d0e">
+<link rel="stylesheet" href="style.css?v=cf790d0f">
 <script src="app.js" defer></script>
 <script src="recipes-data.js" defer></script>
 <script src="craft.js" defer></script>
 </head>
 <body>
-<a class="skip-link" href="#main">К содержимому</a>
+<a class="skip-link" href="#main" data-en="Skip to content">К содержимому</a>
 
 <!-- NAV:START -->
 <header class="site-head">
   <div class="site-head__inner">
     <a class="brand" href="index.html">
       <span class="brand__mark" aria-hidden="true">忍</span>
-      <span>Naruto Mod<span class="brand__sub">1.20.1 / Forge · вики форка</span></span>
+      <span>Naruto Mod<span class="brand__sub" data-en="fork wiki">1.20.1 / Forge · вики форка</span></span>
     </a>
     <span class="site-head__spacer"></span>
-    <a class="head-link" href="techniques.html">Техники</a>
-    <a class="head-link" href="skills.html">Скилы</a>
-    <a class="head-link" href="faq.html">FAQ</a>
+    <a class="head-link" href="techniques.html" data-en="Techniques">Техники</a>
+    <a class="head-link" href="skills.html" data-en="Skills">Скилы</a>
+    <a class="head-link" href="faq.html" data-en="FAQ">FAQ</a>
     <div class="search" id="search">
       <div class="search__field">
         <span class="search__glyph" aria-hidden="true">⌕</span>
-        <input class="search__input" id="search-input" type="search" placeholder="Поиск: клоны, камуи, рецепт…" autocomplete="off" spellcheck="false" aria-label="Поиск по вики">
+        <input class="search__input" id="search-input" type="search" placeholder="Поиск: клоны, камуи, рецепт…" data-en-placeholder="Search: clones, Kamui, recipes…" autocomplete="off" spellcheck="false" aria-label="Поиск по вики" data-en-aria-label="Search the wiki">
         <span class="search__hint">Ctrl K</span>
       </div>
-      <div class="search__panel" id="search-panel" role="listbox" aria-label="Результаты поиска"></div>
+      <div class="search__panel" id="search-panel" role="listbox" aria-label="Результаты поиска" data-en-aria-label="Search results"></div>
     </div>
+    <button class="lang-toggle" id="lang-toggle" type="button" aria-label="Switch language">RU</button>
+    <script src="i18n.js" defer></script>
   </div>
 </header>
 <!-- NAV:END -->
 
 <div class="layout">
   <!-- SIDE:START -->
-<aside class="side" aria-label="Разделы вики">
+<aside class="side" aria-label="Разделы вики" data-en-aria-label="Wiki sections">
     <nav>
       <div class="side__group">
-        <div class="side__label">Старт</div>
-        <a class="side__link" href="start.html">Первые 15 минут</a>
-        <a class="side__link" href="install.html">Установка</a>
-        <a class="side__link" href="get-techniques.html">Как получить технику</a>
-        <a class="side__link" href="index.html">Обзор</a>
+        <div class="side__label" data-en="Start">Старт</div>
+        <a class="side__link" href="start.html" data-en="First 15 minutes">Первые 15 минут</a>
+        <a class="side__link" href="install.html" data-en="Installation">Установка</a>
+        <a class="side__link" href="mods.html" data-en="Which mods">Какие моды</a>
+        <a class="side__link" href="get-techniques.html" data-en="How to get a technique">Как получить технику</a>
+        <a class="side__link" href="index.html" data-en="Overview">Обзор</a>
       </div>
       <div class="side__group">
-        <div class="side__label">Играть</div>
-        <a class="side__link" href="basics.html">Основы</a>
-        <a class="side__link" href="techniques.html">Техники</a>
-        <a class="side__link" href="clones.html">Клоны и рабочие</a>
+        <div class="side__label" data-en="Play">Играть</div>
+        <a class="side__link" href="basics.html" data-en="Basics">Основы</a>
+        <a class="side__link" href="techniques.html" data-en="Techniques">Техники</a>
+        <a class="side__link" href="clones.html" data-en="Clones and workers">Клоны и рабочие</a>
       </div>
       <div class="side__group">
-        <div class="side__label">Пути и режимы</div>
-        <a class="side__link" href="modes-sharingan.html">Шаринган</a>
-        <a class="side__link" href="modes-byakugan.html">Бьякуган</a>
-        <a class="side__link" href="modes-rinnegan.html">Риннеган</a>
-        <a class="side__link" href="modes-tenseigan.html">Тенсейган</a>
-        <a class="side__link" href="modes-senrigan.html">Сенриган</a>
-        <a class="side__link" href="modes-dharma.html">Глаз Дхармы</a>
-        <a class="side__link" href="modes.html">Сравнение режимов</a>
-        <a class="side__link" href="mode-damage.html">Урон режимов</a>
+        <div class="side__label" data-en="Paths and modes">Пути и режимы</div>
+        <a class="side__link" href="modes-sharingan.html" data-en="Sharingan">Шаринган</a>
+        <a class="side__link" href="modes-byakugan.html" data-en="Byakugan">Бьякуган</a>
+        <a class="side__link" href="modes-rinnegan.html" data-en="Rinnegan">Риннеган</a>
+        <a class="side__link" href="modes-tenseigan.html" data-en="Tenseigan">Тенсейган</a>
+        <a class="side__link" href="modes-senrigan.html" data-en="Senrigan">Сенриган</a>
+        <a class="side__link" href="modes-dharma.html" data-en="Dharma Eye">Глаз Дхармы</a>
+        <a class="side__link" href="modes.html" data-en="Mode comparison">Сравнение режимов</a>
+        <a class="side__link" href="mode-damage.html" data-en="Mode damage">Урон режимов</a>
       </div>
       <div class="side__group">
-        <div class="side__label">Развитие</div>
-        <a class="side__link" href="skills.html">Дерево скилов</a>
-        <a class="side__link" href="mastery.html">Освоение</a>
+        <div class="side__label" data-en="Progression">Развитие</div>
+        <a class="side__link" href="skills.html" data-en="Skill tree">Дерево скилов</a>
+        <a class="side__link" href="mastery.html" data-en="Mastery">Освоение</a>
       </div>
       <div class="side__group">
-        <div class="side__label">Справочник</div>
-        <a class="side__link is-active" href="items.html" aria-current="page">Предметы и рецепты</a>
-        <a class="side__link" href="enchantments.html">Зачарования</a>
-        <a class="side__link" href="world.html">Мир и Камуи</a>
-        <a class="side__link" href="structures.html">Постройки</a>
-        <a class="side__link" href="config.html">Настройки сервера</a>
-        <a class="side__link" href="faq.html">Вопросы</a>
+        <div class="side__label" data-en="Reference">Справочник</div>
+        <a class="side__link is-active" href="items.html" aria-current="page" data-en="Items and recipes">Предметы и рецепты</a>
+        <a class="side__link" href="enchantments.html" data-en="Enchantments">Зачарования</a>
+        <a class="side__link" href="world.html" data-en="World and Kamui">Мир и Камуи</a>
+        <a class="side__link" href="structures.html" data-en="Structures">Постройки</a>
+        <a class="side__link" href="config.html" data-en="Server settings">Настройки сервера</a>
+        <a class="side__link" href="faq.html" data-en="FAQ">Вопросы</a>
       </div>
     </nav>
-    <p class="side__note">Версия мода <strong>1.9.0</strong> · Minecraft 1.20.1 · Forge 47.1.62.<br>Числа на страницах — из кода, а не из старых версий.</p>
+    <p class="side__note"><span data-en="Mod version 2.0.0 · Minecraft 1.20.1 · Forge 47.1.62. Numbers on the pages come from the code, not from old versions.">Версия мода <strong>2.0.0</strong> · Minecraft 1.20.1 · Forge 47.1.62.<br>Числа на страницах — из кода, а не из старых версий.</span></p>
   </aside>
 <!-- SIDE:END -->
 
   <main class="doc" id="main">
     <header class="doc__head">
-      <div class="doc__kicker">Справочник · снаряжение</div>
-      <h1>Предметы и рецепты</h1>
-      <p class="doc__lead">
+      <div class="doc__kicker" data-en="Reference · gear">Справочник · снаряжение</div>
+      <h1 data-en="Items and recipes">Предметы и рецепты</h1>
+      <p class="doc__lead" data-en-html="This page covers all <strong>71 recipes</strong> of the mod: seven kinds of weapons, armor of the villages and organizations, ninja cuisine, consumables and traps. The weapons here are not cosmetics: the kunai has its own swing speed, the great swords carry a chain that grows from hit to hit, and the armor gives not «more armour» but <strong>chakra, health and regeneration</strong>.">
         На странице — все <strong>71 рецепт</strong> мода: семь видов оружия, броня деревень и
         организаций, ниндзя-кухня, расходники и ловушки. Оружие здесь не косметика: у куная своя
         скорость замаха, у великих мечей — растущая от удара к удару цепочка, а броня даёт не «плюс к
         защите», а <strong>чакру, здоровье и регенерацию</strong>.
       </p>
       <div class="doc__meta">
-        <span>7 видов оружия</span>
-        <span>27 повязок и 5 масок</span>
-        <span>8 блюд ниндзя-кухни</span>
-        <span>Печать: 1 на каст</span>
+        <span data-en="7 weapon types">7 видов оружия</span>
+        <span data-en="27 headbands and 5 masks">27 повязок и 5 масок</span>
+        <span data-en="8 ninja-cuisine dishes">8 блюд ниндзя-кухни</span>
+        <span data-en="Seal: 1 per cast">Печать: 1 на каст</span>
       </div>
     </header>
 
-    <nav class="page-toc" aria-label="На этой странице">
-      <div class="page-toc__title">На этой странице</div>
+    <nav class="page-toc" aria-label="На этой странице" data-en-aria-label="On this page">
+      <div class="page-toc__title" data-en="On this page">На этой странице</div>
       <ol>
-        <li class="toc-l2"><a href="#weapons">Оружие</a></li>
-        <li class="toc-l3"><a href="#thrown">Метательное</a></li>
-        <li class="toc-l3"><a href="#melee">Клинки и цепочки</a></li>
-        <li class="toc-l3"><a href="#hidan">Коса Хидана</a></li>
-        <li class="toc-l2"><a href="#armor">Броня</a></li>
-        <li class="toc-l3"><a href="#armor-craft">Крафт брони</a></li>
-        <li class="toc-l2"><a href="#craft">Материалы</a></li>
-        <li class="toc-l3"><a href="#headbands">Повязки</a></li>
-        <li class="toc-l2"><a href="#consumables">Расходники</a></li>
-        <li class="toc-l3"><a href="#battery">Чакра-батарея</a></li>
-        <li class="toc-l3"><a href="#food">Ниндзя-кухня</a></li>
-        <li class="toc-l3"><a href="#throwables">Дым и иглы</a></li>
-        <li class="toc-l2"><a href="#paperbomb">Бумажная бомба</a></li>
-        <li class="toc-l2"><a href="#scrolls">Свитки техник</a></li>
-        <li class="toc-l3"><a href="#scroll-kinds">Какие бывают свитки</a></li>
-        <li class="toc-l3"><a href="#scroll-caps">Пределы характеристик</a></li>
-        <li class="toc-l3"><a href="#scroll-sources">Где искать свиток</a></li>
-        <li class="toc-l2"><a href="#loot">Добыча и находки</a></li>
-        <li class="toc-l2"><a href="#misc">Прочее</a></li>
-        <li class="toc-l3"><a href="#weights">Утяжелители</a></li>
-        <li class="toc-l3"><a href="#paintings">Картины</a></li>
+        <li class="toc-l2"><a href="#weapons" data-en="Weapons">Оружие</a></li>
+        <li class="toc-l3"><a href="#thrown" data-en="Thrown">Метательное</a></li>
+        <li class="toc-l3"><a href="#melee" data-en="Blades and chains">Клинки и цепочки</a></li>
+        <li class="toc-l3"><a href="#hidan" data-en="Hidan's Scythe">Коса Хидана</a></li>
+        <li class="toc-l2"><a href="#armor" data-en="Armor">Броня</a></li>
+        <li class="toc-l3"><a href="#armor-craft" data-en="Armor crafting">Крафт брони</a></li>
+        <li class="toc-l2"><a href="#craft" data-en="Materials">Материалы</a></li>
+        <li class="toc-l3"><a href="#headbands" data-en="Headbands">Повязки</a></li>
+        <li class="toc-l2"><a href="#consumables" data-en="Consumables">Расходники</a></li>
+        <li class="toc-l3"><a href="#battery" data-en="Chakra Battery">Чакра-батарея</a></li>
+        <li class="toc-l3"><a href="#food" data-en="Ninja cuisine">Ниндзя-кухня</a></li>
+        <li class="toc-l3"><a href="#throwables" data-en="Smoke and needles">Дым и иглы</a></li>
+        <li class="toc-l2"><a href="#paperbomb" data-en="Paper Bomb">Бумажная бомба</a></li>
+        <li class="toc-l2"><a href="#scrolls" data-en="Technique scrolls">Свитки техник</a></li>
+        <li class="toc-l3"><a href="#scroll-kinds" data-en="Scroll kinds">Какие бывают свитки</a></li>
+        <li class="toc-l3"><a href="#scroll-caps" data-en="Stat caps">Пределы характеристик</a></li>
+        <li class="toc-l3"><a href="#scroll-sources" data-en="Where to find a scroll">Где искать свиток</a></li>
+        <li class="toc-l2"><a href="#loot" data-en="Loot and finds">Добыча и находки</a></li>
+        <li class="toc-l2"><a href="#misc" data-en="Misc">Прочее</a></li>
+        <li class="toc-l3"><a href="#weights" data-en="Training Weights">Утяжелители</a></li>
+        <li class="toc-l3"><a href="#paintings" data-en="Paintings">Картины</a></li>
+        <li class="toc-l3"><a href="#bounties" data-en="Shinobi bounties">Заказы синоби</a></li>
       </ol>
     </nav>
 
     <section id="weapons">
-      <h2 id="s-weapons">Оружие</h2>
-      <p>Оружие делится на два класса: метательное (бросается правой кнопкой, летит как стрела и,
+      <h2 id="s-weapons" data-en="Weapons">Оружие</h2>
+      <p data-en-html="Weapons split into two classes: thrown (right-click throws them, they fly like an arrow and, once stuck, are <strong>picked back up</strong>) and melee great swords with a hit chain. The damage below is the final value — it includes the base fist hit (1).">Оружие делится на два класса: метательное (бросается правой кнопкой, летит как стрела и,
         застряв, <strong>подбирается обратно</strong>) и великие мечи ближнего боя с цепочкой ударов.
         Урон ниже указан итоговый — с учётом базового удара кулаком (1).</p>
 
-      <h3 id="thrown">Метательное</h3>
+      <h3 id="thrown" data-en="Thrown">Метательное</h3>
       <div class="tbl-wrap">
         <table class="tbl">
           <thead>
             <tr>
-              <th>Предмет</th><th>ID</th><th class="num">Урон в руке</th>
-              <th class="num">Скорость атаки</th><th class="num">Урон броска</th>
-              <th class="num">КД броска</th><th>Крафт</th>
+              <th data-en="Item">Предмет</th><th>ID</th><th class="num" data-en="Damage in hand">Урон в руке</th>
+              <th class="num" data-en="Attack speed">Скорость атаки</th><th class="num" data-en="Throw damage">Урон броска</th>
+              <th class="num" data-en="Throw cooldown">КД броска</th><th data-en="Craft">Крафт</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td><strong>Кунай</strong></td>
+              <td><strong data-en="Kunai">Кунай</strong></td>
               <td class="mono small">kunai</td>
               <td class="num">4 (+3)</td><td class="num">2,2</td>
-              <td class="num">2</td><td class="num">10 тиков</td>
-              <td class="small">слиток железа + палка <span class="muted">(диагональ)</span> →
+              <td class="num">2</td><td class="num" data-en="10 ticks">10 тиков</td>
+              <td class="small" data-en-html="iron ingot + stick <span class=&quot;muted&quot;>(diagonal)</span> → <strong>3</strong> kunai">слиток железа + палка <span class="muted">(диагональ)</span> →
                 <strong>3</strong> куная</td>
             </tr>
             <tr>
-              <td><strong>Игла</strong> (сенбон)</td>
+              <td data-en-html="<strong>Needle</strong> (senbon)"><strong>Игла</strong> (сенбон)</td>
               <td class="mono small">senbon</td>
               <td class="num">2 (+1)</td><td class="num">2,2</td>
-              <td class="num">0,5</td><td class="num gold">без КД</td>
-              <td class="small">1 слиток железа + нить → <strong>12</strong> игл</td>
+              <td class="num">0,5</td><td class="num gold" data-en="no cooldown">без КД</td>
+              <td class="small" data-en="1 iron ingot + string → 12 needles">1 слиток железа + нить → <strong>12</strong> игл</td>
             </tr>
             <tr>
-              <td><strong>Сюрикен</strong></td>
+              <td><strong data-en="Shuriken">Сюрикен</strong></td>
               <td class="mono small">shuriken</td>
-              <td class="num muted">1 (как кулак)</td><td class="num">4,0</td>
-              <td class="num">2,5</td><td class="num">10 тиков</td>
-              <td class="small">2 слитка железа + нить → <strong>12</strong> сюрикенов</td>
+              <td class="num muted" data-en="1 (like a fist)">1 (как кулак)</td><td class="num">4,0</td>
+              <td class="num">2,5</td><td class="num" data-en="10 ticks">10 тиков</td>
+              <td class="small" data-en="2 iron ingots + string → 12 shuriken">2 слитка железа + нить → <strong>12</strong> сюрикенов</td>
             </tr>
             <tr>
-              <td><strong>Взрывной кунай</strong></td>
+              <td><strong data-en="Explosive Kunai">Взрывной кунай</strong></td>
               <td class="mono small">explosive_kunai</td>
               <td class="num">4 (+3)</td><td class="num">2,2</td>
-              <td class="num">2 + взрыв</td><td class="num">10 тиков</td>
-              <td class="small">кунай + порох, стек <strong>16</strong></td>
+              <td class="num" data-en="2 + explosion">2 + взрыв</td><td class="num" data-en="10 ticks">10 тиков</td>
+              <td class="small" data-en="kunai + gunpowder, stack 16">кунай + порох, стек <strong>16</strong></td>
             </tr>
           </tbody>
         </table>
       </div>
       <ul>
-        <li><strong>Скорость атаки 2,2</strong> — кунай и игла машут заметно быстрее меча (~1,6): в
+        <li data-en-html="<strong>Attack speed 2.2</strong> — the kunai and the needle swing noticeably faster than a sword (~1.6): up close you can «spam» them, and the shuriken in hand has no bonuses at all."><strong>Скорость атаки 2,2</strong> — кунай и игла машут заметно быстрее меча (~1,6): в
           упор их можно «строчить», и только у сюрикена в руке нет вообще никаких бонусов.</li>
-        <li><strong>Подбор снарядов работает</strong>: застрявшие в стене кунай, иглу или сюрикен можно
+        <li data-en-html="<strong>Pickup works</strong>: a kunai, needle or shuriken stuck in a wall can be picked back up (in creative — only by creative players). The needle is the only one with no cooldown, so needles are convenient to throw in batches."><strong>Подбор снарядов работает</strong>: застрявшие в стене кунай, иглу или сюрикен можно
           подобрать (в креативе — только игрокам в креативе). Игла — единственная без кулдауна,
           поэтому иглы удобно метать пачками.</li>
-        <li><strong>Взрывной кунай</strong> детонирует в трёх случаях: попал в существо при броске,
+        <li data-en-html="<strong>The Explosive Kunai</strong> detonates in three cases: it hit a creature on the throw, lay in the ground for <strong>10 ticks</strong>, or was struck in melee. The radius is <strong>3</strong>, it breaks blocks (by default; the keys <code>kunaiExplosionRadius</code> and <code>kunaiExplosionBreakBlocks</code> are on the <a href=&quot;config.html&quot;>settings</a> page), the stack is 16."><strong>Взрывной кунай</strong> детонирует в трёх случаях: попал в существо при броске,
           пролежал в земле <strong>10 тиков</strong> или им ударили в ближнем бою. Радиус —
           <strong>3</strong>, блоки ломает (по умолчанию; ключи
           <code>kunaiExplosionRadius</code> и <code>kunaiExplosionBreakBlocks</code> на странице
           <a href="config.html">настроек</a>), стек — 16 штук.</li>
       </ul>
       <div class="callout callout--warn">
-        <div class="callout__title">Взрывной кунай не различает своих</div>
-        <p>У взрыва куная нет фильтра союзников — в отличие от взрыва клона из бумажной бомбы, он
+        <div class="callout__title" data-en="The Explosive Kunai does not tell friend from foe">Взрывной кунай не различает своих</div>
+        <p data-en-html="The kunai explosion has no ally filter — unlike the paper bomb clone explosion, it hits <em>everyone</em> in the radius, including the thrower. In melee (a hand hit) the charge goes off right on the attacker: hitting «up close» with it means blowing yourself up together with the target.">У взрыва куная нет фильтра союзников — в отличие от взрыва клона из бумажной бомбы, он
           бьёт <em>всех</em> в радиусе, включая самого метателя. В ближнем бою (удар рукой) заряд
           срабатывает прямо на атакующем: бить им «в упор» — это взорваться вместе с целью.</p>
       </div>
 
-      <h3 id="melee">Клинки и цепочки</h3>
-      <p>Катана — обычный меч мода. Семь великих мечей Тумана — Самехада, Кубикирибочо, Нуибари,
+      <h3 id="melee" data-en="Blades and chains">Клинки и цепочки</h3>
+      <p data-en-html="The katana is the mod's ordinary sword. The seven Mist great swords — Samehada, Kubikiribocho, Nuibari, Kiba, Kabutowari, Hiramekarei and Shibuki — every hit that lands inside the window after the previous one extends the <strong>chain</strong> (four of them have one), and that same hit strikes harder. All seven blades carry a <strong>share of the target's max HP</strong> on top of the usual damage, and each blade's own art (needle, hammer, burst, explosion, lightning) adds its own small share. Miss the chain window — the counter resets.">Катана — обычный меч мода. Семь великих мечей Тумана — Самехада, Кубикирибочо, Нуибари,
         Киба, Кабутовари, Хирамекареи и Сибуки — каждый удар, попавший в окно после предыдущего,
         продлевает <strong>цепочку</strong> (у четырёх из них), и этот же удар бьёт сильнее. У всех
         семи клинок несёт <strong>долю от максимума HP цели</strong> сверх обычного урона, а каждое
@@ -210,25 +214,25 @@
         <table class="tbl">
           <thead>
             <tr>
-              <th>Оружие</th><th>ID</th><th class="num">Урон</th><th class="num">Скорость</th>
-              <th>Цепочка</th><th>Особенность</th><th>Крафт</th>
+              <th data-en="Weapon">Оружие</th><th>ID</th><th class="num" data-en="Damage">Урон</th><th class="num" data-en="Speed">Скорость</th>
+              <th data-en="Chain">Цепочка</th><th data-en="Special">Особенность</th><th data-en="Craft">Крафт</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td><strong>Катана</strong></td>
+              <td><strong data-en="Katana">Катана</strong></td>
               <td class="mono small">katana</td>
               <td class="num">5,5</td><td class="num">2,05</td>
               <td class="muted small">—</td>
-              <td class="small">250 прочности, чинится железом, зачаруемость 14</td>
+              <td class="small" data-en="250 durability, repaired with iron, enchantability 14">250 прочности, чинится железом, зачаруемость 14</td>
               <td class="small"><code>I · ·<br>· I ·<br>· · S</code></td>
             </tr>
             <tr>
-              <td><strong>Самехада</strong></td>
+              <td><strong data-en="Samehada">Самехада</strong></td>
               <td class="mono small">samehada</td>
               <td class="num">12</td><td class="num">1,6</td>
-              <td class="small">+1,0 за звено, 20 звеньев, окно 4 с</td>
-              <td class="small">+1,5 чакры владельцу за каждый удар (по любой жертве: мирные — полный
+              <td class="small" data-en="+1.0 per link, 20 links, 4 s window">+1,0 за звено, 20 звеньев, окно 4 с</td>
+              <td class="small" data-en-html="+1.5 chakra to the owner per hit (against any victim: peaceful — full chance 20–100 % by mastery, hostile — 35 %); the raised cloak feeds every 5 seconds (+1 hunger / +2 saturation); stack 1">+1,5 чакры владельцу за каждый удар (по любой жертве: мирные — полный
                 шанс 20–100 % по освоению, враждебные — 35 %); поднятый покров кормит каждые 5 секунд
                 (+1 голода / +2 насыщения); стек 1</td>
               <td class="small">
@@ -236,61 +240,61 @@
               </td>
             </tr>
             <tr>
-              <td><strong>Кубикирибочо</strong></td>
+              <td><strong data-en="Kubikiribocho">Кубикирибочо</strong></td>
               <td class="mono small">kubikiribocho</td>
               <td class="num">15</td><td class="num">0,8</td>
-              <td class="small">+1,25 за звено, 20 звеньев, окно 5 с</td>
-              <td class="small">медленный и тяжёлый, зато +15 урона на вершине цепочки; стек 1</td>
+              <td class="small" data-en="+1.25 per link, 20 links, 5 s window">+1,25 за звено, 20 звеньев, окно 5 с</td>
+              <td class="small" data-en="slow and heavy, but +15 damage at the top of the chain; stack 1">медленный и тяжёлый, зато +15 урона на вершине цепочки; стек 1</td>
               <td class="small">
                 <code>I I I<br>I N I<br>· I ·</code>
               </td>
             </tr>
             <tr>
-              <td><strong>Нуибари</strong></td>
+              <td><strong data-en="Nuibari">Нуибари</strong></td>
               <td class="mono small">nuibari</td>
               <td class="num">12</td><td class="num">2,0</td>
               <td class="muted small">—</td>
-              <td class="small">игла, линия и залп; доля клинка 1,2 %; стек 1</td>
+              <td class="small" data-en="needle, line and volley; blade share 1.2 %; stack 1">игла, линия и залп; доля клинка 1,2 %; стек 1</td>
               <td class="small">
                 <code>I I I<br>I N I<br>· S ·</code>
               </td>
             </tr>
             <tr>
-              <td><strong>Киба</strong></td>
+              <td><strong data-en="Kiba">Киба</strong></td>
               <td class="mono small">kiba</td>
               <td class="num">12</td><td class="num">2,0</td>
               <td class="muted small">—</td>
-              <td class="small">грозовая молния и Кирин; +15 % скорости, пока в инвентаре; стек 1</td>
+              <td class="small" data-en="storm lightning and Kirin; +15 % speed while in the inventory; stack 1">грозовая молния и Кирин; +15 % скорости, пока в инвентаре; стек 1</td>
               <td class="small">
                 <code>L · L<br>L N L<br>· S ·</code>
               </td>
             </tr>
             <tr>
-              <td><strong>Кабутовари</strong></td>
+              <td><strong data-en="Kabutowari">Кабутовари</strong></td>
               <td class="mono small">kabutowari</td>
               <td class="num">18</td><td class="num">1,6</td>
               <td class="muted small">—</td>
-              <td class="small">молот-топор: пробивает броню 15–35 % и ломает щиты; доля клинка 2,5 %; стек 1</td>
+              <td class="small" data-en="hammer-axe: pierces 15–35 % armour and breaks shields; blade share 2.5 %; stack 1">молот-топор: пробивает броню 15–35 % и ломает щиты; доля клинка 2,5 %; стек 1</td>
               <td class="small">
                 <code>D I D<br>I N I<br>· S ·</code>
               </td>
             </tr>
             <tr>
-              <td><strong>Хирамекареи</strong></td>
+              <td><strong data-en="Hiramekarei">Хирамекареи</strong></td>
               <td class="mono small">hiramekarei</td>
               <td class="num">12</td><td class="num">1,4</td>
-              <td class="small">+1,0 за звено, 20 звеньев, окно 4 с</td>
-              <td class="small">молот-клинок: копит чакру в пластины, выброс зарядом; доля клинка 1,5 %; стек 1</td>
+              <td class="small" data-en="+1.0 per link, 20 links, 4 s window">+1,0 за звено, 20 звеньев, окно 4 с</td>
+              <td class="small" data-en="hammer-blade: stores chakra in the plates, releases it as a burst; blade share 1.5 %; stack 1">молот-клинок: копит чакру в пластины, выброс зарядом; доля клинка 1,5 %; стек 1</td>
               <td class="small">
                 <code>D D D<br>I N I<br>· S ·</code>
               </td>
             </tr>
             <tr>
-              <td><strong>Сибуки</strong></td>
+              <td><strong data-en="Shibuki">Сибуки</strong></td>
               <td class="mono small">shibuki</td>
               <td class="num">12</td><td class="num">1,6</td>
-              <td class="small">+1,0 за звено, 20 звеньев, окно 4 с</td>
-              <td class="small">взрывной меч: управляемый взрыв на каждом ударе; доля клинка 1,5 %; стек 1</td>
+              <td class="small" data-en="+1.0 per link, 20 links, 4 s window">+1,0 за звено, 20 звеньев, окно 4 с</td>
+              <td class="small" data-en="explosive sword: a controlled explosion on every hit; blade share 1.5 %; stack 1">взрывной меч: управляемый взрыв на каждом ударе; доля клинка 1,5 %; стек 1</td>
               <td class="small">
                 <code>P P P<br>P N P<br>· S ·</code>
               </td>
@@ -298,80 +302,80 @@
           </tbody>
         </table>
       </div>
-      <p class="small muted">В схемах крафта: <code>D</code> — алмаз, <code>I</code> — слиток железа
+      <p class="small muted" data-en-html="In the crafting schemes: <code>D</code> — diamond, <code>I</code> — iron ingot (Kubikiribocho, Hiramekarei and Kabutowari — an iron block), <code>C</code> — chakra crystal, <code>N</code> — netherite star (required on all seven blades), <code>S</code> — stick, <code>L</code> — lightning rod, <code>P</code> — paper bomb, a dot — an empty slot. All seven blades and the scythe are <strong>2500 durability</strong>.">В схемах крафта: <code>D</code> — алмаз, <code>I</code> — слиток железа
         (Кубикирибочо, Хирамекареи и Кабутовари — железный блок), <code>C</code> — кристалл чакры,
         <code>N</code> — незеритовая звезда (обязательна у всех семи клинков),
         <code>S</code> — палка, <code>L</code> — громоотвод, <code>P</code> — бумажная бомба,
         точка — пустой слот. Все семь клинков и коса — <strong>2500 прочности</strong>.</p>
       <ul>
-        <li><strong>Цепочка живёт на самом предмете</strong> (в NBT): два меча в хотбаре её не делят,
+        <li data-en-html="<strong>The chain lives on the item itself</strong> (in NBT): two swords in the hotbar do not share it, and the tooltip shows the current link count. The first chain hit is already boosted (+1.0 for Samehada), the twentieth is maximal: Samehada reaches ~32 damage, Kubikiribocho — ~40."><strong>Цепочка живёт на самом предмете</strong> (в NBT): два меча в хотбаре её не делят,
           а в подсказке предмета видно текущее число звеньев. Первый удар цепочки уже усилен
           (+1,0 у Самехады), двадцатый — максимально: Самехада добирается до ~32 урона, Кубикирибочо
           — до ~40.</li>
-        <li><strong>Урон считается в момент удара</strong>, до того как цепочка продлена, поэтому
+        <li data-en-html="<strong>Damage is computed at the moment of the hit</strong>, before the chain is extended, so a link «works» on the next hit, not retroactively."><strong>Урон считается в момент удара</strong>, до того как цепочка продлена, поэтому
           звено «работает» на следующем попадании, а не задним числом.</li>
-        <li><strong>Про Самехаду:</strong> подсказка предмета обещает «забирает 1,5 чакры у того, кого
+        <li data-en-html="<strong>About Samehada:</strong> the tooltip promises «takes 1.5 chakra from whatever it cuts», but in code the chakra is simply <em>added to the owner</em> — nothing is subtracted from the target. Against ordinary mobs this is a pure gift: +1.5 chakra per hit."><strong>Про Самехаду:</strong> подсказка предмета обещает «забирает 1,5 чакры у того, кого
           режет», но по коду чакра просто <em>добавляется владельцу</em> — у цели ничего не
           вычитается. Против обычных мобов это чистый подарок: +1,5 чакры за удар.</li>
-        <li><strong>ПКМ Кубикирибочо — волна</strong>: вертикальный серп летит по взгляду и режет всё,
+        <li data-en-html="<strong>Kubikiribocho right-click — a wave</strong>: a vertical crescent flies along the gaze and cuts everything it crosses, with the sword hit damage plus the weapon's percentage share (3–7.5 % of max HP — it grows with the number of learned kenjutsu nodes). Only from solid ground underfoot: in the air it refuses with «Kubikiribocho strikes its wave only from solid ground underfoot», no stamina or cooldown is spent. Cost — 12 stamina, 1 s cooldown, 16-block range. Clones keep the old stance."><strong>ПКМ Кубикирибочо — волна</strong>: вертикальный серп летит по взгляду и режет всё,
           что пересекает, уроном удара меча плюс процентная доля оружия (3–7,5 % максимума HP — растёт
           с числом изученных узлов кендзюцу). Только с твёрдой земли под ногами: в воздухе приходит
           отказ «Кубикирибочо бьёт волной только с твёрдой земли под ногами», стамина и КД не тратятся.
           Цена — 12 стамины, КД 1 с, дальность 16 блоков. Клоны сохраняют старую стойку.</li>
-        <li><strong>Доля от максимума HP — у каждого клинка своя</strong>
+        <li data-en-html="<strong>The share of max HP is different for every blade</strong> (<code>WeaponHealthDamageTable</code>): Nuibari 1.2 %, Kiba, Hiramekarei and Shibuki 1.5 % each, Samehada 1.75 %, Kabutowari 2.5 %, Kubikiribocho 3–7.5 % (grows with kenjutsu nodes), Hidan's scythe 10 %. The share is added on top of the usual damage and never finishes the target off: 0.5 HP always remains. Targets with a maximum below 40 HP get no share — only the flat hit; the percentage part of one hit never exceeds the common cap of 250."><strong>Доля от максимума HP — у каждого клинка своя</strong>
           (<code>WeaponHealthDamageTable</code>): Нуибари 1,2 %, Киба, Хирамекареи и Сибуки по 1,5 %,
           Самехада 1,75 %, Кабутовари 2,5 %, Кубикирибочо 3–7,5 % (растёт с узлами кендзюцу),
           коса Хидана 10 %. Доля начисляется сверх обычного урона и никогда не добивает цель:
           всегда остаётся 0,5 HP. Цели с максимумом ниже 40 HP долю не получают — им достаётся
           только флэт; процентная часть одного попадания не выше общего потолка 250.</li>
-        <li><strong>Искусства клинков платят свою малую долю</strong>
+        <li data-en-html="<strong>The blade arts pay their own small share</strong> (<code>WeaponArtDamage</code>): heavy casts once per cooldown — Kabutowari's slam, Shibuki's explosion, Hiramekarei's burst — +0.5 % of max HP per hit; frequent and multi-target — Nuibari's needle, line and volley, Kiba's lightning — +0.25 %. Same rules: below 40 HP only flat, cap 250. Nuibari's thread bleed and Shibuki's vanilla on-hit explosion carry no share."><strong>Искусства клинков платят свою малую долю</strong>
           (<code>WeaponArtDamage</code>): тяжёлые касты раз в КД — слэм Кабутовари, взрыв Сибуки,
           выброс Хирамекареи — +0,5 % максимума HP за попадание; частые и многоцелевые — игла,
           линия и залп Нуибари, молния Кибы — +0,25 %. Те же правила: ниже 40 HP только флэт,
           кап 250. Кровотечение Нуибари и ванильный взрыв на ударе Сибуки доли не несут.</li>
-        <li><strong>Нуибари</strong>: удар-линия режет всех врагов на линии взгляда до 16 блоков и
+        <li data-en-html="<strong>Nuibari</strong>: the line hit cuts every enemy along the gaze up to 16 blocks and marks them with a thread — bleed 2→6 damage every 20 ticks, the thread lives 5 s. Right-click drives a needle (12→50 damage by the blade's kills, +15 against an already threaded target): 5 stamina, 0.5 s cooldown. Shift+right-click — a volley: one needle per enemy, up to 10 enemies within 10 blocks, 2.5 s cooldown. The needle and the volley unlock the «Nuibari Needle» node of the Kenjutsu branch."><strong>Нуибари</strong>: удар-линия режет всех врагов на линии взгляда до 16 блоков и
           помечает их нитью — кровь 2→6 урона каждые 20 тиков, нить живёт 5 с. ПКМ вгоняет иглу
           (12→50 урона по убийствам клинка, +15 к уже прошитой цели): 5 стамины, КД 0,5 с.
           Шифт+ПКМ — залп: по одной игле до 10 врагам в 10 блоках, КД 2,5 с. Игла и залп открывает
           узел «Игла Нуибари» ветки Кендзюцу.</li>
-        <li><strong>Киба</strong>: пока клинок в инвентаре — пассивно +15 % скорости. В грозу каждый
+        <li data-en-html="<strong>Kiba</strong>: while the blade is in the inventory — a passive +15 % speed. In a thunderstorm every swing calls lightning down: 8–14 damage in clear weather, 10–16 in rain, 12–20 in a storm (grows with kills, up to 8 targets). Shift+right-click calls <strong>Kirin</strong> on every enemy within the technique's radius: a third of its damage (10–33 by Kirin mastery), 25 stamina, 20 s cooldown; needs rain or a storm and a learned Kirin. Kiba's lightning goes as the <code>narutoaddon:kirin</code> damage type and carries a floor of 8–12 % of max HP by technique mastery."><strong>Киба</strong>: пока клинок в инвентаре — пассивно +15 % скорости. В грозу каждый
           взмах зовёт молнию: 8–14 урона в ясную погоду, 10–16 под дождём, 12–20 в грозу (растёт
           с убийствами, до 8 целей). Шифт+ПКМ зовёт <strong>Кирин</strong> по всем врагам в радиусе
           техники: треть её урона (10–33 по освоению Кирина), 25 стамины, КД 20 с; нужен дождь или
           гроза и изученный Кирин. Молния Кибы идёт типом <code>narutoaddon:kirin</code> и несёт
           пол 8–12 % максимума HP по освоению техники.</li>
-        <li><strong>Кабутовари</strong>: удары пробивают 15 % брони цели плюс 4 % за каждый стек
+        <li data-en-html="<strong>Kabutowari</strong>: hits pierce 15 % of the target's armour plus 4 % per «Shatter» stack (up to 35 %). Right-click — a hammer on the ground: 4-block radius, ×1.5 damage, 3 «Shatter» stacks, Slowness III for 3 s and a raised shield broken (the shield — 5 s cooldown); 20 stamina, 5 s cooldown. Grows from broken armour: up to +28 damage (3000 armour points)."><strong>Кабутовари</strong>: удары пробивают 15 % брони цели плюс 4 % за каждый стек
           «Раскола» (до 35 %). ПКМ — молот по земле: радиус 4 блока, ×1,5 урона, 3 стека «Раскола»,
           Замедление III на 3 с и слом поднятого щита (щиту — КД 5 с); 20 стамины, КД 5 с. Растёт
           от сломанной брони: до +28 урона (3000 очков брони).</li>
-        <li><strong>Хирамекареи</strong>: каждый удар пьёт чакру в пластины клинка (+25, потолок
+        <li data-en-html="<strong>Hiramekarei</strong>: every hit drinks chakra into the blade's plates (+25, cap 200, up to 1000 with kills) — the stored amount adds damage via the blade modifier. Right-click raises the hammer: ×1.35 damage for 10 s (40 chakra, 15 s cooldown). Shift+right-click releases the whole charge in one burst: 10–100 damage in a 6–10 block radius, 4 s cooldown."><strong>Хирамекареи</strong>: каждый удар пьёт чакру в пластины клинка (+25, потолок
           200, с убийствами до 1000) — запас добавляет урон модификатором клинка. ПКМ поднимает
           молот: ×1,35 урона на 10 с (40 чакры, КД 15 с). Шифт+ПКМ выпускает весь заряд одним
           выбросом: 10–100 урона в радиусе 6–10 блоков, КД 4 с.</li>
-        <li><strong>Сибуки</strong>: каждый удар срабатывает управляемым взрывом силы 2 — блоки не
+        <li data-en-html="<strong>Shibuki</strong>: every hit triggers a controlled explosion of power 2 — it does not break blocks and spares the owner, allies and clones. Right-click — an explosion of 20→70 damage in a 3→4 block radius (20 stamina, 5 s cooldown, grows with kills); shift+right-click bores a short tunnel in stone."><strong>Сибуки</strong>: каждый удар срабатывает управляемым взрывом силы 2 — блоки не
           ломает, владельца, союзников и клонов щадит. ПКМ — взрыв 20→70 урона в радиусе 3→4 блоков
           (20 стамины, КД 5 с, растёт с убийств); шифт+ПКМ пробивает короткий туннель в камне.</li>
-        <li><strong>Варден роняет один случайный великий меч</strong>: шанс <strong>10 %</strong>,
+        <li data-en-html="<strong>The Warden drops one random great sword</strong>: a <strong>10 %</strong> chance, one roll for the whole set — two or more swords from one Warden never happen. The drop counts only if the player who killed the Warden closed their personal Wither milestone (at least 33 % of the boss's damage)."><strong>Варден роняет один случайный великий меч</strong>: шанс <strong>10 %</strong>,
           бросок один на весь набор — двух и более мечей с одного вардена не бывает. Дроп засчитывается,
           только если убивший Вардена игрок закрыл личный вех Уизера (не меньше 33 % урона боссу).</li>
       </ul>
 
-      <h3 id="hidan">Коса Хидана</h3>
-      <p>Коса — отдельный класс клинка (<code>hidan_scythe</code>, тир «Дзяшин»): урон 10, скорость
+      <h3 id="hidan" data-en="Hidan's Scythe">Коса Хидана</h3>
+      <p data-en-html="The scythe is a separate blade class (<code>hidan_scythe</code>, tier «Jashin»): damage 10, speed 1.2, durability 2500, repaired with netherite; craft — netherite star + iron + stick. Its power is not the blade but the <strong>Jashin ritual</strong>, and it grows slowly.">Коса — отдельный класс клинка (<code>hidan_scythe</code>, тир «Дзяшин»): урон 10, скорость
         1,2, прочность 2500, чинится незеритом; крафт — незеритовая звезда + железо + палка.
         Её сила — не клинок, а <strong>ритуал Дзяшина</strong>, и растёт он медленно.</p>
       <ul>
-        <li><strong>Доля клинка — 10 % максимума HP</strong> за каждый удар (кап 250, цели ниже
+        <li data-en-html="<strong>The blade share — 10 % of max HP</strong> per hit (cap 250, targets below 40 HP get only the flat hit). Kills give +0.005 damage each, but the scythe's own damage cap is 25; the kill bonus works only from 8 Kenjutsu nodes."><strong>Доля клинка — 10 % максимума HP</strong> за каждый удар (кап 250, цели ниже
           40 HP получают только флэт). Убийства дают +0,005 урона каждое, но потолок урона самой
           косы — 25; бонус за убийства работает только с 8 узлов Кендзюцу.</li>
-        <li><strong>Ритуал (ПКМ)</strong>: удар косы помечает цель, ПКМ приносит помеченного в
+        <li data-en-html="<strong>Ritual (right-click)</strong>: a scythe hit marks the target, right-click brings the marked one as a sacrifice — the target no farther than 16 blocks and at least 5 Kenjutsu nodes required. The cost is <strong>exactly one heart</strong> (2 HP) to yourself, of your own damage type: armour, resistance, absorption and protection cut neither the cost nor the ritual. The target's damage — a share of its max HP: from 3 % to 25 % over <strong>500 rituals</strong>, floor 5, cap 250. 5 s cooldown, no chakra spent; the cooldown lives on the server, so swapping to a second scythe does not reset it. The ritual counts only for a target with a maximum of ≥15 HP and does not count on animals — a sheep farm does not train it."><strong>Ритуал (ПКМ)</strong>: удар косы помечает цель, ПКМ приносит помеченного в
           жертву — цель не дальше 16 блоков и нужно ≥5 узлов Кендзюцу. Цена — <strong>ровно одно
           сердце</strong> (2 HP) самому себе, своим типом урона: броня, сопротивление, поглощение
           и защита не режут ни цену, ни ритуал. Урон цели — доля её максимума HP: от 3 % до 25 %
           за <strong>500 ритуалов</strong>, пол 5, кап 250. КД 5 с, чакра не тратится; КД живёт на
           сервере, поэтому смена второй косы его не сбрасывает. Ритуал засчитывается только по
           цели с максимумом ≥15 HP и не засчитывается с животных — ферма на овцах не качает.</li>
-        <li><strong>Контракт</strong>: пока коса в руке (≥5 узлов Кендзюцу), висит контракт
+        <li data-en-html="<strong>Contract</strong>: while the scythe is in hand (≥5 Kenjutsu nodes), the Jashin contract hangs — regeneration, resistance, saturation and food, but every tick it drains 25 chakra and 5 senjutsu mana. <strong>Put the scythe away — the contract breaks</strong>: the bonuses come off and 50 % of your current HP is dealt at once, of the same ritual type (through protection and past i-frames); death from the break penalty does not count."><strong>Контракт</strong>: пока коса в руке (≥5 узлов Кендзюцу), висит контракт
           Дзяшина — регенерация, сопротивление, насыщение и еда, но каждый тик сливает 25 чакры
           и 5 сенин-маны. <strong>Убрать косу из рук — разорвать контракт</strong>: бонусы снимаются
           и сразу наносится 50 % текущего HP тем же типом ритуала (сквозь защиту и мимо i-frames);
@@ -380,99 +384,99 @@
     </section>
 
     <section id="armor">
-      <h2 id="s-armor">Броня</h2>
-      <p>Броня мода — это ниндзя-комплект: её смысл не в очках защиты, а в <strong>бонусах</strong>,
+      <h2 id="s-armor" data-en="Armor">Броня</h2>
+      <p data-en-html="The mod's armor is a ninja kit: its point is not the armour points but the <strong>bonuses</strong> it grants while worn. The bonuses sum across all worn pieces and are recomputed every tick: take a piece off — its bonus leaves with it.">Броня мода — это ниндзя-комплект: её смысл не в очках защиты, а в <strong>бонусах</strong>,
         которые она выдаёт, пока надета. Бонусы суммируются со всех надетых предметов и
         пересчитываются каждый тик: снял вещь — бонус ушёл с ней.</p>
       <div class="tbl-wrap">
         <table class="tbl">
           <thead>
             <tr>
-              <th>Предмет</th><th>Слот</th><th class="num">Броня</th><th class="num">Прочность</th>
-              <th>Бонус</th><th>Особенности</th>
+              <th data-en="Item">Предмет</th><th data-en="Slot">Слот</th><th class="num" data-en="Armor">Броня</th><th class="num" data-en="Durability">Прочность</th>
+              <th data-en="Bonus">Бонус</th><th data-en="Notes">Особенности</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td><strong>Повязки</strong> (27 видов)</td>
-              <td>Шлем</td><td class="num">2</td><td class="num">385</td>
-              <td class="gold">+0,4 чакры/с</td>
-              <td class="small">Самый дешёвый способ вернуть регенерацию чакры. Рецепты — <a href="#headbands">ниже</a>.</td>
+              <td data-en-html="<strong>Headbands</strong> (27 kinds)"><strong>Повязки</strong> (27 видов)</td>
+              <td data-en="Helmet">Шлем</td><td class="num">2</td><td class="num">385</td>
+              <td class="gold" data-en="+0.4 chakra/s">+0,4 чакры/с</td>
+              <td class="small" data-en-html="The cheapest way to get chakra regeneration back. Recipes — <a href=&quot;#headbands&quot;>below</a>.">Самый дешёвый способ вернуть регенерацию чакры. Рецепты — <a href="#headbands">ниже</a>.</td>
             </tr>
             <tr>
-              <td><strong>Маски АНБУ</strong> (5 цветов)</td>
-              <td>Шлем</td><td class="num">2</td><td class="num">385</td>
-              <td class="gold">+30 чакры</td>
-              <td class="small">Скрывают ник над головой. Цвета: красная, жёлтая, зелёная, синяя и «Хаку».</td>
+              <td data-en-html="<strong>Anbu Masks</strong> (5 colors)"><strong>Маски АНБУ</strong> (5 цветов)</td>
+              <td data-en="Helmet">Шлем</td><td class="num">2</td><td class="num">385</td>
+              <td class="gold" data-en="+30 chakra">+30 чакры</td>
+              <td class="small" data-en="Hide the nickname above the head. Colors: red, yellow, green, blue and «Haku».">Скрывают ник над головой. Цвета: красная, жёлтая, зелёная, синяя и «Хаку».</td>
             </tr>
             <tr>
-              <td><strong>Жилет новичка</strong> <span class="mono small">flak_jacket_new</span></td>
-              <td>Нагрудник</td><td class="num">6</td><td class="num">560</td>
-              <td class="gold">+2 HP <span class="muted">(1 сердце)</span></td>
-              <td class="small">Первый шаг к «настоящему» жилету; в инвентаре зовётся просто Flak Jacket.</td>
+              <td><strong data-en="Recruit Flak Jacket">Жилет новичка</strong> <span class="mono small">flak_jacket_new</span></td>
+              <td data-en="Chestplate">Нагрудник</td><td class="num">6</td><td class="num">560</td>
+              <td class="gold" data-en-html="+2 HP <span class=&quot;muted&quot;>(1 heart)</span>">+2 HP <span class="muted">(1 сердце)</span></td>
+              <td class="small" data-en="The first step toward the «real» flak jacket; in the inventory it is called simply Flak Jacket.">Первый шаг к «настоящему» жилету; в инвентаре зовётся просто Flak Jacket.</td>
             </tr>
             <tr>
-              <td><strong>Жилет джонина</strong> <span class="mono small">flak_jacket</span></td>
-              <td>Нагрудник</td><td class="num">7</td><td class="num">560</td>
-              <td class="gold">+4 HP <span class="muted">(2 сердца)</span></td>
-              <td class="small">Усиленная версия жилета новичка.</td>
+              <td><strong data-en="Jonin Flak Jacket">Жилет джонина</strong> <span class="mono small">flak_jacket</span></td>
+              <td data-en="Chestplate">Нагрудник</td><td class="num">7</td><td class="num">560</td>
+              <td class="gold" data-en-html="+4 HP <span class=&quot;muted&quot;>(2 hearts)</span>">+4 HP <span class="muted">(2 сердца)</span></td>
+              <td class="small" data-en="The reinforced version of the recruit flak jacket.">Усиленная версия жилета новичка.</td>
             </tr>
             <tr>
-              <td><strong>Броня АНБУ</strong> <span class="mono small">anbu_armor</span></td>
-              <td>Нагрудник</td><td class="num">7</td><td class="num">560</td>
-              <td class="gold">+20 чакры, +2 HP, +0,2 чакры/с</td>
-              <td class="small">Баланс между жилетом и маской АНБУ в одном слоте.</td>
+              <td><strong data-en="Anbu Armor">Броня АНБУ</strong> <span class="mono small">anbu_armor</span></td>
+              <td data-en="Chestplate">Нагрудник</td><td class="num">7</td><td class="num">560</td>
+              <td class="gold" data-en="+20 chakra, +2 HP, +0.2 chakra/s">+20 чакры, +2 HP, +0,2 чакры/с</td>
+              <td class="small" data-en="The balance between the flak jacket and the Anbu mask in one slot.">Баланс между жилетом и маской АНБУ в одном слоте.</td>
             </tr>
             <tr>
-              <td><strong>Плащ Акацуки</strong> <span class="mono small">akatsuki_cloak</span></td>
-              <td>Нагрудник</td><td class="num">7</td><td class="num">560</td>
-              <td class="gold">+50 чакры, +0,5 чакры/с</td>
-              <td class="small">Лучший источник чакры и регенерации в игре — но и крафт самый дорогой.</td>
+              <td><strong data-en="Akatsuki Cloak">Плащ Акацуки</strong> <span class="mono small">akatsuki_cloak</span></td>
+              <td data-en="Chestplate">Нагрудник</td><td class="num">7</td><td class="num">560</td>
+              <td class="gold" data-en="+50 chakra, +0.5 chakra/s">+50 чакры, +0,5 чакры/с</td>
+              <td class="small" data-en="The best source of chakra and regeneration in the game — but also the most expensive craft.">Лучший источник чакры и регенерации в игре — но и крафт самый дорогой.</td>
             </tr>
           </tbody>
         </table>
       </div>
       <ul>
-        <li><strong>Суммирование:</strong> повязка с плащом Акацуки дают +0,9 чакры/с и +50 к
+        <li data-en-html="<strong>Summing:</strong> a headband with the Akatsuki Cloak gives +0.9 chakra/s and +50 to the maximum; the HP bonuses add up the same way. Each bonus lives while the piece is worn."><strong>Суммирование:</strong> повязка с плащом Акацуки дают +0,9 чакры/с и +50 к
           максимуму; HP-бонусы складываются так же. Каждый бонус живёт, пока предмет надет.</li>
-        <li><strong>Защита указана без учёта зачарований:</strong> у всей брони мода стойкость
+        <li data-en-html="<strong>Armour is listed without enchantments:</strong> all the mod's armor has toughness 2.1 and enchantability 8 — headbands enchant a little worse (6). Helmet durability — 385, chestplates — 560."><strong>Защита указана без учёта зачарований:</strong> у всей брони мода стойкость
           (toughness) 2,1 и зачаруемость 8 — повязки зачаровываются чуть хуже (6). Прочность шлемов
           — 385, нагрудников — 560.</li>
-        <li><strong>Ремонт не предусмотрен:</strong> материал не задаёт ингредиент починки, поэтому
+        <li data-en-html="<strong>No repair planned:</strong> the material does not define a repair ingredient, so there is no way to restore wear in an anvil. Treat the armor as a consumable or enchant it with «Unbreaking»."><strong>Ремонт не предусмотрен:</strong> материал не задаёт ингредиент починки, поэтому
           восстановить износ в наковальне нечем. Считай броню расходником или зачаровывай её
           «Unbreaking».</li>
       </ul>
 
-      <h3 id="armor-craft">Крафт брони</h3>
+      <h3 id="armor-craft" data-en="Armor crafting">Крафт брони</h3>
       <div class="tbl-wrap">
         <table class="tbl tbl--compact">
           <thead>
-            <tr><th>Что</th><th>Ингредиенты</th></tr>
+            <tr><th data-en="What">Что</th><th data-en="Ingredients">Ингредиенты</th></tr>
           </thead>
           <tbody>
             <tr>
-              <td>Жилет новичка</td>
-              <td>5 × <a href="#craft">пластина брони</a> + <a href="#craft">ткань</a></td>
+              <td data-en="Recruit Flak Jacket">Жилет новичка</td>
+              <td data-en-html="5 × <a href=&quot;#craft&quot;>armor plate</a> + <a href=&quot;#craft&quot;>fabric</a>">5 × <a href="#craft">пластина брони</a> + <a href="#craft">ткань</a></td>
             </tr>
             <tr>
-              <td>Жилет джонина</td>
-              <td>Жилет новичка + 2 × пластина брони</td>
+              <td data-en="Jonin Flak Jacket">Жилет джонина</td>
+              <td data-en="Recruit Flak Jacket + 2 × armor plate">Жилет новичка + 2 × пластина брони</td>
             </tr>
             <tr>
-              <td>Броня АНБУ</td>
-              <td>Жилет новичка + 2 × пластина брони + чёрная укреплённая ткань</td>
+              <td data-en="Anbu Armor">Броня АНБУ</td>
+              <td data-en="Recruit Flak Jacket + 2 × armor plate + black reinforced fabric">Жилет новичка + 2 × пластина брони + чёрная укреплённая ткань</td>
             </tr>
             <tr>
-              <td>Плащ Акацуки</td>
-              <td>4 × чёрная укреплённая ткань + красный краситель <span class="muted">(без пластин)</span></td>
+              <td data-en="Akatsuki Cloak">Плащ Акацуки</td>
+              <td data-en-html="4 × black reinforced fabric + red dye <span class=&quot;muted&quot;>(no plates)</span>">4 × чёрная укреплённая ткань + красный краситель <span class="muted">(без пластин)</span></td>
             </tr>
             <tr>
-              <td>Маска АНБУ</td>
-              <td>3 × пластина брони + краситель: красный / жёлтый / зелёный / синий / голубой (Хаку)</td>
+              <td data-en="Anbu Mask">Маска АНБУ</td>
+              <td data-en="3 × armor plate + dye: red / yellow / green / blue / light blue (Haku)">3 × пластина брони + краситель: красный / жёлтый / зелёный / синий / голубой (Хаку)</td>
             </tr>
             <tr>
-              <td>Повязка</td>
-              <td><a href="#craft">ткань</a> + <a href="#craft">пластина брони</a> + «символ деревни» — см. <a href="#headbands">таблицу повязок</a></td>
+              <td data-en="Headband">Повязка</td>
+              <td data-en-html="<a href=&quot;#craft&quot;>fabric</a> + <a href=&quot;#craft&quot;>armor plate</a> + the «village symbol» — see the <a href=&quot;#headbands&quot;>headband table</a>"><a href="#craft">ткань</a> + <a href="#craft">пластина брони</a> + «символ деревни» — см. <a href="#headbands">таблицу повязок</a></td>
             </tr>
           </tbody>
         </table>
@@ -480,163 +484,163 @@
     </section>
 
     <section id="craft">
-      <h2 id="s-craft">Материалы</h2>
-      <p>Вся броня и повязки собираются из двух базовых материалов: <strong>ткани</strong> и
+      <h2 id="s-craft" data-en="Materials">Материалы</h2>
+      <p data-en-html="All the armor and headbands are built from two base materials: <strong>fabric</strong> and <strong>armor plates</strong>. Nothing rare in them — everything starts with string and iron.">Вся броня и повязки собираются из двух базовых материалов: <strong>ткани</strong> и
         <strong>пластины брони</strong>. Ничего редкого в них нет — всё начинается с ниток и железа.</p>
       <div class="tbl-wrap">
         <table class="tbl tbl--compact">
           <thead>
-            <tr><th>Материал</th><th>ID</th><th>Крафт</th></tr>
+            <tr><th data-en="Material">Материал</th><th>ID</th><th data-en="Craft">Крафт</th></tr>
           </thead>
           <tbody>
             <tr>
-              <td><strong>Ткань</strong></td>
+              <td><strong data-en="Fabric">Ткань</strong></td>
               <td class="mono small">fabric</td>
-              <td>3 × нить</td>
+              <td data-en="3 × string">3 × нить</td>
             </tr>
             <tr>
-              <td><strong>Укреплённая ткань</strong></td>
+              <td><strong data-en="Reinforced Fabric">Укреплённая ткань</strong></td>
               <td class="mono small">fabric_reinforced</td>
-              <td>ткань + кожа + слиток железа</td>
+              <td data-en="fabric + leather + iron ingot">ткань + кожа + слиток железа</td>
             </tr>
             <tr>
-              <td><strong>Чёрная укреплённая ткань</strong></td>
+              <td><strong data-en="Black Reinforced Fabric">Чёрная укреплённая ткань</strong></td>
               <td class="mono small">fabric_reinforced_black</td>
-              <td>укреплённая ткань + чёрный краситель</td>
+              <td data-en="reinforced fabric + black dye">укреплённая ткань + чёрный краситель</td>
             </tr>
             <tr>
-              <td><strong>Зелёная укреплённая ткань</strong></td>
+              <td><strong data-en="Green Reinforced Fabric">Зелёная укреплённая ткань</strong></td>
               <td class="mono small">fabric_reinforced_green</td>
-              <td>укреплённая ткань + зелёный краситель</td>
+              <td data-en="reinforced fabric + green dye">укреплённая ткань + зелёный краситель</td>
             </tr>
             <tr>
-              <td><strong>Пластина брони</strong></td>
+              <td><strong data-en="Armor Plate">Пластина брони</strong></td>
               <td class="mono small">armor_plate</td>
-              <td>3 × слиток железа + кожа</td>
+              <td data-en="3 × iron ingot + leather">3 × слиток железа + кожа</td>
             </tr>
             <tr>
-              <td><strong>Зелёная пластина</strong></td>
+              <td><strong data-en="Green Armor Plate">Зелёная пластина</strong></td>
               <td class="mono small">armor_plate_green</td>
-              <td>пластина брони + зелёный краситель</td>
+              <td data-en="armor plate + green dye">пластина брони + зелёный краситель</td>
             </tr>
             <tr>
-              <td><strong>Кристалл чакры</strong></td>
+              <td><strong data-en="Chakra Crystal">Кристалл чакры</strong></td>
               <td class="mono small">chakra_crystal</td>
-              <td>аметистовый осколок + лазурит + светопыль</td>
+              <td data-en="amethyst shard + lapis lazuli + glowstone dust">аметистовый осколок + лазурит + светопыль</td>
             </tr>
           </tbody>
         </table>
       </div>
-      <p><strong>Кристалл чакры</strong> — материал для сложных рецептов и маленький переносной
+      <p data-en-html="The <strong>Chakra Crystal</strong> is the material for complex recipes and a small portable battery: a capacity of <strong>100</strong> chakra, transfers of <strong>20</strong> at a time (right-click — pour your chakra in, Shift + right-click — take it back; stack 16, the charge lives in NBT). Lightning striking a nearby lightning rod charges the crystal for free and straight to full. A charged crystal placed in a crafting grid is spent as an ordinary ingredient — the charge does not carry into the recipe."><strong>Кристалл чакры</strong> — материал для сложных рецептов и маленький переносной
         аккумулятор: ёмкость <strong>100</strong> чакры, перевод по <strong>20</strong> за раз
         (ПКМ — влить свою чакру, Shift + ПКМ — забрать обратно; стек 16, заряд живёт в NBT). Молния в
         громоотвод рядом заряжает кристалл бесплатно и сразу до полного. Заряженный кристалл, положенный
         в крафт, тратится как обычный ингредиент — заряд в рецепт не переходит.</p>
 
-      <h3 id="headbands">Повязки</h3>
-      <p>Любая повязка — это <strong>ткань + пластина брони + символ деревни</strong>. Царапины
+      <h3 id="headbands" data-en="Headbands">Повязки</h3>
+      <p data-en-html="Any headband is <strong>fabric + armor plate + village symbol</strong>. Scratches are made on top of a finished headband: put it in a crafting grid with flint and you get the «Scratched» version. The bonus depends on the <strong>village</strong> the headband belongs to: each village teaches its shinobi differently, and the headband carries part of that school.">Любая повязка — это <strong>ткань + пластина брони + символ деревни</strong>. Царапины
         делаются поверх готовой повязки: положи её в верстак с кремнем и получишь версию
         «Scratched». Бонус зависит от <strong>деревни</strong>, которой повязка принадлежит: деревня
         учит своих синоби разному, и повязка носит часть этой школы.</p>
       <div class="tbl-wrap">
         <table class="tbl tbl--compact">
           <thead>
-            <tr><th>Школа</th><th>Повязки</th><th>Бонус</th></tr>
+            <tr><th data-en="School">Школа</th><th data-en="Headbands">Повязки</th><th data-en="Bonus">Бонус</th></tr>
           </thead>
           <tbody>
-            <tr><td>Лист, Трава</td><td class="small">leaf, grass (+ scratched/black)</td><td>+0,4 чакры/с</td></tr>
-            <tr><td>Песок</td><td class="small">sand</td><td>+2 здоровья</td></tr>
-            <tr><td>Камень, Лава</td><td class="small">rock, lava</td><td>+4 здоровья</td></tr>
-            <tr><td>Облако</td><td class="small">cloud</td><td>+25 чакры к максимуму</td></tr>
-            <tr><td>Туман, Водопад, Дождь</td><td class="small">mist, waterfall, rain</td><td>+0,7 чакры/с</td></tr>
-            <tr><td>Звук</td><td class="small">sound</td><td>+40 чакры к максимуму</td></tr>
-            <tr><td>Пустые и декоративные</td><td class="small">blue, black, red, custard, pride, youtube</td><td>+0,4 чакры/с</td></tr>
+            <tr><td data-en="Leaf, Grass">Лист, Трава</td><td class="small">leaf, grass (+ scratched/black)</td><td data-en="+0.4 chakra/s">+0,4 чакры/с</td></tr>
+            <tr><td data-en="Sand">Песок</td><td class="small">sand</td><td data-en="+2 health">+2 здоровья</td></tr>
+            <tr><td data-en="Stone, Lava">Камень, Лава</td><td class="small">rock, lava</td><td data-en="+4 health">+4 здоровья</td></tr>
+            <tr><td data-en="Cloud">Облако</td><td class="small">cloud</td><td data-en="+25 chakra to the maximum">+25 чакры к максимуму</td></tr>
+            <tr><td data-en="Mist, Waterfall, Rain">Туман, Водопад, Дождь</td><td class="small">mist, waterfall, rain</td><td data-en="+0.7 chakra/s">+0,7 чакры/с</td></tr>
+            <tr><td data-en="Sound">Звук</td><td class="small">sound</td><td data-en="+40 chakra to the maximum">+40 чакры к максимуму</td></tr>
+            <tr><td data-en="Blank and decorative">Пустые и декоративные</td><td class="small">blue, black, red, custard, pride, youtube</td><td data-en="+0.4 chakra/s">+0,4 чакры/с</td></tr>
           </tbody>
         </table>
       </div>
-      <p class="small muted">Числа одинаковы у обычной и «испарапанной» версии одной деревни: кремень
+      <p class="small muted" data-en="The numbers are the same for the ordinary and «scratched» version of one village: the flint only changes the look. The bonuses stack with armor and meditation.">Числа одинаковы у обычной и «испарапанной» версии одной деревни: кремень
         меняет только вид. Бонусы складываются с бронёй и медитацией.</p>
       <div class="tbl-wrap">
         <table class="tbl tbl--compact">
           <thead>
-            <tr><th>Повязка</th><th>Символ</th><th>Царапина</th></tr>
+            <tr><th data-en="Headband">Повязка</th><th data-en="Symbol">Символ</th><th data-en="Scratch">Царапина</th></tr>
           </thead>
           <tbody>
-            <tr><td>Синяя повязка (Пустая) <span class="mono small">headband_blue</span></td><td>синий краситель</td><td class="muted">нет</td></tr>
-            <tr><td>Чёрная повязка (Пустая) <span class="mono small">headband_black</span></td><td>чёрный краситель</td><td class="muted">нет</td></tr>
-            <tr><td>Красная повязка (Пустая) <span class="mono small">headband_red</span></td><td>красный краситель</td><td class="muted">нет</td></tr>
-            <tr><td>Hidden In The Leaves <span class="mono small">headband_leaf</span></td><td>дубовые листья</td><td class="gold">есть</td></tr>
-            <tr><td>Hidden In The Leaves (Scratched) <span class="mono small">headband_leaf_scratched</span></td><td>повязка Листа + кремень</td><td class="muted">—</td></tr>
-            <tr><td>Hidden In The Leaves (Black) <span class="mono small">headband_leaf_black</span></td><td>повязка Листа + чёрный краситель</td><td class="gold">есть</td></tr>
-            <tr><td>Hidden In The Leaves (Black, Scratched) <span class="mono small">headband_leaf_black_scratched</span></td><td>чёрная повязка Листа + кремень</td><td class="muted">—</td></tr>
-            <tr><td>Hidden In The Rock <span class="mono small">headband_rock</span></td><td>камень</td><td class="gold">есть</td></tr>
-            <tr><td>Hidden In The Rock (Scratched) <span class="mono small">headband_rock_scratched</span></td><td>повязка Скалы + кремень</td><td class="muted">—</td></tr>
-            <tr><td>Hidden In The Sand <span class="mono small">headband_sand</span></td><td>песок</td><td class="gold">есть</td></tr>
-            <tr><td>Hidden In The Sand (Scratched) <span class="mono small">headband_sand_scratched</span></td><td>повязка Песка + кремень</td><td class="muted">—</td></tr>
-            <tr><td>Hidden In The Sound <span class="mono small">headband_sound</span></td><td>аметистовый осколок</td><td class="gold">есть</td></tr>
-            <tr><td>Hidden In The Sound (Scratched) <span class="mono small">headband_sound_scratched</span></td><td>повязка Звука + кремень</td><td class="muted">—</td></tr>
-            <tr><td>Hidden In The Mist <span class="mono small">headband_mist</span></td><td>голубой краситель</td><td class="gold">есть</td></tr>
-            <tr><td>Hidden In The Mist (Scratched) <span class="mono small">headband_mist_scratched</span></td><td>повязка Тумана + кремень</td><td class="muted">—</td></tr>
-            <tr><td>Hidden In The Waterfall <span class="mono small">headband_waterfall</span></td><td>синий лёд</td><td class="gold">есть</td></tr>
-            <tr><td>Hidden In The Waterfall (Scratched) <span class="mono small">headband_waterfall_scratched</span></td><td>повязка Водопада + кремень</td><td class="muted">—</td></tr>
-            <tr><td>Hidden In The Clouds <span class="mono small">headband_cloud</span></td><td>белая шерсть</td><td class="gold">есть</td></tr>
-            <tr><td>Hidden In The Clouds (Scratched) <span class="mono small">headband_cloud_scratched</span></td><td>повязка Облака + кремень</td><td class="muted">—</td></tr>
-            <tr><td>Hidden In The Rain <span class="mono small">headband_rain</span></td><td>призмариновый осколок</td><td class="gold">есть</td></tr>
-            <tr><td>Hidden In The Rain (Scratched) <span class="mono small">headband_rain_scratched</span></td><td>повязка Дождя + кремень</td><td class="muted">—</td></tr>
-            <tr><td>Hidden In The Grass <span class="mono small">headband_grass</span></td><td>лаймовый краситель</td><td class="gold">есть</td></tr>
-            <tr><td>Hidden In The Grass (Scratched) <span class="mono small">headband_grass_scratched</span></td><td>повязка Травы + кремень</td><td class="muted">—</td></tr>
-            <tr><td>Custard Headband <span class="mono small">headband_custard</span></td><td>жёлтый краситель</td><td class="muted">нет</td></tr>
-            <tr><td>Hidden In The Pride <span class="mono small">headband_pride</span></td><td>пурпурный краситель</td><td class="muted">нет</td></tr>
-            <tr><td>Hidden In The Memes <span class="mono small">headband_youtube</span></td><td>редстоун</td><td class="muted">нет</td></tr>
-            <tr><td>Lava Headband <span class="mono small">headband_lava</span></td><td>магмовый крем</td><td class="muted">нет</td></tr>
+            <tr><td data-en-html="Blank Blue Headband (Empty) <span class=&quot;mono small&quot;>headband_blue</span>">Синяя повязка (Пустая) <span class="mono small">headband_blue</span></td><td data-en="blue dye">синий краситель</td><td class="muted" data-en="no">нет</td></tr>
+            <tr><td data-en-html="Blank Black Headband (Empty) <span class=&quot;mono small&quot;>headband_black</span>">Чёрная повязка (Пустая) <span class="mono small">headband_black</span></td><td data-en="black dye">чёрный краситель</td><td class="muted" data-en="no">нет</td></tr>
+            <tr><td data-en-html="Blank Red Headband (Empty) <span class=&quot;mono small&quot;>headband_red</span>">Красная повязка (Пустая) <span class="mono small">headband_red</span></td><td data-en="red dye">красный краситель</td><td class="muted" data-en="no">нет</td></tr>
+            <tr><td data-en-html="Hidden In The Leaves <span class=&quot;mono small&quot;>headband_leaf</span>">Hidden In The Leaves <span class="mono small">headband_leaf</span></td><td data-en="oak leaves">дубовые листья</td><td class="gold" data-en="yes">есть</td></tr>
+            <tr><td data-en-html="Hidden In The Leaves (Scratched) <span class=&quot;mono small&quot;>headband_leaf_scratched</span>">Hidden In The Leaves (Scratched) <span class="mono small">headband_leaf_scratched</span></td><td data-en="Leaf headband + flint">повязка Листа + кремень</td><td class="muted">—</td></tr>
+            <tr><td data-en-html="Hidden In The Leaves (Black) <span class=&quot;mono small&quot;>headband_leaf_black</span>">Hidden In The Leaves (Black) <span class="mono small">headband_leaf_black</span></td><td data-en="Leaf headband + black dye">повязка Листа + чёрный краситель</td><td class="gold" data-en="yes">есть</td></tr>
+            <tr><td data-en-html="Hidden In The Leaves (Black, Scratched) <span class=&quot;mono small&quot;>headband_leaf_black_scratched</span>">Hidden In The Leaves (Black, Scratched) <span class="mono small">headband_leaf_black_scratched</span></td><td data-en="black Leaf headband + flint">чёрная повязка Листа + кремень</td><td class="muted">—</td></tr>
+            <tr><td data-en-html="Hidden In The Rock <span class=&quot;mono small&quot;>headband_rock</span>">Hidden In The Rock <span class="mono small">headband_rock</span></td><td data-en="stone">камень</td><td class="gold" data-en="yes">есть</td></tr>
+            <tr><td data-en-html="Hidden In The Rock (Scratched) <span class=&quot;mono small&quot;>headband_rock_scratched</span>">Hidden In The Rock (Scratched) <span class="mono small">headband_rock_scratched</span></td><td data-en="Stone headband + flint">повязка Скалы + кремень</td><td class="muted">—</td></tr>
+            <tr><td data-en-html="Hidden In The Sand <span class=&quot;mono small&quot;>headband_sand</span>">Hidden In The Sand <span class="mono small">headband_sand</span></td><td data-en="sand">песок</td><td class="gold" data-en="yes">есть</td></tr>
+            <tr><td data-en-html="Hidden In The Sand (Scratched) <span class=&quot;mono small&quot;>headband_sand_scratched</span>">Hidden In The Sand (Scratched) <span class="mono small">headband_sand_scratched</span></td><td data-en="Sand headband + flint">повязка Песка + кремень</td><td class="muted">—</td></tr>
+            <tr><td data-en-html="Hidden In The Sound <span class=&quot;mono small&quot;>headband_sound</span>">Hidden In The Sound <span class="mono small">headband_sound</span></td><td data-en="amethyst shard">аметистовый осколок</td><td class="gold" data-en="yes">есть</td></tr>
+            <tr><td data-en-html="Hidden In The Sound (Scratched) <span class=&quot;mono small&quot;>headband_sound_scratched</span>">Hidden In The Sound (Scratched) <span class="mono small">headband_sound_scratched</span></td><td data-en="Sound headband + flint">повязка Звука + кремень</td><td class="muted">—</td></tr>
+            <tr><td data-en-html="Hidden In The Mist <span class=&quot;mono small&quot;>headband_mist</span>">Hidden In The Mist <span class="mono small">headband_mist</span></td><td data-en="light blue dye">голубой краситель</td><td class="gold" data-en="yes">есть</td></tr>
+            <tr><td data-en-html="Hidden In The Mist (Scratched) <span class=&quot;mono small&quot;>headband_mist_scratched</span>">Hidden In The Mist (Scratched) <span class="mono small">headband_mist_scratched</span></td><td data-en="Mist headband + flint">повязка Тумана + кремень</td><td class="muted">—</td></tr>
+            <tr><td data-en-html="Hidden In The Waterfall <span class=&quot;mono small&quot;>headband_waterfall</span>">Hidden In The Waterfall <span class="mono small">headband_waterfall</span></td><td data-en="blue ice">синий лёд</td><td class="gold" data-en="yes">есть</td></tr>
+            <tr><td data-en-html="Hidden In The Waterfall (Scratched) <span class=&quot;mono small&quot;>headband_waterfall_scratched</span>">Hidden In The Waterfall (Scratched) <span class="mono small">headband_waterfall_scratched</span></td><td data-en="Waterfall headband + flint">повязка Водопада + кремень</td><td class="muted">—</td></tr>
+            <tr><td data-en-html="Hidden In The Clouds <span class=&quot;mono small&quot;>headband_cloud</span>">Hidden In The Clouds <span class="mono small">headband_cloud</span></td><td data-en="white wool">белая шерсть</td><td class="gold" data-en="yes">есть</td></tr>
+            <tr><td data-en-html="Hidden In The Clouds (Scratched) <span class=&quot;mono small&quot;>headband_cloud_scratched</span>">Hidden In The Clouds (Scratched) <span class="mono small">headband_cloud_scratched</span></td><td data-en="Cloud headband + flint">повязка Облака + кремень</td><td class="muted">—</td></tr>
+            <tr><td data-en-html="Hidden In The Rain <span class=&quot;mono small&quot;>headband_rain</span>">Hidden In The Rain <span class="mono small">headband_rain</span></td><td data-en="prismarine shard">призмариновый осколок</td><td class="gold" data-en="yes">есть</td></tr>
+            <tr><td data-en-html="Hidden In The Rain (Scratched) <span class=&quot;mono small&quot;>headband_rain_scratched</span>">Hidden In The Rain (Scratched) <span class="mono small">headband_rain_scratched</span></td><td data-en="Rain headband + flint">повязка Дождя + кремень</td><td class="muted">—</td></tr>
+            <tr><td data-en-html="Hidden In The Grass <span class=&quot;mono small&quot;>headband_grass</span>">Hidden In The Grass <span class="mono small">headband_grass</span></td><td data-en="lime dye">лаймовый краситель</td><td class="gold" data-en="yes">есть</td></tr>
+            <tr><td data-en-html="Hidden In The Grass (Scratched) <span class=&quot;mono small&quot;>headband_grass_scratched</span>">Hidden In The Grass (Scratched) <span class="mono small">headband_grass_scratched</span></td><td data-en="Grass headband + flint">повязка Травы + кремень</td><td class="muted">—</td></tr>
+            <tr><td data-en-html="Custard Headband <span class=&quot;mono small&quot;>headband_custard</span>">Custard Headband <span class="mono small">headband_custard</span></td><td data-en="yellow dye">жёлтый краситель</td><td class="muted" data-en="no">нет</td></tr>
+            <tr><td data-en-html="Hidden In The Pride <span class=&quot;mono small&quot;>headband_pride</span>">Hidden In The Pride <span class="mono small">headband_pride</span></td><td data-en="purple dye">пурпурный краситель</td><td class="muted" data-en="no">нет</td></tr>
+            <tr><td data-en-html="Hidden In The Memes <span class=&quot;mono small&quot;>headband_youtube</span>">Hidden In The Memes <span class="mono small">headband_youtube</span></td><td data-en="redstone">редстоун</td><td class="muted" data-en="no">нет</td></tr>
+            <tr><td data-en-html="Lava Headband <span class=&quot;mono small&quot;>headband_lava</span>">Lava Headband <span class="mono small">headband_lava</span></td><td data-en="magma cream">магмовый крем</td><td class="muted" data-en="no">нет</td></tr>
           </tbody>
         </table>
       </div>
-      <p class="small muted">Названия повязок на вики — английские, как они и выглядят в игре: русских
+      <p class="small muted" data-en="The headband names on the wiki are the English ones, exactly as they appear in game: the mod has no Russian strings for them (see the warning at the end of the page).">Названия повязок на вики — английские, как они и выглядят в игре: русских
         строк для них в моде нет (см. предупреждение в конце страницы).</p>
     </section>
 
     <section id="consumables">
-      <h2 id="s-consumables">Расходники</h2>
-      <p>Четыре предмета, без которых ниндзя далеко не уйдёт: боевые пилюли, сытный рамен, печать для
+      <h2 id="s-consumables" data-en="Consumables">Расходники</h2>
+      <p data-en-html="Four items without which a ninja does not go far: combat pills, a hearty ramen, a seal for clones and the chakra battery — the only way to <em>store</em> chakra, not just spend it. Below — the ninja cuisine that restores chakra and stamina, and the pocket throwable.">Четыре предмета, без которых ниндзя далеко не уйдёт: боевые пилюли, сытный рамен, печать для
         клонов и чакра-батарея — единственный способ <em>хранить</em> чакру, а не только тратить её.
         Ниже — ниндзя-кухня, которая возвращает чакру и стамину, и карманное метательное.</p>
       <div class="tbl-wrap">
         <table class="tbl">
           <thead>
             <tr>
-              <th>Предмет</th><th>Что даёт</th><th class="num">Еда</th><th class="num">КД</th>
-              <th>Крафт</th>
+              <th data-en="Item">Предмет</th><th data-en="What it gives">Что даёт</th><th class="num" data-en="Food">Еда</th><th class="num" data-en="Cooldown">КД</th>
+              <th data-en="Craft">Крафт</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td><strong>Солдатские пилюли</strong></td>
-              <td class="small">+35 чакры, +35 стамины; Speed I и Haste I на 30 с; Regeneration I на
+              <td><strong data-en="Military Pills">Солдатские пилюли</strong></td>
+              <td class="small" data-en-html="+35 chakra, +35 stamina; Speed I and Haste I for 30 s; Regeneration I for 8 s. The buffs outlive the item's cooldown.">+35 чакры, +35 стамины; Speed I и Haste I на 30 с; Regeneration I на
                 8 с. Баффы живут дольше, чем успевает остыть предмет.</td>
-              <td class="num">6 / 0,6</td><td class="num">60 с</td>
-              <td class="small">сахар + пшеница + светопыль → <strong>3</strong> пилюли (стек 16)</td>
+              <td class="num">6 / 0,6</td><td class="num" data-en="60 s">60 с</td>
+              <td class="small" data-en-html="sugar + wheat + glowstone dust → <strong>3</strong> pills (stack 16)">сахар + пшеница + светопыль → <strong>3</strong> пилюли (стек 16)</td>
             </tr>
             <tr>
-              <td><strong>Рамен</strong></td>
-              <td class="small">Просто хорошая еда: насыщает сильнее, чем что-либо из ванили за один
+              <td><strong data-en="Ramen">Рамен</strong></td>
+              <td class="small" data-en="Just good food: it fills you up more than anything from vanilla in one bite.">Просто хорошая еда: насыщает сильнее, чем что-либо из ванили за один
                 присест.</td>
               <td class="num">8 / 1,2</td><td class="num muted">—</td>
-              <td class="small">миска + пшеница + 2 жареные свиные котлеты</td>
+              <td class="small" data-en="bowl + wheat + 2 cooked pork chops">миска + пшеница + 2 жареные свиные котлеты</td>
             </tr>
             <tr>
-              <td><strong>Чакра-печать</strong></td>
-              <td class="small">Топливо клонов: тратится на <a href="clones.html#kinds">мульти-клона и
+              <td><strong data-en="Chakra Seal">Чакра-печать</strong></td>
+              <td class="small" data-en-html="Clone fuel: spent on <a href=&quot;clones.html#kinds&quot;>the multi shadow clone and meditation</a> — one per cast. At 90 % technique mastery the seal is not needed at all.">Топливо клонов: тратится на <a href="clones.html#kinds">мульти-клона и
                 медитацию</a> — одну за каст. На 90 % освоения техники печать не нужна совсем.</td>
               <td class="num muted">—</td><td class="num muted">—</td>
-              <td class="small">2 × бумага + чернильный мешок → <strong>3</strong> печати</td>
+              <td class="small" data-en-html="2 × paper + ink sac → <strong>3</strong> seals">2 × бумага + чернильный мешок → <strong>3</strong> печати</td>
             </tr>
             <tr>
-              <td><strong>Чакра-батарея</strong></td>
-              <td class="small">Хранит до <strong>500</strong> чакры и сама питает поддерживающие
+              <td><strong data-en="Chakra Battery">Чакра-батарея</strong></td>
+              <td class="small" data-en-html="Stores up to <strong>500</strong> chakra and powers upkeep techniques itself. Details below.">Хранит до <strong>500</strong> чакры и сама питает поддерживающие
                 техники. Подробности ниже.</td>
               <td class="num muted">—</td><td class="num muted">—</td>
-              <td class="small">
+              <td class="small" data-en-html="a cross of 4 redstone around a seal:<br><code>· R ·<br>R S R<br>· R ·</code>">
                 крест из 4 редстоунов вокруг печати:<br>
                 <code>· R ·<br>R S R<br>· R ·</code>
               </td>
@@ -645,380 +649,445 @@
         </table>
       </div>
 
-      <h3 id="battery">Чакра-батарея</h3>
+      <h3 id="battery" data-en="Chakra Battery">Чакра-батарея</h3>
       <ul>
-        <li><strong>ПКМ</strong> — забрать до 50 чакры из батареи; <strong>Shift + ПКМ</strong> —
+        <li data-en-html="<strong>Right-click</strong> — take up to 50 chakra from the battery; <strong>Shift + right-click</strong> — pour up to 50 of yours in. Every transfer is confirmed by a chat message."><strong>ПКМ</strong> — забрать до 50 чакры из батареи; <strong>Shift + ПКМ</strong> —
           вложить до 50 своей. Каждый перевод подтверждается сообщением в чате.</li>
-        <li><strong>Привязка к владельцу:</strong> первое касание закрепляет батарею за игроком;
+        <li data-en-html="<strong>Owner binding:</strong> the first touch binds the battery to the player; it refuses everyone else. The binding is stored in the item's own NBT, so it survives death, chests and shulkers."><strong>Привязка к владельцу:</strong> первое касание закрепляет батарею за игроком;
           остальным она отказывает. Привязка хранится в NBT самого предмета, так что переживает
           смерть, сундуки и шалкеры.</li>
-        <li><strong>Сама питает техники:</strong> если своей чакры осталось меньше 30, батарея из
+        <li data-en-html="<strong>It powers techniques itself:</strong> if your own chakra drops below 30, the battery from the inventory (not necessarily from the hand!) silently tops you up to 50 — toggles and channels spend it at roughly the same rate they would spend chakra. Instant casts are not paid from the battery — only upkeep."><strong>Сама питает техники:</strong> если своей чакры осталось меньше 30, батарея из
           инвентаря (не обязательно из руки!) молча доливает до 50 — тогглы и каналы тратят её
           примерно с той же скоростью, с какой тратили бы чакру. Мгновенные касты из батареи не
           оплачиваются — только поддержание.</li>
-        <li><strong>Заряженная батарея светится</strong> (зачарованные искры), а в подсказке видно
+        <li data-en-html="<strong>A charged battery glows</strong> (enchantment sparkles), and the tooltip shows the current charge and the owner."><strong>Заряженная батарея светится</strong> (зачарованные искры), а в подсказке видно
           текущий заряд и владельца.</li>
       </ul>
 
-      <h3 id="food">Ниндзя-кухня</h3>
-      <p>Еда мода — не только голод: блюдо с бонусом <strong>доливает чакру и стамину</strong> в момент,
+      <h3 id="food" data-en="Ninja cuisine">Ниндзя-кухня</h3>
+      <p data-en-html="The mod's food is not only hunger: a dish with a bonus <strong>tops up chakra and stamina</strong> the moment the last bite is eaten. The gain is small and granted once per portion — it is mission preparation, not a replacement for meditation. Works only for ninjas (when the ninja mode is on).">Еда мода — не только голод: блюдо с бонусом <strong>доливает чакру и стамину</strong> в момент,
         когда доеден последний кусок. Прибавка небольшая и выдаётся один раз за порцию — это подготовка
         к миссии, а не замена медитации. Работает только у ниндзя (когда режим ниндзя включён).</p>
       <div class="tbl-wrap">
         <table class="tbl">
           <thead>
             <tr>
-              <th>Блюдо</th><th class="num">Сытость</th><th class="num">Насыщение</th>
-              <th>Бонус</th><th>Эффект</th><th>Крафт</th>
+              <th data-en="Dish">Блюдо</th><th class="num" data-en="Hunger">Сытость</th><th class="num" data-en="Saturation">Насыщение</th>
+              <th data-en="Bonus">Бонус</th><th data-en="Effect">Эффект</th><th data-en="Craft">Крафт</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td><strong>Рамен</strong> <span class="mono small">ramen</span></td>
+              <td><strong data-en="Ramen">Рамен</strong> <span class="mono small">ramen</span></td>
               <td class="num">8</td><td class="num">1,2</td>
               <td class="muted small">—</td><td class="muted small">—</td>
-              <td class="small">миска + пшеница + 2 жареные свиные котлеты</td>
+              <td class="small" data-en="bowl + wheat + 2 cooked pork chops">миска + пшеница + 2 жареные свиные котлеты</td>
             </tr>
             <tr>
-              <td><strong>Рамен мисо</strong> <span class="mono small">ramen_miso</span></td>
+              <td><strong data-en="Miso Ramen">Рамен мисо</strong> <span class="mono small">ramen_miso</span></td>
               <td class="num">9</td><td class="num">1,3</td>
-              <td class="small">+15 чакры</td>
-              <td class="small">Регенерация I, 5 с</td>
-              <td class="small">миска + пшеница + коричневый гриб + сушёная ламинария</td>
+              <td class="small" data-en="+15 chakra">+15 чакры</td>
+              <td class="small" data-en="Regeneration I, 5 s">Регенерация I, 5 с</td>
+              <td class="small" data-en="bowl + wheat + brown mushroom + dried kelp">миска + пшеница + коричневый гриб + сушёная ламинария</td>
             </tr>
             <tr>
-              <td><strong>Рамен со свининой</strong> <span class="mono small">ramen_pork</span></td>
+              <td><strong data-en="Pork Ramen">Рамен со свининой</strong> <span class="mono small">ramen_pork</span></td>
               <td class="num">10</td><td class="num">1,4</td>
-              <td class="small">+20 чакры, +10 стамины</td>
-              <td class="small">Сила I, 6 с</td>
-              <td class="small">миска + пшеница + жареная свиная котлета + сушёная ламинария</td>
+              <td class="small" data-en="+20 chakra, +10 stamina">+20 чакры, +10 стамины</td>
+              <td class="small" data-en="Strength I, 6 s">Сила I, 6 с</td>
+              <td class="small" data-en="bowl + wheat + cooked pork chop + dried kelp">миска + пшеница + жареная свиная котлета + сушёная ламинария</td>
             </tr>
             <tr>
-              <td><strong>Рамен с морепродуктами</strong> <span class="mono small">ramen_seafood</span></td>
+              <td><strong data-en="Seafood Ramen">Рамен с морепродуктами</strong> <span class="mono small">ramen_seafood</span></td>
               <td class="num">9</td><td class="num">1,2</td>
-              <td class="small">+15 чакры, +5 стамины</td>
-              <td class="small">Подводное дыхание, 10 с</td>
-              <td class="small">миска + пшеница + жареная треска + сушёная ламинария</td>
+              <td class="small" data-en="+15 chakra, +5 stamina">+15 чакры, +5 стамины</td>
+              <td class="small" data-en="Water Breathing, 10 s">Подводное дыхание, 10 с</td>
+              <td class="small" data-en="bowl + wheat + cooked cod + dried kelp">миска + пшеница + жареная треска + сушёная ламинария</td>
             </tr>
             <tr>
-              <td><strong>Онигири</strong> <span class="mono small">onigiri</span></td>
+              <td><strong data-en="Onigiri">Онигири</strong> <span class="mono small">onigiri</span></td>
               <td class="num">4</td><td class="num">0,4</td>
-              <td class="small">+5 чакры, +20 стамины</td>
-              <td class="small">естся вдвое быстрее</td>
-              <td class="small">2 пшеницы + сушёная ламинария → <strong>2</strong></td>
+              <td class="small" data-en="+5 chakra, +20 stamina">+5 чакры, +20 стамины</td>
+              <td class="small" data-en="eaten twice as fast">естся вдвое быстрее</td>
+              <td class="small" data-en-html="2 wheat + dried kelp → <strong>2</strong>">2 пшеницы + сушёная ламинария → <strong>2</strong></td>
             </tr>
             <tr>
-              <td><strong>Данго</strong> <span class="mono small">dango</span></td>
+              <td><strong data-en="Dango">Данго</strong> <span class="mono small">dango</span></td>
               <td class="num">3</td><td class="num">0,5</td>
-              <td class="small">+8 чакры</td>
-              <td class="small">Регенерация I, 4 с; естся вдвое быстрее</td>
-              <td class="small">пшеница + сахар + сладкие ягоды → <strong>3</strong></td>
+              <td class="small" data-en="+8 chakra">+8 чакры</td>
+              <td class="small" data-en="Regeneration I, 4 s; eaten twice as fast">Регенерация I, 4 с; естся вдвое быстрее</td>
+              <td class="small" data-en-html="wheat + sugar + sweet berries → <strong>3</strong>">пшеница + сахар + сладкие ягоды → <strong>3</strong></td>
             </tr>
             <tr>
-              <td><strong>Карри жизни</strong> <span class="mono small">curry</span></td>
+              <td><strong data-en="Curry of Life">Карри жизни</strong> <span class="mono small">curry</span></td>
               <td class="num">12</td><td class="num">1,5</td>
-              <td class="small">+30 чакры, +20 стамины</td>
-              <td class="small">Сила I и Скорость I, 10 с</td>
-              <td class="small">миска + морковь + картофель + жареная говядина + коричневый гриб</td>
+              <td class="small" data-en="+30 chakra, +20 stamina">+30 чакры, +20 стамины</td>
+              <td class="small" data-en="Strength I and Speed I, 10 s">Сила I и Скорость I, 10 с</td>
+              <td class="small" data-en="bowl + carrot + potato + cooked beef + brown mushroom">миска + морковь + картофель + жареная говядина + коричневый гриб</td>
             </tr>
             <tr>
-              <td><strong>Паёк ниндзя</strong> <span class="mono small">ninja_ration</span></td>
+              <td><strong data-en="Ninja Ration">Паёк ниндзя</strong> <span class="mono small">ninja_ration</span></td>
               <td class="num">9</td><td class="num">0,67</td>
               <td class="muted small">—</td><td class="muted small">—</td>
-              <td class="small">хлеб + жареная говядина + сушёная ламинария + бумага → <strong>2</strong></td>
+              <td class="small" data-en-html="bread + cooked beef + dried kelp + paper → <strong>2</strong>">хлеб + жареная говядина + сушёная ламинария + бумага → <strong>2</strong></td>
             </tr>
           </tbody>
         </table>
       </div>
-      <p class="small muted">Суп-рамены и карри возвращают миску, рамен и паёк складываются по 16, а
+      <p class="small muted" data-en-html="The ramen soups and curry return the bowl, ramen and rations stack to 16, and the hearty bonus dishes stack to 8. The ration is the «travel» option: no effects and no stat gain, but the cheapest and it stacks well. The chakra/stamina bonus dishes are tagged <code>narutomod:chakra_food</code>: a datapack can add its own food to the tag, and it will start returning chakra too.">Суп-рамены и карри возвращают миску, рамен и паёк складываются по 16, а
         сытные блюда с бонусами — по 8. Паёк — «дорожный» вариант: без эффектов и без прибавки к
         пулам, зато самый дешёвый и хорошо складывается в стопку. Блюда с бонусом чакры/стамины
         помечены тегом <code>narutomod:chakra_food</code>: датапак может добавить в тег свою еду, и
         она тоже начнёт возвращать чакру.</p>
 
-      <h3 id="throwables">Дым и иглы</h3>
-      <p>Два расходника на случай, когда чакру тратить не хочется: дымовая бомба повторяет технику
+      <h3 id="throwables" data-en="Smoke and needles">Дым и иглы</h3>
+      <p data-en-html="Two consumables for when you do not feel like spending chakra: the smoke bomb repeats the smoke screen technique, and the poisoned needle replaces senbon with poison.">Два расходника на случай, когда чакру тратить не хочется: дымовая бомба повторяет технику
         дымовой завесы, а отравленная игла заменяет сенбон с ядом.</p>
       <div class="tbl-wrap">
         <table class="tbl tbl--compact">
           <thead>
             <tr>
-              <th>Предмет</th><th>Что делает</th><th class="num">Дистанция</th>
-              <th class="num">КД</th><th class="num">Стек</th><th>Крафт</th>
+              <th data-en="Item">Предмет</th><th data-en="What it does">Что делает</th><th class="num" data-en="Range">Дистанция</th>
+              <th class="num" data-en="Cooldown">КД</th><th class="num" data-en="Stack">Стек</th><th data-en="Craft">Крафт</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td><strong>Дымовая бомба</strong> <span class="mono small">smoke_bomb</span></td>
-              <td class="small">Бросок. На месте падения — облако радиусом <strong>3</strong> блока на
+              <td><strong data-en="Smoke Bomb">Дымовая бомба</strong> <span class="mono small">smoke_bomb</span></td>
+              <td class="small" data-en-html="A throw. Where it lands — a cloud of radius <strong>3</strong> blocks for 5 seconds: mobs inside lose their target, and players other than the thrower get blindness from the cloud (3 s, refreshed while they stay inside). The <code>smokeBlindPlayers</code> key turns the blindness off.">Бросок. На месте падения — облако радиусом <strong>3</strong> блока на
                 5 секунд: мобы внутри теряют цель, а игрокам, кроме метателя, облако даёт слепоту
                 (3 с, обновляется, пока они внутри). Ключ <code>smokeBlindPlayers</code> отключает
                 слепоту.</td>
-              <td class="num">бросок</td>
-              <td class="num">1 с</td>
+              <td class="num" data-en="throw">бросок</td>
+              <td class="num" data-en="1 s">1 с</td>
               <td class="num">16</td>
-              <td class="small">порох + древесный уголь + 2 бумаги → <strong>4</strong></td>
+              <td class="small" data-en-html="gunpowder + charcoal + 2 paper → <strong>4</strong>">порох + древесный уголь + 2 бумаги → <strong>4</strong></td>
             </tr>
             <tr>
-              <td><strong>Отравленные иглы</strong> <span class="mono small">poisoned_needles</span></td>
-              <td class="small">Не летят, а <strong>бьют сразу</strong> в то, на что смотрит игрок:
+              <td><strong data-en="Poisoned Needles">Отравленные иглы</strong> <span class="mono small">poisoned_needles</span></td>
+              <td class="small" data-en-html="They do not fly, they <strong>strike instantly</strong> at whatever the player looks at: 3 damage and Poison I for 5 seconds. Undead and spiders are immune to the poison — they only get the stab. The needle is spent even on a miss.">Не летят, а <strong>бьют сразу</strong> в то, на что смотрит игрок:
                 3 урона и Яд I на 5 секунд. Нежить и пауки яду не поддаются — им достаётся только
                 укол. Игла тратится и при промахе.</td>
-              <td class="num">8 блоков</td>
-              <td class="num">1 с</td>
+              <td class="num" data-en="8 blocks">8 блоков</td>
+              <td class="num" data-en="1 s">1 с</td>
               <td class="num">16</td>
-              <td class="small">2 железных самородка + паучий глаз → <strong>3</strong></td>
+              <td class="small" data-en-html="2 iron nuggets + spider eye → <strong>3</strong>">2 железных самородка + паучий глаз → <strong>3</strong></td>
             </tr>
           </tbody>
         </table>
       </div>
-      <p class="small muted">Обе бомбы и иглы бросаются правой кнопкой; в креативе не тратятся. Дым
+      <p class="small muted" data-en="Both bombs and needles are thrown with the right button; they are not spent in creative. Your own bomb's smoke does not blind the thrower, but someone else's bomb blinds him too.">Обе бомбы и иглы бросаются правой кнопкой; в креативе не тратятся. Дым
         собственной бомбы не слепит метателя, но чужая бомба слепит и его.</p>
     </section>
 
     <section id="paperbomb">
-      <h2 id="s-paperbomb">Бумажная бомба</h2>
-      <p>Это не метательное оружие, а <strong>блок-ловушка</strong>: ставится на пол, стену или
+      <h2 id="s-paperbomb" data-en="Paper Bomb">Бумажная бомба</h2>
+      <p data-en-html="This is not a thrown weapon but a <strong>block trap</strong>: it is placed on a floor, wall or ceiling and becomes invisible after a tick — only the fuse sparks are visible from outside. Craft: 3 × paper + gunpowder.">Это не метательное оружие, а <strong>блок-ловушка</strong>: ставится на пол, стену или
         потолок и через тик становится невидимым — снаружи видно только искры фитиля. Крафт: 3 ×
         бумага + порох.</p>
       <dl class="kv">
-        <dt>Фитиль</dt>
-        <dd>80 тиков (<strong>4 секунды</strong>) с момента срабатывания. «Короткий фитиль» —
+        <dt data-en="Fuse">Фитиль</dt>
+        <dd data-en-html="80 ticks (<strong>4 seconds</strong>) from the moment it is triggered. The «short fuse» — 2 ticks — goes off when a creature touches the bomb or another bomb detonates nearby.">80 тиков (<strong>4 секунды</strong>) с момента срабатывания. «Короткий фитиль» —
           2 тика — срабатывает, когда бомбу задевает существо или рядом детонирует другая бомба.</dd>
-        <dt>Чем поджигается</dt>
-        <dd>ПКМ, огонь, сигнал редстоуна, касание сущности — и просто взрыв рядом. Цепочка бомб,
+        <dt data-en="What lights it">Чем поджигается</dt>
+        <dd data-en-html="Right-click, fire, a redstone signal, a creature touching it — and simply an explosion nearby. A chain of bombs placed flush against each other goes off one after another.">ПКМ, огонь, сигнал редстоуна, касание сущности — и просто взрыв рядом. Цепочка бомб,
           поставленных вплотную, срабатывает друг за другом.</dd>
-        <dt>Дождь</dt>
-        <dd>Осадки смывают бомбу: блок уничтожается и выпадает предметом.</dd>
-        <dt>Взрыв</dt>
-        <dd>Радиус <strong>4</strong> блока, блоки ломаются (по умолчанию). Ключи
+        <dt data-en="Rain">Дождь</dt>
+        <dd data-en="Rain washes the bomb off: the block is destroyed and drops as an item.">Осадки смывают бомбу: блок уничтожается и выпадает предметом.</dd>
+        <dt data-en="Explosion">Взрыв</dt>
+        <dd data-en-html="Radius <strong>4</strong> blocks, blocks break (by default). The keys <code>paperBombExplosionRadius</code> and <code>paperBombExplosionBreakBlocks</code> — on the <a href=&quot;config.html&quot;>settings</a> page.">Радиус <strong>4</strong> блока, блоки ломаются (по умолчанию). Ключи
           <code>paperBombExplosionRadius</code> и <code>paperBombExplosionBreakBlocks</code> —
           на странице <a href="config.html">настроек</a>.</dd>
       </dl>
-      <p class="small muted">В отличие от взрыва клона из бумажной бомбы (там свои не задеваются),
+      <p class="small muted" data-en="Unlike the paper bomb clone explosion (where your own are not touched), the bomb's own explosion has no ally filter — everyone in the radius takes it, caster and his clones included.">В отличие от взрыва клона из бумажной бомбы (там свои не задеваются),
         взрыв самой бомбы фильтра союзников не имеет — в радиусе достаётся и кастеру, и его клонам.</p>
     </section>
 
     <section id="scrolls">
-      <h2 id="s-scrolls">Свитки техник</h2>
-      <p>Свиток — это знание, а не крафт: его нельзя сделать, только найти. Прочитанный свиток
+      <h2 id="s-scrolls" data-en="Technique scrolls">Свитки техник</h2>
+      <p data-en-html="A scroll is knowledge, not a craft: it cannot be made, only found. A read scroll unlocks the technique (for some techniques it is <strong>required</strong> together with the skill tree node), and a <strong>duplicate scroll</strong> of an already known technique is not wasted — it counts as extra practice and raises mastery. Scrolls are mixed into chests by the common loot rules: every channel has its own chance and its own reward set.">Свиток — это знание, а не крафт: его нельзя сделать, только найти. Прочитанный свиток
         открывает технику (у части техник он <strong>обязателен</strong> вместе с узлом дерева),
         а <strong>повторный свиток</strong> уже знакомой техники не пропадает зря — он засчитывается
         как дополнительная практика и поднимает освоение. Свитки подмешиваются в сундуки по общим
         правилам добычи: у каждого канала свой шанс и свой набор наград.</p>
 
-      <h3 id="scroll-kinds">Какие бывают свитки</h3>
+      <h3 id="scroll-kinds" data-en="Scroll kinds">Какие бывают свитки</h3>
       <ul>
-        <li><strong>Свиток конкретной техники</strong> — открывает эту технику; у части техник без
+        <li data-en-html="<strong>A scroll of a specific technique</strong> — unlocks that technique; for some techniques it is unavoidable even with the skill tree node bought. A duplicate scroll counts as practice and raises mastery."><strong>Свиток конкретной техники</strong> — открывает эту технику; у части техник без
           него не обойтись даже с купленным узлом дерева. Повторный свиток засчитывается как
           практика и поднимает освоение.</li>
-        <li><strong>Универсальный свиток практики</strong> — не привязан к одной технике: даёт
+        <li data-en-html="<strong>A universal practice scroll</strong> — not tied to one technique: it grants practice and mastery for a random suitable technique."><strong>Универсальный свиток практики</strong> — не привязан к одной технике: даёт
           практику и освоение случайной подходящей технике.</li>
-        <li><strong>Свиток характеристики</strong> — навсегда повышает чакру, стамину, живучесть
+        <li data-en-html="<strong>A stat scroll</strong> — permanently raises chakra, stamina, vitality (max health), strike strength or chakra/stamina regeneration — up to the limit. Past the limit the scroll still reads, but pays in experience."><strong>Свиток характеристики</strong> — навсегда повышает чакру, стамину, живучесть
           (максимум здоровья), силу удара либо регенерацию чакры или стамины — до предела. После
           предела свиток всё равно читается, но платит опытом.</li>
       </ul>
 
-      <h3 id="scroll-caps">Пределы свитков характеристик</h3>
-      <p>Сколько даёт один свиток, решается при чтении, а не при находке: свитки одной
+      <h3 id="scroll-caps" data-en="Stat scroll caps">Пределы свитков характеристик</h3>
+      <p data-en="How much one scroll gives is decided at reading, not at finding: scrolls of one stat stack into one common pool. Every pool has a ceiling — you cannot go past it, no matter how many scrolls you stockpile.">Сколько даёт один свиток, решается при чтении, а не при находке: свитки одной
         характеристики складываются в один общий запас. У каждого запаса есть потолок — набрать
         сверх него нельзя, сколько бы свитков ни скопилось.</p>
       <div class="tbl-wrap">
         <table class="tbl tbl--compact">
           <thead>
-            <tr><th>Характеристика</th><th>Предел</th><th>За одно чтение</th></tr>
+            <tr><th data-en="Stat">Характеристика</th><th data-en="Cap">Предел</th><th data-en="Per read">За одно чтение</th></tr>
           </thead>
           <tbody>
-            <tr><td><strong>Чакра</strong></td><td class="num">+100</td><td class="num">+1 … +7</td></tr>
-            <tr><td><strong>Стамина</strong></td><td class="num">+150</td><td class="num">+1 … +7</td></tr>
-            <tr><td><strong>Живучесть</strong> (макс. HP)</td><td class="num">+40</td><td class="num">+1 … +7</td></tr>
-            <tr><td><strong>Сила удара</strong></td><td class="num">+5</td><td class="num">+1 … +3</td></tr>
-            <tr><td><strong>Регенерация чакры</strong></td><td class="num">+3.0</td><td class="num">+0.1 … +0.25</td></tr>
-            <tr><td><strong>Регенерация стамины</strong></td><td class="num">+6.0</td><td class="num">+0.1 … +0.25</td></tr>
+            <tr><td><strong data-en="Chakra">Чакра</strong></td><td class="num">+100</td><td class="num">+1 … +7</td></tr>
+            <tr><td><strong data-en="Stamina">Стамина</strong></td><td class="num">+150</td><td class="num">+1 … +7</td></tr>
+            <tr><td data-en-html="<strong>Vitality</strong> (max HP)"><strong>Живучесть</strong> (макс. HP)</td><td class="num">+40</td><td class="num">+1 … +7</td></tr>
+            <tr><td><strong data-en="Strike strength">Сила удара</strong></td><td class="num">+5</td><td class="num">+1 … +3</td></tr>
+            <tr><td><strong data-en="Chakra regeneration">Регенерация чакры</strong></td><td class="num">+3.0</td><td class="num">+0.1 … +0.25</td></tr>
+            <tr><td><strong data-en="Stamina regeneration">Регенерация стамины</strong></td><td class="num">+6.0</td><td class="num">+0.1 … +0.25</td></tr>
           </tbody>
         </table>
       </div>
-      <p class="small muted">Сверх предела свиток тратится, но даёт опыт. Каждое следующее чтение
+      <p class="small muted" data-en="Past the limit the scroll is spent but gives experience. Every read after the limit brings more than the previous one, but the growth gradually slows, and one read never gives more than 5000 experience.">Сверх предела свиток тратится, но даёт опыт. Каждое следующее чтение
         после предела приносит больше предыдущего, однако рост постепенно замедляется, а одно чтение
         никогда не даёт больше 5000 опыта.</p>
 
-      <h3 id="scroll-sources">Где искать конкретный свиток</h3>
-      <p>Точные источники каждой техники — в блоке «Как получить» на её странице:
+      <h3 id="scroll-sources" data-en="Where to find a specific scroll">Где искать конкретный свиток</h3>
+      <p data-en-html="The exact sources of each technique are in the «How to get» block on its page: the <a href=&quot;techniques.html&quot;>technique list</a>. There you find the structures, chests, bosses, fishing, archaeology and advancements for that specific scroll.">Точные источники каждой техники — в блоке «Как получить» на её странице:
         <a href="techniques.html">список техник</a>. Там указаны постройки, сундуки, боссы, рыбалка,
         археология и достижения именно для этого свитка.</p>
-      <p>Общие каналы: <a href="structures.html">девять построек мода</a> (85 % на 1–2 свитка),
+      <p data-en-html="Common channels: the <a href=&quot;structures.html&quot;>nine mod structures</a> (85 % for 1–2 scrolls), vanilla chests of the three tiers, the Nether, End cities, fishing (2 % for a technique scroll, 6 % for the Senrigan, 10 % for tackle and food), archaeology, piglin bartering, bosses and advancement rewards — details on the <a href=&quot;items.html#loot&quot;>loot</a> page.">Общие каналы: <a href="structures.html">девять построек мода</a> (85 % на 1–2 свитка),
         ванильные сундуки трёх кругов, Нижний мир, города Края, рыбалка (2 % на свиток техники, 6 %
         на Сенриган, 10 % на снасти и еду), археология, бартер с пиглинами, боссы и награды за
         достижения — подробности на странице <a href="items.html#loot">добычи</a>.</p>
-      <p class="small muted">Шанс везде базовый: удача (Luck) прибавляет свои проценты во всех
+      <p data-en-html="The <strong>Earth Breath</strong> scroll does not lie in chests: it is sold by a wandering trader for 64 emeralds, and with a 25 % chance it drops from rank 1 bounty targets (see <a href=&quot;#bounties&quot;>«Shinobi bounties»</a>).">Свиток <strong>Дыхания Земли</strong> в сундуках не лежит: его продаёт странствующий
+        торговец за 64 изумруда, и с шансом 25 % он падает с целей заказов 1 ранга
+        (см. <a href="#bounties">«Заказы синоби»</a>).</p>
+      <p class="small muted" data-en-html="The chance everywhere is base: Luck adds its own percent on top in every listed channel. Besides scrolls, chests are also mixed with <strong>ninja goods</strong> (seals, pills, materials) and <strong>relics</strong> (armor and headbands).">Шанс везде базовый: удача (Luck) прибавляет свои проценты во всех
         перечисленных каналах. Кроме свитков в сундуки подмешиваются <strong>товары ниндзя</strong>
         (печати, пилюли, материалы) и <strong>реликвии</strong> (броня и повязки).</p>
     </section>
 
     <section id="loot">
-      <h2 id="s-loot">Добыча и находки</h2>
-      <p>Кроме свитков техник в мире есть ещё несколько модификаторов добычи: они подмешивают
+      <h2 id="s-loot" data-en="Loot and finds">Добыча и находки</h2>
+      <p data-en="Besides technique scrolls, the world has a few more loot modifiers: they mix mod items into vanilla chests, archaeology and bartering. Every chance is base, Luck adds its own percent on top.">Кроме свитков техник в мире есть ещё несколько модификаторов добычи: они подмешивают
         модовые предметы в ванильные сундуки, археологию и бартер. Шанс каждого — базовый, удача
         (Luck) прибавляет свои проценты.</p>
 
-      <h3 id="loot-sites">Сундуки построек</h3>
-      <p>Общий модификатор добычи сундуков построек срабатывает в каждом из них: почти каждый
+      <h3 id="loot-sites" data-en="Structure chests">Сундуки построек</h3>
+      <p data-en-html="The common structure-chest loot modifier fires in every one of them: almost every chest (<strong>85 %</strong>) gives <strong>1–2 scrolls</strong> — a technique scroll or a stat scroll, +5 % luck per level. Some structures have a thematic pool on top of that: the Nakaga temple gives the Sharingan, the Inari shrine the Byakugan, the dojo the Eight Gates. Fully — in the <a href=&quot;structures.html&quot;>structure reference</a>.">Общий модификатор добычи сундуков построек срабатывает в каждом из них: почти каждый
         сундук (<strong>85 %</strong>) даёт <strong>1–2 свитка</strong> — свиток техники или свиток
         характеристики, по 5 % удачи за уровень. У части построек сверх этого есть тематический пул:
         храм Нака даёт Шаринган, святилище Инари — Бьякуган, додзё — Восемь врат. Полностью — в
         <a href="structures.html">справочнике построек</a>.</p>
 
-      <h3 id="loot-archaeology">Археология</h3>
-      <p>Раскопки в подозрительном песке и гравии иногда дают модовые находки. <strong>Обычные
+      <h3 id="loot-archaeology" data-en="Archaeology">Археология</h3>
+      <p data-en-html="Digging in suspicious sand and gravel sometimes gives mod finds. <strong>Ordinary digs</strong> (trail ruins, desert pyramid, desert well, warm and cold ocean ruins) — <strong>18 %</strong> for a Byakugan scroll, chakra crystal or military pills. <strong>Rare ones</strong> (rare trail ruins, buried treasure, shipwreck treasure, woodland mansion) — <strong>20 %</strong> for a Rasengan scroll, Byakugan scroll or chakra crystal.">Раскопки в подозрительном песке и гравии иногда дают модовые находки. <strong>Обычные
         раскопки</strong> (тропа руин, пустынная пирамида, пустынный колодец, тёплые и холодные
         океанские руины) — <strong>18 %</strong> на свиток Бьякугана, кристалл чакры или военные
         пилюли. <strong>Редкие</strong> (редкая тропа руин, зарытое сокровище, сокровище затонувшего
         корабля, лесной особняк) — <strong>20 %</strong> на свиток Расенгана, Бьякугана или кристалл
         чакры.</p>
 
-      <h3 id="loot-barter">Бартер с пиглинами</h3>
-      <p>Обмен с пиглинами с шансом <strong>12 %</strong> приносит что-то из набора ниндзя:
+      <h3 id="loot-barter" data-en="Piglin bartering">Бартер с пиглинами</h3>
+      <p data-en-html="Trading with piglin has a <strong>12 %</strong> chance to bring something from the ninja set: chakra seal, military pills, smoke bomb, ramen, kunai or shuriken (1–2 items). A separate trade is not needed — the modifier is added to the usual barter output.">Обмен с пиглинами с шансом <strong>12 %</strong> приносит что-то из набора ниндзя:
         чакра-печать, военные пилюли, дымовую бомбу, рамен, кунай или сюрикен (1–2 предмета).
         Отдельный обмен не нужен — модификатор добавляется к обычной выдаче бартера.</p>
 
-      <h3 id="loot-relics">Реликвии</h3>
-      <p>В элитных сундуках (библиотека крепости, лесной особняк, древний город и его ледяной ящик,
+      <h3 id="loot-relics" data-en="Relics">Реликвии</h3>
+      <p data-en-html="In elite chests (bastion library, woodland mansion, ancient city and its ice box, End city treasure, bastion treasure room) with a <strong>20 %</strong> chance lies a relic: headbands of the five villages, a pair of special headbands, flak jackets, masks and Anbu armor, the Akatsuki cloak. The rarest are the Anbu armor and the Akatsuki cloak.">В элитных сундуках (библиотека крепости, лесной особняк, древний город и его ледяной ящик,
         сокровище города Края, сокровищница бастиона) с шансом <strong>20 %</strong> лежит реликвия:
         повязки пяти деревень, пара особых повязок, жилеты, маски и броня АНБУ, плащ Акацуки.
         Самые редкие — броня АНБУ и плащ Акацуки.</p>
 
-      <h3 id="loot-goods">Товары ниндзя</h3>
-      <p>Обычные сундуки (простое подземелье, заброшенная шахта, пустынная пирамида, храм в джунглях,
+      <h3 id="loot-goods" data-en="Ninja goods">Товары ниндзя</h3>
+      <p data-en-html="Ordinary chests (simple dungeon, abandoned mineshaft, desert pyramid, jungle temple, igloo, ruin portal, ocean ruins, shipwreck, pillager outpost) with a <strong>50 %</strong> chance get 1–3 goods: chakra seals, pills, kunai, shuriken, senbon, food, stat scrolls, fabrics and armor plates, a map fragment or a technique scroll.">Обычные сундуки (простое подземелье, заброшенная шахта, пустынная пирамида, храм в джунглях,
         иглу, руины портала, океанские руины, затонувший корабль, аванпост разбойников) с шансом
         <strong>50 %</strong> получают 1–3 товара: печати чакры, пилюли, кунаи, сюрикены, сенбоны,
         еду, свитки характеристик, ткани и пластины брони, обрывок карты или свиток техники.</p>
 
-      <h3 id="loot-trial">Испытания</h3>
-      <p>Сундуки сокровищниц и спавнеров испытательных камер с шансом <strong>50 %</strong> дают
+      <h3 id="loot-trial" data-en="Trials">Испытания</h3>
+      <p data-en-html="The treasure and spawner chests of trial chambers with a <strong>50 %</strong> chance give 1 reward: a technique scroll, a stat scroll, military pills, a chakra seal, ramen, onigiri, training weights or one of the key scrolls — Rasengan, Multi Shadow Clone, Sharingan or Byakugan.">Сундуки сокровищниц и спавнеров испытательных камер с шансом <strong>50 %</strong> дают
         1 награду: свиток техники,
         свиток характеристики, военные пилюли, печать чакры, рамен, онигири, утяжелители или один
         из свитков-ключей — Расенгана, мульти-клона, Шарингана либо Бьякугана.</p>
 
-      <h3 id="loot-notes">Записки</h3>
-      <p>В любом ванильном сундуке с шансом <strong>35 %</strong> попадается
+      <h3 id="loot-notes" data-en="Notes">Записки</h3>
+      <p data-en-html="In any vanilla chest with a <strong>35 %</strong> chance you run into a <a href=&quot;#misc&quot;>torn note</a> — 1–2 of them. It is worth reading: the notes stack up into hints about the mod's world, not just occupy a slot.">В любом ванильном сундуке с шансом <strong>35 %</strong> попадается
         <a href="#misc">оборванная записка</a> — 1–2 штуки. Читать её стоит: записки складываются в
         подсказки о мире мода, а не только занимают слот.</p>
-      <p class="small muted">Один и тот же сундук может прокнуть сразу на несколько модификаторов:
+      <p class="small muted" data-en="The same chest can roll into several modifiers at once: scrolls, goods, a relic and a note do not push each other out and do not replace vanilla loot.">Один и тот же сундук может прокнуть сразу на несколько модификаторов:
         свитки, товары, реликвия и записка не вытесняют друг друга и не заменяют ванильный лут.</p>
     </section>
 
     <section id="misc">
-      <h2 id="s-misc">Прочее</h2>
+      <h2 id="s-misc" data-en="Misc">Прочее</h2>
       <div class="tbl-wrap">
         <table class="tbl tbl--compact">
           <thead>
-            <tr><th>Предмет</th><th>Что это</th><th>Крафт</th></tr>
+            <tr><th data-en="Item">Предмет</th><th data-en="What it is">Что это</th><th data-en="Craft">Крафт</th></tr>
           </thead>
           <tbody>
             <tr>
-              <td><strong>Обрывок карты</strong> <span class="mono small">treasure_map</span></td>
-              <td class="small">Кусок чужой карты. ПКМ превращает его в настоящую заполненную карту с
+              <td><strong data-en="Torn Map Fragment">Обрывок карты</strong> <span class="mono small">treasure_map</span></td>
+              <td class="small" data-en="A piece of someone else's map. Right-click turns it into a real filled map with a marker of the nearest village, abandoned mineshaft, shipwreck, ruin portal, ocean ruins, sacred tree or mod ruin (search up to 120 chunks). If there is nothing nearby, the fragment is not spent. Found in chests together with the other ninja goods.">Кусок чужой карты. ПКМ превращает его в настоящую заполненную карту с
                 меткой ближайшей деревни, заброшенной шахты, затонувшего корабля, руин портала,
                 океанских руин, священного дерева или руин мода (поиск до 120 чанков). Если рядом
                 ничего нет, обрывок не тратится. Находится в сундуках вместе с остальными товарами
                 ниндзя.</td>
-              <td class="small">не крафтится</td>
+              <td class="small" data-en="not crafted">не крафтится</td>
             </tr>
             <tr>
-              <td><strong>Справочник синоби</strong> <span class="mono small">shinobi_handbook</span></td>
-              <td class="small">Выдаётся сервером при первом становлении ниндзя — уже собственный
+              <td><strong data-en="Shinobi Handbook">Справочник синоби</strong> <span class="mono small">shinobi_handbook</span></td>
+              <td class="small" data-en="Handed out by the server when you first become a ninja — already your own item, not a vanilla book: right-click opens its own screen. On the left the table of contents (introduction, 30 chapters, «The shinobi path»), on the right the chapter text with page-by-page navigation (arrows, ←/→, PageUp/PageDown, wheel), at the bottom the counters of chapters and notes. A chapter is an explanation plus the notes found; the screen reads the player's journal, so the book never goes stale and does not carry someone else's journal. Not handed out again.">Выдаётся сервером при первом становлении ниндзя — уже собственный
                 предмет, а не ванильная книга: ПКМ открывает свой экран. Слева оглавление (введение,
                 30 глав, «Путь синоби»), справа текст главы с постраничной навигацией (стрелки, ←/→,
                 PageUp/PageDown, колесо), снизу счётчики глав и записок. Глава — объяснение плюс
                 найденные записки; экран читает журнал игрока, поэтому книга не устаревает и не
                 переносит чужой журнал. Повторно не выдаётся.</td>
-              <td class="small">написанная книга + перо <span class="muted">(перекрафт старой книги)</span></td>
+              <td class="small" data-en-html="written book + feather <span class=&quot;muted&quot;>(recraft of the old book)</span>">написанная книга + перо <span class="muted">(перекрафт старой книги)</span></td>
             </tr>
             <tr>
-              <td><strong>Пластинка</strong> <span class="mono small">lonely_march</span></td>
-              <td class="small">«Sekwah — Lonely March», 46 секунд, редкость RARE. Играется в
+              <td><strong data-en="Music Disc">Пластинка</strong> <span class="mono small">lonely_march</span></td>
+              <td class="small" data-en="«Sekwah — Lonely March», 46 seconds, rarity RARE. Played in a jukebox.">«Sekwah — Lonely March», 46 секунд, редкость RARE. Играется в
                 проигрывателе.</td>
-              <td class="small">бумага + чернильный мешок + золотой слиток</td>
+              <td class="small" data-en="paper + ink sac + gold ingot">бумага + чернильный мешок + золотой слиток</td>
             </tr>
             <tr>
-              <td><strong>Дерево Бонсай</strong> <span class="mono small">bonsai_tree</span></td>
-              <td class="small">Декоративный блок-миниатюра дерева в горшке.</td>
-              <td class="small">цветочный горшок + дубовый саженец</td>
+              <td><strong data-en="Bonsai Tree">Дерево Бонсай</strong> <span class="mono small">bonsai_tree</span></td>
+              <td class="small" data-en="A decorative miniature tree-in-a-pot block.">Декоративный блок-миниатюра дерева в горшке.</td>
+              <td class="small" data-en="flower pot + oak sapling">цветочный горшок + дубовый саженец</td>
             </tr>
             <tr>
-              <td><strong>Компас чакры</strong> <span class="mono small">chakra_compass</span></td>
-              <td class="small">ПКМ по блоку в пределах 32 блоков привязывает компас к точке; стрелка
+              <td><strong data-en="Chakra Compass">Компас чакры</strong> <span class="mono small">chakra_compass</span></td>
+              <td class="small" data-en="Right-clicking a block within 32 blocks binds the compass to the point; the needle leads to it in any dimension, the tooltip shows the coordinates and dimension. Shift + right-click clears the binding. Stack 1.">ПКМ по блоку в пределах 32 блоков привязывает компас к точке; стрелка
                 ведёт к ней в любом измерении, в подсказке видны координаты и измерение. Shift + ПКМ
                 сбрасывает привязку. Стек 1.</td>
-              <td class="small">компас + аметистовый осколок + лазурит</td>
+              <td class="small" data-en="compass + amethyst shard + lapis lazuli">компас + аметистовый осколок + лазурит</td>
             </tr>
             <tr>
-              <td><strong>Оборванная записка</strong> <span class="mono small">ninja_note</span></td>
-              <td class="small">ПКМ читает одну случайную строку из шести — заметки других синоби.
+              <td><strong data-en="Torn Note">Оборванная записка</strong> <span class="mono small">ninja_note</span></td>
+              <td class="small" data-en="Right-click reads one random line out of six — notes of other shinobi. In survival it burns after reading, in creative it stays. Stack 16, not crafted: 35 % in any chests (dungeon, mineshaft, pyramid, temple, shipwreck, igloo, outpost, mansion, fishing), 1–2 at a time.">ПКМ читает одну случайную строку из шести — заметки других синоби.
                 В выживании после чтения сгорает, в креативе остаётся. Стек 16, не крафтится: 35 % в
                 любых сундуках (данж, шахта, пирамида, храм, корабль, иглу, аванпост, особняк, рыбалка),
                 по 1–2 штуки.</td>
-              <td class="small">не крафтится</td>
+              <td class="small" data-en="not crafted">не крафтится</td>
             </tr>
             <tr>
-              <td><strong>Утяжелители</strong> <span class="mono small">training_weights</span></td>
-              <td class="small">Тренировочный груз: пока лежит в инвентаре, каждый утяжелитель снимает
-                5 % скорости и добавляет 10 % к расходу стамины. Максимум два — подробности ниже.
-                Стек 2.</td>
-              <td class="small"><code>I I<br>L L<br>I I</code> <span class="muted">(I — железо, L —
+              <td><strong data-en="Bounty Note">Записка с заказом</strong> <span class="mono small">bounty_note</span></td>
+              <td class="small" data-en-html="Bought from a cartographer (tiers 1–5); in the shop it is sealed, only the tier is visible. It opens into a fresh unique bounty when it enters the inventory. Right-click with the note in the offhand files the bounty onto the tablet. Details — in <a href=&quot;#bounties&quot;>«Shinobi bounties»</a>.">Покупается у картографа (тиры 1–5); в лавке запечатана, виден только
+                тир. Раскрывается в свежий уникальный заказ при попадании в инвентарь. ПКМ с запиской
+                в левой руке добавляет заказ в планшет. Подробности — в
+                <a href="#bounties">«Заказах синоби»</a>.</td>
+              <td class="small" data-en="not crafted">не крафтится</td>
+            </tr>
+            <tr>
+              <td><strong data-en="Ninja Tablet">Планшет синоби</strong> <span class="mono small">ninja_tablet</span></td>
+              <td class="small" data-en="A bounty screen in the handbook style: right-click opens the bounty list, with a note in the offhand it files the bounty. Up to three active bounties; completed and failed ones can be removed, an active one can be declined. The bounty is stored in the player's data, not in the item.">Экран заказов в стиле справочника: ПКМ открывает список заказов,
+                с запиской в левой руке добавляет заказ. До трёх активных заказов; выполненные и
+                проваленные можно убрать, от активного — отказаться. Заказ хранится в данных игрока,
+                а не в предмете.</td>
+              <td class="small" data-en="shinobi handbook + senrigan scroll">справочник синоби + свиток сенригана</td>
+            </tr>
+            <tr>
+              <td><strong data-en="Training Weights">Утяжелители</strong> <span class="mono small">training_weights</span></td>
+              <td class="small" data-en-html="Training load: every weight in the inventory — −5 % speed and +10 % stamina use; over time the body adapts, and the load starts giving bonuses. Maximum two — details below. Stack 2.">Тренировочный груз: каждый утяжелитель в инвентаре — −5 % скорости
+                и +10 % к расходу стамины; со временем тело привыкает, и груз начинает давать
+                бонусы. Максимум два — подробности ниже. Стек 2.</td>
+              <td class="small" data-en-html="<code>I I<br>L L<br>I I</code> <span class=&quot;muted&quot;>(I — iron, L — leather)</span>"><code>I I<br>L L<br>I I</code> <span class="muted">(I — железо, L —
                 кожа)</span></td>
             </tr>
             <tr>
-              <td><strong>Печать-сторож</strong> <span class="mono small">sentry_seal</span></td>
-              <td class="small">Блок-«сигнализация»: плоская печать на пол. Раз в секунду проверяет
+              <td><strong data-en="Sentry Seal">Печать-сторож</strong> <span class="mono small">sentry_seal</span></td>
+              <td class="small" data-en="A block «alarm»: a flat seal on the floor. Once a second it checks for hostile mobs within 16 blocks (key sentrySealRadius, 4–64) and on detection rings and sprinkles sparks — no more than once per 3 seconds. Works only while the chunk is loaded; breaks easily.">Блок-«сигнализация»: плоская печать на пол. Раз в секунду проверяет
                 враждебных мобов в радиусе 16 блоков (ключ <code>sentrySealRadius</code>, 4–64) и при
                 обнаружении звенит и сыплет искрами — не чаще раза в 3 секунды. Работает, только пока
                 чанк загружен; ломается легко.</td>
-              <td class="small">чакра-печать + аметистовый осколок</td>
+              <td class="small" data-en="chakra seal + amethyst shard">чакра-печать + аметистовый осколок</td>
             </tr>
           </tbody>
         </table>
       </div>
 
-      <h3 id="weights">Утяжелители</h3>
+      <h3 id="weights" data-en="Training Weights">Утяжелители</h3>
       <ul>
-        <li><strong>Их не надевают, а носят:</strong> считается всё, что лежит в инвентаре, — и в
-          хотбаре, и в рюкзаке. Отдельного слота нет, снимать перед техникой ничего не нужно.</li>
-        <li><strong>Один утяжелитель</strong> — −5 % скорости и +10 % к расходу стамины,
-          <strong>два</strong> — −10 % и +20 %. Больше двух не действует: предмет и стакается ровно
-          по два.</li>
-        <li><strong>Эффект живёт, пока груз в инвентаре.</strong> Выбросил или положил в сундук —
-          штраф исчез сразу; в файл игрока он не пишется и после смерти/перезахода не «залипает».</li>
-        <li><strong>Зачем:</strong> это единственный способ тренировать выносливость — каждый шаг и
-          каждая техника стоят дороже, а скорость передвижения ниже. Подсказка предмета показывает
-          проценты для того стака, что в руке.</li>
+        <li data-en-html="<strong>They are not worn, they are carried:</strong> everything lying in the inventory counts — in the hotbar, in the backpack and in the Curios belt slot. There is no separate slot, nothing to take off before a technique. More than two does nothing: the item stacks exactly two at a time."><strong>Их не надевают, а носят:</strong> считается всё, что лежит в инвентаре, — и в
+          хотбаре, и в рюкзаке, и в слоте пояса Curios. Отдельного слота нет, снимать перед техникой
+          ничего не нужно. Больше двух не действует: предмет стакается ровно по два.</li>
+        <li data-en-html="<strong>Penalty:</strong> every weight — −5 % speed and +10 % stamina use. The stamina penalty does not melt with adaptation: it lasts while the load is in the inventory."><strong>Штраф:</strong> каждый утяжелитель — −5 % скорости и +10 % к расходу стамины.
+          Штраф к стамине от адаптации не тает: он действует, пока груз в инвентаре.</li>
+        <li data-en-html="<strong>Adaptation:</strong> while a weight is in the inventory, the familiarity counter grows every tick; full adaptation — 24000 ticks (20 minutes of continuous carrying). One or two weights do not change the adaptation speed. The progress is stored in the player's data and is not reset when the load is taken off."><strong>Адаптация:</strong> пока утяжелитель в инвентаре, счётчик привыкания растёт
+          каждый тик; полная адаптация — 24000 тиков (20 минут непрерывной носки). Одно или два
+          утяжелителя скорость адаптации не меняют. Прогресс хранится в данных игрока и не сбрасывается,
+          когда груз снят.</li>
+        <li data-en-html="<strong>Speed:</strong> the penalty melts as familiarity grows and gives way to a bonus: −5 % × N × (1 − a) + 25 % × a, where N — the number of weights, a — the adaptation fraction. At full adaptation the permanent +25 % speed stays even without weights in the inventory."><strong>Скорость:</strong> штраф тает по мере привыкания и уступает место бонусу:
+          −5 % × N × (1 − a) + 25 % × a, где N — число утяжелителей, a — доля адаптации. На полной
+          адаптации постоянные +25 % скорости остаются даже без утяжелителей в инвентаре.</li>
+        <li data-en-html="<strong>Damage:</strong> +2.0 to attack at full adaptation (+2.0 × a) — stays forever, even when the load is taken off."><strong>Урон:</strong> +2,0 к атаке на полной адаптации (+2,0 × a) — остаётся навсегда,
+          даже когда груз снят.</li>
+        <li data-en-html="<strong>Bonuses only while the load is on you or in the inventory</strong> (otherwise they vanish, the adaptation is kept): endurance reserve +20 × a, natural endurance regeneration +10 % × a of the base flow, Haste I–III (amplifier round(2a), maximum II = Haste III; refreshed every 10 ticks while a &gt; 0)."><strong>Бонусы только пока груз на себе или в инвентаре</strong> (иначе они пропадают,
+          адаптация сохраняется): запас выносливости +20 × a, естественная регенерация выносливости
+          +10 % × a от базового потока, спешка Haste I–III (амплификатор round(2a), максимум II =
+          Haste III; обновляется каждые 10 тиков, пока a &gt; 0).</li>
+        <li data-en-html="<strong>Drop from the inventory</strong> (the number of weights decreased): an explosion without block damage — particles and explosion sound, 2 magic damage and a knockback to living entities within 2.5 blocks."><strong>Выброс из инвентаря</strong> (количество утяжелителей уменьшилось): взрыв без
+          разрушения блоков — частицы и звук взрыва, 2 магического урона и толчок живым сущностям
+          в радиусе 2,5 блока.</li>
       </ul>
 
-      <h3 id="paintings">Картины</h3>
-      <p>Три варианта картины мода. Они появляются, когда вешаешь обычную «Картину», и используют
+      <h3 id="paintings" data-en="Paintings">Картины</h3>
+      <p data-en="Three variants of the mod's painting. They appear when you hang an ordinary «Painting», and they use vanilla textures — that is, they are redrawn by a resource pack without code changes.">Три варианта картины мода. Они появляются, когда вешаешь обычную «Картину», и используют
         ванильные текстуры — то есть перерисовываются ресурспаком без правок кода.</p>
       <div class="tbl-wrap">
         <table class="tbl tbl--compact">
           <thead>
-            <tr><th>Картина</th><th>ID</th><th class="num">Размер</th><th>Автор</th></tr>
+            <tr><th data-en="Painting">Картина</th><th>ID</th><th class="num" data-en="Size">Размер</th><th data-en="Author">Автор</th></tr>
           </thead>
           <tbody>
-            <tr><td><strong>Свиток тренировки</strong></td><td class="mono small">training_scroll</td><td class="num">2 × 2</td><td class="small">Неизвестный синоби</td></tr>
-            <tr><td><strong>Раменная</strong></td><td class="mono small">ramen_stand</td><td class="num">2 × 1</td><td class="small">Неизвестный синоби</td></tr>
-            <tr><td><strong>Долина в конце</strong></td><td class="mono small">valley_end</td><td class="num">4 × 2</td><td class="small">Неизвестный синоби</td></tr>
+            <tr><td><strong data-en="Training Scroll">Свиток тренировки</strong></td><td class="mono small">training_scroll</td><td class="num">2 × 2</td><td class="small" data-en="Unknown Ninja">Неизвестный синоби</td></tr>
+            <tr><td><strong data-en="The Ramen Stand">Раменная</strong></td><td class="mono small">ramen_stand</td><td class="num">2 × 1</td><td class="small" data-en="Unknown Ninja">Неизвестный синоби</td></tr>
+            <tr><td><strong data-en="The Valley at the End">Долина в конце</strong></td><td class="mono small">valley_end</td><td class="num">4 × 2</td><td class="small" data-en="Unknown Ninja">Неизвестный синоби</td></tr>
           </tbody>
         </table>
       </div>
-      <p>В креативе предметы мода разложены по четырём вкладкам: <strong>Ninja Weapons</strong> (всё
+      <p data-en-html="In creative the mod's items are spread over four tabs: <strong>Ninja Weapons</strong> (all weapons, paper and smoke bombs, poisoned needles, the scroll crafting table, the note and the training weights), <strong>Ninja Armor</strong> (masks, flak jackets, Anbu armor, the Akatsuki cloak), <strong>Ninja Headbands</strong> (all 27 headbands) and <strong>Ninja Materials</strong> (fabrics, plates, pills, the whole ninja cuisine, chakra seal, sentry seal, battery, crystal, compass, technique scrolls and the map fragment). The music disc lies in vanilla Tools &amp; Utilities, the bonsai in Natural Blocks, the paintings in the vanilla paintings tab.">В креативе предметы мода разложены по четырём вкладкам: <strong>Ninja Weapons</strong> (всё
         оружие, бумажная и дымовая бомбы, отравленные иглы, свиток-верстак, записка и утяжелители),
         <strong>Ninja Armor</strong> (маски, жилеты, броня АНБУ, плащ Акацуки), <strong>Ninja
         Headbands</strong> (все 27 повязок) и <strong>Ninja Materials</strong> (ткани, пластины,
         пилюли, вся ниндзя-кухня, чакра-печать, печать-сторож, батарея, кристалл, компас, свитки
         техник и обрывок карты). Пластинка лежит в ванильных Tools &amp; Utilities, бонсай — в Natural
         Blocks, картины — в ванильной вкладке картин.</p>
+
+      <h3 id="bounties" data-en="Shinobi bounties">Заказы синоби</h3>
+      <p data-en="Cartographers at each of the five profession levels sell sealed bounty notes: in the shop only the tier is visible, and the bounty itself opens into a fresh unique one when the note enters the inventory. There is no purchase limit; each purchase gives the villager 6/8/10/12/14 experience. The target is a humanoid (vindicator, zombie, husk, drowned, skeleton, stray, pillager, wither skeleton); it spawns at the marked coordinates when the bounty owner comes within 48 blocks. Rank 1–2 targets are minibosses, 3–5 are bosses with a health bar; they cannot be taken under genjutsu and always know Kai. The reward goes to the killer — together with clones and techniques; the experience depends on the killer's share of the total damage dealt to the target.">Картографы на каждом из пяти уровней профессии продают запечатанные записки с заказами:
+        в лавке виден только тир, а сам заказ раскрывается в свежий уникальный при попадании записки
+        в инвентарь. Покупок нет лимита; за каждую покупку житель получает 6/8/10/12/14 опыта.
+        Цель — гуманоид (vindicator, зомби, хаск, утопленник, скелет, зимогор, пиллагер, иссушенный
+        скелет); она спавнится у отмеченных координат, когда владелец заказа подходит на 48 блоков.
+        Цели 1–2 ранга — минибоссы, 3–5 — боссы с полоской здоровья; они не берутся под гендзюцу
+        и всегда умеют Кай. Награда достаётся убийце — вместе с клонами и техниками; опыт зависит
+        от доли урона убийцы в общем уроне по цели.</p>
+      <div class="tbl-wrap">
+        <table class="tbl tbl--compact">
+          <thead>
+            <tr><th data-en="Tier">Тир</th><th class="num" data-en="Price">Цена</th><th class="num" data-en="Distance">Дистанция</th>
+              <th class="num" data-en="Experience">Опыт</th><th class="num" data-en="Drop">Добыча</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><strong data-en="1 — Recruit">1 — Рядовой</strong></td><td class="num">6</td><td class="num">150–300</td><td class="num" data-en="3–5 lvl">3–5 ур.</td><td class="num">25 %</td></tr>
+            <tr><td><strong data-en="2 — Experienced">2 — Опытный</strong></td><td class="num">10</td><td class="num">300–500</td><td class="num" data-en="5–8 lvl">5–8 ур.</td><td class="num">30 %</td></tr>
+            <tr><td><strong data-en="3 — Dangerous">3 — Опасный</strong></td><td class="num">16</td><td class="num">450–700</td><td class="num" data-en="8–10 lvl">8–10 ур.</td><td class="num">35 %</td></tr>
+            <tr><td><strong data-en="4 — Deadly">4 — Смертельный</strong></td><td class="num">24</td><td class="num">650–950</td><td class="num" data-en="10–12 lvl">10–12 ур.</td><td class="num">40 %</td></tr>
+            <tr><td><strong data-en="5 — Elite shinobi">5 — Элитный синоби</strong></td><td class="num">32</td><td class="num">900–1300</td><td class="num" data-en="12–15 lvl">12–15 ур.</td><td class="num">50 %</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p data-en-html="The drop — one item from the pool of your rank with the chance from the table (Minato's Kunai, Hundred Strength Seal, Akatsuki cloak, Anbu armor and masks, flak jackets, chakra batteries, chakra crystals, map fragments, chakra compass, training weights, stat and technique scrolls, Toneri's Scarf); at rank 5 a named blade is added to the pool — one of the eight great swords. On top of that, shinobi supplies drop from the target — separate items, their amount and rarity grow with the rank. From rank 1 targets a <a href=&quot;#scroll-sources&quot;>Scroll of Earth Breath</a> drops additionally with a 25 % chance.">Добыча — один предмет из пула своего ранга с шансом из таблицы (кунай Минато, печать сотни
+        сил, плащ Акацуки, броня и маски АНБУ, бронежилеты, чакра-батареи, кристаллы чакры, обрывки
+        карты, компас чакры, утяжелители, свитки характеристик и техники, шарф Тонери); на 5 ранге
+        в пул добавляется именной клинок — один из восьми великих мечей. Сверх этого с цели падают
+        припасы синоби — отдельные предметы, их количество и редкость растут с рангом. С целей 1 ранга
+        с шансом 25 % дополнительно падает <a href="#scroll-sources">свиток Дыхания Земли</a>.</p>
+      <p data-en="The shinobi tablet holds up to three active bounties. A completed bounty can be removed, an active one can be declined: the bounty is marked failed, its target is removed from the world. If the target died or disappeared without counting, the bounty does not hang: after a couple of seconds it tries to count the kill or returns to the search.">Планшет синоби держит до трёх активных заказов. Готовый заказ можно убрать, от активного —
+        отказаться: заказ помечается проваленным, его цель убирается из мира. Если цель погибла или
+        исчезла, не засчитавшись, заказ не зависает: через пару секунд он пробует зачесть убийство
+        или возвращается в поиск.</p>
       <div class="callout callout--warn">
-        <div class="callout__title">Часть предметов не переведена на русский</div>
-        <p>В <code>ru_ru.json</code> нет строк для: катаны, тканей и их производных, пластин брони,
+        <div class="callout__title" data-en="Some items are not translated into Russian">Часть предметов не переведена на русский</div>
+        <p data-en-html="In <code>ru_ru.json</code> there are no strings for: the katana, fabrics and their derivatives, armor plates, both flak jackets, Anbu armor, the Akatsuki cloak, the music disc and <strong>24 of 27 headbands</strong> (only the three «blank» ones are translated). In game these items are shown with English names — this is the state of the mod, not a client setting.">В <code>ru_ru.json</code> нет строк для: катаны, тканей и их производных, пластин брони,
           обоих жилетов, брони АНБУ, плаща Акацуки, пластинки и <strong>24 из 27 повязок</strong>
           (переведены только три «пустые»). В игре эти предметы показываются английскими именами —
           это состояние мода, а не настройка клиента.</p>
@@ -1031,42 +1100,43 @@
 <footer class="site-foot">
   <div class="site-foot__inner">
     <div class="site-foot__col">
-      <div class="site-foot__title">Вики</div>
-      <a href="index.html">Обзор</a>
-      <a href="install.html">Установка</a>
-      <a href="basics.html">Основы</a>
-      <a href="techniques.html">Техники</a>
+      <div class="site-foot__title" data-en="Wiki">Вики</div>
+      <a href="index.html" data-en="Overview">Обзор</a>
+      <a href="install.html" data-en="Installation">Установка</a>
+      <a href="basics.html" data-en="Basics">Основы</a>
+      <a href="techniques.html" data-en="Techniques">Техники</a>
     </div>
     <div class="site-foot__col">
-      <div class="site-foot__title">Режимы</div>
-      <a href="modes.html">Сравнение режимов</a>
-      <a href="mode-damage.html">Урон режимов</a>
+      <div class="site-foot__title" data-en="Modes">Режимы</div>
+      <a href="modes.html" data-en="Mode comparison">Сравнение режимов</a>
+      <a href="mode-damage.html" data-en="Mode damage">Урон режимов</a>
     </div>
     <div class="site-foot__col">
-      <div class="site-foot__title">Развитие</div>
-      <a href="clones.html">Клоны и рабочие</a>
-      <a href="skills.html">Дерево скилов</a>
-      <a href="mastery.html">Освоение</a>
+      <div class="site-foot__title" data-en="Progression">Развитие</div>
+      <a href="clones.html" data-en="Clones and workers">Клоны и рабочие</a>
+      <a href="skills.html" data-en="Skill tree">Дерево скилов</a>
+      <a href="mastery.html" data-en="Mastery">Освоение</a>
     </div>
     <div class="site-foot__col">
-      <div class="site-foot__title">Справочник</div>
-      <a href="items.html">Предметы и рецепты</a>
-      <a href="enchantments.html">Зачарования</a>
-      <a href="world.html">Мир и Камуи</a>
-      <a href="structures.html">Постройки</a>
-      <a href="config.html">Настройки</a>
-      <a href="faq.html">Вопросы</a>
+      <div class="site-foot__title" data-en="Reference">Справочник</div>
+      <a href="items.html" data-en="Items and recipes">Предметы и рецепты</a>
+      <a href="enchantments.html" data-en="Enchantments">Зачарования</a>
+      <a href="world.html" data-en="World and Kamui">Мир и Камуи</a>
+      <a href="structures.html" data-en="Structures">Постройки</a>
+      <a href="config.html" data-en="Settings">Настройки</a>
+      <a href="faq.html" data-en="FAQ">Вопросы</a>
     </div>
     <div class="site-foot__col">
-      <div class="site-foot__title">Ссылки</div>
-      <a href="https://github.com/StandarterDF/Naruto-Mod" rel="noopener">Исходники форка</a>
-      <a href="https://github.com/sekwah41/Naruto-Mod" rel="noopener">Оригинал Sekwah</a>
+      <div class="site-foot__title" data-en="Links">Ссылки</div>
+      <a href="https://github.com/StandarterDF/Naruto-Mod" rel="noopener" data-en="Fork sources">Исходники форка</a>
+      <a href="https://github.com/sekwah41/Naruto-Mod" rel="noopener" data-en="Sekwah original">Оригинал Sekwah</a>
     </div>
   </div>
   <div class="site-foot__tail">
-    Naruto Mod 1.9.0 · Minecraft 1.20.1 · Forge 47.1.62. Вики собрана по коду мода; на серверах
-    с изменённым конфигом числа могут отличаться.
-    <div>Обновлено: 26.12.2026</div>
+    <span data-en="Naruto Mod 2.0.0 · Minecraft 1.20.1 · Forge 47.1.62. This wiki is built from the mod code; servers
+    with a changed config may have different numbers.">Naruto Mod 2.0.0 · Minecraft 1.20.1 · Forge 47.1.62. Вики собрана по коду мода; на серверах
+    с изменённым конфигом числа могут отличаться.</span>
+    <div><span data-en="Updated: 30.12.2026">Обновлено: 30.12.2026</span></div>
   </div>
 </footer>
 <!-- FOOT:END -->

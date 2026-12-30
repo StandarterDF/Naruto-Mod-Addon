@@ -3,133 +3,136 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Как получить технику — Naruto Mod</title>
+<title data-en="How to get a technique — Naruto Mod">Как получить технику — Naruto Mod</title>
 <meta name="description" content="Четыре маршрута добычи техники в Naruto Mod: дерево скилов, свиток, трофей босса и старт без свитков. Таблица «свиток — где искать» и ссылки на точные шансы.">
 <meta name="theme-color" content="#0d0e12">
 <link rel="icon" type="image/png" href="assets/favicon.png">
 <link rel="apple-touch-icon" href="assets/favicon.png">
-<link rel="stylesheet" href="style.css?v=9e6f9d0e">
+<link rel="stylesheet" href="style.css?v=cf790d0f">
 <script src="app.js" defer></script>
 </head>
 <body>
-<a class="skip-link" href="#main">К содержимому</a>
+<a class="skip-link" href="#main" data-en="Skip to content">К содержимому</a>
 
 <!-- NAV:START -->
 <header class="site-head">
   <div class="site-head__inner">
     <a class="brand" href="index.html">
       <span class="brand__mark" aria-hidden="true">忍</span>
-      <span>Naruto Mod<span class="brand__sub">1.20.1 / Forge · вики форка</span></span>
+      <span>Naruto Mod<span class="brand__sub" data-en="fork wiki">1.20.1 / Forge · вики форка</span></span>
     </a>
     <span class="site-head__spacer"></span>
-    <a class="head-link" href="techniques.html">Техники</a>
-    <a class="head-link" href="skills.html">Скилы</a>
-    <a class="head-link" href="faq.html">FAQ</a>
+    <a class="head-link" href="techniques.html" data-en="Techniques">Техники</a>
+    <a class="head-link" href="skills.html" data-en="Skills">Скилы</a>
+    <a class="head-link" href="faq.html" data-en="FAQ">FAQ</a>
     <div class="search" id="search">
       <div class="search__field">
         <span class="search__glyph" aria-hidden="true">⌕</span>
-        <input class="search__input" id="search-input" type="search" placeholder="Поиск: клоны, камуи, рецепт…" autocomplete="off" spellcheck="false" aria-label="Поиск по вики">
+        <input class="search__input" id="search-input" type="search" placeholder="Поиск: клоны, камуи, рецепт…" data-en-placeholder="Search: clones, Kamui, recipes…" autocomplete="off" spellcheck="false" aria-label="Поиск по вики" data-en-aria-label="Search the wiki">
         <span class="search__hint">Ctrl K</span>
       </div>
-      <div class="search__panel" id="search-panel" role="listbox" aria-label="Результаты поиска"></div>
+      <div class="search__panel" id="search-panel" role="listbox" aria-label="Результаты поиска" data-en-aria-label="Search results"></div>
     </div>
+    <button class="lang-toggle" id="lang-toggle" type="button" aria-label="Switch language">RU</button>
+    <script src="i18n.js" defer></script>
   </div>
 </header>
 <!-- NAV:END -->
 <div class="layout">
 <!-- SIDE:START -->
-<aside class="side" aria-label="Разделы вики">
+<aside class="side" aria-label="Разделы вики" data-en-aria-label="Wiki sections">
     <nav>
       <div class="side__group">
-        <div class="side__label">Старт</div>
-        <a class="side__link" href="start.html">Первые 15 минут</a>
-        <a class="side__link" href="install.html">Установка</a>
-        <a class="side__link is-active" href="get-techniques.html" aria-current="page">Как получить технику</a>
-        <a class="side__link" href="index.html">Обзор</a>
+        <div class="side__label" data-en="Start">Старт</div>
+        <a class="side__link" href="start.html" data-en="First 15 minutes">Первые 15 минут</a>
+        <a class="side__link" href="install.html" data-en="Installation">Установка</a>
+        <a class="side__link" href="mods.html" data-en="Which mods">Какие моды</a>
+        <a class="side__link is-active" href="get-techniques.html" aria-current="page" data-en="How to get a technique">Как получить технику</a>
+        <a class="side__link" href="index.html" data-en="Overview">Обзор</a>
       </div>
       <div class="side__group">
-        <div class="side__label">Играть</div>
-        <a class="side__link" href="basics.html">Основы</a>
-        <a class="side__link" href="techniques.html">Техники</a>
-        <a class="side__link" href="clones.html">Клоны и рабочие</a>
+        <div class="side__label" data-en="Play">Играть</div>
+        <a class="side__link" href="basics.html" data-en="Basics">Основы</a>
+        <a class="side__link" href="techniques.html" data-en="Techniques">Техники</a>
+        <a class="side__link" href="clones.html" data-en="Clones and workers">Клоны и рабочие</a>
       </div>
       <div class="side__group">
-        <div class="side__label">Пути и режимы</div>
-        <a class="side__link" href="modes-sharingan.html">Шаринган</a>
-        <a class="side__link" href="modes-byakugan.html">Бьякуган</a>
-        <a class="side__link" href="modes-rinnegan.html">Риннеган</a>
-        <a class="side__link" href="modes-tenseigan.html">Тенсейган</a>
-        <a class="side__link" href="modes-senrigan.html">Сенриган</a>
-        <a class="side__link" href="modes-dharma.html">Глаз Дхармы</a>
-        <a class="side__link" href="modes.html">Сравнение режимов</a>
-        <a class="side__link" href="mode-damage.html">Урон режимов</a>
+        <div class="side__label" data-en="Paths and modes">Пути и режимы</div>
+        <a class="side__link" href="modes-sharingan.html" data-en="Sharingan">Шаринган</a>
+        <a class="side__link" href="modes-byakugan.html" data-en="Byakugan">Бьякуган</a>
+        <a class="side__link" href="modes-rinnegan.html" data-en="Rinnegan">Риннеган</a>
+        <a class="side__link" href="modes-tenseigan.html" data-en="Tenseigan">Тенсейган</a>
+        <a class="side__link" href="modes-senrigan.html" data-en="Senrigan">Сенриган</a>
+        <a class="side__link" href="modes-dharma.html" data-en="Dharma Eye">Глаз Дхармы</a>
+        <a class="side__link" href="modes.html" data-en="Mode comparison">Сравнение режимов</a>
+        <a class="side__link" href="mode-damage.html" data-en="Mode damage">Урон режимов</a>
       </div>
       <div class="side__group">
-        <div class="side__label">Развитие</div>
-        <a class="side__link" href="skills.html">Дерево скилов</a>
-        <a class="side__link" href="mastery.html">Освоение</a>
+        <div class="side__label" data-en="Progression">Развитие</div>
+        <a class="side__link" href="skills.html" data-en="Skill tree">Дерево скилов</a>
+        <a class="side__link" href="mastery.html" data-en="Mastery">Освоение</a>
       </div>
       <div class="side__group">
-        <div class="side__label">Справочник</div>
-        <a class="side__link" href="items.html">Предметы и рецепты</a>
-        <a class="side__link" href="enchantments.html">Зачарования</a>
-        <a class="side__link" href="world.html">Мир и Камуи</a>
-        <a class="side__link" href="structures.html">Постройки</a>
-        <a class="side__link" href="config.html">Настройки сервера</a>
-        <a class="side__link" href="faq.html">Вопросы</a>
+        <div class="side__label" data-en="Reference">Справочник</div>
+        <a class="side__link" href="items.html" data-en="Items and recipes">Предметы и рецепты</a>
+        <a class="side__link" href="enchantments.html" data-en="Enchantments">Зачарования</a>
+        <a class="side__link" href="world.html" data-en="World and Kamui">Мир и Камуи</a>
+        <a class="side__link" href="structures.html" data-en="Structures">Постройки</a>
+        <a class="side__link" href="config.html" data-en="Server settings">Настройки сервера</a>
+        <a class="side__link" href="faq.html" data-en="FAQ">Вопросы</a>
       </div>
     </nav>
-    <p class="side__note">Версия мода <strong>1.9.0</strong> · Minecraft 1.20.1 · Forge 47.1.62.<br>Числа на страницах — из кода, а не из старых версий.</p>
+    <p class="side__note"><span data-en="Mod version 2.0.0 · Minecraft 1.20.1 · Forge 47.1.62. Numbers on the pages come from the code, not from old versions.">Версия мода <strong>2.0.0</strong> · Minecraft 1.20.1 · Forge 47.1.62.<br>Числа на страницах — из кода, а не из старых версий.</span></p>
   </aside>
 <!-- SIDE:END -->
 
   <main class="doc" id="main">
     <header class="doc__head">
-      <div class="doc__kicker">Начало</div>
-      <h1>Как получить технику</h1>
-      <p class="doc__lead">
+      <div class="doc__kicker" data-en="Start">Начало</div>
+      <h1 data-en="How to get a technique">Как получить технику</h1>
+      <p class="doc__lead" data-en-html="A technique in the mod has four unlock paths: buy a skill tree node, read a scroll, loot a boss trophy, or just start the game. Below is what to do step by step on each path, and where to look for exact chances and prices. The numbers come from the code of version 2.0.0 (<code>docs/jutsu-facts.json</code>); servers with a changed config may differ.">
         У техники в моде четыре пути к разблокировке: купить узел дерева, прочитать свиток,
         добыть трофей босса или просто начать игру. Ниже — что делать по шагам на каждом пути
-        и где смотреть точные шансы и цены. Числа — по данным кода версии 1.9.0
+        и где смотреть точные шансы и цены. Числа — по данным кода версии 2.0.0
         (<code>docs/jutsu-facts.json</code>); на серверах с изменённым конфигом могут отличаться.
       </p>
     </header>
 
-    <nav class="page-toc" aria-label="На этой странице">
-      <div class="page-toc__title">Маршруты</div>
+    <nav class="page-toc" aria-label="На этой странице" data-en-aria-label="On this page">
+      <div class="page-toc__title" data-en="Routes">Маршруты</div>
       <ol>
-        <li class="toc-l2"><a href="#route-tree">По дереву скилов</a></li>
-        <li class="toc-l2"><a href="#route-scroll">По свитку</a></li>
-        <li class="toc-l2"><a href="#route-boss">Боссы и трофеи</a></li>
-        <li class="toc-l2"><a href="#route-start">Старт без свитков</a></li>
-        <li class="toc-l2"><a href="#next">Что делать следующим</a></li>
+        <li class="toc-l2"><a href="#route-tree" data-en="Via the skill tree">По дереву скилов</a></li>
+        <li class="toc-l2"><a href="#route-scroll" data-en="Via a scroll">По свитку</a></li>
+        <li class="toc-l2"><a href="#route-boss" data-en="Bosses and trophies">Боссы и трофеи</a></li>
+        <li class="toc-l2"><a href="#route-start" data-en="Start without scrolls">Старт без свитков</a></li>
+        <li class="toc-l2"><a href="#next" data-en="What to do next">Что делать следующим</a></li>
       </ol>
     </nav>
 
     <section id="route-tree">
-      <h2 id="s-route-tree">1. По дереву скилов</h2>
-      <p>Очки навыка покупаются за опыт: курс <strong>10 опыта = 1 очко</strong>
+      <h2 id="s-route-tree" data-en="1. Via the skill tree">1. По дереву скилов</h2>
+      <p data-en-html="Skill points are bought with XP: the rate is <strong>10 XP = 1 point</strong> (see <a href=&quot;start.html#step-node&quot;>First 15 minutes</a>). Nodes cost points and are chained «ancestor → descendant»: until the previous node is bought, the next one stays locked.">Очки навыка покупаются за опыт: курс <strong>10 опыта = 1 очко</strong>
         (см. <a href="start.html#step-node">Первые 15 минут</a>). Узлы стоят очки и связаны
         цепочками «предок → потомок»: пока не куплен предыдущий узел, следующий закрыт.</p>
-      <p><strong>Гейт ветки</strong> — входной узел: связей между ветками нет, в любую дисциплину
+      <p data-en-html="<strong>Branch gate</strong> — the entry node: there are no links between branches, so you can move into any discipline by buying only its entry node (see the <a href=&quot;skills.html&quot;>Skill tree</a>). There are <strong>22</strong> entry nodes — one per branch (data from <code>docs/jutsu-facts.json</code>, nodes without ancestors)."><strong>Гейт ветки</strong> — входной узел: связей между ветками нет, в любую дисциплину
         можно уйти, докупив только её входной узел (см.
         <a href="skills.html">Дерево скилов</a>). Входных узлов <strong>22</strong> — по одному
         на ветку (данные <code>docs/jutsu-facts.json</code>, узлы без предков).</p>
-      <p><strong>Свиток-гейт:</strong> <strong>54</strong> узлов техники помечены
+      <p data-en-html="<strong>Scroll gate:</strong> <strong>54</strong> technique nodes are marked <code>scrollGated</code> — one bought node is not enough, a scroll is also needed (data from <code>docs/jutsu-facts.json</code>). The list of such techniques is in the «Scroll required» column on its page and in the table below."><strong>Свиток-гейт:</strong> <strong>54</strong> узлов техники помечены
         <code>scrollGated</code> — одного покупного узла мало, нужен ещё свиток
         (данные <code>docs/jutsu-facts.json</code>). Список таких техник — в колонке
         «Требуется свиток» на её странице и в таблице ниже.</p>
-      <p>Полная карта узлов, цен и веток — на странице <a href="skills.html">Дерево скилов</a>;
+      <p data-en-html="The full map of nodes, prices and branches is on the <a href=&quot;skills.html&quot;>Skill tree</a> page; the «Core» branch example is <a href=&quot;skills.html#b-core&quot;>Core</a>.">Полная карта узлов, цен и веток — на странице <a href="skills.html">Дерево скилов</a>;
         пример ветки «Ядро» — <a href="skills.html#b-core">Ядро</a>.</p>
     </section>
 
     <section id="route-scroll">
-      <h2 id="s-route-scroll">2. По свитку</h2>
-      <p>Свиток читается правой кнопкой и открывает технику; у части техник он обязателен вместе
+      <h2 id="s-route-scroll" data-en="2. Via a scroll">2. По свитку</h2>
+      <p data-en-html="A scroll is read with the right mouse button and unlocks the technique; for some techniques it is required together with a tree node. A second scroll for an already known technique counts as practice and raises mastery — details and scroll limits: <a href=&quot;items.html#scrolls&quot;>Technique scrolls</a>.">Свиток читается правой кнопкой и открывает технику; у части техник он обязателен вместе
         с узлом дерева. Повторный свиток уже знакомой техники засчитывается как практика и
         поднимает освоение — подробности и пределы свитков характеристик:
         <a href="items.html#scrolls">Свитки техник</a>.</p>
-      <p>Всего в данных <strong>62</strong> свитков техник
+      <p data-en-html="There are <strong>62</strong> technique scrolls in total (data from <code>docs/jutsu-facts.json</code>). The «scroll — where to look» table fits on one screen; exact channel chances are not repeated here — they are on <a href=&quot;items.html#loot&quot;>Loot and finds</a> and <a href=&quot;structures.html#sites&quot;>Structures</a>:">Всего в данных <strong>62</strong> свитков техник
         (данные <code>docs/jutsu-facts.json</code>). Таблица «свиток — где искать» одним экраном;
         точные шансы каналов не дублируются — они на
         <a href="items.html#loot">Добыча и находки</a> и
@@ -137,131 +140,134 @@
       <div class="tbl-wrap">
         <table class="tbl tbl--compact">
           <thead>
-            <tr><th>Свиток</th><th>Где искать</th></tr>
+            <tr><th data-en="Scroll">Свиток</th><th data-en="Where to look">Где искать</th></tr>
           </thead>
           <tbody>
-            <tr><td>Свиток Аматэрасу</td><td>сундуки Нижнего мира: крепости, бастионы, руины порталов</td></tr>
-            <tr><td>Свиток Бьякугана</td><td>сундук в подземном зале святилища Нака; тайник в святилище Инари; археология — подозрительный песок и гравий; ванильные сундуки первого круга: подземелья, шахты, пирамиды, храмы, иглу, руины порталов, затонувшие корабли, заставы разбойников; сундуки крепостей, затонувших сокровищ и деревенского оружейника; рыбалка (включая лавовую и в Нижнем мире); награды за испытания</td></tr>
-            <tr><td>Свиток Вечернего слона</td><td>добыча Иссушителя</td></tr>
-            <tr><td>Свиток Восьми врат</td><td>сундук в самурайском додзё; сундуки крепостей, затонувших сокровищ и деревенского оружейника</td></tr>
-            <tr><td>Свиток Дневного тигра</td><td>добыча Иссушителя</td></tr>
-            <tr><td>Свиток Идзанаги</td><td>сундуки Нижнего мира: крепости, бастионы, руины порталов</td></tr>
-            <tr><td>Свиток Кагуцути</td><td>сундуки Нижнего мира: крепости, бастионы, руины порталов</td></tr>
-            <tr><td>Свиток Камуи</td><td>добыча Древнего стража</td></tr>
-            <tr><td>Свиток Кирин</td><td>сокровищницы городов Энда; награда за достижение «Небесный удар»</td></tr>
-            <tr><td>Свиток Котоамацуками</td><td>сундуки Нижнего мира: крепости, бастионы, руины порталов</td></tr>
-            <tr><td>Свиток Ока Дхармы</td><td>сундуки древних городов</td></tr>
-            <tr><td>Свиток Расенгана</td><td>бочки на заброшенном аутпосте; сундук в лагере АНБУ; сундук в руинах — на полигоне или в аутпосте; тайник под прилавком лавки рамена; археология — подозрительный песок и гравий; ванильные сундуки первого круга: подземелья, шахты, пирамиды, храмы, иглу, руины порталов, затонувшие корабли, заставы разбойников; сундуки крепостей, затонувших сокровищ и деревенского оружейника; рыбалка (включая лавовую и в Нижнем мире); награда за достижение «Найденное знание»; награды за испытания</td></tr>
-            <tr><td>Свиток Расенсюрикена</td><td>трофей: Дракон Края</td></tr>
-            <tr><td>Свиток Режима Мудреца</td><td>трофей: Хранитель</td></tr>
-            <tr><td>Свиток Риннегана</td><td>сокровищницы городов Энда</td></tr>
-            <tr><td>Свиток Сенригана</td><td>рыбалка — редкий улов Сенригана</td></tr>
-            <tr><td>Свиток Сусанo</td><td>сундуки Нижнего мира: крепости, бастионы, руины порталов</td></tr>
-            <tr><td>Свиток Тенсейгана</td><td>сокровищницы городов Энда</td></tr>
-            <tr><td>Свиток Цукуёми</td><td>сундуки Нижнего мира: крепости, бастионы, руины порталов</td></tr>
-            <tr><td>Свиток Чибаку Тэнсэй</td><td>сокровищницы городов Энда</td></tr>
-            <tr><td>Свиток Шарингана</td><td>сундук в подземном зале святилища Нака; ванильные сундуки первого круга: подземелья, шахты, пирамиды, храмы, иглу, руины порталов, затонувшие корабли, заставы разбойников; сундуки крепостей, затонувших сокровищ и деревенского оружейника; рыбалка (включая лавовую и в Нижнем мире); награды за испытания</td></tr>
-            <tr><td>Свиток врат чуда: павлин</td><td>сундук в самурайском додзё; добыча Древнего стража</td></tr>
-            <tr><td>Свиток зрения Сенригана</td><td>рыбалка — редкий улов Сенригана</td></tr>
-            <tr><td>Свиток мантии хвостатого</td><td>особая награда босса</td></tr>
-            <tr><td>Свиток множественного клонирования теней</td><td>бочки на заброшенном аутпосте; сундук в лагере АНБУ; тайник под прилавком лавки рамена; ванильные сундуки первого круга: подземелья, шахты, пирамиды, храмы, иглу, руины порталов, затонувшие корабли, заставы разбойников; сундуки крепостей, затонувших сокровищ и деревенского оружейника; рыбалка (включая лавовую и в Нижнем мире); награды за испытания</td></tr>
-            <tr><td>Свиток печати: вторая ступень</td><td>ванильные сундуки первого круга: подземелья, шахты, пирамиды, храмы, иглу, руины порталов, затонувшие корабли, заставы разбойников; сундуки крепостей, затонувших сокровищ и деревенского оружейника</td></tr>
-            <tr><td>Свиток полёта Сенригана</td><td>рыбалка — редкий улов Сенригана</td></tr>
-            <tr><td>Свиток разделённой мантии</td><td>сокровищницы городов Энда; сундуки древних городов</td></tr>
-            <tr><td>Свиток снятия печати</td><td>сундуки древних городов</td></tr>
-            <tr><td>Свиток совершенной мантии</td><td>особая награда босса</td></tr>
-            <tr><td>Свиток сосуда-печати</td><td>сокровищницы городов Энда; сундуки древних городов</td></tr>
-            <tr><td>Свиток фаз Камуи</td><td>добыча Древнего стража</td></tr>
-            <tr><td>Свиток шара хвостатого</td><td>сундуки древних городов</td></tr>
-            <tr><td>Свиток: Бросок чёрного стержня</td><td>сундуки древних городов</td></tr>
-            <tr><td>Свиток: Взгляд странника</td><td>рыбалка — редкий улов Сенригана</td></tr>
-            <tr><td>Свиток: Власть над миром</td><td>рыбалка — редкий улов Сенригана</td></tr>
-            <tr><td>Свиток: Воля Ооцуцуки</td><td>сокровищницы городов Энда</td></tr>
-            <tr><td>Свиток: Выстрел сферой</td><td>сокровищницы городов Энда</td></tr>
-            <tr><td>Свиток: Гравитационный бур</td><td>сокровищницы городов Энда</td></tr>
-            <tr><td>Свиток: Гравитационный гнёт</td><td>сокровищницы городов Энда</td></tr>
-            <tr><td>Свиток: Гравитационный колодец</td><td>сокровищницы городов Энда</td></tr>
-            <tr><td>Свиток: Золотое колесо</td><td>сокровищницы городов Энда</td></tr>
-            <tr><td>Свиток: Изгнание в измерение</td><td>сундуки древних городов</td></tr>
-            <tr><td>Свиток: Импульс глубины</td><td>рыбалка — редкий улов Сенригана</td></tr>
-            <tr><td>Свиток: Карман портного</td><td>сундуки древних городов</td></tr>
-            <tr><td>Свиток: Кокон сфер</td><td>сокровищницы городов Энда</td></tr>
-            <tr><td>Свиток: Космический бур</td><td>сундуки древних городов</td></tr>
-            <tr><td>Свиток: Метка судьбы</td><td>рыбалка — редкий улов Сенригана</td></tr>
-            <tr><td>Свиток: Наведение Сенригана</td><td>рыбалка — редкий улов Сенригана</td></tr>
-            <tr><td>Свиток: Невесомость</td><td>сокровищницы городов Энда</td></tr>
-            <tr><td>Свиток: Отражение снарядов</td><td>сокровищницы городов Энда</td></tr>
-            <tr><td>Свиток: Призыв куба</td><td>сундуки древних городов</td></tr>
-            <tr><td>Свиток: Притяжение предметов</td><td>сокровищницы городов Энда</td></tr>
-            <tr><td>Свиток: Разрушение брони</td><td>сундуки древних городов</td></tr>
-            <tr><td>Свиток: Разрыв плоти</td><td>сокровищницы городов Энда</td></tr>
-            <tr><td>Свиток: Режим Шести Путей</td><td>трофей: Дракон Шести Путей, Хранитель Шести Путей</td></tr>
-            <tr><td>Свиток: Смена размера</td><td>сундуки древних городов</td></tr>
-            <tr><td>Свиток: Стихия Жара — Чёрная стрела «Хало-Харрикейн»</td><td>сундуки Нижнего мира: крепости, бастионы, руины порталов</td></tr>
-            <tr><td>Свиток: Уклонение Сенригана</td><td>рыбалка — редкий улов Сенригана</td></tr>
-            <tr><td>Свиток: Шаг измерения</td><td>сундуки древних городов</td></tr>
-            <tr><td>Свиток: Шаг судьбы</td><td>рыбалка — редкий улов Сенригана</td></tr>
-            <tr><td>Свиток: Шов-замок</td><td>сундуки древних городов</td></tr>
+            <tr><td data-en="Scroll of Amaterasu">Свиток Аматэрасу</td><td data-en="Nether chests: fortresses, bastions, portal ruins">сундуки Нижнего мира: крепости, бастионы, руины порталов</td></tr>
+            <tr><td data-en="Scroll of the Byakugan">Свиток Бьякугана</td><td data-en="chest in the underground hall of the Naka Shrine; hidden cache in the Inari Shrine; archaeology — suspicious sand and gravel; vanilla tier-1 chests: dungeons, mineshafts, pyramids, temples, igloos, portal ruins, shipwrecks, pillager outposts; fortress, buried treasure and armorer chests; fishing (including lava fishing and in the Nether); trial rewards">сундук в подземном зале святилища Нака; тайник в святилище Инари; археология — подозрительный песок и гравий; ванильные сундуки первого круга: подземелья, шахты, пирамиды, храмы, иглу, руины порталов, затонувшие корабли, заставы разбойников; сундуки крепостей, затонувших сокровищ и деревенского оружейника; рыбалка (включая лавовую и в Нижнем мире); награды за испытания</td></tr>
+            <tr><td data-en="Scroll of the Evening Elephant">Свиток Вечернего слона</td><td data-en="Wither drops">добыча Иссушителя</td></tr>
+            <tr><td data-en="Scroll of the Eight Gates">Свиток Восьми врат</td><td data-en="chest in the Samurai Dojo; fortress, buried treasure and armorer chests">сундук в самурайском додзё; сундуки крепостей, затонувших сокровищ и деревенского оружейника</td></tr>
+            <tr><td data-en="Scroll of the Daytime Tiger">Свиток Дневного тигра</td><td data-en="Wither drops">добыча Иссушителя</td></tr>
+            <tr><td data-en="Scroll of Earth Breath">Свиток Дыхания Земли</td><td data-en="wandering trader (64 emeralds); rank-1 order targets (25 %)">странствующий торговец (64 изумруда); цели заказов 1 ранга (25 %)</td></tr>
+            <tr><td data-en="Scroll of Izanagi">Свиток Идзанаги</td><td data-en="Nether chests: fortresses, bastions, portal ruins">сундуки Нижнего мира: крепости, бастионы, руины порталов</td></tr>
+            <tr><td data-en="Scroll of Kagutsuchi">Свиток Кагуцути</td><td data-en="Nether chests: fortresses, bastions, portal ruins">сундуки Нижнего мира: крепости, бастионы, руины порталов</td></tr>
+            <tr><td data-en="Scroll of Kamui">Свиток Камуи</td><td data-en="Elder Guardian drops">добыча Древнего стража</td></tr>
+            <tr><td data-en="Scroll of Kirin">Свиток Кирин</td><td data-en="End City treasure rooms; «Sky Fall» advancement reward">сокровищницы городов Энда; награда за достижение «Небесный удар»</td></tr>
+            <tr><td data-en="Scroll of Kotoamatsukami">Свиток Котоамацуками</td><td data-en="Nether chests: fortresses, bastions, portal ruins">сундуки Нижнего мира: крепости, бастионы, руины порталов</td></tr>
+            <tr><td data-en="Scroll of the Dharma Eye">Свиток Ока Дхармы</td><td data-en="Ancient City chests">сундуки древних городов</td></tr>
+            <tr><td data-en="Scroll of the Rasengan">Свиток Расенгана</td><td data-en="barrels at an abandoned outpost; chest in the Anbu camp; chest in the ruins — at the training ground or outpost; hidden cache under the ramen stand counter; archaeology — suspicious sand and gravel; vanilla tier-1 chests: dungeons, mineshafts, pyramids, temples, igloos, portal ruins, shipwrecks, pillager outposts; fortress, buried treasure and armorer chests; fishing (including lava fishing and in the Nether); «Found Knowledge» advancement reward; trial rewards">бочки на заброшенном аутпосте; сундук в лагере АНБУ; сундук в руинах — на полигоне или в аутпосте; тайник под прилавком лавки рамена; археология — подозрительный песок и гравий; ванильные сундуки первого круга: подземелья, шахты, пирамиды, храмы, иглу, руины порталов, затонувшие корабли, заставы разбойников; сундуки крепостей, затонувших сокровищ и деревенского оружейника; рыбалка (включая лавовую и в Нижнем мире); награда за достижение «Найденное знание»; награды за испытания</td></tr>
+            <tr><td data-en="Scroll of the Rasenshuriken">Свиток Расенсюрикена</td><td data-en="trophy: Ender Dragon">трофей: Дракон Края</td></tr>
+            <tr><td data-en="Scroll of Sage Mode">Свиток Режима Мудреца</td><td data-en="trophy: Warden">трофей: Хранитель</td></tr>
+            <tr><td data-en="Scroll of the Rinnegan">Свиток Риннегана</td><td data-en="End City treasure rooms">сокровищницы городов Энда</td></tr>
+            <tr><td data-en="Scroll of the Senrigan">Свиток Сенригана</td><td data-en="fishing — rare Senrigan catch">рыбалка — редкий улов Сенригана</td></tr>
+            <tr><td data-en="Scroll of Susanoo">Свиток Сусанo</td><td data-en="Nether chests: fortresses, bastions, portal ruins">сундуки Нижнего мира: крепости, бастионы, руины порталов</td></tr>
+            <tr><td data-en="Scroll of the Tenseigan">Свиток Тенсейгана</td><td data-en="End City treasure rooms">сокровищницы городов Энда</td></tr>
+            <tr><td data-en="Scroll of Tsukuyomi">Свиток Цукуёми</td><td data-en="Nether chests: fortresses, bastions, portal ruins">сундуки Нижнего мира: крепости, бастионы, руины порталов</td></tr>
+            <tr><td data-en="Scroll of Chibaku Tensei">Свиток Чибаку Тэнсэй</td><td data-en="End City treasure rooms">сокровищницы городов Энда</td></tr>
+            <tr><td data-en="Scroll of the Sharingan">Свиток Шарингана</td><td data-en="chest in the underground hall of the Naka Shrine; vanilla tier-1 chests: dungeons, mineshafts, pyramids, temples, igloos, portal ruins, shipwrecks, pillager outposts; fortress, buried treasure and armorer chests; fishing (including lava fishing and in the Nether); trial rewards">сундук в подземном зале святилища Нака; ванильные сундуки первого круга: подземелья, шахты, пирамиды, храмы, иглу, руины порталов, затонувшие корабли, заставы разбойников; сундуки крепостей, затонувших сокровищ и деревенского оружейника; рыбалка (включая лавовую и в Нижнем мире); награды за испытания</td></tr>
+            <tr><td data-en="Scroll of the Gate of Wonder: Peacock">Свиток врат чуда: павлин</td><td data-en="chest in the Samurai Dojo; Elder Guardian drops">сундук в самурайском додзё; добыча Древнего стража</td></tr>
+            <tr><td data-en="Scroll of Senrigan Sight">Свиток зрения Сенригана</td><td data-en="fishing — rare Senrigan catch">рыбалка — редкий улов Сенригана</td></tr>
+            <tr><td data-en="Scroll of the Tailed Cloak">Свиток мантии хвостатого</td><td data-en="special boss reward">особая награда босса</td></tr>
+            <tr><td data-en="Scroll of the Multi Shadow Clone">Свиток множественного клонирования теней</td><td data-en="barrels at an abandoned outpost; chest in the Anbu camp; hidden cache under the ramen stand counter; vanilla tier-1 chests: dungeons, mineshafts, pyramids, temples, igloos, portal ruins, shipwrecks, pillager outposts; fortress, buried treasure and armorer chests; fishing (including lava fishing and in the Nether); trial rewards">бочки на заброшенном аутпосте; сундук в лагере АНБУ; тайник под прилавком лавки рамена; ванильные сундуки первого круга: подземелья, шахты, пирамиды, храмы, иглу, руины порталов, затонувшие корабли, заставы разбойников; сундуки крепостей, затонувших сокровищ и деревенского оружейника; рыбалка (включая лавовую и в Нижнем мире); награды за испытания</td></tr>
+            <tr><td data-en="Scroll of the Cursed Seal, Second Stage">Свиток печати: вторая ступень</td><td data-en="vanilla tier-1 chests: dungeons, mineshafts, pyramids, temples, igloos, portal ruins, shipwrecks, pillager outposts; fortress, buried treasure and armorer chests">ванильные сундуки первого круга: подземелья, шахты, пирамиды, храмы, иглу, руины порталов, затонувшие корабли, заставы разбойников; сундуки крепостей, затонувших сокровищ и деревенского оружейника</td></tr>
+            <tr><td data-en="Scroll of Senrigan Flight">Свиток полёта Сенригана</td><td data-en="fishing — rare Senrigan catch">рыбалка — редкий улов Сенригана</td></tr>
+            <tr><td data-en="Scroll of the Divided Cloak">Свиток разделённой мантии</td><td data-en="End City treasure rooms; Ancient City chests">сокровищницы городов Энда; сундуки древних городов</td></tr>
+            <tr><td data-en="Scroll of the Seal Break">Свиток снятия печати</td><td data-en="Ancient City chests">сундуки древних городов</td></tr>
+            <tr><td data-en="Scroll of the Perfect Cloak">Свиток совершенной мантии</td><td data-en="special boss reward">особая награда босса</td></tr>
+            <tr><td data-en="Scroll of the Seal Vessel">Свиток сосуда-печати</td><td data-en="End City treasure rooms; Ancient City chests">сокровищницы городов Энда; сундуки древних городов</td></tr>
+            <tr><td data-en="Scroll of Kamui Phasing">Свиток фаз Камуи</td><td data-en="Elder Guardian drops">добыча Древнего стража</td></tr>
+            <tr><td data-en="Scroll of the Tailed Beast Ball">Свиток шара хвостатого</td><td data-en="Ancient City chests">сундуки древних городов</td></tr>
+            <tr><td data-en="Scroll: Black Rod Throw">Свиток: Бросок чёрного стержня</td><td data-en="Ancient City chests">сундуки древних городов</td></tr>
+            <tr><td data-en="Scroll: Wanderer's Gaze">Свиток: Взгляд странника</td><td data-en="fishing — rare Senrigan catch">рыбалка — редкий улов Сенригана</td></tr>
+            <tr><td data-en="Scroll: Dominion">Свиток: Власть над миром</td><td data-en="fishing — rare Senrigan catch">рыбалка — редкий улов Сенригана</td></tr>
+            <tr><td data-en="Scroll: Otsutsuki Will">Свиток: Воля Ооцуцуки</td><td data-en="End City treasure rooms">сокровищницы городов Энда</td></tr>
+            <tr><td data-en="Scroll: Orb Shot">Свиток: Выстрел сферой</td><td data-en="End City treasure rooms">сокровищницы городов Энда</td></tr>
+            <tr><td data-en="Scroll: Gravity Drill">Свиток: Гравитационный бур</td><td data-en="End City treasure rooms">сокровищницы городов Энда</td></tr>
+            <tr><td data-en="Scroll: Gravity Press">Свиток: Гравитационный гнёт</td><td data-en="End City treasure rooms">сокровищницы городов Энда</td></tr>
+            <tr><td data-en="Scroll: Gravity Well">Свиток: Гравитационный колодец</td><td data-en="End City treasure rooms">сокровищницы городов Энда</td></tr>
+            <tr><td data-en="Scroll: Golden Wheel">Свиток: Золотое колесо</td><td data-en="End City treasure rooms">сокровищницы городов Энда</td></tr>
+            <tr><td data-en="Scroll: Dimension Banish">Свиток: Изгнание в измерение</td><td data-en="Ancient City chests">сундуки древних городов</td></tr>
+            <tr><td data-en="Scroll: Pulse of the Deep">Свиток: Импульс глубины</td><td data-en="fishing — rare Senrigan catch">рыбалка — редкий улов Сенригана</td></tr>
+            <tr><td data-en="Scroll: Sewing Pocket">Свиток: Карман портного</td><td data-en="Ancient City chests">сундуки древних городов</td></tr>
+            <tr><td data-en="Scroll: Orb Cocoon">Свиток: Кокон сфер</td><td data-en="End City treasure rooms">сокровищницы городов Энда</td></tr>
+            <tr><td data-en="Scroll: Space Drill">Свиток: Космический бур</td><td data-en="Ancient City chests">сундуки древних городов</td></tr>
+            <tr><td data-en="Scroll: Mark of Fate">Свиток: Метка судьбы</td><td data-en="fishing — rare Senrigan catch">рыбалка — редкий улов Сенригана</td></tr>
+            <tr><td data-en="Scroll: Senrigan Guidance">Свиток: Наведение Сенригана</td><td data-en="fishing — rare Senrigan catch">рыбалка — редкий улов Сенригана</td></tr>
+            <tr><td data-en="Scroll: Zero Gravity">Свиток: Невесомость</td><td data-en="End City treasure rooms">сокровищницы городов Энда</td></tr>
+            <tr><td data-en="Scroll: Projectile Reflection">Свиток: Отражение снарядов</td><td data-en="End City treasure rooms">сокровищницы городов Энда</td></tr>
+            <tr><td data-en="Scroll: Cube Summon">Свиток: Призыв куба</td><td data-en="Ancient City chests">сундуки древних городов</td></tr>
+            <tr><td data-en="Scroll: Telekinetic Pull">Свиток: Притяжение предметов</td><td data-en="End City treasure rooms">сокровищницы городов Энда</td></tr>
+            <tr><td data-en="Scroll: Armor Collapse">Свиток: Разрушение брони</td><td data-en="Ancient City chests">сундуки древних городов</td></tr>
+            <tr><td data-en="Scroll: Flesh Rupture">Свиток: Разрыв плоти</td><td data-en="End City treasure rooms">сокровищницы городов Энда</td></tr>
+            <tr><td data-en="Scroll: Six Paths Mode">Свиток: Режим Шести Путей</td><td data-en="trophies: Ender Dragon (Six Paths), Warden (Six Paths)">трофей: Дракон Шести Путей, Хранитель Шести Путей</td></tr>
+            <tr><td data-en="Scroll: Size Shift">Свиток: Смена размера</td><td data-en="Ancient City chests">сундуки древних городов</td></tr>
+            <tr><td data-en="Scroll of Scorch Release: Halo Hurricane">Свиток: Стихия Жара — Чёрная стрела «Хало-Харрикейн»</td><td data-en="Nether chests: fortresses, bastions, portal ruins">сундуки Нижнего мира: крепости, бастионы, руины порталов</td></tr>
+            <tr><td data-en="Scroll: Senrigan Evasion">Свиток: Уклонение Сенригана</td><td data-en="fishing — rare Senrigan catch">рыбалка — редкий улов Сенригана</td></tr>
+            <tr><td data-en="Scroll: Dimension Step">Свиток: Шаг измерения</td><td data-en="Ancient City chests">сундуки древних городов</td></tr>
+            <tr><td data-en="Scroll: Step of Fate">Свиток: Шаг судьбы</td><td data-en="fishing — rare Senrigan catch">рыбалка — редкий улов Сенригана</td></tr>
+            <tr><td data-en="Scroll: Sewing Lock">Свиток: Шов-замок</td><td data-en="Ancient City chests">сундуки древних городов</td></tr>
           </tbody>
         </table>
       </div>
-      <p class="small muted">Фразы «где искать» — из <code>SCROLL_SOURCE_PHRASES</code>
+      <p class="small muted" data-en-html="Technique scrolls also drop as order target rewards — details in the <a href=&quot;items.html#bounties&quot;>«Ninja orders»</a> section.">Свитки техники падают и как награда с целей заказов — подробности в
+        разделе <a href="items.html#bounties">«Заказы синоби»</a>.</p>
+      <p class="small muted" data-en-html="The «where to look» phrases come from <code>SCROLL_SOURCE_PHRASES</code> (<code>tools/build_docs_jutsu_pages.py</code>); the same wording is used in the «How to get» section on technique pages. Exact sources and chances for each technique are in its «How to get» block: <a href=&quot;techniques.html&quot;>technique list</a>.">Фразы «где искать» — из <code>SCROLL_SOURCE_PHRASES</code>
         (<code>tools/build_docs_jutsu_pages.py</code>), те же формулировки стоят в секции
         «Как получить» на страницах техник. Точные источники и шансы каждой техники — в её
         блоке «Как получить»: <a href="techniques.html">список техник</a>.</p>
     </section>
 
     <section id="route-boss">
-      <h2 id="s-route-boss">3. Боссы и трофеи</h2>
-      <p>Части техник нужен трофей босса — он проверяется при чтении свитка/узла
+      <h2 id="s-route-boss" data-en="3. Bosses and trophies">3. Боссы и трофеи</h2>
+      <p data-en-html="Some techniques need a boss trophy — it is checked when reading the scroll/node (data from <code>docs/jutsu-facts.json</code>, <code>bossMilestones</code>). There are <strong>10</strong> such techniques. The <a href=&quot;skills.html&quot;>Skill tree</a> page says nothing about trophies — details for each technique are in its «How to get» block:">Части техник нужен трофей босса — он проверяется при чтении свитка/узла
         (данные <code>docs/jutsu-facts.json</code>, <code>bossMilestones</code>). Таких техник
         <strong>10</strong>. Страница <a href="skills.html">Дерево скилов</a> про трофеи не
         рассказывает — детали о каждой технике в её блоке «Как получить»:</p>
       <div class="tbl-wrap">
         <table class="tbl tbl--compact">
           <thead>
-            <tr><th>Техника</th><th>Трофей</th></tr>
+            <tr><th data-en="Technique">Техника</th><th data-en="Trophy">Трофей</th></tr>
           </thead>
           <tbody>
-            <tr><td><a href="modes.html">dharma_eye</a></td><td>Иссушитель</td></tr>
-            <tr><td><a href="modes.html">tenseigan</a></td><td>Иссушитель</td></tr>
-            <tr><td><a href="techniques/kamui.html">Камуи</a></td><td>Древний страж</td></tr>
-            <tr><td><a href="techniques/tailed_cloak.html">Плащ хвостатого зверя</a></td><td>Иссушитель</td></tr>
-            <tr><td><a href="techniques/rasenshuriken.html">Расэнсюрикен</a></td><td>Дракон Края</td></tr>
-            <tr><td><a href="techniques/sage_mode.html">Режим Мудреца</a></td><td>Хранитель</td></tr>
-            <tr><td><a href="techniques/six_paths_mode.html">Режим Шести Путей</a></td><td>Дракон Шести Путей, Хранитель Шести Путей</td></tr>
-            <tr><td><a href="techniques/rinnegan.html">Риннеган</a></td><td>Дракон Края</td></tr>
-            <tr><td><a href="techniques/perfect_cloak.html">Совершенный плащ</a></td><td>Хранитель</td></tr>
-            <tr><td><a href="techniques/kamui_phasing.html">Фазовое тело Камуи</a></td><td>Древний страж</td></tr>
+            <tr><td><a href="modes.html">dharma_eye</a></td><td data-en="Wither">Иссушитель</td></tr>
+            <tr><td><a href="modes.html">tenseigan</a></td><td data-en="Wither">Иссушитель</td></tr>
+            <tr><td><a href="techniques/kamui.html" data-en="Kamui">Камуи</a></td><td data-en="Elder Guardian">Древний страж</td></tr>
+            <tr><td><a href="techniques/tailed_cloak.html" data-en="Tailed Beast Cloak">Плащ хвостатого зверя</a></td><td data-en="Wither">Иссушитель</td></tr>
+            <tr><td><a href="techniques/rasenshuriken.html" data-en="Wind Style - Rasenshuriken">Расэнсюрикен</a></td><td data-en="Ender Dragon">Дракон Края</td></tr>
+            <tr><td><a href="techniques/sage_mode.html" data-en="Sage Mode">Режим Мудреца</a></td><td data-en="Warden">Хранитель</td></tr>
+            <tr><td><a href="techniques/six_paths_mode.html" data-en="Six Paths Mode">Режим Шести Путей</a></td><td data-en="Ender Dragon (Six Paths), Warden (Six Paths)">Дракон Шести Путей, Хранитель Шести Путей</td></tr>
+            <tr><td><a href="techniques/rinnegan.html" data-en="Rinnegan">Риннеган</a></td><td data-en="Ender Dragon">Дракон Края</td></tr>
+            <tr><td><a href="techniques/perfect_cloak.html" data-en="Perfect Cloak">Совершенный плащ</a></td><td data-en="Warden">Хранитель</td></tr>
+            <tr><td><a href="techniques/kamui_phasing.html" data-en="Kamui: Phasing Body">Фазовое тело Камуи</a></td><td data-en="Elder Guardian">Древний страж</td></tr>
           </tbody>
         </table>
       </div>
-      <p class="small muted">Тенсейган и Дхарма — режимы глаза, их строки на
+      <p class="small muted" data-en-html="Tenseigan and Dharma are eye modes; their rows are on the <a href=&quot;modes.html&quot;>Mode comparison</a> page.">Тенсейган и Дхарма — режимы глаза, их строки на
         <a href="modes.html">Сравнение режимов</a>.</p>
     </section>
 
     <section id="route-start">
-      <h2 id="s-route-start">4. Старт без свитков</h2>
-      <p>Без свитков и дерева в начале доступны три базовые техники
+      <h2 id="s-route-start" data-en="4. Start without scrolls">4. Старт без свитков</h2>
+      <p data-en-html="Without scrolls and the tree, three basic techniques are available at the start (data from <code>docs/jutsu-facts.json</code>, <code>basic</code> flag): <a href=&quot;techniques/chakra_charge.html&quot;>Chakra Charge</a>, <a href=&quot;techniques/substitution.html&quot;>Substitution</a> and <a href=&quot;techniques/leap.html&quot;>Leap</a>.">Без свитков и дерева в начале доступны три базовые техники
         (данные <code>docs/jutsu-facts.json</code>, флаг <code>basic</code>):
         <a href="techniques/chakra_charge.html">Заряд чакры</a>,
         <a href="techniques/substitution.html">Замещение</a> и
         <a href="techniques/leap.html">Прыжок с шестом</a>.</p>
-      <p>Дальше всё растёт по веткам: купить входной узел ветки за очки навыка — и техники
+      <p data-en-html="Everything else grows along the branches: buy a branch's entry node with skill points — and that branch's techniques become available (see the <a href=&quot;skills.html&quot;>Skill tree</a>). Mastery makes already unlocked techniques cheaper and faster: <a href=&quot;mastery.html&quot;>Mastery</a>.">Дальше всё растёт по веткам: купить входной узел ветки за очки навыка — и техники
         этой ветки становятся доступны (см. <a href="skills.html">Дерево скилов</a>).
         Освоение делает уже открытые техники дешевле и быстрее:
         <a href="mastery.html">Освоение</a>.</p>
     </section>
 
     <section id="next">
-      <h2 id="s-next">Что делать следующим</h2>
+      <h2 id="s-next" data-en="What to do next">Что делать следующим</h2>
       <ol>
-        <li><a href="skills.html">Дерево скилов</a> — выбрать ветку под стиль игры и купить
+        <li data-en-html="<a href=&quot;skills.html&quot;>Skill tree</a> — pick a branch that fits your playstyle and buy the entry node; the full map and prices are there."><a href="skills.html">Дерево скилов</a> — выбрать ветку под стиль игры и купить
           входной узел; полная карта и цены там же.</li>
-        <li><a href="items.html#scrolls">Свитки техник</a> и
+        <li data-en-html="<a href=&quot;items.html#scrolls&quot;>Technique scrolls</a> and <a href=&quot;structures.html&quot;>Structures</a> — where to look for scrolls and what each structure gives."><a href="items.html#scrolls">Свитки техник</a> и
           <a href="structures.html">Постройки</a> — где искать свитки и что даёт каждая
           постройка.</li>
-        <li><a href="mastery.html">Освоение</a> — касты делают техники дешевле и быстрее;
+        <li data-en-html="<a href=&quot;mastery.html&quot;>Mastery</a> — casts make techniques cheaper and faster; repeated scrolls raise mastery."><a href="mastery.html">Освоение</a> — касты делают техники дешевле и быстрее;
           повторные свитки поднимают освоение.</li>
       </ol>
     </section>
@@ -272,42 +278,43 @@
 <footer class="site-foot">
   <div class="site-foot__inner">
     <div class="site-foot__col">
-      <div class="site-foot__title">Вики</div>
-      <a href="index.html">Обзор</a>
-      <a href="install.html">Установка</a>
-      <a href="basics.html">Основы</a>
-      <a href="techniques.html">Техники</a>
+      <div class="site-foot__title" data-en="Wiki">Вики</div>
+      <a href="index.html" data-en="Overview">Обзор</a>
+      <a href="install.html" data-en="Installation">Установка</a>
+      <a href="basics.html" data-en="Basics">Основы</a>
+      <a href="techniques.html" data-en="Techniques">Техники</a>
     </div>
     <div class="site-foot__col">
-      <div class="site-foot__title">Режимы</div>
-      <a href="modes.html">Сравнение режимов</a>
-      <a href="mode-damage.html">Урон режимов</a>
+      <div class="site-foot__title" data-en="Modes">Режимы</div>
+      <a href="modes.html" data-en="Mode comparison">Сравнение режимов</a>
+      <a href="mode-damage.html" data-en="Mode damage">Урон режимов</a>
     </div>
     <div class="site-foot__col">
-      <div class="site-foot__title">Развитие</div>
-      <a href="clones.html">Клоны и рабочие</a>
-      <a href="skills.html">Дерево скилов</a>
-      <a href="mastery.html">Освоение</a>
+      <div class="site-foot__title" data-en="Progression">Развитие</div>
+      <a href="clones.html" data-en="Clones and workers">Клоны и рабочие</a>
+      <a href="skills.html" data-en="Skill tree">Дерево скилов</a>
+      <a href="mastery.html" data-en="Mastery">Освоение</a>
     </div>
     <div class="site-foot__col">
-      <div class="site-foot__title">Справочник</div>
-      <a href="items.html">Предметы и рецепты</a>
-      <a href="enchantments.html">Зачарования</a>
-      <a href="world.html">Мир и Камуи</a>
-      <a href="structures.html">Постройки</a>
-      <a href="config.html">Настройки</a>
-      <a href="faq.html">Вопросы</a>
+      <div class="site-foot__title" data-en="Reference">Справочник</div>
+      <a href="items.html" data-en="Items and recipes">Предметы и рецепты</a>
+      <a href="enchantments.html" data-en="Enchantments">Зачарования</a>
+      <a href="world.html" data-en="World and Kamui">Мир и Камуи</a>
+      <a href="structures.html" data-en="Structures">Постройки</a>
+      <a href="config.html" data-en="Settings">Настройки</a>
+      <a href="faq.html" data-en="FAQ">Вопросы</a>
     </div>
     <div class="site-foot__col">
-      <div class="site-foot__title">Ссылки</div>
-      <a href="https://github.com/StandarterDF/Naruto-Mod" rel="noopener">Исходники форка</a>
-      <a href="https://github.com/sekwah41/Naruto-Mod" rel="noopener">Оригинал Sekwah</a>
+      <div class="site-foot__title" data-en="Links">Ссылки</div>
+      <a href="https://github.com/StandarterDF/Naruto-Mod" rel="noopener" data-en="Fork sources">Исходники форка</a>
+      <a href="https://github.com/sekwah41/Naruto-Mod" rel="noopener" data-en="Sekwah original">Оригинал Sekwah</a>
     </div>
   </div>
   <div class="site-foot__tail">
-    Naruto Mod 1.9.0 · Minecraft 1.20.1 · Forge 47.1.62. Вики собрана по коду мода; на серверах
-    с изменённым конфигом числа могут отличаться.
-    <div>Обновлено: 26.12.2026</div>
+    <span data-en="Naruto Mod 2.0.0 · Minecraft 1.20.1 · Forge 47.1.62. This wiki is built from the mod code; servers
+    with a changed config may have different numbers.">Naruto Mod 2.0.0 · Minecraft 1.20.1 · Forge 47.1.62. Вики собрана по коду мода; на серверах
+    с изменённым конфигом числа могут отличаться.</span>
+    <div><span data-en="Updated: 30.12.2026">Обновлено: 30.12.2026</span></div>
   </div>
 </footer>
 <!-- FOOT:END -->

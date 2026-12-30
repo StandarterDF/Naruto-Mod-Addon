@@ -11,6 +11,10 @@ highlight are parameterised.
 * ``active`` — slug (file stem) of the current page. When it matches a link
   the link gets ``aria-current="page"`` and, for sidebar links, the
   ``is-active`` class that ``docs/style.css`` already styles.
+
+Bilingual chrome: every label carries the Russian text plus a ``data-en``
+attribute with the English one; ``docs/i18n.js`` swaps them on the client
+(default language: English, choice in ``localStorage``).
 """
 
 import datetime
@@ -23,61 +27,88 @@ def today():
     return datetime.date.today().strftime("%d.%m.%Y")
 
 
-# Head navigation links (slug, label).
+# Fallback addon version used when ``version.txt`` is missing (e.g. the tool
+# is copied out of the repository). Keep in sync with ``version.txt``.
+_MOD_VERSION_FALLBACK = "2.0.0"
+
+
+def mod_version():
+    """Addon version from the repository ``version.txt`` (single source).
+
+    Falls back to ``_MOD_VERSION_FALLBACK`` when the file is absent or empty.
+    """
+    path = Path(__file__).resolve().parent.parent / "version.txt"
+    try:
+        text = path.read_text(encoding="utf-8").strip()
+    except OSError:
+        return _MOD_VERSION_FALLBACK
+    return text or _MOD_VERSION_FALLBACK
+
+
+MOD_VERSION = mod_version()
+
+
+# Head navigation links (slug, label_ru, label_en).
 HEAD_LINKS = [
-    ("techniques", "Техники"),
-    ("skills", "Скилы"),
-    ("faq", "FAQ"),
+    ("techniques", "Техники", "Techniques"),
+    ("skills", "Скилы", "Skills"),
+    ("faq", "FAQ", "FAQ"),
 ]
 
-# Sidebar groups: (label, [(slug, text), ...]).
+# Sidebar groups: (label_ru, label_en, [(slug, text_ru, text_en), ...]).
 SIDE_GROUPS = [
     (
         "Старт",
+        "Start",
         [
-            ("start", "Первые 15 минут"),
-            ("install", "Установка"),
-            ("get-techniques", "Как получить технику"),
-            ("index", "Обзор"),
+            ("start", "Первые 15 минут", "First 15 minutes"),
+            ("install", "Установка", "Installation"),
+            ("mods", "Какие моды", "Which mods"),
+            ("get-techniques", "Как получить технику", "How to get a technique"),
+            ("index", "Обзор", "Overview"),
         ],
     ),
     (
         "Играть",
+        "Play",
         [
-            ("basics", "Основы"),
-            ("techniques", "Техники"),
-            ("clones", "Клоны и рабочие"),
+            ("basics", "Основы", "Basics"),
+            ("techniques", "Техники", "Techniques"),
+            ("clones", "Клоны и рабочие", "Clones and workers"),
         ],
     ),
     (
         "Пути и режимы",
+        "Paths and modes",
         [
-            ("modes-sharingan", "Шаринган"),
-            ("modes-byakugan", "Бьякуган"),
-            ("modes-rinnegan", "Риннеган"),
-            ("modes-tenseigan", "Тенсейган"),
-            ("modes-senrigan", "Сенриган"),
-            ("modes-dharma", "Глаз Дхармы"),
-            ("modes", "Сравнение режимов"),
-            ("mode-damage", "Урон режимов"),
+            ("modes-sharingan", "Шаринган", "Sharingan"),
+            ("modes-byakugan", "Бьякуган", "Byakugan"),
+            ("modes-rinnegan", "Риннеган", "Rinnegan"),
+            ("modes-tenseigan", "Тенсейган", "Tenseigan"),
+            ("modes-senrigan", "Сенриган", "Senrigan"),
+            ("modes-dharma", "Глаз Дхармы", "Dharma Eye"),
+            ("modes", "Сравнение режимов", "Mode comparison"),
+            ("mode-damage", "Урон режимов", "Mode damage"),
         ],
     ),
     (
         "Развитие",
+        "Progression",
         [
-            ("skills", "Дерево скилов"),
-            ("mastery", "Освоение"),
+            ("skills", "Дерево скилов", "Skill tree"),
+            ("mastery", "Освоение", "Mastery"),
         ],
     ),
     (
         "Справочник",
+        "Reference",
         [
-            ("items", "Предметы и рецепты"),
-            ("enchantments", "Зачарования"),
-            ("world", "Мир и Камуи"),
-            ("structures", "Постройки"),
-            ("config", "Настройки сервера"),
-            ("faq", "Вопросы"),
+            ("items", "Предметы и рецепты", "Items and recipes"),
+            ("enchantments", "Зачарования", "Enchantments"),
+            ("world", "Мир и Камуи", "World and Kamui"),
+            ("structures", "Постройки", "Structures"),
+            ("config", "Настройки сервера", "Server settings"),
+            ("faq", "Вопросы", "FAQ"),
         ],
     ),
 ]
@@ -89,7 +120,12 @@ def page_list():
     Single source of truth for tools that need to know every page (search
     index, link checks): the sidebar menu and these tools must agree.
     """
-    return [(slug, text) for _, links in SIDE_GROUPS for slug, text in links]
+    return [(slug, text) for _, _, links in SIDE_GROUPS for slug, text, _ in links]
+
+
+def page_list_en():
+    """``{slug: english_title}`` for every sidebar page."""
+    return {slug: en for _, _, links in SIDE_GROUPS for slug, _, en in links}
 
 
 def page_errors(docs_root):
@@ -111,79 +147,100 @@ def page_errors(docs_root):
     return errors
 
 
-# Footer columns: (title, [(href, text), ...]). href is already prefixed.
+# Footer columns: (title_ru, title_en, [(href, text_ru, text_en), ...]).
+# href is already prefixed.
 FOOT_COLS = [
     (
         "Вики",
+        "Wiki",
         [
-            ("index.html", "Обзор"),
-            ("install.html", "Установка"),
-            ("basics.html", "Основы"),
-            ("techniques.html", "Техники"),
+            ("index.html", "Обзор", "Overview"),
+            ("install.html", "Установка", "Installation"),
+            ("basics.html", "Основы", "Basics"),
+            ("techniques.html", "Техники", "Techniques"),
         ],
     ),
     (
         "Режимы",
+        "Modes",
         [
-            ("modes.html", "Сравнение режимов"),
-            ("mode-damage.html", "Урон режимов"),
+            ("modes.html", "Сравнение режимов", "Mode comparison"),
+            ("mode-damage.html", "Урон режимов", "Mode damage"),
         ],
     ),
     (
         "Развитие",
+        "Progression",
         [
-            ("clones.html", "Клоны и рабочие"),
-            ("skills.html", "Дерево скилов"),
-            ("mastery.html", "Освоение"),
+            ("clones.html", "Клоны и рабочие", "Clones and workers"),
+            ("skills.html", "Дерево скилов", "Skill tree"),
+            ("mastery.html", "Освоение", "Mastery"),
         ],
     ),
     (
         "Справочник",
+        "Reference",
         [
-            ("items.html", "Предметы и рецепты"),
-            ("enchantments.html", "Зачарования"),
-            ("world.html", "Мир и Камуи"),
-            ("structures.html", "Постройки"),
-            ("config.html", "Настройки"),
-            ("faq.html", "Вопросы"),
+            ("items.html", "Предметы и рецепты", "Items and recipes"),
+            ("enchantments.html", "Зачарования", "Enchantments"),
+            ("world.html", "Мир и Камуи", "World and Kamui"),
+            ("structures.html", "Постройки", "Structures"),
+            ("config.html", "Настройки", "Settings"),
+            ("faq.html", "Вопросы", "FAQ"),
         ],
     ),
 ]
 
-# Footer external links (href, text) — absolute, no prefix.
+# Footer external links (href, text_ru, text_en) — absolute, no prefix.
 FOOT_EXTERNAL = [
-    ("https://github.com/StandarterDF/Naruto-Mod", "Исходники форка"),
-    ("https://github.com/sekwah41/Naruto-Mod", "Оригинал Sekwah"),
+    ("https://github.com/StandarterDF/Naruto-Mod", "Исходники форка", "Fork sources"),
+    ("https://github.com/sekwah41/Naruto-Mod", "Оригинал Sekwah", "Sekwah original"),
 ]
 
-FOOT_TAIL = (
-    "Naruto Mod 1.9.0 \u00b7 Minecraft 1.20.1 \u00b7 Forge 47.1.62. "
-    "\u0412\u0438\u043a\u0438 \u0441\u043e\u0431\u0440\u0430\u043d\u0430 \u043f\u043e \u043a\u043e\u0434\u0443 "
-    "\u043c\u043e\u0434\u0430; \u043d\u0430 \u0441\u0435\u0440\u0432\u0435\u0440\u0430\u0445\n"
-    "    \u0441 \u0438\u0437\u043c\u0435\u043d\u0451\u043d\u043d\u044b\u043c \u043a\u043e\u043d\u0444\u0438\u0433"
-    "\u043e\u043c \u0447\u0438\u0441\u043b\u0430 \u043c\u043e\u0433\u0443\u0442 \u043e\u0442\u043b\u0438\u0447"
-    "\u0430\u0442\u044c\u0441\u044f."
-)
+FOOT_TAIL_RU = (
+    "Naruto Mod %s · Minecraft 1.20.1 · Forge 47.1.62. "
+    "Вики собрана по коду мода; на серверах\n"
+    "    с изменённым конфигом числа могут отличаться."
+) % MOD_VERSION
+
+FOOT_TAIL_EN = (
+    "Naruto Mod %s · Minecraft 1.20.1 · Forge 47.1.62. "
+    "This wiki is built from the mod code; servers\n"
+    "    with a changed config may have different numbers."
+) % MOD_VERSION
 
 
-def _side_link(prefix, slug, text, active):
+def _attr(value):
+    """Escape a text for use inside a double-quoted attribute."""
+    return html.escape(value, quote=True)
+
+
+def _side_link(prefix, slug, text, text_en, active):
     href = "%s%s.html" % (prefix, slug)
     if active and slug == active:
         return (
-            '<a class="side__link is-active" href="%s" aria-current="page">%s</a>'
-            % (href, text)
+            '<a class="side__link is-active" href="%s" aria-current="page" '
+            'data-en="%s">%s</a>' % (href, _attr(text_en), text)
         )
-    return '<a class="side__link" href="%s">%s</a>' % (href, text)
+    return '<a class="side__link" href="%s" data-en="%s">%s</a>' % (
+        href,
+        _attr(text_en),
+        text,
+    )
 
 
-def _head_link(prefix, slug, text, active):
+def _head_link(prefix, slug, text, text_en, active):
     href = "%s%s.html" % (prefix, slug)
     if active and slug == active:
-        return '<a class="head-link" href="%s" aria-current="page">%s</a>' % (
-            href,
-            text,
+        return (
+            '<a class="head-link" href="%s" aria-current="page" data-en="%s">%s</a>'
+            % (href, _attr(text_en), text)
         )
-    return '<a class="head-link" href="%s">%s</a>' % (href, text)
+    return '<a class="head-link" href="%s" data-en="%s">%s</a>' % (
+        href,
+        _attr(text_en),
+        text,
+    )
 
 
 def header(prefix="", active=""):
@@ -192,28 +249,30 @@ def header(prefix="", active=""):
         '  <div class="site-head__inner">',
         '    <a class="brand" href="%sindex.html">' % prefix,
         '      <span class="brand__mark" aria-hidden="true">\u5fcd</span>',
-        '      <span>Naruto Mod<span class="brand__sub">1.20.1 / Forge '
-        "\u00b7 \u0432\u0438\u043a\u0438 \u0444\u043e\u0440\u043a\u0430</span></span>",
+        '      <span>Naruto Mod<span class="brand__sub" data-en="fork wiki">'
+        "1.20.1 / Forge · вики форка</span></span>",
         "    </a>",
         '    <span class="site-head__spacer"></span>',
     ]
-    for slug, text in HEAD_LINKS:
-        lines.append("    " + _head_link(prefix, slug, text, active))
+    for slug, text, text_en in HEAD_LINKS:
+        lines.append("    " + _head_link(prefix, slug, text, text_en, active))
     lines += [
         '    <div class="search" id="search">',
         '      <div class="search__field">',
         '        <span class="search__glyph" aria-hidden="true">\u2315</span>',
         '        <input class="search__input" id="search-input" type="search" '
-        'placeholder="\u041f\u043e\u0438\u0441\u043a: \u043a\u043b\u043e\u043d\u044b, '
-        '\u043a\u0430\u043c\u0443\u0438, \u0440\u0435\u0446\u0435\u043f\u0442\u2026" '
+        'placeholder="Поиск: клоны, камуи, рецепт…" '
+        'data-en-placeholder="Search: clones, Kamui, recipes…" '
         'autocomplete="off" spellcheck="false" '
-        'aria-label="\u041f\u043e\u0438\u0441\u043a \u043f\u043e \u0432\u0438\u043a\u0438">',
+        'aria-label="Поиск по вики" data-en-aria-label="Search the wiki">',
         '        <span class="search__hint">Ctrl K</span>',
         "      </div>",
         '      <div class="search__panel" id="search-panel" role="listbox" '
-        'aria-label="\u0420\u0435\u0437\u0443\u043b\u044c\u0442\u0430\u0442\u044b '
-        '\u043f\u043e\u0438\u0441\u043a\u0430"></div>',
+        'aria-label="Результаты поиска" data-en-aria-label="Search results"></div>',
         "    </div>",
+        '    <button class="lang-toggle" id="lang-toggle" type="button" '
+        'aria-label="Switch language">RU</button>',
+        '    <script src="%si18n.js" defer></script>' % prefix,
         "  </div>",
         "</header>",
     ]
@@ -222,24 +281,31 @@ def header(prefix="", active=""):
 
 def aside(prefix="", active=""):
     lines = [
-        '<aside class="side" aria-label="\u0420\u0430\u0437\u0434\u0435\u043b\u044b '
-        '\u0432\u0438\u043a\u0438">',
+        '<aside class="side" aria-label="Разделы вики" '
+        'data-en-aria-label="Wiki sections">',
         "    <nav>",
     ]
-    for label, links in SIDE_GROUPS:
+    for label, label_en, links in SIDE_GROUPS:
         lines.append('      <div class="side__group">')
-        lines.append('        <div class="side__label">%s</div>' % label)
-        for slug, text in links:
-            lines.append("        " + _side_link(prefix, slug, text, active))
+        lines.append(
+            '        <div class="side__label" data-en="%s">%s</div>'
+            % (_attr(label_en), label)
+        )
+        for slug, text, text_en in links:
+            lines.append("        " + _side_link(prefix, slug, text, text_en, active))
         lines.append("      </div>")
     lines.append("    </nav>")
+    note_ru = (
+        "Версия мода <strong>%s</strong> · Minecraft 1.20.1 · Forge 47.1.62.<br>"
+        "Числа на страницах — из кода, а не из старых версий." % MOD_VERSION
+    )
+    note_en = (
+        "Mod version %s · Minecraft 1.20.1 · Forge 47.1.62. Numbers on the "
+        "pages come from the code, not from old versions." % MOD_VERSION
+    )
     lines.append(
-        '    <p class="side__note">\u0412\u0435\u0440\u0441\u0438\u044f '
-        "\u043c\u043e\u0434\u0430 <strong>1.9.0</strong> \u00b7 "
-        "Minecraft 1.20.1 \u00b7 Forge 47.1.62.<br>\u0427\u0438\u0441\u043b\u0430 "
-        "\u043d\u0430 \u0441\u0442\u0440\u0430\u043d\u0438\u0446\u0430\u0445 \u2014 "
-        "\u0438\u0437 \u043a\u043e\u0434\u0430, \u0430 \u043d\u0435 \u0438\u0437 "
-        "\u0441\u0442\u0430\u0440\u044b\u0445 \u0432\u0435\u0440\u0441\u0438\u0439.</p>"
+        '    <p class="side__note"><span data-en="%s">%s</span></p>'
+        % (_attr(note_en), note_ru)
     )
     lines.append("  </aside>")
     return "\n".join(lines)
@@ -248,32 +314,37 @@ def aside(prefix="", active=""):
 def breadcrumbs(prefix, trail):
     """Breadcrumb trail for generated pages (``docs/techniques/*.html``).
 
-    ``trail`` is a list of ``(slug, text)`` or ``(slug, text, anchor)``
-    entries; the last entry is the current page (plain text,
-    ``aria-current="page"``), a ``None`` slug marks a plain non-linked crumb.
-    Links are ``prefix + slug + ".html"`` (plus ``#anchor`` when given).
+    ``trail`` is a list of ``(slug, text)`` / ``(slug, text, anchor)`` /
+    ``(slug, text, anchor, text_en)`` entries; the last entry is the current
+    page (plain text, ``aria-current="page"``), a ``None`` slug marks a plain
+    non-linked crumb. Links are ``prefix + slug + ".html"`` (plus ``#anchor``
+    when given). A fourth entry (``text_en``) adds the ``data-en`` attribute.
     """
     items = []
     last = len(trail) - 1
     for i, entry in enumerate(trail):
         slug, text = entry[0], entry[1]
         anchor = entry[2] if len(entry) > 2 else ""
+        text_en = entry[3] if len(entry) > 3 else None
+        data_en = ' data-en="%s"' % _attr(text_en) if text_en else ""
         if slug is None:
             if i == last:
                 items.append(
-                    '<li class="crumbs__current" aria-current="page">%s</li>'
-                    % html.escape(text)
+                    '<li class="crumbs__current" aria-current="page"%s>%s</li>'
+                    % (data_en, html.escape(text))
                 )
             else:
-                items.append("<li>%s</li>" % html.escape(text))
+                items.append("<li%s>%s</li>" % (data_en, html.escape(text)))
         else:
             href = "%s%s.html" % (prefix, slug)
             if anchor:
                 href += "#" + anchor
-            items.append('<li><a href="%s">%s</a></li>' % (href, html.escape(text)))
+            items.append(
+                '<li><a href="%s"%s>%s</a></li>' % (href, data_en, html.escape(text))
+            )
     return (
-        '<nav class="crumbs" aria-label="\u0425\u043b\u0435\u0431\u043d\u044b\u0435 '
-        '\u043a\u0440\u043e\u0448\u043a\u0438"><ol>%s</ol></nav>' % "".join(items)
+        '<nav class="crumbs" aria-label="Хлебные крошки" '
+        'data-en-aria-label="Breadcrumbs"><ol>%s</ol></nav>' % "".join(items)
     )
 
 
@@ -281,26 +352,35 @@ def footer(prefix="", updated=None):
     """Site footer. ``updated`` — optional ``DD.MM.YYYY`` last-edit date of
     this page; when given, a line is printed in the footer tail."""
     lines = ['<footer class="site-foot">', '  <div class="site-foot__inner">']
-    for title, links in FOOT_COLS:
+    for title, title_en, links in FOOT_COLS:
         lines.append('    <div class="site-foot__col">')
-        lines.append('      <div class="site-foot__title">%s</div>' % title)
-        for href, text in links:
-            lines.append('      <a href="%s%s">%s</a>' % (prefix, href, text))
+        lines.append(
+            '      <div class="site-foot__title" data-en="%s">%s</div>'
+            % (_attr(title_en), title)
+        )
+        for href, text, text_en in links:
+            lines.append(
+                '      <a href="%s%s" data-en="%s">%s</a>'
+                % (prefix, href, _attr(text_en), text)
+            )
         lines.append("    </div>")
     lines.append('    <div class="site-foot__col">')
-    lines.append(
-        '      <div class="site-foot__title">\u0421\u0441\u044b\u043b\u043a\u0438</div>'
-    )
-    for href, text in FOOT_EXTERNAL:
-        lines.append('      <a href="%s" rel="noopener">%s</a>' % (href, text))
+    lines.append('      <div class="site-foot__title" data-en="Links">Ссылки</div>')
+    for href, text, text_en in FOOT_EXTERNAL:
+        lines.append(
+            '      <a href="%s" rel="noopener" data-en="%s">%s</a>'
+            % (href, _attr(text_en), text)
+        )
     lines.append("    </div>")
     lines.append("  </div>")
     lines.append('  <div class="site-foot__tail">')
-    lines.append("    " + FOOT_TAIL)
+    lines.append(
+        '    <span data-en="%s">%s</span>' % (_attr(FOOT_TAIL_EN), FOOT_TAIL_RU)
+    )
     if updated:
         lines.append(
-            "    <div>\u041e\u0431\u043d\u043e\u0432\u043b\u0435\u043d\u043e: %s</div>"
-            % updated
+            '    <div><span data-en="Updated: %s">Обновлено: %s</span></div>'
+            % (updated, updated)
         )
     lines.append("  </div>")
     lines.append("</footer>")

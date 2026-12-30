@@ -3,370 +3,373 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Постройки мира: девять структур — Naruto Mod</title>
+<title data-en="World structures: nine sites — Naruto Mod">Постройки мира: девять структур — Naruto Mod</title>
 <meta name="description" content="Полный справочник построек Naruto Mod для Minecraft 1.20.1: лагерь АНБУ, аванпост, полигон, раменная, святилище Инари, храм Нака, священное дерево, додзё и кузница — где искать, что в сундуках, какие ловушки.">
 <meta name="theme-color" content="#0d0e12">
 <link rel="icon" type="image/png" href="assets/favicon.png">
 <link rel="apple-touch-icon" href="assets/favicon.png">
-<link rel="stylesheet" href="style.css?v=9e6f9d0e">
+<link rel="stylesheet" href="style.css?v=cf790d0f">
 <script src="app.js" defer></script>
 <script src="recipes-data.js" defer></script>
 <script src="craft.js" defer></script>
 </head>
 <body>
-<a class="skip-link" href="#main">К содержимому</a>
+<a class="skip-link" href="#main" data-en="Skip to content">К содержимому</a>
 
 <!-- NAV:START -->
 <header class="site-head">
   <div class="site-head__inner">
     <a class="brand" href="index.html">
       <span class="brand__mark" aria-hidden="true">忍</span>
-      <span>Naruto Mod<span class="brand__sub">1.20.1 / Forge · вики форка</span></span>
+      <span>Naruto Mod<span class="brand__sub" data-en="fork wiki">1.20.1 / Forge · вики форка</span></span>
     </a>
     <span class="site-head__spacer"></span>
-    <a class="head-link" href="techniques.html">Техники</a>
-    <a class="head-link" href="skills.html">Скилы</a>
-    <a class="head-link" href="faq.html">FAQ</a>
+    <a class="head-link" href="techniques.html" data-en="Techniques">Техники</a>
+    <a class="head-link" href="skills.html" data-en="Skills">Скилы</a>
+    <a class="head-link" href="faq.html" data-en="FAQ">FAQ</a>
     <div class="search" id="search">
       <div class="search__field">
         <span class="search__glyph" aria-hidden="true">⌕</span>
-        <input class="search__input" id="search-input" type="search" placeholder="Поиск: клоны, камуи, рецепт…" autocomplete="off" spellcheck="false" aria-label="Поиск по вики">
+        <input class="search__input" id="search-input" type="search" placeholder="Поиск: клоны, камуи, рецепт…" data-en-placeholder="Search: clones, Kamui, recipes…" autocomplete="off" spellcheck="false" aria-label="Поиск по вики" data-en-aria-label="Search the wiki">
         <span class="search__hint">Ctrl K</span>
       </div>
-      <div class="search__panel" id="search-panel" role="listbox" aria-label="Результаты поиска"></div>
+      <div class="search__panel" id="search-panel" role="listbox" aria-label="Результаты поиска" data-en-aria-label="Search results"></div>
     </div>
+    <button class="lang-toggle" id="lang-toggle" type="button" aria-label="Switch language">RU</button>
+    <script src="i18n.js" defer></script>
   </div>
 </header>
 <!-- NAV:END -->
 
 <div class="layout">
   <!-- SIDE:START -->
-<aside class="side" aria-label="Разделы вики">
+<aside class="side" aria-label="Разделы вики" data-en-aria-label="Wiki sections">
     <nav>
       <div class="side__group">
-        <div class="side__label">Старт</div>
-        <a class="side__link" href="start.html">Первые 15 минут</a>
-        <a class="side__link" href="install.html">Установка</a>
-        <a class="side__link" href="get-techniques.html">Как получить технику</a>
-        <a class="side__link" href="index.html">Обзор</a>
+        <div class="side__label" data-en="Start">Старт</div>
+        <a class="side__link" href="start.html" data-en="First 15 minutes">Первые 15 минут</a>
+        <a class="side__link" href="install.html" data-en="Installation">Установка</a>
+        <a class="side__link" href="mods.html" data-en="Which mods">Какие моды</a>
+        <a class="side__link" href="get-techniques.html" data-en="How to get a technique">Как получить технику</a>
+        <a class="side__link" href="index.html" data-en="Overview">Обзор</a>
       </div>
       <div class="side__group">
-        <div class="side__label">Играть</div>
-        <a class="side__link" href="basics.html">Основы</a>
-        <a class="side__link" href="techniques.html">Техники</a>
-        <a class="side__link" href="clones.html">Клоны и рабочие</a>
+        <div class="side__label" data-en="Play">Играть</div>
+        <a class="side__link" href="basics.html" data-en="Basics">Основы</a>
+        <a class="side__link" href="techniques.html" data-en="Techniques">Техники</a>
+        <a class="side__link" href="clones.html" data-en="Clones and workers">Клоны и рабочие</a>
       </div>
       <div class="side__group">
-        <div class="side__label">Пути и режимы</div>
-        <a class="side__link" href="modes-sharingan.html">Шаринган</a>
-        <a class="side__link" href="modes-byakugan.html">Бьякуган</a>
-        <a class="side__link" href="modes-rinnegan.html">Риннеган</a>
-        <a class="side__link" href="modes-tenseigan.html">Тенсейган</a>
-        <a class="side__link" href="modes-senrigan.html">Сенриган</a>
-        <a class="side__link" href="modes-dharma.html">Глаз Дхармы</a>
-        <a class="side__link" href="modes.html">Сравнение режимов</a>
-        <a class="side__link" href="mode-damage.html">Урон режимов</a>
+        <div class="side__label" data-en="Paths and modes">Пути и режимы</div>
+        <a class="side__link" href="modes-sharingan.html" data-en="Sharingan">Шаринган</a>
+        <a class="side__link" href="modes-byakugan.html" data-en="Byakugan">Бьякуган</a>
+        <a class="side__link" href="modes-rinnegan.html" data-en="Rinnegan">Риннеган</a>
+        <a class="side__link" href="modes-tenseigan.html" data-en="Tenseigan">Тенсейган</a>
+        <a class="side__link" href="modes-senrigan.html" data-en="Senrigan">Сенриган</a>
+        <a class="side__link" href="modes-dharma.html" data-en="Dharma Eye">Глаз Дхармы</a>
+        <a class="side__link" href="modes.html" data-en="Mode comparison">Сравнение режимов</a>
+        <a class="side__link" href="mode-damage.html" data-en="Mode damage">Урон режимов</a>
       </div>
       <div class="side__group">
-        <div class="side__label">Развитие</div>
-        <a class="side__link" href="skills.html">Дерево скилов</a>
-        <a class="side__link" href="mastery.html">Освоение</a>
+        <div class="side__label" data-en="Progression">Развитие</div>
+        <a class="side__link" href="skills.html" data-en="Skill tree">Дерево скилов</a>
+        <a class="side__link" href="mastery.html" data-en="Mastery">Освоение</a>
       </div>
       <div class="side__group">
-        <div class="side__label">Справочник</div>
-        <a class="side__link" href="items.html">Предметы и рецепты</a>
-        <a class="side__link" href="enchantments.html">Зачарования</a>
-        <a class="side__link" href="world.html">Мир и Камуи</a>
-        <a class="side__link is-active" href="structures.html" aria-current="page">Постройки</a>
-        <a class="side__link" href="config.html">Настройки сервера</a>
-        <a class="side__link" href="faq.html">Вопросы</a>
+        <div class="side__label" data-en="Reference">Справочник</div>
+        <a class="side__link" href="items.html" data-en="Items and recipes">Предметы и рецепты</a>
+        <a class="side__link" href="enchantments.html" data-en="Enchantments">Зачарования</a>
+        <a class="side__link" href="world.html" data-en="World and Kamui">Мир и Камуи</a>
+        <a class="side__link is-active" href="structures.html" aria-current="page" data-en="Structures">Постройки</a>
+        <a class="side__link" href="config.html" data-en="Server settings">Настройки сервера</a>
+        <a class="side__link" href="faq.html" data-en="FAQ">Вопросы</a>
       </div>
     </nav>
-    <p class="side__note">Версия мода <strong>1.9.0</strong> · Minecraft 1.20.1 · Forge 47.1.62.<br>Числа на страницах — из кода, а не из старых версий.</p>
+    <p class="side__note"><span data-en="Mod version 2.0.0 · Minecraft 1.20.1 · Forge 47.1.62. Numbers on the pages come from the code, not from old versions.">Версия мода <strong>2.0.0</strong> · Minecraft 1.20.1 · Forge 47.1.62.<br>Числа на страницах — из кода, а не из старых версий.</span></p>
   </aside>
 <!-- SIDE:END -->
 
   <main class="doc" id="main">
     <header class="doc__head">
-      <div class="doc__kicker">Справочник · постройки</div>
-      <h1>Постройки мира</h1>
-      <p class="doc__lead">
+      <div class="doc__kicker" data-en="Reference · structures">Справочник · постройки</div>
+      <h1 data-en="World structures">Постройки мира</h1>
+      <p class="doc__lead" data-en="The mod's nine structures: where to look, what is inside, which traps and which scrolls you can find. They are all built from vanilla blocks, so they need no resource pack and no mod blocks — but they only appear in new chunks.">
         Девять построек мода: где искать, что внутри, какие ловушки и какие свитки можно найти.
         Все они собраны из ванильных блоков, поэтому не требуют ни ресурспака, ни модовых блоков, —
         но и появляются только в новых чанках.
       </p>
       <div class="doc__meta">
-        <span>9 построек</span>
-        <span>Только новые чанки</span>
-        <span>Сундуки: 85 % со свитками</span>
-        <span>Ловушки — бумажные бомбы</span>
+        <span data-en="9 structures">9 построек</span>
+        <span data-en="New chunks only">Только новые чанки</span>
+        <span data-en="Chests: 85% with scrolls">Сундуки: 85 % со свитками</span>
+        <span data-en="Traps are paper bombs">Ловушки — бумажные бомбы</span>
       </div>
     </header>
 
-    <nav class="page-toc" aria-label="На этой странице">
-      <div class="page-toc__title">На этой странице</div>
+    <nav class="page-toc" aria-label="На этой странице" data-en-aria-label="On this page">
+      <div class="page-toc__title" data-en="On this page">На этой странице</div>
       <ol>
-        <li class="toc-l2"><a href="#about">Общее</a></li>
-        <li class="toc-l3"><a href="#locate">Как найти постройку</a></li>
-        <li class="toc-l3"><a href="#site-loot">Свитки в сундуках</a></li>
-        <li class="toc-l3"><a href="#traps">Ловушки</a></li>
-        <li class="toc-l2"><a href="#table">Девять построек разом</a></li>
-        <li class="toc-l2"><a href="#sites">Подробно о каждой</a></li>
-        <li class="toc-l3"><a href="#anbu-camp">Лагерь АНБУ</a></li>
-        <li class="toc-l3"><a href="#abandoned-outpost">Заброшенный аванпост</a></li>
-        <li class="toc-l3"><a href="#training-grounds">Разрушенный полигон</a></li>
-        <li class="toc-l3"><a href="#ramen-stand">Раменная</a></li>
-        <li class="toc-l3"><a href="#inari-shrine">Святилище Инари</a></li>
-        <li class="toc-l3"><a href="#naka-shrine">Храм Нака</a></li>
-        <li class="toc-l3"><a href="#sacred-tree">Священное дерево</a></li>
-        <li class="toc-l3"><a href="#samurai-dojo">Самурайское додзё</a></li>
-        <li class="toc-l3"><a href="#swordsmith-forge">Кузница мечника</a></li>
-        <li class="toc-l2"><a href="#scrolls">Свитки и поиск</a></li>
+        <li class="toc-l2"><a href="#about" data-en="General">Общее</a></li>
+        <li class="toc-l3"><a href="#locate" data-en="How to find a structure">Как найти постройку</a></li>
+        <li class="toc-l3"><a href="#site-loot" data-en="Scrolls in chests">Свитки в сундуках</a></li>
+        <li class="toc-l3"><a href="#traps" data-en="Traps">Ловушки</a></li>
+        <li class="toc-l2"><a href="#table" data-en="All nine at a glance">Девять построек разом</a></li>
+        <li class="toc-l2"><a href="#sites" data-en="Each one in detail">Подробно о каждой</a></li>
+        <li class="toc-l3"><a href="#anbu-camp" data-en="Anbu camp">Лагерь АНБУ</a></li>
+        <li class="toc-l3"><a href="#abandoned-outpost" data-en="Abandoned outpost">Заброшенный аванпост</a></li>
+        <li class="toc-l3"><a href="#training-grounds" data-en="Ruined training grounds">Разрушенный полигон</a></li>
+        <li class="toc-l3"><a href="#ramen-stand" data-en="Ramen stand">Раменная</a></li>
+        <li class="toc-l3"><a href="#inari-shrine" data-en="Inari shrine">Святилище Инари</a></li>
+        <li class="toc-l3"><a href="#naka-shrine" data-en="Naka shrine">Храм Нака</a></li>
+        <li class="toc-l3"><a href="#sacred-tree" data-en="Sacred tree">Священное дерево</a></li>
+        <li class="toc-l3"><a href="#samurai-dojo" data-en="Samurai dojo">Самурайское додзё</a></li>
+        <li class="toc-l3"><a href="#swordsmith-forge" data-en="Swordsmith forge">Кузница мечника</a></li>
+        <li class="toc-l2"><a href="#scrolls" data-en="Scrolls and finding">Свитки и поиск</a></li>
       </ol>
     </nav>
 
     <section id="about">
-      <h2 id="s-about">Общее</h2>
-      <p>Мод ставит в оверворлд <strong>девять построек</strong>, и все они сделаны из обычных блоков:
+      <h2 id="s-about" data-en="General">Общее</h2>
+      <p data-en-html="The mod places <strong>nine structures</strong> in the overworld, and all of them are built from ordinary blocks: logs, planks, stone, wool, paper. There are no mod blocks in them, so you can take a structure apart, rebuild it into a base or just photograph it — nothing will break.">Мод ставит в оверворлд <strong>девять построек</strong>, и все они сделаны из обычных блоков:
         брёвен, досок, камня, шерсти, бумаги. Модовых блоков в них нет, поэтому постройку можно
         разобрать, перестроить под базу или просто сфотографировать — ничего не сломается.</p>
       <div class="kv">
-        <dt>Только новые чанки</dt>
-        <dd>Генерация уже созданных чанков не тронута: установка мода на живой мир безопасна,
+        <dt data-en="New chunks only">Только новые чанки</dt>
+        <dd data-en="Generation of already-created chunks is untouched: installing the mod on a live world is safe, the structures will appear in chunks the world has not generated yet.">Генерация уже созданных чанков не тронута: установка мода на живой мир безопасна,
           постройки появятся в чанках, которые мир ещё не генерировал.</dd>
-        <dt>Общая карта сокровищ</dt>
-        <dd>Все девять построек входят в общий список целей для карт сокровищ, поэтому
+        <dt data-en="One shared treasure map">Общая карта сокровищ</dt>
+        <dd data-en-html="All nine structures are in the shared target list for treasure maps, so a <a href=&quot;items.html#misc&quot;>map fragment</a> can lead to any of them.">Все девять построек входят в общий список целей для карт сокровищ, поэтому
           <a href="items.html#misc">обрывок карты</a> может вести к любой из них.</dd>
-        <dt>Выравнивание площадки</dt>
-        <dd>Постройка сама выравнивает площадку под собой, поэтому не висит над обрывом и не
+        <dt data-en="Site levelling">Выравнивание площадки</dt>
+        <dd data-en="The structure levels the ground under itself, so it does not hang over a cliff and does not sink into a slope. A too-steep slope is rejected — the structure simply will not appear there.">Постройка сама выравнивает площадку под собой, поэтому не висит над обрывом и не
           тонет в склоне. Слишком крутой склон отклоняется — там постройка просто не появится.</dd>
       </div>
 
-      <h3 id="locate">Как найти постройку</h3>
-      <p>В творческом режиме постройку ищут командой <code>/locate structure narutoaddon:&lt;id&gt;</code>.
+      <h3 id="locate" data-en="How to find a structure">Как найти постройку</h3>
+      <p data-en-html="In creative mode a structure is found with the command <code>/locate structure narutoaddon:&lt;id&gt;</code>. The ids are the ones in the table below:">В творческом режиме постройку ищут командой <code>/locate structure narutoaddon:&lt;id&gt;</code>.
         Id — те самые, что в таблице ниже:</p>
       <div class="tbl-wrap">
         <table class="tbl tbl--compact">
           <thead>
-            <tr><th>Постройка</th><th>Команда</th></tr>
+            <tr><th data-en="Structure">Постройка</th><th data-en="Command">Команда</th></tr>
           </thead>
           <tbody>
-            <tr><td>Лагерь АНБУ</td><td class="mono small">/locate structure narutoaddon:anbu_camp</td></tr>
-            <tr><td>Заброшенный аванпост</td><td class="mono small">/locate structure narutoaddon:abandoned_outpost</td></tr>
-            <tr><td>Разрушенный полигон</td><td class="mono small">/locate structure narutoaddon:ruined_training_grounds</td></tr>
-            <tr><td>Раменная</td><td class="mono small">/locate structure narutoaddon:ramen_stand</td></tr>
-            <tr><td>Святилище Инари</td><td class="mono small">/locate structure narutoaddon:inari_shrine</td></tr>
-            <tr><td>Храм Нака</td><td class="mono small">/locate structure narutoaddon:naka_shrine</td></tr>
-            <tr><td>Священное дерево</td><td class="mono small">/locate structure narutoaddon:sacred_tree</td></tr>
-            <tr><td>Самурайское додзё</td><td class="mono small">/locate structure narutoaddon:samurai_dojo</td></tr>
-            <tr><td>Кузница мечника</td><td class="mono small">/locate structure narutoaddon:swordsmith_forge</td></tr>
+            <tr><td data-en="Anbu camp">Лагерь АНБУ</td><td class="mono small">/locate structure narutoaddon:anbu_camp</td></tr>
+            <tr><td data-en="Abandoned outpost">Заброшенный аванпост</td><td class="mono small">/locate structure narutoaddon:abandoned_outpost</td></tr>
+            <tr><td data-en="Ruined training grounds">Разрушенный полигон</td><td class="mono small">/locate structure narutoaddon:ruined_training_grounds</td></tr>
+            <tr><td data-en="Ramen stand">Раменная</td><td class="mono small">/locate structure narutoaddon:ramen_stand</td></tr>
+            <tr><td data-en="Inari shrine">Святилище Инари</td><td class="mono small">/locate structure narutoaddon:inari_shrine</td></tr>
+            <tr><td data-en="Naka shrine">Храм Нака</td><td class="mono small">/locate structure narutoaddon:naka_shrine</td></tr>
+            <tr><td data-en="Sacred tree">Священное дерево</td><td class="mono small">/locate structure narutoaddon:sacred_tree</td></tr>
+            <tr><td data-en="Samurai dojo">Самурайское додзё</td><td class="mono small">/locate structure narutoaddon:samurai_dojo</td></tr>
+            <tr><td data-en="Swordsmith forge">Кузница мечника</td><td class="mono small">/locate structure narutoaddon:swordsmith_forge</td></tr>
           </tbody>
         </table>
       </div>
 
-      <h3 id="site-loot">Свитки в сундуках</h3>
-      <p>Сундуки построек обслуживает общий модификатор добычи:
+      <h3 id="site-loot" data-en="Scrolls in chests">Свитки в сундуках</h3>
+      <p data-en-html="The structure chests are served by one shared loot modifier: almost every chest (<strong>85%</strong>) gives <strong>1–2 scrolls</strong> — a technique scroll (practice and a node discount) or a stat scroll. Luck adds 5% per level. On top of that some structures have their own <em>thematic</em> pool — it is described in each structure's section.">Сундуки построек обслуживает общий модификатор добычи:
         почти каждый сундук (<strong>85 %</strong>) даёт <strong>1–2 свитка</strong> — свиток
         техники (практика и скидка на узел) или свиток характеристики. Удача прибавляет к шансу по
         5 % за уровень. Сверх этого у части построек есть свой <em>тематический</em> пул — он описан
         в разделе каждой постройки.</p>
 
-      <h3 id="traps">Ловушки</h3>
-      <p>Единственная ловушка мода — <a href="items.html#paperbomb">бумажная бомба</a>. В постройках
+      <h3 id="traps" data-en="Traps">Ловушки</h3>
+      <p data-en-html="The mod's only trap is the <a href=&quot;items.html#paperbomb&quot;>paper bomb</a>. In structures it lies <strong>hidden</strong>: the block is indistinguishable from the floor and fires when a creature comes near. The fuse is short — leave right away. There are no other mechanisms, tripwires or spawners in the structures.">Единственная ловушка мода — <a href="items.html#paperbomb">бумажная бомба</a>. В постройках
         она лежит <strong>скрытой</strong>: блок неотличим от пола и срабатывает, когда рядом
         оказывается существо. Фитиль короткий — уходить нужно сразу. Больше никаких механизмов,
         растяжек и спавнеров в постройках нет.</p>
       <div class="callout callout--warn">
-        <div class="callout__title">Взрыв не различает своих</div>
-        <p>У взрыва самой бомбы фильтра союзников нет: в радиусе четырёх блоков достаётся и вам, и
+        <div class="callout__title" data-en="The blast does not spare friends">Взрыв не различает своих</div>
+        <p data-en="The bomb's own blast has no ally filter: within four blocks it hits you and your clones too. In the structures with bombs (the outpost, the training grounds) inspect the floor near the entrance first.">У взрыва самой бомбы фильтра союзников нет: в радиусе четырёх блоков достаётся и вам, и
           вашим клонам. В постройках с бомбами (аванпост, полигон) сначала осматривайте пол у входа.</p>
       </div>
     </section>
 
     <section id="table">
-      <h2 id="s-table">Девять построек разом</h2>
-      <p>Короткая шпаргалка: где искать, что внутри и за чем сюда идут.</p>
+      <h2 id="s-table" data-en="All nine at a glance">Девять построек разом</h2>
+      <p data-en="A short cheat sheet: where to look, what is inside and what people come here for.">Короткая шпаргалка: где искать, что внутри и за чем сюда идут.</p>
       <div class="tbl-wrap">
         <table class="tbl">
           <thead>
-            <tr><th>Постройка</th><th>Где искать</th><th>Что внутри</th><th>Главная ценность</th></tr>
+            <tr><th data-en="Structure">Постройка</th><th data-en="Where to look">Где искать</th><th data-en="What is inside">Что внутри</th><th data-en="Main prize">Главная ценность</th></tr>
           </thead>
           <tbody>
             <tr>
-              <td><strong><a href="#anbu-camp">Лагерь АНБУ</a></strong></td>
-              <td class="small">леса, тайга, джунгли, саванна, тёмный лес</td>
-              <td class="small">две камуфляжные палатки, костёр, верстак, коптильня, бочки</td>
-              <td class="small">маска АНБУ (~8 %), компас чакры, свитки мульти-клона и Расенгана</td>
+              <td data-en-html="<strong><a href=&quot;#anbu-camp&quot;>Anbu camp</a></strong>"><strong><a href="#anbu-camp">Лагерь АНБУ</a></strong></td>
+              <td class="small" data-en="forests, taiga, jungles, savanna, dark forest">леса, тайга, джунгли, саванна, тёмный лес</td>
+              <td class="small" data-en="two camouflaged tents, a campfire, a crafting table, a smoker, barrels">две камуфляжные палатки, костёр, верстак, коптильня, бочки</td>
+              <td class="small" data-en="Anbu mask (~8%), Chakra Compass, Multi Shadow Clone and Rasengan scrolls">маска АНБУ (~8 %), компас чакры, свитки мульти-клона и Расенгана</td>
             </tr>
             <tr>
-              <td><strong><a href="#abandoned-outpost">Заброшенный аванпост</a></strong></td>
-              <td class="small">леса, горы, холмы, саванна, бедленды</td>
-              <td class="small">сторожевой дом с мезонином, двор с забором, мишень, костёр</td>
-              <td class="small">скрытая бочка на мезонине, свитки мульти-клона и Расенгана</td>
+              <td data-en-html="<strong><a href=&quot;#abandoned-outpost&quot;>Abandoned outpost</a></strong>"><strong><a href="#abandoned-outpost">Заброшенный аванпост</a></strong></td>
+              <td class="small" data-en="forests, mountains, hills, savanna, badlands">леса, горы, холмы, саванна, бедленды</td>
+              <td class="small" data-en="a watch house with a mezzanine, a fenced yard, a target, a campfire">сторожевой дом с мезонином, двор с забором, мишень, костёр</td>
+              <td class="small" data-en="a hidden barrel on the mezzanine, Multi Shadow Clone and Rasengan scrolls">скрытая бочка на мезонине, свитки мульти-клона и Расенгана</td>
             </tr>
             <tr>
-              <td><strong><a href="#training-grounds">Разрушенный полигон</a></strong></td>
-              <td class="small">леса, горы, холмы, саванна, бедленды</td>
-              <td class="small">двор 31×31, ринг, тории, трибуны, стена мишеней, склеп</td>
-              <td class="small">сундук в склепе, обрывок карты, свиток Расенгана</td>
+              <td data-en-html="<strong><a href=&quot;#training-grounds&quot;>Ruined training grounds</a></strong>"><strong><a href="#training-grounds">Разрушенный полигон</a></strong></td>
+              <td class="small" data-en="forests, mountains, hills, savanna, badlands">леса, горы, холмы, саванна, бедленды</td>
+              <td class="small" data-en="a 31×31 yard, a ring, torii, stands, a target wall, a crypt">двор 31×31, ринг, тории, трибуны, стена мишеней, склеп</td>
+              <td class="small" data-en="the chest in the crypt, a map fragment, a Rasengan scroll">сундук в склепе, обрывок карты, свиток Расенгана</td>
             </tr>
             <tr>
-              <td><strong><a href="#ramen-stand">Раменная</a></strong></td>
-              <td class="small">равнины, луга, леса, саванна, пляжи</td>
-              <td class="small">прилавок с навесом, кухня, столик, фонари, раменщик</td>
-              <td class="small">четыре вида рамена, пластинка, свитки Расенгана и мульти-клона</td>
+              <td data-en-html="<strong><a href=&quot;#ramen-stand&quot;>Ramen stand</a></strong>"><strong><a href="#ramen-stand">Раменная</a></strong></td>
+              <td class="small" data-en="plains, meadows, forests, savanna, beaches">равнины, луга, леса, саванна, пляжи</td>
+              <td class="small" data-en="a counter with an awning, a kitchen, a table, lanterns, a ramen cook">прилавок с навесом, кухня, столик, фонари, раменщик</td>
+              <td class="small" data-en="four kinds of ramen, a record, Rasengan and Multi Shadow Clone scrolls">четыре вида рамена, пластинка, свитки Расенгана и мульти-клона</td>
             </tr>
             <tr>
-              <td><strong><a href="#inari-shrine">Святилище Инари</a></strong></td>
-              <td class="small">леса, джунгли, саванна, равнины, сакура, бамбук</td>
-              <td class="small">забор, тропа, три тории, фонари, кицунэ, зал хайдэн</td>
-              <td class="small">свиток Бьякугана (~40 %), подношения и свитки характеристик</td>
+              <td data-en-html="<strong><a href=&quot;#inari-shrine&quot;>Inari shrine</a></strong>"><strong><a href="#inari-shrine">Святилище Инари</a></strong></td>
+              <td class="small" data-en="forests, jungles, savanna, plains, cherry, bamboo">леса, джунгли, саванна, равнины, сакура, бамбук</td>
+              <td class="small" data-en="a fence, a path, three torii, lanterns, kitsune, a haiden hall">забор, тропа, три тории, фонари, кицунэ, зал хайдэн</td>
+              <td class="small" data-en="Byakugan scroll (~40%), offerings and stat scrolls">свиток Бьякугана (~40 %), подношения и свитки характеристик</td>
             </tr>
             <tr>
-              <td><strong><a href="#naka-shrine">Храм Нака</a></strong></td>
-              <td class="small">леса, тёмный лес, саванна, равнины, сакура</td>
-              <td class="small">разрушенный храм, татами, потайная комната под полом</td>
-              <td class="small">свиток Шарингана (~60 %), редкий Бьякуган, алмазы</td>
+              <td data-en-html="<strong><a href=&quot;#naka-shrine&quot;>Naka shrine</a></strong>"><strong><a href="#naka-shrine">Храм Нака</a></strong></td>
+              <td class="small" data-en="forests, dark forest, savanna, plains, cherry">леса, тёмный лес, саванна, равнины, сакура</td>
+              <td class="small" data-en="a ruined temple, tatami, a hidden room under the floor">разрушенный храм, татами, потайная комната под полом</td>
+              <td class="small" data-en="Sharingan scroll (~60%), rare Byakugan, diamonds">свиток Шарингана (~60 %), редкий Бьякуган, алмазы</td>
             </tr>
             <tr>
-              <td><strong><a href="#sacred-tree">Священное дерево</a></strong></td>
-              <td class="small">леса, джунгли, саванна, равнины, сакура</td>
-              <td class="small">гигантский ствол, кольцо камней, алтарь-навес, сундук</td>
-              <td class="small">сенин-энергия вдвое быстрее, кристаллы чакры, военные пилюли</td>
+              <td data-en-html="<strong><a href=&quot;#sacred-tree&quot;>Sacred tree</a></strong>"><strong><a href="#sacred-tree">Священное дерево</a></strong></td>
+              <td class="small" data-en="forests, jungles, savanna, plains, cherry">леса, джунгли, саванна, равнины, сакура</td>
+              <td class="small" data-en="a giant trunk, a ring of stones, an altar canopy, a chest">гигантский ствол, кольцо камней, алтарь-навес, сундук</td>
+              <td class="small" data-en="senjin energy twice as fast, Chakra Crystals, Military Pills">сенин-энергия вдвое быстрее, кристаллы чакры, военные пилюли</td>
             </tr>
             <tr>
-              <td><strong><a href="#samurai-dojo">Самурайское додзё</a></strong></td>
-              <td class="small">тайга, горы, леса, саванна, снежные равнины</td>
-              <td class="small">зал 15×13 с татами, станки, заснеженный двор</td>
-              <td class="small">два сундука, катана, свитки Восьми врат (~50 %)</td>
+              <td data-en-html="<strong><a href=&quot;#samurai-dojo&quot;>Samurai dojo</a></strong>"><strong><a href="#samurai-dojo">Самурайское додзё</a></strong></td>
+              <td class="small" data-en="taiga, mountains, forests, savanna, snowy plains">тайга, горы, леса, саванна, снежные равнины</td>
+              <td class="small" data-en="a 15×13 hall with tatami, workbenches, a snowy yard">зал 15×13 с татами, станки, заснеженный двор</td>
+              <td class="small" data-en="two chests, a katana, Eight Gates scrolls (~50%)">два сундука, катана, свитки Восьми врат (~50 %)</td>
             </tr>
             <tr>
-              <td><strong><a href="#swordsmith-forge">Кузница мечника</a></strong></td>
-              <td class="small">горы, тайга, леса, саванна, каменистый берег</td>
-              <td class="small">полуразрушенная кузница, горн 3×3, склад угля и железа</td>
-              <td class="small">катана, взрывные кунаи, батарея чакры, свиток-верстак</td>
+              <td data-en-html="<strong><a href=&quot;#swordsmith-forge&quot;>Swordsmith forge</a></strong>"><strong><a href="#swordsmith-forge">Кузница мечника</a></strong></td>
+              <td class="small" data-en="mountains, taiga, forests, savanna, stony shore">горы, тайга, леса, саванна, каменистый берег</td>
+              <td class="small" data-en="a half-ruined forge, a 3×3 furnace, a coal and iron store">полуразрушенная кузница, горн 3×3, склад угля и железа</td>
+              <td class="small" data-en="katana, exploding kunai, Chakra Battery, workbench scroll">катана, взрывные кунаи, батарея чакры, свиток-верстак</td>
             </tr>
           </tbody>
         </table>
       </div>
-      <p class="small muted">Шансы свитков указаны для сундука постройки до поправки на удачу.</p>
+      <p class="small muted" data-en="Scroll chances are given for a structure chest before the luck adjustment.">Шансы свитков указаны для сундука постройки до поправки на удачу.</p>
     </section>
 
     <section id="sites">
-      <h2 id="s-sites">Подробно о каждой</h2>
+      <h2 id="s-sites" data-en="Each one in detail">Подробно о каждой</h2>
 
-      <h3 id="anbu-camp">Лагерь АНБУ</h3>
-      <p>Круглая замаскированная поляна: по краю поднимаются кусты и листва, в центре — потухший
+      <h3 id="anbu-camp" data-en="Anbu camp">Лагерь АНБУ</h3>
+      <p data-en="A round camouflaged clearing: bushes and leaves rise along the edge, in the centre a dead campfire and log seats. Two camouflaged tents with striped walls stand here, with field stations: a crafting table, a smoker, barrels in the yard.">Круглая замаскированная поляна: по краю поднимаются кусты и листва, в центре — потухший
         костёр и брёвна-сиденья. Стоят две камуфляжные палатки с полосатыми стенами и полевые
         станции: верстак, коптильня, бочки во дворе.</p>
-      <p>В восточной палатке — <strong>сундук и бочка</strong>, во второй — только бочка. В сундуке
+      <p data-en-html="The eastern tent holds a <strong>chest and a barrel</strong>, the second only a barrel. The chest has rations, onigiri, dango, kunai and shuriken, smoke bombs, cloth and armour plates, a Chakra Compass, poisoned needles and a workbench scroll. A separate roll can drop an <strong>Anbu mask</strong> — one of five colours, at most one per camp, about 8%. The thematic pool is <strong>55%</strong> for a Multi Shadow Clone scroll (heavy) or Rasengan. There are no traps in the camp.">В восточной палатке — <strong>сундук и бочка</strong>, во второй — только бочка. В сундуке
         пайки, онигири, данго, кунаи и сюрикены, дымовые бомбы, ткани и пластины брони, компас
         чакры, отравленные иглы и свиток-верстак. Отдельным розыгрышем может выпасть
         <strong>маска АНБУ</strong> — одна из пяти расцветок, не больше одной на лагерь, около 8 %.
         Тематический пул — <strong>55 %</strong> на свиток мульти-теневого клона (перевес) или
         Расенгана. Ловушек в лагере нет.</p>
 
-      <h3 id="abandoned-outpost">Заброшенный аванпост</h3>
-      <p>Деревянный сторожевой дом в огороженном дворе: забор с воротами, дровяной навес, мишень и
+      <h3 id="abandoned-outpost" data-en="Abandoned outpost">Заброшенный аванпост</h3>
+      <p data-en="A wooden watch house in a fenced yard: a fence with a gate, a wood shed, a target and a watch campfire. The house has a porch, a tall stepped roof, and inside a stone hearth with a chimney and a mezzanine under the ceiling.">Деревянный сторожевой дом в огороженном дворе: забор с воротами, дровяной навес, мишень и
         сторожевой костёр. У дома крыльцо, высокая ступенчатая крыша, внутри — каменный очаг с
         трубой и мезонин под потолком.</p>
-      <p>В доме <strong>сундук у задней стены и пять бочек</strong>, причём одна бочка спрятана
+      <p data-en-html="The house holds a <strong>chest by the back wall and five barrels</strong>, and one barrel is hidden <strong>on the mezzanine</strong> — it is only visible from the ladder. A <strong>hidden paper bomb</strong> lies on the mat by the door: it fires when someone steps on it.">В доме <strong>сундук у задней стены и пять бочек</strong>, причём одна бочка спрятана
         <strong>на мезонине</strong> — её видно только с лестницы. На коврике у двери лежит
         <strong>скрытая бумажная бомба</strong>: сработает, когда кто-то встанет на коврик.</p>
-      <p>Бочки дают еду, бумагу, факелы, стрелы, кожу, железо и кунаи, а с шансом 35 % — свиток
+      <p data-en="The barrels give food, paper, torches, arrows, leather, iron and kunai, and with a 35% chance a Multi Shadow Clone or Rasengan scroll. The chest is an ordinary ruin tier set: kunai, shuriken, senbon, bombs, pills, Chakra Crystals, emeralds, a map fragment — and again 35% for a Rasengan scroll.">Бочки дают еду, бумагу, факелы, стрелы, кожу, железо и кунаи, а с шансом 35 % — свиток
         мульти-клона или Расенгана. Сундук — обычный тировый набор руин: кунаи, сюрикены, сенбоны,
         бомбы, пилюли, кристаллы чакры, изумруды, обрывок карты и снова 35 % на свиток Расенгана.</p>
 
-      <h3 id="training-grounds">Разрушенный тренировочный полигон</h3>
-      <p>Двор примерно <strong>31×31</strong>: круглый спарринг-ринг со следами взрыва в центре,
+      <h3 id="training-grounds" data-en="Ruined training grounds">Разрушенный тренировочный полигон</h3>
+      <p data-en-html="A yard of about <strong>31×31</strong>: a round sparring ring with blast marks in the centre, torii gates at the entrance, stands with a collapsed canopy, a target wall, agility poles, dummies and fallen columns. Along the perimeter — wall remains with coal braziers.">Двор примерно <strong>31×31</strong>: круглый спарринг-ринг со следами взрыва в центре,
         ворота-тории на входе, трибуны с обрушенным навесом, стена мишеней, шесты ловкости, чучела
         и упавшие колонны. По периметру — остатки стены с угольными жаровнями.</p>
-      <p>Сундук спрятан в <strong>юго-восточном обрушенном склепе</strong>. К нему ведёт подход,
+      <p data-en-html="The chest is hidden in the <strong>south-eastern collapsed crypt</strong>. The approach to it is mined with <strong>four hidden paper bombs</strong> — they lie right in the floor and fire on steps. There is no NPC here: only traps.">Сундук спрятан в <strong>юго-восточном обрушенном склепе</strong>. К нему ведёт подход,
         заминированный <strong>четырьмя скрытыми бумажными бомбами</strong> — они лежат прямо в полу
         и срабатывают по шагам. NPC здесь нет: только ловушки.</p>
-      <p>В сундуке кунаи, сюрикены, сенбоны, бумажные и дымовые бомбы, военные пилюли, кристаллы
+      <p data-en-html="The chest has kunai, shuriken, senbon, paper and smoke bombs, Military Pills, Chakra Crystals, emeralds and a map fragment, and with a <strong>35%</strong> chance a Rasengan scroll.">В сундуке кунаи, сюрикены, сенбоны, бумажные и дымовые бомбы, военные пилюли, кристаллы
         чакры, изумруды и обрывок карты, а с шансом <strong>35 %</strong> — свиток Расенгана.</p>
 
-      <h3 id="ramen-stand">Раменная</h3>
-      <p>Уличная лавка с полосатым навесом, прилавком и кухней позади: казан, коптильня, компостер,
+      <h3 id="ramen-stand" data-en="Ramen stand">Раменная</h3>
+      <p data-en="A street stall with a striped awning, a counter and a kitchen behind it: a cauldron, a smoker, a composter, a table with chairs and lanterns at the edges. An atmospheric place, not a dungeon — but there is a chest here too.">Уличная лавка с полосатым навесом, прилавком и кухней позади: казан, коптильня, компостер,
         столик со стульями и фонари по краям. Атмосферное место, а не подземелье — но сундук здесь
         тоже есть.</p>
-      <p><strong>Сундук стоит под прилавком</strong>, рядом две бочки с припасами. За прилавком
+      <p data-en-html="<strong>The chest stands under the counter</strong>, with two supply barrels next to it. Behind the counter always stands a <strong>level-2 farmer ramen cook</strong>: he does not respawn and does not move, so the stall stays alive even after a raid."><strong>Сундук стоит под прилавком</strong>, рядом две бочки с припасами. За прилавком
         всегда стоит <strong>фермер-раменщик 2 уровня</strong>: он не дублируется и не переезжает,
         так что лавка остаётся живой и после разграбления.</p>
-      <p>В сундуке четыре вида рамена (обычный, с свининой, мисо, с морепродуктами), онигири, данго,
+      <p data-en-html="The chest has four kinds of ramen (plain, pork, miso, seafood), onigiri, dango, sake and a rare «Lonely March» record. The thematic pool is <strong>35%</strong> for a Rasengan or Multi Shadow Clone scroll.">В сундуке четыре вида рамена (обычный, с свининой, мисо, с морепродуктами), онигири, данго,
         саке и редкая пластинка «Lonely March». Тематический пул — <strong>35 %</strong> на свиток
         Расенгана или мульти-клона.</p>
 
-      <h3 id="inari-shrine">Святилище Инари</h3>
-      <p>Большой синтоистский комплекс: забор по периметру, священная тропа, каменные фонари (один
+      <h3 id="inari-shrine" data-en="Inari shrine">Святилище Инари</h3>
+      <p data-en="A large Shinto complex: a perimeter fence, a sacred path, stone lanterns (one broken), three torii shrinking towards the north, kitsune statues at the entrance, a haiden hall with a two-tier roof and a rock garden behind it.">Большой синтоистский комплекс: забор по периметру, священная тропа, каменные фонари (один
         разбит), три тории, уменьшающиеся к северу, статуи кицунэ у входа, зал хайдэн с
         двухъярусной крышей и сад камней за ним.</p>
-      <p>У задней стены зала стоит <strong>сундук-подношение</strong>, а в цоколе под алтарём
+      <p data-en-html="An <strong>offering chest</strong> stands by the hall's back wall, and a <strong>barrel</strong> is hidden in the plinth under the altar — it is found by walking around the altar from the side.">У задней стены зала стоит <strong>сундук-подношение</strong>, а в цоколе под алтарём
         спрятана <strong>бочка</strong> — её находят, обходя алтарь сбоку.</p>
-      <p>В подношениях данго, онигири, саке, ягоды, золото, изумруды и свитки характеристик.
+      <p data-en-html="The offerings are dango, onigiri, sake, berries, gold, emeralds and stat scrolls. The thematic pool is <strong>40%</strong> for a <strong>Byakugan scroll</strong>: this is the most reliable way to get the eye without a trip to the End.">В подношениях данго, онигири, саке, ягоды, золото, изумруды и свитки характеристик.
         Тематический пул — <strong>40 %</strong> на <strong>свиток Бьякугана</strong>: это самый
         надёжный способ добыть глаз без похода в Край.</p>
 
-      <h3 id="naka-shrine">Храм Нака</h3>
-      <p>Разрушенный храм клана Учиха: провалившаяся крыша, уцелевшие татами, бамбук по углам и
+      <h3 id="naka-shrine" data-en="Naka shrine">Храм Нака</h3>
+      <p data-en="A ruined Uchiha clan temple: a collapsed roof, surviving tatami, bamboo in the corners and crumbled walls. The main thing here is not the above-ground part.">Разрушенный храм клана Учиха: провалившаяся крыша, уцелевшие татами, бамбук по углам и
         осыпавшиеся стены. Главное здесь — не наземная часть.</p>
-      <p>Секрет: в <strong>циновке-татами</strong> спрятан люк. Под ним лестница вниз и
+      <p data-en-html="The secret: a hatch is hidden in a <strong>tatami mat</strong>. Below it a staircase leads down to a <strong>9×7 hidden room</strong> with an altar, a chest, two barrels and bookshelves along the walls. The only way in is through the hatch — from outside the entrance is not visible.">Секрет: в <strong>циновке-татами</strong> спрятан люк. Под ним лестница вниз и
         <strong>потайная комната 9×7</strong> с алтарём, сундуком, двумя бочками и книжными полками
         по стенам. Добраться можно только через люк — снаружи вход не виден.</p>
-      <p>В сундуке изумруды, алмазы, золото, книги, бумага, сенбоны, свитки характеристик и батарея
+      <p data-en-html="The chest has emeralds, diamonds, gold, books, paper, senbon, stat scrolls and a Chakra Battery. The thematic pool is <strong>60%</strong> for a <strong>Sharingan scroll</strong>; a Byakugan scroll goes as a rare trophy in the same roll. The temple is the rarest of the nine — it meets noticeably less often than the rest.">В сундуке изумруды, алмазы, золото, книги, бумага, сенбоны, свитки характеристик и батарея
         чакры. Тематический пул — <strong>60 %</strong> на <strong>свиток Шарингана</strong>; редким
         трофеем в том же розыгрыше идёт свиток Бьякугана. Храм самый редкий из девяти — встречается
         заметно реже остальных.</p>
 
-      <h3 id="sacred-tree">Священное дерево</h3>
-      <p>Гигантский тёмно-дубовый ствол с выступающими корнями и многослойной кроной посреди
+      <h3 id="sacred-tree" data-en="Sacred tree">Священное дерево</h3>
+      <p data-en="A giant dark-oak trunk with protruding roots and a multi-layered crown in the middle of a mossy clearing. Around it — a ring of eight standing stones, a path and an altar canopy at the roots. The leaves do not fall: the crown is marked persistent and does not disappear even without logs nearby.">Гигантский тёмно-дубовый ствол с выступающими корнями и многослойной кроной посреди
         замшелой поляны. Вокруг — кольцо из восьми стоячих камней, дорожка и алтарь-навес у корней.
         Листва не осыпается: крона помечена как постоянная и не исчезает даже без брёвен рядом.</p>
-      <p>Главное в дереве — не лут: <strong>стоя внутри, сенин-энергия копится вдвое быстрее</strong>.
+      <p data-en-html="The main thing in the tree is not the loot: <strong>standing inside, senjin energy gathers twice as fast</strong>. The mod queries the structure index, so the boost also works in old worlds where the tree was generated earlier.">Главное в дереве — не лут: <strong>стоя внутри, сенин-энергия копится вдвое быстрее</strong>.
         Мод спрашивает индекс структур, поэтому ускорение работает и в старых мирах, где дерево
         сгенерировалось раньше.</p>
-      <p>В сундуке под алтарём кристаллы чакры, военные пилюли, печати чакры, рамен, изумруды и
+      <p data-en="The chest under the altar has Chakra Crystals, Military Pills, chakra seals, ramen, emeralds and a golden apple, plus a map fragment. As everywhere, 85% for 1–2 scrolls from the shared pool — techniques or stats.">В сундуке под алтарём кристаллы чакры, военные пилюли, печати чакры, рамен, изумруды и
         золотое яблоко, а также обрывок карты. Как и везде, 85 % на 1–2 свитка из общего пула —
         техник или характеристик.</p>
 
-      <h3 id="samurai-dojo">Самурайское додзё</h3>
-      <p>Зал <strong>15×13</strong> с татами, кузнечными и столярными станками и двухъярусной
+      <h3 id="samurai-dojo" data-en="Samurai dojo">Самурайское додзё</h3>
+      <p data-en-html="A <strong>15×13</strong> hall with tatami, smithing and carpentry workbenches and a two-tier roof; the yard around it is covered in snow, with lanterns and a fence along the edge.">Зал <strong>15×13</strong> с татами, кузнечными и столярными станками и двухъярусной
         крышей; двор вокруг засыпан снегом, по краю — фонари и забор.</p>
-      <p><strong>Два сундука</strong> стоят в северо-западном и северо-восточном углах зала, между
+      <p data-en-html="<strong>Two chests</strong> stand in the north-west and north-east corners of the hall, with an anvil, smithing tables, stonecutters and bookshelves between them — a workplace, not a treasury."><strong>Два сундука</strong> стоят в северо-западном и северо-восточном углах зала, между
         ними наковальня, кузнечные столы, камнерезы и книжные полки — рабочее место, а не сокровищница.</p>
-      <p>В сундуках катана, железо и золото, алмазы (редко), алмазный меч (очень редко), пилюли
+      <p data-en-html="The chests have katanas, iron and gold, diamonds (rare), a diamond sword (very rare), Akimichi pills (spinach, curry, pepper), exploding kunai and Military Pills. The thematic pool is <strong>50%</strong> for an <strong>Eight Gates scroll</strong>, including the Morning Peacock scroll.">В сундуках катана, железо и золото, алмазы (редко), алмазный меч (очень редко), пилюли
         Акимичи (шпинат, карри, перец), взрывные кунаи и военные пилюли. Тематический пул —
         <strong>50 %</strong> на <strong>свиток Восьми врат</strong>, включая свиток Утреннего
         павлина.</p>
 
-      <h3 id="swordsmith-forge">Кузница мечника</h3>
-      <p>Полуразрушенная кузница <strong>13×9</strong>: каменный пол, уцелевший каркас, односкатная
+      <h3 id="swordsmith-forge" data-en="Swordsmith forge">Кузница мечника</h3>
+      <p data-en-html="A half-ruined <strong>13×9</strong> forge: a stone floor, a surviving frame, a single-slope roof and a <strong>3×3 furnace with a chimney</strong> in the corner. Nearby a store of coal and iron — the forge worked before it was abandoned.">Полуразрушенная кузница <strong>13×9</strong>: каменный пол, уцелевший каркас, односкатная
         крыша и <strong>горн 3×3 с трубой</strong> в углу. Рядом склад угля и железа — кузница
         работала до того, как её бросили.</p>
-      <p><strong>Сундук в дальнем углу и две бочки</strong>, две наковальни, котёл, кузнечный стол и
+      <p data-en-html="<strong>A chest in the far corner and two barrels</strong>, two anvils, a cauldron, a smithing table and a rack of ore. No traps."><strong>Сундук в дальнем углу и две бочки</strong>, две наковальни, котёл, кузнечный стол и
         стеллаж с рудой. Ловушек нет.</p>
-      <p>В сундуке железо, золото, медь, уголь, кремень, инструменты, кунаи и сенбоны, взрывные
+      <p data-en="The chest has iron, gold, copper, coal, flint, tools, kunai and senbon, exploding kunai, a Chakra Battery, a workbench scroll and a katana. Plus the usual 85% for scrolls from the shared pool.">В сундуке железо, золото, медь, уголь, кремень, инструменты, кунаи и сенбоны, взрывные
         кунаи, батарея чакры, свиток-верстак и катана. Плюс обычные 85 % на свитки из общего пула.</p>
     </section>
 
     <section id="scrolls">
-      <h2 id="s-scrolls">Свитки и поиск</h2>
-      <p>Коротко, чтобы не искать по странице:</p>
+      <h2 id="s-scrolls" data-en="Scrolls and finding">Свитки и поиск</h2>
+      <p data-en="In short, so you do not have to hunt through the page:">Коротко, чтобы не искать по странице:</p>
       <ul>
-        <li><strong>Сундуки построек</strong> — общий модификатор добычи: 85 % на 1–2
+        <li data-en-html="<strong>Structure chests</strong> — one shared loot modifier: 85% for 1–2 scrolls (technique or stat), luck adds 5% per level."><strong>Сундуки построек</strong> — общий модификатор добычи: 85 % на 1–2
           свитка (техника или характеристика), удача добавляет 5 % за уровень.</li>
-        <li><strong>Тематические пулы</strong> — свой шанс у каждой постройки: храм Нака даёт
+        <li data-en-html="<strong>Thematic pools</strong> — each structure has its own chance: the Naka shrine gives Sharingan, the Inari shrine Byakugan, the dojo Eight Gates, the Anbu camp, the outpost and the ramen stand Multi Shadow Clone and Rasengan, the training grounds Rasengan."><strong>Тематические пулы</strong> — свой шанс у каждой постройки: храм Нака даёт
           Шаринган, святилище Инари — Бьякуган, додзё — Восьми врат, лагерь АНБУ, аванпост и
           раменная — мульти-клона и Расенгана, полигон — Расенгана.</li>
-        <li><strong>Обрывок карты</strong> — все девять построек входят в общий список целей карт
+        <li data-en-html="<strong>Map fragment</strong> — all nine structures are in the shared treasure-map target list; the map leads to the nearest of them (search up to 120 chunks)."><strong>Обрывок карты</strong> — все девять построек входят в общий список целей карт
           сокровищ, карта ведёт к ближайшей из них (поиск до 120 чанков).</li>
-        <li><strong>Только новые чанки</strong> — в старом мире постройки в уже сгенерированных
+        <li data-en-html="<strong>New chunks only</strong> — in an old world the structures will not appear in already-generated chunks; you have to search further from settled places."><strong>Только новые чанки</strong> — в старом мире постройки в уже сгенерированных
           чанках не появятся, искать нужно дальше от обжитых мест.</li>
-        <li><strong>Творческий режим</strong> — <code>/locate structure narutoaddon:&lt;id&gt;</code>
+        <li data-en-html="<strong>Creative mode</strong> — <code>/locate structure narutoaddon:&lt;id&gt;</code> from the table above."><strong>Творческий режим</strong> — <code>/locate structure narutoaddon:&lt;id&gt;</code>
           из таблицы выше.</li>
       </ul>
-      <p class="small muted">Остальные источники свитков — ванильные сундуки, рыбалка, археология,
+      <p class="small muted" data-en-html="The other scroll sources — vanilla chests, fishing, archaeology, bartering and relics — are covered on the <a href=&quot;items.html#loot&quot;>loot</a> page.">Остальные источники свитков — ванильные сундуки, рыбалка, археология,
         бартер и реликвии — разобраны на странице <a href="items.html#loot">добычи</a>.</p>
     </section>
   </main>
@@ -376,42 +379,43 @@
 <footer class="site-foot">
   <div class="site-foot__inner">
     <div class="site-foot__col">
-      <div class="site-foot__title">Вики</div>
-      <a href="index.html">Обзор</a>
-      <a href="install.html">Установка</a>
-      <a href="basics.html">Основы</a>
-      <a href="techniques.html">Техники</a>
+      <div class="site-foot__title" data-en="Wiki">Вики</div>
+      <a href="index.html" data-en="Overview">Обзор</a>
+      <a href="install.html" data-en="Installation">Установка</a>
+      <a href="basics.html" data-en="Basics">Основы</a>
+      <a href="techniques.html" data-en="Techniques">Техники</a>
     </div>
     <div class="site-foot__col">
-      <div class="site-foot__title">Режимы</div>
-      <a href="modes.html">Сравнение режимов</a>
-      <a href="mode-damage.html">Урон режимов</a>
+      <div class="site-foot__title" data-en="Modes">Режимы</div>
+      <a href="modes.html" data-en="Mode comparison">Сравнение режимов</a>
+      <a href="mode-damage.html" data-en="Mode damage">Урон режимов</a>
     </div>
     <div class="site-foot__col">
-      <div class="site-foot__title">Развитие</div>
-      <a href="clones.html">Клоны и рабочие</a>
-      <a href="skills.html">Дерево скилов</a>
-      <a href="mastery.html">Освоение</a>
+      <div class="site-foot__title" data-en="Progression">Развитие</div>
+      <a href="clones.html" data-en="Clones and workers">Клоны и рабочие</a>
+      <a href="skills.html" data-en="Skill tree">Дерево скилов</a>
+      <a href="mastery.html" data-en="Mastery">Освоение</a>
     </div>
     <div class="site-foot__col">
-      <div class="site-foot__title">Справочник</div>
-      <a href="items.html">Предметы и рецепты</a>
-      <a href="enchantments.html">Зачарования</a>
-      <a href="world.html">Мир и Камуи</a>
-      <a href="structures.html">Постройки</a>
-      <a href="config.html">Настройки</a>
-      <a href="faq.html">Вопросы</a>
+      <div class="site-foot__title" data-en="Reference">Справочник</div>
+      <a href="items.html" data-en="Items and recipes">Предметы и рецепты</a>
+      <a href="enchantments.html" data-en="Enchantments">Зачарования</a>
+      <a href="world.html" data-en="World and Kamui">Мир и Камуи</a>
+      <a href="structures.html" data-en="Structures">Постройки</a>
+      <a href="config.html" data-en="Settings">Настройки</a>
+      <a href="faq.html" data-en="FAQ">Вопросы</a>
     </div>
     <div class="site-foot__col">
-      <div class="site-foot__title">Ссылки</div>
-      <a href="https://github.com/StandarterDF/Naruto-Mod" rel="noopener">Исходники форка</a>
-      <a href="https://github.com/sekwah41/Naruto-Mod" rel="noopener">Оригинал Sekwah</a>
+      <div class="site-foot__title" data-en="Links">Ссылки</div>
+      <a href="https://github.com/StandarterDF/Naruto-Mod" rel="noopener" data-en="Fork sources">Исходники форка</a>
+      <a href="https://github.com/sekwah41/Naruto-Mod" rel="noopener" data-en="Sekwah original">Оригинал Sekwah</a>
     </div>
   </div>
   <div class="site-foot__tail">
-    Naruto Mod 1.9.0 · Minecraft 1.20.1 · Forge 47.1.62. Вики собрана по коду мода; на серверах
-    с изменённым конфигом числа могут отличаться.
-    <div>Обновлено: 26.12.2026</div>
+    <span data-en="Naruto Mod 2.0.0 · Minecraft 1.20.1 · Forge 47.1.62. This wiki is built from the mod code; servers
+    with a changed config may have different numbers.">Naruto Mod 2.0.0 · Minecraft 1.20.1 · Forge 47.1.62. Вики собрана по коду мода; на серверах
+    с изменённым конфигом числа могут отличаться.</span>
+    <div><span data-en="Updated: 30.12.2026">Обновлено: 30.12.2026</span></div>
   </div>
 </footer>
 <!-- FOOT:END -->

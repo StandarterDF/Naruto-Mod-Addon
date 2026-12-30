@@ -4,157 +4,160 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Нечистое воскрешение — техники Naruto Mod</title>
+<title data-en="Impure Resurrection — Naruto Mod techniques">Нечистое воскрешение — техники Naruto Mod</title>
 <meta name="description" content="В режиме мудреца стойте неподвижно 10 секунд и потратьте 300 чакры, чтобы открыть окно захвата (10–30 с по освоению). Убийство подходящего не-босса в этом окне">
 <meta name="theme-color" content="#0d0e12">
 <link rel="icon" href="../assets/favicon.png">
-<link rel="stylesheet" href="../style.css?v=9e6f9d0e">
+<link rel="stylesheet" href="../style.css?v=cf790d0f">
 <script src="../app.js" defer data-search-index="../search-index.js"></script>
 </head>
 <body>
-<a class="skip-link" href="#main">К содержимому</a>
+<a class="skip-link" href="#main" data-en="Skip to content">К содержимому</a>
 
 <!-- NAV:START -->
 <header class="site-head">
   <div class="site-head__inner">
     <a class="brand" href="../index.html">
       <span class="brand__mark" aria-hidden="true">忍</span>
-      <span>Naruto Mod<span class="brand__sub">1.20.1 / Forge · вики форка</span></span>
+      <span>Naruto Mod<span class="brand__sub" data-en="fork wiki">1.20.1 / Forge · вики форка</span></span>
     </a>
     <span class="site-head__spacer"></span>
-    <a class="head-link" href="../techniques.html" aria-current="page">Техники</a>
-    <a class="head-link" href="../skills.html">Скилы</a>
-    <a class="head-link" href="../faq.html">FAQ</a>
+    <a class="head-link" href="../techniques.html" aria-current="page" data-en="Techniques">Техники</a>
+    <a class="head-link" href="../skills.html" data-en="Skills">Скилы</a>
+    <a class="head-link" href="../faq.html" data-en="FAQ">FAQ</a>
     <div class="search" id="search">
       <div class="search__field">
         <span class="search__glyph" aria-hidden="true">⌕</span>
-        <input class="search__input" id="search-input" type="search" placeholder="Поиск: клоны, камуи, рецепт…" autocomplete="off" spellcheck="false" aria-label="Поиск по вики">
+        <input class="search__input" id="search-input" type="search" placeholder="Поиск: клоны, камуи, рецепт…" data-en-placeholder="Search: clones, Kamui, recipes…" autocomplete="off" spellcheck="false" aria-label="Поиск по вики" data-en-aria-label="Search the wiki">
         <span class="search__hint">Ctrl K</span>
       </div>
-      <div class="search__panel" id="search-panel" role="listbox" aria-label="Результаты поиска"></div>
+      <div class="search__panel" id="search-panel" role="listbox" aria-label="Результаты поиска" data-en-aria-label="Search results"></div>
     </div>
+    <button class="lang-toggle" id="lang-toggle" type="button" aria-label="Switch language">RU</button>
+    <script src="../i18n.js" defer></script>
   </div>
 </header>
 <!-- NAV:END -->
 
 <div class="layout">
 <!-- SIDE:START -->
-<aside class="side" aria-label="Разделы вики">
+<aside class="side" aria-label="Разделы вики" data-en-aria-label="Wiki sections">
     <nav>
       <div class="side__group">
-        <div class="side__label">Старт</div>
-        <a class="side__link" href="../start.html">Первые 15 минут</a>
-        <a class="side__link" href="../install.html">Установка</a>
-        <a class="side__link" href="../get-techniques.html">Как получить технику</a>
-        <a class="side__link" href="../index.html">Обзор</a>
+        <div class="side__label" data-en="Start">Старт</div>
+        <a class="side__link" href="../start.html" data-en="First 15 minutes">Первые 15 минут</a>
+        <a class="side__link" href="../install.html" data-en="Installation">Установка</a>
+        <a class="side__link" href="../mods.html" data-en="Which mods">Какие моды</a>
+        <a class="side__link" href="../get-techniques.html" data-en="How to get a technique">Как получить технику</a>
+        <a class="side__link" href="../index.html" data-en="Overview">Обзор</a>
       </div>
       <div class="side__group">
-        <div class="side__label">Играть</div>
-        <a class="side__link" href="../basics.html">Основы</a>
-        <a class="side__link is-active" href="../techniques.html" aria-current="page">Техники</a>
-        <a class="side__link" href="../clones.html">Клоны и рабочие</a>
+        <div class="side__label" data-en="Play">Играть</div>
+        <a class="side__link" href="../basics.html" data-en="Basics">Основы</a>
+        <a class="side__link is-active" href="../techniques.html" aria-current="page" data-en="Techniques">Техники</a>
+        <a class="side__link" href="../clones.html" data-en="Clones and workers">Клоны и рабочие</a>
       </div>
       <div class="side__group">
-        <div class="side__label">Пути и режимы</div>
-        <a class="side__link" href="../modes-sharingan.html">Шаринган</a>
-        <a class="side__link" href="../modes-byakugan.html">Бьякуган</a>
-        <a class="side__link" href="../modes-rinnegan.html">Риннеган</a>
-        <a class="side__link" href="../modes-tenseigan.html">Тенсейган</a>
-        <a class="side__link" href="../modes-senrigan.html">Сенриган</a>
-        <a class="side__link" href="../modes-dharma.html">Глаз Дхармы</a>
-        <a class="side__link" href="../modes.html">Сравнение режимов</a>
-        <a class="side__link" href="../mode-damage.html">Урон режимов</a>
+        <div class="side__label" data-en="Paths and modes">Пути и режимы</div>
+        <a class="side__link" href="../modes-sharingan.html" data-en="Sharingan">Шаринган</a>
+        <a class="side__link" href="../modes-byakugan.html" data-en="Byakugan">Бьякуган</a>
+        <a class="side__link" href="../modes-rinnegan.html" data-en="Rinnegan">Риннеган</a>
+        <a class="side__link" href="../modes-tenseigan.html" data-en="Tenseigan">Тенсейган</a>
+        <a class="side__link" href="../modes-senrigan.html" data-en="Senrigan">Сенриган</a>
+        <a class="side__link" href="../modes-dharma.html" data-en="Dharma Eye">Глаз Дхармы</a>
+        <a class="side__link" href="../modes.html" data-en="Mode comparison">Сравнение режимов</a>
+        <a class="side__link" href="../mode-damage.html" data-en="Mode damage">Урон режимов</a>
       </div>
       <div class="side__group">
-        <div class="side__label">Развитие</div>
-        <a class="side__link" href="../skills.html">Дерево скилов</a>
-        <a class="side__link" href="../mastery.html">Освоение</a>
+        <div class="side__label" data-en="Progression">Развитие</div>
+        <a class="side__link" href="../skills.html" data-en="Skill tree">Дерево скилов</a>
+        <a class="side__link" href="../mastery.html" data-en="Mastery">Освоение</a>
       </div>
       <div class="side__group">
-        <div class="side__label">Справочник</div>
-        <a class="side__link" href="../items.html">Предметы и рецепты</a>
-        <a class="side__link" href="../enchantments.html">Зачарования</a>
-        <a class="side__link" href="../world.html">Мир и Камуи</a>
-        <a class="side__link" href="../structures.html">Постройки</a>
-        <a class="side__link" href="../config.html">Настройки сервера</a>
-        <a class="side__link" href="../faq.html">Вопросы</a>
+        <div class="side__label" data-en="Reference">Справочник</div>
+        <a class="side__link" href="../items.html" data-en="Items and recipes">Предметы и рецепты</a>
+        <a class="side__link" href="../enchantments.html" data-en="Enchantments">Зачарования</a>
+        <a class="side__link" href="../world.html" data-en="World and Kamui">Мир и Камуи</a>
+        <a class="side__link" href="../structures.html" data-en="Structures">Постройки</a>
+        <a class="side__link" href="../config.html" data-en="Server settings">Настройки сервера</a>
+        <a class="side__link" href="../faq.html" data-en="FAQ">Вопросы</a>
       </div>
     </nav>
-    <p class="side__note">Версия мода <strong>1.9.0</strong> · Minecraft 1.20.1 · Forge 47.1.62.<br>Числа на страницах — из кода, а не из старых версий.</p>
+    <p class="side__note"><span data-en="Mod version 2.0.0 · Minecraft 1.20.1 · Forge 47.1.62. Numbers on the pages come from the code, not from old versions.">Версия мода <strong>2.0.0</strong> · Minecraft 1.20.1 · Forge 47.1.62.<br>Числа на страницах — из кода, а не из старых версий.</span></p>
   </aside>
 <!-- SIDE:END -->
 
 <main class="doc" id="main">
-  <nav class="crumbs" aria-label="Хлебные крошки"><ol><li><a href="../index.html">Главная</a></li><li><a href="../techniques.html#body">Техники</a></li><li>Тело и сендзюцу</li><li class="crumbs__current" aria-current="page">Нечистое воскрешение</li></ol></nav>
+  <nav class="crumbs" aria-label="Хлебные крошки" data-en-aria-label="Breadcrumbs"><ol><li><a href="../index.html" data-en="Home">Главная</a></li><li><a href="../techniques.html#body" data-en="Techniques">Техники</a></li><li data-en="Body and Senjutsu">Тело и сендзюцу</li><li class="crumbs__current" aria-current="page" data-en="Impure Resurrection">Нечистое воскрешение</li></ol></nav>
   <header class="doc__head">
-    <div class="doc__kicker">Тело и сендзюцу · техника</div>
-    <h1>Нечистое воскрешение</h1>
-    <p class="doc__lead">В режиме мудреца стойте неподвижно 10 секунд и потратьте 300 чакры, чтобы открыть окно захвата (10–30 с по освоению).</p>
+    <div class="doc__kicker" data-en="Body and Senjutsu · technique">Тело и сендзюцу · техника</div>
+    <h1 data-en="Impure Resurrection">Нечистое воскрешение</h1>
+    <p class="doc__lead" data-en="In Sage Mode, stand still for 10 seconds and spend 300 chakra to open a capture window (10-30 s by mastery).">В режиме мудреца стойте неподвижно 10 секунд и потратьте 300 чакры, чтобы открыть окно захвата (10–30 с по освоению).</p>
     <div class="doc__meta">
-      <span>Комбо: CBCB 1313</span>
-      <span>Цена: 300</span>
-      <span>КД: 600 с</span>
-      <span>Узел: 44 очка</span>
+      <span data-en="Combo: CBCB 1313">Комбо: CBCB 1313</span>
+      <span data-en="Price: 300">Цена: 300</span>
+      <span data-en="Cooldown: 600 s">КД: 600 с</span>
+      <span data-en="44 points">Узел: 44 очка</span>
     </div>
   </header>
 
-  <nav class="page-toc" aria-label="На этой странице">
-    <div class="page-toc__title">На этой странице</div>
+  <nav class="page-toc" aria-label="На этой странице" data-en-aria-label="On this page">
+    <div class="page-toc__title" data-en="On this page">На этой странице</div>
     <ol>
-      <li class="toc-l2"><a href="#how">Как получить</a></li>
-      <li class="toc-l2"><a href="#stats">Параметры</a></li>
-      <li class="toc-l2"><a href="#about">Что делает</a></li>
-      <li class="toc-l2"><a href="#mechanics">Механики и взаимодействия</a></li>
-      <li class="toc-l2"><a href="#links">Соседние техники</a></li>
+      <li class="toc-l2"><a href="#how" data-en="How to get">Как получить</a></li>
+      <li class="toc-l2"><a href="#stats" data-en="Stats">Параметры</a></li>
+      <li class="toc-l2"><a href="#about" data-en="What it does">Что делает</a></li>
+      <li class="toc-l2"><a href="#mechanics" data-en="Mechanics and interactions">Механики и взаимодействия</a></li>
+      <li class="toc-l2"><a href="#links" data-en="Nearby techniques">Соседние техники</a></li>
     </ol>
   </nav>
 
   <section id="how">
-    <h2 id="s-how">Как получить</h2>
-    <p><strong>Узел дерева:</strong> Нечистое воскрешение · ветка SAGE · 44 очка</p>
-    <p><strong>Требуется:</strong> Режим Мудреца</p>
-    <div class="node-schema"><div class="node-schema__head"><span>Ветка <strong>Сендзюцу</strong></span><span class="node-schema__tier">тир 4 из 5</span><a class="node-schema__link" href="../skills.html#b-sage">Открыть в дереве</a></div><ol class="node-ladder"><li class="node-ladder__row"><span class="node-ladder__tier">тир 1</span><span>Железный страж, Проклятая печать: стадия 1</span></li><li class="node-ladder__row"><span class="node-ladder__tier">тир 2</span><span>Лечебная сеть, Великое восстановление, Проклятая печать: стадия 2, Замена тела</span></li><li class="node-ladder__row"><span class="node-ladder__tier">тир 3</span><span>Чакра-плащ, Печать Восьми Триграмм</span></li><li class="node-ladder__row current"><span class="node-ladder__tier">тир 4</span><span>Нечистое воскрешение, Хвостатая оболочка, Разделённый плащ, Разрыв печати, Совершенный плащ, Шар хвостатого зверя</span></li><li class="node-ladder__row"><span class="node-ladder__tier">тир 5</span><span>—</span></li></ol><p class="small muted">нужно 13 узлов ветки · всего очков на цепочку: 137 очков</p><p class="small muted">Ещё в ветке на тире 4: <a href="divided_cloak.html">Разделённый плащ</a>, <a href="seal_break.html">Разрыв печати</a>, <a href="perfect_cloak.html">Совершенный плащ</a></p></div>
-    <p><strong>Нужен свиток:</strong> «Свиток нечистого воскрешения».</p><p><strong>Где искать:</strong></p><ul><li>дополнительный лут в сундуках</li></ul><p class="small muted">Свиток читается правой кнопкой; после прочтения узел можно купить в дереве скилов.</p>
+    <h2 id="s-how" data-en="How to get">Как получить</h2>
+    <p data-en-html="Skill tree node: Impure Resurrection · branch Senjutsu · 44 points"><strong data-en="Skill tree node:">Узел дерева:</strong> Нечистое воскрешение · ветка Сендзюцу · 44 очка</p>
+    <p data-en-html="<strong>Requires:</strong> Sage Mode"><strong>Требуются:</strong> Режим Мудреца</p>
+    <div class="node-schema"><div class="node-schema__head"><span data-en-html="Branch <strong>Senjutsu</strong>">Ветка <strong>Сендзюцу</strong></span><span class="node-schema__tier" data-en="tier 4 of 5">тир 4 из 5</span><a class="node-schema__link" href="../skills.html#b-sage" data-en="Open in tree">Открыть в дереве</a></div><ol class="node-ladder"><li class="node-ladder__row"><span class="node-ladder__tier" data-en="tier 1">тир 1</span><span data-en="Iron Guardian, Cursed Seal: Stage One">Железный страж, Проклятая печать: стадия 1</span></li><li class="node-ladder__row"><span class="node-ladder__tier" data-en="tier 2">тир 2</span><span data-en="Healing Network, Great Regeneration, Cursed Seal: Stage Two, Shedding the Body">Лечебная сеть, Великое восстановление, Проклятая печать: стадия 2, Замена тела</span></li><li class="node-ladder__row"><span class="node-ladder__tier" data-en="tier 3">тир 3</span><span data-en="Chakra Cloak, Eight Trigrams Seal">Чакра-плащ, Печать Восьми Триграмм</span></li><li class="node-ladder__row current"><span class="node-ladder__tier" data-en="tier 4">тир 4</span><span data-en="Impure Resurrection, Tailed Cloak, Divided Cloak, Seal Break, Perfect Cloak, Tailed Beast Bomb">Нечистое воскрешение, Хвостатая оболочка, Разделённый плащ, Разрыв печати, Совершенный плащ, Шар хвостатого зверя</span></li><li class="node-ladder__row"><span class="node-ladder__tier" data-en="tier 5">тир 5</span><span>—</span></li></ol><p class="small muted" data-en-html="needs 13 branch nodes · total points for the chain: 137 points">нужно 13 узлов ветки · всего очков на цепочку: 137 очков</p><p class="small muted" data-en-html="Also in the branch at tier 4: <a href=&quot;divided_cloak.html&quot;>Divided Cloak</a>, <a href=&quot;seal_break.html&quot;>Seal Break</a>, <a href=&quot;perfect_cloak.html&quot;>Perfect Cloak</a>">Ещё в ветке на тире 4: <a href="divided_cloak.html">Разделённый плащ</a>, <a href="seal_break.html">Разрыв печати</a>, <a href="perfect_cloak.html">Совершенный плащ</a></p></div>
+    <p data-en-html="<strong>Scroll needed:</strong> &quot;Scroll of Impure Resurrection&quot;."><strong>Нужен свиток:</strong> «Свиток нечистого воскрешения».</p><p><strong data-en="Where to find:">Где искать:</strong></p><ul><li data-en="extra loot in chests">дополнительный лут в сундуках</li></ul><p class="small muted" data-en="The scroll is read with the right mouse button; after reading it, the node can be bought in the skill tree.">Свиток читается правой кнопкой; после прочтения узел можно купить в дереве скилов.</p>
   </section>
 
   <section id="stats">
-    <h2 id="s-stats">Параметры</h2>
+    <h2 id="s-stats" data-en="Stats">Параметры</h2>
     <div class="tbl-wrap">
       <table class="tbl">
-        <thead><tr><th>Параметр</th><th>Значение</th></tr></thead>
+        <thead><tr><th data-en="Stat">Параметр</th><th data-en="Value">Значение</th></tr></thead>
         <tbody>
-          <tr><td>Комбо</td><td>CBCB 1313</td></tr>
-          <tr><td>Тип</td><td>Канал</td></tr>
-          <tr><td>Цена</td><td>300</td></tr>
-          <tr><td>КД</td><td>600 с</td></tr>
-          <tr><td>Урон</td><td>—</td></tr>
-          <tr><td>Радиус / дальность</td><td>—</td></tr>
-          <tr><td>Стихия</td><td>—</td></tr>
-          <tr><td>Шум</td><td>0</td></tr>
-          <tr><td>Узел</td><td>44 очка</td></tr>
+          <tr><td data-en="Combo">Комбо</td><td>CBCB 1313</td></tr>
+          <tr><td data-en="Type">Тип</td><td data-en="Channel">Канал</td></tr>
+          <tr><td data-en="Price">Цена</td><td data-en="300">300</td></tr>
+          <tr><td data-en="Cooldown">КД</td><td data-en="600 s">600 с</td></tr>
+          <tr><td data-en="Damage">Урон</td><td>—</td></tr>
+          <tr><td data-en="Radius / range">Радиус / дальность</td><td>—</td></tr>
+          <tr><td data-en="Element">Стихия</td><td>—</td></tr>
+          <tr><td data-en="Noise">Шум</td><td>0</td></tr>
+          <tr><td data-en="Node">Узел</td><td data-en="44 points">44 очка</td></tr>
         </tbody>
       </table>
     </div>
-    <p class="small muted">Цена и КД — базовые, без скидки освоения; подробнее — <a href="../mastery.html">Освоение</a>. Урон и радиус — константы из кода, где они есть.</p>
+    <p class="small muted"><span data-en="Price and cooldown are base values, without the mastery discount; more — ">Цена и КД — базовые, без скидки освоения; подробнее — </span><a href="../mastery.html" data-en="Mastery">Освоение</a><span data-en=". Damage and radius are constants from the code, where they exist.">. Урон и радиус — константы из кода, где они есть.</span></p>
     
   </section>
 
   <section id="about">
-    <h2 id="s-about">Что делает</h2>
-    <p>В режиме мудреца стойте неподвижно 10 секунд и потратьте 300 чакры, чтобы открыть окно захвата (10–30 с по освоению). Убийство подходящего не-босса в этом окне даёт свиток пойманного существа, а убийство другого игрока — свиток пойманного игрока. Используйте свиток, чтобы призвать слугу: он следует за вами, как теневой клон, защищает вас от того, кто нападает на вас или на него, тратит чакру в секунду и при отзыве или гибели возвращает свиток с остатком здоровья. Воскрешённый игрок сохраняет скин жертвы и слепок её техник, освоения, дерева и режимов: он кастует техники как клон, имеет бесконечную чакру при реальных перезарядках, повторяет ваши активные режимы и сам входит в режимы, режим мудреца и врата, которые знал при жизни. Shift+комбо отзывает всех ваших слуг.</p>
+    <h2 id="s-about" data-en="What it does">Что делает</h2>
+    <p data-en="In Sage Mode, stand still for 10 seconds and spend 300 chakra to open a capture window (10-30 s by mastery). Slaying an eligible non-boss creature in that window yields a captured-mob scroll; slaying another player yields a captured-player scroll. Use a scroll to summon a bound servant that follows you like a shadow clone, defends you against anything that attacks you or itself, costs chakra per second and returns its scroll (with remaining health) when recalled or defeated. A revived player keeps the victim&#x27;s skin and a snapshot of their techniques, mastery, tree and modes: it casts clone arts, has endless chakra with real cooldowns, mirrors your active modes, and can enter the modes, sage state and gates it knew in life on its own. Shift+combo recalls all your summons.">В режиме мудреца стойте неподвижно 10 секунд и потратьте 300 чакры, чтобы открыть окно захвата (10–30 с по освоению). Убийство подходящего не-босса в этом окне даёт свиток пойманного существа, а убийство другого игрока — свиток пойманного игрока. Используйте свиток, чтобы призвать слугу: он следует за вами, как теневой клон, защищает вас от того, кто нападает на вас или на него, тратит чакру в секунду и при отзыве или гибели возвращает свиток с остатком здоровья. Воскрешённый игрок сохраняет скин жертвы и слепок её техник, освоения, дерева и режимов: он кастует техники как клон, имеет бесконечную чакру при реальных перезарядках, повторяет ваши активные режимы и сам входит в режимы, режим мудреца и врата, которые знал при жизни. Shift+комбо отзывает всех ваших слуг.</p>
     
   </section>
 
   <section id="mechanics">
-    <h2 id="s-mechanics">Механики и взаимодействия</h2>
-    <h3>Сила растёт от</h3>
-    <ul><li><a href="sage_mode.html">Режим Мудреца</a></li></ul>
+    <h2 id="s-mechanics" data-en="Mechanics and interactions">Механики и взаимодействия</h2>
+    <h3 data-en="Grows from">Сила растёт от</h3>
+    <ul><li data-en-html="<a href=&quot;sage_mode.html&quot;>Sage Mode</a>"><a href="sage_mode.html">Режим Мудреца</a></li></ul>
   </section>
 
   <section id="links">
-    <h2 id="s-links">Соседние техники</h2>
-    <p><a href="great_regeneration.html">← Великое восстановление</a></p>
-    <p><a href="../techniques.html#body">Все техники</a></p>
+    <h2 id="s-links" data-en="Nearby techniques">Соседние техники</h2>
+    <p><a href="great_regeneration.html" data-en="← Great Regeneration">← Великое восстановление</a></p>
+    <p><a href="../techniques.html#body" data-en="All techniques">Все техники</a></p>
   </section>
 </main>
 </div>
@@ -163,42 +166,43 @@
 <footer class="site-foot">
   <div class="site-foot__inner">
     <div class="site-foot__col">
-      <div class="site-foot__title">Вики</div>
-      <a href="../index.html">Обзор</a>
-      <a href="../install.html">Установка</a>
-      <a href="../basics.html">Основы</a>
-      <a href="../techniques.html">Техники</a>
+      <div class="site-foot__title" data-en="Wiki">Вики</div>
+      <a href="../index.html" data-en="Overview">Обзор</a>
+      <a href="../install.html" data-en="Installation">Установка</a>
+      <a href="../basics.html" data-en="Basics">Основы</a>
+      <a href="../techniques.html" data-en="Techniques">Техники</a>
     </div>
     <div class="site-foot__col">
-      <div class="site-foot__title">Режимы</div>
-      <a href="../modes.html">Сравнение режимов</a>
-      <a href="../mode-damage.html">Урон режимов</a>
+      <div class="site-foot__title" data-en="Modes">Режимы</div>
+      <a href="../modes.html" data-en="Mode comparison">Сравнение режимов</a>
+      <a href="../mode-damage.html" data-en="Mode damage">Урон режимов</a>
     </div>
     <div class="site-foot__col">
-      <div class="site-foot__title">Развитие</div>
-      <a href="../clones.html">Клоны и рабочие</a>
-      <a href="../skills.html">Дерево скилов</a>
-      <a href="../mastery.html">Освоение</a>
+      <div class="site-foot__title" data-en="Progression">Развитие</div>
+      <a href="../clones.html" data-en="Clones and workers">Клоны и рабочие</a>
+      <a href="../skills.html" data-en="Skill tree">Дерево скилов</a>
+      <a href="../mastery.html" data-en="Mastery">Освоение</a>
     </div>
     <div class="site-foot__col">
-      <div class="site-foot__title">Справочник</div>
-      <a href="../items.html">Предметы и рецепты</a>
-      <a href="../enchantments.html">Зачарования</a>
-      <a href="../world.html">Мир и Камуи</a>
-      <a href="../structures.html">Постройки</a>
-      <a href="../config.html">Настройки</a>
-      <a href="../faq.html">Вопросы</a>
+      <div class="site-foot__title" data-en="Reference">Справочник</div>
+      <a href="../items.html" data-en="Items and recipes">Предметы и рецепты</a>
+      <a href="../enchantments.html" data-en="Enchantments">Зачарования</a>
+      <a href="../world.html" data-en="World and Kamui">Мир и Камуи</a>
+      <a href="../structures.html" data-en="Structures">Постройки</a>
+      <a href="../config.html" data-en="Settings">Настройки</a>
+      <a href="../faq.html" data-en="FAQ">Вопросы</a>
     </div>
     <div class="site-foot__col">
-      <div class="site-foot__title">Ссылки</div>
-      <a href="https://github.com/StandarterDF/Naruto-Mod" rel="noopener">Исходники форка</a>
-      <a href="https://github.com/sekwah41/Naruto-Mod" rel="noopener">Оригинал Sekwah</a>
+      <div class="site-foot__title" data-en="Links">Ссылки</div>
+      <a href="https://github.com/StandarterDF/Naruto-Mod" rel="noopener" data-en="Fork sources">Исходники форка</a>
+      <a href="https://github.com/sekwah41/Naruto-Mod" rel="noopener" data-en="Sekwah original">Оригинал Sekwah</a>
     </div>
   </div>
   <div class="site-foot__tail">
-    Naruto Mod 1.9.0 · Minecraft 1.20.1 · Forge 47.1.62. Вики собрана по коду мода; на серверах
-    с изменённым конфигом числа могут отличаться.
-    <div>Обновлено: 26.12.2026</div>
+    <span data-en="Naruto Mod 2.0.0 · Minecraft 1.20.1 · Forge 47.1.62. This wiki is built from the mod code; servers
+    with a changed config may have different numbers.">Naruto Mod 2.0.0 · Minecraft 1.20.1 · Forge 47.1.62. Вики собрана по коду мода; на серверах
+    с изменённым конфигом числа могут отличаться.</span>
+    <div><span data-en="Updated: 30.12.2026">Обновлено: 30.12.2026</span></div>
   </div>
 </footer>
 <!-- FOOT:END -->

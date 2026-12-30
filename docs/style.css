@@ -160,6 +160,23 @@ hr { border: 0; border-top: 1px solid var(--border-soft); margin: 26px 0; }
 }
 .head-link:hover { color: var(--accent-hi); background: var(--panel-2); text-decoration: none; }
 
+/* Переключатель языка RU/EN ------------------------------------------------ */
+
+.lang-toggle {
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--text-dim);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 5px 9px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.lang-toggle:hover { color: var(--accent-hi); border-color: var(--accent-dim); }
+
 /* Поиск ------------------------------------------------------------------- */
 
 .search { position: relative; width: min(380px, 42vw); }

@@ -3,91 +3,94 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Зачарования — Naruto Mod</title>
+<title data-en="Enchantments — Naruto Mod">Зачарования — Naruto Mod</title>
 <meta name="description" content="Восемь зачарований брони мода: прирост и регенерация чакры, выносливости и чакры сенина, экономия цены техник и барьер. Уровни, эффекты, как получить — по данным кода.">
 <meta name="theme-color" content="#0d0e12">
 <link rel="icon" type="image/png" href="assets/favicon.png">
 <link rel="apple-touch-icon" href="assets/favicon.png">
-<link rel="stylesheet" href="style.css?v=9e6f9d0e">
+<link rel="stylesheet" href="style.css?v=cf790d0f">
 <script src="app.js" defer></script>
 </head>
 <body>
-<a class="skip-link" href="#main">К содержимому</a>
+<a class="skip-link" href="#main" data-en="Skip to content">К содержимому</a>
 
 <!-- NAV:START -->
 <header class="site-head">
   <div class="site-head__inner">
     <a class="brand" href="index.html">
       <span class="brand__mark" aria-hidden="true">忍</span>
-      <span>Naruto Mod<span class="brand__sub">1.20.1 / Forge · вики форка</span></span>
+      <span>Naruto Mod<span class="brand__sub" data-en="fork wiki">1.20.1 / Forge · вики форка</span></span>
     </a>
     <span class="site-head__spacer"></span>
-    <a class="head-link" href="techniques.html">Техники</a>
-    <a class="head-link" href="skills.html">Скилы</a>
-    <a class="head-link" href="faq.html">FAQ</a>
+    <a class="head-link" href="techniques.html" data-en="Techniques">Техники</a>
+    <a class="head-link" href="skills.html" data-en="Skills">Скилы</a>
+    <a class="head-link" href="faq.html" data-en="FAQ">FAQ</a>
     <div class="search" id="search">
       <div class="search__field">
         <span class="search__glyph" aria-hidden="true">⌕</span>
-        <input class="search__input" id="search-input" type="search" placeholder="Поиск: клоны, камуи, рецепт…" autocomplete="off" spellcheck="false" aria-label="Поиск по вики">
+        <input class="search__input" id="search-input" type="search" placeholder="Поиск: клоны, камуи, рецепт…" data-en-placeholder="Search: clones, Kamui, recipes…" autocomplete="off" spellcheck="false" aria-label="Поиск по вики" data-en-aria-label="Search the wiki">
         <span class="search__hint">Ctrl K</span>
       </div>
-      <div class="search__panel" id="search-panel" role="listbox" aria-label="Результаты поиска"></div>
+      <div class="search__panel" id="search-panel" role="listbox" aria-label="Результаты поиска" data-en-aria-label="Search results"></div>
     </div>
+    <button class="lang-toggle" id="lang-toggle" type="button" aria-label="Switch language">RU</button>
+    <script src="i18n.js" defer></script>
   </div>
 </header>
 <!-- NAV:END -->
 <div class="layout">
 <!-- SIDE:START -->
-<aside class="side" aria-label="Разделы вики">
+<aside class="side" aria-label="Разделы вики" data-en-aria-label="Wiki sections">
     <nav>
       <div class="side__group">
-        <div class="side__label">Старт</div>
-        <a class="side__link" href="start.html">Первые 15 минут</a>
-        <a class="side__link" href="install.html">Установка</a>
-        <a class="side__link" href="get-techniques.html">Как получить технику</a>
-        <a class="side__link" href="index.html">Обзор</a>
+        <div class="side__label" data-en="Start">Старт</div>
+        <a class="side__link" href="start.html" data-en="First 15 minutes">Первые 15 минут</a>
+        <a class="side__link" href="install.html" data-en="Installation">Установка</a>
+        <a class="side__link" href="mods.html" data-en="Which mods">Какие моды</a>
+        <a class="side__link" href="get-techniques.html" data-en="How to get a technique">Как получить технику</a>
+        <a class="side__link" href="index.html" data-en="Overview">Обзор</a>
       </div>
       <div class="side__group">
-        <div class="side__label">Играть</div>
-        <a class="side__link" href="basics.html">Основы</a>
-        <a class="side__link" href="techniques.html">Техники</a>
-        <a class="side__link" href="clones.html">Клоны и рабочие</a>
+        <div class="side__label" data-en="Play">Играть</div>
+        <a class="side__link" href="basics.html" data-en="Basics">Основы</a>
+        <a class="side__link" href="techniques.html" data-en="Techniques">Техники</a>
+        <a class="side__link" href="clones.html" data-en="Clones and workers">Клоны и рабочие</a>
       </div>
       <div class="side__group">
-        <div class="side__label">Пути и режимы</div>
-        <a class="side__link" href="modes-sharingan.html">Шаринган</a>
-        <a class="side__link" href="modes-byakugan.html">Бьякуган</a>
-        <a class="side__link" href="modes-rinnegan.html">Риннеган</a>
-        <a class="side__link" href="modes-tenseigan.html">Тенсейган</a>
-        <a class="side__link" href="modes-senrigan.html">Сенриган</a>
-        <a class="side__link" href="modes-dharma.html">Глаз Дхармы</a>
-        <a class="side__link" href="modes.html">Сравнение режимов</a>
-        <a class="side__link" href="mode-damage.html">Урон режимов</a>
+        <div class="side__label" data-en="Paths and modes">Пути и режимы</div>
+        <a class="side__link" href="modes-sharingan.html" data-en="Sharingan">Шаринган</a>
+        <a class="side__link" href="modes-byakugan.html" data-en="Byakugan">Бьякуган</a>
+        <a class="side__link" href="modes-rinnegan.html" data-en="Rinnegan">Риннеган</a>
+        <a class="side__link" href="modes-tenseigan.html" data-en="Tenseigan">Тенсейган</a>
+        <a class="side__link" href="modes-senrigan.html" data-en="Senrigan">Сенриган</a>
+        <a class="side__link" href="modes-dharma.html" data-en="Dharma Eye">Глаз Дхармы</a>
+        <a class="side__link" href="modes.html" data-en="Mode comparison">Сравнение режимов</a>
+        <a class="side__link" href="mode-damage.html" data-en="Mode damage">Урон режимов</a>
       </div>
       <div class="side__group">
-        <div class="side__label">Развитие</div>
-        <a class="side__link" href="skills.html">Дерево скилов</a>
-        <a class="side__link" href="mastery.html">Освоение</a>
+        <div class="side__label" data-en="Progression">Развитие</div>
+        <a class="side__link" href="skills.html" data-en="Skill tree">Дерево скилов</a>
+        <a class="side__link" href="mastery.html" data-en="Mastery">Освоение</a>
       </div>
       <div class="side__group">
-        <div class="side__label">Справочник</div>
-        <a class="side__link" href="items.html">Предметы и рецепты</a>
-        <a class="side__link is-active" href="enchantments.html" aria-current="page">Зачарования</a>
-        <a class="side__link" href="world.html">Мир и Камуи</a>
-        <a class="side__link" href="structures.html">Постройки</a>
-        <a class="side__link" href="config.html">Настройки сервера</a>
-        <a class="side__link" href="faq.html">Вопросы</a>
+        <div class="side__label" data-en="Reference">Справочник</div>
+        <a class="side__link" href="items.html" data-en="Items and recipes">Предметы и рецепты</a>
+        <a class="side__link is-active" href="enchantments.html" aria-current="page" data-en="Enchantments">Зачарования</a>
+        <a class="side__link" href="world.html" data-en="World and Kamui">Мир и Камуи</a>
+        <a class="side__link" href="structures.html" data-en="Structures">Постройки</a>
+        <a class="side__link" href="config.html" data-en="Server settings">Настройки сервера</a>
+        <a class="side__link" href="faq.html" data-en="FAQ">Вопросы</a>
       </div>
     </nav>
-    <p class="side__note">Версия мода <strong>1.9.0</strong> · Minecraft 1.20.1 · Forge 47.1.62.<br>Числа на страницах — из кода, а не из старых версий.</p>
+    <p class="side__note"><span data-en="Mod version 2.0.0 · Minecraft 1.20.1 · Forge 47.1.62. Numbers on the pages come from the code, not from old versions.">Версия мода <strong>2.0.0</strong> · Minecraft 1.20.1 · Forge 47.1.62.<br>Числа на страницах — из кода, а не из старых версий.</span></p>
   </aside>
 <!-- SIDE:END -->
 
   <main class="doc" id="main">
     <header class="doc__head">
-      <div class="doc__kicker">Справочник</div>
-      <h1>Зачарования</h1>
-      <p class="doc__lead">
+      <div class="doc__kicker" data-en="Reference">Справочник</div>
+      <h1 data-en="Enchantments">Зачарования</h1>
+      <p class="doc__lead" data-en-html="The mod has <strong>8</strong> of its own enchantments, and all of them are <strong>armor-only</strong> (category «armor», rarity «uncommon», four slots: helmet, chestplate, leggings, boots). There are no weapon enchantments of its own. The numbers come from the code: the <code>NarutoEnchantments</code> registry and the <code>NarutoArmorEvents</code> handler; servers with a changed config may differ.">
         У мода <strong>8</strong> своих зачарований, и все они — <strong>только на броню</strong>
         (категория «броня», редкость «необычная», четыре слота: шлем, нагрудник, поножи, ботинки).
         На оружие своих зачарований нет. Числа — из кода: реестр
@@ -96,99 +99,99 @@
       </p>
     </header>
 
-    <nav class="page-toc" aria-label="На этой странице">
-      <div class="page-toc__title">Разделы</div>
+    <nav class="page-toc" aria-label="На этой странице" data-en-aria-label="On this page">
+      <div class="page-toc__title" data-en="Sections">Разделы</div>
       <ol>
-        <li class="toc-l2"><a href="#table">Все зачарования</a></li>
-        <li class="toc-l2"><a href="#armor">На броню (и почему не на оружие)</a></li>
-        <li class="toc-l2"><a href="#sources">Как получить</a></li>
-        <li class="toc-l2"><a href="#full-set">Полный сет: как складываются уровни</a></li>
-        <li class="toc-l2"><a href="#next">Что читать дальше</a></li>
+        <li class="toc-l2"><a href="#table" data-en="All enchantments">Все зачарования</a></li>
+        <li class="toc-l2"><a href="#armor" data-en="Armor only (and why not weapons)">На броню (и почему не на оружие)</a></li>
+        <li class="toc-l2"><a href="#sources" data-en="How to get them">Как получить</a></li>
+        <li class="toc-l2"><a href="#full-set" data-en="Full set: how levels stack">Полный сет: как складываются уровни</a></li>
+        <li class="toc-l2"><a href="#next" data-en="Read next">Что читать дальше</a></li>
       </ol>
     </nav>
 
     <section id="table">
-      <h2 id="s-table">Все зачарования</h2>
+      <h2 id="s-table" data-en="All enchantments">Все зачарования</h2>
       <div class="tbl-wrap">
         <table class="tbl">
           <thead>
             <tr>
-              <th>Зачарование</th><th class="num">Макс. уровень</th>
-              <th>Что даёт</th><th>Как получить</th>
+              <th data-en="Enchantment">Зачарование</th><th class="num" data-en="Max level">Макс. уровень</th>
+              <th data-en="What it gives">Что даёт</th><th data-en="How to get">Как получить</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td><strong>Прирост чакры</strong> <span class="mono small">chakra_boost</span></td>
-              <td class="num">до X (10)</td>
-              <td>+2 % от базового максимума чакры за уровень; уровни четырёх частей складываются,
+              <td><strong data-en="Chakra Boost">Прирост чакры</strong> <span class="mono small">chakra_boost</span></td>
+              <td class="num" data-en="up to X (10)">до X (10)</td>
+              <td data-en="+2 % of the base chakra maximum per level; levels from the four pieces add up, overall cap +100 %">+2 % от базового максимума чакры за уровень; уровни четырёх частей складываются,
                 общий кап +100 %</td>
-              <td class="small">стол зачарования; книги I–III из сундуков (см. ниже)</td>
+              <td class="small" data-en="enchanting table; books I–III from chests (see below)">стол зачарования; книги I–III из сундуков (см. ниже)</td>
             </tr>
             <tr>
-              <td><strong>Регенерация чакры</strong> <span class="mono small">chakra_regen</span></td>
-              <td class="num">до V (5)</td>
-              <td>множитель естественной регенерации чакры ×(1 + 0,5 за уровень); заодно усиливает
+              <td><strong data-en="Chakra Regeneration">Регенерация чакры</strong> <span class="mono small">chakra_regen</span></td>
+              <td class="num" data-en="up to V (5)">до V (5)</td>
+              <td data-en="natural chakra regeneration multiplier ×(1 + 0.5 per level); it also boosts the passive inflow from worn armor pieces">множитель естественной регенерации чакры ×(1 + 0,5 за уровень); заодно усиливает
                 пассивный приток от надетых частей брони</td>
-              <td class="small">стол зачарования; книги I–III из сундуков</td>
+              <td class="small" data-en="enchanting table; books I–III from chests">стол зачарования; книги I–III из сундуков</td>
             </tr>
             <tr>
-              <td><strong>Прирост выносливости</strong> <span class="mono small">stamina_boost</span></td>
-              <td class="num">до X (10)</td>
-              <td>+2 % от базового максимума выносливости за уровень; уровни складываются, кап +100 %</td>
-              <td class="small">стол зачарования; книги I–III из сундуков</td>
+              <td><strong data-en="Stamina Boost">Прирост выносливости</strong> <span class="mono small">stamina_boost</span></td>
+              <td class="num" data-en="up to X (10)">до X (10)</td>
+              <td data-en="+2 % of the base stamina maximum per level; levels add up, cap +100 %">+2 % от базового максимума выносливости за уровень; уровни складываются, кап +100 %</td>
+              <td class="small" data-en="enchanting table; books I–III from chests">стол зачарования; книги I–III из сундуков</td>
             </tr>
             <tr>
-              <td><strong>Регенерация выносливости</strong> <span class="mono small">stamina_regen</span></td>
-              <td class="num">до V (5)</td>
-              <td>множитель естественной регенерации выносливости ×(1 + 0,5 за уровень)</td>
-              <td class="small">стол зачарования; книги I–III из сундуков</td>
+              <td><strong data-en="Stamina Regeneration">Регенерация выносливости</strong> <span class="mono small">stamina_regen</span></td>
+              <td class="num" data-en="up to V (5)">до V (5)</td>
+              <td data-en="natural stamina regeneration multiplier ×(1 + 0.5 per level)">множитель естественной регенерации выносливости ×(1 + 0,5 за уровень)</td>
+              <td class="small" data-en="enchanting table; books I–III from chests">стол зачарования; книги I–III из сундуков</td>
             </tr>
             <tr>
-              <td><strong>Чакра сенина</strong> <span class="mono small">senin_chakra</span></td>
-              <td class="num">до X (10)</td>
-              <td>+2 % от базового максимума запаса чакры сенина за уровень; уровни складываются,
+              <td><strong data-en="Senin Chakra">Чакра сенина</strong> <span class="mono small">senin_chakra</span></td>
+              <td class="num" data-en="up to X (10)">до X (10)</td>
+              <td data-en="+2 % of the base senin chakra reserve maximum per level; levels add up, cap +100 %">+2 % от базового максимума запаса чакры сенина за уровень; уровни складываются,
                 кап +100 %</td>
-              <td class="small">стол зачарования; книги I–III из сундуков</td>
+              <td class="small" data-en="enchanting table; books I–III from chests">стол зачарования; книги I–III из сундуков</td>
             </tr>
             <tr>
-              <td><strong>Регенерация сенина</strong> <span class="mono small">senin_regen</span></td>
-              <td class="num">до V (5)</td>
-              <td>множитель естественной регенерации чакры сенина ×(1 + 0,5 за уровень)</td>
-              <td class="small">стол зачарования; книги I–III из сундуков</td>
+              <td><strong data-en="Senin Regeneration">Регенерация сенина</strong> <span class="mono small">senin_regen</span></td>
+              <td class="num" data-en="up to V (5)">до V (5)</td>
+              <td data-en="natural senin chakra regeneration multiplier ×(1 + 0.5 per level)">множитель естественной регенерации чакры сенина ×(1 + 0,5 за уровень)</td>
+              <td class="small" data-en="enchanting table; books I–III from chests">стол зачарования; книги I–III из сундуков</td>
             </tr>
             <tr>
-              <td><strong>Экономия чакры</strong> <span class="mono small">chakra_efficiency</span></td>
-              <td class="num">до V (5)</td>
-              <td>−5 % к цене техник и к накоплению усталости режимов за уровень; общий кап 85 %</td>
-              <td class="small">только стол зачарования (книг в луте нет)</td>
+              <td><strong data-en="Chakra Efficiency">Экономия чакры</strong> <span class="mono small">chakra_efficiency</span></td>
+              <td class="num" data-en="up to V (5)">до V (5)</td>
+              <td data-en="−5 % to technique prices and mode fatigue build-up per level; overall cap 85 %">−5 % к цене техник и к накоплению усталости режимов за уровень; общий кап 85 %</td>
+              <td class="small" data-en="enchanting table only (no books in loot)">только стол зачарования (книг в луте нет)</td>
             </tr>
             <tr>
-              <td><strong>Барьер чакры</strong> <span class="mono small">chakra_barrier</span></td>
-              <td class="num">до III (3)</td>
-              <td>гасит входящий удар: доля 10 / 20 / 30 % по уровню, цена
+              <td><strong data-en="Chakra Barrier">Барьер чакры</strong> <span class="mono small">chakra_barrier</span></td>
+              <td class="num" data-en="up to III (3)">до III (3)</td>
+              <td data-en-html="absorbs an incoming hit: a share of 10 / 20 / 30 % by level, costing <code>min(5 + 3 % of pool, 15)</code> / <code>min(3 + 2 %, 10)</code> / <code>min(1 + 1 %, 5)</code> chakra; no more than once per second">гасит входящий удар: доля 10 / 20 / 30 % по уровню, цена
                 <code>min(5 + 3 % пула, 15)</code> / <code>min(3 + 2 %, 10)</code> /
                 <code>min(1 + 1 %, 5)</code> чакры; не чаще раза в секунду</td>
-              <td class="small">только стол зачарования (книг в луте нет)</td>
+              <td class="small" data-en="enchanting table only (no books in loot)">только стол зачарования (книг в луте нет)</td>
             </tr>
           </tbody>
         </table>
       </div>
-      <p class="small muted">Проценты «прироста» считаются от <strong>базового</strong> максимума
+      <p class="small muted" data-en="The «boost» percentages are counted from the <strong>base</strong> pool maximum (what it would be without the enchantment), not from the current value — the bonus cannot compound with itself tick after tick.">Проценты «прироста» считаются от <strong>базового</strong> максимума
         пула (то, что было бы без зачарования), а не от текущего значения — бонус не может
         складываться сам с собой тик за тиком.</p>
     </section>
 
     <section id="armor">
-      <h2 id="s-armor">На броню (и почему не на оружие)</h2>
-      <p>Все восемь зачарований зарегистрированы для категории <code>ARMOR</code> и четырёх слотов
+      <h2 id="s-armor" data-en="Armor only (and why not weapons)">На броню (и почему не на оружие)</h2>
+      <p data-en-html="All eight enchantments are registered for the <code>ARMOR</code> category and the four armor slots, so the enchanting table offers them on armor only. The mod has no weapon enchantments of its own — vanilla weapon enchantments (Sharpness, Unbreaking and the like) work as usual.">Все восемь зачарований зарегистрированы для категории <code>ARMOR</code> и четырёх слотов
         брони, поэтому стол зачарования предлагает их только на броне. На оружие своих
         зачарований в моде нет — ванильные зачарования оружия (прочность, острота и т. п.)
         работают как обычно.</p>
-      <p>Сами части брони и их бонусы (чакра, HP, приток чакры/с) — на
+      <p data-en-html="The armor pieces themselves and their bonuses (chakra, HP, chakra inflow per second) are on <a href=&quot;items.html#armor&quot;>Items and recipes → Armor</a>; there you also find enchantability (8 for mod armor, 6 for headbands) and durability.">Сами части брони и их бонусы (чакра, HP, приток чакры/с) — на
         <a href="items.html#armor">Предметы и рецепты → Броня</a>; там же зачаровываемость
         (8 у брони мода, 6 у повязок) и прочность.</p>
-      <p><strong>Барьер чакры</strong> — единственное, что работает не как пассивный бонус: при
+      <p data-en-html="<strong>Chakra Barrier</strong> is the only one that doesn't work as a passive bonus: when damage is taken, each worn piece absorbs its share of the hit — 10 / 20 / 30 % by level, the shares multiply (a full set of I / II / III leaves ~66 / 41 / 24 % of the damage), and the costs add up. An absorbed hit costs no armor durability. It doesn't trigger in creative, for spectators, or on damage that ignores invulnerability; if there is not enough chakra to pay — the hit goes through in full. Cooldown — 1 second."><strong>Барьер чакры</strong> — единственное, что работает не как пассивный бонус: при
         получении урона каждая надетая часть гасит свою долю удара — 10 / 20 / 30 % по уровню,
         доли складываются мультипликативно (полный сет I / II / III оставляет ~66 / 41 / 24 %
         урона), цены — суммируются. Поглощённый удар не тратит прочность брони. Не срабатывает на
@@ -197,71 +200,71 @@
     </section>
 
     <section id="sources">
-      <h2 id="s-sources">Как получить</h2>
+      <h2 id="s-sources" data-en="How to get them">Как получить</h2>
       <ul>
-        <li><strong>Стол зачарования</strong> — все восемь зачарований на броне (категория
+        <li data-en-html="<strong>Enchanting table</strong> — all eight enchantments on armor (category «armor», rarity «uncommon»)."><strong>Стол зачарования</strong> — все восемь зачарований на броне (категория
           «броня», редкость «необычная»).</li>
-        <li><strong>Книги из сундуков</strong> — лут-модификатор <code>armor_books</code> добавляет
+        <li data-en-html="<strong>Books from chests</strong> — the <code>armor_books</code> loot modifier adds enchanted books for six enchantments (three «boosts» and three «regenerations») of levels I–III with weights 6 / 4 / 2. Chance — 20 % per chest (+2 % per Luck), one book per chest. Chests: dungeon, abandoned mineshaft, desert pyramid, jungle temple, fortress library, woodland mansion, Ancient City."><strong>Книги из сундуков</strong> — лут-модификатор <code>armor_books</code> добавляет
           зачарованные книги шести зачарований (три «прироста» и три «регенерации») уровней
           I–III с весами 6 / 4 / 2. Шанс — 20 % на сундук (+2 % за удачу), одна книга на сундук.
           Сундуки: подземелье, заброшенная шахта, пустынная пирамида, храм джунглей, библиотека
           крепости, лесной особняк, древний город.</li>
-        <li><strong>Наковальня</strong> — две книги одного зачарования складываются в уровень выше
+        <li data-en-html="<strong>Anvil</strong> — two books of the same enchantment combine into one level higher (within the maximum)."><strong>Наковальня</strong> — две книги одного зачарования складываются в уровень выше
           (в пределах максимума).</li>
       </ul>
-      <p><strong>Экономии чакры и Барьера в луте нет</strong> — только стол зачарования.
+      <p data-en-html="<strong>Chakra Efficiency and Chakra Barrier are not in loot</strong> — enchanting table only. The general wiki loot is on <a href=&quot;items.html#loot&quot;>Loot and finds</a>."><strong>Экономии чакры и Барьера в луте нет</strong> — только стол зачарования.
         Общий лут вики — на <a href="items.html#loot">Добыча и находки</a>.</p>
     </section>
 
     <section id="full-set">
-      <h2 id="s-full-set">Полный сет: как складываются уровни</h2>
-      <p>Уровни всех четырёх надетых частей суммируются; у Барьера доли перемножаются, а цены
+      <h2 id="s-full-set" data-en="Full set: how levels stack">Полный сет: как складываются уровни</h2>
+      <p data-en="Levels of all four worn pieces are summed; for Barrier the shares multiply and the costs add up. Examples for a full set:">Уровни всех четырёх надетых частей суммируются; у Барьера доли перемножаются, а цены
         складываются. Примеры для полного сета:</p>
       <div class="tbl-wrap">
         <table class="tbl tbl--compact">
           <thead>
-            <tr><th>Тип</th><th>Складывает ли</th><th>Полный сет</th><th>Кап</th></tr>
+            <tr><th data-en="Type">Тип</th><th data-en="Stacks">Складывает ли</th><th data-en="Full set">Полный сет</th><th data-en="Cap">Кап</th></tr>
           </thead>
           <tbody>
             <tr>
-              <td>Прирост (чакры / выносливости / сенина)</td>
-              <td>да, сумма уровней</td>
-              <td>сет X = 40 уровней → +80 % к пулу</td>
-              <td>+100 % (доля пула)</td>
+              <td data-en="Boost (chakra / stamina / senin)">Прирост (чакры / выносливости / сенина)</td>
+              <td data-en="yes, sum of levels">да, сумма уровней</td>
+              <td data-en="set X = 40 levels → +80 % to the pool">сет X = 40 уровней → +80 % к пулу</td>
+              <td data-en="+100 % (share of the pool)">+100 % (доля пула)</td>
             </tr>
             <tr>
-              <td>Регенерация (×3)</td>
-              <td>да, сумма уровней</td>
-              <td>сет V = 20 уровней → множитель ×11</td>
-              <td>в коде капа нет</td>
+              <td data-en="Regeneration (×3)">Регенерация (×3)</td>
+              <td data-en="yes, sum of levels">да, сумма уровней</td>
+              <td data-en="set V = 20 levels → multiplier ×11">сет V = 20 уровней → множитель ×11</td>
+              <td data-en="no cap in the code">в коде капа нет</td>
             </tr>
             <tr>
-              <td>Экономия чакры</td>
-              <td>да, сумма уровней</td>
-              <td>сет V = 20 уровней → −100 %</td>
-              <td><strong>85 %</strong> — цена техник не обнуляется</td>
+              <td data-en="Chakra Efficiency">Экономия чакры</td>
+              <td data-en="yes, sum of levels">да, сумма уровней</td>
+              <td data-en="set V = 20 levels → −100 %">сет V = 20 уровней → −100 %</td>
+              <td data-en-html="<strong>85 %</strong> — technique prices never reach zero"><strong>85 %</strong> — цена техник не обнуляется</td>
             </tr>
             <tr>
-              <td>Барьер чакры</td>
-              <td>доли — мультипликативно, цены — сумма</td>
-              <td>сет I / II / III оставляет ~66 % / 41 % / 24 % урона</td>
-              <td>цена набора — сумма цен частей</td>
+              <td data-en="Chakra Barrier">Барьер чакры</td>
+              <td data-en="shares — multiplicatively, costs — summed">доли — мультипликативно, цены — сумма</td>
+              <td data-en="set I / II / III leaves ~66 % / 41 % / 24 % of the damage">сет I / II / III оставляет ~66 % / 41 % / 24 % урона</td>
+              <td data-en="set cost — sum of piece costs">цена набора — сумма цен частей</td>
             </tr>
           </tbody>
         </table>
       </div>
-      <p>Регенерация — это множитель естественного восстановления, а не отдельные очки в шкалу:
+      <p data-en="Regeneration is a multiplier of natural recovery, not separate points added to the bar: it speeds up, among other things, the inflow from worn armor pieces and what the mode timers count as future inflow.">Регенерация — это множитель естественного восстановления, а не отдельные очки в шкалу:
         она ускоряет в том числе приток от надетых частей брони и то, что таймер режимов
         считает как будущий приток.</p>
     </section>
 
     <section id="next">
-      <h2 id="s-next">Что читать дальше</h2>
+      <h2 id="s-next" data-en="Read next">Что читать дальше</h2>
       <ol>
-        <li><a href="items.html#armor">Броня</a> — части, слоты и их бонусы; зачарования
+        <li data-en-html="<a href=&quot;items.html#armor&quot;>Armor</a> — the pieces, slots and their bonuses; enchantments stack on top of them."><a href="items.html#armor">Броня</a> — части, слоты и их бонусы; зачарования
           накладываются поверх них.</li>
-        <li><a href="items.html#loot">Добыча и находки</a> — откуда ещё падают книги и свитки.</li>
-        <li><a href="mastery.html">Освоение</a> — скидки на цены техник: экономия чакры работает
+        <li data-en-html="<a href=&quot;items.html#loot&quot;>Loot and finds</a> — where else books and scrolls drop."><a href="items.html#loot">Добыча и находки</a> — откуда ещё падают книги и свитки.</li>
+        <li data-en-html="<a href=&quot;mastery.html&quot;>Mastery</a> — discounts on technique prices: Chakra Efficiency works together with them."><a href="mastery.html">Освоение</a> — скидки на цены техник: экономия чакры работает
           вместе с ними.</li>
       </ol>
     </section>
@@ -272,42 +275,43 @@
 <footer class="site-foot">
   <div class="site-foot__inner">
     <div class="site-foot__col">
-      <div class="site-foot__title">Вики</div>
-      <a href="index.html">Обзор</a>
-      <a href="install.html">Установка</a>
-      <a href="basics.html">Основы</a>
-      <a href="techniques.html">Техники</a>
+      <div class="site-foot__title" data-en="Wiki">Вики</div>
+      <a href="index.html" data-en="Overview">Обзор</a>
+      <a href="install.html" data-en="Installation">Установка</a>
+      <a href="basics.html" data-en="Basics">Основы</a>
+      <a href="techniques.html" data-en="Techniques">Техники</a>
     </div>
     <div class="site-foot__col">
-      <div class="site-foot__title">Режимы</div>
-      <a href="modes.html">Сравнение режимов</a>
-      <a href="mode-damage.html">Урон режимов</a>
+      <div class="site-foot__title" data-en="Modes">Режимы</div>
+      <a href="modes.html" data-en="Mode comparison">Сравнение режимов</a>
+      <a href="mode-damage.html" data-en="Mode damage">Урон режимов</a>
     </div>
     <div class="site-foot__col">
-      <div class="site-foot__title">Развитие</div>
-      <a href="clones.html">Клоны и рабочие</a>
-      <a href="skills.html">Дерево скилов</a>
-      <a href="mastery.html">Освоение</a>
+      <div class="site-foot__title" data-en="Progression">Развитие</div>
+      <a href="clones.html" data-en="Clones and workers">Клоны и рабочие</a>
+      <a href="skills.html" data-en="Skill tree">Дерево скилов</a>
+      <a href="mastery.html" data-en="Mastery">Освоение</a>
     </div>
     <div class="site-foot__col">
-      <div class="site-foot__title">Справочник</div>
-      <a href="items.html">Предметы и рецепты</a>
-      <a href="enchantments.html">Зачарования</a>
-      <a href="world.html">Мир и Камуи</a>
-      <a href="structures.html">Постройки</a>
-      <a href="config.html">Настройки</a>
-      <a href="faq.html">Вопросы</a>
+      <div class="site-foot__title" data-en="Reference">Справочник</div>
+      <a href="items.html" data-en="Items and recipes">Предметы и рецепты</a>
+      <a href="enchantments.html" data-en="Enchantments">Зачарования</a>
+      <a href="world.html" data-en="World and Kamui">Мир и Камуи</a>
+      <a href="structures.html" data-en="Structures">Постройки</a>
+      <a href="config.html" data-en="Settings">Настройки</a>
+      <a href="faq.html" data-en="FAQ">Вопросы</a>
     </div>
     <div class="site-foot__col">
-      <div class="site-foot__title">Ссылки</div>
-      <a href="https://github.com/StandarterDF/Naruto-Mod" rel="noopener">Исходники форка</a>
-      <a href="https://github.com/sekwah41/Naruto-Mod" rel="noopener">Оригинал Sekwah</a>
+      <div class="site-foot__title" data-en="Links">Ссылки</div>
+      <a href="https://github.com/StandarterDF/Naruto-Mod" rel="noopener" data-en="Fork sources">Исходники форка</a>
+      <a href="https://github.com/sekwah41/Naruto-Mod" rel="noopener" data-en="Sekwah original">Оригинал Sekwah</a>
     </div>
   </div>
   <div class="site-foot__tail">
-    Naruto Mod 1.9.0 · Minecraft 1.20.1 · Forge 47.1.62. Вики собрана по коду мода; на серверах
-    с изменённым конфигом числа могут отличаться.
-    <div>Обновлено: 26.12.2026</div>
+    <span data-en="Naruto Mod 2.0.0 · Minecraft 1.20.1 · Forge 47.1.62. This wiki is built from the mod code; servers
+    with a changed config may have different numbers.">Naruto Mod 2.0.0 · Minecraft 1.20.1 · Forge 47.1.62. Вики собрана по коду мода; на серверах
+    с изменённым конфигом числа могут отличаться.</span>
+    <div><span data-en="Updated: 30.12.2026">Обновлено: 30.12.2026</span></div>
   </div>
 </footer>
 <!-- FOOT:END -->

@@ -3,143 +3,146 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Основы: чакра, стамина, HUD и типы техник — Naruto Mod</title>
+<title data-en="Basics: chakra, stamina, HUD and technique types — Naruto Mod">Основы: чакра, стамина, HUD и типы техник — Naruto Mod</title>
 <meta name="description" content="Чакра и стамина, сенин-мана, HUD, замещение, типы техник, смерть и команды мода Naruto Mod для 1.20.1.">
 <meta name="theme-color" content="#0d0e12">
 <link rel="icon" type="image/png" href="assets/favicon.png">
 <link rel="apple-touch-icon" href="assets/favicon.png">
-<link rel="stylesheet" href="style.css?v=9e6f9d0e">
+<link rel="stylesheet" href="style.css?v=cf790d0f">
 <script src="app.js" defer></script>
 <script src="recipes-data.js" defer></script>
 <script src="craft.js" defer></script>
 </head>
 <body>
-<a class="skip-link" href="#main">К содержимому</a>
+<a class="skip-link" href="#main" data-en="Skip to content">К содержимому</a>
 
 <!-- NAV:START -->
 <header class="site-head">
   <div class="site-head__inner">
     <a class="brand" href="index.html">
       <span class="brand__mark" aria-hidden="true">忍</span>
-      <span>Naruto Mod<span class="brand__sub">1.20.1 / Forge · вики форка</span></span>
+      <span>Naruto Mod<span class="brand__sub" data-en="fork wiki">1.20.1 / Forge · вики форка</span></span>
     </a>
     <span class="site-head__spacer"></span>
-    <a class="head-link" href="techniques.html">Техники</a>
-    <a class="head-link" href="skills.html">Скилы</a>
-    <a class="head-link" href="faq.html">FAQ</a>
+    <a class="head-link" href="techniques.html" data-en="Techniques">Техники</a>
+    <a class="head-link" href="skills.html" data-en="Skills">Скилы</a>
+    <a class="head-link" href="faq.html" data-en="FAQ">FAQ</a>
     <div class="search" id="search">
       <div class="search__field">
         <span class="search__glyph" aria-hidden="true">⌕</span>
-        <input class="search__input" id="search-input" type="search" placeholder="Поиск: клоны, камуи, рецепт…" autocomplete="off" spellcheck="false" aria-label="Поиск по вики">
+        <input class="search__input" id="search-input" type="search" placeholder="Поиск: клоны, камуи, рецепт…" data-en-placeholder="Search: clones, Kamui, recipes…" autocomplete="off" spellcheck="false" aria-label="Поиск по вики" data-en-aria-label="Search the wiki">
         <span class="search__hint">Ctrl K</span>
       </div>
-      <div class="search__panel" id="search-panel" role="listbox" aria-label="Результаты поиска"></div>
+      <div class="search__panel" id="search-panel" role="listbox" aria-label="Результаты поиска" data-en-aria-label="Search results"></div>
     </div>
+    <button class="lang-toggle" id="lang-toggle" type="button" aria-label="Switch language">RU</button>
+    <script src="i18n.js" defer></script>
   </div>
 </header>
 <!-- NAV:END -->
 
 <div class="layout">
   <!-- SIDE:START -->
-<aside class="side" aria-label="Разделы вики">
+<aside class="side" aria-label="Разделы вики" data-en-aria-label="Wiki sections">
     <nav>
       <div class="side__group">
-        <div class="side__label">Старт</div>
-        <a class="side__link" href="start.html">Первые 15 минут</a>
-        <a class="side__link" href="install.html">Установка</a>
-        <a class="side__link" href="get-techniques.html">Как получить технику</a>
-        <a class="side__link" href="index.html">Обзор</a>
+        <div class="side__label" data-en="Start">Старт</div>
+        <a class="side__link" href="start.html" data-en="First 15 minutes">Первые 15 минут</a>
+        <a class="side__link" href="install.html" data-en="Installation">Установка</a>
+        <a class="side__link" href="mods.html" data-en="Which mods">Какие моды</a>
+        <a class="side__link" href="get-techniques.html" data-en="How to get a technique">Как получить технику</a>
+        <a class="side__link" href="index.html" data-en="Overview">Обзор</a>
       </div>
       <div class="side__group">
-        <div class="side__label">Играть</div>
-        <a class="side__link is-active" href="basics.html" aria-current="page">Основы</a>
-        <a class="side__link" href="techniques.html">Техники</a>
-        <a class="side__link" href="clones.html">Клоны и рабочие</a>
+        <div class="side__label" data-en="Play">Играть</div>
+        <a class="side__link is-active" href="basics.html" aria-current="page" data-en="Basics">Основы</a>
+        <a class="side__link" href="techniques.html" data-en="Techniques">Техники</a>
+        <a class="side__link" href="clones.html" data-en="Clones and workers">Клоны и рабочие</a>
       </div>
       <div class="side__group">
-        <div class="side__label">Пути и режимы</div>
-        <a class="side__link" href="modes-sharingan.html">Шаринган</a>
-        <a class="side__link" href="modes-byakugan.html">Бьякуган</a>
-        <a class="side__link" href="modes-rinnegan.html">Риннеган</a>
-        <a class="side__link" href="modes-tenseigan.html">Тенсейган</a>
-        <a class="side__link" href="modes-senrigan.html">Сенриган</a>
-        <a class="side__link" href="modes-dharma.html">Глаз Дхармы</a>
-        <a class="side__link" href="modes.html">Сравнение режимов</a>
-        <a class="side__link" href="mode-damage.html">Урон режимов</a>
+        <div class="side__label" data-en="Paths and modes">Пути и режимы</div>
+        <a class="side__link" href="modes-sharingan.html" data-en="Sharingan">Шаринган</a>
+        <a class="side__link" href="modes-byakugan.html" data-en="Byakugan">Бьякуган</a>
+        <a class="side__link" href="modes-rinnegan.html" data-en="Rinnegan">Риннеган</a>
+        <a class="side__link" href="modes-tenseigan.html" data-en="Tenseigan">Тенсейган</a>
+        <a class="side__link" href="modes-senrigan.html" data-en="Senrigan">Сенриган</a>
+        <a class="side__link" href="modes-dharma.html" data-en="Dharma Eye">Глаз Дхармы</a>
+        <a class="side__link" href="modes.html" data-en="Mode comparison">Сравнение режимов</a>
+        <a class="side__link" href="mode-damage.html" data-en="Mode damage">Урон режимов</a>
       </div>
       <div class="side__group">
-        <div class="side__label">Развитие</div>
-        <a class="side__link" href="skills.html">Дерево скилов</a>
-        <a class="side__link" href="mastery.html">Освоение</a>
+        <div class="side__label" data-en="Progression">Развитие</div>
+        <a class="side__link" href="skills.html" data-en="Skill tree">Дерево скилов</a>
+        <a class="side__link" href="mastery.html" data-en="Mastery">Освоение</a>
       </div>
       <div class="side__group">
-        <div class="side__label">Справочник</div>
-        <a class="side__link" href="items.html">Предметы и рецепты</a>
-        <a class="side__link" href="enchantments.html">Зачарования</a>
-        <a class="side__link" href="world.html">Мир и Камуи</a>
-        <a class="side__link" href="structures.html">Постройки</a>
-        <a class="side__link" href="config.html">Настройки сервера</a>
-        <a class="side__link" href="faq.html">Вопросы</a>
+        <div class="side__label" data-en="Reference">Справочник</div>
+        <a class="side__link" href="items.html" data-en="Items and recipes">Предметы и рецепты</a>
+        <a class="side__link" href="enchantments.html" data-en="Enchantments">Зачарования</a>
+        <a class="side__link" href="world.html" data-en="World and Kamui">Мир и Камуи</a>
+        <a class="side__link" href="structures.html" data-en="Structures">Постройки</a>
+        <a class="side__link" href="config.html" data-en="Server settings">Настройки сервера</a>
+        <a class="side__link" href="faq.html" data-en="FAQ">Вопросы</a>
       </div>
     </nav>
-    <p class="side__note">Версия мода <strong>1.9.0</strong> · Minecraft 1.20.1 · Forge 47.1.62.<br>Числа на страницах — из кода, а не из старых версий.</p>
+    <p class="side__note"><span data-en="Mod version 2.0.0 · Minecraft 1.20.1 · Forge 47.1.62. Numbers on the pages come from the code, not from old versions.">Версия мода <strong>2.0.0</strong> · Minecraft 1.20.1 · Forge 47.1.62.<br>Числа на страницах — из кода, а не из старых версий.</span></p>
   </aside>
 <!-- SIDE:END -->
 
   <main class="doc" id="main">
     <header class="doc__head">
-      <div class="doc__kicker">Игра</div>
-      <h1>Основы</h1>
-      <p class="doc__lead">
+      <div class="doc__kicker" data-en="Play">Игра</div>
+      <h1 data-en="Basics">Основы</h1>
+      <p class="doc__lead" data-en="Chakra and stamina are the two pools almost everything in the mod spends. The good part: both are visible on the HUD and both recover on their own; the hard part: the default reserve is small and you have to grow it through the skill tree and armor.">
         Чакра и стамина — два пула, которые тратит почти всё в моде. Удача в том, что оба видны на HUD
         и оба восстанавливаются сами; сложность — в том, что запас по умолчанию маленький и его
         приходится растить через дерево скилов и броню.
       </p>
       <div class="doc__meta">
-        <span>Чакра: 25 базово → до нескольких тысяч со скилами</span>
-        <span>Стамина: 100 базово</span>
-        <span>Замещение: 1 базовый заряд, до 5 по дереву, по 60 с</span>
+        <span data-en="Chakra: 25 base → up to several thousand with skills">Чакра: 25 базово → до нескольких тысяч со скилами</span>
+        <span data-en="Stamina: 100 base">Стамина: 100 базово</span>
+        <span data-en="Substitution: 1 base charge, up to 5 via the tree, 60 s each">Замещение: 1 базовый заряд, до 5 по дереву, по 60 с</span>
       </div>
     </header>
 
-    <nav class="page-toc" aria-label="На этой странице">
-      <div class="page-toc__title">На этой странице</div>
+    <nav class="page-toc" aria-label="На этой странице" data-en-aria-label="On this page">
+      <div class="page-toc__title" data-en="On this page">На этой странице</div>
       <ol>
-        <li class="toc-l2"><a href="#ninja">Ниндзя-режим</a></li>
-        <li class="toc-l2"><a href="#pools">Чакра и стамина</a></li>
-        <li class="toc-l3"><a href="#chakra">Чакра</a></li>
-        <li class="toc-l3"><a href="#stamina">Стамина</a></li>
-        <li class="toc-l3"><a href="#senin">Сенин-мана</a></li>
-        <li class="toc-l2"><a href="#hud">HUD</a></li>
-        <li class="toc-l2"><a href="#types">Типы техник</a></li>
-        <li class="toc-l2"><a href="#substitution">Замещение</a></li>
-        <li class="toc-l2"><a href="#death">Смерть</a></li>
-        <li class="toc-l2"><a href="#commands">Команды</a></li>
+        <li class="toc-l2"><a href="#ninja" data-en="Ninja mode">Ниндзя-режим</a></li>
+        <li class="toc-l2"><a href="#pools" data-en="Chakra and stamina">Чакра и стамина</a></li>
+        <li class="toc-l3"><a href="#chakra" data-en="Chakra">Чакра</a></li>
+        <li class="toc-l3"><a href="#stamina" data-en="Stamina">Стамина</a></li>
+        <li class="toc-l3"><a href="#senin" data-en="Senjutsu mana">Сенин-мана</a></li>
+        <li class="toc-l2"><a href="#hud" data-en="HUD">HUD</a></li>
+        <li class="toc-l2"><a href="#types" data-en="Technique types">Типы техник</a></li>
+        <li class="toc-l2"><a href="#substitution" data-en="Substitution">Замещение</a></li>
+        <li class="toc-l2"><a href="#death" data-en="Death">Смерть</a></li>
+        <li class="toc-l2"><a href="#commands" data-en="Commands">Команды</a></li>
       </ol>
     </nav>
 
     <section id="ninja">
-      <h2 id="s-ninja">Ниндзя-режим</h2>
-      <p>Мод не включает тебя в систему автоматически. Пока ты не ниндзя:</p>
+      <h2 id="s-ninja" data-en="Ninja mode">Ниндзя-режим</h2>
+      <p data-en="The mod does not enroll you in the system automatically. Until you are a ninja:">Мод не включает тебя в систему автоматически. Пока ты не ниндзя:</p>
       <ul>
-        <li>техники не кастуются — на любую попытку приходит подсказка «Чтобы это сделать, нужно стать
+        <li data-en="techniques won't cast — every attempt gets the hint «You need to become a ninja to do that (press J)»;">техники не кастуются — на любую попытку приходит подсказка «Чтобы это сделать, нужно стать
           ниндзя (нажми J)»;</li>
-        <li>HUD мода (полоски чакры и стамины, заряды замещения) не рисуется;</li>
-        <li>меню <kbd>J</kbd> вместо списка техник показывает одну строчку-подсказку;</li>
-        <li>не слышишь, как другие складывают печати техник.</li>
+        <li data-en="the mod HUD (chakra and stamina bars, substitution charges) is not drawn;">HUD мода (полоски чакры и стамины, заряды замещения) не рисуется;</li>
+        <li data-en="the <kbd>J</kbd> menu shows a single hint line instead of the technique list;">меню <kbd>J</kbd> вместо списка техник показывает одну строчку-подсказку;</li>
+        <li data-en="you don't hear others sealing technique combos.">не слышишь, как другие складывают печати техник.</li>
       </ul>
-      <p>Включение: <kbd>J</kbd> → кнопка <strong>Become a ninja</strong>. Выключение — там же кнопкой
+      <p data-en-html="Turning it on: <kbd>J</kbd> → the <strong>Become a ninja</strong> button. Turning it off — the <strong>I change my mind</strong> button there. The state is stored in the player data and survives death and relogin.">Включение: <kbd>J</kbd> → кнопка <strong>Become a ninja</strong>. Выключение — там же кнопкой
         <strong>I change my mind</strong>. Состояние сохраняется в данных игрока и переживает смерть
         и перезаход.</p>
       <div class="callout callout--note">
-        <div class="callout__title">С этого момента меню J — твой справочник</div>
-        <p>Список техник сгруппирован по категориям — у каждого глаза своя (Шаринган, Бьякуган, Джоуган,
+        <div class="callout__title" data-en="From now on the J menu is your reference">С этого момента меню J — твой справочник</div>
+        <p data-en-html="The technique list is grouped by categories — each eye has its own (Sharingan, Byakugan, Jougan, Senrigan, Rinnegan), not one shared «Dojutsu». Every row shows the combo, a mastery bar and a green <code>[+]</code> marker on active toggles. At the bottom: <strong>Skill Tree</strong> leads to the <a href=&quot;skills.html&quot;>skill tree</a>, <strong>Done</strong> closes the menu, and <strong>Unlocked Only</strong> keeps only learned techniques in the list. The menu remembers which page you stopped on and opens there again.">Список техник сгруппирован по категориям — у каждого глаза своя (Шаринган, Бьякуган, Джоуган,
         Сенриган, Риннеган), а не одно общее «Додзюцу». У каждой строки видны комбо, полоска освоения и
         зелёный маркер <code>[+]</code> у включённых стоек. Внизу: <strong>Skill Tree</strong> ведёт в
         <a href="skills.html">дерево скилов</a>, <strong>Done</strong> закрывает меню, а
         <strong>Unlocked Only</strong> оставляет в списке только изученные техники. Меню помнит, на
         какой странице ты остановился, и открывается там же.</p>
-        <p><strong>ЛКМ</strong> по строке включает или выключает стойку, <strong>ПКМ</strong> — отключает
+        <p data-en-html="<strong>Left-click</strong> on a row turns a toggle on or off, <strong>right-click</strong> turns it off and back on: the row dims and gets an «(off)» mark, and the cast stops firing until you restore the technique. This is handy when the same key combination overrides the technique you need: you can simply drop the extra toggle from your rotation without losing anything — training and mastery stay. Clicks exist only for techniques that stay on (toggles, chakra shield, Sage Mode) — one-shot casts like Fireball have none. If you still want to click any row, there is the <code>/naruto menuclick</code> command (no argument toggles, <code>on</code>/<code>off</code> set it explicitly): with it left-click casts any learned technique like its combo, while right-click still only disables toggles. The setting is stored in the player data."><strong>ЛКМ</strong> по строке включает или выключает стойку, <strong>ПКМ</strong> — отключает
         её и включает обратно: строка тускнеет и получает пометку «(off)», а каст перестаёт срабатывать,
         пока технику не вернуть. Это удобно, когда одна и та же комбинация клавиш перебивает нужную
         технику: лишнюю стойку можно просто убрать из ротации, ничего не теряя — обучение и освоение
@@ -149,7 +152,7 @@
         <code>on</code>/<code>off</code> ставят явно): с ней ЛКМ кастует любую изученную технику, как её
         комбо, а ПКМ по-прежнему отключает только стойки. Настройка сохраняется в данных игрока.</p>
       </div>
-      <p>В тот же момент сервер выдаёт <strong>«Справочник синоби»</strong>
+      <p data-en-html="At the same moment the server gives you the <strong>«Shinobi Handbook»</strong> (<code>narutoaddon:shinobi_handbook</code>) — it is already its own item, not a vanilla book: right-click opens a custom screen. On the left is the table of contents (introduction, <strong>30</strong> chapters and «The ninja path»), on the right the chapter text with page navigation (arrows, <kbd>←</kbd>/<kbd>→</kbd>, PageUp/PageDown, scroll wheel), at the bottom the chapter and note counters. A closed chapter is visible in the list but dimmed. A chapter is an explanation plus found notes: the full text unlocks with the chapter's first note, and the pages of that chapter you have already read are listed below it. The screen reads the player's journal, so the book never goes stale and never carries someone else's journal. First reading of a page or chapter gives 5–25 XP and unlocks the chapter; after all 388 notes it shows a random already-read one and pays 75–125 XP (in creative the paper is not consumed, and there is no XP for repeats). The old book can be re-crafted: a written book + feather — and it is the «Shinobi Handbook» again; pages are rebuilt from the player data, so losing the book erases nothing.">В тот же момент сервер выдаёт <strong>«Справочник синоби»</strong>
         (<code>narutoaddon:shinobi_handbook</code>) — это уже собственный предмет, а не ванильная книга:
         ПКМ открывает свой экран. Слева оглавление (введение, <strong>30</strong> глав и «Путь синоби»),
         справа текст главы с постраничной навигацией (стрелки, <kbd>←</kbd>/<kbd>→</kbd>, PageUp/PageDown,
@@ -164,106 +167,106 @@
       <div class="tbl-wrap">
         <table class="tbl">
           <thead>
-            <tr><th>Звание</th><th class="num">Узлов дерева</th><th class="num">Вех за боссов</th></tr>
+            <tr><th data-en="Rank">Звание</th><th class="num" data-en="Tree nodes">Узлов дерева</th><th class="num" data-en="Boss milestones">Вех за боссов</th></tr>
           </thead>
           <tbody>
-            <tr><td>Генин</td><td class="num">0</td><td class="num">0</td></tr>
-            <tr><td>Чунин</td><td class="num">12</td><td class="num">0</td></tr>
-            <tr><td>Джонин</td><td class="num">30</td><td class="num">1</td></tr>
-            <tr><td>S-ранг</td><td class="num">60</td><td class="num">3</td></tr>
+            <tr><td data-en="Genin">Генин</td><td class="num">0</td><td class="num">0</td></tr>
+            <tr><td data-en="Chunin">Чунин</td><td class="num">12</td><td class="num">0</td></tr>
+            <tr><td data-en="Jonin">Джонин</td><td class="num">30</td><td class="num">1</td></tr>
+            <tr><td data-en="S-rank">S-ранг</td><td class="num">60</td><td class="num">3</td></tr>
           </tbody>
         </table>
       </div>
-      <p class="small muted">Звание — веха, а не отдельная валюта: оно складывается из того, что ты уже
+      <p class="small muted" data-en="A rank is a milestone, not a separate currency: it is assembled from what you have already done (learned nodes and defeated great monsters), granted once with a chat message and unlocked as an achievement. A rank is never taken back, even by death. It can be turned off with the <code>ninjaRanksEnabled</code> option.">Звание — веха, а не отдельная валюта: оно складывается из того, что ты уже
         сделал (изученные узлы и поверженные великие монстры), выдаётся один раз с сообщением в чат и
         открывается как ачивка. Назад звание не отбирается даже смертью. Выключается опцией
         <code>ninjaRanksEnabled</code>.</p>
     </section>
 
     <section id="pools">
-      <h2 id="s-pools">Чакра и стамина</h2>
+      <h2 id="s-pools" data-en="Chakra and stamina">Чакра и стамина</h2>
 
-      <h3 id="chakra">Чакра</h3>
-      <p>Главный ресурс: платят почти все техники, а у некоторых (каналы) расход идёт за каждый тик.
+      <h3 id="chakra" data-en="Chakra">Чакра</h3>
+      <p data-en-html="The main resource: almost every technique pays with it, and some (channels) spend it every tick. The config base is <strong>25</strong>, deliberately low: the first skill tree node «Ninja Basics» for 4 points adds +6 to chakra, stamina and health.">Главный ресурс: платят почти все техники, а у некоторых (каналы) расход идёт за каждый тик.
         База в конфиге — <strong>25</strong>, и это осознанно мало: первый же узел дерева скилов
         «Основа синоби» за 4 очка добавляет +6 к чакре, стамине и здоровью.</p>
       <div class="tbl-wrap">
         <table class="tbl tbl--compact">
           <thead>
-            <tr><th>Откуда максимум чакры</th><th class="num">Сколько</th></tr>
+            <tr><th data-en="Where the chakra maximum comes from">Откуда максимум чакры</th><th class="num" data-en="How much">Сколько</th></tr>
           </thead>
           <tbody>
-            <tr><td>База (конфиг <code>maxChakra</code>)</td><td class="num">25</td></tr>
-            <tr><td>Корень дерева «Основа синоби»</td><td class="num">+6</td></tr>
-            <tr><td>Ветка «Ядро» целиком</td><td class="num">+125</td></tr>
-            <tr><td>Прочие узлы с бонусом (остальные ветки)</td><td class="num">+705</td></tr>
-            <tr><td>Все узлы дерева вместе</td><td class="num">+830</td></tr>
-            <tr><td>Маска АНБУ</td><td class="num">+30</td></tr>
-            <tr><td>Броня АНБУ (нагрудник)</td><td class="num">+20</td></tr>
-            <tr><td>Плащ Акацуки</td><td class="num">+50</td></tr>
-            <tr><td>Медитирующий клон в радиусе линка</td><td class="num">+50 за клона</td></tr>
-            <tr><td>Медитирующий клон вне радиуса (освоение ≥ 95 %)</td><td class="num">+25 за клона</td></tr>
+            <tr><td data-en-html="Base (config <code>maxChakra</code>)">База (конфиг <code>maxChakra</code>)</td><td class="num">25</td></tr>
+            <tr><td data-en="Tree root «Ninja Basics»">Корень дерева «Основа синоби»</td><td class="num">+6</td></tr>
+            <tr><td data-en="The whole «Core» branch">Ветка «Ядро» целиком</td><td class="num">+125</td></tr>
+            <tr><td data-en="Other bonus nodes (remaining branches)">Прочие узлы с бонусом (остальные ветки)</td><td class="num">+705</td></tr>
+            <tr><td data-en="All tree nodes together">Все узлы дерева вместе</td><td class="num">+830</td></tr>
+            <tr><td data-en="Anbu mask">Маска АНБУ</td><td class="num">+30</td></tr>
+            <tr><td data-en="Anbu armor (chestplate)">Броня АНБУ (нагрудник)</td><td class="num">+20</td></tr>
+            <tr><td data-en="Akatsuki cloak">Плащ Акацуки</td><td class="num">+50</td></tr>
+            <tr><td data-en="Meditating clone (wherever it stands)">Медитирующий клон (где бы он ни стоял)</td><td class="num" data-en="+25 → +100 per clone">+25 → +100 за клона</td></tr>
           </tbody>
         </table>
       </div>
-      <p>Регенерация по умолчанию — <strong>0,05 чакры за тик</strong> (1 в секунду). Узлы дерева дают
+      <p data-en-html="Regeneration by default is <strong>0.05 chakra per tick</strong> (1 per second). Tree nodes add a per-second bonus: from +0.4 to +0.9, +6.35 in total — so at full progression you passively recover <strong>≈7.4 chakra per second</strong>. You can also gain chakra with the <span class=&quot;combo&quot;><kbd>C</kbd></span> «Chakra Charge» technique: standing still — <strong>1 chakra per tick</strong>, running or jumping — 5 times slower.">Регенерация по умолчанию — <strong>0,05 чакры за тик</strong> (1 в секунду). Узлы дерева дают
         надбавку в секунду: от +0,4 до +0,9, в сумме +6,35 — то есть на полной прокачке пассивно
         восстанавливается <strong>≈7,4 чакры в секунду</strong>. Дополнительно чакру можно набрать техникой
         <span class="combo"><kbd>C</kbd></span> «Заряд чакры»: стоя на месте — <strong>1 чакра
         за тик</strong>, на бегу или в прыжке — в 5 раз медленнее.</p>
       <div class="callout callout--warn">
-        <div class="callout__title">Регенерация «остывает» после траты</div>
-        <p>Каждая техника после списания чакры ставит задержку регенерации (обычно 10–20 тиков, у
+        <div class="callout__title" data-en="Regeneration «cools down» after spending">Регенерация «остывает» после траты</div>
+        <p data-en="Every technique sets a regeneration delay after the chakra is charged (usually 10–20 ticks, 40 for the miner, and 20 ticks per extra block for the wide dig). During that time chakra does not recover at all. So one big spend is not «healed» instantly.">Каждая техника после списания чакры ставит задержку регенерации (обычно 10–20 тиков, у
         рудокопа 40, у широкого прокопа — 20 тиков за каждый лишний блок). В это время чакра не
         восстанавливается вообще. Так одна большая трата не «залечивается» мгновенно.</p>
       </div>
 
-      <h3 id="stamina">Стамина</h3>
-      <p>База — <strong>100</strong>, регенерация <strong>0,4 за тик</strong> (8 в секунду). Тратится
+      <h3 id="stamina" data-en="Stamina">Стамина</h3>
+      <p data-en-html="Base — <strong>100</strong>, regeneration <strong>0.4 per tick</strong> (8 per second). Spent less often, but it decides how long you last on the Gates or on dashes. The skill tree raises the stamina ceiling too: its nodes give up to <strong>+270 maximum</strong> and <strong>+4.3/s</strong> — deepest in the «Athletics» branch, including nodes after the Eight Gates.">База — <strong>100</strong>, регенерация <strong>0,4 за тик</strong> (8 в секунду). Тратится
         реже, но именно она решает, сколько ты протянешь на вратах или рывках. Дерево скилов поднимает
         и потолок стамины: вместе его узлы дают до <strong>+270 максимума</strong> и
         <strong>+4,3/с</strong> — глубже всего в ветке «Атлетика», включая узлы после Восьми врат.</p>
       <div class="tbl-wrap">
         <table class="tbl tbl--compact">
           <thead>
-            <tr><th>Расход стамины</th><th class="num">Сколько</th></tr>
+            <tr><th data-en="Stamina spending">Расход стамины</th><th class="num" data-en="How much">Сколько</th></tr>
           </thead>
           <tbody>
-            <tr><td>Рывок (<kbd>X</kbd>)</td><td class="num">10</td></tr>
-            <tr><td>Двойной прыжок (плюс 2 чакры)</td><td class="num">5</td></tr>
-            <tr><td>Открытие врат Восьми врат (плюс 25 чакры)</td><td class="num">15 за врата</td></tr>
-            <tr><td>Мягкая посадка при падении</td><td class="num">2 за единицу урона</td></tr>
+            <tr><td data-en-html="Dash (<kbd>X</kbd>)">Рывок (<kbd>X</kbd>)</td><td class="num">10</td></tr>
+            <tr><td data-en="Double jump (plus 2 chakra)">Двойной прыжок (плюс 2 чакры)</td><td class="num">5</td></tr>
+            <tr><td data-en="Opening a gate of the Eight Gates (plus 25 chakra)">Открытие врат Восьми врат (плюс 25 чакры)</td><td class="num" data-en="15 per gate">15 за врата</td></tr>
+            <tr><td data-en="Soft landing when falling">Мягкая посадка при падении</td><td class="num" data-en="2 per damage point">2 за единицу урона</td></tr>
           </tbody>
         </table>
       </div>
-      <p><strong>Мягкая посадка</strong> включена всегда: при приземлении считается урон, который
+      <p data-en-html="<strong>Soft landing</strong> is always on: on landing the damage the fall would have taken anyway is computed, and stamina buys it <em>before</em> health, one whole point at a time. If stamina covers all the damage — the fall is fully canceled; if only part — that part is paid from stamina and the rest lands as normal damage. Exactly as much stamina is spent as damage points it covered, so «almost enough» no longer means «fatal». Stamina regeneration then goes into a 3-second delay."><strong>Мягкая посадка</strong> включена всегда: при приземлении считается урон, который
         падение всё равно отняло бы, и стамина покупает его <em>до</em> здоровья, по одному целому
         очку. Хватает стамины на весь урон — падение гасится полностью; хватает только на часть —
         эта часть идёт в счёт стамины, а остаток добирается обычным уроном. Тратится ровно столько
         стамины, сколько очков урона она закрыла, поэтому «чуть-чуть не хватило» больше не значит
         «насмерть». Регенерация стамины после этого уходит на 3 секунды в задержку.</p>
 
-      <h3 id="senin">Сенин-мана</h3>
-      <p>Третий пул — природная энергия. Максимум <strong>100</strong> (конфиг <code>maxSeninMana</code>).
+      <h3 id="senin" data-en="Senjutsu mana">Сенин-мана</h3>
+      <p data-en-html="The third pool — nature energy. Maximum <strong>100</strong> (config <code>maxSeninMana</code>). It gathers with the <span class=&quot;combo&quot;><kbd>C</kbd><kbd>B</kbd><kbd>C</kbd></span> «Senjutsu: Gather Nature Energy» technique — <strong>0.10 → 0.35 per tick</strong> with mastery and only while you stand still; near the sacred tree gathering is twice as fast. It is spent on <a href=&quot;techniques.html#sage&quot;>Sage Mode</a>; the meditating senjutsu pair gathers nature energy only while the mode is not open, while the chakra pair always feeds chakra. Details are on the techniques page.">Третий пул — природная энергия. Максимум <strong>100</strong> (конфиг <code>maxSeninMana</code>).
         Копится техникой <span class="combo"><kbd>C</kbd><kbd>B</kbd><kbd>C</kbd></span> «Сбор природной
         энергии» — <strong>0,10 → 0,35 за тик</strong> по освоению и только пока стоишь на месте; у
         священного дерева сбор вдвое быстрее. Тратится на
-        <a href="techniques.html#sage">Режим Мудреца</a>; в Режиме Мудреца медитирующие клоны кормят
-        именно сенин-ману, а не чакру. Подробности — на странице техник.</p>
+        <a href="techniques.html#sage">Режим Мудреца</a>; сенин-пара медитации собирает природную
+        энергию только пока режим не открыт, чакра-пара при этом всегда кормит чакру. Подробности —
+        на странице техник.</p>
     </section>
 
     <section id="hud">
-      <h2 id="s-hud">HUD</h2>
-      <p>Все элементы мода рисуются только в ниндзя-режиме.</p>
+      <h2 id="s-hud" data-en="HUD">HUD</h2>
+      <p data-en="All mod elements are drawn only in ninja mode.">Все элементы мода рисуются только в ниндзя-режиме.</p>
       <div class="tbl-wrap">
         <table class="tbl">
           <thead>
-            <tr><th>Элемент</th><th>Что показывает</th></tr>
+            <tr><th data-en="Element">Элемент</th><th data-en="What it shows">Что показывает</th></tr>
           </thead>
           <tbody>
             <tr>
-              <td>Полоска чакры и стамины</td>
-              <td>Две полоски по обе стороны от центра внизу экрана: слева чакра, справа стамина.
+              <td data-en="Chakra and stamina bars">Полоска чакры и стамины</td>
+              <td data-en-html="Two bars on either side of the bottom center of the screen: chakra on the left, stamina on the right. Eight designs are chosen by the client key <code>chakraBarDesign</code> (0–7): plain, kunai, katana, kubikiribocho, scroll, lamp, scepter, «nameless». When a mode or toggle is active, the chakra label shows hold seconds: «45/71 (360s)» — a forecast from the current spend rate; techniques with a constant chakra drain also show seconds. There is no separate white timer line.">Две полоски по обе стороны от центра внизу экрана: слева чакра, справа стамина.
                 Восемь вариантов оформления выбираются клиентским ключом <code>chakraBarDesign</code>
                 (0–7): обычная, кунай, катана, кубикирибочо, свиток, лампа, скипетр, «безымянная».
                 При активном режиме или стойке в подписи чакры появляются секунды удержания:
@@ -271,25 +274,25 @@
                 тоже показывают секунды. Отдельной белой строки таймера нет.</td>
             </tr>
             <tr>
-              <td>Заряды замещения</td>
-              <td>Иконка бревна: видно, сколько зарядов осталось и как восстанавливается следующий.</td>
+              <td data-en="Substitution charges">Заряды замещения</td>
+              <td data-en="A log icon: how many charges are left and how the next one recharges.">Иконка бревна: видно, сколько зарядов осталось и как восстанавливается следующий.</td>
             </tr>
             <tr>
-              <td>Полоска сенин-маны</td>
-              <td>Зелёная полоска прямо над чакрой — и по той же текстуре. Появляется только когда есть
+              <td data-en="Senjutsu mana bar">Полоска сенин-маны</td>
+              <td data-en="A green bar right above the chakra — same texture. It appears only when there is something to show: energy is stored or Sage Mode is running.">Зелёная полоска прямо над чакрой — и по той же текстуре. Появляется только когда есть
                 что показывать: накоплена энергия или идёт режим Мудреца.</td>
             </tr>
             <tr>
-              <td>Метка подмены</td>
-              <td>Маркер на экране, если ты оставил точку возврата удержанием замещения.</td>
+              <td data-en="Substitution marker">Метка подмены</td>
+              <td data-en="An on-screen marker if you left a return point by holding substitution.">Маркер на экране, если ты оставил точку возврата удержанием замещения.</td>
             </tr>
             <tr>
-              <td>Чувство чакры</td>
-              <td>Частицы и силуэты живых сквозь стены, а по мере освоения — маркеры ближайших структур.</td>
+              <td data-en="Chakra sensing">Чувство чакры</td>
+              <td data-en="Particles and silhouettes of the living through walls, and with mastery — markers of nearby structures.">Частицы и силуэты живых сквозь стены, а по мере освоения — маркеры ближайших структур.</td>
             </tr>
             <tr>
-              <td>Чутьё руды</td>
-              <td>Кубы на блоках руды сквозь породу на 5 секунд после каста.</td>
+              <td data-en="Ore sense">Чутьё руды</td>
+              <td data-en="Cubes on ore blocks through stone for 5 seconds after the cast.">Кубы на блоках руды сквозь породу на 5 секунд после каста.</td>
             </tr>
           </tbody>
         </table>
@@ -297,162 +300,162 @@
     </section>
 
     <section id="types">
-      <h2 id="s-types">Типы техник</h2>
+      <h2 id="s-types" data-en="Technique types">Типы техник</h2>
       <div class="tbl-wrap">
         <table class="tbl">
           <thead>
-            <tr><th>Тип</th><th>Как работает</th><th>Примеры</th></tr>
+            <tr><th data-en="Type">Тип</th><th data-en="How it works">Как работает</th><th data-en="Examples">Примеры</th></tr>
           </thead>
           <tbody>
             <tr>
-              <td><span class="tag tag--instant">Мгновенный</span></td>
-              <td>Срабатывает по завершении комбо: заплатил — получил эффект. Повторный каст — новое
+              <td><span class="tag tag--instant" data-en="Instant">Мгновенный</span></td>
+              <td data-en="Fires when the combo completes: you paid — you got the effect. A repeat cast is a new trigger (if the cooldown allows).">Срабатывает по завершении комбо: заплатил — получил эффект. Повторный каст — новое
                 срабатывание (если позволяет КД).</td>
-              <td>Огненный шар, костёр, клоны, гендзюцу, хенге</td>
+              <td data-en="Fireball, Campfire Jutsu, clones, Genjutsu, Henge">Огненный шар, костёр, клоны, гендзюцу, хенге</td>
             </tr>
             <tr>
-              <td><span class="tag tag--channel">Канал</span></td>
-              <td>Работает, пока удерживаешь последнюю клавишу комбо; цена обычно идёт за каждый тик.
+              <td><span class="tag tag--channel" data-en="Channel">Канал</span></td>
+              <td data-en="Works while you hold the last key of the combo; the cost usually goes per tick. A short press instead of holding is a «tap»: a weak effect for the minimum price.">Работает, пока удерживаешь последнюю клавишу комбо; цена обычно идёт за каждый тик.
                 Короткое нажатие вместо удержания — «тап»: слабый эффект за минимальную цену.</td>
-              <td>Дыхания, расэнган, расэнсюрикен, чувство чакры, Камуи (удержание)</td>
+              <td data-en="Breaths, Rasengan, Rasenshuriken, Chakra Sensing, Kamui (hold)">Дыхания, расэнган, расэнсюрикен, чувство чакры, Камуи (удержание)</td>
             </tr>
             <tr>
-              <td><span class="tag tag--toggle">Стойка</span></td>
-              <td>Включается комбо и держится сама; второй раз тот же комбо выключает. Многие стойки
+              <td><span class="tag tag--toggle" data-en="Toggle">Стойка</span></td>
+              <td data-en="Turned on by the combo and stays on; the same combo a second time turns it off. Many toggles burn chakra per tick while active.">Включается комбо и держится сама; второй раз тот же комбо выключает. Многие стойки
                 жгут чакру за тик, пока включены.</td>
-              <td>Хождение по воде, кулак чакры, адаптация тела, подавление звука</td>
+              <td data-en="Water Walking, Chakra Fist, Body Adaptation, Silence">Хождение по воде, кулак чакры, адаптация тела, подавление звука</td>
             </tr>
             <tr>
-              <td><span class="tag tag--auto">Автоматически</span></td>
-              <td>Без комбо и клавиш: срабатывает на событии, если хватает ресурса.</td>
-              <td>Двойной прыжок (пробел в воздухе), мягкая посадка (падение)</td>
+              <td><span class="tag tag--auto" data-en="Automatic">Автоматически</span></td>
+              <td data-en="No combo and no keys: triggers on an event if there are enough resources.">Без комбо и клавиш: срабатывает на событии, если хватает ресурса.</td>
+              <td data-en="Double jump (Space in mid-air), soft landing (falling)">Двойной прыжок (пробел в воздухе), мягкая посадка (падение)</td>
             </tr>
           </tbody>
         </table>
       </div>
-      <p>Комбо-цифра техники — это её «подпись»: два одинаковых комбо не встречаются. Полный список с
+      <p data-en-html="A technique's combo digits are its «signature»: no two identical combos exist. The full list with price, type and mechanics is on the <a href=&quot;techniques.html&quot;>Techniques</a> page.">Комбо-цифра техники — это её «подпись»: два одинаковых комбо не встречаются. Полный список с
         ценой, типом и механикой — на странице <a href="techniques.html">Техники</a>.</p>
     </section>
 
     <section id="substitution">
-      <h2 id="s-substitution">Замещение</h2>
-      <p>Замещение (<span class="combo"><kbd>C</kbd><kbd>V</kbd></span>, комбо <code>12</code>) — способ
+      <h2 id="s-substitution" data-en="Substitution">Замещение</h2>
+      <p data-en-html="Substitution (<span class=&quot;combo&quot;><kbd>C</kbd><kbd>V</kbd></span>, combo <code>12</code>) is a way out of a fight. It runs on <strong>charges</strong>: it starts with <strong>one</strong>, and tree nodes raise the maximum to <strong>5</strong>; each charge recharges in <strong>60 seconds</strong>.">Замещение (<span class="combo"><kbd>C</kbd><kbd>V</kbd></span>, комбо <code>12</code>) — способ
         выйти из боя. Работает на <strong>зарядах</strong>: стартует с <strong>одного</strong>, а
         узлы дерева поднимают максимум до <strong>5</strong>; каждый заряд восстанавливается за
         <strong>60 секунд</strong>.</p>
       <div class="kv">
-        <dt>Тап</dt>
-        <dd>Телепорт: если есть оставленная метка ближе <strong>70 блоков</strong> в том же измерении —
+        <dt data-en="Tap">Тап</dt>
+        <dd data-en-html="Teleport: if there is a left marker closer than <strong>70 blocks</strong> in the same dimension — go to it; if there is no marker — a random jump of <strong>10–25 blocks</strong> to the side. Costs <strong>1 charge</strong>. A decoy log stays in place, and you become invisible for 5 ticks.">Телепорт: если есть оставленная метка ближе <strong>70 блоков</strong> в том же измерении —
           к ней; если метки нет — случайный прыжок на <strong>10–25 блоков</strong> в сторону. Стоит
           <strong>1 заряд</strong>. На месте остаётся бревно-обманка, а сам ты на 5 тиков становишься
           невидимым.</dd>
-        <dt>Удержание</dt>
-        <dd>Поставить метку в текущей точке (на пару блоков выше головы). Метка существует только в
+        <dt data-en="Hold">Удержание</dt>
+        <dd data-en="Set a marker at the current spot (a couple of blocks above the head). The marker lives only in memory and until the next substitution; it costs no charge.">Поставить метку в текущей точке (на пару блоков выше головы). Метка существует только в
           памяти и до следующего замещения; заряда не тратит.</dd>
       </div>
-      <p class="small muted">Это не то же самое, что техника
+      <p class="small muted" data-en-html="This is not the same as the <a href=&quot;techniques.html#marker&quot;>«Chakra Marker»</a> technique: that one places a permanent log in the world and is stored in the player data, while the substitution marker lives until the next tap.">Это не то же самое, что техника
         <a href="techniques.html#marker">«Бревно-метка»</a>: та ставит постоянное бревно в мире и
         сохраняется в данных игрока, а метка замещения живёт до следующего тапа.</p>
     </section>
 
     <section id="death">
-      <h2 id="s-death">Смерть</h2>
-      <p>Смерть в моде — не только дроп инвентаря. Что именно происходит:</p>
+      <h2 id="s-death" data-en="Death">Смерть</h2>
+      <p data-en="Death in the mod is not only dropping your inventory. What exactly happens:">Смерть в моде — не только дроп инвентаря. Что именно происходит:</p>
       <ul>
-        <li><strong>Освоение всех техник откатывается</strong> — тем сильнее, чем более освоена техника
+        <li data-en-html="<strong>Mastery of all techniques rolls back</strong> — the more mastered a technique, the harder the hit (3–5 % at mid levels, 10–20 % at nearly mastered ones). Bought skill tree nodes are <em>not</em> lost. The exact formula is on the <a href=&quot;mastery.html#death&quot;>Mastery</a> page."><strong>Освоение всех техник откатывается</strong> — тем сильнее, чем более освоена техника
           (3–5 % на средних уровнях, 10–20 % у почти освоенных). Купленные узлы дерева скилов при этом
           <em>не</em> теряются. Точная формула — на странице <a href="mastery.html#death">Освоение</a>.</li>
-        <li><strong>Режим Мудреца гаснет</strong> — флаг не сохраняется в NBT, выход из игры тоже его
+        <li data-en-html="<strong>Sage Mode goes out</strong> — the flag is not saved in NBT, and leaving the game closes it too."><strong>Режим Мудреца гаснет</strong> — флаг не сохраняется в NBT, выход из игры тоже его
           закрывает.</li>
-        <li><strong>Восемь врат закрываются</strong>, и счётчик открытых врат сбрасывается.</li>
-        <li><strong>Чакра-щит исчезает</strong> — пул щита не переживает смерть, как и любую смену
+        <li data-en="<strong>The Eight Gates close</strong>, and the count of opened gates resets."><strong>Восемь врат закрываются</strong>, и счётчик открытых врат сбрасывается.</li>
+        <li data-en-html="<strong>The Chakra Shield disappears</strong> — the shield pool does not survive death, like any dimension change (the dimension itself doesn't carry the attribute modifier)."><strong>Чакра-щит исчезает</strong> — пул щита не переживает смерть, как и любую смену
           измерения (само измерение модификатор атрибута не переносит).</li>
-        <li>Клоны, рабочие и поставленные бревна остаются в мире: смерть кастера их не стирает (рабочие
+        <li data-en="Clones, workers and placed logs stay in the world: the caster's death doesn't erase them (workers continue their job, and what they collected will reach you — into the supply chest if the technique is learned, otherwise into a bag until the worker despawns).">Клоны, рабочие и поставленные бревна остаются в мире: смерть кастера их не стирает (рабочие
           продолжают смену, а собранное ими дойдёт до тебя — в походный сундук, если техника изучена,
           иначе в мешке до исчезновения рабочего).</li>
       </ul>
     </section>
 
     <section id="commands">
-      <h2 id="s-commands">Команды</h2>
+      <h2 id="s-commands" data-en="Commands">Команды</h2>
       <div class="tbl-wrap">
         <table class="tbl">
           <thead>
-            <tr><th>Команда</th><th>Что делает</th><th>Права</th></tr>
+            <tr><th data-en="Command">Команда</th><th data-en="What it does">Что делает</th><th data-en="Permission">Права</th></tr>
           </thead>
           <tbody>
             <tr>
               <td class="mono">/jutsu list</td>
-              <td>Печатает в чат все техники с их комбо (клавишами). В игре удобнее меню <kbd>J</kbd>.</td>
-              <td>любые</td>
+              <td data-en-html="Prints all techniques with their combos (as keys) to chat. The <kbd>J</kbd> menu is more convenient in game.">Печатает в чат все техники с их комбо (клавишами). В игре удобнее меню <kbd>J</kbd>.</td>
+              <td data-en="anyone">любые</td>
             </tr>
             <tr>
               <td class="mono">/jutsu reset</td>
-              <td>Сбрасывает освоение <strong>всех</strong> техник. Отладочная команда.</td>
-              <td>оператор (2)</td>
+              <td data-en-html="Resets the mastery of <strong>all</strong> techniques. A debug command.">Сбрасывает освоение <strong>всех</strong> техник. Отладочная команда.</td>
+              <td data-en="operator (2)">оператор (2)</td>
             </tr>
             <tr>
-              <td class="mono">/jutsu reset &lt;техника&gt;</td>
-              <td>Сбрасывает освоение одной техники, например
+              <td class="mono" data-en="/jutsu reset <technique>">/jutsu reset &lt;техника&gt;</td>
+              <td data-en-html="Resets the mastery of one technique, for example <code>/jutsu reset narutomod:rasengan</code>.">Сбрасывает освоение одной техники, например
                 <code>/jutsu reset narutomod:rasengan</code>.</td>
-              <td>оператор (2)</td>
+              <td data-en="operator (2)">оператор (2)</td>
             </tr>
             <tr>
               <td class="mono">/naruto debug points &lt;N&gt;</td>
-              <td>Выдаёт <code>N</code> очков навыка; <code>points all</code> сразу выдаёт полную
+              <td data-en-html="Grants <code>N</code> skill points; <code>points all</code> grants the full tree price at once. For checking late techniques in a clean world.">Выдаёт <code>N</code> очков навыка; <code>points all</code> сразу выдаёт полную
                 стоимость дерева. Для проверки поздних техник в чистом мире.</td>
-              <td>оператор (2)</td>
+              <td data-en="operator (2)">оператор (2)</td>
             </tr>
             <tr>
-              <td class="mono">/naruto debug unlock &lt;узел&gt;</td>
-              <td>Открывает один узел дерева по его пути (<code>clone_focus</code>,
+              <td class="mono" data-en="/naruto debug unlock <node>">/naruto debug unlock &lt;узел&gt;</td>
+              <td data-en-html="Unlocks one tree node by its path (<code>clone_focus</code>, <code>eye_absorb</code>); <code>unlock all</code> unlocks the whole tree and all scrolls.">Открывает один узел дерева по его пути (<code>clone_focus</code>,
                 <code>eye_absorb</code>); <code>unlock all</code> открывает всё дерево и все свитки.</td>
-              <td>оператор (2)</td>
+              <td data-en="operator (2)">оператор (2)</td>
             </tr>
             <tr>
-              <td class="mono">/naruto debug mastery &lt;техника&gt; &lt;касты&gt;</td>
-              <td>Ставит освоение техники на заданное число кастов; <code>mastery all max</code>
+              <td class="mono" data-en="/naruto debug mastery <technique> <casts>">/naruto debug mastery &lt;техника&gt; &lt;касты&gt;</td>
+              <td data-en-html="Sets a technique's mastery to a given number of casts; <code>mastery all max</code> maxes out every technique at once.">Ставит освоение техники на заданное число кастов; <code>mastery all max</code>
                 выкручивает все техники сразу.</td>
-              <td>оператор (2)</td>
+              <td data-en="operator (2)">оператор (2)</td>
             </tr>
             <tr>
-              <td class="mono">/naruto debug masteryspeed &lt;множитель&gt;</td>
-              <td>Меняет скорость <strong>будущей</strong> прокачки освоения: <code>2</code> — вдвое
+              <td class="mono" data-en="/naruto debug masteryspeed <multiplier>">/naruto debug masteryspeed &lt;множитель&gt;</td>
+              <td data-en-html="Changes the speed of <strong>future</strong> mastery progression: <code>2</code> — twice as fast, <code>0.5</code> — twice as slow, <code>0</code> — frozen. Without an argument it shows the current multiplier; <code>reset</code> returns <code>1</code>. Already accumulated mastery doesn't change; after a restart it is <code>1</code> again.">Меняет скорость <strong>будущей</strong> прокачки освоения: <code>2</code> — вдвое
                 быстрее, <code>0.5</code> — вдвое медленнее, <code>0</code> — заморозить. Без аргумента
                 показывает текущий множитель, <code>reset</code> возвращает <code>1</code>. Уже
                 накопленное освоение не меняется; после перезапуска снова <code>1</code>.</td>
-              <td>оператор (2)</td>
+              <td data-en="operator (2)">оператор (2)</td>
             </tr>
             <tr>
               <td class="mono">/naruto debug refill</td>
-              <td>Заполняет чакру, стамину и сенин-ману, снимает щит, врата и «второе дыхание».</td>
-              <td>оператор (2)</td>
+              <td data-en="Fills chakra, stamina and senjutsu mana, removes the shield, Gates and «second wind».">Заполняет чакру, стамину и сенин-ману, снимает щит, врата и «второе дыхание».</td>
+              <td data-en="operator (2)">оператор (2)</td>
             </tr>
             <tr>
               <td class="mono">/naruto debug ninja</td>
-              <td>Включает или выключает режим ниндзя.</td>
-              <td>оператор (2)</td>
+              <td data-en="Turns ninja mode on or off.">Включает или выключает режим ниндзя.</td>
+              <td data-en="operator (2)">оператор (2)</td>
             </tr>
             <tr>
               <td class="mono">/naruto debug scrolls</td>
-              <td>Изучает все свитки, включая техники, которые находятся только свитком
+              <td data-en-html="Learns all scrolls, including techniques that are scroll-only (<code>kirin</code>).">Изучает все свитки, включая техники, которые находятся только свитком
                 (<code>kirin</code>).</td>
-              <td>оператор (2)</td>
+              <td data-en="operator (2)">оператор (2)</td>
             </tr>
             <tr>
               <td class="mono">/naruto debug cooldowns</td>
-              <td>Снимает все текущие откаты техник.</td>
-              <td>оператор (2)</td>
+              <td data-en="Clears all current technique cooldowns.">Снимает все текущие откаты техник.</td>
+              <td data-en="operator (2)">оператор (2)</td>
             </tr>
             <tr>
               <td class="mono">/naruto debug resetskills</td>
-              <td>Сбрасывает дерево: изученные узлы, свитки и очки навыка.</td>
-              <td>оператор (2)</td>
+              <td data-en="Resets the tree: learned nodes, scrolls and skill points.">Сбрасывает дерево: изученные узлы, свитки и очки навыка.</td>
+              <td data-en="operator (2)">оператор (2)</td>
             </tr>
           </tbody>
         </table>
       </div>
-      <p class="small muted">Полное имя техники — её id в реестре мода (<code>narutomod:...</code>);
+      <p class="small muted" data-en="A technique's full name is its id in the mod registry (<code>narutomod:...</code>); completion works right in the command.">Полное имя техники — её id в реестре мода (<code>narutomod:...</code>);
         подсказка по нему работает прямо в команде.</p>
     </section>
   </main>
@@ -462,42 +465,43 @@
 <footer class="site-foot">
   <div class="site-foot__inner">
     <div class="site-foot__col">
-      <div class="site-foot__title">Вики</div>
-      <a href="index.html">Обзор</a>
-      <a href="install.html">Установка</a>
-      <a href="basics.html">Основы</a>
-      <a href="techniques.html">Техники</a>
+      <div class="site-foot__title" data-en="Wiki">Вики</div>
+      <a href="index.html" data-en="Overview">Обзор</a>
+      <a href="install.html" data-en="Installation">Установка</a>
+      <a href="basics.html" data-en="Basics">Основы</a>
+      <a href="techniques.html" data-en="Techniques">Техники</a>
     </div>
     <div class="site-foot__col">
-      <div class="site-foot__title">Режимы</div>
-      <a href="modes.html">Сравнение режимов</a>
-      <a href="mode-damage.html">Урон режимов</a>
+      <div class="site-foot__title" data-en="Modes">Режимы</div>
+      <a href="modes.html" data-en="Mode comparison">Сравнение режимов</a>
+      <a href="mode-damage.html" data-en="Mode damage">Урон режимов</a>
     </div>
     <div class="site-foot__col">
-      <div class="site-foot__title">Развитие</div>
-      <a href="clones.html">Клоны и рабочие</a>
-      <a href="skills.html">Дерево скилов</a>
-      <a href="mastery.html">Освоение</a>
+      <div class="site-foot__title" data-en="Progression">Развитие</div>
+      <a href="clones.html" data-en="Clones and workers">Клоны и рабочие</a>
+      <a href="skills.html" data-en="Skill tree">Дерево скилов</a>
+      <a href="mastery.html" data-en="Mastery">Освоение</a>
     </div>
     <div class="site-foot__col">
-      <div class="site-foot__title">Справочник</div>
-      <a href="items.html">Предметы и рецепты</a>
-      <a href="enchantments.html">Зачарования</a>
-      <a href="world.html">Мир и Камуи</a>
-      <a href="structures.html">Постройки</a>
-      <a href="config.html">Настройки</a>
-      <a href="faq.html">Вопросы</a>
+      <div class="site-foot__title" data-en="Reference">Справочник</div>
+      <a href="items.html" data-en="Items and recipes">Предметы и рецепты</a>
+      <a href="enchantments.html" data-en="Enchantments">Зачарования</a>
+      <a href="world.html" data-en="World and Kamui">Мир и Камуи</a>
+      <a href="structures.html" data-en="Structures">Постройки</a>
+      <a href="config.html" data-en="Settings">Настройки</a>
+      <a href="faq.html" data-en="FAQ">Вопросы</a>
     </div>
     <div class="site-foot__col">
-      <div class="site-foot__title">Ссылки</div>
-      <a href="https://github.com/StandarterDF/Naruto-Mod" rel="noopener">Исходники форка</a>
-      <a href="https://github.com/sekwah41/Naruto-Mod" rel="noopener">Оригинал Sekwah</a>
+      <div class="site-foot__title" data-en="Links">Ссылки</div>
+      <a href="https://github.com/StandarterDF/Naruto-Mod" rel="noopener" data-en="Fork sources">Исходники форка</a>
+      <a href="https://github.com/sekwah41/Naruto-Mod" rel="noopener" data-en="Sekwah original">Оригинал Sekwah</a>
     </div>
   </div>
   <div class="site-foot__tail">
-    Naruto Mod 1.9.0 · Minecraft 1.20.1 · Forge 47.1.62. Вики собрана по коду мода; на серверах
-    с изменённым конфигом числа могут отличаться.
-    <div>Обновлено: 26.12.2026</div>
+    <span data-en="Naruto Mod 2.0.0 · Minecraft 1.20.1 · Forge 47.1.62. This wiki is built from the mod code; servers
+    with a changed config may have different numbers.">Naruto Mod 2.0.0 · Minecraft 1.20.1 · Forge 47.1.62. Вики собрана по коду мода; на серверах
+    с изменённым конфигом числа могут отличаться.</span>
+    <div><span data-en="Updated: 30.12.2026">Обновлено: 30.12.2026</span></div>
   </div>
 </footer>
 <!-- FOOT:END -->

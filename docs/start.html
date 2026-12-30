@@ -3,195 +3,198 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Первые 15 минут — Naruto Mod</title>
+<title data-en="First 15 minutes — Naruto Mod">Первые 15 минут — Naruto Mod</title>
 <meta name="description" content="Линейный чек-лист первых шагов в Naruto Mod: установка, ниндзя-режим, заряд чакры, первый узел дерева, первая техника и чтение комбо.">
 <meta name="theme-color" content="#0d0e12">
 <link rel="icon" type="image/png" href="assets/favicon.png">
 <link rel="apple-touch-icon" href="assets/favicon.png">
-<link rel="stylesheet" href="style.css?v=9e6f9d0e">
+<link rel="stylesheet" href="style.css?v=cf790d0f">
 <script src="app.js" defer></script>
 <script src="recipes-data.js" defer></script>
 <script src="craft.js" defer></script>
 </head>
 <body>
-<a class="skip-link" href="#main">К содержимому</a>
+<a class="skip-link" href="#main" data-en="Skip to content">К содержимому</a>
 
 <!-- NAV:START -->
 <header class="site-head">
   <div class="site-head__inner">
     <a class="brand" href="index.html">
       <span class="brand__mark" aria-hidden="true">忍</span>
-      <span>Naruto Mod<span class="brand__sub">1.20.1 / Forge · вики форка</span></span>
+      <span>Naruto Mod<span class="brand__sub" data-en="fork wiki">1.20.1 / Forge · вики форка</span></span>
     </a>
     <span class="site-head__spacer"></span>
-    <a class="head-link" href="techniques.html">Техники</a>
-    <a class="head-link" href="skills.html">Скилы</a>
-    <a class="head-link" href="faq.html">FAQ</a>
+    <a class="head-link" href="techniques.html" data-en="Techniques">Техники</a>
+    <a class="head-link" href="skills.html" data-en="Skills">Скилы</a>
+    <a class="head-link" href="faq.html" data-en="FAQ">FAQ</a>
     <div class="search" id="search">
       <div class="search__field">
         <span class="search__glyph" aria-hidden="true">⌕</span>
-        <input class="search__input" id="search-input" type="search" placeholder="Поиск: клоны, камуи, рецепт…" autocomplete="off" spellcheck="false" aria-label="Поиск по вики">
+        <input class="search__input" id="search-input" type="search" placeholder="Поиск: клоны, камуи, рецепт…" data-en-placeholder="Search: clones, Kamui, recipes…" autocomplete="off" spellcheck="false" aria-label="Поиск по вики" data-en-aria-label="Search the wiki">
         <span class="search__hint">Ctrl K</span>
       </div>
-      <div class="search__panel" id="search-panel" role="listbox" aria-label="Результаты поиска"></div>
+      <div class="search__panel" id="search-panel" role="listbox" aria-label="Результаты поиска" data-en-aria-label="Search results"></div>
     </div>
+    <button class="lang-toggle" id="lang-toggle" type="button" aria-label="Switch language">RU</button>
+    <script src="i18n.js" defer></script>
   </div>
 </header>
 <!-- NAV:END -->
 <div class="layout">
 <!-- SIDE:START -->
-<aside class="side" aria-label="Разделы вики">
+<aside class="side" aria-label="Разделы вики" data-en-aria-label="Wiki sections">
     <nav>
       <div class="side__group">
-        <div class="side__label">Старт</div>
-        <a class="side__link is-active" href="start.html" aria-current="page">Первые 15 минут</a>
-        <a class="side__link" href="install.html">Установка</a>
-        <a class="side__link" href="get-techniques.html">Как получить технику</a>
-        <a class="side__link" href="index.html">Обзор</a>
+        <div class="side__label" data-en="Start">Старт</div>
+        <a class="side__link is-active" href="start.html" aria-current="page" data-en="First 15 minutes">Первые 15 минут</a>
+        <a class="side__link" href="install.html" data-en="Installation">Установка</a>
+        <a class="side__link" href="mods.html" data-en="Which mods">Какие моды</a>
+        <a class="side__link" href="get-techniques.html" data-en="How to get a technique">Как получить технику</a>
+        <a class="side__link" href="index.html" data-en="Overview">Обзор</a>
       </div>
       <div class="side__group">
-        <div class="side__label">Играть</div>
-        <a class="side__link" href="basics.html">Основы</a>
-        <a class="side__link" href="techniques.html">Техники</a>
-        <a class="side__link" href="clones.html">Клоны и рабочие</a>
+        <div class="side__label" data-en="Play">Играть</div>
+        <a class="side__link" href="basics.html" data-en="Basics">Основы</a>
+        <a class="side__link" href="techniques.html" data-en="Techniques">Техники</a>
+        <a class="side__link" href="clones.html" data-en="Clones and workers">Клоны и рабочие</a>
       </div>
       <div class="side__group">
-        <div class="side__label">Пути и режимы</div>
-        <a class="side__link" href="modes-sharingan.html">Шаринган</a>
-        <a class="side__link" href="modes-byakugan.html">Бьякуган</a>
-        <a class="side__link" href="modes-rinnegan.html">Риннеган</a>
-        <a class="side__link" href="modes-tenseigan.html">Тенсейган</a>
-        <a class="side__link" href="modes-senrigan.html">Сенриган</a>
-        <a class="side__link" href="modes-dharma.html">Глаз Дхармы</a>
-        <a class="side__link" href="modes.html">Сравнение режимов</a>
-        <a class="side__link" href="mode-damage.html">Урон режимов</a>
+        <div class="side__label" data-en="Paths and modes">Пути и режимы</div>
+        <a class="side__link" href="modes-sharingan.html" data-en="Sharingan">Шаринган</a>
+        <a class="side__link" href="modes-byakugan.html" data-en="Byakugan">Бьякуган</a>
+        <a class="side__link" href="modes-rinnegan.html" data-en="Rinnegan">Риннеган</a>
+        <a class="side__link" href="modes-tenseigan.html" data-en="Tenseigan">Тенсейган</a>
+        <a class="side__link" href="modes-senrigan.html" data-en="Senrigan">Сенриган</a>
+        <a class="side__link" href="modes-dharma.html" data-en="Dharma Eye">Глаз Дхармы</a>
+        <a class="side__link" href="modes.html" data-en="Mode comparison">Сравнение режимов</a>
+        <a class="side__link" href="mode-damage.html" data-en="Mode damage">Урон режимов</a>
       </div>
       <div class="side__group">
-        <div class="side__label">Развитие</div>
-        <a class="side__link" href="skills.html">Дерево скилов</a>
-        <a class="side__link" href="mastery.html">Освоение</a>
+        <div class="side__label" data-en="Progression">Развитие</div>
+        <a class="side__link" href="skills.html" data-en="Skill tree">Дерево скилов</a>
+        <a class="side__link" href="mastery.html" data-en="Mastery">Освоение</a>
       </div>
       <div class="side__group">
-        <div class="side__label">Справочник</div>
-        <a class="side__link" href="items.html">Предметы и рецепты</a>
-        <a class="side__link" href="enchantments.html">Зачарования</a>
-        <a class="side__link" href="world.html">Мир и Камуи</a>
-        <a class="side__link" href="structures.html">Постройки</a>
-        <a class="side__link" href="config.html">Настройки сервера</a>
-        <a class="side__link" href="faq.html">Вопросы</a>
+        <div class="side__label" data-en="Reference">Справочник</div>
+        <a class="side__link" href="items.html" data-en="Items and recipes">Предметы и рецепты</a>
+        <a class="side__link" href="enchantments.html" data-en="Enchantments">Зачарования</a>
+        <a class="side__link" href="world.html" data-en="World and Kamui">Мир и Камуи</a>
+        <a class="side__link" href="structures.html" data-en="Structures">Постройки</a>
+        <a class="side__link" href="config.html" data-en="Server settings">Настройки сервера</a>
+        <a class="side__link" href="faq.html" data-en="FAQ">Вопросы</a>
       </div>
     </nav>
-    <p class="side__note">Версия мода <strong>1.9.0</strong> · Minecraft 1.20.1 · Forge 47.1.62.<br>Числа на страницах — из кода, а не из старых версий.</p>
+    <p class="side__note"><span data-en="Mod version 2.0.0 · Minecraft 1.20.1 · Forge 47.1.62. Numbers on the pages come from the code, not from old versions.">Версия мода <strong>2.0.0</strong> · Minecraft 1.20.1 · Forge 47.1.62.<br>Числа на страницах — из кода, а не из старых версий.</span></p>
   </aside>
 <!-- SIDE:END -->
 
   <main class="doc" id="main">
     <header class="doc__head">
-      <div class="doc__kicker">Начало</div>
-      <h1>Первые 15 минут</h1>
-      <p class="doc__lead">
+      <div class="doc__kicker" data-en="Start">Начало</div>
+      <h1 data-en="First 15 minutes">Первые 15 минут</h1>
+      <p class="doc__lead" data-en-html="A linear checklist from «mod installed» to «first technique in combat». Each step: which key, what you will see, and where to read more. Numbers follow the 2.0.0 code; servers with a changed config may differ.">
         Линейный чек-лист от «мод поставлен» до «первая техника в бою». Каждый шаг: какая клавиша,
-        что вы увидите и где читать подробнее. Числа — по коду версии 1.9.0; на серверах с
+        что вы увидите и где читать подробнее. Числа — по коду версии 2.0.0; на серверах с
         изменённым конфигом могут отличаться.
       </p>
     </header>
 
-    <nav class="page-toc" aria-label="На этой странице">
-      <div class="page-toc__title">Шаги</div>
+    <nav class="page-toc" aria-label="На этой странице" data-en-aria-label="On this page">
+      <div class="page-toc__title" data-en="Steps">Шаги</div>
       <ol>
-        <li class="toc-l2"><a href="#step-install">Установка</a></li>
-        <li class="toc-l2"><a href="#step-ninja">Ниндзя-режим</a></li>
-        <li class="toc-l2"><a href="#step-chakra">Заряд чакры</a></li>
-        <li class="toc-l2"><a href="#step-node">Первый узел дерева</a></li>
-        <li class="toc-l2"><a href="#step-jutsu">Первая техника</a></li>
-        <li class="toc-l2"><a href="#step-combo">Как читать комбо</a></li>
-        <li class="toc-l2"><a href="#step-price">Цена и КД</a></li>
-        <li class="toc-l2"><a href="#step-next">Что дальше</a></li>
+        <li class="toc-l2"><a href="#step-install" data-en="Installation">Установка</a></li>
+        <li class="toc-l2"><a href="#step-ninja" data-en="Ninja mode">Ниндзя-режим</a></li>
+        <li class="toc-l2"><a href="#step-chakra" data-en="Chakra charge">Заряд чакры</a></li>
+        <li class="toc-l2"><a href="#step-node" data-en="First tree node">Первый узел дерева</a></li>
+        <li class="toc-l2"><a href="#step-jutsu" data-en="First technique">Первая техника</a></li>
+        <li class="toc-l2"><a href="#step-combo" data-en="How to read combos">Как читать комбо</a></li>
+        <li class="toc-l2"><a href="#step-price" data-en="Price and cooldown">Цена и КД</a></li>
+        <li class="toc-l2"><a href="#step-next" data-en="What's next">Что дальше</a></li>
       </ol>
     </nav>
 
     <section id="step-install">
-      <h2 id="s-step-install">1. Установка</h2>
-      <p>Minecraft <strong>1.20.1</strong>, Forge <strong>47.1.62</strong>, Java 17. Готовый
+      <h2 id="s-step-install" data-en="1. Installation">1. Установка</h2>
+      <p data-en-html="Minecraft <strong>1.20.1</strong>, Forge <strong>47.1.62</strong>, Java 17. Drop the ready <code>universal.jar</code> into the <code>mods</code> folder — nothing else is needed.">Minecraft <strong>1.20.1</strong>, Forge <strong>47.1.62</strong>, Java 17. Готовый
         <code>universal.jar</code> положить в папку <code>mods</code> — больше ничего не нужно.</p>
-      <p><strong>Что увидите:</strong> в списке модов — запись <strong>Naruto Mod</strong>, в настройках
+      <p data-en-html="<strong>What you will see:</strong> a <strong>Naruto Mod</strong> entry in the mod list, and a <strong>Naruto Mod</strong> category with the technique keys in the controls settings."><strong>Что увидите:</strong> в списке модов — запись <strong>Naruto Mod</strong>, в настройках
         управления — категория <strong>Naruto Mod</strong> с клавишами техник.</p>
-      <p>Подробно: <a href="install.html#client">Установка на клиент</a>.</p>
+      <p data-en-html="Details: <a href=&quot;install.html#client&quot;>Client installation</a>.">Подробно: <a href="install.html#client">Установка на клиент</a>.</p>
     </section>
 
     <section id="step-ninja">
-      <h2 id="s-step-ninja">2. Режим ниндзя</h2>
-      <p>Зайти в мир и нажать <kbd>J</kbd> — меню техник. Кнопка <strong>Become a ninja</strong>
+      <h2 id="s-step-ninja" data-en="2. Ninja mode">2. Режим ниндзя</h2>
+      <p data-en-html="Enter a world and press <kbd>J</kbd> — the technique menu. The <strong>Become a ninja</strong> button turns on ninja mode. Without it techniques won't cast, and chat shows the hint «You need to become a ninja to do that».">Зайти в мир и нажать <kbd>J</kbd> — меню техник. Кнопка <strong>Become a ninja</strong>
         включает ниндзя-режим. Без него техники не кастуются, а в чат приходит подсказка
         «Чтобы это сделать, нужно стать ниндзя».</p>
-      <p><strong>Что увидите:</strong> полоски чакры и стамины на HUD, список техник в меню
+      <p data-en-html="<strong>What you will see:</strong> chakra and stamina bars on the HUD, the technique list in the <kbd>J</kbd> menu, and the shinobi book with the basics. The state survives death and relogging."><strong>Что увидите:</strong> полоски чакры и стамины на HUD, список техник в меню
         <kbd>J</kbd> и книжка шиноби с основами. Состояние переживает смерть и перезаход.</p>
-      <p>Подробно: <a href="basics.html#ninja">Ниндзя-режим</a>.</p>
+      <p data-en-html="Details: <a href=&quot;basics.html#ninja&quot;>Ninja mode</a>.">Подробно: <a href="basics.html#ninja">Ниндзя-режим</a>.</p>
     </section>
 
     <section id="step-chakra">
-      <h2 id="s-step-chakra">3. Заряд чакры</h2>
-      <p>Зажать <kbd>C</kbd> — техника «Заряд чакры» — и постоять на месте: чакра копится в пул,
+      <h2 id="s-step-chakra" data-en="3. Chakra charge">3. Заряд чакры</h2>
+      <p data-en-html="Hold <kbd>C</kbd> — the «Chakra Charge» technique — and stand still: chakra fills the pool, <strong>1 per tick</strong> (5 times slower while running or jumping). By default the pool holds only <strong>25</strong> — enough for a couple of cheap techniques.">Зажать <kbd>C</kbd> — техника «Заряд чакры» — и постоять на месте: чакра копится в пул,
         <strong>1 за тик</strong> (на бегу или в прыжке — в 5 раз медленнее). По умолчанию в пуле
         всего <strong>25</strong> — этого хватает на пару дешёвых техник.</p>
-      <p><strong>Что увидите:</strong> растущая полоска чакры на HUD (левая полоска по центру внизу).</p>
-      <p>Подробно: <a href="basics.html#chakra">Чакра</a>.</p>
+      <p data-en-html="<strong>What you will see:</strong> a growing chakra bar on the HUD (the left bar at the bottom center)."><strong>Что увидите:</strong> растущая полоска чакры на HUD (левая полоска по центру внизу).</p>
+      <p data-en-html="Details: <a href=&quot;basics.html#chakra&quot;>Chakra</a>.">Подробно: <a href="basics.html#chakra">Чакра</a>.</p>
     </section>
 
     <section id="step-node">
-      <h2 id="step-node-h">4. Первый узел дерева</h2>
-      <p>В том же меню <kbd>J</kbd> открыть <strong>Skill Tree</strong> и купить входной узел
+      <h2 id="step-node-h" data-en="4. First tree node">4. Первый узел дерева</h2>
+      <p data-en-html="In the same <kbd>J</kbd> menu open <strong>Skill Tree</strong> and buy the entry node «Ninja Basics» for <strong>4 points</strong>: <strong>+6 chakra, stamina and health</strong> right away. Points are bought with XP at <strong>10 XP = 1 point</strong>.">В том же меню <kbd>J</kbd> открыть <strong>Skill Tree</strong> и купить входной узел
         «Основа синоби» за <strong>4 очка</strong> навыка: <strong>+6 чакры, стамины и здоровья</strong>
         сразу. Очки покупаются за опыт по курсу <strong>10 опыта = 1 очко</strong>.</p>
-      <p><strong>Что увидите:</strong> пул чакры становится больше, а в меню <kbd>J</kbd> часть строк
+      <p data-en-html="<strong>What you will see:</strong> the chakra pool grows, and some technique rows in the <kbd>J</kbd> menu stop being marked «locked» — tree nodes unlock techniques."><strong>Что увидите:</strong> пул чакры становится больше, а в меню <kbd>J</kbd> часть строк
         техник перестаёт быть помеченной «закрыто» — узлы дерева открывают техники.</p>
-      <p>Подробно: <a href="skills.html#b-core">Ветка «Ядро»</a>.</p>
+      <p data-en-html="Details: <a href=&quot;skills.html#b-core&quot;>Core branch</a>.">Подробно: <a href="skills.html#b-core">Ветка «Ядро»</a>.</p>
     </section>
 
     <section id="step-jutsu">
-      <h2 id="s-step-jutsu">5. Первая техника</h2>
-      <p>Теневой клон — комбо <span class="combo"><kbd>C</kbd><kbd>C</kbd></span> (запись
+      <h2 id="s-step-jutsu" data-en="5. First technique">5. Первая техника</h2>
+      <p data-en-html="Shadow clone — combo <span class=&quot;combo&quot;><kbd>C</kbd><kbd>C</kbd></span> (written <code>11</code>), price <strong>40</strong> chakra; unlocked by a node in the «Clones» branch of the tree. Combat clone: 1 HP, 2 damage, copies equipment.">Теневой клон — комбо <span class="combo"><kbd>C</kbd><kbd>C</kbd></span> (запись
         <code>11</code>), цена <strong>40</strong> чакры; открывается узлом ветки «Клоны» в дереве.
         Боевой клон: 1 HP, урон 2, копирует экипировку.</p>
-      <p><strong>Что увидите:</strong> тень-клон рядом с вами; пока хоть один клон этого вида жив,
+      <p data-en-html="<strong>What you will see:</strong> a shadow clone next to you; while at least one clone of that kind lives, re-summoning is blocked, and after the last one the technique is available again immediately."><strong>Что увидите:</strong> тень-клон рядом с вами; пока хоть один клон этого вида жив,
         повторный призыв закрыт, а после последнего — техника доступна сразу.</p>
-      <p>Подробно: <a href="techniques.html#clones">Теневые клоны</a> и
+      <p data-en-html="Details: <a href=&quot;techniques.html#clones&quot;>Shadow clones</a> and <a href=&quot;skills.html#b-clones&quot;>Clones branch</a>.">Подробно: <a href="techniques.html#clones">Теневые клоны</a> и
         <a href="skills.html#b-clones">Ветка «Клоны»</a>.</p>
     </section>
 
     <section id="step-combo">
-      <h2 id="s-step-combo">6. Как читать комбо</h2>
-      <p>Клавиши — это «печати»: <strong>1</strong> = <kbd>C</kbd>, <strong>2</strong> = <kbd>V</kbd>,
+      <h2 id="s-step-combo" data-en="6. How to read combos">6. Как читать комбо</h2>
+      <p data-en-html="The keys are «seals»: <strong>1</strong> = <kbd>C</kbd>, <strong>2</strong> = <kbd>V</kbd>, <strong>3</strong> = <kbd>B</kbd>. A technique fires <strong>0.75 s</strong> after the last key; holding the last key past the threshold turns the combo into a channel. Mistake — the entered sequence resets without losing chakra.">Клавиши — это «печати»: <strong>1</strong> = <kbd>C</kbd>, <strong>2</strong> = <kbd>V</kbd>,
         <strong>3</strong> = <kbd>B</kbd>. Техника срабатывает через <strong>0,75 с</strong> после
         последней клавиши; удержание последней клавиши дольше порога превращает комбо в канал.
         Ошиблись — набранное сбрасывается без потери чакры.</p>
-      <p><strong>Что увидите:</strong> комбо копится по мере нажатий; каналы работают, пока клавиша
+      <p data-en-html="<strong>What you will see:</strong> the combo builds up with each press; channels work while the key is held, toggles switch on and off with the same combo."><strong>Что увидите:</strong> комбо копится по мере нажатий; каналы работают, пока клавиша
         удержана, стойки включаются и выключаются повторным комбо.</p>
-      <p>Подробно: <a href="index.html#combo">Как читать комбо</a> и
+      <p data-en-html="Details: <a href=&quot;index.html#combo&quot;>How to read combos</a> and <a href=&quot;basics.html#types&quot;>Technique types</a>.">Подробно: <a href="index.html#combo">Как читать комбо</a> и
         <a href="basics.html#types">Типы техник</a>.</p>
     </section>
 
     <section id="step-price">
-      <h2 id="s-step-price">7. Где смотреть цену и КД</h2>
-      <p>Полная таблица всех техник — с ценой, типом и механикой — на странице
+      <h2 id="s-step-price" data-en="7. Where to see price and cooldown">7. Где смотреть цену и КД</h2>
+      <p data-en-html="The full table of all techniques — with price, type and mechanics — is on the <a href=&quot;techniques.html&quot;>Techniques</a> page. Mastery makes unlocked techniques cheaper and faster: up to <strong>−40 % price</strong> and <strong>−40 % cooldown</strong> at the maximum.">Полная таблица всех техник — с ценой, типом и механикой — на странице
         <a href="techniques.html">Техники</a>. Освоение делает уже открытые техники дешевле и
         быстрее: до <strong>−40 % цены</strong> и <strong>−40 % КД</strong> на максимуме.</p>
-      <p><strong>Что увидите:</strong> у каждой строки в меню <kbd>J</kbd> видны комбо и полоска
+      <p data-en-html="<strong>What you will see:</strong> every row in the <kbd>J</kbd> menu shows its combo and mastery bar; the price and cooldown of a specific technique are in its table on the techniques page."><strong>Что увидите:</strong> у каждой строки в меню <kbd>J</kbd> видны комбо и полоска
         освоения; цена и КД конкретной техники — в её таблице на странице техник.</p>
-      <p>Подробно: <a href="mastery.html">Освоение</a>.</p>
+      <p data-en-html="Details: <a href=&quot;mastery.html&quot;>Mastery</a>.">Подробно: <a href="mastery.html">Освоение</a>.</p>
     </section>
 
     <section id="step-next">
-      <h2 id="s-step-next">8. Что дальше</h2>
+      <h2 id="s-step-next" data-en="8. What's next">8. Что дальше</h2>
       <ul>
-        <li><a href="clones.html">Клоны и рабочие</a> — медитация, рабочие смены, походный сундук.</li>
-        <li><a href="modes.html">Сравнение режимов</a> — режимы, стойки и их метрики.</li>
-        <li><a href="items.html">Предметы и рецепты</a> — оружие, броня с бонусами, все 71 рецепт.</li>
-        <li><a href="config.html">Настройки сервера</a> — все ключи <code>naruto-mod.toml</code>.</li>
+        <li><a href="clones.html" data-en="Clones and workers">Клоны и рабочие</a> — <span data-en="meditation, job workers, the supply chest.">медитация, рабочие смены, походный сундук.</span></li>
+        <li><a href="modes.html" data-en="Mode comparison">Сравнение режимов</a> — <span data-en="modes, toggles and their metrics.">режимы, стойки и их метрики.</span></li>
+        <li><a href="items.html" data-en="Items and recipes">Предметы и рецепты</a> — <span data-en="weapons, armor with bonuses, all 71 recipes.">оружие, броня с бонусами, все 71 рецепт.</span></li>
+        <li><a href="config.html" data-en="Server settings">Настройки сервера</a> — <span data-en-html="all <code>naruto-mod.toml</code> keys.">все ключи <code>naruto-mod.toml</code>.</span></li>
       </ul>
       <div class="callout callout--tip">
-        <div class="callout__title">Если коротко</div>
-        <p>Клавиши <kbd>C</kbd> <kbd>V</kbd> <kbd>B</kbd> — это «печати». Комбо из них — техника.
+        <div class="callout__title" data-en="In short">Если коротко</div>
+        <p data-en-html="The keys <kbd>C</kbd> <kbd>V</kbd> <kbd>B</kbd> are «seals». A combo of them is a technique. <kbd>X</kbd> is a dash, <kbd>J</kbd> is the menu. Everything else is progression: XP → skill tree, casts → mastery.">Клавиши <kbd>C</kbd> <kbd>V</kbd> <kbd>B</kbd> — это «печати». Комбо из них — техника.
         <kbd>X</kbd> — рывок, <kbd>J</kbd> — меню. Всё остальное — прогрессия: опыт → дерево скилов,
         касты → освоение.</p>
       </div>
@@ -203,42 +206,43 @@
 <footer class="site-foot">
   <div class="site-foot__inner">
     <div class="site-foot__col">
-      <div class="site-foot__title">Вики</div>
-      <a href="index.html">Обзор</a>
-      <a href="install.html">Установка</a>
-      <a href="basics.html">Основы</a>
-      <a href="techniques.html">Техники</a>
+      <div class="site-foot__title" data-en="Wiki">Вики</div>
+      <a href="index.html" data-en="Overview">Обзор</a>
+      <a href="install.html" data-en="Installation">Установка</a>
+      <a href="basics.html" data-en="Basics">Основы</a>
+      <a href="techniques.html" data-en="Techniques">Техники</a>
     </div>
     <div class="site-foot__col">
-      <div class="site-foot__title">Режимы</div>
-      <a href="modes.html">Сравнение режимов</a>
-      <a href="mode-damage.html">Урон режимов</a>
+      <div class="site-foot__title" data-en="Modes">Режимы</div>
+      <a href="modes.html" data-en="Mode comparison">Сравнение режимов</a>
+      <a href="mode-damage.html" data-en="Mode damage">Урон режимов</a>
     </div>
     <div class="site-foot__col">
-      <div class="site-foot__title">Развитие</div>
-      <a href="clones.html">Клоны и рабочие</a>
-      <a href="skills.html">Дерево скилов</a>
-      <a href="mastery.html">Освоение</a>
+      <div class="site-foot__title" data-en="Progression">Развитие</div>
+      <a href="clones.html" data-en="Clones and workers">Клоны и рабочие</a>
+      <a href="skills.html" data-en="Skill tree">Дерево скилов</a>
+      <a href="mastery.html" data-en="Mastery">Освоение</a>
     </div>
     <div class="site-foot__col">
-      <div class="site-foot__title">Справочник</div>
-      <a href="items.html">Предметы и рецепты</a>
-      <a href="enchantments.html">Зачарования</a>
-      <a href="world.html">Мир и Камуи</a>
-      <a href="structures.html">Постройки</a>
-      <a href="config.html">Настройки</a>
-      <a href="faq.html">Вопросы</a>
+      <div class="site-foot__title" data-en="Reference">Справочник</div>
+      <a href="items.html" data-en="Items and recipes">Предметы и рецепты</a>
+      <a href="enchantments.html" data-en="Enchantments">Зачарования</a>
+      <a href="world.html" data-en="World and Kamui">Мир и Камуи</a>
+      <a href="structures.html" data-en="Structures">Постройки</a>
+      <a href="config.html" data-en="Settings">Настройки</a>
+      <a href="faq.html" data-en="FAQ">Вопросы</a>
     </div>
     <div class="site-foot__col">
-      <div class="site-foot__title">Ссылки</div>
-      <a href="https://github.com/StandarterDF/Naruto-Mod" rel="noopener">Исходники форка</a>
-      <a href="https://github.com/sekwah41/Naruto-Mod" rel="noopener">Оригинал Sekwah</a>
+      <div class="site-foot__title" data-en="Links">Ссылки</div>
+      <a href="https://github.com/StandarterDF/Naruto-Mod" rel="noopener" data-en="Fork sources">Исходники форка</a>
+      <a href="https://github.com/sekwah41/Naruto-Mod" rel="noopener" data-en="Sekwah original">Оригинал Sekwah</a>
     </div>
   </div>
   <div class="site-foot__tail">
-    Naruto Mod 1.9.0 · Minecraft 1.20.1 · Forge 47.1.62. Вики собрана по коду мода; на серверах
-    с изменённым конфигом числа могут отличаться.
-    <div>Обновлено: 26.12.2026</div>
+    <span data-en="Naruto Mod 2.0.0 · Minecraft 1.20.1 · Forge 47.1.62. This wiki is built from the mod code; servers
+    with a changed config may have different numbers.">Naruto Mod 2.0.0 · Minecraft 1.20.1 · Forge 47.1.62. Вики собрана по коду мода; на серверах
+    с изменённым конфигом числа могут отличаться.</span>
+    <div><span data-en="Updated: 30.12.2026">Обновлено: 30.12.2026</span></div>
   </div>
 </footer>
 <!-- FOOT:END -->

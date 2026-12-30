@@ -3,94 +3,97 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Клоны и рабочие: призыв, ИИ, походный сундук — Naruto Mod</title>
+<title data-en="Clones and workers: summoning, AI, supply chest — Naruto Mod">Клоны и рабочие: призыв, ИИ, походный сундук — Naruto Mod</title>
 <meta name="description" content="Теневые и мульти-клоны, медитация и рабочие смены в Naruto Mod для 1.20.1: цены, жизнь, копирование экипировки, ИИ, походный сундук и радиус медитации.">
 <meta name="theme-color" content="#0d0e12">
 <link rel="icon" type="image/png" href="assets/favicon.png">
 <link rel="apple-touch-icon" href="assets/favicon.png">
-<link rel="stylesheet" href="style.css?v=9e6f9d0e">
+<link rel="stylesheet" href="style.css?v=cf790d0f">
 <script src="app.js" defer></script>
 <script src="recipes-data.js" defer></script>
 <script src="craft.js" defer></script>
 </head>
 <body>
-<a class="skip-link" href="#main">К содержимому</a>
+<a class="skip-link" href="#main" data-en="Skip to content">К содержимому</a>
 
 <!-- NAV:START -->
 <header class="site-head">
   <div class="site-head__inner">
     <a class="brand" href="index.html">
       <span class="brand__mark" aria-hidden="true">忍</span>
-      <span>Naruto Mod<span class="brand__sub">1.20.1 / Forge · вики форка</span></span>
+      <span>Naruto Mod<span class="brand__sub" data-en="fork wiki">1.20.1 / Forge · вики форка</span></span>
     </a>
     <span class="site-head__spacer"></span>
-    <a class="head-link" href="techniques.html">Техники</a>
-    <a class="head-link" href="skills.html">Скилы</a>
-    <a class="head-link" href="faq.html">FAQ</a>
+    <a class="head-link" href="techniques.html" data-en="Techniques">Техники</a>
+    <a class="head-link" href="skills.html" data-en="Skills">Скилы</a>
+    <a class="head-link" href="faq.html" data-en="FAQ">FAQ</a>
     <div class="search" id="search">
       <div class="search__field">
         <span class="search__glyph" aria-hidden="true">⌕</span>
-        <input class="search__input" id="search-input" type="search" placeholder="Поиск: клоны, камуи, рецепт…" autocomplete="off" spellcheck="false" aria-label="Поиск по вики">
+        <input class="search__input" id="search-input" type="search" placeholder="Поиск: клоны, камуи, рецепт…" data-en-placeholder="Search: clones, Kamui, recipes…" autocomplete="off" spellcheck="false" aria-label="Поиск по вики" data-en-aria-label="Search the wiki">
         <span class="search__hint">Ctrl K</span>
       </div>
-      <div class="search__panel" id="search-panel" role="listbox" aria-label="Результаты поиска"></div>
+      <div class="search__panel" id="search-panel" role="listbox" aria-label="Результаты поиска" data-en-aria-label="Search results"></div>
     </div>
+    <button class="lang-toggle" id="lang-toggle" type="button" aria-label="Switch language">RU</button>
+    <script src="i18n.js" defer></script>
   </div>
 </header>
 <!-- NAV:END -->
 
 <div class="layout">
   <!-- SIDE:START -->
-<aside class="side" aria-label="Разделы вики">
+<aside class="side" aria-label="Разделы вики" data-en-aria-label="Wiki sections">
     <nav>
       <div class="side__group">
-        <div class="side__label">Старт</div>
-        <a class="side__link" href="start.html">Первые 15 минут</a>
-        <a class="side__link" href="install.html">Установка</a>
-        <a class="side__link" href="get-techniques.html">Как получить технику</a>
-        <a class="side__link" href="index.html">Обзор</a>
+        <div class="side__label" data-en="Start">Старт</div>
+        <a class="side__link" href="start.html" data-en="First 15 minutes">Первые 15 минут</a>
+        <a class="side__link" href="install.html" data-en="Installation">Установка</a>
+        <a class="side__link" href="mods.html" data-en="Which mods">Какие моды</a>
+        <a class="side__link" href="get-techniques.html" data-en="How to get a technique">Как получить технику</a>
+        <a class="side__link" href="index.html" data-en="Overview">Обзор</a>
       </div>
       <div class="side__group">
-        <div class="side__label">Играть</div>
-        <a class="side__link" href="basics.html">Основы</a>
-        <a class="side__link" href="techniques.html">Техники</a>
-        <a class="side__link is-active" href="clones.html" aria-current="page">Клоны и рабочие</a>
+        <div class="side__label" data-en="Play">Играть</div>
+        <a class="side__link" href="basics.html" data-en="Basics">Основы</a>
+        <a class="side__link" href="techniques.html" data-en="Techniques">Техники</a>
+        <a class="side__link is-active" href="clones.html" aria-current="page" data-en="Clones and workers">Клоны и рабочие</a>
       </div>
       <div class="side__group">
-        <div class="side__label">Пути и режимы</div>
-        <a class="side__link" href="modes-sharingan.html">Шаринган</a>
-        <a class="side__link" href="modes-byakugan.html">Бьякуган</a>
-        <a class="side__link" href="modes-rinnegan.html">Риннеган</a>
-        <a class="side__link" href="modes-tenseigan.html">Тенсейган</a>
-        <a class="side__link" href="modes-senrigan.html">Сенриган</a>
-        <a class="side__link" href="modes-dharma.html">Глаз Дхармы</a>
-        <a class="side__link" href="modes.html">Сравнение режимов</a>
-        <a class="side__link" href="mode-damage.html">Урон режимов</a>
+        <div class="side__label" data-en="Paths and modes">Пути и режимы</div>
+        <a class="side__link" href="modes-sharingan.html" data-en="Sharingan">Шаринган</a>
+        <a class="side__link" href="modes-byakugan.html" data-en="Byakugan">Бьякуган</a>
+        <a class="side__link" href="modes-rinnegan.html" data-en="Rinnegan">Риннеган</a>
+        <a class="side__link" href="modes-tenseigan.html" data-en="Tenseigan">Тенсейган</a>
+        <a class="side__link" href="modes-senrigan.html" data-en="Senrigan">Сенриган</a>
+        <a class="side__link" href="modes-dharma.html" data-en="Dharma Eye">Глаз Дхармы</a>
+        <a class="side__link" href="modes.html" data-en="Mode comparison">Сравнение режимов</a>
+        <a class="side__link" href="mode-damage.html" data-en="Mode damage">Урон режимов</a>
       </div>
       <div class="side__group">
-        <div class="side__label">Развитие</div>
-        <a class="side__link" href="skills.html">Дерево скилов</a>
-        <a class="side__link" href="mastery.html">Освоение</a>
+        <div class="side__label" data-en="Progression">Развитие</div>
+        <a class="side__link" href="skills.html" data-en="Skill tree">Дерево скилов</a>
+        <a class="side__link" href="mastery.html" data-en="Mastery">Освоение</a>
       </div>
       <div class="side__group">
-        <div class="side__label">Справочник</div>
-        <a class="side__link" href="items.html">Предметы и рецепты</a>
-        <a class="side__link" href="enchantments.html">Зачарования</a>
-        <a class="side__link" href="world.html">Мир и Камуи</a>
-        <a class="side__link" href="structures.html">Постройки</a>
-        <a class="side__link" href="config.html">Настройки сервера</a>
-        <a class="side__link" href="faq.html">Вопросы</a>
+        <div class="side__label" data-en="Reference">Справочник</div>
+        <a class="side__link" href="items.html" data-en="Items and recipes">Предметы и рецепты</a>
+        <a class="side__link" href="enchantments.html" data-en="Enchantments">Зачарования</a>
+        <a class="side__link" href="world.html" data-en="World and Kamui">Мир и Камуи</a>
+        <a class="side__link" href="structures.html" data-en="Structures">Постройки</a>
+        <a class="side__link" href="config.html" data-en="Server settings">Настройки сервера</a>
+        <a class="side__link" href="faq.html" data-en="FAQ">Вопросы</a>
       </div>
     </nav>
-    <p class="side__note">Версия мода <strong>1.9.0</strong> · Minecraft 1.20.1 · Forge 47.1.62.<br>Числа на страницах — из кода, а не из старых версий.</p>
+    <p class="side__note"><span data-en="Mod version 2.0.0 · Minecraft 1.20.1 · Forge 47.1.62. Numbers on the pages come from the code, not from old versions.">Версия мода <strong>2.0.0</strong> · Minecraft 1.20.1 · Forge 47.1.62.<br>Числа на страницах — из кода, а не из старых версий.</span></p>
   </aside>
 <!-- SIDE:END -->
 
   <main class="doc" id="main">
     <header class="doc__head">
-      <div class="doc__kicker">Игра · призыв</div>
-      <h1>Клоны и рабочие</h1>
-      <p class="doc__lead">
+      <div class="doc__kicker" data-en="Play · summoning">Игра · призыв</div>
+      <h1 data-en="Clones and workers">Клоны и рабочие</h1>
+      <p class="doc__lead" data-en-html="A clone is not «a mob for 30 seconds» but a copy of the caster: it takes the skin, equipment, arrows, effects and even the paper bomb from the hand. A combat clone lives on <strong>one HP</strong> and bets on never taking a hit at all, and a worker is the same clone with <kbd>Shift</kbd> held and a tool in hand, which goes off to work and stacks the loot into the <a href=&quot;#supply&quot;>supply chest</a>.">
         Клон — это не «моб на 30 секунд», а копия кастера: он берёт его скин, экипировку, стрелы,
         эффекты и даже бумажную бомбу из руки. Боевой клон живёт на <strong>одном HP</strong> и делает
         ставку на то, чтобы не получить удар вообще, а рабочий — это тот же клон с зажатым
@@ -98,89 +101,85 @@
         <a href="#supply">походный сундук</a>.
       </p>
       <div class="doc__meta">
-        <span>3 вида клонов</span>
-        <span>Рабочий: 75 чакры, 90 с</span>
-        <span>Клоны не деспавнятся</span>
-        <span>Сундук до 243 слотов</span>
+        <span data-en="3 kinds of clones">3 вида клонов</span>
+        <span data-en="Worker: 75 chakra, 90 s">Рабочий: 75 чакры, 90 с</span>
+        <span data-en="Clones don't despawn">Клоны не деспавнятся</span>
+        <span data-en="Chest up to 243 slots">Сундук до 243 слотов</span>
       </div>
     </header>
 
-    <nav class="page-toc" aria-label="На этой странице">
-      <div class="page-toc__title">На этой странице</div>
+    <nav class="page-toc" aria-label="На этой странице" data-en-aria-label="On this page">
+      <div class="page-toc__title" data-en="On this page">На этой странице</div>
       <ol>
-        <li class="toc-l2"><a href="#kinds">Виды клонов</a></li>
-        <li class="toc-l2"><a href="#inherit">Что копирует клон</a></li>
-        <li class="toc-l3"><a href="#combat">Как он дерётся</a></li>
-        <li class="toc-l3"><a href="#dharma">Дхарма: размер и техники</a></li>
-        <li class="toc-l3"><a href="#life">Смерть, падение, лут</a></li>
-        <li class="toc-l2"><a href="#workers">Рабочие</a></li>
-        <li class="toc-l3"><a href="#jobs">Смены</a></li>
-        <li class="toc-l3"><a href="#work">Как они работают</a></li>
-        <li class="toc-l2"><a href="#supply">Походный сундук</a></li>
-        <li class="toc-l2"><a href="#meditation">Медитация</a></li>
+        <li class="toc-l2"><a href="#kinds" data-en="Clone kinds">Виды клонов</a></li>
+        <li class="toc-l2"><a href="#inherit" data-en="What a clone copies">Что копирует клон</a></li>
+        <li class="toc-l3"><a href="#combat" data-en="How it fights">Как он дерётся</a></li>
+        <li class="toc-l3"><a href="#dharma" data-en="Dharma: size and techniques">Дхарма: размер и техники</a></li>
+        <li class="toc-l3"><a href="#life" data-en="Death, falling, loot">Смерть, падение, лут</a></li>
+        <li class="toc-l2"><a href="#workers" data-en="Workers">Рабочие</a></li>
+        <li class="toc-l3"><a href="#jobs" data-en="Jobs">Смены</a></li>
+        <li class="toc-l3"><a href="#work" data-en="How they work">Как они работают</a></li>
+        <li class="toc-l2"><a href="#supply" data-en="Supply chest">Походный сундук</a></li>
+        <li class="toc-l2"><a href="#meditation" data-en="Meditation">Медитация</a></li>
       </ol>
     </nav>
 
     <section id="kinds">
-      <h2 id="s-kinds">Виды клонов</h2>
-      <p>Все три техники — одно и то же заклинание с разными настройками: отличается цена,
+      <h2 id="s-kinds" data-en="Clone kinds">Виды клонов</h2>
+      <p data-en="All three techniques are the same spell with different settings: the price, the number of clones, the lifetime and their behavior differ. Clones appear in a ring of 1.6 blocks around the caster and immediately get a push in the look direction.">Все три техники — одно и то же заклинание с разными настройками: отличается цена,
         количество клонов, срок жизни и их поведение. Клоны появляются кольцом радиусом 1,6 блока
         вокруг кастера и тут же получают толчок по направлению взгляда.</p>
       <div class="tbl-wrap">
         <table class="tbl">
           <thead>
             <tr>
-              <th>Клон</th><th>Комбо</th><th class="num">Цена</th><th class="num">Клонов</th>
-              <th class="num">Жизнь</th><th class="num">Урон</th><th class="num">Скорость</th>
-              <th class="num">КД</th><th>Печать</th>
+              <th data-en="Clone">Клон</th><th data-en="Combo">Комбо</th><th class="num" data-en="Price">Цена</th><th class="num" data-en="Clones">Клонов</th>
+              <th class="num" data-en="Life">Жизнь</th><th class="num" data-en="Damage">Урон</th><th class="num" data-en="Speed">Скорость</th>
+              <th class="num" data-en="Cooldown">КД</th><th data-en="Seal">Печать</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td><strong>Теневой клон</strong></td>
+              <td><strong data-en="Shadow Clone">Теневой клон</strong></td>
               <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>C</kbd></span></td>
-              <td class="num">40</td><td class="num">1 → 4</td><td class="num">25 с</td>
-              <td class="num">2</td><td class="num">0,3</td><td class="num">presence</td>
-              <td class="muted small">не нужна</td>
+              <td class="num">40</td><td class="num">1 → 4</td><td class="num" data-en="25 s">25 с</td>
+              <td class="num">2</td><td class="num">0.3</td><td class="num">presence</td>
+              <td class="muted small" data-en="not needed">не нужна</td>
             </tr>
             <tr>
-              <td><strong>Мульти-теневой клон</strong></td>
+              <td><strong data-en="Multi Shadow Clone">Мульти-теневой клон</strong></td>
               <td class="nowrap"><span class="combo"><kbd>C</kbd><kbd>C</kbd><kbd>V</kbd><kbd>C</kbd></span></td>
-              <td class="num">80</td><td class="num">4 → 10</td><td class="num">25 с</td>
-              <td class="num">2</td><td class="num">0,3</td><td class="num">presence</td>
-              <td class="gold">1 на каст</td>
+              <td class="num">80</td><td class="num">4 → 10</td><td class="num" data-en="25 s">25 с</td>
+              <td class="num">2</td><td class="num">0.3</td><td class="num">presence</td>
+              <td class="gold" data-en="1 per cast">1 на каст</td>
             </tr>
             <tr>
-              <td><strong>Медитация чакры</strong></td>
-              <td class="nowrap"><span class="muted">меню J</span></td>
-              <td class="num">бесплатно</td><td class="num">2</td><td class="num">5 мин</td>
-              <td class="num">0</td><td class="num">0</td><td class="num">60 с</td>
-              <td class="gold">1 на каст</td>
+              <td><strong data-en="Chakra Meditation">Медитация чакры</strong></td>
+              <td class="nowrap"><span class="muted" data-en="J menu">меню J</span></td>
+              <td class="num" data-en="free">бесплатно</td><td class="num">2</td><td class="num" data-en="5 min">5 мин</td>
+              <td class="num">0</td><td class="num">0</td><td class="num" data-en="60 s">60 с</td>
+              <td class="gold" data-en="1 per cast">1 на каст</td>
             </tr>
           </tbody>
         </table>
       </div>
       <ul>
-        <li><strong>«1 → 4»</strong> — число клонов растёт с <a href="mastery.html">освоением</a>
+        <li data-en-html="<strong>«1 → 4»</strong> — the number of clones grows with the technique's <a href=&quot;mastery.html&quot;>mastery</a>: one at the start, four at full mastery (ten for multi). Random spread exists only for the multi clone: in the «4 or 5» range at the start the number is chosen randomly, and at full mastery the range closes to a single point. The shadow clone gives clones strictly by progress."><strong>«1 → 4»</strong> — число клонов растёт с <a href="mastery.html">освоением</a>
           техники: на старте один, к полному освоению — четыре (у мульти — десять).
           Случайный разброс есть только у мульти-клона: в вилке «4 или 5» на старте число выбирается
           случайно, а к полному освоению вилка смыкается в одну точку. Теневой выдаёт клонов
           строго по прогрессу.</li>
-        <li><strong>Нестабильные копии.</strong> При освоении техники ниже <strong>10 %</strong> часть
+        <li data-en-html="<strong>Unstable copies.</strong> Below <strong>10 %</strong> technique mastery some copies come out unstable: about 15 % are shrunken (chibi-sized), and another ~15 % are rebellious and sometimes ignore the caster. The higher the mastery, the rarer this happens; the meditating pair is never unstable."><strong>Нестабильные копии.</strong> При освоении техники ниже <strong>10 %</strong> часть
           копий выходит нестабильной: около 15 % копий — уменьшенные (чиби-размера), ещё около 15 % —
           бунтующие, которые иногда не слушаются кастера. Чем выше освоение, тем реже это случается;
           медитирующая пара нестабильной не бывает.</li>
-        <li><strong>КД у боевых клонов — не таймер.</strong> Пока жив хоть один клон <em>этой же
-          техники</em>, повторный призыв закрыт (сообщение «Клоны техники ещё живы»); как только
-          исчез последний — техника доступна сразу. У медитации обычный таймер 60 с.</li>
-        <li><strong>Чакра-печать</strong> тратят только мульти-клон и медитация — <strong>одну</strong>
-          за каст, независимо от числа клонов. У медитации на освоении <strong>90 %</strong> печать
-          перестаёт требоваться совсем; мульти-клон платит её всегда. Теневой клон печати не тратит.</li>
-        <li>Креатив не тратит ни чакру, ни печать, и может кастовать без инструмента.</li>
+        <li data-en-html="<strong>The combat clones' cooldown is not a timer.</strong> While at least one clone of <em>the same technique</em> lives, re-summoning is blocked (message «The technique's clones are still alive»); as soon as the last one disappears, the technique is available again immediately. Meditation has a normal 60 s timer."><strong>КД у боевых клонов — не таймер.</strong> Пока жив хоть один клон <em>этой же техники</em>, повторный призыв закрыт (сообщение «Клоны техники ещё живы»); как только исчез последний — техника доступна сразу. У медитации обычный таймер 60 с.</li>
+        <li data-en-html="<strong>Chakra seals</strong> are spent only by the multi clone and meditation — <strong>one</strong> per cast, regardless of the number of clones. At <strong>90 %</strong> mastery meditation stops requiring a seal altogether; the multi clone always pays it. The shadow clone spends no seals."><strong>Чакра-печать</strong> тратят только мульти-клон и медитация — <strong>одну</strong> за каст, независимо от числа клонов. У медитации на освоении <strong>90 %</strong> печать перестаёт требоваться совсем; мульти-клон платит её всегда. Теневой клон печати не тратит.</li>
+        <li data-en="Creative spends neither chakra nor a seal, and can cast without a tool.">Креатив не тратит ни чакру, ни печать, и может кастовать без инструмента.</li>
       </ul>
       <div class="callout callout--warn">
-        <div class="callout__title">Боевые клоны не складываются</div>
-        <p>Presence-gate — по технике: пока жив хоть один клон этой же техники, повторный призыв
+        <div class="callout__title" data-en="Combat clones don't stack">Боевые клоны не складываются</div>
+        <p data-en="The presence gate is per technique: while at least one clone of the same technique lives, re-summoning is blocked. Shadow and multi are different techniques and don't block each other: the caster can have a bodyguard and a squad at the same time. Workers are counted separately: a worker summon only checks living workers.">Presence-gate — по технике: пока жив хоть один клон этой же техники, повторный призыв
           закрыт. Теневой и мульти — разные техники и друг друга не блокируют: у кастера может быть
           и телохранитель, и отряд одновременно. Рабочие считаются отдельно: рабочий призыв проверяет
           только живых рабочих.</p>
@@ -188,52 +187,52 @@
     </section>
 
     <section id="inherit">
-      <h2 id="s-inherit">Что копирует клон</h2>
-      <p>Копирование происходит один раз, в момент призыва. Клон — не «игрок», а моб: скопированные
+      <h2 id="s-inherit" data-en="What a clone copies">Что копирует клон</h2>
+      <p data-en="Copying happens once, at the moment of summoning. A clone is not «a player» but a mob: items copied from the caster's inventory are not spent.">Копирование происходит один раз, в момент призыва. Клон — не «игрок», а моб: скопированные
         предметы из инвентаря кастера не тратятся.</p>
       <div class="tbl-wrap">
         <table class="tbl">
           <thead>
-            <tr><th>Что</th><th>Как работает</th></tr>
+            <tr><th data-en="What">Что</th><th data-en="How it works">Как работает</th></tr>
           </thead>
           <tbody>
             <tr>
-              <td>Скин</td>
-              <td>Тот же скин, что у кастера, включая худую/широкую модель. Если игрок не в сети —
+              <td data-en="Skin">Скин</td>
+              <td data-en="The same skin as the caster's, including the slim/wide model. If the player is offline, the default skin for their UUID is used.">Тот же скин, что у кастера, включая худую/широкую модель. Если игрок не в сети —
                 берётся скин по умолчанию для его UUID.</td>
             </tr>
             <tr>
-              <td>Экипировка</td>
-              <td>Обе руки и все четыре слота брони. Копии помечены «не выпадать»: убить клона, чтобы
+              <td data-en="Equipment">Экипировка</td>
+              <td data-en="Both hands and all four armor slots. Copies are marked «don't drop»: you can't kill a clone to take its diamond chestplate off.">Обе руки и все четыре слота брони. Копии помечены «не выпадать»: убить клона, чтобы
                 снять с него алмазный нагрудник, нельзя.</td>
             </tr>
             <tr>
-              <td>Стрелы</td>
-              <td>Тип берётся из первой найденной стопки стрел, количество — сумма <em>всех</em> стрел
+              <td data-en="Arrows">Стрелы</td>
+              <td data-en="The type is taken from the first arrow stack found, the count is the sum of <em>all</em> arrows in the inventory. It is a copy: the caster doesn't lose their arrows. Every bow or crossbow shot reduces the clone's stock; when out of arrows — the clone disappears.">Тип берётся из первой найденной стопки стрел, количество — сумма <em>всех</em> стрел
                 в инвентаре. Это копия: кастер свои стрелы не теряет. Каждый выстрел лука или
                 арбалета уменьшает запас клона; когда стрел не осталось — клон исчезает.</td>
             </tr>
             <tr>
-              <td>Эффекты</td>
-              <td>Все активные эффекты с тем же усилителем и остатком времени — и полезные, и
+              <td data-en="Effects">Эффекты</td>
+              <td data-en="All active effects with the same amplifier and remaining time — both useful and harmful. A clone of a poisoned caster will be poisoned too.">Все активные эффекты с тем же усилителем и остатком времени — и полезные, и
                 вредные. Клон отравленного кастера тоже будет отравлен.</td>
             </tr>
             <tr>
-              <td>Щит (левая рука)</td>
-              <td>Клон держит щит поднятым, пока у него есть цель и он не стреляет. Для бойца с 1 HP
+              <td data-en="Shield (off hand)">Щит (левая рука)</td>
+              <td data-en="The clone holds the shield up while it has a target and is not shooting. For a 1 HP fighter this is the only way to survive a hit — the shield goes up in advance, not in response to a hit.">Клон держит щит поднятым, пока у него есть цель и он не стреляет. Для бойца с 1 HP
                 это единственный способ пережить удар — щит поднимается заранее, а не в ответ на
                 попадание.</td>
             </tr>
             <tr>
-              <td>Дальнобойное оружие (правая рука)</td>
-              <td>Лук, арбалет или трезубец. Клон сам подходит, стреляет и убирает оружие, если цель
+              <td data-en="Ranged weapon (main hand)">Дальнобойное оружие (правая рука)</td>
+              <td data-en="Bow, crossbow or trident. The clone approaches, shoots and puts the weapon away if the target comes closer than <strong>3 blocks</strong>. Charging: bow — 20 ticks, crossbow — 25 ticks (Quick Charge speeds it up), trident — 10 ticks. A trident is a weapon, not ammunition: it is not consumed.">Лук, арбалет или трезубец. Клон сам подходит, стреляет и убирает оружие, если цель
                 подошла ближе <strong>3 блоков</strong>. Зарядка: лук — 20 тиков, арбалет — 25 тиков
                 (Quick Charge ускоряет), трезубец — 10 тиков. Трезубец — оружие, а не боеприпас: он
                 не расходуется.</td>
             </tr>
             <tr>
-              <td>Бумажная бомба (любая рука)</td>
-              <td>Клон помечается взрывным: когда он гибнет от удара, то взрывается. Радиус — как у
+              <td data-en="Paper bomb (any hand)">Бумажная бомба (любая рука)</td>
+              <td data-en-html="The clone is marked explosive: when it dies from a hit, it explodes. The radius is the same as the bomb's (default 4, key <code>paperBombExplosionRadius</code>), blocks are not broken. The bomb itself is not spent from the caster — it is only a «mark» of style.">Клон помечается взрывным: когда он гибнет от удара, то взрывается. Радиус — как у
                 самой бомбы (по умолчанию 4, ключ <code>paperBombExplosionRadius</code>), блоки не
                 ломаются. Сама бомба у кастера не тратится — это только «метка» стиля.</td>
             </tr>
@@ -241,178 +240,178 @@
         </table>
       </div>
       <div class="callout callout--note">
-        <div class="callout__title">Зачарования клона работают</div>
-        <p>Лук применяет Power, Flame и Punch; арбалет — Multishot, Piercing и Quick Charge; стрелы
+        <div class="callout__title" data-en="The clone's enchantments work">Зачарования клона работают</div>
+        <p data-en="The bow applies Power, Flame and Punch; the crossbow — Multishot, Piercing and Quick Charge; arrows keep their effects (tipped, spectral). A trident keeps Impaling, Channeling and Loyalty, but a trident returning via Loyalty is not caught by the clone — only players can pick projectiles up mid-flight.">Лук применяет Power, Flame и Punch; арбалет — Multishot, Piercing и Quick Charge; стрелы
           сохраняют свои эффекты (зельевые, спектральные). Трезубец сохраняет Impaling, Channeling и
           Loyalty, но вернувшийся по Loyalty трезубец клон не поймает — подхватывать снаряды на лету
           умеют только игроки.</p>
       </div>
 
-      <h3 id="combat">Как он дерётся</h3>
-      <p>Клон не ищет врагов сам — он защищает кастера и отвечает на обиды. Но враждебные мобы,
+      <h3 id="combat" data-en="How it fights">Как он дерётся</h3>
+      <p data-en-html="The clone doesn't hunt enemies on its own — it protects the caster and answers grievances. But hostile mobs hunting the player now see the clone as an equal target and come at it themselves (the <code>mobsTargetClones</code> config option), and the clone answers such a target before the first hit. There are five reasons to fight, and they can work at the same time:">Клон не ищет врагов сам — он защищает кастера и отвечает на обиды. Но враждебные мобы,
         которые охотятся на игрока, теперь видят клона равноправной целью и идут на него сами
         (опция <code>mobsTargetClones</code> конфига), а клон отвечает на такую цель до первого
         удара. Есть пять поводов вступить в бой, и работать они могут одновременно:</p>
       <ol>
-        <li><strong>Клона ударили</strong> — отвечает обидчику.</li>
-        <li><strong>Моб выбрал клона целью</strong> — клон отвечает ещё до первого удара по себе
+        <li data-en-html="<strong>The clone was hit</strong> — it answers the attacker."><strong>Клона ударили</strong> — отвечает обидчику.</li>
+        <li data-en-html="<strong>A mob picked the clone as a target</strong> — the clone answers before the first hit on itself (radius 24 blocks, line of sight only)."><strong>Моб выбрал клона целью</strong> — клон отвечает ещё до первого удара по себе
           (радиус 24 блока, только по прямой видимости).</li>
-        <li><strong>Моб выбрал кастера целью</strong> — клон атакует, ещё до первого удара по кастеру.
+        <li data-en-html="<strong>A mob picked the caster as a target</strong> — the clone attacks before the first hit on the caster. This catches zombies, skeletons and creepers that came at the caster on their own, and ignores a cow the caster accidentally bumped into."><strong>Моб выбрал кастера целью</strong> — клон атакует, ещё до первого удара по кастеру.
           Это ловит зомби, скелетов и криперов, которые сами пошли на кастера, и не реагирует на
           корову, которую кастер случайно задел.</li>
-        <li><strong>Кастера ранили</strong> — клон бросается на того, кто ударил.</li>
-        <li><strong>Кастер ударил</strong> — клон помогает добить его цель.</li>
+        <li data-en-html="<strong>The caster was hurt</strong> — the clone jumps on whoever hit them."><strong>Кастера ранили</strong> — клон бросается на того, кто ударил.</li>
+        <li data-en-html="<strong>The caster attacked</strong> — the clone helps finish the target."><strong>Кастер ударил</strong> — клон помогает добить его цель.</li>
       </ol>
-      <p>Раз в 10–20 тиков клон сам сканирует мобов в радиусе 16 блоков вокруг кастера и берёт
+      <p data-en="Every 10–20 ticks the clone scans mobs within 16 blocks of the caster itself and takes the closest one, but only while there is a reason. For workers a target chosen by someone else doesn't count — they only answer whoever hit them.">Раз в 10–20 тиков клон сам сканирует мобов в радиусе 16 блоков вокруг кастера и берёт
         ближайшего, но только пока повод есть. У рабочих цель по чужому выбору не проходит — они
         отвечают только тому, кто ударил их самих.</p>
 
-      <h3 id="modes">Режимы кастера и клоны</h3>
-      <p>Стойки кастера читаются клонами: боевые наследуют форму, рабочие — ускорение.</p>
+      <h3 id="modes" data-en="Caster modes and clones">Режимы кастера и клоны</h3>
+      <p data-en="The caster's stances are read by the clones: combat clones inherit the shape, workers — the haste.">Стойки кастера читаются клонами: боевые наследуют форму, рабочие — ускорение.</p>
       <ul>
-        <li><strong>Боевой клон получает бонусы формы:</strong> Гудодама-форма — +3…4,5 к урону и
+        <li data-en-html="<strong>The combat clone gets the shape bonuses:</strong> Gudodama Form — +3…4.5 damage and its incoming absorption (15…30 %), Otsutsuki Will — the mode's shape damage percentage (<code>ModePower</code>, +100 % by default) also lands on clones, guard 20 instead of 10; worker work speed under the Will grows by 30…50 %."><strong>Боевой клон получает бонусы формы:</strong> Гудодама-форма — +3…4,5 к урону и
           её поглощение входящего (15…30 %), Воля Ооцуцуки — режимный процент урона формы
           (<code>ModePower</code>, +100 % по умолчанию) ложится и на клонов, guard 20 вместо 10;
           скорость работы рабочих под Волей растёт на 30…50 %.</li>
-        <li><strong>Самехада-клоук</strong> (режим по тегу на мече): боевые клоны получают пять
+        <li data-en-html="<strong>Samehada Cloak</strong> (mode by a sword tag): combat clones get the caster's five effects via <code>shareEffects</code>, workers get +25…40 % work speed (<code>samehada_feeding</code>), movement speed from the caster and step; <code>ModeStepAssist</code> recognizes the cloak by the sword in hand."><strong>Самехада-клоук</strong> (режим по тегу на мече): боевые клоны получают пять
           эффектов кастера через <code>shareEffects</code>, рабочие — +25…40 % к работе
           (<code>samehada_feeding</code>), скорость движения от кастера и шаг; <code>ModeStepAssist</code>
           узнаёт клоук по мечу в руке.</li>
-        <li><strong>Клоны делят стойку кастера и утомляют её:</strong> каждый живой боевой клон рядом
+        <li data-en-html="<strong>Clones share the caster's stance and tire it:</strong> every living combat clone nearby (up to 64 blocks, except meditating ones) speeds up the strain growth of all held modes — and exactly the same share speeds up the mastery of what is held, so the extra strain is paid for by extra practice. Strain cap 35 % (<code>cloneModeStrainMaxPercent</code>), turned off by <code>cloneModeStrainEnabled</code>."><strong>Клоны делят стойку кастера и утомляют её:</strong> каждый живой боевой клон рядом
           (до 64 блоков, кроме медитирующих) ускоряет рост содержания всех удерживаемых режимов — и
           ровно та же доля ускоряет освоение того, что держится, так что дополнительное утомление
           оплачено дополнительной практикой. Кап нагрузки 35 %
           (<code>cloneModeStrainMaxPercent</code>), выключается <code>cloneModeStrainEnabled</code>.</li>
-        <li><strong>Шаг вверх общий:</strong> клоны кастера ходят с той же высотой шага, что и кастер
+        <li data-en-html="<strong>The step-up is shared:</strong> the caster's clones walk with the same step height as the caster (Gates 1–2 — +1 block, 3rd — +1.5, 4th and above — +2)."><strong>Шаг вверх общий:</strong> клоны кастера ходят с той же высотой шага, что и кастер
           (врата 1–2 — +1 блок, 3-и — +1,5, 4-е и выше — +2).</li>
       </ul>
 
-      <h3 id="dharma">Дхарма: размер и активные техники</h3>
-      <p>При открытом Глазе Дхармы клон умеет расти и кастовать Дхарма-техники кастера:</p>
+      <h3 id="dharma" data-en="Dharma: size and active techniques">Дхарма: размер и активные техники</h3>
+      <p data-en="With the Dharma Eye open the clone can grow and cast the caster's Dharma techniques:">При открытом Глазе Дхармы клон умеет расти и кастовать Дхарма-техники кастера:</p>
       <ul>
-        <li><strong>Клон-увеличение.</strong> Враг в 4,5 блока больше не нужен: если кастер увеличен,
+        <li data-en-html="<strong>Clone growth.</strong> An enemy within 4.5 blocks is no longer needed: if the caster is enlarged, the clone keeps that size and follows size changes while it lasts; with a normal or shrunken caster — it shrinks to 0.65. The clone's model scales with its hitbox. The 200-tick duration matches the 200 cooldown, the price is 6 chakra from the clone's pool. The numbers are the same: +10 % damage and knockback enlarged, 15 % evasion small."><strong>Клон-увеличение.</strong> Враг в 4,5 блока больше не нужен: если кастер увеличен,
           клон держит его размер и следует за сменой размера во время действия; при обычном или
           уменьшенном кастере — сжимается до 0,65. Модель клона масштабируется вместе с хитбоксом.
           Длительность 200 тиков совпадает с КД 200, цена — 6 чакры из пула клона. Числа прежние:
           +10 % урона и толчок у увеличенного, 15 % уклонения у малого.</li>
-        <li><strong>Коллапс брони и Чёрный стержень.</strong> Клоны кастуют их при открытом Глазе
+        <li data-en-html="<strong>Armour Collapse and Black Rod.</strong> Clones cast them with the Dharma Eye open and the <code>armor_collapse</code> / <code>black_rod_throw</code> nodes learned: prices 25/20 chakra from the clone's pool, cooldowns 15/6 s and 20/8 s. Collapse is weaker on clones: damage 2× the target's former armour and only 10 % of armour is removed per cast (the gear stays). Black Rod: 8→24 + 1→1.5 % max HP, stun up to 10.5 s."><strong>Коллапс брони и Чёрный стержень.</strong> Клоны кастуют их при открытом Глазе
           Дхармы и изученных узлах <code>armor_collapse</code> / <code>black_rod_throw</code>: цены
           25/20 чакры из пула клона, КД 15/6 с и 20/8 с. Коллапс у клонов слабее: урон
           2× бывшая броня цели и снимается только 10 % брони за каст (экипировка остаётся).
           Чёрный стержень: 8→24 + 1→1,5 % макс. HP, пин до 10,5 с.</li>
       </ul>
 
-      <h3 id="life">Смерть, падение, лут</h3>
+      <h3 id="life" data-en="Death, falling, loot">Смерть, падение, лут</h3>
       <dl class="kv">
-        <dt>Здоровье</dt>
-        <dd>Боевой клон — <strong>1 HP</strong>: любой непокрытый удар его «попает». Рабочий —
+        <dt data-en="Health">Здоровье</dt>
+        <dd data-en-html="A combat clone has <strong>1 HP</strong>: any uncovered hit «lands». A worker has <strong>4 HP</strong> so it can fight back and carry the loot home.">Боевой клон — <strong>1 HP</strong>: любой непокрытый удар его «попает». Рабочий —
           <strong>4 HP</strong>, чтобы успеть огрызнуться и донести добычу.</dd>
-        <dt>Падение</dt>
-        <dd>Урон от падения гасится, пока высота не больше <strong>10 блоков</strong>. Выше — клон
+        <dt data-en="Falling">Падение</dt>
+        <dd data-en-html="Fall damage is canceled while the height is not more than <strong>10 blocks</strong>. Above that — the clone breaks like a normal mob.">Урон от падения гасится, пока высота не больше <strong>10 блоков</strong>. Выше — клон
           разбивается, как обычный моб.</dd>
-        <dt>Смерть</dt>
-        <dd>Облако дыма и звук исчезновения, без трупа и без лута. Взрывной клон (с бумажной бомбой)
+        <dt data-en="Death">Смерть</dt>
+        <dd data-en="A smoke cloud and a disappearance sound, no corpse and no loot. An explosive clone (with a paper bomb) additionally explodes. Chakra hunger and running out of arrows don't cause an explosion — the clone just disappears.">Облако дыма и звук исчезновения, без трупа и без лута. Взрывной клон (с бумажной бомбой)
           дополнительно взрывается. Голод по чакре и кончившиеся стрелы взрыва не дают — клон просто
           исчезает.</dd>
-        <dt>Деспавн</dt>
-        <dd>Выключен: клон не исчезнет, даже если кастер уйдёт далеко. Срок жизни — абсолютный
+        <dt data-en="Despawn">Деспавн</dt>
+        <dd data-en="Off: the clone won't disappear even if the caster goes far away. The lifetime is an absolute deadline in game time: all copies of one summon disappear together, even those that stood outside the radius and never ticked. The exception is meditating clones: they don't disappear in Kamui, but in the normal world when the caster changes dimension or goes beyond 1024 blocks the pair dissolves.">Выключен: клон не исчезнет, даже если кастер уйдёт далеко. Срок жизни — абсолютный
           дедлайн по игровому времени: все копии одного призыва исчезают вместе, даже те, что стояли
           вне радиуса и не тикали. Исключение — медитирующие клоны: в Камуи не исчезают, а в обычном
           мире при уходе кастера в другое измерение или дальше 1024 блоков пара растворяется.</dd>
-        <dt>Лут</dt>
-        <dd>Клон подбирает <strong>любой</strong> предмет с земли в радиусе 8 блоков — гол подбора
+        <dt data-en="Loot">Лут</dt>
+        <dd data-en-html="The clone picks up <strong>any</strong> item from the ground within 8 blocks — the pickup goal outranks fighting, following and working, so it goes for loot even while fighting. Drops from kills (its own and others') are taken instantly, before they even land on the ground. Everything collected goes into the owner's supply chest. <strong>But only after you learn the supply chest technique</strong>: before that the clone picks up nothing at all, and the loot stays on the ground (otherwise it would heap it into a chest you can't open yet).">Клон подбирает <strong>любой</strong> предмет с земли в радиусе 8 блоков — гол подбора
           стоит выше боя, следования и работы, поэтому он сходит за лутом, даже если дерётся.
           Дропы с убийств (своих и чужих) забираются мгновенно, ещё до того, как упадут на землю.
           Всё собранное уходит в походный сундук владельца. <strong>Но только после того, как ты
           изучишь технику походного сундука</strong>: до этого клон вообще ничего не подбирает, и
           лут остаётся лежать на земле (иначе он бы сгребал его в сундук, который тебе ещё нечем
           открыть).</dd>
-        <dt>Опыт</dt>
-        <dd>Убийство, совершённое клоном, отдаёт опыт владельцу, а не оставляет орбы на месте.</dd>
+        <dt data-en="XP">Опыт</dt>
+        <dd data-en="A kill made by a clone gives the XP to the owner instead of leaving orbs on the spot.">Убийство, совершённое клоном, отдаёт опыт владельцу, а не оставляет орбы на месте.</dd>
       </dl>
     </section>
 
     <section id="workers">
-      <h2 id="s-workers">Рабочие</h2>
-      <p>Рабочий — это режим призыва, а не отдельная техника: зажимаешь <kbd>Shift</kbd> в момент каста
+      <h2 id="s-workers" data-en="Workers">Рабочие</h2>
+      <p data-en-html="A worker is a summoning mode, not a separate technique: hold <kbd>Shift</kbd> at the moment of casting any clone combo. No catalyst items: no chakra seal is spent for a worker summon at all.">Рабочий — это режим призыва, а не отдельная техника: зажимаешь <kbd>Shift</kbd> в момент каста
         любого комбо клонов. Никаких предметов-катализаторов: чакра-печать за рабочий призыв не
         тратится вовсе.</p>
       <div class="tbl-wrap">
         <table class="tbl tbl--compact">
           <thead>
-            <tr><th>Что</th><th>Как</th></tr>
+            <tr><th data-en="What">Что</th><th data-en="How">Как</th></tr>
           </thead>
           <tbody>
-            <tr><td>Цена</td><td><strong>75 чакры</strong> за призыв (со скидкой освоения), независимо
+            <tr><td data-en="Price">Цена</td><td data-en-html="<strong>75 chakra</strong> per summon (with the mastery discount), regardless of the technique"><strong>75 чакры</strong> за призыв (со скидкой освоения), независимо
               от техники</td></tr>
-            <tr><td>Сколько выходит</td><td>Столько, сколько дала бы сама техника: теневой —
+            <tr><td data-en="How many come out">Сколько выходит</td><td data-en="As many as the technique itself gives: shadow — 1 → 4 with mastery, multi — 4 → 10">Столько, сколько дала бы сама техника: теневой —
               1 → 4 по освоению, мульти — 4 → 10</td></tr>
-            <tr><td>Жизнь</td><td><strong>90 секунд</strong> у всех рабочих</td></tr>
-            <tr><td>Инструмент</td><td>Обязателен в основной руке: кирка, топор, меч, мотыга или
+            <tr><td data-en="Lifetime">Жизнь</td><td data-en-html="<strong>90 seconds</strong> for all workers"><strong>90 секунд</strong> у всех рабочих</td></tr>
+            <tr><td data-en="Tool">Инструмент</td><td data-en="Required in the main hand: pickaxe, axe, sword, hoe or fishing rod. Without it the cast refuses and no chakra is spent">Обязателен в основной руке: кирка, топор, меч, мотыга или
               удочка. Без него каст отказывается и чакра не тратится</td></tr>
-            <tr><td>Узел дерева</td><td>Каждая смена открывается отдельным узлом
+            <tr><td data-en="Tree node">Узел дерева</td><td data-en-html="Each job unlocks with its own node (<code>worker:farm</code>, <code>worker:mine</code>, <code>worker:chop</code>, <code>worker:hunt</code>, <code>worker:fish</code>). Not learned — message «job locked» and the cast is canceled">Каждая смена открывается отдельным узлом
               (<code>worker:farm</code>, <code>worker:mine</code>, <code>worker:chop</code>,
               <code>worker:hunt</code>, <code>worker:fish</code>). Не изучен — сообщение «смена
               закрыта» и каст отменён</td></tr>
-            <tr><td>КД</td><td>Presence-gate, как у боевых: пока жив хоть один рабочий этого кастера,
+            <tr><td data-en="Cooldown">КД</td><td data-en="Presence-gate, like combat: while at least one worker of this caster lives, summoning is blocked">Presence-gate, как у боевых: пока жив хоть один рабочий этого кастера,
               призыв закрыт</td></tr>
-            <tr><td>Печати</td><td>Не нужны: медитация — не рабочий, а остальные клоны печати и так не
+            <tr><td data-en="Seals">Печати</td><td data-en="Not needed: meditation is not a worker, and the other clones don't require seals anyway">Не нужны: медитация — не рабочий, а остальные клоны печати и так не
               требуют</td></tr>
           </tbody>
         </table>
       </div>
       <div class="callout callout--tip">
-        <div class="callout__title">Медитация — всегда медитация</div>
-        <p>Шифт не превращает медитирующего клона в рабочего: он в любом случае садится. Инструмент
+        <div class="callout__title" data-en="Meditation is always meditation">Медитация — всегда медитация</div>
+        <p data-en="Shift doesn't turn a meditating clone into a worker: it sits down either way. The tool is needed for combat combos — it's a way to send them not into the fight but to work.">Шифт не превращает медитирующего клона в рабочего: он в любом случае садится. Инструмент
           нужен именно для боевых комбо — это способ отправить их не в бой, а на работу.</p>
       </div>
 
-      <h3 id="jobs">Смены</h3>
-      <p>Смена читается по предмету в <strong>основной</strong> руке в момент призыва. Инструмент
+      <h3 id="jobs" data-en="Jobs">Смены</h3>
+      <p data-en-html="The job is read from the item in the <strong>main</strong> hand at the moment of summoning. The tool stays in the worker's hand, and in the off hand it takes a «showcase» of torches. A fishing rod is a separate profession: the <code>labour_fish</code> node unlocks only the fisher, and vice versa, no other job accepts a rod.">Смена читается по предмету в <strong>основной</strong> руке в момент призыва. Инструмент
         остаётся у рабочего в руке, а во вторую руку он берёт «витрину» факелов. Удочка — отдельная
         профессия: узел <code>labour_fish</code> открывает только рыбака, и наоборот, ни одна другая
         смена удочку не принимает.</p>
       <div class="tbl-wrap">
         <table class="tbl">
           <thead>
-            <tr><th>Смена</th><th>Инструмент</th><th>Узел</th><th>Что делает</th></tr>
+            <tr><th data-en="Job">Смена</th><th data-en="Tool">Инструмент</th><th data-en="Node">Узел</th><th data-en="What it does">Что делает</th></tr>
           </thead>
           <tbody>
             <tr>
-              <td><strong>Земледелец</strong></td>
-              <td>Мотыга</td>
+              <td><strong data-en="Farmer">Земледелец</strong></td>
+              <td data-en="Hoe">Мотыга</td>
               <td class="mono">worker:farm</td>
-              <td>Срезает спелые культуры (<code>#minecraft:crops</code>) и сразу засевает грядку
+              <td data-en-html="Harvests ripe crops (<code>#minecraft:crops</code>) and immediately replants the plot. Fields after it stay working, not trampled.">Срезает спелые культуры (<code>#minecraft:crops</code>) и сразу засевает грядку
                 заново. Поля после него остаются рабочими, а не вытоптанными.</td>
             </tr>
             <tr>
-              <td><strong>Шахтёр</strong></td>
-              <td>Кирка</td>
+              <td><strong data-en="Miner">Шахтёр</strong></td>
+              <td data-en="Pickaxe">Кирка</td>
               <td class="mono">worker:mine</td>
-              <td>Ищет <strong>только руды</strong> (<code>forge:ores</code>), учитывая тир кирки:
+              <td data-en-html="Looks for <strong>ores only</strong> (<code>forge:ores</code>), respecting the pickaxe tier: it won't take diamond ore with a stone pickaxe. Digs out buried ore by breaking the stone in front of it. The tool wears down.">Ищет <strong>только руды</strong> (<code>forge:ores</code>), учитывая тир кирки:
                 каменной алмазную руду не возьмёт. Закопанную руду достаёт, пробивая камень перед
                 собой. Инструмент изнашивается.</td>
             </tr>
             <tr>
-              <td><strong>Лесоруб</strong></td>
-              <td>Топор</td>
+              <td><strong data-en="Lumberjack">Лесоруб</strong></td>
+              <td data-en="Axe">Топор</td>
               <td class="mono">worker:chop</td>
-              <td>Валит ствол целиком — от нижнего бревна вверх, до 128 брёвен на дерево. Если к
+              <td data-en="Fells the trunk whole — from the bottom log upward, up to 128 logs per tree. If leaves block the way to the trunk, it chops the blocking leaves first.">Валит ствол целиком — от нижнего бревна вверх, до 128 брёвен на дерево. Если к
                 стволу не подойти из-за листвы, сначала срубает мешающие листья.</td>
             </tr>
             <tr>
-              <td><strong>Охотник</strong></td>
-              <td>Меч</td>
+              <td><strong data-en="Hunter">Охотник</strong></td>
+              <td data-en="Sword">Меч</td>
               <td class="mono">worker:hunt</td>
-              <td>Охотится на животных в радиусе 16 блоков и собирает дикие плоды: спелую
+              <td data-en="Hunts animals within 16 blocks and collects wild produce: ripe sweet berries and melons. Wheat and other crops are left alone — that's the farmer's job.">Охотится на животных в радиусе 16 блоков и собирает дикие плоды: спелую
                 сладкую ягоду и арбузы. Пшеницу и прочие культуры не трогает — это работа
                 земледельца.</td>
             </tr>
             <tr>
-              <td><strong>Рыбак</strong></td>
-              <td>Удочка</td>
+              <td><strong data-en="Fisher">Рыбак</strong></td>
+              <td data-en="Fishing rod">Удочка</td>
               <td class="mono">worker:fish</td>
-              <td>Ищет открытую воду рядом с постом, забрасывает удочку и тянет улов по обычной
+              <td data-en="Looks for open water near the post, casts the rod and pulls the catch by the normal fishing table — fish, gear and scrolls together. Each catch costs the rod 1 durability; a broken rod ends the shift. Works only near water: in a field or underground the worker just wanders.">Ищет открытую воду рядом с постом, забрасывает удочку и тянет улов по обычной
                 таблице рыбалки — вместе с рыбой, снастями и свитками. За каждый улов удочка теряет
                 1 прочность; сломанная удочка завершает смену. Работает только у воды: в поле или
                 под землёй рабочий просто бродит.</td>
@@ -420,27 +419,27 @@
           </tbody>
         </table>
       </div>
-      <p class="small muted">Волков, белых медведей, коз и лам охотник не трогает: они кусаются, а
+      <p class="small muted" data-en="The hunter leaves wolves, polar bears, goats and llamas alone: they bite, and a worker is not a fighter. Tamed pets of others are off the list too.">Волков, белых медведей, коз и лам охотник не трогает: они кусаются, а
         рабочий не боец. Приручённые чужие питомцы тоже вне списка.</p>
 
-      <h3 id="work">Как они работают</h3>
+      <h3 id="work" data-en="How they work">Как они работают</h3>
       <ul>
-        <li><strong>Ищут вокруг себя</strong>, а не вокруг точки призыва: цель — ближайший подходящий
+        <li data-en-html="<strong>They look around themselves</strong>, not around the summoning point: the target is the closest suitable block within their search radius (farmer — 8, miner — 12, lumberjack — 24, hunter — 16, fisher — 12 over water, ±3 vertically)."><strong>Ищут вокруг себя</strong>, а не вокруг точки призыва: цель — ближайший подходящий
           блок в своём радиусе поиска (земледелец — 8, шахтёр — 12, лесоруб — 24, охотник — 16,
           рыбак — 12 по воде, по вертикали ±3).</li>
-        <li><strong>Берут по одному блоку за 6 тиков</strong>: ствол падает бревно за бревном, а не
+        <li data-en-html="<strong>They take one block per 6 ticks</strong>: the trunk falls log by log, it doesn't vanish whole in one tick."><strong>Берут по одному блоку за 6 тиков</strong>: ствол падает бревно за бревном, а не
           исчезает целиком за один тик.</li>
-        <li><strong>Бронируют цель</strong>: пока рабочий занят деревом или жилой, второй рабочий
+        <li data-en-html="<strong>They reserve the target</strong>: while a worker is busy with a tree or an ore vein, a second worker looks elsewhere. Two lumberjacks won't chop one tree."><strong>Бронируют цель</strong>: пока рабочий занят деревом или жилой, второй рабочий
           ищет другое место. Два лесоруба не станут рубить одно дерево.</li>
-        <li><strong>Бросают недостижимое</strong>: если рабочий не может подойти к блоку около
+        <li data-en-html="<strong>They drop unreachable targets</strong>: if a worker can't reach a block for about a second, it leaves it for 15 seconds and looks elsewhere. Completely unreachable targets are not picked in the first place."><strong>Бросают недостижимое</strong>: если рабочий не может подойти к блоку около
           секунды, он оставляет его на 15 секунд и ищет другое место. Совсем недостижимые цели
           не выбираются заранее.</li>
-        <li><strong>Гуляют сами</strong>: когда рядом работы нет, рабочий бродит вокруг в радиусе
+        <li data-en-html="<strong>They wander on their own</strong>: when there's no work nearby, the worker roams within 8 blocks instead of standing still."><strong>Гуляют сами</strong>: когда рядом работы нет, рабочий бродит вокруг в радиусе
           8 блоков, а не стоит столбом.</li>
-        <li><strong>Ставят факелы</strong>: если стало темно, рабочий тратит факел из «витрины» и
+        <li data-en-html="<strong>They place torches</strong>: if it gets dark, the worker spends a torch from the «showcase» and lights up the tunnel or clearing so mobs don't spawn there. The torch stock is taken from the caster's inventory at summoning time (like arrows — as a copy)."><strong>Ставят факелы</strong>: если стало темно, рабочий тратит факел из «витрины» и
           освещает тоннель или вырубку, чтобы там не завелись мобы. Запас факелов снимается с
           инвентаря кастера в момент призыва (как стрелы — копией).</li>
-        <li><strong>Стойки кастера ускоряют смену</strong>: <code>WorkerHaste</code> раз в секунду
+        <li data-en-html="<strong>The caster's stances speed up the job</strong>: <code>WorkerHaste</code> reads the caster's stances once a second — work speed (Gates +5…+68 %, lightning 25+25·m, Six Paths 40+35·m, Perfect Cloak 30+30·m, tailed 15+15·m, chakra cloak 10+10·m, Will 30+20·m, seals 10+8·m and 15+12·m, Sage 20+15·m, Samehada Cloak 25+15·m; cap <strong>300 %</strong>) and movement speed (cap ×1.75). Job timings (mining, pause between blocks, the hunter's hit, the rod cast) scale through <code>hasteTicks</code>; the worker also gets the stance's step height. Susanoo and Kagutsuchi don't speed up work. Turned off by <code>workerModeHasteEnabled</code>."><strong>Стойки кастера ускоряют смену</strong>: <code>WorkerHaste</code> раз в секунду
           читает стойки кастера — скорость работы (Врата +5…+68 %, молния 25+25·m, Шесть Путей
           40+35·m, Совершенный плащ 30+30·m, хвостатый 15+15·m, чакра-плащ 10+10·m, Воля 30+20·m,
           печати 10+8·m и 15+12·m, Сага 20+15·m, Самехада-клоук 25+15·m; кап <strong>300 %</strong>)
@@ -450,8 +449,8 @@
           <code>workerModeHasteEnabled</code>.</li>
       </ul>
       <div class="callout callout--note">
-        <div class="callout__title">Куда идёт добыча</div>
-        <p>Всё, что рабочий сломал и собрал, уходит напрямую в <a href="#supply">походный сундук</a>
+        <div class="callout__title" data-en="Where the loot goes">Куда идёт добыча</div>
+        <p data-en-html="Everything a worker breaks and collects goes straight into the owner's <a href=&quot;#supply&quot;>supply chest</a> — <strong>but only after the caster learned the chest technique</strong>. Until then (and if the chest is full or the owner is offline) the loot sits in the worker's bag and is handed out when the clone disappears (by timer or by a hit). Loot is never «lost» halfway: it is either in the chest or in the bag.">Всё, что рабочий сломал и собрал, уходит напрямую в <a href="#supply">походный сундук</a>
           владельца — но <strong>только после того, как кастер изучил технику сундука</strong>. Пока
           её нет (а также если сундук переполнен или владелец не в сети), добыча лежит в мешке
           рабочего и выдаётся, когда клон исчезает (по таймеру или от удара). Лут никогда не
@@ -460,92 +459,98 @@
     </section>
 
     <section id="supply">
-      <h2 id="s-supply">Походный сундук</h2>
-      <p>Личное хранилище, которое живёт <strong>в данных игрока</strong>, а не в мире: его нельзя
+      <h2 id="s-supply" data-en="Supply chest">Походный сундук</h2>
+      <p data-en-html="A personal storage that lives <strong>in the player data</strong>, not in the world: you can't lose it, forget it in an unloaded chunk, or «find» someone else's with a command. It opens with the technique <span class=&quot;combo&quot;><kbd>V</kbd><kbd>B</kbd><kbd>C</kbd><kbd>V</kbd><kbd>C</kbd></span> (combo <code>23121</code>) — free and without a chat cast.">Личное хранилище, которое живёт <strong>в данных игрока</strong>, а не в мире: его нельзя
         потерять, забыть в неразгруженном чанке или «найти» чужой командой. Открывается техникой
         <span class="combo"><kbd>V</kbd><kbd>B</kbd><kbd>C</kbd><kbd>V</kbd><kbd>C</kbd></span> (комбо <code>23121</code>) —
         бесплатно и без каста в чате.</p>
       <div class="tbl-wrap">
         <table class="tbl tbl--compact">
           <thead>
-            <tr><th>Свойство</th><th>Значение</th></tr>
+            <tr><th data-en="Property">Свойство</th><th data-en="Value">Значение</th></tr>
           </thead>
           <tbody>
-            <tr><td>Стартовый размер</td><td>27 слотов (три ряда)</td></tr>
-            <tr><td>Максимум</td><td>243 слота — сундук растёт рядом на 9 слотов, когда всё
+            <tr><td data-en="Starting size">Стартовый размер</td><td data-en="27 slots (three rows)">27 слотов (три ряда)</td></tr>
+            <tr><td data-en="Maximum">Максимум</td><td data-en="243 slots — the chest grows next to it by 9 slots when everything is filled">243 слота — сундук растёт рядом на 9 слотов, когда всё
               заполнено</td></tr>
-            <tr><td>Стаки</td><td>до <strong>256</strong> предметов в слоте (у обычных контейнеров —
+            <tr><td data-en="Stacks">Стаки</td><td data-en-html="up to <strong>256</strong> items per slot (normal containers hold 64)">до <strong>256</strong> предметов в слоте (у обычных контейнеров —
               64)</td></tr>
-            <tr><td>Прокрутка</td><td>Окно всегда трёхрядное; всё, что выше, достаётся прокруткой,
+            <tr><td data-en="Scrolling">Прокрутка</td><td data-en="The window is always three rows tall; everything above it is reached by scrolling, the window shape doesn't «jump» as it grows">Окно всегда трёхрядное; всё, что выше, достаётся прокруткой,
               форма окна не «прыгает» при росте</td></tr>
-            <tr><td>Ручной ввод</td><td><strong>Запрещён</strong>: положить в сундук ничего нельзя —
+            <tr><td data-en="Manual input">Ручной ввод</td><td data-en-html="<strong>Forbidden</strong>: you can't put anything into the chest — neither by hand nor by shift-click from the inventory. Only «take», shift-move within your own inventory and drop are allowed"><strong>Запрещён</strong>: положить в сундук ничего нельзя —
               ни рукой, ни шифт-кликом из инвентаря. Разрешены только «взять», shift-перенос
               внутри своего инвентаря и выброс</td></tr>
-            <tr><td>Shift и сортировка</td><td>Пока в открытом окне зажат Shift, сетка <strong>стоит
+            <tr><td data-en="Shift and sorting">Shift и сортировка</td><td data-en-html="While Shift is held in the open window, the grid <strong>stays put</strong>: taking doesn't reshuffle the contents, a worker's report doesn't sort, an emptied slot stays as an icon with a <code>0</code> badge. Release Shift (or close the window) — sorting and compaction run immediately. The key state comes from the client in a packet">Пока в открытом окне зажат Shift, сетка <strong>стоит
               на месте</strong>: взятие не пересортировывает содержимое, доклад рабочего не сортирует,
               опустевший слот остаётся иконкой с бейджем <code>0</code>. Отпустил Shift (или закрыл
               окно) — сортировка и уплотнение срабатывают сразу. Состояние клавиши идёт с клиента
               пакетом</td></tr>
-            <tr><td>Что кладут</td><td>Только клоны: рабочие — свою добычу, а любой клон — подобранный
+            <tr><td data-en="What gets deposited">Что кладут</td><td data-en-html="Only clones: workers — their loot, and any clone — picked-up loot and drops from kills. <strong>And only after you learn the chest technique itself</strong>: before that clones pick up nothing, the loot lies on the ground. Taking from the chest into the hand is a normal stack — up to 64">Только клоны: рабочие — свою добычу, а любой клон — подобранный
               лут и дропы с убийств. <strong>И только после того, как ты изучишь саму технику
               сундука</strong>: до этого клоны ничего не подбирают, лут лежит на земле. Из сундука в
               руку берётся обычный стак — до 64</td></tr>
-            <tr><td>Где хранится</td><td>В NBT игрока рядом с чакрой и освоением: переживает
+            <tr><td data-en="Where it is stored">Где хранится</td><td data-en="In the player's NBT next to chakra and mastery: it survives death, logging out and dimension changes">В NBT игрока рядом с чакрой и освоением: переживает
               смерть, выход из игры и смену измерения</td></tr>
           </tbody>
         </table>
       </div>
-      <p class="small muted">Смысл «только на выдачу» простой: сундук — это ящик доставки рабочих, а
+      <p class="small muted" data-en="The «withdraw only» idea is simple: the chest is a delivery box for workers, not a second inventory. But you can't overfill it with «backpack junk», and there's always room for loot.">Смысл «только на выдачу» простой: сундук — это ящик доставки рабочих, а
         не второй инвентарь. Зато переполнить его «мусором из рюкзака» нельзя, и место всегда
         найдётся под добычу.</p>
     </section>
 
     <section id="meditation">
-      <h2 id="s-meditation">Медитация</h2>
-      <p>Медитирующий клон — единственный, кто вообще не двигается и не дерётся: руки пустые,
+      <h2 id="s-meditation" data-en="Meditation">Медитация</h2>
+      <p data-en="The meditating clone is the only one that doesn't move or fight at all: empty hands, no equipment or effects copied, zero damage and speed. It sits where it was placed and works as a «battery».">Медитирующий клон — единственный, кто вообще не двигается и не дерётся: руки пустые,
         экипировка и эффекты не копируются, урон и скорость нулевые. Он садится там, где его
         поставили, и работает «батарейкой».</p>
       <div class="tbl-wrap">
         <table class="tbl">
           <thead>
-            <tr><th>Параметр</th><th class="num">Значение</th><th>Комментарий</th></tr>
+            <tr><th data-en="Parameter">Параметр</th><th class="num" data-en="Value">Значение</th><th data-en="Comment">Комментарий</th></tr>
           </thead>
           <tbody>
             <tr>
-              <td>Клонов за каст</td><td class="num">2</td>
-              <td>Всегда ровно два, независимо от освоения.</td>
+              <td data-en="Clones per cast">Клонов за каст</td><td class="num">2</td>
+              <td data-en="Always exactly two, regardless of mastery.">Всегда ровно два, независимо от освоения.</td>
             </tr>
             <tr>
-              <td>Приток чакры</td><td class="num">+0,2/тик за клона</td>
-              <td>Пока клон в радиусе линка. В Режиме Мудреца тот же приток идёт в сенин-ману.</td>
+              <td data-en="Chakra recovery">Восстановление чакры</td><td class="num" data-en="1 % → 3 % of max/s">1 % → 3 % максимума/с</td>
+              <td data-en="Linear with the mastery of «Chakra Concentration» and of meditation itself, wherever the pair stands. One surviving clone gives half of the pair.">Линейно по освоению «Концентрации чакры» и самой медитации, где бы пара ни
+                стояла. Один уцелевший клон даёт половину пары.</td>
             </tr>
             <tr>
-              <td>Ёмкость чакры</td><td class="num">+50 за клона</td>
-              <td>Тоже пока клон в радиусе. Клон ушёл или исчез — бонус снимается в тот же тик.</td>
+              <td data-en="Chakra capacity">Ёмкость чакры</td><td class="num" data-en="+25 → +100 per clone">+25 → +100 за клона</td>
+              <td data-en-html="Grows with the same mastery; the ceiling is <code>cloneChakraCapacityCap</code> (200). Paid for each living clone, wherever it stands.">Растёт по тому же освоению; потолок — <code>cloneChakraCapacityCap</code> (200).
+                Платится за каждого живого клона, где бы он ни стоял.</td>
             </tr>
             <tr>
-              <td>Радиус линка</td><td class="num">8 → 512 блоков</td>
-              <td>Растёт по кубу освоения: 8 + (максимум − 8) × m³. До 512 блоков — это 32 чанка.</td>
+              <td data-en="Link radius">Радиус линка</td><td class="num" data-en="50 → 512 blocks">50 → 512 блоков</td>
+              <td data-en-html="Grows by m<sup>1.5</sup>: 50 + 462 × m<sup>1.5</sup>. Up to 512 blocks is 32 chunks. The radius only matters for the ×3 charging and ×2 cooldown.">Растёт по m<sup>1,5</sup>: 50 + 462 × m<sup>1,5</sup>. До 512 блоков — это 32 чанка.
+                Радиус нужен только для ×3 зарядки и ×2 КД.</td>
             </tr>
             <tr>
-              <td>Ускорение КД</td><td class="num">×2</td>
-              <td>Каждый медитирующий клон в радиусе добавляет лишний тик в отсчёт КД техник —
-                кулдауны идут вдвое быстрее.</td>
+              <td data-en="«Chakra Concentration»">«Концентрация чакры»</td><td class="num">×3</td>
+              <td data-en="Holding the chakra charge within the pair's radius works three times faster.">Удержание заряда чакры в радиусе пары идёт втрое быстрее.</td>
             </tr>
             <tr>
-              <td>Пассив вне радиуса</td><td class="num">+25 за клона</td>
-              <td>На освоении от 95 %: клон, ушедший из радиуса, всё равно даёт ёмкость (+50), но
-                уже без притока чакры.</td>
+              <td data-en="Cooldown acceleration">Ускорение КД</td><td class="num">×2</td>
+              <td data-en="Within the pair's radius technique cooldowns run twice as fast.">В радиусе пары кулдауны техник идут вдвое быстрее.</td>
+            </tr>
+            <tr>
+              <td data-en="Self-training">Самообучение</td><td class="num" data-en="very slowly">очень медленно</td>
+              <td data-en="A living pair levels both techniques on its own; fully — only while it actually restores chakra.">Живая пара сама качает обе техники; полноценно — пока реально восстанавливает
+                чакру.</td>
             </tr>
           </tbody>
         </table>
       </div>
-      <p>Радиус считается не поиском сущностей, а «регистрацией» клона: каждый медитирующий клон
+      <p data-en="The radius is computed not by searching entities but by «registration» of the clone: each meditating clone marks itself at the caster with its coordinates and dimension. That's why the link works across many chunks, but breaks when the clone's chunk unloads — an unloaded clone never feeds. The caster's death dispels available meditating clones: the «new» player is left without new meditations.">Радиус считается не поиском сущностей, а «регистрацией» клона: каждый медитирующий клон
         сам отмечается у кастера со своими координатами и измерением. Поэтому линк работает через
         много чанков, но рвётся, когда чанк клона выгружается — выгруженный клон вечно не кормит.
         Смерть кастера развеивает доступных медитирующих клонов: новых медитаций у «нового» игрока
         не остаётся.</p>
-      <p class="small muted">Медитация — самая долгая техника мода (пара живёт 5 минут, до 10 на
+      <p class="small muted" data-en="Meditation is the mod's longest technique (the pair lives 5 minutes, up to 10 at full mastery) and the only one that keeps a normal cooldown after a presence-gate cancel: 60 seconds. The seal is needed up to 90 % mastery.">Медитация — самая долгая техника мода (пара живёт 5 минут, до 10 на
         полном освоении) и единственная, у кого после отмены presence-gate остался обычный КД:
         60 секунд. Печать нужна до 90 % освоения.</p>
     </section>
@@ -556,42 +561,43 @@
 <footer class="site-foot">
   <div class="site-foot__inner">
     <div class="site-foot__col">
-      <div class="site-foot__title">Вики</div>
-      <a href="index.html">Обзор</a>
-      <a href="install.html">Установка</a>
-      <a href="basics.html">Основы</a>
-      <a href="techniques.html">Техники</a>
+      <div class="site-foot__title" data-en="Wiki">Вики</div>
+      <a href="index.html" data-en="Overview">Обзор</a>
+      <a href="install.html" data-en="Installation">Установка</a>
+      <a href="basics.html" data-en="Basics">Основы</a>
+      <a href="techniques.html" data-en="Techniques">Техники</a>
     </div>
     <div class="site-foot__col">
-      <div class="site-foot__title">Режимы</div>
-      <a href="modes.html">Сравнение режимов</a>
-      <a href="mode-damage.html">Урон режимов</a>
+      <div class="site-foot__title" data-en="Modes">Режимы</div>
+      <a href="modes.html" data-en="Mode comparison">Сравнение режимов</a>
+      <a href="mode-damage.html" data-en="Mode damage">Урон режимов</a>
     </div>
     <div class="site-foot__col">
-      <div class="site-foot__title">Развитие</div>
-      <a href="clones.html">Клоны и рабочие</a>
-      <a href="skills.html">Дерево скилов</a>
-      <a href="mastery.html">Освоение</a>
+      <div class="site-foot__title" data-en="Progression">Развитие</div>
+      <a href="clones.html" data-en="Clones and workers">Клоны и рабочие</a>
+      <a href="skills.html" data-en="Skill tree">Дерево скилов</a>
+      <a href="mastery.html" data-en="Mastery">Освоение</a>
     </div>
     <div class="site-foot__col">
-      <div class="site-foot__title">Справочник</div>
-      <a href="items.html">Предметы и рецепты</a>
-      <a href="enchantments.html">Зачарования</a>
-      <a href="world.html">Мир и Камуи</a>
-      <a href="structures.html">Постройки</a>
-      <a href="config.html">Настройки</a>
-      <a href="faq.html">Вопросы</a>
+      <div class="site-foot__title" data-en="Reference">Справочник</div>
+      <a href="items.html" data-en="Items and recipes">Предметы и рецепты</a>
+      <a href="enchantments.html" data-en="Enchantments">Зачарования</a>
+      <a href="world.html" data-en="World and Kamui">Мир и Камуи</a>
+      <a href="structures.html" data-en="Structures">Постройки</a>
+      <a href="config.html" data-en="Settings">Настройки</a>
+      <a href="faq.html" data-en="FAQ">Вопросы</a>
     </div>
     <div class="site-foot__col">
-      <div class="site-foot__title">Ссылки</div>
-      <a href="https://github.com/StandarterDF/Naruto-Mod" rel="noopener">Исходники форка</a>
-      <a href="https://github.com/sekwah41/Naruto-Mod" rel="noopener">Оригинал Sekwah</a>
+      <div class="site-foot__title" data-en="Links">Ссылки</div>
+      <a href="https://github.com/StandarterDF/Naruto-Mod" rel="noopener" data-en="Fork sources">Исходники форка</a>
+      <a href="https://github.com/sekwah41/Naruto-Mod" rel="noopener" data-en="Sekwah original">Оригинал Sekwah</a>
     </div>
   </div>
   <div class="site-foot__tail">
-    Naruto Mod 1.9.0 · Minecraft 1.20.1 · Forge 47.1.62. Вики собрана по коду мода; на серверах
-    с изменённым конфигом числа могут отличаться.
-    <div>Обновлено: 26.12.2026</div>
+    <span data-en="Naruto Mod 2.0.0 · Minecraft 1.20.1 · Forge 47.1.62. This wiki is built from the mod code; servers
+    with a changed config may have different numbers.">Naruto Mod 2.0.0 · Minecraft 1.20.1 · Forge 47.1.62. Вики собрана по коду мода; на серверах
+    с изменённым конфигом числа могут отличаться.</span>
+    <div><span data-en="Updated: 30.12.2026">Обновлено: 30.12.2026</span></div>
   </div>
 </footer>
 <!-- FOOT:END -->

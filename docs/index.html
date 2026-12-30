@@ -3,98 +3,101 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Naruto Mod — вики (Minecraft 1.20.1 / Forge)</title>
-<meta name="description" content="Вики форка Sekwah's Naruto Mod для Minecraft 1.20.1 / Forge: техники на комбинациях клавиш, чакра и стамина, теневые клоны и рабочие, дерево скилов, освоение, карманное измерение Камуи. Все числа сверены с кодом версии 1.9.0.">
+<title data-en="Naruto Mod — wiki (Minecraft 1.20.1 / Forge)">Naruto Mod — вики (Minecraft 1.20.1 / Forge)</title>
+<meta name="description" content="Вики форка Sekwah's Naruto Mod для Minecraft 1.20.1 / Forge: техники на комбинациях клавиш, чакра и стамина, теневые клоны и рабочие, дерево скилов, освоение, карманное измерение Камуи. Все числа сверены с кодом версии 2.0.0.">
 <meta name="theme-color" content="#0d0e12">
 <link rel="icon" type="image/png" href="assets/favicon.png">
 <link rel="apple-touch-icon" href="assets/favicon.png">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Naruto Mod — вики (Minecraft 1.20.1 / Forge)">
-<meta property="og:description" content="Техники, клоны, дерево скилов и освоение — по коду версии 1.9.0.">
+<meta property="og:description" content="Техники, клоны, дерево скилов и освоение — по коду версии 2.0.0.">
 <meta property="og:image" content="assets/narutologo.png">
-<link rel="stylesheet" href="style.css?v=9e6f9d0e">
+<link rel="stylesheet" href="style.css?v=cf790d0f">
 <script src="app.js" defer></script>
 <script src="recipes-data.js" defer></script>
 <script src="craft.js" defer></script>
 </head>
 <body>
-<a class="skip-link" href="#main">К содержимому</a>
+<a class="skip-link" href="#main" data-en="Skip to content">К содержимому</a>
 
 <!-- NAV:START -->
 <header class="site-head">
   <div class="site-head__inner">
     <a class="brand" href="index.html">
       <span class="brand__mark" aria-hidden="true">忍</span>
-      <span>Naruto Mod<span class="brand__sub">1.20.1 / Forge · вики форка</span></span>
+      <span>Naruto Mod<span class="brand__sub" data-en="fork wiki">1.20.1 / Forge · вики форка</span></span>
     </a>
     <span class="site-head__spacer"></span>
-    <a class="head-link" href="techniques.html">Техники</a>
-    <a class="head-link" href="skills.html">Скилы</a>
-    <a class="head-link" href="faq.html">FAQ</a>
+    <a class="head-link" href="techniques.html" data-en="Techniques">Техники</a>
+    <a class="head-link" href="skills.html" data-en="Skills">Скилы</a>
+    <a class="head-link" href="faq.html" data-en="FAQ">FAQ</a>
     <div class="search" id="search">
       <div class="search__field">
         <span class="search__glyph" aria-hidden="true">⌕</span>
-        <input class="search__input" id="search-input" type="search" placeholder="Поиск: клоны, камуи, рецепт…" autocomplete="off" spellcheck="false" aria-label="Поиск по вики">
+        <input class="search__input" id="search-input" type="search" placeholder="Поиск: клоны, камуи, рецепт…" data-en-placeholder="Search: clones, Kamui, recipes…" autocomplete="off" spellcheck="false" aria-label="Поиск по вики" data-en-aria-label="Search the wiki">
         <span class="search__hint">Ctrl K</span>
       </div>
-      <div class="search__panel" id="search-panel" role="listbox" aria-label="Результаты поиска"></div>
+      <div class="search__panel" id="search-panel" role="listbox" aria-label="Результаты поиска" data-en-aria-label="Search results"></div>
     </div>
+    <button class="lang-toggle" id="lang-toggle" type="button" aria-label="Switch language">RU</button>
+    <script src="i18n.js" defer></script>
   </div>
 </header>
 <!-- NAV:END -->
 
 <div class="layout">
   <!-- SIDE:START -->
-<aside class="side" aria-label="Разделы вики">
+<aside class="side" aria-label="Разделы вики" data-en-aria-label="Wiki sections">
     <nav>
       <div class="side__group">
-        <div class="side__label">Старт</div>
-        <a class="side__link" href="start.html">Первые 15 минут</a>
-        <a class="side__link" href="install.html">Установка</a>
-        <a class="side__link" href="get-techniques.html">Как получить технику</a>
-        <a class="side__link is-active" href="index.html" aria-current="page">Обзор</a>
+        <div class="side__label" data-en="Start">Старт</div>
+        <a class="side__link" href="start.html" data-en="First 15 minutes">Первые 15 минут</a>
+        <a class="side__link" href="install.html" data-en="Installation">Установка</a>
+        <a class="side__link" href="mods.html" data-en="Which mods">Какие моды</a>
+        <a class="side__link" href="get-techniques.html" data-en="How to get a technique">Как получить технику</a>
+        <a class="side__link is-active" href="index.html" aria-current="page" data-en="Overview">Обзор</a>
       </div>
       <div class="side__group">
-        <div class="side__label">Играть</div>
-        <a class="side__link" href="basics.html">Основы</a>
-        <a class="side__link" href="techniques.html">Техники</a>
-        <a class="side__link" href="clones.html">Клоны и рабочие</a>
+        <div class="side__label" data-en="Play">Играть</div>
+        <a class="side__link" href="basics.html" data-en="Basics">Основы</a>
+        <a class="side__link" href="techniques.html" data-en="Techniques">Техники</a>
+        <a class="side__link" href="clones.html" data-en="Clones and workers">Клоны и рабочие</a>
       </div>
       <div class="side__group">
-        <div class="side__label">Пути и режимы</div>
-        <a class="side__link" href="modes-sharingan.html">Шаринган</a>
-        <a class="side__link" href="modes-byakugan.html">Бьякуган</a>
-        <a class="side__link" href="modes-rinnegan.html">Риннеган</a>
-        <a class="side__link" href="modes-tenseigan.html">Тенсейган</a>
-        <a class="side__link" href="modes-senrigan.html">Сенриган</a>
-        <a class="side__link" href="modes-dharma.html">Глаз Дхармы</a>
-        <a class="side__link" href="modes.html">Сравнение режимов</a>
-        <a class="side__link" href="mode-damage.html">Урон режимов</a>
+        <div class="side__label" data-en="Paths and modes">Пути и режимы</div>
+        <a class="side__link" href="modes-sharingan.html" data-en="Sharingan">Шаринган</a>
+        <a class="side__link" href="modes-byakugan.html" data-en="Byakugan">Бьякуган</a>
+        <a class="side__link" href="modes-rinnegan.html" data-en="Rinnegan">Риннеган</a>
+        <a class="side__link" href="modes-tenseigan.html" data-en="Tenseigan">Тенсейган</a>
+        <a class="side__link" href="modes-senrigan.html" data-en="Senrigan">Сенриган</a>
+        <a class="side__link" href="modes-dharma.html" data-en="Dharma Eye">Глаз Дхармы</a>
+        <a class="side__link" href="modes.html" data-en="Mode comparison">Сравнение режимов</a>
+        <a class="side__link" href="mode-damage.html" data-en="Mode damage">Урон режимов</a>
       </div>
       <div class="side__group">
-        <div class="side__label">Развитие</div>
-        <a class="side__link" href="skills.html">Дерево скилов</a>
-        <a class="side__link" href="mastery.html">Освоение</a>
+        <div class="side__label" data-en="Progression">Развитие</div>
+        <a class="side__link" href="skills.html" data-en="Skill tree">Дерево скилов</a>
+        <a class="side__link" href="mastery.html" data-en="Mastery">Освоение</a>
       </div>
       <div class="side__group">
-        <div class="side__label">Справочник</div>
-        <a class="side__link" href="items.html">Предметы и рецепты</a>
-        <a class="side__link" href="enchantments.html">Зачарования</a>
-        <a class="side__link" href="world.html">Мир и Камуи</a>
-        <a class="side__link" href="structures.html">Постройки</a>
-        <a class="side__link" href="config.html">Настройки сервера</a>
-        <a class="side__link" href="faq.html">Вопросы</a>
+        <div class="side__label" data-en="Reference">Справочник</div>
+        <a class="side__link" href="items.html" data-en="Items and recipes">Предметы и рецепты</a>
+        <a class="side__link" href="enchantments.html" data-en="Enchantments">Зачарования</a>
+        <a class="side__link" href="world.html" data-en="World and Kamui">Мир и Камуи</a>
+        <a class="side__link" href="structures.html" data-en="Structures">Постройки</a>
+        <a class="side__link" href="config.html" data-en="Server settings">Настройки сервера</a>
+        <a class="side__link" href="faq.html" data-en="FAQ">Вопросы</a>
       </div>
     </nav>
-    <p class="side__note">Версия мода <strong>1.9.0</strong> · Minecraft 1.20.1 · Forge 47.1.62.<br>Числа на страницах — из кода, а не из старых версий.</p>
+    <p class="side__note"><span data-en="Mod version 2.0.0 · Minecraft 1.20.1 · Forge 47.1.62. Numbers on the pages come from the code, not from old versions.">Версия мода <strong>2.0.0</strong> · Minecraft 1.20.1 · Forge 47.1.62.<br>Числа на страницах — из кода, а не из старых версий.</span></p>
   </aside>
 <!-- SIDE:END -->
 
   <main class="doc" id="main">
     <header class="doc__head">
-      <div class="doc__kicker">Вики форка · Naruto Mod</div>
-      <h1>Чакра, печати и клоны в Minecraft 1.20.1</h1>
-      <p class="doc__lead">
+      <div class="doc__kicker" data-en="Fork wiki · Naruto Mod">Вики форка · Naruto Mod</div>
+      <h1 data-en="Chakra, seals and clones in Minecraft 1.20.1">Чакра, печати и клоны в Minecraft 1.20.1</h1>
+      <p class="doc__lead" data-en-html="This is a port of <strong>Sekwah's Naruto Mod</strong> to Minecraft 1.20.1 / Forge 47.1.62. Techniques here are cast with <strong>key sequences</strong> (combos of C, V and B), each one spends chakra or stamina, and shadow clones copy the caster's fighting style — up to shields, bows and paper bombs. Progression follows: the <a href=&quot;skills.html&quot;>skill tree</a> bought with skill points (earned from XP) unlocks the techniques and passives themselves, while <a href=&quot;mastery.html&quot;>mastery</a> makes unlocked techniques cheaper and faster with every cast.">
         Это порт <strong>Sekwah's Naruto Mod</strong> на Minecraft 1.20.1 / Forge 47.1.62.
         Техники здесь набираются <strong>последовательностью клавиш</strong> (комбо из C, V и B),
         каждая тратит чакру или стамину, а теневые клоны копируют стиль боя кастера — вплоть до щита,
@@ -103,181 +106,181 @@
         техники дешевле и быстрее от каждого каста.
       </p>
       <div class="doc__meta">
-        <span>Версия форка: 1.9.0</span>
+        <span data-en="Fork version: 2.0.0">Версия форка: 2.0.0</span>
         <span>Minecraft 1.20.1</span>
         <span>Forge 47.1.62</span>
-        <span>172 техники в реестре</span>
-        <span>355 узлов дерева скилов</span>
-        <span>71 рецепт</span>
+        <span data-en="172 techniques in the registry">172 техники в реестре</span>
+        <span data-en="355 skill tree nodes">355 узлов дерева скилов</span>
+        <span data-en="71 recipes">71 рецепт</span>
       </div>
     </header>
 
     <section id="scenarios">
-      <h2 id="s-scenarios">Сценарии: выберите свой путь</h2>
+      <h2 id="s-scenarios" data-en="Scenarios: pick your path">Сценарии: выберите свой путь</h2>
       <div class="cols">
         <div class="panel">
-          <div class="panel__title">Я только поставил мод</div>
-          <p>Мод стоит, но техники не кастуются? Включите ниндзя-режим и повторите первые шаги.</p>
+          <div class="panel__title" data-en="I just installed the mod">Я только поставил мод</div>
+          <p data-en="Mod is in, but techniques won't cast? Turn on ninja mode and repeat the first steps.">Мод стоит, но техники не кастуются? Включите ниндзя-режим и повторите первые шаги.</p>
           <p>
-            <a href="install.html#client">Установка</a> ·
-            <a href="basics.html#ninja">Ниндзя-режим</a> ·
-            <a href="start.html">Первые 15 минут</a>
+            <a href="install.html#client" data-en="Installation">Установка</a> ·
+            <a href="basics.html#ninja" data-en="Ninja mode">Ниндзя-режим</a> ·
+            <a href="start.html" data-en="First 15 minutes">Первые 15 минут</a>
           </p>
         </div>
         <div class="panel">
-          <div class="panel__title">Хочу первую технику</div>
-          <p>Купите первый узел дерева и вызовите своего первого клона.</p>
+          <div class="panel__title" data-en="I want my first technique">Хочу первую технику</div>
+          <p data-en="Buy the first tree node and summon your first clone.">Купите первый узел дерева и вызовите своего первого клона.</p>
           <p>
-            <a href="skills.html#b-core">Ветка «Ядро»</a> ·
-            <a href="techniques.html#clones">Теневые клоны</a> ·
-            <a href="start.html">Первые 15 минут</a>
+            <a href="skills.html#b-core" data-en="Core branch">Ветка «Ядро»</a> ·
+            <a href="techniques.html#clones" data-en="Shadow clones">Теневые клоны</a> ·
+            <a href="start.html" data-en="First 15 minutes">Первые 15 минут</a>
           </p>
         </div>
         <div class="panel">
-          <div class="panel__title">Не понимаю комбо</div>
-          <p>Разберитесь, как <kbd>C</kbd>, <kbd>V</kbd> и <kbd>B</kbd> складываются в технику.</p>
+          <div class="panel__title" data-en="Combos confuse me">Не понимаю комбо</div>
+          <p data-en-html="Learn how <kbd>C</kbd>, <kbd>V</kbd> and <kbd>B</kbd> combine into a technique.">Разберитесь, как <kbd>C</kbd>, <kbd>V</kbd> и <kbd>B</kbd> складываются в технику.</p>
           <p>
-            <a href="#combo">Как читать комбо</a> ·
-            <a href="basics.html#types">Типы техник</a> ·
-            <a href="techniques.html">Техники</a>
+            <a href="#combo" data-en="How to read combos">Как читать комбо</a> ·
+            <a href="basics.html#types" data-en="Technique types">Типы техник</a> ·
+            <a href="techniques.html" data-en="Techniques">Техники</a>
           </p>
         </div>
         <div class="panel">
-          <div class="panel__title">Хочу глаз или режим</div>
-          <p>Додзюцу и Режим Мудреца: что открывается и чем это кормится.</p>
+          <div class="panel__title" data-en="I want an eye or a mode">Хочу глаз или режим</div>
+          <p data-en="Dojutsu and Sage Mode: what unlocks and what feeds them.">Додзюцу и Режим Мудреца: что открывается и чем это кормится.</p>
           <p>
-            <a href="techniques.html#dojutsu">Додзюцу</a> ·
-            <a href="techniques.html#senjutsu">Режим Мудреца</a> ·
-            <a href="modes.html">Сравнение режимов</a>
+            <a href="techniques.html#dojutsu" data-en="Dojutsu">Додзюцу</a> ·
+            <a href="techniques.html#senjutsu" data-en="Sage Mode">Режим Мудреца</a> ·
+            <a href="modes.html" data-en="Mode comparison">Сравнение режимов</a>
           </p>
         </div>
       </div>
     </section>
 
-    <nav class="page-toc" aria-label="На этой странице">
-      <div class="page-toc__title">На этой странице</div>
+    <nav class="page-toc" aria-label="На этой странице" data-en-aria-label="On this page">
+      <div class="page-toc__title" data-en="On this page">На этой странице</div>
       <ol>
-        <li class="toc-l2"><a href="#scenarios">Сценарии</a></li>
-        <li class="toc-l2"><a href="#start">С чего начать</a></li>
-        <li class="toc-l2"><a href="#how">Как это работает</a></li>
-        <li class="toc-l2"><a href="#keys">Клавиши</a></li>
-        <li class="toc-l2"><a href="#combo">Как читать комбо</a></li>
-        <li class="toc-l2"><a href="#map">Карта вики</a></li>
+        <li class="toc-l2"><a href="#scenarios" data-en="Scenarios">Сценарии</a></li>
+        <li class="toc-l2"><a href="#start" data-en="Where to start">С чего начать</a></li>
+        <li class="toc-l2"><a href="#how" data-en="How it works">Как это работает</a></li>
+        <li class="toc-l2"><a href="#keys" data-en="Keys">Клавиши</a></li>
+        <li class="toc-l2"><a href="#combo" data-en="How to read combos">Как читать комбо</a></li>
+        <li class="toc-l2"><a href="#map" data-en="Wiki map">Карта вики</a></li>
       </ol>
     </nav>
 
     <section id="start">
-      <h2 id="s-start">С чего начать</h2>
+      <h2 id="s-start" data-en="Where to start">С чего начать</h2>
       <ol class="steps">
-        <li>Поставить мод — Forge 47.1.62 и сам <code>narutomod</code>. Подробности на странице
+        <li data-en-html="Install the mod — Forge 47.1.62 and <code>narutomod</code> itself. Details on the <a href=&quot;install.html&quot;>Installation</a> page.">Поставить мод — Forge 47.1.62 и сам <code>narutomod</code>. Подробности на странице
           <a href="install.html">Установка</a>.</li>
-        <li>Зайти в мир и нажать <kbd>J</kbd> — это меню техник. Кнопка <strong>Become a ninja</strong>
+        <li data-en-html="Enter a world and press <kbd>J</kbd> — that is the technique menu. The <strong>Become a ninja</strong> button turns on ninja mode. Without it techniques won't cast, and chat shows the hint «You need to become a ninja to do that».">Зайти в мир и нажать <kbd>J</kbd> — это меню техник. Кнопка <strong>Become a ninja</strong>
           включает ниндзя-режим. Без него техники не кастуются, а в чат приходит подсказка
           «Чтобы это сделать, нужно стать ниндзя».</li>
-        <li>Зажать <kbd>C</kbd> (<span class="combo"><kbd>C</kbd></span> — «Заряд чакры») и постоять:
+        <li data-en-html="Hold <kbd>C</kbd> (<span class=&quot;combo&quot;><kbd>C</kbd></span> — «Chakra Charge») and stand still: chakra fills the pool. By default the pool holds only <strong>25</strong> — enough for a couple of cheap techniques.">Зажать <kbd>C</kbd> (<span class="combo"><kbd>C</kbd></span> — «Заряд чакры») и постоять:
           чакра копится в пул. По умолчанию в пуле всего <strong>25</strong> — этого хватает на пару
           дешёвых техник.</li>
-        <li>В том же меню <kbd>J</kbd> открыть <strong>Skill Tree</strong> и купить входной узел
+        <li data-en-html="In the same <kbd>J</kbd> menu open <strong>Skill Tree</strong> and buy the entry node «Ninja Basics» with skill points: <strong>+6 chakra, stamina and health</strong> right away. Points are bought with XP at 10 XP = 1 point, and spent on nodes.">В том же меню <kbd>J</kbd> открыть <strong>Skill Tree</strong> и купить входной узел
           «Основа синоби» за очки навыка: <strong>+6 чакры, стамины и здоровья</strong> сразу. Очки
           покупаются за опыт по курсу 10 опыта = 1 очко, а тратятся уже на узлы.</li>
-        <li>Дальше покупать ветки под свой стиль: сверху выбирается раздел (физический путь, стихии,
+        <li data-en-html="Then buy branches that fit your style: pick a section on top (physical path, elements, special techniques), a branch below it. Techniques are locked by default — tree nodes unlock them, and locked rows in the <kbd>J</kbd> menu are marked with a «locked» suffix.">Дальше покупать ветки под свой стиль: сверху выбирается раздел (физический путь, стихии,
           особые техники), под ним — ветка. Техники по умолчанию закрыты — их открывают узлы дерева, и
           в меню <kbd>J</kbd> закрытые строки помечены суффиксом «закрыто».</li>
       </ol>
       <div class="callout callout--tip">
-        <div class="callout__title">Если коротко</div>
-        <p>Клавиши <kbd>C</kbd> <kbd>V</kbd> <kbd>B</kbd> — это «печати». Комбо из них — техника.
+        <div class="callout__title" data-en="In short">Если коротко</div>
+        <p data-en-html="The keys <kbd>C</kbd> <kbd>V</kbd> <kbd>B</kbd> are «seals». A combo of them is a technique. <kbd>X</kbd> is a dash, <kbd>J</kbd> is the menu. Everything else is progression: XP → skill tree, casts → mastery.">Клавиши <kbd>C</kbd> <kbd>V</kbd> <kbd>B</kbd> — это «печати». Комбо из них — техника.
         <kbd>X</kbd> — рывок, <kbd>J</kbd> — меню. Всё остальное — прогрессия: опыт → дерево скилов,
         касты → освоение.</p>
       </div>
     </section>
 
     <section id="how">
-      <h2 id="s-how">Как это работает</h2>
+      <h2 id="s-how" data-en="How it works">Как это работает</h2>
       <div class="tbl-wrap">
         <table class="tbl">
           <thead>
-            <tr><th>Механика</th><th>По умолчанию</th><th>Где меняется</th></tr>
+            <tr><th data-en="Mechanic">Механика</th><th data-en="Default">По умолчанию</th><th data-en="Where it changes">Где меняется</th></tr>
           </thead>
           <tbody>
             <tr>
-              <td>Чакра</td>
-              <td>максимум <strong>25</strong>, регенерация <strong>0,05/тик</strong> (1 в секунду).
-                Дерево и броня добавляют к максимуму; медитация — до <strong>+50 за клона</strong>.</td>
-              <td><a href="config.html">конфиг</a> · <a href="skills.html">скилы</a> · <a href="clones.html">медитация</a></td>
+              <td data-en="Chakra">Чакра</td>
+              <td data-en-html="max <strong>25</strong>, regeneration <strong>0.05/tick</strong> (1 per second). Tree and armor add to the max; meditation — up to <strong>+100 per clone</strong>.">максимум <strong>25</strong>, регенерация <strong>0,05/тик</strong> (1 в секунду).
+                Дерево и броня добавляют к максимуму; медитация — до <strong>+100 за клона</strong>.</td>
+              <td><a href="config.html" data-en="config">конфиг</a> · <a href="skills.html" data-en="skills">скилы</a> · <a href="clones.html" data-en="meditation">медитация</a></td>
             </tr>
             <tr>
-              <td>Стамина</td>
-              <td>максимум <strong>100</strong>, регенерация <strong>0,4/тик</strong> (8 в секунду).
+              <td data-en="Stamina">Стамина</td>
+              <td data-en-html="max <strong>100</strong>, regeneration <strong>0.4/tick</strong> (8 per second). Spent on dashes, the Eight Gates and soft landings.">максимум <strong>100</strong>, регенерация <strong>0,4/тик</strong> (8 в секунду).
                 Тратится на рывок, Восемь врат и мягкую посадку.</td>
-              <td><a href="config.html">конфиг</a> · <a href="skills.html">скилы</a></td>
+              <td><a href="config.html" data-en="config">конфиг</a> · <a href="skills.html" data-en="skills">скилы</a></td>
             </tr>
             <tr>
-              <td>Сенин-мана</td>
-              <td>максимум <strong>100</strong>. Идёт в Режим Мудреца; в нём же медитирующие клоны кормят
+              <td data-en="Senjutsu mana">Сенин-мана</td>
+              <td data-en-html="max <strong>100</strong>. Feeds Sage Mode; meditating clones in it feed senjutsu mana, not chakra.">максимум <strong>100</strong>. Идёт в Режим Мудреца; в нём же медитирующие клоны кормят
                 именно сенин-ману, а не чакру.</td>
-              <td><a href="techniques.html#senjutsu">сбор энергии и Режим Мудреца</a></td>
+              <td><a href="techniques.html#senjutsu" data-en="energy gathering and Sage Mode">сбор энергии и Режим Мудреца</a></td>
             </tr>
             <tr>
-              <td>Замещение</td>
-              <td><strong>1</strong> заряд на старте, до <strong>5</strong> по узлам дерева; каждый
+              <td data-en="Substitution">Замещение</td>
+              <td data-en-html="<strong>1</strong> charge at the start, up to <strong>5</strong> via tree nodes; each recharges in <strong>60 s</strong>. Charges are visible on the HUD as logs."><strong>1</strong> заряд на старте, до <strong>5</strong> по узлам дерева; каждый
                 восстанавливается за <strong>60 с</strong>. Заряды видны на HUD бревном.</td>
-              <td><a href="config.html">конфиг</a></td>
+              <td><a href="config.html" data-en="config">конфиг</a></td>
             </tr>
             <tr>
-              <td>Комбо техник</td>
-              <td>Каст срабатывает через <strong>0,75 с</strong> после последней клавиши; удержание последней
+              <td data-en="Technique combos">Комбо техник</td>
+              <td data-en-html="A cast fires <strong>0.75 s</strong> after the last key; holding the last key <strong>for 0.75 s or more</strong> turns the combo into a channel (CHANNELED technique).">Каст срабатывает через <strong>0,75 с</strong> после последней клавиши; удержание последней
                 клавиши <strong>от 0,75 с</strong> превращает комбо в канал (CHANNELED-техника).</td>
-              <td><a href="config.html#keys">конфиг</a></td>
+              <td><a href="config.html#keys" data-en="config">конфиг</a></td>
             </tr>
             <tr>
-              <td>Типы техник</td>
-              <td><span class="tag tag--instant">Мгновенный</span> срабатывает по вводу ·
+              <td data-en="Technique types">Типы техник</td>
+              <td data-en-html="<span class=&quot;tag tag--instant&quot;>Instant</span> fires on input · <span class=&quot;tag tag--channel&quot;>Channel</span> works while you hold the last key · <span class=&quot;tag tag--toggle&quot;>Toggle</span> switches on and off with the same combo"><span class="tag tag--instant">Мгновенный</span> срабатывает по вводу ·
                 <span class="tag tag--channel">Канал</span> работает, пока держишь последнюю клавишу ·
                 <span class="tag tag--toggle">Стойка</span> включается и выключается повторным комбо</td>
-              <td><a href="techniques.html">Техники</a></td>
+              <td><a href="techniques.html" data-en="Techniques">Техники</a></td>
             </tr>
             <tr>
-              <td>Клоны</td>
-              <td>Теневой и мульти-клон не ставят таймер на КД: пока жив хоть один клон данной техники,
+              <td data-en="Clones">Клоны</td>
+              <td data-en-html="Shadow clone and multi-clone have no cooldown timer: while at least one clone of that technique lives, re-summoning is blocked; after the last one it is available again immediately.">Теневой и мульти-клон не ставят таймер на КД: пока жив хоть один клон данной техники,
                 повторный призыв закрыт, а после последнего — снова доступен сразу.</td>
-              <td><a href="clones.html">Клоны и рабочие</a></td>
+              <td><a href="clones.html" data-en="Clones and workers">Клоны и рабочие</a></td>
             </tr>
             <tr>
-              <td>Рабочие</td>
-              <td>Призыв клонов с зажатым <kbd>Shift</kbd> и инструментом в основной руке. Смена (ферма,
+              <td data-en="Workers">Рабочие</td>
+              <td data-en-html="Summon clones with <kbd>Shift</kbd> held and a tool in the main hand. A job (farm, mine, forest, hunt) unlocks as a separate tree node.">Призыв клонов с зажатым <kbd>Shift</kbd> и инструментом в основной руке. Смена (ферма,
                 шахта, лес, охота) открывается отдельным узлом дерева.</td>
-              <td><a href="clones.html#workers">Рабочие смены</a></td>
+              <td><a href="clones.html#workers" data-en="Job workers">Рабочие смены</a></td>
             </tr>
             <tr>
-              <td>Походный сундук</td>
-              <td>Личное хранилище от 27 до 243 слотов с прокруткой и стаками до 256. Живёт в данных
+              <td data-en="Supply chest">Походный сундук</td>
+              <td data-en-html="A personal storage of 27 to 243 slots with scrolling and stacks up to 256. It lives in the player's data — it cannot be lost. Workers deposit loot there.">Личное хранилище от 27 до 243 слотов с прокруткой и стаками до 256. Живёт в данных
                 игрока — потерять нельзя. Рабочие складывают туда добычу.</td>
-              <td><a href="clones.html#supply">Походный сундук</a></td>
+              <td><a href="clones.html#supply" data-en="Supply chest">Походный сундук</a></td>
             </tr>
             <tr>
-              <td>Дерево скилов</td>
-              <td><strong>193</strong> узлов в 17 ветках четырёх разделов. Цена — очки навыка
+              <td data-en="Skill tree">Дерево скилов</td>
+              <td data-en-html="<strong>193</strong> nodes in 17 branches of four sections. The price is skill points (10 XP = 1 point); unlock nodes enable techniques, the rest give passives."><strong>193</strong> узлов в 17 ветках четырёх разделов. Цена — очки навыка
                 (10 опыта = 1 очко); узлы-открытия включают техники, остальные дают пассивки.</td>
-              <td><a href="skills.html">Дерево скилов</a></td>
+              <td><a href="skills.html" data-en="Skill tree">Дерево скилов</a></td>
             </tr>
             <tr>
-              <td>Освоение</td>
-              <td>Каждая техника дешевеет и ускоряется от числа кастов: <strong>−40 % цены</strong>
+              <td data-en="Mastery">Освоение</td>
+              <td data-en-html="Each technique gets cheaper and faster with casts: <strong>−40 % price</strong> and <strong>−40 % cooldown</strong> at the maximum. Half of the progress is ~40 casts.">Каждая техника дешевеет и ускоряется от числа кастов: <strong>−40 % цены</strong>
                 и <strong>−40 % КД</strong> на максимуме. Половина прогресса — ~40 кастов.</td>
-              <td><a href="mastery.html">Освоение</a></td>
+              <td><a href="mastery.html" data-en="Mastery">Освоение</a></td>
             </tr>
             <tr>
-              <td>Смерть</td>
-              <td>Откатывает освоение всех техник: 3–5 % у среднего уровня и 10–20 % у почти освоенного.
+              <td data-en="Death">Смерть</td>
+              <td data-en-html="Rolls back the mastery of all techniques: 3–5 % at an average level and 10–20 % at a nearly mastered one. Bought tree nodes are not lost.">Откатывает освоение всех техник: 3–5 % у среднего уровня и 10–20 % у почти освоенного.
                 Купленные узлы дерева не теряются.</td>
-              <td><a href="mastery.html#death">Смерть и откат</a></td>
+              <td><a href="mastery.html#death" data-en="Death and rollback">Смерть и откат</a></td>
             </tr>
             <tr>
-              <td>Камуи</td>
-              <td>Карманное измерение с полем столбов. Тап — шаг туда и обратно, удержание — затянуть цель
+              <td data-en="Kamui">Камуи</td>
+              <td data-en-html="A pocket dimension with a field of pillars. Tap — a step there and back; hold — drag a target in (it returns to where it was taken from after 30 s).">Карманное измерение с полем столбов. Тап — шаг туда и обратно, удержание — затянуть цель
                 (она вернётся туда, откуда её взяли, через 30 с).</td>
-              <td><a href="world.html#kamui">Мир и Камуи</a></td>
+              <td><a href="world.html#kamui" data-en="World and Kamui">Мир и Камуи</a></td>
             </tr>
           </tbody>
         </table>
@@ -285,75 +288,75 @@
     </section>
 
     <section id="keys">
-      <h2 id="s-keys">Клавиши</h2>
-      <p>Клавиши мода лежат в стандартных настройках управления
+      <h2 id="s-keys" data-en="Keys">Клавиши</h2>
+      <p data-en-html="The mod keys live in the standard controls settings (Options → Controls → Key Binds, category <strong>Naruto Mod</strong>) — you can rebind them. Defaults:">Клавиши мода лежат в стандартных настройках управления
         (Options → Controls → Key Binds, категория <strong>Naruto Mod</strong>) — их можно переназначить
         под себя. По умолчанию:</p>
       <div class="tbl-wrap">
         <table class="tbl">
           <thead>
-            <tr><th>Клавиша</th><th>Действие</th><th>Как вводится</th></tr>
+            <tr><th data-en="Key">Клавиша</th><th data-en="Action">Действие</th><th data-en="How it is entered">Как вводится</th></tr>
           </thead>
           <tbody>
             <tr>
               <td class="nowrap"><span class="combo"><kbd>C</kbd></span> — Jutsu Key 1</td>
-              <td>Печать «1» в комбо</td>
-              <td>Нажатие</td>
+              <td data-en="Seal «1» in a combo">Печать «1» в комбо</td>
+              <td data-en="Press">Нажатие</td>
             </tr>
             <tr>
               <td class="nowrap"><span class="combo"><kbd>V</kbd></span> — Jutsu Key 2</td>
-              <td>Печать «2» в комбо</td>
-              <td>Нажатие</td>
+              <td data-en="Seal «2» in a combo">Печать «2» в комбо</td>
+              <td data-en="Press">Нажатие</td>
             </tr>
             <tr>
               <td class="nowrap"><span class="combo"><kbd>B</kbd></span> — Jutsu Key 3</td>
-              <td>Печать «3» в комбо</td>
-              <td>Нажатие, удержание — для каналов и стоек</td>
+              <td data-en="Seal «3» in a combo">Печать «3» в комбо</td>
+              <td data-en="Press; hold — for channels and toggles">Нажатие, удержание — для каналов и стоек</td>
             </tr>
             <tr>
               <td class="nowrap"><span class="combo"><kbd>X</kbd></span> — Leap</td>
-              <td>Рывок по направлению взгляда. 10 стамины, только с земли.</td>
-              <td>Нажатие, работает без комбо</td>
+              <td data-en="Dash in the look direction. 10 stamina, from the ground only.">Рывок по направлению взгляда. 10 стамины, только с земли.</td>
+              <td data-en="Press; works without a combo">Нажатие, работает без комбо</td>
             </tr>
             <tr>
               <td class="nowrap"><span class="combo"><kbd>J</kbd></span> — Jutsu Menu</td>
-              <td>Меню техник: список по категориям, кнопка «стать ниндзя», вход в дерево скилов.</td>
-              <td>Нажатие</td>
+              <td data-en="Technique menu: list by categories, the «become a ninja» button, entry to the skill tree.">Меню техник: список по категориям, кнопка «стать ниндзя», вход в дерево скилов.</td>
+              <td data-en="Press">Нажатие</td>
             </tr>
           </tbody>
         </table>
       </div>
       <div class="callout callout--note">
-        <div class="callout__title">Двойной прыжок</div>
-        <p>Отдельной клавиши нет: в полёте нажми <kbd>Space</kbd> второй раз — это стоит 2 чакры и 5 стамины.
+        <div class="callout__title" data-en="Double jump">Двойной прыжок</div>
+        <p data-en-html="There is no separate key: press <kbd>Space</kbd> a second time in mid-air — it costs 2 chakra and 5 stamina. The double jump unlocks with a node in the «Agility» branch; before buying it, it does not trigger.">Отдельной клавиши нет: в полёте нажми <kbd>Space</kbd> второй раз — это стоит 2 чакры и 5 стамины.
         Двойной прыжок открывается узлом в ветке «Ловкость»; до покупки узла он не срабатывает.</p>
       </div>
     </section>
 
     <section id="combo">
-      <h2 id="s-combo">Как читать комбо</h2>
-      <p>Комбо записывается цифрами, как в игре: <strong>1</strong> = <kbd>C</kbd>,
+      <h2 id="s-combo" data-en="How to read combos">Как читать комбо</h2>
+      <p data-en-html="Combos are written with digits, as in the game: <strong>1</strong> = <kbd>C</kbd>, <strong>2</strong> = <kbd>V</kbd>, <strong>3</strong> = <kbd>B</kbd>. So the notation <span class=&quot;combo&quot;><kbd>C</kbd><kbd>C</kbd></span> and <code>11</code> are the same thing (shadow clone).">Комбо записывается цифрами, как в игре: <strong>1</strong> = <kbd>C</kbd>,
         <strong>2</strong> = <kbd>V</kbd>, <strong>3</strong> = <kbd>B</kbd>. То есть запись
         <span class="combo"><kbd>C</kbd><kbd>C</kbd></span> и запись
         <code>11</code> — это одно и то же (теневой клон).</p>
       <div class="tbl-wrap">
         <table class="tbl">
           <thead>
-            <tr><th>Ситуация</th><th>Что происходит</th></tr>
+            <tr><th data-en="Situation">Ситуация</th><th data-en="What happens">Что происходит</th></tr>
           </thead>
           <tbody>
-            <tr><td>Клавиши нажаты подряд</td><td>Комбо копится; техника срабатывает, когда после последней клавиши пройдёт задержка активации (по умолчанию 15 тиков = 0,75 с).</td></tr>
-            <tr><td>Ошибся в комбо</td><td>Набранная последовательность сбрасывается без последствий: чакра не тратится, техника не кастуется.</td></tr>
-            <tr><td>Держишь последнюю клавишу дольше 0,75 с</td><td>Комбо превращается в канал: техники с типом <span class="tag tag--channel">Канал</span> начинают работать, пока клавиша удержана.</td></tr>
-            <tr><td>Отпустил раньше порога</td><td>Канальная техника срабатывает как «тап» — короткий пшик за минимальную цену (у дыханий это 10 чакры, у расэнгана — минимум заряда).</td></tr>
-            <tr><td>Повторный каст стойки</td><td>Техники-стойки <span class="tag tag--toggle">Стойка</span> включаются и выключаются одним и тем же комбо.</td></tr>
+            <tr><td data-en="Keys pressed in sequence">Клавиши нажаты подряд</td><td data-en-html="The combo accumulates; the technique fires when the activation delay after the last key has passed (15 ticks = 0.75 s by default).">Комбо копится; техника срабатывает, когда после последней клавиши пройдёт задержка активации (по умолчанию 15 тиков = 0,75 с).</td></tr>
+            <tr><td data-en="Wrong combo">Ошибся в комбо</td><td data-en-html="The entered sequence resets without consequences: no chakra is spent, no technique is cast.">Набранная последовательность сбрасывается без последствий: чакра не тратится, техника не кастуется.</td></tr>
+            <tr><td data-en="Holding the last key longer than 0.75 s">Держишь последнюю клавишу дольше 0,75 с</td><td data-en-html="The combo turns into a channel: techniques of type <span class=&quot;tag tag--channel&quot;>Channel</span> start working while the key is held.">Комбо превращается в канал: техники с типом <span class="tag tag--channel">Канал</span> начинают работать, пока клавиша удержана.</td></tr>
+            <tr><td data-en="Released before the threshold">Отпустил раньше порога</td><td data-en-html="A channel technique fires as a «tap» — a short puff for the minimum price (10 chakra for breaths, one charge minimum for rasengan).">Канальная техника срабатывает как «тап» — короткий пшик за минимальную цену (у дыханий это 10 чакры, у расэнгана — минимум заряда).</td></tr>
+            <tr><td data-en="Toggle cast again">Повторный каст стойки</td><td data-en-html="Toggle techniques <span class=&quot;tag tag--toggle&quot;>Toggle</span> switch on and off with the same combo.">Техники-стойки <span class="tag tag--toggle">Стойка</span> включаются и выключаются одним и тем же комбо.</td></tr>
           </tbody>
         </table>
       </div>
       <details class="deep">
-        <summary>Точные числа задержек (по коду)</summary>
+        <summary data-en="Exact delay numbers (from the code)">Точные числа задержек (по коду)</summary>
         <div class="deep__body">
-          <p>Порог удержания последней клавиши — <code>jutsuKeyHoldThreshold</code>, по умолчанию
+          <p data-en-html="The hold threshold for the last key is <code>jutsuKeyHoldThreshold</code>, 15 ticks by default. The activation delay is <code>jutsuActivateDelay</code>, also <strong>15 ticks</strong>. Both keys live in <code>config/naruto-mod.toml</code> and are changed by the server/player locally. While a technique is charging, presses of the other keys are ignored so a combo is not accidentally broken.">Порог удержания последней клавиши — <code>jutsuKeyHoldThreshold</code>, по умолчанию
             <strong>15 тиков</strong>. Задержка активации — <code>jutsuActivateDelay</code>, тоже
             <strong>15 тиков</strong>. Оба ключа лежат в <code>config/naruto-mod.toml</code> и меняются
             сервером/игроком локально. Пока техника заряжается, нажатия остальных клавиш игнорируются,
@@ -363,23 +366,23 @@
     </section>
 
     <section id="map">
-      <h2 id="s-map">Карта вики</h2>
+      <h2 id="s-map" data-en="Wiki map">Карта вики</h2>
       <div class="tbl-wrap">
         <table class="tbl tbl--compact">
           <thead>
-            <tr><th>Страница</th><th>О чём</th></tr>
+            <tr><th data-en="Page">Страница</th><th data-en="About">О чём</th></tr>
           </thead>
           <tbody>
-            <tr><td><a href="install.html">Установка</a></td><td>Зависимости, версии, подключение к серверу, конфиг-файл.</td></tr>
-            <tr><td><a href="basics.html">Основы</a></td><td>Чакра и стамина, HUD, замещение, смерть, команды, все типы техник.</td></tr>
-            <tr><td><a href="techniques.html">Техники</a></td><td>Все 172 техники по категориям, с ценой, типом и механикой. Плюс рывок и двойной прыжок.</td></tr>
-            <tr><td><a href="clones.html">Клоны и рабочие</a></td><td>Четыре вида клонов, копирование экипировки, рабочие смены, походный сундук.</td></tr>
-            <tr><td><a href="skills.html">Дерево скилов</a></td><td>Все 355 узлов по разделам и ветвям, цены в опыте и что дают.</td></tr>
-            <tr><td><a href="mastery.html">Освоение</a></td><td>Как работает прокачка техник, смерть и медитация.</td></tr>
-            <tr><td><a href="items.html">Предметы и рецепты</a></td><td>Оружие, броня с бонусами, расходники и все 71 рецепт.</td></tr>
-            <tr><td><a href="world.html">Мир и Камуи</a></td><td>Карманное измерение, генерация, что делать с затянутыми мобами.</td></tr>
-            <tr><td><a href="config.html">Настройки сервера</a></td><td>Все ключи <code>naruto-mod.toml</code> с значениями по умолчанию.</td></tr>
-            <tr><td><a href="faq.html">Вопросы</a></td><td>Частые проблемы и короткие ответы: не кастуется, не видно клонов, пропал сундук.</td></tr>
+            <tr><td><a href="install.html" data-en="Installation">Установка</a></td><td data-en="Dependencies, versions, connecting to a server, the config file.">Зависимости, версии, подключение к серверу, конфиг-файл.</td></tr>
+            <tr><td><a href="basics.html" data-en="Basics">Основы</a></td><td data-en="Chakra and stamina, HUD, substitution, death, commands, all technique types.">Чакра и стамина, HUD, замещение, смерть, команды, все типы техник.</td></tr>
+            <tr><td><a href="techniques.html" data-en="Techniques">Техники</a></td><td data-en="All 172 techniques by category, with price, type and mechanics. Plus the dash and double jump.">Все 172 техники по категориям, с ценой, типом и механикой. Плюс рывок и двойной прыжок.</td></tr>
+            <tr><td><a href="clones.html" data-en="Clones and workers">Клоны и рабочие</a></td><td data-en="Four kinds of clones, equipment copying, job workers, the supply chest.">Четыре вида клонов, копирование экипировки, рабочие смены, походный сундук.</td></tr>
+            <tr><td><a href="skills.html" data-en="Skill tree">Дерево скилов</a></td><td data-en="All 355 nodes by sections and branches, XP prices and what they give.">Все 355 узлов по разделам и ветвям, цены в опыте и что дают.</td></tr>
+            <tr><td><a href="mastery.html" data-en="Mastery">Освоение</a></td><td data-en="How technique progression works, death and meditation.">Как работает прокачка техник, смерть и медитация.</td></tr>
+            <tr><td><a href="items.html" data-en="Items and recipes">Предметы и рецепты</a></td><td data-en="Weapons, armor with bonuses, consumables and all 71 recipes.">Оружие, броня с бонусами, расходники и все 71 рецепт.</td></tr>
+            <tr><td><a href="world.html" data-en="World and Kamui">Мир и Камуи</a></td><td data-en="The pocket dimension, generation, what to do with dragged-in mobs.">Карманное измерение, генерация, что делать с затянутыми мобами.</td></tr>
+            <tr><td><a href="config.html" data-en="Server settings">Настройки сервера</a></td><td data-en-html="All <code>naruto-mod.toml</code> keys with default values.">Все ключи <code>naruto-mod.toml</code> с значениями по умолчанию.</td></tr>
+            <tr><td><a href="faq.html" data-en="FAQ">Вопросы</a></td><td data-en="Common problems and short answers: won't cast, clones invisible, chest gone.">Частые проблемы и короткие ответы: не кастуется, не видно клонов, пропал сундук.</td></tr>
           </tbody>
         </table>
       </div>
@@ -391,42 +394,43 @@
 <footer class="site-foot">
   <div class="site-foot__inner">
     <div class="site-foot__col">
-      <div class="site-foot__title">Вики</div>
-      <a href="index.html">Обзор</a>
-      <a href="install.html">Установка</a>
-      <a href="basics.html">Основы</a>
-      <a href="techniques.html">Техники</a>
+      <div class="site-foot__title" data-en="Wiki">Вики</div>
+      <a href="index.html" data-en="Overview">Обзор</a>
+      <a href="install.html" data-en="Installation">Установка</a>
+      <a href="basics.html" data-en="Basics">Основы</a>
+      <a href="techniques.html" data-en="Techniques">Техники</a>
     </div>
     <div class="site-foot__col">
-      <div class="site-foot__title">Режимы</div>
-      <a href="modes.html">Сравнение режимов</a>
-      <a href="mode-damage.html">Урон режимов</a>
+      <div class="site-foot__title" data-en="Modes">Режимы</div>
+      <a href="modes.html" data-en="Mode comparison">Сравнение режимов</a>
+      <a href="mode-damage.html" data-en="Mode damage">Урон режимов</a>
     </div>
     <div class="site-foot__col">
-      <div class="site-foot__title">Развитие</div>
-      <a href="clones.html">Клоны и рабочие</a>
-      <a href="skills.html">Дерево скилов</a>
-      <a href="mastery.html">Освоение</a>
+      <div class="site-foot__title" data-en="Progression">Развитие</div>
+      <a href="clones.html" data-en="Clones and workers">Клоны и рабочие</a>
+      <a href="skills.html" data-en="Skill tree">Дерево скилов</a>
+      <a href="mastery.html" data-en="Mastery">Освоение</a>
     </div>
     <div class="site-foot__col">
-      <div class="site-foot__title">Справочник</div>
-      <a href="items.html">Предметы и рецепты</a>
-      <a href="enchantments.html">Зачарования</a>
-      <a href="world.html">Мир и Камуи</a>
-      <a href="structures.html">Постройки</a>
-      <a href="config.html">Настройки</a>
-      <a href="faq.html">Вопросы</a>
+      <div class="site-foot__title" data-en="Reference">Справочник</div>
+      <a href="items.html" data-en="Items and recipes">Предметы и рецепты</a>
+      <a href="enchantments.html" data-en="Enchantments">Зачарования</a>
+      <a href="world.html" data-en="World and Kamui">Мир и Камуи</a>
+      <a href="structures.html" data-en="Structures">Постройки</a>
+      <a href="config.html" data-en="Settings">Настройки</a>
+      <a href="faq.html" data-en="FAQ">Вопросы</a>
     </div>
     <div class="site-foot__col">
-      <div class="site-foot__title">Ссылки</div>
-      <a href="https://github.com/StandarterDF/Naruto-Mod" rel="noopener">Исходники форка</a>
-      <a href="https://github.com/sekwah41/Naruto-Mod" rel="noopener">Оригинал Sekwah</a>
+      <div class="site-foot__title" data-en="Links">Ссылки</div>
+      <a href="https://github.com/StandarterDF/Naruto-Mod" rel="noopener" data-en="Fork sources">Исходники форка</a>
+      <a href="https://github.com/sekwah41/Naruto-Mod" rel="noopener" data-en="Sekwah original">Оригинал Sekwah</a>
     </div>
   </div>
   <div class="site-foot__tail">
-    Naruto Mod 1.9.0 · Minecraft 1.20.1 · Forge 47.1.62. Вики собрана по коду мода; на серверах
-    с изменённым конфигом числа могут отличаться.
-    <div>Обновлено: 26.12.2026</div>
+    <span data-en="Naruto Mod 2.0.0 · Minecraft 1.20.1 · Forge 47.1.62. This wiki is built from the mod code; servers
+    with a changed config may have different numbers.">Naruto Mod 2.0.0 · Minecraft 1.20.1 · Forge 47.1.62. Вики собрана по коду мода; на серверах
+    с изменённым конфигом числа могут отличаться.</span>
+    <div><span data-en="Updated: 30.12.2026">Обновлено: 30.12.2026</span></div>
   </div>
 </footer>
 <!-- FOOT:END -->

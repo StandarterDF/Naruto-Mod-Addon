@@ -3,94 +3,97 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Установка — Naruto Mod 1.20.1 / Forge</title>
+<title data-en="Installation — Naruto Mod 1.20.1 / Forge">Установка — Naruto Mod 1.20.1 / Forge</title>
 <meta name="description" content="Как установить Naruto Mod на Minecraft 1.20.1 / Forge 47.1.62: клиент, сервер, сборка из исходников и файл настроек.">
 <meta name="theme-color" content="#0d0e12">
 <link rel="icon" type="image/png" href="assets/favicon.png">
 <link rel="apple-touch-icon" href="assets/favicon.png">
-<link rel="stylesheet" href="style.css?v=9e6f9d0e">
+<link rel="stylesheet" href="style.css?v=cf790d0f">
 <script src="app.js" defer></script>
 <script src="recipes-data.js" defer></script>
 <script src="craft.js" defer></script>
 </head>
 <body>
-<a class="skip-link" href="#main">К содержимому</a>
+<a class="skip-link" href="#main" data-en="Skip to content">К содержимому</a>
 
 <!-- NAV:START -->
 <header class="site-head">
   <div class="site-head__inner">
     <a class="brand" href="index.html">
       <span class="brand__mark" aria-hidden="true">忍</span>
-      <span>Naruto Mod<span class="brand__sub">1.20.1 / Forge · вики форка</span></span>
+      <span>Naruto Mod<span class="brand__sub" data-en="fork wiki">1.20.1 / Forge · вики форка</span></span>
     </a>
     <span class="site-head__spacer"></span>
-    <a class="head-link" href="techniques.html">Техники</a>
-    <a class="head-link" href="skills.html">Скилы</a>
-    <a class="head-link" href="faq.html">FAQ</a>
+    <a class="head-link" href="techniques.html" data-en="Techniques">Техники</a>
+    <a class="head-link" href="skills.html" data-en="Skills">Скилы</a>
+    <a class="head-link" href="faq.html" data-en="FAQ">FAQ</a>
     <div class="search" id="search">
       <div class="search__field">
         <span class="search__glyph" aria-hidden="true">⌕</span>
-        <input class="search__input" id="search-input" type="search" placeholder="Поиск: клоны, камуи, рецепт…" autocomplete="off" spellcheck="false" aria-label="Поиск по вики">
+        <input class="search__input" id="search-input" type="search" placeholder="Поиск: клоны, камуи, рецепт…" data-en-placeholder="Search: clones, Kamui, recipes…" autocomplete="off" spellcheck="false" aria-label="Поиск по вики" data-en-aria-label="Search the wiki">
         <span class="search__hint">Ctrl K</span>
       </div>
-      <div class="search__panel" id="search-panel" role="listbox" aria-label="Результаты поиска"></div>
+      <div class="search__panel" id="search-panel" role="listbox" aria-label="Результаты поиска" data-en-aria-label="Search results"></div>
     </div>
+    <button class="lang-toggle" id="lang-toggle" type="button" aria-label="Switch language">RU</button>
+    <script src="i18n.js" defer></script>
   </div>
 </header>
 <!-- NAV:END -->
 
 <div class="layout">
   <!-- SIDE:START -->
-<aside class="side" aria-label="Разделы вики">
+<aside class="side" aria-label="Разделы вики" data-en-aria-label="Wiki sections">
     <nav>
       <div class="side__group">
-        <div class="side__label">Старт</div>
-        <a class="side__link" href="start.html">Первые 15 минут</a>
-        <a class="side__link is-active" href="install.html" aria-current="page">Установка</a>
-        <a class="side__link" href="get-techniques.html">Как получить технику</a>
-        <a class="side__link" href="index.html">Обзор</a>
+        <div class="side__label" data-en="Start">Старт</div>
+        <a class="side__link" href="start.html" data-en="First 15 minutes">Первые 15 минут</a>
+        <a class="side__link is-active" href="install.html" aria-current="page" data-en="Installation">Установка</a>
+        <a class="side__link" href="mods.html" data-en="Which mods">Какие моды</a>
+        <a class="side__link" href="get-techniques.html" data-en="How to get a technique">Как получить технику</a>
+        <a class="side__link" href="index.html" data-en="Overview">Обзор</a>
       </div>
       <div class="side__group">
-        <div class="side__label">Играть</div>
-        <a class="side__link" href="basics.html">Основы</a>
-        <a class="side__link" href="techniques.html">Техники</a>
-        <a class="side__link" href="clones.html">Клоны и рабочие</a>
+        <div class="side__label" data-en="Play">Играть</div>
+        <a class="side__link" href="basics.html" data-en="Basics">Основы</a>
+        <a class="side__link" href="techniques.html" data-en="Techniques">Техники</a>
+        <a class="side__link" href="clones.html" data-en="Clones and workers">Клоны и рабочие</a>
       </div>
       <div class="side__group">
-        <div class="side__label">Пути и режимы</div>
-        <a class="side__link" href="modes-sharingan.html">Шаринган</a>
-        <a class="side__link" href="modes-byakugan.html">Бьякуган</a>
-        <a class="side__link" href="modes-rinnegan.html">Риннеган</a>
-        <a class="side__link" href="modes-tenseigan.html">Тенсейган</a>
-        <a class="side__link" href="modes-senrigan.html">Сенриган</a>
-        <a class="side__link" href="modes-dharma.html">Глаз Дхармы</a>
-        <a class="side__link" href="modes.html">Сравнение режимов</a>
-        <a class="side__link" href="mode-damage.html">Урон режимов</a>
+        <div class="side__label" data-en="Paths and modes">Пути и режимы</div>
+        <a class="side__link" href="modes-sharingan.html" data-en="Sharingan">Шаринган</a>
+        <a class="side__link" href="modes-byakugan.html" data-en="Byakugan">Бьякуган</a>
+        <a class="side__link" href="modes-rinnegan.html" data-en="Rinnegan">Риннеган</a>
+        <a class="side__link" href="modes-tenseigan.html" data-en="Tenseigan">Тенсейган</a>
+        <a class="side__link" href="modes-senrigan.html" data-en="Senrigan">Сенриган</a>
+        <a class="side__link" href="modes-dharma.html" data-en="Dharma Eye">Глаз Дхармы</a>
+        <a class="side__link" href="modes.html" data-en="Mode comparison">Сравнение режимов</a>
+        <a class="side__link" href="mode-damage.html" data-en="Mode damage">Урон режимов</a>
       </div>
       <div class="side__group">
-        <div class="side__label">Развитие</div>
-        <a class="side__link" href="skills.html">Дерево скилов</a>
-        <a class="side__link" href="mastery.html">Освоение</a>
+        <div class="side__label" data-en="Progression">Развитие</div>
+        <a class="side__link" href="skills.html" data-en="Skill tree">Дерево скилов</a>
+        <a class="side__link" href="mastery.html" data-en="Mastery">Освоение</a>
       </div>
       <div class="side__group">
-        <div class="side__label">Справочник</div>
-        <a class="side__link" href="items.html">Предметы и рецепты</a>
-        <a class="side__link" href="enchantments.html">Зачарования</a>
-        <a class="side__link" href="world.html">Мир и Камуи</a>
-        <a class="side__link" href="structures.html">Постройки</a>
-        <a class="side__link" href="config.html">Настройки сервера</a>
-        <a class="side__link" href="faq.html">Вопросы</a>
+        <div class="side__label" data-en="Reference">Справочник</div>
+        <a class="side__link" href="items.html" data-en="Items and recipes">Предметы и рецепты</a>
+        <a class="side__link" href="enchantments.html" data-en="Enchantments">Зачарования</a>
+        <a class="side__link" href="world.html" data-en="World and Kamui">Мир и Камуи</a>
+        <a class="side__link" href="structures.html" data-en="Structures">Постройки</a>
+        <a class="side__link" href="config.html" data-en="Server settings">Настройки сервера</a>
+        <a class="side__link" href="faq.html" data-en="FAQ">Вопросы</a>
       </div>
     </nav>
-    <p class="side__note">Версия мода <strong>1.9.0</strong> · Minecraft 1.20.1 · Forge 47.1.62.<br>Числа на страницах — из кода, а не из старых версий.</p>
+    <p class="side__note"><span data-en="Mod version 2.0.0 · Minecraft 1.20.1 · Forge 47.1.62. Numbers on the pages come from the code, not from old versions.">Версия мода <strong>2.0.0</strong> · Minecraft 1.20.1 · Forge 47.1.62.<br>Числа на страницах — из кода, а не из старых версий.</span></p>
   </aside>
 <!-- SIDE:END -->
 
   <main class="doc" id="main">
     <header class="doc__head">
-      <div class="doc__kicker">Начало</div>
-      <h1>Установка</h1>
-      <p class="doc__lead">
+      <div class="doc__kicker" data-en="Start">Начало</div>
+      <h1 data-en="Installation">Установка</h1>
+      <p class="doc__lead" data-en-html="The mod installs like any Forge mod: Minecraft <strong>1.20.1</strong>, Forge <strong>47.1.62</strong>, the ready <code>jar</code> goes into the <code>mods</code> folder. Building from source is only needed if you change the code or want the latest snapshot.">
         Мод ставится как обычный Forge-мод: Minecraft <strong>1.20.1</strong>, Forge
         <strong>47.1.62</strong>, готовый <code>jar</code> — в папку <code>mods</code>. Сборка из
         исходников нужна только если ты правишь код или хочешь собрать последний снимок.
@@ -99,101 +102,102 @@
         <span>Minecraft 1.20.1</span>
         <span>Forge 47.1.62</span>
         <span>Java 17</span>
-        <span>Файл: <code>NarutoMod-1.20-1.9.0-universal.jar</code></span>
+        <span data-en-html="File: <code>NarutoModAddon-1.20-2.0.0-universal.jar</code>">Файл: <code>NarutoModAddon-1.20-2.0.0-universal.jar</code></span>
       </div>
     </header>
 
-    <nav class="page-toc" aria-label="На этой странице">
-      <div class="page-toc__title">На этой странице</div>
+    <nav class="page-toc" aria-label="На этой странице" data-en-aria-label="On this page">
+      <div class="page-toc__title" data-en="On this page">На этой странице</div>
       <ol>
-        <li class="toc-l2"><a href="#req">Что нужно</a></li>
-        <li class="toc-l2"><a href="#client">Установка на клиент</a></li>
-        <li class="toc-l2"><a href="#server">Установка на сервер</a></li>
-        <li class="toc-l2"><a href="#build">Сборка из исходников</a></li>
-        <li class="toc-l2"><a href="#config">Файл настроек</a></li>
-        <li class="toc-l2"><a href="#check">Если что-то не работает</a></li>
+        <li class="toc-l2"><a href="#req" data-en="Requirements">Что нужно</a></li>
+        <li class="toc-l2"><a href="#client" data-en="Client installation">Установка на клиент</a></li>
+        <li class="toc-l2"><a href="#server" data-en="Server installation">Установка на сервер</a></li>
+        <li class="toc-l2"><a href="#build" data-en="Building from source">Сборка из исходников</a></li>
+        <li class="toc-l2"><a href="#config" data-en="Config file">Файл настроек</a></li>
+        <li class="toc-l2"><a href="#check" data-en="If something doesn't work">Если что-то не работает</a></li>
       </ol>
     </nav>
 
     <section id="req">
-      <h2 id="s-req">Что нужно</h2>
+      <h2 id="s-req" data-en="Requirements">Что нужно</h2>
       <div class="tbl-wrap">
         <table class="tbl">
           <thead>
-            <tr><th>Компонент</th><th>Версия</th><th>Зачем</th></tr>
+            <tr><th data-en="Component">Компонент</th><th data-en="Version">Версия</th><th data-en="Why">Зачем</th></tr>
           </thead>
           <tbody>
-            <tr><td>Minecraft</td><td><strong>1.20.1</strong></td><td>Мод собран строго под эту версию.</td></tr>
-            <tr><td>Forge</td><td><strong>47.1.62</strong> (или совместимый 47.x)</td><td>Загрузчик мода.</td></tr>
-            <tr><td>Java</td><td><strong>17</strong></td><td>Требование Minecraft 1.20.1 и мода. Для игры Forge обычно ставит её сам.</td></tr>
-            <tr><td>Файл мода</td><td><code>NarutoMod-1.20-1.9.0-universal.jar</code></td><td>Готовый jar из релиза или сборки.</td></tr>
+            <tr><td>Minecraft</td><td><strong>1.20.1</strong></td><td data-en="The mod is built strictly for this version.">Мод собран строго под эту версию.</td></tr>
+            <tr><td>Forge</td><td data-en-html="<strong>47.1.62</strong> (or a compatible 47.x)"><strong>47.1.62</strong> (или совместимый 47.x)</td><td data-en="The mod loader.">Загрузчик мода.</td></tr>
+            <tr><td>Java</td><td><strong>17</strong></td><td data-en="Required by Minecraft 1.20.1 and the mod. For playing, Forge usually installs it itself.">Требование Minecraft 1.20.1 и мода. Для игры Forge обычно ставит её сам.</td></tr>
+            <tr><td data-en="Mod file">Файл мода</td><td><code>NarutoModAddon-1.20-2.0.0-universal.jar</code></td><td data-en="The ready jar from a release or a build.">Готовый jar из релиза или сборки.</td></tr>
           </tbody>
         </table>
       </div>
       <div class="callout callout--note">
-        <div class="callout__title">Java 25 не подойдёт для сборки</div>
-        <p>Если собираешь сам, Gradle 8.1.1 работает только на <strong>JDK 17</strong>. Запуск игры
+        <div class="callout__title" data-en="Java 25 won't do for building">Java 25 не подойдёт для сборки</div>
+        <p data-en-html="If you build it yourself, Gradle 8.1.1 only works on <strong>JDK 17</strong>. Running the game through the official launcher for 1.20.1 also runs on Java 17.">Если собираешь сам, Gradle 8.1.1 работает только на <strong>JDK 17</strong>. Запуск игры
           через официальный лаунчер для 1.20.1 тоже идёт на Java 17.</p>
       </div>
     </section>
 
     <section id="client">
-      <h2 id="s-client">Установка на клиент</h2>
+      <h2 id="s-client" data-en="Client installation">Установка на клиент</h2>
       <ol class="steps">
-        <li>Поставь профиль Forge 1.20.1 (установщик Forge → клиент). Запусти игру один раз, чтобы
+        <li data-en-html="Install the Forge 1.20.1 profile (Forge installer → client). Run the game once so the profile gets a <code>.minecraft</code> folder.">Поставь профиль Forge 1.20.1 (установщик Forge → клиент). Запусти игру один раз, чтобы
           появилась папка <code>.minecraft</code> для этого профиля.</li>
-        <li>Открой <code>%appdata%\.minecraft\mods</code> (Windows) или папку <code>mods</code>
+        <li data-en-html="Open <code>%appdata%\.minecraft\mods</code> (Windows) or the <code>mods</code> folder of your launcher.">Открой <code>%appdata%\.minecraft\mods</code> (Windows) или папку <code>mods</code>
           своего лончера.</li>
-        <li>Положи туда <code>NarutoMod-…-universal.jar</code>. Больше ничего не нужно: мод
+        <li data-en-html="Put <code>NarutoModAddon-…-universal.jar</code> there. Nothing else is needed: the mod stands on its own.">Положи туда <code>NarutoModAddon-…-universal.jar</code>. Больше ничего не нужно: мод
           самодостаточен.</li>
-        <li>Запусти игру. В списке модов должна появиться запись <strong>Naruto Mod</strong>, а в
+        <li data-en-html="Start the game. The mod list should show <strong>Naruto Mod</strong>, and the controls should have a <strong>Naruto Mod</strong> category with the technique keys.">Запусти игру. В списке модов должна появиться запись <strong>Naruto Mod</strong>, а в
           управлении — категория <strong>Naruto Mod</strong> с клавишами техник.</li>
       </ol>
-      <p>Для рецептов удобно поставить <strong>JEI</strong> (Just Enough Items) — в дев-сборке мода он
+      <p data-en-html="For recipes it is handy to install <strong>JEI</strong> (Just Enough Items) — the mod's dev build includes it as a development convenience. It is not a mod requirement: all 71 recipes are on the <a href=&quot;items.html#craft&quot;>Items and recipes</a> page. Other mods that go well with the addon (Curios, shaders) are listed on the <a href=&quot;mods.html&quot;>Recommended mods</a> page.">Для рецептов удобно поставить <strong>JEI</strong> (Just Enough Items) — в дев-сборке мода он
         подключён как удобство для разработки. Это не требование мода: все 71 рецепт есть на странице
-        <a href="items.html#craft">Предметы и рецепты</a>.</p>
+        <a href="items.html#craft">Предметы и рецепты</a>. Остальные моды, которые можно поставить
+        вместе с аддоном (Curios, шейдеры), — на странице <a href="mods.html">Какие моды желательны</a>.</p>
       <div class="callout callout--tip">
-        <div class="callout__title">Играешь не первый раз?</div>
-        <p>Загляни в <a href="index.html#start">«С чего начать»</a>: без нажатия <kbd>J</kbd> и кнопки
+        <div class="callout__title" data-en="Not your first run?">Играешь не первый раз?</div>
+        <p data-en-html="Check <a href=&quot;index.html#start&quot;>«Where to start»</a>: without pressing <kbd>J</kbd> and the <em>Become a ninja</em> button techniques won't cast, and that is the most common reason for «the mod doesn't work».">Загляни в <a href="index.html#start">«С чего начать»</a>: без нажатия <kbd>J</kbd> и кнопки
           <em>Become a ninja</em> техники не кастуются, и это самая частая причина «мод не работает».</p>
       </div>
     </section>
 
     <section id="server">
-      <h2 id="s-server">Установка на сервер</h2>
+      <h2 id="s-server" data-en="Server installation">Установка на сервер</h2>
       <ol class="steps">
-        <li>Серверный Forge 1.20.1 версии 47.1.62 (или другой 47.x), Java 17.</li>
-        <li>Тот же jar положить в серверную папку <code>mods</code>.</li>
-        <li>Первый запуск создаст <code>config/naruto-mod.toml</code> — это общий (common) конфиг:
+        <li data-en="Server Forge 1.20.1 version 47.1.62 (or another 47.x), Java 17.">Серверный Forge 1.20.1 версии 47.1.62 (или другой 47.x), Java 17.</li>
+        <li data-en-html="Put the same jar into the server's <code>mods</code> folder.">Тот же jar положить в серверную папку <code>mods</code>.</li>
+        <li data-en-html="The first run creates <code>config/naruto-mod.toml</code> — the common config: both client and server read it.">Первый запуск создаст <code>config/naruto-mod.toml</code> — это общий (common) конфиг:
           его читают и клиент, и сервер.</li>
-        <li>Настроить конфиг под свой сервер (например, выключить чутьё руды на публичном сервере —
+        <li data-en="Tune the config for your server (for example, turn off ore sensing on a public server — it is effectively a short x-ray) and restart the server.">Настроить конфиг под свой сервер (например, выключить чутьё руды на публичном сервере —
           это фактически краткий x-ray) и перезапустить сервер.</li>
       </ol>
-      <p>Клиенту для подключения нужен только сам мод. Конфиг клиента имеет приоритет для клиентских
+      <p data-en="The client only needs the mod itself to connect. The client config takes priority for client-side keys (for example, the chakra bar look); server keys are sent from the server on join.">Клиенту для подключения нужен только сам мод. Конфиг клиента имеет приоритет для клиентских
         ключей (например, вид полоски чакры), серверные ключи раздаются с сервера при входе.</p>
     </section>
 
     <section id="build">
-      <h2 id="s-build">Сборка из исходников</h2>
-      <p>Репозиторий — <a href="https://github.com/StandarterDF/Naruto-Mod" rel="noopener">StandarterDF/Naruto-Mod</a>
+      <h2 id="s-build" data-en="Building from source">Сборка из исходников</h2>
+      <p data-en-html="The repository is <a href=&quot;https://github.com/StandarterDF/Naruto-Mod&quot; rel=&quot;noopener&quot;>StandarterDF/Naruto-Mod</a> (the fork), the original is <a href=&quot;https://github.com/sekwah41/Naruto-Mod&quot; rel=&quot;noopener&quot;>sekwah41/Naruto-Mod</a>. Building requires <strong>JDK 17</strong>:">Репозиторий — <a href="https://github.com/StandarterDF/Naruto-Mod" rel="noopener">StandarterDF/Naruto-Mod</a>
         (форк), оригинал — <a href="https://github.com/sekwah41/Naruto-Mod" rel="noopener">sekwah41/Naruto-Mod</a>.
         Сборка требует <strong>JDK 17</strong>:</p>
 <pre><code>$env:JAVA_HOME='C:\Program Files\Java\jdk-17'
 .\gradlew.bat build</code></pre>
-      <p>Готовые файлы появятся в <code>build/libs/</code>:</p>
+      <p data-en-html="The output files appear in <code>build/libs/</code>:">Готовые файлы появятся в <code>build/libs/</code>:</p>
       <div class="tbl-wrap">
         <table class="tbl tbl--compact">
           <thead>
-            <tr><th>Файл</th><th>Что это</th></tr>
+            <tr><th data-en="File">Файл</th><th data-en="What it is">Что это</th></tr>
           </thead>
           <tbody>
-            <tr><td class="mono">NarutoMod-1.20-1.9.0-universal.jar</td><td>Рабочий мод — этот файл ставится в <code>mods</code>.</td></tr>
-            <tr><td class="mono">NarutoMod-1.20-1.9.0-sources.jar</td><td>Исходники для чтения.</td></tr>
-            <tr><td class="mono">NarutoMod-1.20-1.9.0-deobf.jar</td><td>Промежуточный артефакт сборки, в игру не ставится.</td></tr>
+            <tr><td class="mono">NarutoModAddon-1.20-2.0.0-universal.jar</td><td data-en-html="The working mod — this is the file that goes into <code>mods</code>.">Рабочий мод — этот файл ставится в <code>mods</code>.</td></tr>
+            <tr><td class="mono">NarutoModAddon-1.20-2.0.0-sources.jar</td><td data-en="Sources for reading.">Исходники для чтения.</td></tr>
+            <tr><td class="mono">NarutoModAddon-1.20-2.0.0-deobf.jar</td><td data-en="An intermediate build artifact, not installed into the game.">Промежуточный артефакт сборки, в игру не ставится.</td></tr>
           </tbody>
         </table>
       </div>
-      <p>Дев-клиент и дев-сервер (для тестов в игре, с JEI в клиенте) запускаются скриптами
+      <p data-en-html="The dev client and dev server (for in-game tests, with JEI on the client) are started by <code>run-dev-client.bat</code> and <code>run-dev-server.bat</code> — they find JDK 17 themselves and run Gradle with <code>--offline</code>, so the dev build needs no internet: all dependencies, assets and natives are already in the local cache. After changing dependencies, run once with <code>set NARUTO_ONLINE=1</code> so Gradle can download them.">Дев-клиент и дев-сервер (для тестов в игре, с JEI в клиенте) запускаются скриптами
         <code>run-dev-client.bat</code> и <code>run-dev-server.bat</code> — они сами находят JDK 17
         и запускают Gradle с <code>--offline</code>, поэтому интернет для дев-сборки не нужен: все
         зависимости, ассеты и нативы уже в локальном кэше. После изменения зависимостей один раз
@@ -201,14 +205,14 @@
     </section>
 
     <section id="config">
-      <h2 id="s-config">Файл настроек</h2>
-      <p>Конфиг создаётся при первом запуске по пути <code>config/naruto-mod.toml</code>. Все ключи
+      <h2 id="s-config" data-en="Config file">Файл настроек</h2>
+      <p data-en-html="The config is created on first run at <code>config/naruto-mod.toml</code>. All keys are grouped into sections: <code>server.player.energy_bars</code>, <code>server.player.mastery</code>, <code>server.weapons</code>, <code>server.kamui</code>, <code>client.ui</code> and others. The full list with comments is on the <a href=&quot;config.html&quot;>Server settings</a> page.">Конфиг создаётся при первом запуске по пути <code>config/naruto-mod.toml</code>. Все ключи
         сгруппированы по разделам: <code>server.player.energy_bars</code>, <code>server.player.mastery</code>,
         <code>server.weapons</code>, <code>server.kamui</code>, <code>client.ui</code> и другие.
         Полный список с комментариями — на странице <a href="config.html">Настройки сервера</a>.</p>
       <div class="callout callout--warn">
-        <div class="callout__title">Старый конфиг перекрывает новые значения</div>
-        <p>Если ты обновился с прошлой версии, уже существующий <code>naruto-mod.toml</code> остаётся
+        <div class="callout__title" data-en="An old config overrides the new values">Старый конфиг перекрывает новые значения</div>
+        <p data-en-html="If you upgraded from an older version, the existing <code>naruto-mod.toml</code> stays as is: for example, new versions lowered the base chakra to 25, but the old file keeps the previous number. To see the new default values — delete the file or fix the key by hand.">Если ты обновился с прошлой версии, уже существующий <code>naruto-mod.toml</code> остаётся
           как есть: например, в новых версиях базовая чакра снижена до 25, но в старом файле останется
           прежнее число. Чтобы увидеть новые значения по умолчанию — удали файл или поправь ключ
           вручную.</p>
@@ -216,18 +220,18 @@
     </section>
 
     <section id="check">
-      <h2 id="s-check">Если что-то не работает</h2>
+      <h2 id="s-check" data-en="If something doesn't work">Если что-то не работает</h2>
       <ul>
-        <li><strong>Игра падает при запуске.</strong> Проверь версии: 1.20.1 + Forge 47.x + Java 17.
+        <li data-en-html="<strong>The game crashes on startup.</strong> Check the versions: 1.20.1 + Forge 47.x + Java 17. A different Forge (not 47.x) or 1.20.4 is the most common cause."><strong>Игра падает при запуске.</strong> Проверь версии: 1.20.1 + Forge 47.x + Java 17.
           Другой Forge (не 47.x) или 1.20.4 — самая частая причина.</li>
-        <li><strong>Мод не появился в списке.</strong> Убедись, что положил именно
+        <li data-en-html="<strong>The mod is not in the list.</strong> Make sure you put in <code>universal.jar</code>, not <code>deobf</code> or <code>sources</code>."><strong>Мод не появился в списке.</strong> Убедись, что положил именно
           <code>universal.jar</code>, а не <code>deobf</code> или <code>sources</code>.</li>
-        <li><strong>Каст не срабатывает.</strong> Сначала <kbd>J</kbd> → <em>Become a ninja</em>, потом
+        <li data-en-html="<strong>A cast doesn't fire.</strong> First <kbd>J</kbd> → <em>Become a ninja</em>, then the node you need in the skill tree. Check the combo delays and hold the last key for channels."><strong>Каст не срабатывает.</strong> Сначала <kbd>J</kbd> → <em>Become a ninja</em>, потом
           нужный узел в дереве скилов. Проверь задержки комбо и зажми последнюю клавишу для каналов.</li>
-        <li><strong>Сервер упал при первом снаряде.</strong> Это признак того, что в сборке не оказалось
+        <li data-en-html="<strong>The server crashes on the first projectile.</strong> That means the build is missing the mod's damage type JSON — report it in issues; it is a build bug, not a setting."><strong>Сервер упал при первом снаряде.</strong> Это признак того, что в сборке не оказалось
           JSON типа урона мода — сообщи об этом в issues, это баг сборки, а не настройка.</li>
       </ul>
-      <p class="small muted">Дальше — <a href="basics.html">Основы</a>: как устроены чакра, стамина
+      <p class="small muted" data-en-html="Next — <a href=&quot;basics.html&quot;>Basics</a>: how chakra, stamina and the HUD work.">Дальше — <a href="basics.html">Основы</a>: как устроены чакра, стамина
         и HUD.</p>
     </section>
   </main>
@@ -237,42 +241,43 @@
 <footer class="site-foot">
   <div class="site-foot__inner">
     <div class="site-foot__col">
-      <div class="site-foot__title">Вики</div>
-      <a href="index.html">Обзор</a>
-      <a href="install.html">Установка</a>
-      <a href="basics.html">Основы</a>
-      <a href="techniques.html">Техники</a>
+      <div class="site-foot__title" data-en="Wiki">Вики</div>
+      <a href="index.html" data-en="Overview">Обзор</a>
+      <a href="install.html" data-en="Installation">Установка</a>
+      <a href="basics.html" data-en="Basics">Основы</a>
+      <a href="techniques.html" data-en="Techniques">Техники</a>
     </div>
     <div class="site-foot__col">
-      <div class="site-foot__title">Режимы</div>
-      <a href="modes.html">Сравнение режимов</a>
-      <a href="mode-damage.html">Урон режимов</a>
+      <div class="site-foot__title" data-en="Modes">Режимы</div>
+      <a href="modes.html" data-en="Mode comparison">Сравнение режимов</a>
+      <a href="mode-damage.html" data-en="Mode damage">Урон режимов</a>
     </div>
     <div class="site-foot__col">
-      <div class="site-foot__title">Развитие</div>
-      <a href="clones.html">Клоны и рабочие</a>
-      <a href="skills.html">Дерево скилов</a>
-      <a href="mastery.html">Освоение</a>
+      <div class="site-foot__title" data-en="Progression">Развитие</div>
+      <a href="clones.html" data-en="Clones and workers">Клоны и рабочие</a>
+      <a href="skills.html" data-en="Skill tree">Дерево скилов</a>
+      <a href="mastery.html" data-en="Mastery">Освоение</a>
     </div>
     <div class="site-foot__col">
-      <div class="site-foot__title">Справочник</div>
-      <a href="items.html">Предметы и рецепты</a>
-      <a href="enchantments.html">Зачарования</a>
-      <a href="world.html">Мир и Камуи</a>
-      <a href="structures.html">Постройки</a>
-      <a href="config.html">Настройки</a>
-      <a href="faq.html">Вопросы</a>
+      <div class="site-foot__title" data-en="Reference">Справочник</div>
+      <a href="items.html" data-en="Items and recipes">Предметы и рецепты</a>
+      <a href="enchantments.html" data-en="Enchantments">Зачарования</a>
+      <a href="world.html" data-en="World and Kamui">Мир и Камуи</a>
+      <a href="structures.html" data-en="Structures">Постройки</a>
+      <a href="config.html" data-en="Settings">Настройки</a>
+      <a href="faq.html" data-en="FAQ">Вопросы</a>
     </div>
     <div class="site-foot__col">
-      <div class="site-foot__title">Ссылки</div>
-      <a href="https://github.com/StandarterDF/Naruto-Mod" rel="noopener">Исходники форка</a>
-      <a href="https://github.com/sekwah41/Naruto-Mod" rel="noopener">Оригинал Sekwah</a>
+      <div class="site-foot__title" data-en="Links">Ссылки</div>
+      <a href="https://github.com/StandarterDF/Naruto-Mod" rel="noopener" data-en="Fork sources">Исходники форка</a>
+      <a href="https://github.com/sekwah41/Naruto-Mod" rel="noopener" data-en="Sekwah original">Оригинал Sekwah</a>
     </div>
   </div>
   <div class="site-foot__tail">
-    Naruto Mod 1.9.0 · Minecraft 1.20.1 · Forge 47.1.62. Вики собрана по коду мода; на серверах
-    с изменённым конфигом числа могут отличаться.
-    <div>Обновлено: 26.12.2026</div>
+    <span data-en="Naruto Mod 2.0.0 · Minecraft 1.20.1 · Forge 47.1.62. This wiki is built from the mod code; servers
+    with a changed config may have different numbers.">Naruto Mod 2.0.0 · Minecraft 1.20.1 · Forge 47.1.62. Вики собрана по коду мода; на серверах
+    с изменённым конфигом числа могут отличаться.</span>
+    <div><span data-en="Updated: 30.12.2026">Обновлено: 30.12.2026</span></div>
   </div>
 </footer>
 <!-- FOOT:END -->

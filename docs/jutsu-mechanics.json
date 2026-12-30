@@ -1,6 +1,6 @@
 {
   "__meta__": {
-    "note": "Ручной файл механик для страниц техник (tools/build_docs_jutsu_pages.py). Ключи — slug техники из jutsu-data.json. Поля: feels (как играется, абзацы), limits (отказы и условия), interactions (взаимодействия). Числа сюда НЕ пишутся: цены, КД, урон и узлы живут в секции «Параметры» и генерируются из кода. Ключи с '__' скрипт игнорирует."
+    "note": "Ручной файл механик для страниц техник (tools/build_docs_jutsu_pages.py). Ключи — slug техники из jutsu-data.json. Поля: feels (как играется, абзацы), limits (отказы и условия), interactions (взаимодействия). Числа сюда НЕ пишутся: цены, КД, урон и узлы живут в секции «Параметры» и генерируются из кода. Ключи с '__' скрипт игнорирует. Английские варианты — feelsEn/limitsEn/interactionsEn (те же списки по порядку); генератор кладёт их в data-en."
   },
   "shadow_clone": {
     "feels": [
@@ -9,16 +9,33 @@
       "Присесть при применении — и клон отправится работать: добывать ресурсы и носить вещи в свой мешок.",
       "Клон живёт ограниченное время и рассыпается сам, когда срок вышел; убитый клон оставляет только облако дыма, без лута и трупа."
     ],
+    "feelsEn": [
+      "Summons a combat clone next to you: it copies your equipment and fights alongside you. No seal needed — the basic clone is free of seals.",
+      "The clone does not hunt enemies on its own: it fights back when it or you are hit. It will not attack people you trade with peacefully.",
+      "Sneak while casting and the clone goes to work: mining resources and carrying items into its own bag.",
+      "The clone lives for a limited time and crumbles on its own when the timer ends; a killed clone leaves only a smoke cloud, no loot and no body."
+    ],
     "limits": [
       "У боевого клона одно сердце: любой удар по нему его убирает.",
       "По воде и лаве боевой клон ходит только если это разрешено настройками сервера или если вы держите «Хождение по воде».",
       "Вещи рабочего клона не падают у вас под ногами: у него свой мешок, а остаток сначала уходит в походный сундук."
+    ],
+    "limitsEn": [
+      "A combat clone has one heart: any hit takes it out.",
+      "A combat clone walks on water and lava only if the server config allows it or if you hold Water Walking.",
+      "A worker clone's items do not drop at your feet: it has its own bag, and the overflow goes to the traveling chest first."
     ],
     "interactions": [
       "Стойки и режимы кастера дают клону щит-запас: удар должен съесть его, прежде чем достать единственное сердце клона.",
       "Клон наследует ваш стиль боя: оружие и экипировка копируются в момент призыва.",
       "Возврат клонов зовёт всех клонов каста обратно к вам — и рабочих, и бойцов; медитирующие остаются на месте.",
       "Жертва клоном: смертельный удар забирает ближайшего клона вместо вас."
+    ],
+    "interactionsEn": [
+      "The caster's stances and modes give the clone a buffer shield: a hit must eat through it before it reaches the clone's single heart.",
+      "The clone inherits your fighting style: weapons and gear are copied at the moment of summon.",
+      "Clone Recall calls every clone of the cast back to you — workers and fighters alike; meditating ones stay put.",
+      "Clone sacrifice: a lethal hit takes the nearest clone instead of you."
     ]
   },
   "multi_shadow_clone": {
@@ -26,14 +43,27 @@
       "Тот же клон, но сразу толпа: за одну большую цену чакры призывается несколько клонов.",
       "Чем выше освоение клонов, тем больше выходит копий."
     ],
+    "feelsEn": [
+      "The same clone, but a whole crowd: one big chakra price summons several clones at once.",
+      "The higher the clone mastery, the more copies come out."
+    ],
     "limits": [
       "Чакра-печать платится всегда, даже на полном освоении — мульти-клон не освобождается от печати.",
       "Без печати в инвентаре каст отказывает."
+    ],
+    "limitsEn": [
+      "The chakra seal is always paid, even at full mastery — the multi-clone is never free of seals.",
+      "Without seals in the inventory the cast fails."
     ],
     "interactions": [
       "Каждый клон ведёт себя как обычный боевой клон: не ищет врагов сам, защищается, когда ударили его или вас.",
       "Стойки кастера дают каждому клону щит-запас по той же лестнице режимов.",
       "Возврат клонов собирает всю толпу обратно к вам."
+    ],
+    "interactionsEn": [
+      "Each clone behaves like a regular combat clone: it does not hunt enemies, it fights back when it or you are hit.",
+      "The caster's stances give every clone a buffer shield on the same mode ladder.",
+      "Clone Recall gathers the whole crowd back to you."
     ]
   },
   "rasengan": {
@@ -41,25 +71,47 @@
       "Удержание растит сферу чакры в руке; отпускание вбивает её в цель впереди. Дольше держите — сильнее удар.",
       "Захват держит тело цели на месте: моб не выталкивается из сферы и не убегает, пока вы держите."
     ],
+    "feelsEn": [
+      "Holding grows a chakra sphere in your hand; releasing drives it into the target in front. The longer you hold, the harder the hit.",
+      "The grip holds the target's body in place: a mob is not pushed out of the sphere and cannot run while you hold."
+    ],
     "limits": [
       "Захват работает по одному телу: сфера держит одну цель, а не толпу.",
       "Удар техникой под Восьми вратами не считается ударом руки: врата не тратят на него стамину и не швыряют жертву рывком."
     ],
+    "limitsEn": [
+      "The grip works on one body: the sphere holds a single target, not a crowd.",
+      "A hit with the technique under the Eight Inner Gates does not count as a hand hit: the gates spend no stamina on it and do not throw the victim with a lunge."
+    ],
     "interactions": [
       "Расенсюрикен продолжает эту технику: тот же расенган, заряженный в метаемый ветряной диск.",
       "Чёрная стрела «Хало-Харрикейн» использует комбо Расенсюрикена: её удар поджигает цель Аматэрасу."
+    ],
+    "interactionsEn": [
+      "Rasenshuriken continues this technique: the same Rasengan charged into a thrown wind disk.",
+      "The black arrow of Halo Hurricane uses the Rasenshuriken combo: its hit sets the target on Amaterasu flames."
     ]
   },
   "rasenshuriken": {
     "feels": [
       "Удержание заряжает расенган в метаемый ветряной диск; отпускание бросает его. Чем дольше заряд, тем быстрее и сильнее летит диск."
     ],
+    "feelsEn": [
+      "Holding charges the Rasengan into a thrown wind disk; releasing throws it. The longer the charge, the faster and stronger the disk flies."
+    ],
     "limits": [
       "Чем полнее заряд, тем дольше удержание: короткий тап даёт слабый бросок."
+    ],
+    "limitsEn": [
+      "The fuller the charge, the longer the hold: a short tap gives a weak throw."
     ],
     "interactions": [
       "Хало-Харрикейн: короткий тап по комбо Расенсюрикена куёт чёрный сюрикен, полное удержание бросает обычный диск.",
       "Сюрикен держится, пока открыт Шаринган: стоит глазу закрыться, он рассыпается."
+    ],
+    "interactionsEn": [
+      "Halo Hurricane: a short tap on the Rasenshuriken combo forges the black shuriken; a full hold throws the regular disk.",
+      "The shuriken lasts while the Sharingan is open: the moment the eye closes, it crumbles."
     ]
   },
   "kamui": {
@@ -67,15 +119,29 @@
       "Тап шагает в карманное измерение и обратно; точка возврата запоминается, повторный вход не ставит на первый столб.",
       "Удержание затягивает существо в прицеле в карман: там не спавнятся мобы, и заточённые не исчезают, пока не выйдет срок."
     ],
+    "feelsEn": [
+      "A tap steps into the pocket dimension and back; the return point is remembered, re-entering does not drop you at the first pillar.",
+      "A hold pulls the targeted creature into the pocket: no mobs spawn there, and the trapped do not disappear until the timer runs out."
+    ],
     "limits": [
       "Техника только для Шарингана: без открытого глаза каст отказывает.",
       "Боссы не затягиваются: карман их не держит.",
       "Друзья затягиваются; если у друга разблокирован Камуи, он может выйти сам."
     ],
+    "limitsEn": [
+      "Sharingan-only technique: without an open eye the cast fails.",
+      "Bosses are not pulled in: the pocket cannot hold them.",
+      "Friends are pulled in; if a friend has Kamui unlocked, they can leave on their own."
+    ],
     "interactions": [
       "На высоком освоении удержание без цели внутри Камуи открывает список друзей — шаг к другу.",
       "Фазовое тело — соседняя техника Камуи: она делает вас дымом, а Камуи шагает и затягивает.",
       "По окончании таймера заточённое тело возвращается на точку захвата."
+    ],
+    "interactionsEn": [
+      "At high mastery, holding without a target inside Kamui opens the friends list — a step toward a friend.",
+      "Phasing Body is a neighboring Kamui technique: it turns you into smoke, while Kamui steps and pulls.",
+      "When the timer ends, the trapped body returns to the capture point."
     ]
   },
   "amaterasu": {
@@ -84,15 +150,30 @@
       "Удержание — это дыхание конусом: чёрный огонь вытекает перед вами и поджигает всё в конусе, без перезарядки.",
       "Чёрное пламя не боится воды, дождя и огнестойкости — потушить его нечем."
     ],
+    "feelsEn": [
+      "A tap sets the targeted creature on black flames: it burns until the flame dies out on its own.",
+      "A hold is a cone of breath: black fire pours out in front of you and ignites everything in the cone, no cooldown.",
+      "Black flames ignore water, rain and fire resistance — nothing can put them out."
+    ],
     "limits": [
       "Нужно дыхание пламени: чёрный огонь — это огненная чакра, огранённая глазом.",
       "Нужен открытый Шаринган.",
       "Друзья и союзники не поджигаются: тап и дыхание исключают их."
     ],
+    "limitsEn": [
+      "Flame breath is required: black fire is fire chakra shaped by the eye.",
+      "An open Sharingan is required.",
+      "Friends and allies are not set on fire: the tap and the breath exclude them."
+    ],
     "interactions": [
       "Чёрное пламя греет печки — и модовые, не только ванильные.",
       "Режим Шести Путей гасит пламя за одну сферу Истины.",
       "Кагуцути разбрасывает и тушит чёрные пламена вокруг: соседняя техника той же группы."
+    ],
+    "interactionsEn": [
+      "Black flames heat furnaces — modded ones too, not only vanilla.",
+      "Six Paths Mode extinguishes the flame with one Truth-Seeking Sphere.",
+      "Kagutsuchi scatters and douses the surrounding black flames: a neighboring technique of the same group."
     ]
   },
   "susanoo": {
@@ -101,15 +182,30 @@
       "Рёбра, пока стоят, набирают оболочку обратно до полного; пробитая оболочка замирает и потом восстанавливается.",
       "Держится, пока платится чакра; с высокого освоения глаза выгорание отключается."
     ],
+    "feelsEn": [
+      "Stance: chakra forms a solid shell around the body. While the ribs hold, hits spend the shell instead of health.",
+      "Standing ribs refill the shell back to full; a broken shell freezes and then recovers.",
+      "It holds while chakra is paid; at high mastery the eye burnout is disabled."
+    ],
     "limits": [
       "Требует открытый Шаринган.",
       "Потолок на один удар: пока рёбра стоят, один удар снимает не больше четверти максимального здоровья — удар больше пула пробивает оболочку, но тело теряет только потолок.",
       "При исчерпании лимита удержания — выгорание: Сусаноо и Шаринган закрываются, глаза слепнут на время."
     ],
+    "limitsEn": [
+      "Requires an open Sharingan.",
+      "Per-hit cap: while the ribs stand, one hit removes no more than a quarter of max health — a hit bigger than the pool breaks the shell, but the body loses only the cap.",
+      "When the hold limit runs out — burnout: Susanoo and the Sharingan close, the eyes go blind for a while."
+    ],
     "interactions": [
       "Запас оболочки растёт с освоением Шарингана — см. «Параметры».",
       "Чёрная оболочка: повторное нажатие комбо при поднятых рёбрах — удар по вам поджигает атакующего, ваш удар поджигает цель; друзей не поджигает.",
       "Клон под Сусаноо получает щит-запас от рёбер кастера."
+    ],
+    "interactionsEn": [
+      "The shell reserve grows with Sharingan mastery — see Stats.",
+      "Black shell: pressing the combo again with ribs raised — a hit on you ignites the attacker, your hit ignites the target; friends are not ignited.",
+      "A clone under Susanoo gets a buffer shield from the caster's ribs."
     ]
   },
   "eight_gates": {
@@ -118,11 +214,22 @@
       "Врата — это стойка тела: пока они открыты, растёт само-дренаж, почти незаметный в начале и быстрый к концу.",
       "Лечение работает под любыми вратами."
     ],
+    "feelsEn": [
+      "Each press opens the next gate: the body becomes faster, stronger and tougher.",
+      "The gates are a body stance: while they are open, self-drain grows, almost invisible at the start and fast by the end.",
+      "Healing works under any gates."
+    ],
     "limits": [
       "Собственный дренаж никогда не убивает: он зажимает здоровье на единице и сам закрывает врата.",
       "Не хватает стамины — срывается только удар этого удара, врата остаются открытыми и дренаж продолжается.",
       "Открытые врата занимают всё тело: другие стойки, додзюцу и Режим Мудреца снимаются при открытии и не включаются, пока врата не закрыты.",
       "Полное освоение не гарантирует все врата: нужны ещё узлы ветки и победы над боссами."
+    ],
+    "limitsEn": [
+      "Self-drain never kills: it clamps health at one heart and closes the gates itself.",
+      "Not enough stamina — only that one hit fizzles; the gates stay open and the drain continues.",
+      "Open gates occupy the whole body: other stances, dojutsu and Sage Mode are removed on opening and cannot be turned on until the gates close.",
+      "Full mastery does not guarantee all gates: branch nodes and boss victories are still needed."
     ],
     "interactions": [
       "Врата можно запечатать удержанием; восьмые закрываются сами.",
@@ -130,6 +237,13 @@
       "Клоны наследуют врата: их щит растёт, удары получают ближний бонус, стамина тратится из пула клона.",
       "Техники Врат — касты, а не стойки, и правило «всё тело» их не касается.",
       "Смерть очищает врата."
+    ],
+    "interactionsEn": [
+      "The gates can be sealed with a hold; the eighth closes on its own.",
+      "The gates give no technique damage bonus — melee only.",
+      "Clones inherit the gates: their shield grows, hits get the melee bonus, stamina is spent from the clone's pool.",
+      "Gate techniques are casts, not stances, and the whole-body rule does not touch them.",
+      "Death clears the gates."
     ]
   },
   "sharingan": {
@@ -137,16 +251,31 @@
       "Стойка глаза: открывается комбо и держится, пока платится чакра. Видите панель цели — здоровье, броню и эффекты — и подсветку мобов под гендзюцу; темнота с вас снимается каждый тик.",
       "Предвидение удара: первый удар от другого тела режется, а сразу после него короткое окно полностью отменяет следующий удар. После срабатывания глаз «занят» и ещё несколько секунд не предвидит."
     ],
+    "feelsEn": [
+      "Eye stance: the combo unlocks and holds while chakra is paid. You see the target panel — health, armor and effects — and genjutsu-highlighted mobs; darkness is lifted from you every tick.",
+      "Hit prediction: the first hit from another body is cut, and right after it a short window fully cancels the next hit. After it triggers the eye is busy and does not predict for a few more seconds."
+    ],
     "limits": [
       "Открытие любого глаза закрывает остальные: два глаза одновременно держать нельзя.",
       "Мангэкё-техники копят напряжение глаза: на пределе Шаринган и Сусаноо закрываются принудительно, глаза слепнут на время.",
       "Предвидение не работает на свой урон, на урон сквозь неуязвимость и в креативе.",
       "Врата снимают глаз: при открытии Врат все додзюцу закрываются."
     ],
+    "limitsEn": [
+      "Opening any eye closes the others: two eyes cannot be held at once.",
+      "Mangekyo techniques build eye strain: at the limit the Sharingan and Susanoo close forcibly, the eyes go blind for a while.",
+      "Prediction does not work on your own damage, damage through invulnerability, or in creative.",
+      "The gates take the eye: opening the Eight Inner Gates closes all dojutsu."
+    ],
     "interactions": [
       "Корень ветки: Аматэрасу, Кагуцути, Цукуёми, Сусаноо и Камуи — техники Шарингана.",
       "Клон под Шаринганом получает щит-запас и адаптацию к ударам атакующих.",
       "Кованый сюрикен существует, пока глаз открыт: стоит ему закрыться — он рассыпается."
+    ],
+    "interactionsEn": [
+      "Root of the branch: Amaterasu, Kagutsuchi, Tsukuyomi, Susanoo and Kamui are Sharingan techniques.",
+      "A clone under the Sharingan gets a buffer shield and adaptation to attacks from attackers.",
+      "The forged shuriken exists while the eye is open: the moment it closes, the shuriken crumbles."
     ]
   },
   "byakugan": {
@@ -154,16 +283,31 @@
       "Круговое зрение сквозь стены: вы видите живое и чакру вокруг себя; колесо мыши приближает мир, пока глаз открыт.",
       "Мягкий кулак: каждый удар рукой при открытом глазе запечатывает чакру цели — запечатанный не может начать технику; мобы при этом слабеют."
     ],
+    "feelsEn": [
+      "360-degree vision through walls: you see living things and chakra around you; the mouse wheel zooms the world while the eye is open.",
+      "Gentle Fist: every hand hit with the eye open seals the target's chakra — a sealed target cannot start a technique; mobs are weakened as well."
+    ],
     "limits": [
       "Открытие любого глаза закрывает остальные.",
       "Запечатывание не задевает друзей и союзников.",
       "Волна Мягкого кулака стоит стамины: без стамины взмах не бьёт.",
       "Врата снимают глаз при открытии."
     ],
+    "limitsEn": [
+      "Opening any eye closes the others.",
+      "Sealing does not touch friends and allies.",
+      "The Gentle Fist wave costs stamina: without stamina the swing does not hit.",
+      "The gates take the eye on opening."
+    ],
     "interactions": [
       "Клоны под Бьякуганом получают ауру и скорость атаки.",
       "Хирургическое извлечение: копание с зажатым Shift — шёлковое касание, но только при открытом глазе.",
       "Сонар подсвечивает руды; дальний взгляд работает только при изученном глазе."
+    ],
+    "interactionsEn": [
+      "Clones under the Byakugan get an aura and attack speed.",
+      "Surgical extraction: digging with Shift held is a silk touch, but only with the eye open.",
+      "Sonar highlights ores; the far gaze works only with the learned eye."
     ]
   },
   "rinnegan": {
@@ -171,15 +315,29 @@
       "Стойка глаза: повышает запас чакры и природной энергии и открывает силы за ним — Вселенская сила (тап притягивает, шифт отталкивает) и Чибаку Тенсэй.",
       "Чибаку Тенсэй — канал: держите, чтобы собрать шар, отпустите — он строится над целью под открытым небом и тянет всех к центру."
     ],
+    "feelsEn": [
+      "Eye stance: raises the chakra and natural energy reserves and unlocks the powers behind them — Almightiness (tap pulls, Shift pushes) and Chibaku Tensei.",
+      "Chibaku Tensei is a channel: hold to gather the sphere, release — it builds over the target under the open sky and pulls everything to the center."
+    ],
     "limits": [
       "Открытие любого глаза закрывает остальные.",
       "Шар Чибаку требует свободного места под текущий заряд вокруг точки прицела: пещеры и измерения без неба допускаются, если шар помещается.",
       "Врата снимают глаз при открытии."
     ],
+    "limitsEn": [
+      "Opening any eye closes the others.",
+      "The Chibaku sphere needs free space for the current charge around the aim point: caves and sky-less dimensions are allowed if the sphere fits.",
+      "The gates take the eye on opening."
+    ],
     "interactions": [
       "Ритуал Шести Путей требует открытый Риннеган или Тенсейган: без глаза режим не войти.",
       "Клон под Риннеганом получает ауру и скорость атаки.",
       "Ринне-Шаринган: ночное зрение и ослабление чёрного пламени."
+    ],
+    "interactionsEn": [
+      "The Six Paths ritual requires an open Rinnegan or Tenseigan: without the eye the mode cannot be entered.",
+      "A clone under the Rinnegan gets an aura and attack speed.",
+      "Rinne-Sharingan: night vision and weakening of black flames."
     ]
   },
   "tenseigan": {
@@ -187,16 +345,31 @@
       "Глаз гравитации: режим чакры — полёт, хождение по воде и лаве, сила и скорость; входящие удары приглушаются.",
       "Сферы Истины копятся сами и тратятся на выстрелы: чем больше сфер, тем сильнее залп; купленные сферы гасят любой удар от тела."
     ],
+    "feelsEn": [
+      "Eye of gravity: the chakra mode grants flight, walking on water and lava, strength and speed; incoming hits are muffled.",
+      "Truth-Seeking Spheres accumulate on their own and are spent on shots: the more spheres, the stronger the volley; spent spheres absorb any hit from a body."
+    ],
     "limits": [
       "Открытие любого глаза закрывает остальные.",
       "Дренаж растёт со временем: рано или поздно нехватка чакры закрывает глаз.",
       "Все техники ветки требуют открытого глаза.",
       "Врата снимают глаз при открытии."
     ],
+    "limitsEn": [
+      "Opening any eye closes the others.",
+      "Drain grows over time: sooner or later a chakra shortage closes the eye.",
+      "All techniques of the branch require an open eye.",
+      "The gates take the eye on opening."
+    ],
     "interactions": [
       "Ритуал Шести Путей требует открытый Тенсейган или Риннеган.",
       "Отражение снарядов и воля Ооцуцуки закрываются вместе с глазом.",
       "Клон под Тенсейганом получает ауру и скорость атаки."
+    ],
+    "interactionsEn": [
+      "The Six Paths ritual requires an open Tenseigan or Rinnegan.",
+      "Projectile reflection and the Otsutsuki will close together with the eye.",
+      "A clone under the Tenseigan gets an aura and attack speed."
     ]
   },
   "senrigan": {
@@ -204,16 +377,31 @@
       "Дальнее око: ключ к зрению и действиям через ваших клонов — вы вселяетесь в собственного клона и смотрите его глазами.",
       "Пока глаз открыт, любой торговец отдаёт товар за один предмет; смертельный удар один раз переживает отмена судьбы; удача и добыча выше."
     ],
+    "feelsEn": [
+      "The far eye: the key to seeing and acting through your clones — you possess your own clone and see through its eyes.",
+      "While the eye is open, any trader gives goods for one item; a lethal hit survives once through fate reversal; luck and loot are higher."
+    ],
     "limits": [
       "Открытие любого глаза закрывает остальные.",
       "Отмена судьбы не спасает от пустоты и команды убийства.",
       "Взор без клона отказывает; фрикам закрывает все крупные режимы.",
       "Уклонение не спасает от падения и огня."
     ],
+    "limitsEn": [
+      "Opening any eye closes the others.",
+      "Fate reversal does not save you from the void and kill commands.",
+      "The gaze without a clone fails; creepers close all major modes.",
+      "Dodging does not save you from fall damage and fire."
+    ],
     "interactions": [
       "Клоны: вселение в своего клона; предсказание добычи срабатывает и на убийстве клоном.",
       "Торговцы: скидка работает, пока глаз открыт.",
       "Ловушки: бумажная бомба рядом гасится."
+    ],
+    "interactionsEn": [
+      "Clones: possessing your own clone; loot prediction also triggers on a clone kill.",
+      "Traders: the discount works while the eye is open.",
+      "Traps: a nearby paper bomb is defused."
     ]
   },
   "six_paths_mode": {
@@ -221,16 +409,31 @@
       "Ритуал: выливает природную энергию и делает тело телом бога-мудреца, пока хватает чакры: броня, урон, скорость, сопротивление, полёт, заживление и иммунитет к падению, лаве, утоплению и застреванию.",
       "Запас сфер Истины копится сам и тратится на техники Шести Путей; всё, кроме полёта и иммунитетов, растёт с освоением."
     ],
+    "feelsEn": [
+      "The ritual: pours out natural energy and turns the body into the body of a sage god while chakra lasts: armor, damage, speed, resistance, flight, regeneration and immunity to fall, lava, drowning and sticking.",
+      "The Truth-Seeking Sphere reserve accumulates on its own and is spent on Six Paths techniques; everything except flight and immunities grows with mastery."
+    ],
     "limits": [
       "Нужен открытый Риннеган или Тенсейган: без глаза режим не войти, а закрытие глаза закрывает режим.",
       "Ритуал стоит природную энергию: без запаса сенин каст отказывает.",
       "Режим живёт, пока платится чакра: нехватка чакры закрывает его."
+    ],
+    "limitsEn": [
+      "An open Rinnegan or Tenseigan is required: without the eye the mode cannot be entered, and closing the eye closes the mode.",
+      "The ritual costs natural energy: without a senjutsu reserve the cast fails.",
+      "The mode lives while chakra is paid: a chakra shortage closes it."
     ],
     "interactions": [
       "С Саге ритуал дешевле.",
       "Гудодама-форма складывается с режимом: входящий урон приглушается сильнее.",
       "Открытие Шести Путей снимает Камуи-фазу.",
       "Клоны под Шестями Путями получают самый большой щит-запас."
+    ],
+    "interactionsEn": [
+      "With Sage the ritual is cheaper.",
+      "Truth-Seeking Form stacks with the mode: incoming damage is muffled harder.",
+      "Opening Six Paths removes the Kamui phase.",
+      "Clones under Six Paths get the biggest buffer shield."
     ]
   },
   "substitution": {
@@ -238,12 +441,23 @@
       "Доступна с начала пути: удержание оставляет помеченное бревно, нажатие меняетесь с ним местами или коротко сбегает случайным образом.",
       "Тратит заряд замены; заряды восстанавливаются со временем."
     ],
+    "feelsEn": [
+      "Available from the start of the path: holding leaves a marked log, pressing swaps places with it or briefly runs off at random.",
+      "It spends a substitution charge; charges recover over time."
+    ],
     "limits": [
       "Метка ближе текущего места бесполезна: она заменяется побегом.",
       "Если места для побега нет — заряд не тратится, и каст отказывает."
     ],
+    "limitsEn": [
+      "A mark closer than your current spot is useless: it is replaced by the run.",
+      "If there is no room to run — no charge is spent and the cast fails."
+    ],
     "interactions": [
       "Ветка Хенге растёт из узла подмены."
+    ],
+    "interactionsEn": [
+      "The Henge branch grows from the substitution node."
     ]
   },
   "water_walk": {
@@ -252,23 +466,46 @@
       "Рыхлый снег для стойки — такая же поверхность, как вода: хождение по воде держит и по порошковому снегу.",
       "На лаве гасит огонь и не даёт утонуть в ней; из глубины тело поднимается на поверхность."
     ],
+    "feelsEn": [
+      "Stance: holds the body on the surface of water and lava and speeds you up a little; it spends chakra while held.",
+      "Powder snow counts as a surface for the stance, just like water: water walking also holds over powder snow.",
+      "On lava it puts out fire and keeps you from sinking; from the depths the body rises to the surface."
+    ],
     "limits": [
       "Тратит чакру, пока держится; без чакры стойка не живёт.",
       "Рабочие клоны по воде и лаве не ходят, даже если кастер держит стойку."
+    ],
+    "limitsEn": [
+      "It spends chakra while held; without chakra the stance does not live.",
+      "Worker clones do not walk on water and lava, even if the caster holds the stance."
     ],
     "interactions": [
       "Боевые клоны наследуют стойку: идут по поверхности воды и лавы и не горят в лаве.",
       "Тенсейган сам даёт хождение по воде и лаве без этой стойки.",
       "Огненная стойка намеренно не выдаёт огнестойкость, чтобы не забирать лаву у этой стойки."
+    ],
+    "interactionsEn": [
+      "Combat clones inherit the stance: they walk on the surface of water and lava and do not burn in lava.",
+      "Tenseigan grants water and lava walking on its own, without this stance.",
+      "The fire stance deliberately does not grant fire resistance, so it does not take lava away from this stance."
     ]
   },
   "mind_transfer": {
     "feels": [
-      "Вселение занимает тело цели: срок держится от отношения здоровья кастера к здоровью тела. Слабое тело (животное, зомби) держит вселение считаные секунды, очень крепкое (варден) — всего несколько ударов сердца.",
-      "Запас чакры, доля купленных узлов дерева и полное освоение продлевают вселение; разница в здоровье решает больше всего."
+      "Вселение занимает тело цели: срок держится от отношения здоровья кастера к здоровью тела. Слабое тело (животное, зомби) носится долго, очень крепкое (варден) выбрасывает разум почти сразу.",
+      "Запас чакры, доля купленных узлов дерева и полное освоение продлевают вселение; разница в здоровье решает больше всего.",
+      "Занятое тело берёт свои фактические атрибуты — здоровье, броню, урон и скорость; бонусы кастера из дерева, режимов и свитков в тело не протекают."
+    ],
+    "feelsEn": [
+      "Possession takes over the target's body: the duration depends on the caster's health relative to the body's health. A weak body (animal, zombie) is worn for a long time, a very tough one (warden) throws the mind out almost at once.",
+      "Chakra reserve, the share of bought tree nodes and full mastery extend the possession; the health difference decides the most.",
+      "The occupied body takes its own actual attributes — health, armor, damage and speed; the caster's bonuses from the tree, modes and scrolls do not leak into the body."
     ],
     "limits": [
       "Потолок: даже на полном освоении с большим запасом чакры вселение не длится бесконечно."
+    ],
+    "limitsEn": [
+      "Cap: even at full mastery with a large chakra reserve, possession does not last forever."
     ]
   },
   "chibaku_tensei": {
@@ -276,12 +513,23 @@
       "Две формы. Короткое нажатие оставляет прежний шар: он поднимается, тянет всех к центру и затем падает ударом.",
       "Удержание собирает плотный шар из центра вверх — никого не притягивая. При отпускании шар летит туда, куда смотрит игрок, и один раз разбивается тяжёлым ударом. Чем дольше удержание, тем больше шар и сильнее удар."
     ],
+    "feelsEn": [
+      "Two forms. A short press leaves the old sphere: it rises, pulls everything to the center and then falls as a blow.",
+      "A hold gathers a dense sphere from the center upward — without pulling anyone in. On release the sphere flies where the player looks and breaks once with a heavy blow. The longer the hold, the bigger the sphere and the stronger the hit."
+    ],
     "limits": [
       "Нужно достаточно свободного места для шара выбранного заряда вокруг точки прицела: пещеры, комнаты и измерения без неба допускаются, если шар помещается.",
       "Место проверяется под текущий заряд: короткий тап требует меньше места, полное удержание — весь объём. Если во время удержания шар перестал помещаться, предпросмотр и выпуск остаются на последней валидной точке."
     ],
+    "limitsEn": [
+      "Enough free space for the chosen charge's sphere around the aim point is required: caves, rooms and sky-less dimensions are allowed if the sphere fits.",
+      "Space is checked for the current charge: a short tap needs less room, a full hold needs the whole volume. If the sphere stops fitting during the hold, the preview and the release stay at the last valid point."
+    ],
     "interactions": [
       "Шар строится над блоком под прицелом, а не на верхушке колонки мира: каст в пещеру не поднимает шар на гору над головой."
+    ],
+    "interactionsEn": [
+      "The sphere builds over the block under the aim point, not on top of the world column: casting into a cave does not raise the sphere onto a mountain above your head."
     ]
   },
   "chakra_thread": {
@@ -290,12 +538,26 @@
       "Пробел подтягивает к точке зацепа, шифт спускает вниз с постоянной скоростью.",
       "Раскачка заметная и плавная: WASD даёт толчок, энергия почти не теряется. Отпускание нити на качелях сохраняет импульс — полёт доносит почти до прежней высоты и плавно затухает."
     ],
+    "feelsEn": [
+      "The thread hooks onto a wall or a creature and holds the body on a rope. The caster does not pull himself to the anchor per block: he hangs and swings like a pendulum; the rope does not let you go beyond the current length.",
+      "Space pulls you to the hook point, Shift lowers you at a constant speed.",
+      "The swing is noticeable and smooth: WASD gives a push, energy is barely lost. Releasing the thread on the swing keeps the momentum — the flight carries you almost to the old height and fades smoothly."
+    ],
     "limits": [
       "Верёвка односторонняя: она держит от якоря, но не толкает.",
       "Освоение ускоряет нить: подтягивание, притягивание существ и спуск становятся быстрее; Тенсейган даёт поверх свой бонус."
     ],
+    "limitsEn": [
+      "The rope is one-way: it holds from the anchor but does not push.",
+      "Mastery speeds the thread up: pulling in, attracting creatures and descending become faster; Tenseigan adds its own bonus on top."
+    ],
     "interactions": [
-      "Зацеп за существо не меняется: нить притягивает существ, и этот бонус получает полный рост освоения."
+      "Зацеп за существо не меняется: нить притягивает существ, и этот бонус получает полный рост освоения.",
+      "Отпускание нити сбрасывает двойной прыжок и на секунду позволяет один раз применить «Прыжок» из воздуха."
+    ],
+    "interactionsEn": [
+      "The hook on a creature does not change: the thread attracts creatures, and this bonus gets the full mastery growth.",
+      "Releasing the thread resets the double jump and allows one air Jump for a second."
     ]
   },
   "armor_collapse": {
@@ -304,18 +566,34 @@
       "Урон каста растёт от бывшей брони цели: чем она была крепче, тем больнее удар.",
       "Пока цель жива, все удары кастера и его клонов проходят сквозь любую броню."
     ],
+    "feelsEn": [
+      "Casting destroys all armor worn by the target without drops and zeroes its armor stats — including natural armor; the effect survives relog and is rechecked every tick.",
+      "The cast damage grows from the target's former armor: the tougher it was, the harder the hit.",
+      "While the target lives, all hits of the caster and his clones pass through any armor."
+    ],
     "limits": [
       "Броня исчезает без дропа: вернуть её нельзя.",
       "Клоны используют ту же технику, но слабее: их каст снимает лишь часть брони цели и не уничтожает экипировку; повторные касты перемножают остаток."
     ],
+    "limitsEn": [
+      "The armor disappears without drops: it cannot be returned.",
+      "Clones use the same technique but weaker: their cast removes only part of the target's armor and does not destroy equipment; repeated casts multiply the remainder."
+    ],
     "interactions": [
       "Ослабление цели сохранено: после каста цель всё ещё ослаблена."
+    ],
+    "interactionsEn": [
+      "The target's weakness is kept: after the cast the target is still weakened."
     ]
   },
   "cube_summon": {
     "feels": [
       "Куб появляется в руках, поднимается в воздух и растёт до полного размера — чем выше освоение, тем крупнее куб.",
       "Затем он летит в цель: первый удар идёт по площади и задевает всех врагов в зоне. Сам куб не исчезает — он сжимается в ближайшем враге и наносит второй удар по нему."
+    ],
+    "feelsEn": [
+      "The cube appears in your hands, rises into the air and grows to full size — the higher the mastery, the bigger the cube.",
+      "Then it flies at the target: the first hit is area-wide and catches every enemy in the zone. The cube itself does not disappear — it compresses into the nearest enemy and lands a second hit on it."
     ]
   },
   "fireball": {
@@ -323,10 +601,19 @@
       "Под открытым Шаринганом и с изученными Аматэрасу и Кагуцути огненный шар переходит в сине-чёрную форму Аматэрасу: отдельная сине-чёрная текстура и синий шлейф.",
       "Обычное горение заменяется коротким чёрным пламенем: оно не тушится водой, игнорирует огнестойкость, а сам шар в этой форме не гаснет в воде и дожде."
     ],
+    "feelsEn": [
+      "Under an open Sharingan with Amaterasu and Kagutsuchi learned, the fireball turns into the blue-black Amaterasu form: a separate blue-black texture and a blue trail.",
+      "Regular burning is replaced by short black flames: they cannot be extinguished with water, ignore fire resistance, and the ball in this form does not go out in water and rain."
+    ],
     "limits": [
       "Форма требует открытого Шарингана и обоих узлов — Аматэрасу и Кагуцути; без любого из них шар обычный.",
       "Цена формы выше, а перезарядка — чуть дольше, чем у обычного шара.",
       "Уже выпущенный шар остаётся чёрным после закрытия глаза; новые — обычные."
+    ],
+    "limitsEn": [
+      "The form requires an open Sharingan and both nodes — Amaterasu and Kagutsuchi; without either one the ball is regular.",
+      "The form costs more and reloads a bit slower than the regular ball.",
+      "An already released ball stays black after the eye closes; new ones are regular."
     ]
   },
   "flame_wave": {
@@ -334,10 +621,19 @@
       "Под открытым Шаринганом и с изученными Аматэрасу и Кагуцути огненная волна переходит в сине-чёрную форму Аматэрасу: синие частицы и короткое чёрное пламя вместо обычного горения.",
       "Чёрное пламя не тушится водой и игнорирует огнестойкость."
     ],
+    "feelsEn": [
+      "Under an open Sharingan with Amaterasu and Kagutsuchi learned, the flame wave turns into the blue-black Amaterasu form: blue particles and short black flames instead of regular burning.",
+      "Black flames cannot be extinguished with water and ignore fire resistance."
+    ],
     "limits": [
       "Форма требует открытого Шарингана и обоих узлов — Аматэрасу и Кагуцути; без любого из них волна обычная.",
       "Цена формы выше, а перезарядка — чуть дольше, чем у обычной волны.",
       "Уже выпущенная волна остаётся чёрной после закрытия глаза; новые — обычные."
+    ],
+    "limitsEn": [
+      "The form requires an open Sharingan and both nodes — Amaterasu and Kagutsuchi; without either one the wave is regular.",
+      "The form costs more and reloads a bit slower than the regular wave.",
+      "An already released wave stays black after the eye closes; new ones are regular."
     ]
   },
   "flame_fist": {
@@ -345,33 +641,59 @@
       "Под открытым Шаринганом и с изученными Аматэрасу и Кагуцути огненный кулак переходит в сине-чёрную форму Аматэрасу: синие частицы и короткое чёрное пламя вместо обычного горения.",
       "Чёрное пламя не тушится водой и игнорирует огнестойкость."
     ],
+    "feelsEn": [
+      "Under an open Sharingan with Amaterasu and Kagutsuchi learned, the flame fist turns into the blue-black Amaterasu form: blue particles and short black flames instead of regular burning.",
+      "Black flames cannot be extinguished with water and ignore fire resistance."
+    ],
     "limits": [
       "Форма требует открытого Шарингана и обоих узлов — Аматэрасу и Кагуцути; без любого из них кулак обычный.",
       "У кулака нет перезарядки — форма удорожает только стойку."
+    ],
+    "limitsEn": [
+      "The form requires an open Sharingan and both nodes — Amaterasu and Kagutsuchi; without either one the fist is regular.",
+      "The fist has no cooldown — the form only makes the stance more expensive."
     ]
   },
   "elemental_edge": {
     "feels": [
       "Огненная кромка под открытым Шаринганом поджигает цель не обычным огнём, а коротким чёрным пламенем Аматэрасу — как у других чёрно-пламенных техник."
     ],
+    "feelsEn": [
+      "The fire edge under an open Sharingan sets the target on short Amaterasu black flames instead of regular fire — like the other black-flame techniques."
+    ],
     "limits": [
       "Чёрное пламя работает только при выбранной стихии огня и открытом Шарингане; иначе кромка горит обычным огнём."
+    ],
+    "limitsEn": [
+      "Black flames work only with the fire element selected and an open Sharingan; otherwise the edge burns with regular fire."
     ]
   },
   "ore_vein_mining": {
     "feels": [
       "Стойка «живой кирки» работает без кирки в руке: она включается и остаётся активной, пока платится чакра."
     ],
+    "feelsEn": [
+      "The Living Pickaxe stance works without a pickaxe in hand: it turns on and stays active while chakra is paid."
+    ],
     "limits": [
       "Кирка нужна только в момент реального ломания руды."
+    ],
+    "limitsEn": [
+      "A pickaxe is only needed at the moment of actually breaking the ore."
     ]
   },
   "bone_tools": {
     "feels": [
       "Уровень копания костяного инструмента растёт с тиром: чем выше тир, тем больше руды он берёт."
     ],
+    "feelsEn": [
+      "The mining level of the bone tool grows with the tier: the higher the tier, the more ore it takes."
+    ],
     "limits": [
       "Руда выше текущего уровня добычи не выпадает: ранний мультитул «как дерево» не берёт, например, железную руду."
+    ],
+    "limitsEn": [
+      "Ore above the current mining level does not drop: an early wood-like multitool does not take, for example, iron ore."
     ]
   },
   "chakra_shield": {
@@ -379,8 +701,15 @@
       "Щит считается от максимального здоровья: доля щита растёт с освоением от одного бара до трёх и дополнительно зависит от доли текущей чакры от максимума — каст по-прежнему сжигает всю чакру.",
       "Бонус за большой пул: на полном освоении очень большой запас чакры добавляет к щиту до двух баров."
     ],
+    "feelsEn": [
+      "The shield is computed from max health: the shield share grows with mastery from one heart to three and additionally depends on the share of current chakra from the maximum — the cast still burns all chakra.",
+      "Big-pool bonus: at full mastery a very large chakra reserve adds up to two hearts to the shield."
+    ],
     "limits": [
       "Неполная доля текущей чакры уменьшает щит пропорционально."
+    ],
+    "limitsEn": [
+      "An incomplete share of current chakra reduces the shield proportionally."
     ]
   },
   "suggestion": {
@@ -388,19 +717,59 @@
       "Скидка торговцу растёт с освоением: на нуле — минимальная, на полном освоении — до трёх четвертей запрошенной цены.",
       "С половины освоения каст дополнительно возвращает в лавку распроданные офферы торговца: они снова доступны для покупки."
     ],
+    "feelsEn": [
+      "The trader discount grows with mastery: at zero it is minimal, at full mastery it covers up to three quarters of the asked price.",
+      "From half mastery the cast also returns the trader's sold-out offers to the shop: they become available for purchase again."
+    ],
     "limits": [
       "Скидка не делает товар бесплатным: минимум один предмет."
+    ],
+    "limitsEn": [
+      "The discount does not make goods free: at least one item."
     ]
   },
   "izanami": {
     "feels": [
       "Чёрный сюрикен бьёт и вблизи, и издалека: ближний бой усиливается освоением, а бросок наносит заметно больше урона, чем обычный диск Расенсюрикена."
     ],
+    "feelsEn": [
+      "The black shuriken strikes both up close and from afar: melee grows with mastery, and the throw deals noticeably more damage than a regular Rasenshuriken disk."
+    ],
     "limits": [
       "Сюрикен рассыпается, когда Шаринган закрывается."
     ],
+    "limitsEn": [
+      "The shuriken crumbles when the Sharingan closes."
+    ],
     "interactions": [
       "Куётся коротким тапом по комбо Расенсюрикена; полное удержание бросает обычный диск."
+    ],
+    "interactionsEn": [
+      "Forged with a short tap on the Rasenshuriken combo; a full hold throws the regular disk."
+    ]
+  },
+  "gate_peacock": {
+    "feels": [
+      "При закрытых Вратах то же комбо открывает Шаринган; техника бьёт только при открытых Вратах."
+    ],
+    "feelsEn": [
+      "With the Gates closed the same combo opens the Sharingan; the technique only strikes with the Gates open."
+    ]
+  },
+  "gate_tiger": {
+    "feels": [
+      "При закрытых Вратах то же комбо открывает Бьякуган; техника бьёт только при открытых Вратах."
+    ],
+    "feelsEn": [
+      "With the Gates closed the same combo opens the Byakugan; the technique only strikes with the Gates open."
+    ]
+  },
+  "gate_elephant": {
+    "feels": [
+      "При закрытых Вратах то же комбо открывает Риннеган; техника бьёт только при открытых Вратах."
+    ],
+    "feelsEn": [
+      "With the Gates closed the same combo opens the Rinnegan; the technique only strikes with the Gates open."
     ]
   }
 }

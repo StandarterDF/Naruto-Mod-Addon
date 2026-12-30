@@ -872,6 +872,29 @@
       "noiseRadius": null,
       "basic": false
     },
+    "earth_breath": {
+      "class": "EarthBreathAbility",
+      "file": "src/main/java/com/sekwah/narutoaddon/abilities/jutsus/EarthBreathAbility.java",
+      "activation": null,
+      "cooldownTicks": null,
+      "cost": 4.0,
+      "costConstants": {
+        "COST_PER_BLOCK": 4.0,
+        "COST_PER_BLOCK_MASTERED": 2.0
+      },
+      "price": {
+        "kind": "flat",
+        "value": 4.0,
+        "source": "constants"
+      },
+      "damage": null,
+      "damageConstants": {},
+      "radius": null,
+      "durationTicks": null,
+      "nature": "WOOD",
+      "noiseRadius": null,
+      "basic": false
+    },
     "chakra_adhesion": {
       "class": "ChakraAdhesionAbility",
       "file": "src/main/java/com/sekwah/narutoaddon/abilities/jutsus/ChakraAdhesionAbility.java",
@@ -1450,19 +1473,19 @@
       "class": "GatePeacockAbility",
       "file": "src/main/java/com/sekwah/narutoaddon/abilities/jutsus/GatePeacockAbility.java",
       "activation": "INSTANT",
-      "cooldownTicks": 400,
-      "cost": 40.0,
+      "cooldownTicks": 240,
+      "cost": 35.0,
       "costConstants": {
-        "COST": 40.0
+        "COST": 35.0
       },
       "price": {
         "kind": "flat",
-        "value": 40.0,
+        "value": 35.0,
         "source": "constants"
       },
       "damage": null,
       "damageConstants": {},
-      "radius": 24.0,
+      "radius": 18.0,
       "durationTicks": null,
       "nature": null,
       "noiseRadius": 20,
@@ -1473,20 +1496,20 @@
       "file": "src/main/java/com/sekwah/narutoaddon/abilities/jutsus/GateTigerAbility.java",
       "activation": "INSTANT",
       "cooldownTicks": 300,
-      "cost": 35.0,
+      "cost": 40.0,
       "costConstants": {
-        "COST": 35.0
+        "COST": 40.0
       },
       "price": {
         "kind": "flat",
-        "value": 35.0,
+        "value": 40.0,
         "source": "constants"
       },
-      "damage": 30.0,
+      "damage": 50.0,
       "damageConstants": {
-        "DAMAGE": 30.0
+        "DAMAGE": 50.0
       },
-      "radius": 8.0,
+      "radius": 4.5,
       "durationTicks": null,
       "nature": null,
       "noiseRadius": 32,
@@ -1496,7 +1519,7 @@
       "class": "GateElephantAbility",
       "file": "src/main/java/com/sekwah/narutoaddon/abilities/jutsus/GateElephantAbility.java",
       "activation": "INSTANT",
-      "cooldownTicks": 500,
+      "cooldownTicks": 400,
       "cost": 50.0,
       "costConstants": {
         "COST": 50.0
@@ -1506,9 +1529,9 @@
         "value": 50.0,
         "source": "constants"
       },
-      "damage": 40.0,
+      "damage": 24.0,
       "damageConstants": {
-        "DAMAGE": 40.0
+        "DAMAGE": 24.0
       },
       "radius": 8.0,
       "durationTicks": null,
@@ -1654,29 +1677,6 @@
       "durationTicks": null,
       "nature": null,
       "noiseRadius": 8,
-      "basic": false
-    },
-    "clone_sacrifice": {
-      "class": "CloneSacrificeAbility",
-      "file": "src/main/java/com/sekwah/narutoaddon/abilities/jutsus/CloneSacrificeAbility.java",
-      "activation": "TOGGLE",
-      "cooldownTicks": null,
-      "cost": 30.0,
-      "costConstants": {
-        "OPENING_COST": 30.0,
-        "UPKEEP_COST": 0.2
-      },
-      "price": {
-        "kind": "flat",
-        "value": 30.0,
-        "source": "constants"
-      },
-      "damage": null,
-      "damageConstants": {},
-      "radius": null,
-      "durationTicks": null,
-      "nature": null,
-      "noiseRadius": 0,
       "basic": false
     },
     "iron_guardian": {
@@ -3323,7 +3323,7 @@
       "damage": null,
       "damageConstants": {},
       "radius": null,
-      "durationTicks": 0.3,
+      "durationTicks": 0.8,
       "nature": null,
       "noiseRadius": 8,
       "basic": false
@@ -4469,17 +4469,6 @@
       "cost": 30,
       "requires": [
         "clone_focus"
-      ],
-      "scrollGated": false
-    },
-    "ability:clone_sacrifice": {
-      "path": "clone_sacrifice",
-      "branch": "CLONES",
-      "x": 1,
-      "y": 4,
-      "cost": 34,
-      "requires": [
-        "clone_vitality"
       ],
       "scrollGated": false
     },
@@ -9983,6 +9972,11 @@
           "path": "advancements/ninja/kirin.json"
         }
       ]
+    },
+    "earth_breath": {
+      "item": "scroll_earth_breath",
+      "base": null,
+      "sources": []
     },
     "rinnegan": {
       "item": "scroll_rinnegan",

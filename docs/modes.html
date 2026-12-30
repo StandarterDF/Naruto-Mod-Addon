@@ -3,92 +3,95 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Режимы: сравнение — Naruto Mod</title>
+<title data-en="Modes: comparison — Naruto Mod">Режимы: сравнение — Naruto Mod</title>
 <meta name="description" content="Сравнение всех режимов, стоек и форм Naruto Mod: слот, активация, содержание, защита, мобильность и процент к урону.">
 <meta name="theme-color" content="#0d0e12">
 <link rel="icon" type="image/png" href="assets/favicon.png">
 <link rel="apple-touch-icon" href="assets/favicon.png">
-<link rel="stylesheet" href="style.css?v=9e6f9d0e">
+<link rel="stylesheet" href="style.css?v=cf790d0f">
 <script src="app.js" defer></script>
 </head>
 <body>
-<a class="skip-link" href="#main">К содержимому</a>
+<a class="skip-link" href="#main" data-en="Skip to content">К содержимому</a>
 
 <!-- NAV:START -->
 <header class="site-head">
   <div class="site-head__inner">
     <a class="brand" href="index.html">
       <span class="brand__mark" aria-hidden="true">忍</span>
-      <span>Naruto Mod<span class="brand__sub">1.20.1 / Forge · вики форка</span></span>
+      <span>Naruto Mod<span class="brand__sub" data-en="fork wiki">1.20.1 / Forge · вики форка</span></span>
     </a>
     <span class="site-head__spacer"></span>
-    <a class="head-link" href="techniques.html">Техники</a>
-    <a class="head-link" href="skills.html">Скилы</a>
-    <a class="head-link" href="faq.html">FAQ</a>
+    <a class="head-link" href="techniques.html" data-en="Techniques">Техники</a>
+    <a class="head-link" href="skills.html" data-en="Skills">Скилы</a>
+    <a class="head-link" href="faq.html" data-en="FAQ">FAQ</a>
     <div class="search" id="search">
       <div class="search__field">
         <span class="search__glyph" aria-hidden="true">⌕</span>
-        <input class="search__input" id="search-input" type="search" placeholder="Поиск: клоны, камуи, рецепт…" autocomplete="off" spellcheck="false" aria-label="Поиск по вики">
+        <input class="search__input" id="search-input" type="search" placeholder="Поиск: клоны, камуи, рецепт…" data-en-placeholder="Search: clones, Kamui, recipes…" autocomplete="off" spellcheck="false" aria-label="Поиск по вики" data-en-aria-label="Search the wiki">
         <span class="search__hint">Ctrl K</span>
       </div>
-      <div class="search__panel" id="search-panel" role="listbox" aria-label="Результаты поиска"></div>
+      <div class="search__panel" id="search-panel" role="listbox" aria-label="Результаты поиска" data-en-aria-label="Search results"></div>
     </div>
+    <button class="lang-toggle" id="lang-toggle" type="button" aria-label="Switch language">RU</button>
+    <script src="i18n.js" defer></script>
   </div>
 </header>
 <!-- NAV:END -->
 
 <div class="layout">
   <!-- SIDE:START -->
-<aside class="side" aria-label="Разделы вики">
+<aside class="side" aria-label="Разделы вики" data-en-aria-label="Wiki sections">
     <nav>
       <div class="side__group">
-        <div class="side__label">Старт</div>
-        <a class="side__link" href="start.html">Первые 15 минут</a>
-        <a class="side__link" href="install.html">Установка</a>
-        <a class="side__link" href="get-techniques.html">Как получить технику</a>
-        <a class="side__link" href="index.html">Обзор</a>
+        <div class="side__label" data-en="Start">Старт</div>
+        <a class="side__link" href="start.html" data-en="First 15 minutes">Первые 15 минут</a>
+        <a class="side__link" href="install.html" data-en="Installation">Установка</a>
+        <a class="side__link" href="mods.html" data-en="Which mods">Какие моды</a>
+        <a class="side__link" href="get-techniques.html" data-en="How to get a technique">Как получить технику</a>
+        <a class="side__link" href="index.html" data-en="Overview">Обзор</a>
       </div>
       <div class="side__group">
-        <div class="side__label">Играть</div>
-        <a class="side__link" href="basics.html">Основы</a>
-        <a class="side__link" href="techniques.html">Техники</a>
-        <a class="side__link" href="clones.html">Клоны и рабочие</a>
+        <div class="side__label" data-en="Play">Играть</div>
+        <a class="side__link" href="basics.html" data-en="Basics">Основы</a>
+        <a class="side__link" href="techniques.html" data-en="Techniques">Техники</a>
+        <a class="side__link" href="clones.html" data-en="Clones and workers">Клоны и рабочие</a>
       </div>
       <div class="side__group">
-        <div class="side__label">Пути и режимы</div>
-        <a class="side__link" href="modes-sharingan.html">Шаринган</a>
-        <a class="side__link" href="modes-byakugan.html">Бьякуган</a>
-        <a class="side__link" href="modes-rinnegan.html">Риннеган</a>
-        <a class="side__link" href="modes-tenseigan.html">Тенсейган</a>
-        <a class="side__link" href="modes-senrigan.html">Сенриган</a>
-        <a class="side__link" href="modes-dharma.html">Глаз Дхармы</a>
-        <a class="side__link is-active" href="modes.html" aria-current="page">Сравнение режимов</a>
-        <a class="side__link" href="mode-damage.html">Урон режимов</a>
+        <div class="side__label" data-en="Paths and modes">Пути и режимы</div>
+        <a class="side__link" href="modes-sharingan.html" data-en="Sharingan">Шаринган</a>
+        <a class="side__link" href="modes-byakugan.html" data-en="Byakugan">Бьякуган</a>
+        <a class="side__link" href="modes-rinnegan.html" data-en="Rinnegan">Риннеган</a>
+        <a class="side__link" href="modes-tenseigan.html" data-en="Tenseigan">Тенсейган</a>
+        <a class="side__link" href="modes-senrigan.html" data-en="Senrigan">Сенриган</a>
+        <a class="side__link" href="modes-dharma.html" data-en="Dharma Eye">Глаз Дхармы</a>
+        <a class="side__link is-active" href="modes.html" aria-current="page" data-en="Mode comparison">Сравнение режимов</a>
+        <a class="side__link" href="mode-damage.html" data-en="Mode damage">Урон режимов</a>
       </div>
       <div class="side__group">
-        <div class="side__label">Развитие</div>
-        <a class="side__link" href="skills.html">Дерево скилов</a>
-        <a class="side__link" href="mastery.html">Освоение</a>
+        <div class="side__label" data-en="Progression">Развитие</div>
+        <a class="side__link" href="skills.html" data-en="Skill tree">Дерево скилов</a>
+        <a class="side__link" href="mastery.html" data-en="Mastery">Освоение</a>
       </div>
       <div class="side__group">
-        <div class="side__label">Справочник</div>
-        <a class="side__link" href="items.html">Предметы и рецепты</a>
-        <a class="side__link" href="enchantments.html">Зачарования</a>
-        <a class="side__link" href="world.html">Мир и Камуи</a>
-        <a class="side__link" href="structures.html">Постройки</a>
-        <a class="side__link" href="config.html">Настройки сервера</a>
-        <a class="side__link" href="faq.html">Вопросы</a>
+        <div class="side__label" data-en="Reference">Справочник</div>
+        <a class="side__link" href="items.html" data-en="Items and recipes">Предметы и рецепты</a>
+        <a class="side__link" href="enchantments.html" data-en="Enchantments">Зачарования</a>
+        <a class="side__link" href="world.html" data-en="World and Kamui">Мир и Камуи</a>
+        <a class="side__link" href="structures.html" data-en="Structures">Постройки</a>
+        <a class="side__link" href="config.html" data-en="Server settings">Настройки сервера</a>
+        <a class="side__link" href="faq.html" data-en="FAQ">Вопросы</a>
       </div>
     </nav>
-    <p class="side__note">Версия мода <strong>1.9.0</strong> · Minecraft 1.20.1 · Forge 47.1.62.<br>Числа на страницах — из кода, а не из старых версий.</p>
+    <p class="side__note"><span data-en="Mod version 2.0.0 · Minecraft 1.20.1 · Forge 47.1.62. Numbers on the pages come from the code, not from old versions.">Версия мода <strong>2.0.0</strong> · Minecraft 1.20.1 · Forge 47.1.62.<br>Числа на страницах — из кода, а не из старых версий.</span></p>
   </aside>
 <!-- SIDE:END -->
 
   <main class="doc" id="main">
     <header class="doc__head">
-      <div class="doc__kicker">Игра · режимы</div>
-      <h1>Режимы: сравнение</h1>
-      <p class="doc__lead">
+      <div class="doc__kicker" data-en="Play · modes">Игра · режимы</div>
+      <h1 data-en="Modes: comparison">Режимы: сравнение</h1>
+      <p class="doc__lead" data-en-html="Modes are switchable bodies, eyes and auxiliary forms. Body modes are mutually exclusive (opening one closes the others), and so are the eyes: only one eye is active at a time. Auxiliary forms (Truth-Seeking Form, Kagutsuchi ribs) are worn on top of the main mode and pay for it separately. Below is every mode in one grid: what it opens, how long it lasts and how much damage it adds. The exact damage percentages and how to change them in the config are on the <a href=&quot;mode-damage.html&quot;>Mode damage</a> page.">
         Режимы — это переключаемые тела, глаза и вспомогательные формы. Телесные режимы взаимоисключающие
         (открытие одного закрывает остальные), глаза тоже: одновременно активен только один глаз.
         Вспомогательные формы (Гудодама, рёбра Кагуцути) надеваются поверх основного режима и платят за
@@ -97,92 +100,92 @@
         <a href="mode-damage.html">Урон режимов</a>.
       </p>
       <div class="doc__meta">
-        <span>Урон: до +200% у Шести Путей с Гудодамой</span>
-        <span>Кап: +250%</span>
-        <span>Конфиг: <code>mode-damage</code></span>
+        <span data-en="Damage: up to +200% for Six Paths with Truth-Seeking Form">Урон: до +200% у Шести Путей с Гудодамой</span>
+        <span data-en="Cap: +250%">Кап: +250%</span>
+        <span data-en-html="Config: <code>mode-damage</code>">Конфиг: <code>mode-damage</code></span>
       </div>
     </header>
 
     <section id="paths">
-      <h2>Шесть путей</h2>
-      <p>
+      <h2 data-en="The six paths">Шесть путей</h2>
+      <p data-en="Each eye-path has its own page: how to open it, what mastery gives, upkeep, clones and the next step. The cards below link to them.">
         Каждый глаз-путь разобран отдельно: как открыть, что даёт по освоению, удержание,
         клоны и следующая ступень. Ниже — карточки-ссылки.
       </p>
       <div class="cols">
         <div class="panel">
-          <div class="panel__title"><a href="modes-sharingan.html">Шаринган</a></div>
-          <p>Предвидение и уклонение, напряжение Мангекё, Камуи и фазовое тело. Открывает Риннеган.</p>
+          <div class="panel__title" data-en-html="<a href=&quot;modes-sharingan.html&quot;>Sharingan</a>"><a href="modes-sharingan.html">Шаринган</a></div>
+          <p data-en="Foresight and evasion, Mangekyo strain, Kamui and the phasing body. Unlocks the Rinnegan.">Предвидение и уклонение, напряжение Мангекё, Камуи и фазовое тело. Открывает Риннеган.</p>
         </div>
         <div class="panel">
-          <div class="panel__title"><a href="modes-byakugan.html">Бьякуган</a></div>
-          <p>Зрение сквозь стены, Мягкий кулак, тенкецу. Открывает Тенсейган.</p>
+          <div class="panel__title" data-en-html="<a href=&quot;modes-byakugan.html&quot;>Byakugan</a>"><a href="modes-byakugan.html">Бьякуган</a></div>
+          <p data-en="Sight through walls, Gentle Fist, tenketsu. Unlocks the Tenseigan.">Зрение сквозь стены, Мягкий кулак, тенкецу. Открывает Тенсейган.</p>
         </div>
         <div class="panel">
-          <div class="panel__title"><a href="modes-rinnegan.html">Риннеган</a></div>
-          <p>Контроль (цепи, тюрьма, Чибаку), поглощение, +60 чакры / +30 сенина. База Шести Путей.</p>
+          <div class="panel__title" data-en-html="<a href=&quot;modes-rinnegan.html&quot;>Rinnegan</a>"><a href="modes-rinnegan.html">Риннеган</a></div>
+          <p data-en="Control (chains, prison, Chibaku), absorption, +60 chakra / +30 senjin. The base of Six Paths.">Контроль (цепи, тюрьма, Чибаку), поглощение, +60 чакры / +30 сенина. База Шести Путей.</p>
         </div>
         <div class="panel">
-          <div class="panel__title"><a href="modes-tenseigan.html">Тенсейган</a></div>
-          <p>Полёт, −25 % входящего урона, 9 сфер истины, гравитация. База Шести Путей.</p>
+          <div class="panel__title" data-en-html="<a href=&quot;modes-tenseigan.html&quot;>Tenseigan</a>"><a href="modes-tenseigan.html">Тенсейган</a></div>
+          <p data-en="Flight, −25% incoming damage, 9 Truth-Seeking Orbs, gravity. The base of Six Paths.">Полёт, −25 % входящего урона, 9 сфер истины, гравитация. База Шести Путей.</p>
         </div>
         <div class="panel">
-          <div class="panel__title"><a href="modes-senrigan.html">Сенриган</a></div>
-          <p>Удача (Looting/Fortune III), отмена судьбы, утилита и выживание. Независимый путь.</p>
+          <div class="panel__title" data-en-html="<a href=&quot;modes-senrigan.html&quot;>Senrigan</a>"><a href="modes-senrigan.html">Сенриган</a></div>
+          <p data-en="Luck (Looting/Fortune III), fate cancellation, utility and survival. An independent path.">Удача (Looting/Fortune III), отмена судьбы, утилита и выживание. Независимый путь.</p>
         </div>
         <div class="panel">
-          <div class="panel__title"><a href="modes-dharma.html">Глаз Дхармы</a></div>
-          <p>Размер 0.5–5×, личный куб, швы и бур; входящий ×0.90. Независимый путь.</p>
+          <div class="panel__title" data-en-html="<a href=&quot;modes-dharma.html&quot;>Dharma Eye</a>"><a href="modes-dharma.html">Глаз Дхармы</a></div>
+          <p data-en="Size 0.5–5×, personal cube, sewing and storm; incoming ×0.90. An independent path.">Размер 0.5–5×, личный куб, швы и бур; входящий ×0.90. Независимый путь.</p>
         </div>
       </div>
     </section>
 
-    <nav class="page-toc" aria-label="На этой странице">
-      <div class="page-toc__title">На этой странице</div>
+    <nav class="page-toc" aria-label="На этой странице" data-en-aria-label="On this page">
+      <div class="page-toc__title" data-en="On this page">На этой странице</div>
       <ol>
-        <li class="toc-l2"><a href="#paths">Шесть путей</a></li>
-        <li class="toc-l2"><a href="#table">Сводная таблица</a></li>
-        <li class="toc-l2"><a href="#body">Телесные режимы</a></li>
-        <li class="toc-l2"><a href="#eye">Глаза</a></li>
-        <li class="toc-l2"><a href="#aux">Вспомогательные формы</a></li>
-        <li class="toc-l2"><a href="#rules">Правила и иерархия</a></li>
+        <li class="toc-l2"><a href="#paths" data-en="The six paths">Шесть путей</a></li>
+        <li class="toc-l2"><a href="#table" data-en="Summary table">Сводная таблица</a></li>
+        <li class="toc-l2"><a href="#body" data-en="Body modes">Телесные режимы</a></li>
+        <li class="toc-l2"><a href="#eye" data-en="Eyes">Глаза</a></li>
+        <li class="toc-l2"><a href="#aux" data-en="Auxiliary forms">Вспомогательные формы</a></li>
+        <li class="toc-l2"><a href="#rules" data-en="Rules and hierarchy">Правила и иерархия</a></li>
       </ol>
     </nav>
 
     <section id="table">
-      <h2 id="s-table">Сводная таблица</h2>
+      <h2 id="s-table" data-en="Summary table">Сводная таблица</h2>
       <div class="tbl-wrap">
         <table class="tbl">
-          <thead><tr><th>Режим</th><th>Слот</th><th>Урон</th><th>Защита</th><th>Мобильность и прочее</th></tr></thead>
+          <thead><tr><th data-en="Mode">Режим</th><th data-en="Slot">Слот</th><th data-en="Damage">Урон</th><th data-en="Protection">Защита</th><th data-en="Mobility and other">Мобильность и прочее</th></tr></thead>
           <tbody>
-            <tr><td><strong>Восемь Врат</strong></td><td>Тело, счётчик</td><td>+15…180% (только ближний бой)</td><td>Resistance I–IV (20–80%), дальше множитель 0.5/0.4/0.25</td><td>Speed/Jump; постоянный дренаж HP, 8-е врата смертельны; шаг вверх растёт с вратами: 1–2 — +1 блок, 3-и — +1,5, 4–8 — +2</td></tr>
-            <tr><td><strong>Печать I</strong></td><td>Тело</td><td>+15%</td><td>Resistance I</td><td>Speed I</td></tr>
-            <tr><td><strong>Печать II</strong> (поверх I)</td><td>Тело</td><td>+20%</td><td>—</td><td>Speed II, Jump II, полёт</td></tr>
-            <tr><td><strong>Режим молнии</strong></td><td>Тело</td><td>+10%</td><td>—</td><td>Speed; ответный разряд по атакующему</td></tr>
-            <tr><td><strong>Пьяный кулак</strong></td><td>Состояние</td><td>—</td><td>—</td><td>Speed, покачивание и уклонение</td></tr>
-            <tr><td><strong>Плащ чакры</strong></td><td>Тело</td><td>+25%</td><td>+броня (освоение), Resistance I</td><td>Speed II, Regeneration I; скрывает свечение</td></tr>
-            <tr><td><strong>Плащ хвостатого</strong></td><td>Тело</td><td>+50%</td><td>—</td><td>Speed II, Jump I, хвостовой удар по площади</td></tr>
-            <tr><td><strong>Разделённый плащ</strong></td><td>Тело</td><td>+15%</td><td>+броня</td><td>Speed; раздаёт союзникам Resistance/Strength/Speed/Regen</td></tr>
-            <tr><td><strong>Совершенный плащ</strong></td><td>Тело</td><td>+80%</td><td>Resistance III</td><td>Speed II, Jump I, Regeneration I; сохраняет клонов, руки-оружие</td></tr>
-            <tr><td><strong>Режим Мудреца</strong></td><td>Тело (сенин)</td><td>+30%</td><td>Resistance I</td><td>Speed, Jump, регенерация, удлинённая рука, лягушачья ката</td></tr>
-            <tr><td><strong>Шесть Путей</strong></td><td>Тело (major)</td><td>+80%</td><td>+броня 6–12</td><td>Полёт, орбы Истины — защита (броня и спасение от смерти) и форма, Speed, не сдвинуть с места</td></tr>
-            <tr><td><strong>Воля Ооцуцуки</strong></td><td>Тело</td><td>+100%</td><td>+6–10 брони, +2–4 прочности, −20…30% входящего (складывается с −25% глаза)</td><td>+18–24 урона, +65–85% скорости, +40–60 HP, регенерация I, +2,0 скорости атаки и +1,5 спешки; режимный процент урона ложится и на клонов кастера</td></tr>
-            <tr><td><strong>Тенсейган</strong> (чакра-режим)</td><td>Глаз</td><td>+40%</td><td>Входящий ×0.75</td><td>Полёт, ходьба по воде/лаве, орбы Истины</td></tr>
-            <tr><td><strong>Дхарма</strong></td><td>Глаз</td><td>+10%</td><td>Входящий ×0.90 (×0.85 при размере 3×)</td><td>Управление размером, регенерация при 3×</td></tr>
-            <tr><td><strong>Гудодама-форма</strong></td><td>Вспомогательная</td><td>+120%</td><td>Поглощает 15–30% входящего</td><td>Надевается поверх Шести Путей; +отбрасывание, +скорость атаки, взрыв 2 урона по соседям</td></tr>
-            <tr><td><strong>Рёбра Кагуцути</strong></td><td>Вспомогательная</td><td>+40%</td><td>—</td><td>Надеваются поверх Сусаноо; удар поджигает цель чёрным пламенем</td></tr>
-            <tr><td><strong>Камаэ</strong></td><td>Стойка оружия</td><td>Процент от базового урона (MULTIPLY_BASE)</td><td>—</td><td>Не телесный режим; входит в общий бонус дерева/оружия</td></tr>
-            <tr><td><strong>Камуи-фаза</strong></td><td>Тело</td><td>—</td><td>Урон не проходит</td><td>Сквозь блоки, полёт, до 120 с; содержание 1 % максимальной чакры в секунду с рампой +0.05 %/с²</td></tr>
-            <tr><td><strong>Бьякуган / Шаринган / Риннеган / Сенриган</strong></td><td>Глаз</td><td>—</td><td>Свои пассивки</td><td>Открывают свои техники; прямого процента к урону не дают</td></tr>
+            <tr><td data-en-html="<strong>Eight Inner Gates</strong>"><strong>Восемь Врат</strong></td><td data-en="Body, counter">Тело, счётчик</td><td data-en="+15…180% (melee only)">+15…180% (только ближний бой)</td><td data-en="Resistance I–IV (20–80%), then a 0.5/0.4/0.25 multiplier">Resistance I–IV (20–80%), дальше множитель 0.5/0.4/0.25</td><td data-en="Speed/Jump; constant HP drain, the 8th gate is lethal; step-up grows with the gates: 1–2 — +1 block, 3rd — +1.5, 4–8 — +2">Speed/Jump; постоянный дренаж HP, 8-е врата смертельны; шаг вверх растёт с вратами: 1–2 — +1 блок, 3-и — +1,5, 4–8 — +2</td></tr>
+            <tr><td data-en-html="<strong>Curse Seal I</strong>"><strong>Печать I</strong></td><td data-en="Body">Тело</td><td>+15%</td><td>Resistance I</td><td>Speed I</td></tr>
+            <tr><td data-en-html="<strong>Curse Seal II</strong> (over I)"><strong>Печать II</strong> (поверх I)</td><td data-en="Body">Тело</td><td>+20%</td><td>—</td><td data-en="Speed II, Jump II, flight">Speed II, Jump II, полёт</td></tr>
+            <tr><td data-en-html="<strong>Lightning Mode</strong>"><strong>Режим молнии</strong></td><td data-en="Body">Тело</td><td>+10%</td><td>—</td><td data-en="Speed; a shock answers the attacker">Speed; ответный разряд по атакующему</td></tr>
+            <tr><td data-en-html="<strong>Drunken Fist</strong>"><strong>Пьяный кулак</strong></td><td data-en="State">Состояние</td><td>—</td><td>—</td><td data-en="Speed, sway and evasion">Speed, покачивание и уклонение</td></tr>
+            <tr><td data-en-html="<strong>Chakra Cloak</strong>"><strong>Плащ чакры</strong></td><td data-en="Body">Тело</td><td>+25%</td><td data-en="+armour (mastery), Resistance I">+броня (освоение), Resistance I</td><td data-en="Speed II, Regeneration I; hides the glow">Speed II, Regeneration I; скрывает свечение</td></tr>
+            <tr><td data-en-html="<strong>Tailed Beast Cloak</strong>"><strong>Плащ хвостатого</strong></td><td data-en="Body">Тело</td><td>+50%</td><td>—</td><td data-en="Speed II, Jump I, an area tail sweep">Speed II, Jump I, хвостовой удар по площади</td></tr>
+            <tr><td data-en-html="<strong>Divided Cloak</strong>"><strong>Разделённый плащ</strong></td><td data-en="Body">Тело</td><td>+15%</td><td data-en="+armour">+броня</td><td data-en="Speed; grants allies Resistance/Strength/Speed/Regen">Speed; раздаёт союзникам Resistance/Strength/Speed/Regen</td></tr>
+            <tr><td data-en-html="<strong>Perfect Cloak</strong>"><strong>Совершенный плащ</strong></td><td data-en="Body">Тело</td><td>+80%</td><td>Resistance III</td><td data-en="Speed II, Jump I, Regeneration I; keeps clones, weapon arms">Speed II, Jump I, Regeneration I; сохраняет клонов, руки-оружие</td></tr>
+            <tr><td data-en-html="<strong>Sage Mode</strong>"><strong>Режим Мудреца</strong></td><td data-en="Body (senjin)">Тело (сенин)</td><td>+30%</td><td>Resistance I</td><td data-en="Speed, Jump, regeneration, extended reach, frog kote">Speed, Jump, регенерация, удлинённая рука, лягушачья ката</td></tr>
+            <tr><td data-en-html="<strong>Six Paths Mode</strong>"><strong>Шесть Путей</strong></td><td data-en="Body (major)">Тело (major)</td><td>+80%</td><td data-en="+6–12 armour">+броня 6–12</td><td data-en="Flight, Truth-Seeking Orbs — protection (armour and a death save) and a form, Speed, unshovable">Полёт, орбы Истины — защита (броня и спасение от смерти) и форма, Speed, не сдвинуть с места</td></tr>
+            <tr><td data-en-html="<strong>Tenseigan: Will of Otsutsuki</strong>"><strong>Воля Ооцуцуки</strong></td><td data-en="Body">Тело</td><td>+100%</td><td data-en="+6–10 armour, +2–4 toughness, −20…30% incoming (stacks with the eye's −25%)">+6–10 брони, +2–4 прочности, −20…30% входящего (складывается с −25% глаза)</td><td data-en="+18–24 damage, +65–85% speed, +40–60 HP, Regeneration I, +2.0 attack speed and +1.5 haste; the mode damage percentage also lands on the caster's clones">+18–24 урона, +65–85% скорости, +40–60 HP, регенерация I, +2,0 скорости атаки и +1,5 спешки; режимный процент урона ложится и на клонов кастера</td></tr>
+            <tr><td data-en-html="<strong>Tenseigan</strong> (chakra mode)"><strong>Тенсейган</strong> (чакра-режим)</td><td data-en="Eye">Глаз</td><td>+40%</td><td data-en="Incoming ×0.75">Входящий ×0.75</td><td data-en="Flight, walking on water/lava, Truth-Seeking Orbs">Полёт, ходьба по воде/лаве, орбы Истины</td></tr>
+            <tr><td data-en-html="<strong>Dharma Eye</strong>"><strong>Дхарма</strong></td><td data-en="Eye">Глаз</td><td>+10%</td><td data-en="Incoming ×0.90 (×0.85 at size 3×)">Входящий ×0.90 (×0.85 при размере 3×)</td><td data-en="Size control, regeneration at 3×">Управление размером, регенерация при 3×</td></tr>
+            <tr><td data-en-html="<strong>Truth-Seeking Form</strong>"><strong>Гудодама-форма</strong></td><td data-en="Auxiliary">Вспомогательная</td><td>+120%</td><td data-en="Swallows 15–30% of incoming">Поглощает 15–30% входящего</td><td data-en="Worn over Six Paths; +knockback, +attack speed, a 2-damage burst on neighbours">Надевается поверх Шести Путей; +отбрасывание, +скорость атаки, взрыв 2 урона по соседям</td></tr>
+            <tr><td data-en-html="<strong>Kagutsuchi ribs</strong>"><strong>Рёбра Кагуцути</strong></td><td data-en="Auxiliary">Вспомогательная</td><td>+40%</td><td>—</td><td data-en="Worn over Susanoo; a hit sets the target alight with black flame">Надеваются поверх Сусаноо; удар поджигает цель чёрным пламенем</td></tr>
+            <tr><td data-en-html="<strong>Kamae</strong>"><strong>Камаэ</strong></td><td data-en="Weapon stance">Стойка оружия</td><td data-en="A percentage of the base damage (MULTIPLY_BASE)">Процент от базового урона (MULTIPLY_BASE)</td><td>—</td><td data-en="Not a body mode; joins the shared tree/weapon bonus">Не телесный режим; входит в общий бонус дерева/оружия</td></tr>
+            <tr><td data-en-html="<strong>Kamui Phasing</strong>"><strong>Камуи-фаза</strong></td><td data-en="Body">Тело</td><td>—</td><td data-en="Damage does not pass">Урон не проходит</td><td data-en="Through blocks, flight, up to 120 s; upkeep 1% of maximum chakra per second with a +0.05%/s² ramp">Сквозь блоки, полёт, до 120 с; содержание 1 % максимальной чакры в секунду с рампой +0.05 %/с²</td></tr>
+            <tr><td data-en-html="<strong>Byakugan / Sharingan / Rinnegan / Senrigan</strong>"><strong>Бьякуган / Шаринган / Риннеган / Сенриган</strong></td><td data-en="Eye">Глаз</td><td>—</td><td data-en="Their own passives">Свои пассивки</td><td data-en="Unlock their techniques; no direct damage percentage">Открывают свои техники; прямого процента к урону не дают</td></tr>
           </tbody>
         </table>
       </div>
-      <p class="small muted">Урон — из таблицы <a href="mode-damage.html">«Урон режимов»</a>, значения по умолчанию. Восемь Врат считаются отдельно: их процент идёт только по ближнему бою и оплачивается здоровьем.</p>
+      <p class="small muted" data-en-html="Damage comes from the <a href=&quot;mode-damage.html&quot;>Mode damage</a> table, default values. The Eight Inner Gates are counted separately: their percentage only applies to melee and is paid with health.">Урон — из таблицы <a href="mode-damage.html">«Урон режимов»</a>, значения по умолчанию. Восемь Врат считаются отдельно: их процент идёт только по ближнему бою и оплачивается здоровьем.</p>
     </section>
 
     <section id="body">
-      <h2 id="s-body">Телесные режимы</h2>
-      <p>
+      <h2 id="s-body" data-en="Body modes">Телесные режимы</h2>
+      <p data-en="Body modes take one slot: while a cloak, Six Paths or a Curse Seal is open, a second body mode will not turn on. So compare them not by «which is stronger in a vacuum» but by «which is stronger for its upkeep»: cloaks and seals cost more chakra, the sage burns senjin, the gates cost health. Auxiliary forms (Truth-Seeking Form, Kagutsuchi ribs) take no slot and are worn on top.">
         Телесные режимы занимают один слот: пока открыт плащ, Шесть Путей или Печать, второй телесный режим
         не включится. Поэтому сравнивать их стоит не «какой сильнее в вакууме», а «какой сильнее за своё
         содержание»: у плащей и Печатей растёт цена в чакре, у Мудреца горит сенин, у Врат — здоровье.
@@ -191,8 +194,8 @@
     </section>
 
     <section id="eye">
-      <h2 id="s-eye">Глаза</h2>
-      <p>
+      <h2 id="s-eye" data-en="Eyes">Глаза</h2>
+      <p data-en="Only one eye is active. The Tenseigan and the Dharma Eye give a damage percentage on their own (the Tenseigan as a chakra mode of the eye, the Dharma Eye as an eye passive); the Sharingan, Rinnegan, Byakugan and Senrigan are stronger in techniques, not in a bare hit. The Will of Otsutsuki is worn over an eye and therefore counts as a body mode, although it is tied to the Tenseigan.">
         Активен только один глаз. Тенсейган и Дхарма дают процент к урону сами по себе (Тенсейган — как
         чакра-режим глаза, Дхарма — как пассив глаза); Шаринган, Риннеган, Бьякуган и Сенриган сильнее
         в технике, а не в голом ударе. Воля Ооцуцуки надевается поверх глаза и потому считается телесным
@@ -201,8 +204,8 @@
     </section>
 
     <section id="aux">
-      <h2 id="s-aux">Вспомогательные формы</h2>
-      <p>
+      <h2 id="s-aux" data-en="Auxiliary forms">Вспомогательные формы</h2>
+      <p data-en-html="An auxiliary form does not replace the main mode, it strengthens it — and pays more than the main one: the Truth-Seeking Form gives <strong>+120%</strong> on top of Six Paths' <strong>+80%</strong>, the Kagutsuchi ribs — <strong>+40%</strong> over Susanoo (plus black flame on hit). The difference is fair: the ribs are the early, protective stage of Susanoo (a half-skeleton that holds explosions and big techniques but hits weakly), while Kagutsuchi is command of black flame, not a power multiplier. A sub-mode is still stronger than the main one: Susanoo has no direct damage bonus at all.">
         Вспомогательная форма не заменяет основной режим, а усиливает его — и платит больше, чем основной:
         Гудодама-форма даёт <strong>+120%</strong> поверх <strong>+80%</strong> Шести Путей, рёбра Кагуцути —
         <strong>+40%</strong> поверх Сусаноо (плюс чёрное пламя при ударе). Разница честная: рёбра — это
@@ -213,49 +216,49 @@
     </section>
 
     <section id="rules">
-      <h2 id="s-rules">Правила и иерархия</h2>
+      <h2 id="s-rules" data-en="Rules and hierarchy">Правила и иерархия</h2>
       <ul>
-        <li><strong>Шесть Путей — сильнейший устойчивый режим.</strong> В каноне это «divine state», выше
+        <li data-en-html="<strong>Six Paths is the strongest sustained mode.</strong> In canon it is the «divine state», above Kurama/the Tailed Beast and an ordinary sage. In the mod its main part is +80%, and together with the Truth-Seeking Form — +200%, which is no weaker than the peak melee burst of the 8th gate (180%) and works on techniques too."><strong>Шесть Путей — сильнейший устойчивый режим.</strong> В каноне это «divine state», выше
         Kurama/Tailed Beast и обычного Мудреца. В моде его основная часть — +80%, а вместе с Гудодамой —
         +200%, что не слабее пикового ближнего боя 8-х Врат (180%) и при этом работает и по техникам.</li>
-        <li><strong>Суб-режим сильнее основного.</strong> Гудодама (+120%) &gt; Шесть Путей (+80%);
+        <li data-en-html="<strong>A sub-mode is stronger than the main one.</strong> Truth-Seeking Form (+120%) &gt; Six Paths (+80%); Curse Seal II (+15%) &gt; Curse Seal I (+8%); Will of Otsutsuki (+100%) &gt; Tenseigan (+40%)."><strong>Суб-режим сильнее основного.</strong> Гудодама (+120%) &gt; Шесть Путей (+80%);
         Печать II (+15%) &gt; Печать I (+8%); Воля Ооцуцуки (+100%) &gt; Тенсейган (+40%).</li>
-        <li><strong>Воля Ооцуцуки ниже Шести Путей.</strong> Это внутренняя форма аддона, не канон;
+        <li data-en-html="<strong>The Will of Otsutsuki is below Six Paths.</strong> It is an addon-internal form, not canon; its place is between the Tenseigan and Six Paths, but not above."><strong>Воля Ооцуцуки ниже Шести Путей.</strong> Это внутренняя форма аддона, не канон;
         её место — между Тенсейганом и Шестью Путями, но не выше.</li>
-        <li><strong>Восемь Врат — не устойчивый режим.</strong> Их 180% — пиковый тайдзюцу-burst с дренажом
+        <li data-en-html="<strong>The Eight Inner Gates are not a sustained mode.</strong> Their 180% is a peak taijutsu burst with a health drain, so comparing them with cloaks by a single number is wrong."><strong>Восемь Врат — не устойчивый режим.</strong> Их 180% — пиковый тайдзюцу-burst с дренажом
         здоровья, поэтому сравнивать их с плащами по одной цифре нельзя.</li>
-        <li><strong>Всё суммируется и упирается в кап.</strong> Открытые режимы складываются, общий бонус
+        <li data-en-html="<strong>Everything stacks and hits the cap.</strong> Open modes add up, the total bonus is limited (by default +250%); the cap and every percentage are changed in the config."><strong>Всё суммируется и упирается в кап.</strong> Открытые режимы складываются, общий бонус
         ограничен (по умолчанию +250%); кап и каждый процент меняются в конфиге.</li>
-        <li><strong>Любая активная стойка ускоряет хотя бы чуть-чуть.</strong> Общий минимум
+        <li data-en-html="<strong>Any active stance speeds you up at least a little.</strong> The shared floor <code>ModeHasteRules</code>: every active stance gives no less than <strong>+0.10</strong> attack speed (and through it — bow draw), even if the mode has no row of its own in the rules. The gates go separately: <strong>+0.25 per opened gate</strong> at full mastery (8 gates — +2.0), the speed bonus cap is +4.0."><strong>Любая активная стойка ускоряет хотя бы чуть-чуть.</strong> Общий минимум
         <code>ModeHasteRules</code>: каждая активная стойка даёт не меньше <strong>+0,10</strong> к
         скорости атаки (и через неё — к натяжению лука), даже если у режима нет своей строки в
         правилах. Врата идут отдельно: <strong>+0,25 за каждые открытые врата</strong> при полном
         освоении (8 врат — +2,0), кап бонуса скорости +4,0.</li>
-        <li><strong>Под активной стойкой нельзя получить ваншот.</strong> Пока горит любой режим
+        <li data-en-html="<strong>Under an active stance you cannot be one-shot.</strong> While any body mode, eye, senjin, opened gate, Susanoo or Truth-Seeking Orb is up, one hit from another creature takes no more than <strong>50% of maximum HP</strong> (<code>modeIncomingDamageCapPercent</code>, configurable, 0 disables). This is protection against mod packs with mob leveling (AutoLeveling, L2 Hostility), not immunity: hits stack, self-damage is not capped."><strong>Под активной стойкой нельзя получить ваншот.</strong> Пока горит любой режим
         тела, глаз, Сенин, открытые врата, Сусаноо или Сферы Истины, один удар другого существа не
         снимает больше <strong>50 % максимума HP</strong> (<code>modeIncomingDamageCapPercent</code>,
         настраивается, 0 отключает). Это защита от паков с левелингом мобов (AutoLeveling, L2
         Hostility), а не иммунитет: удары складываются, самоурон не капается.</li>
-        <li><strong>Сенин удешевляет чужие стойки.</strong> Пока Режим Мудреца открыт, содержание и
+        <li data-en-html="<strong>Senjin cheapens other stances.</strong> While Sage Mode is open, the upkeep and fatigue buildup of all non-senjin stances are multiplied by <strong>0.8</strong> (<code>sageModeUpkeepMultiplier</code>): cloaks, eyes, Susanoo and Kamui last about 25% longer. The 60-minute ceiling is computed on the base curve and is deliberately exceeded under Sage."><strong>Сенин удешевляет чужие стойки.</strong> Пока Режим Мудреца открыт, содержание и
         накопление усталости всех не-сенин стоек умножаются на <strong>0,8</strong>
         (<code>sageModeUpkeepMultiplier</code>): плащи, глаза, Сусаноо и Камуи держатся примерно на
         25 % дольше. 60-минутный потолок считается по базовой кривой и под Сенином сознательно
         превышается.</li>
-        <li><strong>Освоение сильно продлевает удержание.</strong> На 100 % освоения (эталонная
+        <li data-en-html="<strong>Mastery greatly extends upkeep.</strong> At 100% mastery (reference build: 1200 chakra, regen 23.6/s, 19 clones) the basic stances — Sharingan, Byakugan, Chakra Cloak, Lightning Mode, Curse Seal I and the utility ones — last <strong>×5</strong> (for example, Sharingan 10:06 → 50:30); Rinnegan, Senrigan, Dharma, Tenseigan, Tailed Beast Cloak, Curse Seal II and the Senrigan sub-stances paired with the eye — <strong>×3</strong>; Six Paths, Truth-Seeking Form, Will of Otsutsuki and the Susanoo/Kagutsuchi pairings — <strong>×2</strong>; Perfect Cloak — <strong>×2.43</strong>. The upkeep ceiling is <strong>60 minutes</strong> on the reference build."><strong>Освоение сильно продлевает удержание.</strong> На 100 % освоения (эталонная
         сборка: 1200 чакры, реген 23.6/с, 19 клонов) базовые стойки — Шаринган, Бьякуган, Чакра-плащ,
         Режим молнии, Печать I и утилитарные — держатся <strong>×5</strong> (например, Шаринган
         10:06 → 50:30); Риннеган, Сенриган, Дхарма, Тенсейган, Хвостатый плащ, Печать II и подстойки
         Сенригана в связке с глазом — <strong>×3</strong>; Шесть Путей, Гудодама-форма, Воля Оуцуцуки
         и связки Сусаноо/Кагуцути — <strong>×2</strong>; Совершенный плащ — <strong>×2.43</strong>.
         Потолок удержания — <strong>60 минут</strong> на эталонной сборке.</li>
-        <li><strong>Клоны ускоряют утомление режимов.</strong> Каждый живой боевой клон рядом с
+        <li data-en-html="<strong>Clones speed up mode fatigue.</strong> Each living combat clone near the caster (up to 64 blocks, except meditating ones) slightly speeds up the upkeep growth of all held modes: the load is <code>CAP·Σw/(CAP+Σw)</code>, where <code>w = 3%·(1 − 0.75·mastery)</code>, chibi ×0.5, cap <strong>35%</strong> (<code>cloneModeStrainMaxPercent</code>). Exactly the same share speeds up the mastery of what is held — the extra fatigue is paid for with extra practice. Turned off by <code>cloneModeStrainEnabled</code>."><strong>Клоны ускоряют утомление режимов.</strong> Каждый живой боевой клон рядом с
         кастером (до 64 блоков, кроме медитирующих) немного ускоряет рост содержания всех
         удерживаемых режимов: нагрузка <code>CAP·Σw/(CAP+Σw)</code>, где
         <code>w = 3 %·(1 − 0,75·освоение)</code>, чиби ×0,5, кап <strong>35 %</strong>
         (<code>cloneModeStrainMaxPercent</code>). Ровно та же доля ускоряет освоение того, что
         держится, — дополнительное утомление оплачено дополнительной практикой. Выключается
         <code>cloneModeStrainEnabled</code>.</li>
-        <li><strong>Режимы кастера ускоряют рабочих клонов.</strong> <code>WorkerHaste</code> раз в
+        <li data-en-html="<strong>The caster's modes speed up worker clones.</strong> <code>WorkerHaste</code> once a second reads the caster's stances: work speed (Gates +5…+68%, Lightning Mode 25+25·m, Six Paths 40+35·m, Perfect Cloak 30+30·m, Tailed Beast Cloak 15+15·m, Chakra Cloak 10+10·m, Will of Otsutsuki 30+20·m, seals 10+8·m and 15+12·m, Sage Mode 20+15·m, Samehada cloak 25+15·m; cap <strong>300%</strong>) and movement speed (cap ×1.75). Susanoo and Kagutsuchi do not speed up work. Turned off by <code>workerModeHasteEnabled</code>."><strong>Режимы кастера ускоряют рабочих клонов.</strong> <code>WorkerHaste</code> раз в
         секунду читает стойки кастера: скорость работы (Врата +5…+68 %, молния 25+25·m, Шесть Путей
         40+35·m, Совершенный плащ 30+30·m, хвостатый 15+15·m, чакра-плащ 10+10·m, Воля 30+20·m,
         печати 10+8·m и 15+12·m, Сага 20+15·m, Самехада-клоук 25+15·m; кап <strong>300 %</strong>) и скорость передвижения
@@ -270,42 +273,43 @@
 <footer class="site-foot">
   <div class="site-foot__inner">
     <div class="site-foot__col">
-      <div class="site-foot__title">Вики</div>
-      <a href="index.html">Обзор</a>
-      <a href="install.html">Установка</a>
-      <a href="basics.html">Основы</a>
-      <a href="techniques.html">Техники</a>
+      <div class="site-foot__title" data-en="Wiki">Вики</div>
+      <a href="index.html" data-en="Overview">Обзор</a>
+      <a href="install.html" data-en="Installation">Установка</a>
+      <a href="basics.html" data-en="Basics">Основы</a>
+      <a href="techniques.html" data-en="Techniques">Техники</a>
     </div>
     <div class="site-foot__col">
-      <div class="site-foot__title">Режимы</div>
-      <a href="modes.html">Сравнение режимов</a>
-      <a href="mode-damage.html">Урон режимов</a>
+      <div class="site-foot__title" data-en="Modes">Режимы</div>
+      <a href="modes.html" data-en="Mode comparison">Сравнение режимов</a>
+      <a href="mode-damage.html" data-en="Mode damage">Урон режимов</a>
     </div>
     <div class="site-foot__col">
-      <div class="site-foot__title">Развитие</div>
-      <a href="clones.html">Клоны и рабочие</a>
-      <a href="skills.html">Дерево скилов</a>
-      <a href="mastery.html">Освоение</a>
+      <div class="site-foot__title" data-en="Progression">Развитие</div>
+      <a href="clones.html" data-en="Clones and workers">Клоны и рабочие</a>
+      <a href="skills.html" data-en="Skill tree">Дерево скилов</a>
+      <a href="mastery.html" data-en="Mastery">Освоение</a>
     </div>
     <div class="site-foot__col">
-      <div class="site-foot__title">Справочник</div>
-      <a href="items.html">Предметы и рецепты</a>
-      <a href="enchantments.html">Зачарования</a>
-      <a href="world.html">Мир и Камуи</a>
-      <a href="structures.html">Постройки</a>
-      <a href="config.html">Настройки</a>
-      <a href="faq.html">Вопросы</a>
+      <div class="site-foot__title" data-en="Reference">Справочник</div>
+      <a href="items.html" data-en="Items and recipes">Предметы и рецепты</a>
+      <a href="enchantments.html" data-en="Enchantments">Зачарования</a>
+      <a href="world.html" data-en="World and Kamui">Мир и Камуи</a>
+      <a href="structures.html" data-en="Structures">Постройки</a>
+      <a href="config.html" data-en="Settings">Настройки</a>
+      <a href="faq.html" data-en="FAQ">Вопросы</a>
     </div>
     <div class="site-foot__col">
-      <div class="site-foot__title">Ссылки</div>
-      <a href="https://github.com/StandarterDF/Naruto-Mod" rel="noopener">Исходники форка</a>
-      <a href="https://github.com/sekwah41/Naruto-Mod" rel="noopener">Оригинал Sekwah</a>
+      <div class="site-foot__title" data-en="Links">Ссылки</div>
+      <a href="https://github.com/StandarterDF/Naruto-Mod" rel="noopener" data-en="Fork sources">Исходники форка</a>
+      <a href="https://github.com/sekwah41/Naruto-Mod" rel="noopener" data-en="Sekwah original">Оригинал Sekwah</a>
     </div>
   </div>
   <div class="site-foot__tail">
-    Naruto Mod 1.9.0 · Minecraft 1.20.1 · Forge 47.1.62. Вики собрана по коду мода; на серверах
-    с изменённым конфигом числа могут отличаться.
-    <div>Обновлено: 26.12.2026</div>
+    <span data-en="Naruto Mod 2.0.0 · Minecraft 1.20.1 · Forge 47.1.62. This wiki is built from the mod code; servers
+    with a changed config may have different numbers.">Naruto Mod 2.0.0 · Minecraft 1.20.1 · Forge 47.1.62. Вики собрана по коду мода; на серверах
+    с изменённым конфигом числа могут отличаться.</span>
+    <div><span data-en="Updated: 30.12.2026">Обновлено: 30.12.2026</span></div>
   </div>
 </footer>
 <!-- FOOT:END -->

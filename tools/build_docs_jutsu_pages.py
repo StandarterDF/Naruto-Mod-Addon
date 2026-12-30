@@ -21,6 +21,7 @@ DATA = DOCS / "jutsu-data.json"
 FACTS = DOCS / "jutsu-facts.json"
 MECH_DATA = DOCS / "jutsu-mechanics.json"
 LANG = ROOT / "src/main/resources/assets/narutoaddon/lang/ru_ru.json"
+LANG_EN = ROOT / "src/main/resources/assets/narutoaddon/lang/en_us.json"
 SKILLS_TREE = DOCS / "skills-tree-data.js"
 BRANCH_TIERS_JAVA = (
     ROOT / "src/main/java/com/sekwah/narutoaddon/skills/SkillBranchTiers.java"
@@ -35,6 +36,14 @@ BOSS_NAMES = {
     "warden": "Хранитель",
     "six_paths_dragon": "Дракон Шести Путей",
     "warden_six_paths": "Хранитель Шести Путей",
+}
+BOSS_NAMES_EN = {
+    "elder_guardian": "Elder Guardian",
+    "wither": "Wither",
+    "ender_dragon": "Ender Dragon",
+    "warden": "Warden",
+    "six_paths_dragon": "Six Paths Dragon",
+    "warden_six_paths": "Six Paths Warden",
 }
 SOURCE_LABELS = {
     "loot_table": "сундуки и структуры",
@@ -105,8 +114,56 @@ SCROLL_SOURCE_KIND_FALLBACK = {
     "advancement": ("награда за достижение", 4),
 }
 
+# English phrases for the same scroll sources (same keys as above).
+SCROLL_SOURCE_PHRASES_EN = {
+    "anbu_camp": "chest in an Anbu camp",
+    "outpost_barrel": "barrels at an abandoned outpost",
+    "ramen_stand": "hidden spot under the ramen stand counter",
+    "inari_shrine": "hidden spot in the Inari shrine",
+    "naka_shrine": "chest in the underground hall of the Naka shrine",
+    "sacred_tree": "chest in the shrine by the sacred tree",
+    "dungeon": "chest in the ruins — at the training ground or the outpost",
+    "samurai_dojo": "chest in the samurai dojo",
+    "swordsmith_forge": "chest in the swordsmith's forge",
+    "site_scrolls": "almost any chest of the mod's nine builds",
+    "scrolls_tier1": (
+        "vanilla tier-1 chests: dungeons, mineshafts, pyramids, temples, "
+        "igloos, portal ruins, shipwrecks, pillager outposts"
+    ),
+    "scrolls_tier2": "stronghold, buried treasure and village weaponsmith chests",
+    "scrolls_tier3": "ancient city chests",
+    "scrolls_training": "vanilla dungeon and stronghold chests",
+    "scrolls_nether": "Nether chests: fortresses, bastions, portal ruins",
+    "scrolls_end": "End city treasure rooms",
+    "dungeons": "dungeon chests",
+    "archaeology_common": "archaeology — suspicious sand and gravel",
+    "archaeology_rare": "archaeology — suspicious sand and gravel",
+    "barter": "bartering with piglins",
+    "scrolls_fishing": "fishing (including lava and Nether fishing)",
+    "scrolls_fishing_senrigan": "fishing — rare Senrigan catch",
+    "scrolls_boss_guardian": "Elder Guardian drops",
+    "scrolls_boss_wither": "Wither drops",
+    "scrolls_boss_dragon": "Ender Dragon drops",
+    "scrolls_boss_warden": "Warden drops",
+    "scroll_tailed_cloak": "special boss reward",
+    "scroll_perfect_cloak": "special boss reward",
+    "notes": "notes in any chests",
+    "relics": "ancient relics",
+    "goods": "goods and treasures",
+    "catch_gear": "fishing gear",
+    "armor_books": "armor books",
+    "trial_rewards": "trial rewards",
+}
 
-def scroll_item_name(item: str, lang: dict) -> str:
+SCROLL_SOURCE_KIND_FALLBACK_EN = {
+    "loot_table": "chest in a mod build",
+    "loot_modifier": "extra loot in chests",
+    "recipe": "crafting",
+    "advancement": "advancement reward",
+}
+
+
+def scroll_item_name(item: str, lang: dict, lang_en: dict = None) -> str:
     """Human scroll item name from lang, never a namespaced id."""
     raw = (item or "").strip()
     if not raw:
@@ -118,6 +175,21 @@ def scroll_item_name(item: str, lang: dict) -> str:
     for key in candidates:
         if key in lang:
             return lang[key]
+    return raw.replace("_", " ")
+
+
+def scroll_item_name_en(item: str, lang_en: dict) -> str:
+    """English scroll item name; falls back to the id-like stem."""
+    raw = (item or "").strip()
+    if not raw:
+        return "scroll"
+    candidates = ["item.narutoaddon.%s" % raw]
+    if not raw.startswith("scroll_"):
+        candidates.append("item.narutoaddon.scroll_%s" % raw)
+        candidates.append("item.narutoaddon.%s" % raw.replace("_", ""))
+    for key in candidates:
+        if key in lang_en:
+            return lang_en[key]
     return raw.replace("_", " ")
 
 
@@ -146,7 +218,31 @@ def scroll_source_entry(path: str, kind: str, lang: dict):
     return SCROLL_SOURCE_KIND_FALLBACK.get(kind, ("источник не указан", 5))
 
 
-def scroll_sources_html(sources: list, lang: dict) -> str:
+def scroll_source_entry_en(path: str, kind: str, lang_en: dict):
+    """English phrase for one scroll source; '' when unknown."""
+    p = (path or "").replace("\\", "/").strip()
+    base = p.rsplit("/", 1)[-1]
+    stem = base[:-5] if base.endswith(".json") else base
+
+    if p.startswith("advancements/"):
+        adv = p[len("advancements/") :]
+        if adv.endswith(".json"):
+            adv = adv[:-5]
+        key = "advancements.narutoaddon.%s.title" % adv.replace("/", ".")
+        title = lang_en.get(key)
+        if title:
+            return 'advancement reward "%s"' % title
+        return "advancement reward"
+    if p.startswith("recipes/") or kind == "recipe":
+        return "crafting (see Items and recipes on the site)"
+
+    if stem in SCROLL_SOURCE_PHRASES_EN:
+        return SCROLL_SOURCE_PHRASES_EN[stem]
+
+    return SCROLL_SOURCE_KIND_FALLBACK_EN.get(kind, "")
+
+
+def scroll_sources_html(sources: list, lang: dict, lang_en: dict) -> str:
     """Sorted, de-duplicated human list of scroll sources."""
     seen = set()
     entries = []
@@ -155,9 +251,10 @@ def scroll_sources_html(sources: list, lang: dict) -> str:
         if not phrase or phrase in seen:
             continue
         seen.add(phrase)
-        entries.append((group, len(entries), phrase))
+        phrase_en = scroll_source_entry_en(s.get("path"), s.get("kind"), lang_en)
+        entries.append((group, len(entries), phrase, phrase_en))
     entries.sort(key=lambda e: (e[0], e[1]))
-    return "".join("<li>%s</li>" % esc(e[2]) for e in entries)
+    return "".join("<li%s>%s</li>" % (_attr_en(e[3]), esc(e[2])) for e in entries)
 
 
 ACTIVATION_RU = {
@@ -175,10 +272,23 @@ INPUT_RU = {
     "shift+hold": "Shift или удержание",
     "tap+shift+hold": "тап, Shift или удержание",
 }
+INPUT_EN = {
+    "tap": "tap",
+    "shift": "Shift",
+    "hold": "hold",
+    "tap+shift": "tap or Shift",
+    "tap+hold": "tap or hold",
+    "shift+hold": "Shift or hold",
+    "tap+shift+hold": "tap, Shift or hold",
+}
 
 
 def input_label(value: str) -> str:
     return INPUT_RU.get(value, value)
+
+
+def input_label_en(value: str) -> str:
+    return INPUT_EN.get(value, value)
 
 
 REAL_DAMAGE_FORBIDDEN = (
@@ -199,6 +309,11 @@ def esc(s) -> str:
     if s is None:
         return ""
     return _html.escape(str(s), quote=True)
+
+
+def _attr_en(en) -> str:
+    """data-en attribute for a translated fragment; '' when there is none."""
+    return ' data-en="%s"' % esc(en) if en else ""
 
 
 def load_json(path: Path):
@@ -250,6 +365,69 @@ def points_label(n) -> str:
             "\u043e\u0447\u043a\u043e\u0432",
         ),
     )
+
+
+# ---------------------------------------------------------------------------
+# English side (data-en attributes; see docs/i18n.js). Fixed phrases only —
+# dynamic RU text (node schemas, loot sources, mechanics paragraphs) stays.
+# ---------------------------------------------------------------------------
+
+PRICE_EN = {
+    "бесплатно": "free",
+    "вся чакра": "all chakra",
+    "доля пула": "pool share",
+    "зависит — см. описание": "depends — see description",
+}
+
+ACTIVATION_EN = {
+    "Мгновенный": "Instant",
+    "Мгновенная": "Instant",
+    "Канал": "Channel",
+    "Стойка": "Toggle",
+    "Удержание": "Hold",
+}
+
+# English renderings of the few code secrets that pass secret_ok().
+SECRET_EN = {
+    "Длительность ношения тела растёт от отношения здоровья кастера к здоровью тела, "
+    "чакра и дерево дают по до ×1,8, освоение ×1,5, потолок десять минут": "The duration of wearing the body grows with the ratio of the caster's health to the "
+    "body's health; chakra and the tree each give up to ×1.8, mastery ×1.5, the cap is ten minutes.",
+}
+
+
+def points_en(n) -> str:
+    return "%s points" % n
+
+
+def cd_en(cd_val: str) -> str:
+    """'12 с' -> '12 s', '10 с*' -> '10 s*', '4 мин' -> '4 min'; others pass through."""
+    m = re.match(r"^([\d.,]+) с(\*)?$", cd_val or "")
+    if m:
+        return "%s s%s" % (m.group(1), m.group(2) or "")
+    m = re.match(r"^([\d.,]+) мин$", cd_val or "")
+    if m:
+        return "%s min" % m.group(1)
+    return cd_val
+
+
+def price_en(price_val: str):
+    """English price: fixed phrases, bare numbers and «N/тик» (language-neutral digits)."""
+    if price_val in PRICE_EN:
+        return PRICE_EN[price_val]
+    v = price_val or ""
+    m = re.match(r"^([\d.,]+)(/\u0442\u0438\u043a)?$", v)
+    if m:
+        return m.group(1) + ("/tick" if m.group(2) else "")
+    m = re.match(r"^доля пула \((~[\d.,]+ %)\)$", v)
+    if m:
+        return "pool share (%s)" % m.group(1)
+    m = re.match(r"^(\d+) заряд$", v)
+    if m:
+        return "%s charge" % m.group(1)
+    m = re.match(r"^(\d+) \+ (\d+)/врата$", v)
+    if m:
+        return "%s + %s/gate" % (m.group(1), m.group(2))
+    return None
 
 
 def ability_cost(ability: dict):
@@ -433,6 +611,24 @@ def load_js_branch_labels() -> dict:
     }
 
 
+def load_js_branch_labels_en() -> dict:
+    """English branch labels from skills-tree-data.js; {} when unavailable."""
+    if not SKILLS_TREE.exists():
+        return {}
+    text = SKILLS_TREE.read_text(encoding="utf-8")
+    m = re.search(r"window\.NARUTO_SKILL\s*_TREE\s*=\s*(\{.+?\})\s*;", text, re.DOTALL)
+    if not m:
+        return {}
+    try:
+        data = json.loads(m.group(1))
+    except json.JSONDecodeError:
+        return {}
+    return {
+        name: info.get("labelEn") or info.get("label") or name
+        for name, info in (data.get("branches") or {}).items()
+    }
+
+
 def load_branch_tiers():
     """Tier data from SkillBranchTiers.java: node tiers, branch ladders, overrides.
 
@@ -505,6 +701,8 @@ def node_position_html(
     branch_labels,
     js_branches,
     skills_anchors,
+    lang_en=None,
+    branch_labels_en=None,
 ):
     """Static schema of where the node sits in its branch; '' when no schema.
 
@@ -518,22 +716,30 @@ def node_position_html(
     max_tier = len(ladder) - 1
     if max_tier < 1:
         return ""
+    lang_en = lang_en or lang
+    branch_labels_en = branch_labels_en or branch_labels
 
     parts = []
     head = [
-        "<span>Ветка <strong>%s</strong></span>"
-        % esc(branch_labels.get(branch, branch))
+        '<span data-en-html="Branch <strong>%s</strong>">Ветка <strong>%s</strong></span>'
+        % (
+            esc(branch_labels_en.get(branch, branch)),
+            esc(branch_labels.get(branch, branch)),
+        )
     ]
     if tier >= 1:
         head.append(
-            '<span class="node-schema__tier">тир %d из %d</span>' % (tier, max_tier)
+            '<span class="node-schema__tier" data-en="tier %d of %d">тир %d из %d</span>'
+            % (tier, max_tier, tier, max_tier)
         )
     else:
-        head.append('<span class="node-schema__tier">тир не требуется</span>')
+        head.append(
+            '<span class="node-schema__tier" data-en="no tier required">тир не требуется</span>'
+        )
     anchor = branch_anchor(branch)
     if anchor in skills_anchors:
         head.append(
-            '<a class="node-schema__link" href="../skills.html#%s">Открыть в дереве</a>'
+            '<a class="node-schema__link" href="../skills.html#%s" data-en="Open in tree">Открыть в дереве</a>'
             % esc(anchor)
         )
     parts.append('<div class="node-schema__head">%s</div>' % "".join(head))
@@ -542,10 +748,14 @@ def node_position_html(
     for t in range(1, max_tier + 1):
         paths = tier_index.get((branch, t), [])
         names = ", ".join(node_name_from_path(p, lang, js_nodes) for p in paths)
+        names_en = ", ".join(
+            node_name_from_path_en(p, lang_en, js_nodes) for p in paths
+        )
         cls = " current" if t == tier else ""
         rows.append(
-            '<li class="node-ladder__row%s"><span class="node-ladder__tier">тир %d</span>'
-            "<span>%s</span></li>" % (cls, t, esc(names) if names else "—")
+            '<li class="node-ladder__row%s"><span class="node-ladder__tier" data-en="tier %d">тир %d</span>'
+            "<span%s>%s</span></li>"
+            % (cls, t, t, _attr_en(names_en), esc(names) if names else "—")
         )
     parts.append('<ol class="node-ladder">%s</ol>' % "".join(rows))
 
@@ -572,7 +782,15 @@ def node_position_html(
     if total is not None:
         facts.append("всего очков на цепочку: %s" % esc(points_label(total)))
     if facts:
-        parts.append('<p class="small muted">%s</p>' % " · ".join(facts))
+        facts_en = []
+        if need > 0:
+            facts_en.append("needs %d branch nodes" % need)
+        if total is not None:
+            facts_en.append("total points for the chain: %s" % points_en(total))
+        parts.append(
+            '<p class="small muted" data-en-html="%s">%s</p>'
+            % (esc(" · ".join(facts_en)), " · ".join(facts))
+        )
 
     siblings = [
         p
@@ -585,8 +803,20 @@ def node_position_html(
             % (esc(req_to_slug[p]), esc(by_slug[req_to_slug[p]]["name"]))
             for p in siblings
         )
+        links_en = ", ".join(
+            "<a href=&quot;%s.html&quot;>%s</a>"
+            % (
+                esc(req_to_slug[p]),
+                esc(
+                    by_slug[req_to_slug[p]].get("nameEn")
+                    or by_slug[req_to_slug[p]]["name"]
+                ),
+            )
+            for p in siblings
+        )
         parts.append(
-            '<p class="small muted">Ещё в ветке на тире %d: %s</p>' % (tier, links)
+            '<p class="small muted" data-en-html="Also in the branch at tier %d: %s">Ещё в ветке на тире %d: %s</p>'
+            % (tier, links_en, tier, links)
         )
     return '<div class="node-schema">%s</div>' % "".join(parts)
 
@@ -617,6 +847,17 @@ def node_name_from_path(path: str, lang: dict, js_nodes: dict) -> str:
     if path in js_nodes and js_nodes[path].get("name"):
         return js_nodes[path]["name"]
     return path
+
+
+def node_name_from_path_en(path: str, lang_en: dict, js_nodes: dict) -> str:
+    """English node name: lang first, then skills-tree-data nameEn."""
+    key = "naruto.skill.%s.name" % path
+    if key in lang_en:
+        return lang_en[key]
+    node = js_nodes.get(path) or {}
+    if node.get("nameEn"):
+        return node["nameEn"]
+    return node_name_from_path(path, lang_en, js_nodes)
 
 
 def is_variant(tech: dict, lang: dict) -> bool:
@@ -704,8 +945,10 @@ def main() -> int:
     mech_raw = load_json(MECH_DATA) if MECH_DATA.exists() else {}
     mech_data = {k: v for k, v in mech_raw.items() if not str(k).startswith("__")}
     lang = load_json(LANG)
+    lang_en = load_json(LANG_EN)
     js_nodes = load_js_nodes()
     branch_labels = load_js_branch_labels()
+    branch_labels_en = load_js_branch_labels_en()
     js_branches = {n.get("branch") for n in js_nodes.values() if n.get("branch")}
     skills_anchors = set()
     if (DOCS / "skills.html").exists():
@@ -752,6 +995,7 @@ def main() -> int:
     cat_techs = {}
     for t in techniques:
         cat_techs.setdefault(t["categoryId"], []).append(t)
+    cat_en = {c.get("id"): c.get("nameEn", "") for c in jdata.get("categories", [])}
 
     abilities = facts.get("abilities", {})
     skills = facts.get("skills", {})
@@ -832,6 +1076,11 @@ def main() -> int:
             if unregistered
             else "(\u0443\u043a\u0430\u0437\u0430\u043d \u0432 \u043e\u043f\u0438\u0441\u0430\u043d\u0438\u0438 \u0442\u0435\u0445\u043d\u0438\u043a\u0438)"
         )
+        node_note_en = (
+            "(mentioned in the description; no tree node currently)"
+            if unregistered
+            else "(mentioned in the technique description)"
+        )
 
         activation = ab.get("activation") if ab else None
         cooldown_ticks = ab.get("cooldownTicks") if ab else None
@@ -854,6 +1103,13 @@ def main() -> int:
         lead = first_sentence(desc_clean)
         meta_desc = desc_clean[:160].strip()
 
+        # English side of the page header (fixed phrases; dynamic RU stays).
+        name_en = tech.get("nameEn") or ""
+        desc_en = tech.get("descEn") or ""
+        lead_en = first_sentence(desc_en)
+        cat_en_name = cat_en.get(categoryId, "")
+        type_en = tech.get("typeEn") or ACTIVATION_EN.get(jtype, "")
+
         facts_price = format_price(ab.get("price")) if (not variant) else None
         price_val, price_from_code = resolve_price(
             facts_price, jd_cost, desc_clean, variant
@@ -865,32 +1121,47 @@ def main() -> int:
         how_parts = []
         if unregistered:
             how_parts.append(
-                '<div class="callout callout--warn"><p>\u042d\u0442\u043e\u0439 \u0442\u0435\u0445\u043d\u0438\u043a\u0438 \u043d\u0435\u0442 \u0432 \u0442\u0435\u043a\u0443\u0449\u0435\u043c \u043a\u043e\u0434\u0435 \u0430\u0434\u0434\u043e\u043d\u0430 (id <code>%s</code> \u043d\u0435 \u0437\u0430\u0440\u0435\u0433\u0438\u0441\u0442\u0440\u0438\u0440\u043e\u0432\u0430\u043d) \u2014 \u043e\u043f\u0438\u0441\u0430\u043d\u0438\u0435 \u0438 \u0443\u0437\u0435\u043b \u043c\u043e\u0433\u0443\u0442 \u0431\u044b\u0442\u044c \u0443\u0441\u0442\u0430\u0440\u0435\u0432\u0448\u0438\u043c\u0438.</p></div>'
-                % esc(tid)
+                '<div class="callout callout--warn"><p data-en-html="This technique is not in the current addon code (id <code>%s</code> is not registered) \u2014 the description and the node may be outdated.">\u042d\u0442\u043e\u0439 \u0442\u0435\u0445\u043d\u0438\u043a\u0438 \u043d\u0435\u0442 \u0432 \u0442\u0435\u043a\u0443\u0449\u0435\u043c \u043a\u043e\u0434\u0435 \u0430\u0434\u0434\u043e\u043d\u0430 (id <code>%s</code> \u043d\u0435 \u0437\u0430\u0440\u0435\u0433\u0438\u0441\u0442\u0440\u0438\u0440\u043e\u0432\u0430\u043d) \u2014 \u043e\u043f\u0438\u0441\u0430\u043d\u0438\u0435 \u0438 \u0443\u0437\u0435\u043b \u043c\u043e\u0433\u0443\u0442 \u0431\u044b\u0442\u044c \u0443\u0441\u0442\u0430\u0440\u0435\u0432\u0448\u0438\u043c\u0438.</p></div>'
+                % (esc(tid), esc(tid))
             )
         if basic:
             how_parts.append(
-                "<p>\u0414\u0430\u0451\u0442\u0441\u044f \u043a\u0430\u0436\u0434\u043e\u043c\u0443 \u043d\u0438\u043d\u0434\u0437\u044f \u0441 \u043d\u0430\u0447\u0430\u043b\u0430 \u2014 \u0443\u0447\u0438\u0442\u044c \u043d\u0435 \u043d\u0443\u0436\u043d\u043e.</p>"
+                '<p data-en="Given to every ninja from the start \u2014 no need to learn it.">\u0414\u0430\u0451\u0442\u0441\u044f \u043a\u0430\u0436\u0434\u043e\u043c\u0443 \u043d\u0438\u043d\u0434\u0437\u044f \u0441 \u043d\u0430\u0447\u0430\u043b\u0430 \u2014 \u0443\u0447\u0438\u0442\u044c \u043d\u0435 \u043d\u0443\u0436\u043d\u043e.</p>'
             )
         elif variant:
             parent_name = lang.get("narutoaddon:%s" % tid, tid) if tid else tid
+            parent_name_en = lang_en.get("narutoaddon:%s" % tid, tid) if tid else tid
             variant_note = (
                 "\u042d\u0442\u043e \u0440\u0435\u0436\u0438\u043c/\u0432\u0430\u0440\u0438\u0430\u043d\u0442 \u0442\u0435\u0445\u043d\u0438\u043a\u0438 \u00ab%s\u00bb; \u043e\u0442\u0434\u0435\u043b\u044c\u043d\u043e\u0433\u043e \u043a\u043e\u043c\u0431\u043e \u043d\u0435\u0442"
                 % esc(parent_name)
+            )
+            variant_note_en = (
+                "This is a mode/variant of the &quot;%s&quot; technique; no separate combo"
+                % esc(parent_name_en)
             )
             if combo:
                 variant_note += (
                     " \u2014 \u0438\u0441\u043f\u043e\u043b\u044c\u0437\u0443\u0435\u0442\u0441\u044f \u0432\u0432\u043e\u0434 \u0440\u043e\u0434\u0438\u0442\u0435\u043b\u044c\u0441\u043a\u043e\u0439 \u0442\u0435\u0445\u043d\u0438\u043a\u0438: %s %s"
                     % (esc(combo_letters), esc(combo))
                 )
+                variant_note_en += " \u2014 uses the parent technique input: %s %s" % (
+                    esc(combo_letters),
+                    esc(combo),
+                )
                 if combo_input:
                     variant_note += " \u00b7 %s" % esc(input_label(combo_input))
-            how_parts.append("<p>%s.</p>" % variant_note)
+                    variant_note_en += " \u00b7 %s" % esc(input_label_en(combo_input))
+            how_parts.append(
+                '<p data-en-html="%s.">%s.</p>' % (variant_note_en, variant_note)
+            )
             dnc = desc_node_cost(desc_raw)
             if dnc is not None:
                 how_parts.append(
-                    "<p><strong>\u0423\u0437\u0435\u043b \u0434\u0435\u0440\u0435\u0432\u0430:</strong> %d %s %s</p>"
+                    '<p data-en-html="<strong>Skill tree node:</strong> %d %s %s"><strong>\u0423\u0437\u0435\u043b \u0434\u0435\u0440\u0435\u0432\u0430:</strong> %d %s %s</p>'
                     % (
+                        dnc,
+                        points_en(dnc),
+                        esc(node_note_en),
                         dnc,
                         plural_ru(
                             dnc,
@@ -904,12 +1175,12 @@ def main() -> int:
             elif tech.get("node") or skillCost is not None:
                 n = skillCost if skillCost is not None else tech.get("node")
                 how_parts.append(
-                    "<p>\u0423\u0437\u0435\u043b \u0434\u0435\u0440\u0435\u0432\u0430: %s</p>"
-                    % esc(points_label(n))
+                    '<p data-en="Skill tree node: %s">\u0423\u0437\u0435\u043b \u0434\u0435\u0440\u0435\u0432\u0430: %s</p>'
+                    % (esc(points_en(n)), esc(points_label(n)))
                 )
             else:
                 how_parts.append(
-                    '<p>\u041e\u0442\u0434\u0435\u043b\u044c\u043d\u0430\u044f \u0441\u0442\u043e\u0438\u043c\u043e\u0441\u0442\u044c \u0443\u0437\u043b\u0430 \u0432 \u043e\u043f\u0438\u0441\u0430\u043d\u0438\u0438 \u043d\u0435 \u0443\u043a\u0430\u0437\u0430\u043d\u0430 \u2014 \u0441\u043c. <a href="../skills.html">Дерево скилов</a>.</p>'
+                    '<p><span data-en="No separate node cost is given in the description \u2014 see the ">Отдельная стоимость узла в описании не указана — см. <a href="../skills.html" data-en="Skill tree">Дерево скилов</a>.</span></p>'
                 )
         else:
             node = resolved
@@ -923,18 +1194,29 @@ def main() -> int:
                     cost = skillCost
                 if path:
                     nm = node_name_from_path(path, lang, js_nodes)
+                    nm_en = node_name_from_path_en(path, lang_en, js_nodes)
                 else:
                     nm = ""
-                line = (
-                    "<p><strong>\u0423\u0437\u0435\u043b \u0434\u0435\u0440\u0435\u0432\u0430:</strong> %s"
+                    nm_en = ""
+                line_inner = (
+                    '<strong data-en="Skill tree node:">Узел дерева:</strong> %s'
                     % esc(nm)
                 )
                 if branch:
-                    line += " \u00b7 \u0432\u0435\u0442\u043a\u0430 %s" % esc(branch)
+                    line_inner += " \u00b7 \u0432\u0435\u0442\u043a\u0430 %s" % esc(
+                        branch_labels.get(branch, branch)
+                    )
                 if cost is not None:
-                    line += " \u00b7 %s" % esc(points_label(cost))
-                line += "</p>"
-                how_parts.append(line)
+                    line_inner += " \u00b7 %s" % esc(points_label(cost))
+                line_en = ["Skill tree node: %s" % nm_en]
+                if branch:
+                    line_en.append("branch %s" % branch_labels_en.get(branch, branch))
+                if cost is not None:
+                    line_en.append(points_en(cost))
+                how_parts.append(
+                    '<p data-en-html="%s">%s</p>'
+                    % (esc(" \u00b7 ".join(line_en)), line_inner)
+                )
                 requires = node.get("requires") or []
                 if path in js_nodes and not requires:
                     requires = js_nodes[path].get("requires") or []
@@ -942,8 +1224,13 @@ def main() -> int:
                     req_names = [
                         node_name_from_path(r, lang, js_nodes) for r in requires
                     ]
+                    req_names_en = [
+                        node_name_from_path_en(r, lang_en, js_nodes) for r in requires
+                    ]
                     how_parts.append(
-                        "<p><strong>\u0422\u0440\u0435\u0431\u0443\u0435\u0442\u0441\u044f:</strong> "
+                        '<p data-en-html="<strong>Requires:</strong> %s">'
+                        "<strong>\u0422\u0440\u0435\u0431\u0443\u044e\u0442\u0441\u044f:</strong> "
+                        % esc(", ".join(req_names_en))
                         + ", ".join(esc(n) for n in req_names)
                         + "</p>"
                     )
@@ -962,6 +1249,8 @@ def main() -> int:
                     branch_labels,
                     js_branches,
                     skills_anchors,
+                    lang_en,
+                    branch_labels_en,
                 )
                 if schema:
                     how_parts.append(schema)
@@ -969,26 +1258,34 @@ def main() -> int:
                 dnc = desc_node_cost(desc_raw)
                 if dnc is not None:
                     how_parts.append(
-                        "<p>\u0423\u0437\u0435\u043b \u0434\u0435\u0440\u0435\u0432\u0430: %s %s</p>"
-                        % (esc(points_label(dnc)), node_note)
+                        '<p data-en-html="<strong>Skill tree node:</strong> %s %s">\u0423\u0437\u0435\u043b \u0434\u0435\u0440\u0435\u0432\u0430: %s %s</p>'
+                        % (
+                            esc(points_en(dnc)),
+                            esc(node_note_en),
+                            esc(points_label(dnc)),
+                            node_note,
+                        )
                     )
                 elif skillCost is not None or tech.get("node"):
                     n = skillCost if skillCost is not None else tech.get("node")
                     how_parts.append(
-                        "<p>\u0423\u0437\u0435\u043b \u0434\u0435\u0440\u0435\u0432\u0430: %s</p>"
-                        % esc(points_label(n))
+                        '<p data-en="Skill tree node: %s">Узел дерева: %s</p>'
+                        % (esc(points_en(n)), esc(points_label(n)))
                     )
                 else:
                     how_parts.append(
-                        '<p>\u041e\u0442\u0434\u0435\u043b\u044c\u043d\u043e\u0433\u043e \u0443\u0437\u043b\u0430 \u0432 \u0434\u0435\u0440\u0435\u0432\u0435 \u0441\u043a\u0438\u043b\u043e\u0432 \u043d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u043e; \u0441\u043c\u043e\u0442\u0440\u0438\u0442\u0435 \u043c\u0435\u043d\u044e J \u0438 <a href="../skills.html">Дерево скилов</a>.</p>'
+                        '<p><span data-en="No separate skill tree node found; see the J menu and the ">Отдельного узла в дереве скилов не найдено; смотрите меню J и <a href="../skills.html" data-en="Skill tree">Дерево скилов</a>.</span></p>'
                     )
 
         if not basic and not variant:
             bm_list = boss.get(tid) if tid else None
             if bm_list:
                 names = [BOSS_NAMES.get(b, b) for b in bm_list]
+                names_en = [BOSS_NAMES_EN.get(b, b) for b in bm_list]
                 how_parts.append(
-                    "<p><strong>\u041d\u0443\u0436\u0435\u043d \u0442\u0440\u043e\u0444\u0435\u0439:</strong> "
+                    '<p data-en-html="<strong>Trophy needed:</strong> %s">'
+                    "<strong>\u041d\u0443\u0436\u0435\u043d \u0442\u0440\u043e\u0444\u0435\u0439:</strong> "
+                    % esc(", ".join(names_en))
                     + ", ".join(esc(n) for n in names)
                     + "</p>"
                 )
@@ -997,41 +1294,44 @@ def main() -> int:
                 item = sc.get("item")
                 sources = sc.get("sources") or []
                 item_name = scroll_item_name(item, lang)
+                item_name_en = scroll_item_name_en(item, lang_en)
                 parts_sc = [
-                    "<p><strong>\u041d\u0443\u0436\u0435\u043d \u0441\u0432\u0438\u0442\u043e\u043a:</strong> \u00ab%s\u00bb.</p>"
-                    % esc(item_name)
+                    '<p data-en-html="<strong>Scroll needed:</strong> &quot;%s&quot;.">'
+                    "<strong>Нужен свиток:</strong> «%s»."
+                    % (esc(item_name_en), esc(item_name))
+                    + "</p>"
                 ]
-                sources_li = scroll_sources_html(sources, lang)
+                sources_li = scroll_sources_html(sources, lang, lang_en)
                 if sources_li:
                     parts_sc.append(
-                        "<p><strong>\u0413\u0434\u0435 \u0438\u0441\u043a\u0430\u0442\u044c:</strong></p><ul>"
+                        '<p><strong data-en="Where to find:">Где искать:</strong></p><ul>'
                         + sources_li
                         + "</ul>"
                     )
                     parts_sc.append(
-                        '<p class="small muted">\u0421\u0432\u0438\u0442\u043e\u043a \u0447\u0438\u0442\u0430\u0435\u0442\u0441\u044f \u043f\u0440\u0430\u0432\u043e\u0439 \u043a\u043d\u043e\u043f\u043a\u043e\u0439; \u043f\u043e\u0441\u043b\u0435 \u043f\u0440\u043e\u0447\u0442\u0435\u043d\u0438\u044f \u0443\u0437\u0435\u043b \u043c\u043e\u0436\u043d\u043e \u043a\u0443\u043f\u0438\u0442\u044c \u0432 \u0434\u0435\u0440\u0435\u0432\u0435 \u0441\u043a\u0438\u043b\u043e\u0432.</p>'
+                        '<p class="small muted" data-en="The scroll is read with the right mouse button; after reading it, the node can be bought in the skill tree.">Свиток читается правой кнопкой; после прочтения узел можно купить в дереве скилов.</p>'
                     )
                 else:
                     parts_sc.append(
-                        "<p>\u0418\u0441\u0442\u043e\u0447\u043d\u0438\u043a \u0432 \u043b\u0438\u0441\u0442\u0435 \u0434\u043e\u0431\u044b\u0447\u0438 \u043d\u0435 \u0443\u043a\u0430\u0437\u0430\u043d \u2014 \u043f\u0440\u043e\u0432\u0435\u0440\u044c\u0442\u0435 \u043b\u0443\u0442 \u043f\u043e\u0441\u0442\u0440\u043e\u0435\u043a \u0438 \u0441\u0443\u043d\u0434\u0443\u043a\u043e\u0432.</p>"
+                        '<p data-en="The source is not listed in the loot table — check the loot of structures and chests.">Источник в листе добычи не указан — проверьте лут построек и сундуков.</p>'
                     )
                 how_parts.append("".join(parts_sc))
 
         if not basic and not combo and not combo_letters:
             how_parts.append(
-                "<p>\u041e\u0442\u0434\u0435\u043b\u044c\u043d\u043e\u0433\u043e \u043a\u043e\u043c\u0431\u043e \u043d\u0435\u0442 \u2014 \u0442\u0435\u0445\u043d\u0438\u043a\u0430 \u0434\u043e\u0441\u0442\u0443\u043f\u043d\u0430 \u0438\u0437 \u043c\u0435\u043d\u044e J (\u0438\u043b\u0438 \u043a\u0430\u043a \u0440\u0435\u0436\u0438\u043c/\u0443\u0437\u0435\u043b).</p>"
+                '<p data-en="No separate combo — the technique is available from the J menu (or as a mode/node).">Отдельного комбо нет — техника доступна из меню J (или как режим/узел).</p>'
             )
 
         if not how_parts:
             how_parts.append(
-                '<p>\u041e\u0442\u0434\u0435\u043b\u044c\u043d\u043e\u0433\u043e \u0443\u0437\u043b\u0430 \u0432 \u0434\u0435\u0440\u0435\u0432\u0435 \u0441\u043a\u0438\u043b\u043e\u0432 \u043d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u043e; \u0441\u043c\u043e\u0442\u0440\u0438\u0442\u0435 \u043c\u0435\u043d\u044e J \u0438 <a href="../skills.html">Дерево скилов</a>.</p>'
+                '<p><span data-en="No separate skill tree node found; see the J menu and the ">Отдельного узла в дереве скилов не найдено; смотрите меню J и <a href="../skills.html" data-en="Skill tree">Дерево скилов</a>.</span></p>'
             )
         how_html = "\n    ".join(how_parts)
 
         # stats
         rows = []
         rows.append(
-            "<tr><td>\u041a\u043e\u043c\u0431\u043e</td><td>%s</td></tr>"
+            '<tr><td data-en="Combo">Комбо</td><td>%s</td></tr>'
             % esc(
                 (combo_letters + " " + combo).strip()
                 if (combo_letters or combo)
@@ -1040,21 +1340,53 @@ def main() -> int:
         )
         if combo_input:
             rows.append(
-                "<tr><td>\u0412\u0432\u043e\u0434</td><td>%s</td></tr>"
-                % esc(input_label(combo_input))
+                '<tr><td data-en="Input">Ввод</td><td%s>%s</td></tr>'
+                % (
+                    _attr_en(input_label_en(combo_input)),
+                    esc(input_label(combo_input)),
+                )
             )
-        rows.append("<tr><td>\u0422\u0438\u043f</td><td>%s</td></tr>" % esc(jtype))
+        rows.append(
+            '<tr><td data-en="Type">Тип</td><td%s>%s</td></tr>'
+            % (
+                ' data-en="%s"' % esc(type_en)
+                if type_en and type_en != "\u2014"
+                else "",
+                esc(jtype),
+            )
+        )
         price_cell = esc(price_val)
-        if (not price_from_code) and (not variant) and price_val != "—":
-            price_cell += ' · <a href="../mastery.html">Освоение</a>'
-        rows.append("<tr><td>Цена</td><td>%s</td></tr>" % price_cell)
+        price_link = (not price_from_code) and (not variant) and price_val != "\u2014"
+        if price_link:
+            price_cell += ' \u00b7 <a href="../mastery.html">\u041e\u0441\u0432\u043e\u0435\u043d\u0438\u0435</a>'
+        price_en_val = price_en(price_val)
+        price_attr = ""
+        if price_en_val:
+            if price_link:
+                price_attr = (
+                    ' data-en-html="%s \u00b7 <a href=&quot;../mastery.html&quot;>Mastery</a>"'
+                    % esc(price_en_val)
+                )
+            else:
+                price_attr = ' data-en="%s"' % esc(price_en_val)
+        rows.append(
+            '<tr><td data-en="Price">Цена</td><td%s>%s</td></tr>'
+            % (price_attr, price_cell)
+        )
         if jd_cooldown:
             cd_val = jd_cooldown
         elif (not variant) and cooldown_ticks is not None:
             cd_val = "%g \u0441" % (cooldown_ticks / 20.0)
         else:
             cd_val = "\u2014"
-        rows.append("<tr><td>\u041a\u0414</td><td>%s</td></tr>" % esc(cd_val))
+        cd_en_val = cd_en(cd_val)
+        rows.append(
+            '<tr><td data-en="Cooldown">КД</td><td%s>%s</td></tr>'
+            % (
+                ' data-en="%s"' % esc(cd_en_val) if cd_en_val != cd_val else "",
+                esc(cd_val),
+            )
+        )
 
         if variant:
             dmg_val = "\u2014"
@@ -1069,18 +1401,15 @@ def main() -> int:
             rad_val = fmt_num(radius) if radius is not None else "\u2014"
             nat_val = nature if nature is not None else "\u2014"
             noise_val = fmt_num(noise_radius) if noise_radius is not None else "\u2014"
+        rows.append('<tr><td data-en="Damage">Урон</td><td>%s</td></tr>' % esc(dmg_val))
         rows.append(
-            "<tr><td>\u0423\u0440\u043e\u043d</td><td>%s</td></tr>" % esc(dmg_val)
-        )
-        rows.append(
-            "<tr><td>\u0420\u0430\u0434\u0438\u0443\u0441 / \u0434\u0430\u043b\u044c\u043d\u043e\u0441\u0442\u044c</td><td>%s</td></tr>"
+            '<tr><td data-en="Radius / range">Радиус / дальность</td><td>%s</td></tr>'
             % esc(rad_val)
         )
         rows.append(
-            "<tr><td>\u0421\u0442\u0438\u0445\u0438\u044f</td><td>%s</td></tr>"
-            % esc(nat_val)
+            '<tr><td data-en="Element">Стихия</td><td>%s</td></tr>' % esc(nat_val)
         )
-        rows.append("<tr><td>\u0428\u0443\u043c</td><td>%s</td></tr>" % esc(noise_val))
+        rows.append('<tr><td data-en="Noise">Шум</td><td>%s</td></tr>' % esc(noise_val))
 
         node_cost_val = "\u2014"
         if variant:
@@ -1142,8 +1471,17 @@ def main() -> int:
                         "\u043e\u0447\u043a\u043e\u0432",
                     ),
                 )
+        node_en_val = ""
+        if node_cost_val != "\u2014":
+            m_num = re.match(r"^(\d+)", node_cost_val)
+            if m_num:
+                node_en_val = points_en(int(m_num.group(1)))
         rows.append(
-            "<tr><td>\u0423\u0437\u0435\u043b</td><td>%s</td></tr>" % esc(node_cost_val)
+            '<tr><td data-en="Node">Узел</td><td%s>%s</td></tr>'
+            % (
+                ' data-en="%s"' % esc(node_en_val) if node_en_val else "",
+                esc(node_cost_val),
+            )
         )
         rows_html = "\n          ".join(rows)
 
@@ -1152,20 +1490,40 @@ def main() -> int:
         combo_badge = (combo_letters + " " + combo).strip()
         if combo_badge:
             badges.append(
-                "<span>\u041a\u043e\u043c\u0431\u043e: %s</span>" % esc(combo_badge)
+                '<span data-en="Combo: %s">Комбо: %s</span>'
+                % (esc(combo_badge), esc(combo_badge))
             )
         if combo_input:
             badges.append(
-                "<span>\u0412\u0432\u043e\u0434: %s</span>"
-                % esc(input_label(combo_input))
+                '<span data-en="Input: %s">Ввод: %s</span>'
+                % (
+                    esc(input_label_en(combo_input)),
+                    esc(input_label(combo_input)),
+                )
             )
-        if price_val and price_val != "\u2014":
-            badges.append("<span>\u0426\u0435\u043d\u0430: %s</span>" % esc(price_val))
-        if jd_cooldown and jd_cooldown != jd_cost:
-            badges.append("<span>\u041a\u0414: %s</span>" % esc(jd_cooldown))
-        if node_cost_val != "\u2014":
+        if price_val and price_val != "—":
+            price_badge_en = price_en(price_val)
             badges.append(
-                "<span>\u0423\u0437\u0435\u043b: %s</span>" % esc(node_cost_val)
+                "<span%s>Цена: %s</span>"
+                % (
+                    ' data-en="Price: %s"' % esc(price_badge_en)
+                    if price_badge_en
+                    else "",
+                    esc(price_val),
+                )
+            )
+        if jd_cooldown and jd_cooldown != jd_cost:
+            badges.append(
+                '<span data-en="Cooldown: %s">КД: %s</span>'
+                % (esc(cd_en(jd_cooldown)), esc(jd_cooldown))
+            )
+        if node_cost_val != "—":
+            badges.append(
+                "<span%s>Узел: %s</span>"
+                % (
+                    ' data-en="%s"' % esc(node_en_val) if node_en_val else "",
+                    esc(node_cost_val),
+                )
             )
         badges_html = "\n      ".join(badges)
 
@@ -1179,11 +1537,13 @@ def main() -> int:
                 parts_c = ", ".join("%s=%s" % (k, v) for k, v in shown.items())
                 cd_ticks = cooldown_ticks if cooldown_ticks is not None else "\u2014"
                 code_constants_html = (
-                    '<details class="deep" id="code-constants"><summary>\u041a\u043e\u043d\u0441\u0442\u0430\u043d\u0442\u044b \u0432 \u043a\u043e\u0434\u0435</summary>'
-                    '<div class="deep__body"><p>Так выглядят константы в коде: %s, COOLDOWN=%s. '
+                    '<details class="deep" id="code-constants"><summary data-en="Constants in code">Константы в коде</summary>'
+                    '<div class="deep__body"><p data-en="These are the constants in the code: %s, COOLDOWN=%s. '
+                    "If a number differs from the table above, trust the table and the description: "
+                    'they are built from the actual price, not from these constants.">Так выглядят константы в коде: %s, COOLDOWN=%s. '
                     "Если число расходится с таблицей выше — верь таблице и описанию: "
                     "они собраны из фактической цены, а не из этих констант.</p></div></details>"
-                    % (esc(parts_c), esc(cd_ticks))
+                    % (esc(parts_c), esc(cd_ticks), esc(parts_c), esc(cd_ticks))
                 )
 
         # lang desc (not for variants)
@@ -1191,9 +1551,14 @@ def main() -> int:
         if tid and not variant:
             lang_desc = lang.get("narutoaddon:%s.desc" % tid)
             if lang_desc and normalize_name(lang_desc) != normalize_name(desc_raw):
+                lang_desc_en = lang_en.get("narutoaddon:%s.desc" % tid, "")
                 lang_desc_html = (
-                    '<details class="deep" id="lang-desc"><summary>\u041e\u043f\u0438\u0441\u0430\u043d\u0438\u0435 \u0432 \u0438\u0433\u0440\u0435</summary>'
-                    '<div class="deep__body"><p>%s</p></div></details>' % esc(lang_desc)
+                    '<details class="deep" id="lang-desc"><summary data-en="In-game description">Описание в игре</summary>'
+                    '<div class="deep__body"><p%s>%s</p></div></details>'
+                    % (
+                        ' data-en="%s"' % esc(lang_desc_en) if lang_desc_en else "",
+                        esc(lang_desc),
+                    )
                 )
 
         # mechanics
@@ -1202,28 +1567,62 @@ def main() -> int:
         feels = [s for s in (mdata.get("feels") or []) if s]
         limits = [s for s in (mdata.get("limits") or []) if s]
         interactions = [s for s in (mdata.get("interactions") or []) if s]
+        feels_en = [s for s in (mdata.get("feelsEn") or []) if s]
+        limits_en = [s for s in (mdata.get("limitsEn") or []) if s]
+        interactions_en = [s for s in (mdata.get("interactionsEn") or []) if s]
         if feels:
+            mech_parts.append('<h3 data-en="How it plays">Как это играется</h3>')
             mech_parts.append(
-                "<h3>\u041a\u0430\u043a \u044d\u0442\u043e \u0438\u0433\u0440\u0430\u0435\u0442\u0441\u044f</h3>"
+                "".join(
+                    "<p%s>%s</p>"
+                    % (
+                        _attr_en(feels_en[i] if i < len(feels_en) else ""),
+                        esc(s),
+                    )
+                    for i, s in enumerate(feels)
+                )
             )
-            mech_parts.append("".join("<p>%s</p>" % esc(s) for s in feels))
         if limits:
             mech_parts.append(
-                "<h3>\u041e\u0433\u0440\u0430\u043d\u0438\u0447\u0435\u043d\u0438\u044f \u0438 \u043e\u0442\u043a\u0430\u0437\u044b</h3>"
+                '<h3 data-en="Limits and failures">Ограничения и отказы</h3>'
             )
             mech_parts.append(
-                "<ul>" + "".join("<li>%s</li>" % esc(s) for s in limits) + "</ul>"
+                "<ul>"
+                + "".join(
+                    "<li%s>%s</li>"
+                    % (
+                        _attr_en(limits_en[i] if i < len(limits_en) else ""),
+                        esc(s),
+                    )
+                    for i, s in enumerate(limits)
+                )
+                + "</ul>"
             )
         if interactions:
+            mech_parts.append('<h3 data-en="Interactions">Взаимодействия</h3>')
             mech_parts.append(
-                "<h3>\u0412\u0437\u0430\u0438\u043c\u043e\u0434\u0435\u0439\u0441\u0442\u0432\u0438\u044f</h3>"
-            )
-            mech_parts.append(
-                "<ul>" + "".join("<li>%s</li>" % esc(s) for s in interactions) + "</ul>"
+                "<ul>"
+                + "".join(
+                    "<li%s>%s</li>"
+                    % (
+                        _attr_en(
+                            interactions_en[i] if i < len(interactions_en) else ""
+                        ),
+                        esc(s),
+                    )
+                    for i, s in enumerate(interactions)
+                )
+                + "</ul>"
             )
         if (not variant) and secret and secret_ok(secret):
             cleaned = secret.replace("`", "")
-            mech_parts.append("<p>%s</p>" % esc(cleaned))
+            secret_en = SECRET_EN.get(cleaned)
+            if secret_en:
+                mech_parts.append(
+                    '<p data-en="%s">%s</p>' % (esc(secret_en), esc(cleaned))
+                )
+            else:
+                mech_parts.append("<p>%s</p>" % esc(cleaned))
         if tid and (not variant):
             dep_list = deps.get(tid)
             if dep_list:
@@ -1232,48 +1631,60 @@ def main() -> int:
                     dep_id = d.get("id")
                     weight = d.get("weight")
                     rslug = req_to_slug.get(dep_id)
+                    weight_ru = (
+                        " \u2014 \u0432\u0435\u0441 %s" % esc(weight)
+                        if weight is not None
+                        else ""
+                    )
+                    weight_en = (
+                        " \u2014 weight %s" % esc(weight) if weight is not None else ""
+                    )
                     if rslug and rslug in by_slug and rslug != slug:
                         items.append(
-                            '<li><a href="%s.html">%s</a>%s</li>'
+                            '<li data-en-html="<a href=&quot;%s.html&quot;>%s</a>%s">'
+                            '<a href="%s.html">%s</a>%s</li>'
                             % (
                                 rslug,
+                                esc(
+                                    by_slug[rslug].get("nameEn")
+                                    or by_slug[rslug]["name"]
+                                ),
+                                weight_en,
+                                rslug,
                                 esc(by_slug[rslug]["name"]),
-                                (" \u2014 \u0432\u0435\u0441 %s" % esc(weight))
-                                if weight is not None
-                                else "",
+                                weight_ru,
                             )
                         )
                     else:
                         human = lang.get("narutoaddon:%s" % dep_id) if dep_id else None
                         if not human and dep_id:
                             human = lang.get("naruto.skill.%s.name" % dep_id)
+                        human_en = (
+                            lang_en.get("narutoaddon:%s" % dep_id) if dep_id else None
+                        )
+                        if not human_en and dep_id:
+                            human_en = lang_en.get("naruto.skill.%s.name" % dep_id)
                         if human:
                             items.append(
-                                "<li>%s%s</li>"
+                                "<li%s>%s%s</li>"
                                 % (
+                                    _attr_en((human_en or "") + weight_en),
                                     esc(human),
-                                    (" \u2014 \u0432\u0435\u0441 %s" % esc(weight))
-                                    if weight is not None
-                                    else "",
+                                    weight_ru,
                                 )
                             )
                         else:
                             items.append(
-                                "<li><code>%s</code>%s</li>"
-                                % (
-                                    esc(dep_id),
-                                    (" \u2014 \u0432\u0435\u0441 %s" % esc(weight))
-                                    if weight is not None
-                                    else "",
-                                )
+                                "<li%s><code>%s</code>%s</li>"
+                                % (_attr_en(dep_id + weight_en), esc(dep_id), weight_ru)
                             )
                 mech_parts.append(
-                    "<h3>\u0421\u0438\u043b\u0430 \u0440\u0430\u0441\u0442\u0451\u0442 \u043e\u0442</h3>"
+                    '<h3 data-en="Grows from">\u0421\u0438\u043b\u0430 \u0440\u0430\u0441\u0442\u0451\u0442 \u043e\u0442</h3>'
                 )
                 mech_parts.append("<ul>" + "".join(items) + "</ul>")
         if not mech_parts:
             mech_parts.append(
-                '<p class="muted">\u041e\u0442\u0434\u0435\u043b\u044c\u043d\u044b\u0445 \u0441\u043a\u0440\u044b\u0442\u044b\u0445 \u043c\u0435\u0445\u0430\u043d\u0438\u043a \u0432 \u043a\u043e\u0434\u0435 \u0434\u043b\u044f \u044d\u0442\u043e\u0439 \u0442\u0435\u0445\u043d\u0438\u043a\u0438 \u043d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u043e; \u0434\u0435\u0439\u0441\u0442\u0432\u0443\u044e\u0442 \u043e\u0431\u0449\u0438\u0435 \u043f\u0440\u0430\u0432\u0438\u043b\u0430 \u043e\u0441\u0432\u043e\u0435\u043d\u0438\u044f \u0438 \u0434\u0435\u0440\u0435\u0432\u0430.</p>'
+                '<p class="muted" data-en="No separate hidden mechanics were found in the code for this technique; the general mastery and tree rules apply.">Отдельных скрытых механик в коде для этой техники не найдено; действуют общие правила освоения и дерева.</p>'
             )
         mech_html = "\n    ".join(mech_parts)
 
@@ -1288,23 +1699,27 @@ def main() -> int:
         if idx is not None and idx > 0:
             prev = cat_list[idx - 1]
             links_parts.append(
-                '<p><a href="%s.html">\u2190 %s</a></p>'
-                % (prev["slug"], esc(prev["name"]))
+                '<p><a href="%s.html" data-en="\u2190 %s">\u2190 %s</a></p>'
+                % (
+                    prev["slug"],
+                    esc(prev.get("nameEn") or prev["name"]),
+                    esc(prev["name"]),
+                )
             )
         if idx is not None and idx + 1 < len(cat_list):
             nxt = cat_list[idx + 1]
             links_parts.append(
-                '<p><a href="%s.html">%s \u2192</a></p>'
-                % (nxt["slug"], esc(nxt["name"]))
+                '<p><a href="%s.html" data-en="%s \u2192">%s \u2192</a></p>'
+                % (nxt["slug"], esc(nxt.get("nameEn") or nxt["name"]), esc(nxt["name"]))
             )
         if categoryId in tech_html_cats:
             links_parts.append(
-                '<p><a href="../techniques.html#%s">\u0412\u0441\u0435 \u0442\u0435\u0445\u043d\u0438\u043a\u0438</a></p>'
+                '<p><a href="../techniques.html#%s" data-en="All techniques">\u0412\u0441\u0435 \u0442\u0435\u0445\u043d\u0438\u043a\u0438</a></p>'
                 % esc(categoryId)
             )
         else:
             links_parts.append(
-                '<p><a href="../techniques.html">\u0412\u0441\u0435 \u0442\u0435\u0445\u043d\u0438\u043a\u0438</a></p>'
+                '<p><a href="../techniques.html" data-en="All techniques">\u0412\u0441\u0435 \u0442\u0435\u0445\u043d\u0438\u043a\u0438</a></p>'
             )
         links_html = "\n    ".join(links_parts)
 
@@ -1312,23 +1727,35 @@ def main() -> int:
         crumbs_html = docs_nav.breadcrumbs(
             "../",
             [
-                ("index", "\u0413\u043b\u0430\u0432\u043d\u0430\u044f"),
+                ("index", "\u0413\u043b\u0430\u0432\u043d\u0430\u044f", "", "Home"),
                 (
                     "techniques",
                     "\u0422\u0435\u0445\u043d\u0438\u043a\u0438",
                     cat_anchor,
+                    "Techniques",
                 ),
-                (None, category),
-                (None, name),
+                (None, category, "", cat_en_name),
+                (None, name, "", name_en),
             ],
         )
+
+        # English attribute fragments for the template (empty when unknown).
+        title_attr = (
+            ' data-en="%s — Naruto Mod techniques"' % esc(name_en) if name_en else ""
+        )
+        kicker_attr = (
+            ' data-en="%s · technique"' % esc(cat_en_name) if cat_en_name else ""
+        )
+        h1_attr = ' data-en="%s"' % esc(name_en) if name_en else ""
+        lead_attr = ' data-en="%s"' % esc(lead_en) if lead_en else ""
+        desc_attr = ' data-en="%s"' % esc(desc_en) if desc_en else ""
 
         page = """<!DOCTYPE html>
 <html lang="ru">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>%s \u2014 \u0442\u0435\u0445\u043d\u0438\u043a\u0438 Naruto Mod</title>
+<title%s>%s \u2014 \u0442\u0435\u0445\u043d\u0438\u043a\u0438 Naruto Mod</title>
 <meta name="description" content="%s">
 <meta name="theme-color" content="#0d0e12">
 <link rel="icon" href="../assets/favicon.png">
@@ -1336,7 +1763,7 @@ def main() -> int:
 <script src="../app.js" defer data-search-index="../search-index.js"></script>
 </head>
 <body>
-<a class="skip-link" href="#main">\u041a \u0441\u043e\u0434\u0435\u0440\u0436\u0438\u043c\u043e\u043c\u0443</a>
+<a class="skip-link" href="#main" data-en="Skip to content">\u041a \u0441\u043e\u0434\u0435\u0440\u0436\u0438\u043c\u043e\u043c\u0443</a>
 
 %s
 
@@ -1346,57 +1773,57 @@ def main() -> int:
 <main class="doc" id="main">
   %s
   <header class="doc__head">
-    <div class="doc__kicker">%s \u00b7 \u0442\u0435\u0445\u043d\u0438\u043a\u0430</div>
-    <h1>%s</h1>
-    <p class="doc__lead">%s</p>
+    <div class="doc__kicker"%s>%s \u00b7 \u0442\u0435\u0445\u043d\u0438\u043a\u0430</div>
+    <h1%s>%s</h1>
+    <p class="doc__lead"%s>%s</p>
     <div class="doc__meta">
       %s
     </div>
   </header>
 
-  <nav class="page-toc" aria-label="\u041d\u0430 \u044d\u0442\u043e\u0439 \u0441\u0442\u0440\u0430\u043d\u0438\u0446\u0435">
-    <div class="page-toc__title">\u041d\u0430 \u044d\u0442\u043e\u0439 \u0441\u0442\u0440\u0430\u043d\u0438\u0446\u0435</div>
+  <nav class="page-toc" aria-label="\u041d\u0430 \u044d\u0442\u043e\u0439 \u0441\u0442\u0440\u0430\u043d\u0438\u0446\u0435" data-en-aria-label="On this page">
+    <div class="page-toc__title" data-en="On this page">\u041d\u0430 \u044d\u0442\u043e\u0439 \u0441\u0442\u0440\u0430\u043d\u0438\u0446\u0435</div>
     <ol>
-      <li class="toc-l2"><a href="#how">\u041a\u0430\u043a \u043f\u043e\u043b\u0443\u0447\u0438\u0442\u044c</a></li>
-      <li class="toc-l2"><a href="#stats">\u041f\u0430\u0440\u0430\u043c\u0435\u0442\u0440\u044b</a></li>
-      <li class="toc-l2"><a href="#about">\u0427\u0442\u043e \u0434\u0435\u043b\u0430\u0435\u0442</a></li>
-      <li class="toc-l2"><a href="#mechanics">\u041c\u0435\u0445\u0430\u043d\u0438\u043a\u0438 \u0438 \u0432\u0437\u0430\u0438\u043c\u043e\u0434\u0435\u0439\u0441\u0442\u0432\u0438\u044f</a></li>
-      <li class="toc-l2"><a href="#links">\u0421\u043e\u0441\u0435\u0434\u043d\u0438\u0435 \u0442\u0435\u0445\u043d\u0438\u043a\u0438</a></li>
+      <li class="toc-l2"><a href="#how" data-en="How to get">\u041a\u0430\u043a \u043f\u043e\u043b\u0443\u0447\u0438\u0442\u044c</a></li>
+      <li class="toc-l2"><a href="#stats" data-en="Stats">\u041f\u0430\u0440\u0430\u043c\u0435\u0442\u0440\u044b</a></li>
+      <li class="toc-l2"><a href="#about" data-en="What it does">\u0427\u0442\u043e \u0434\u0435\u043b\u0430\u0435\u0442</a></li>
+      <li class="toc-l2"><a href="#mechanics" data-en="Mechanics and interactions">\u041c\u0435\u0445\u0430\u043d\u0438\u043a\u0438 \u0438 \u0432\u0437\u0430\u0438\u043c\u043e\u0434\u0435\u0439\u0441\u0442\u0432\u0438\u044f</a></li>
+      <li class="toc-l2"><a href="#links" data-en="Nearby techniques">\u0421\u043e\u0441\u0435\u0434\u043d\u0438\u0435 \u0442\u0435\u0445\u043d\u0438\u043a\u0438</a></li>
     </ol>
   </nav>
 
   <section id="how">
-    <h2 id="s-how">\u041a\u0430\u043a \u043f\u043e\u043b\u0443\u0447\u0438\u0442\u044c</h2>
+    <h2 id="s-how" data-en="How to get">\u041a\u0430\u043a \u043f\u043e\u043b\u0443\u0447\u0438\u0442\u044c</h2>
     %s
   </section>
 
   <section id="stats">
-    <h2 id="s-stats">\u041f\u0430\u0440\u0430\u043c\u0435\u0442\u0440\u044b</h2>
+    <h2 id="s-stats" data-en="Stats">\u041f\u0430\u0440\u0430\u043c\u0435\u0442\u0440\u044b</h2>
     <div class="tbl-wrap">
       <table class="tbl">
-        <thead><tr><th>\u041f\u0430\u0440\u0430\u043c\u0435\u0442\u0440</th><th>\u0417\u043d\u0430\u0447\u0435\u043d\u0438\u0435</th></tr></thead>
+        <thead><tr><th data-en="Stat">\u041f\u0430\u0440\u0430\u043c\u0435\u0442\u0440</th><th data-en="Value">\u0417\u043d\u0430\u0447\u0435\u043d\u0438\u0435</th></tr></thead>
         <tbody>
           %s
         </tbody>
       </table>
     </div>
-    <p class="small muted">\u0426\u0435\u043d\u0430 \u0438 \u041a\u0414 \u2014 \u0431\u0430\u0437\u043e\u0432\u044b\u0435, \u0431\u0435\u0437 \u0441\u043a\u0438\u0434\u043a\u0438 \u043e\u0441\u0432\u043e\u0435\u043d\u0438\u044f; \u043f\u043e\u0434\u0440\u043e\u0431\u043d\u0435\u0435 \u2014 <a href="../mastery.html">\u041e\u0441\u0432\u043e\u0435\u043d\u0438\u0435</a>. \u0423\u0440\u043e\u043d \u0438 \u0440\u0430\u0434\u0438\u0443\u0441 \u2014 \u043a\u043e\u043d\u0441\u0442\u0430\u043d\u0442\u044b \u0438\u0437 \u043a\u043e\u0434\u0430, \u0433\u0434\u0435 \u043e\u043d\u0438 \u0435\u0441\u0442\u044c.</p>
+    <p class="small muted"><span data-en="Price and cooldown are base values, without the mastery discount; more \u2014 ">\u0426\u0435\u043d\u0430 \u0438 \u041a\u0414 \u2014 \u0431\u0430\u0437\u043e\u0432\u044b\u0435, \u0431\u0435\u0437 \u0441\u043a\u0438\u0434\u043a\u0438 \u043e\u0441\u0432\u043e\u0435\u043d\u0438\u044f; \u043f\u043e\u0434\u0440\u043e\u0431\u043d\u0435\u0435 \u2014 </span><a href="../mastery.html" data-en="Mastery">\u041e\u0441\u0432\u043e\u0435\u043d\u0438\u0435</a><span data-en=". Damage and radius are constants from the code, where they exist.">. \u0423\u0440\u043e\u043d \u0438 \u0440\u0430\u0434\u0438\u0443\u0441 \u2014 \u043a\u043e\u043d\u0441\u0442\u0430\u043d\u0442\u044b \u0438\u0437 \u043a\u043e\u0434\u0430, \u0433\u0434\u0435 \u043e\u043d\u0438 \u0435\u0441\u0442\u044c.</span></p>
     %s
   </section>
 
   <section id="about">
-    <h2 id="s-about">\u0427\u0442\u043e \u0434\u0435\u043b\u0430\u0435\u0442</h2>
-    <p>%s</p>
+    <h2 id="s-about" data-en="What it does">\u0427\u0442\u043e \u0434\u0435\u043b\u0430\u0435\u0442</h2>
+    <p%s>%s</p>
     %s
   </section>
 
   <section id="mechanics">
-    <h2 id="s-mechanics">\u041c\u0435\u0445\u0430\u043d\u0438\u043a\u0438 \u0438 \u0432\u0437\u0430\u0438\u043c\u043e\u0434\u0435\u0439\u0441\u0442\u0432\u0438\u044f</h2>
+    <h2 id="s-mechanics" data-en="Mechanics and interactions">\u041c\u0435\u0445\u0430\u043d\u0438\u043a\u0438 \u0438 \u0432\u0437\u0430\u0438\u043c\u043e\u0434\u0435\u0439\u0441\u0442\u0432\u0438\u044f</h2>
     %s
   </section>
 
   <section id="links">
-    <h2 id="s-links">\u0421\u043e\u0441\u0435\u0434\u043d\u0438\u0435 \u0442\u0435\u0445\u043d\u0438\u043a\u0438</h2>
+    <h2 id="s-links" data-en="Nearby techniques">\u0421\u043e\u0441\u0435\u0434\u043d\u0438\u0435 \u0442\u0435\u0445\u043d\u0438\u043a\u0438</h2>
     %s
   </section>
 </main>
@@ -1406,19 +1833,24 @@ def main() -> int:
 </body>
 </html>
 """ % (
+            title_attr,
             esc(name),
             esc(meta_desc),
             stamp,
             header_html,
             aside_html,
             crumbs_html,
+            kicker_attr,
             esc(category),
+            h1_attr,
             esc(name),
+            lead_attr,
             esc(lead),
             badges_html,
             how_html,
             rows_html,
             code_constants_html,
+            desc_attr,
             esc(desc_clean),
             lang_desc_html,
             mech_html,

@@ -13,6 +13,18 @@
   var app = document.querySelector('[data-tree-app]');
   if (!data || !app) return;
 
+  // Language follows docs/i18n.js (localStorage «naruto-lang», default EN).
+  function currentLang() {
+    if (window.NARUTO_I18N && window.NARUTO_I18N.lang) return window.NARUTO_I18N.lang();
+    try {
+      var v = window.localStorage.getItem('naruto-lang');
+      return v === 'ru' ? 'ru' : 'en';
+    } catch (e) { return 'en'; }
+  }
+  function t(ru, en) { return currentLang() === 'en' ? en : ru; }
+  function nodeName(n) { return currentLang() === 'en' && n.nameEn ? n.nameEn : n.name; }
+  function nodeGain(n) { return currentLang() === 'en' && n.gainEn ? n.gainEn : n.gain; }
+
   var GRID_X = 118, GRID_Y = 86, NODE = 30, HALF = NODE / 2;
   var MIN_ZOOM = 0.12, MAX_ZOOM = 1.7;
   var HIGHLIGHT = '#ffd37f';
@@ -61,7 +73,10 @@
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;');
   }
-  function branchLabel(name) { return branches[name] ? branches[name].label : name; }
+  function branchLabel(name) {
+    if (!branches[name]) return name;
+    return currentLang() === 'en' && branches[name].labelEn ? branches[name].labelEn : branches[name].label;
+  }
   function branchColour(name) { return branches[name] ? branches[name].colour : '#888888'; }
   function width() { return canvas.clientWidth || stage.clientWidth || 800; }
   function height() { return canvas.clientHeight || stage.clientHeight || 460; }
@@ -261,7 +276,7 @@
       if (mode === 'board' && (isHover || isSel || zoom >= 0.6)) {
         ctx.font = '11px system-ui, Segoe UI, sans-serif';
         ctx.fillStyle = isHover || isSel ? '#ffffff' : 'rgba(220,228,240,0.82)';
-        ctx.fillText(clipText(n.name, 112), cx, cy + HALF + 12);
+        ctx.fillText(clipText(nodeName(n), 112), cx, cy + HALF + 12);
       }
     });
     ctx.restore();
@@ -311,7 +326,7 @@
     sectionsRow.textContent = '';
     sectionList.forEach(function (name) {
       var total = nodes.filter(function (n) { return branches[n.branch].section === name; }).length;
-      sectionsRow.appendChild(tabButton(sections[name].label, total, mode === 'board' && activeSection === name, function () {
+      sectionsRow.appendChild(tabButton(t(sections[name].label, sections[name].labelEn), total, mode === 'board' && activeSection === name, function () {
         switchSection(name);
       }));
     });
@@ -323,7 +338,7 @@
       branchesRow.appendChild(tabButton(branchLabel(name), count,
         mode === 'board' && board === name, function () { switchBoard(name); }));
     });
-    var overview = tabButton('Вся карта', nodes.length, mode === 'overview', showOverview);
+    var overview = tabButton(t('Вся карта', 'Full map'), nodes.length, mode === 'overview', showOverview);
     overview.classList.add('tree__tab--overview');
     branchesRow.appendChild(overview);
   }
@@ -339,9 +354,10 @@
     if (selected < 0) {
       var name = mode === 'overview' ? null : board;
       if (!name) {
-        info.innerHTML = '<h3 class="tree__info-title">Вся карта</h3>' +
-          '<p class="tree__muted">' + branchList.length + ' веток, ' + nodes.length +
-          ' узлов. Нажмите на ветку в списке сверху, чтобы рассмотреть её отдельно.</p>';
+        info.innerHTML = '<h3 class="tree__info-title">' + t('Вся карта', 'Full map') + '</h3>' +
+          '<p class="tree__muted">' + branchList.length + ' ' + t('веток, ', 'branches, ') + nodes.length +
+          ' ' + t('узлов. Нажмите на ветку в списке сверху, чтобы рассмотреть её отдельно.',
+            'nodes. Pick a branch above to look at it on its own.') + '</p>';
         return;
       }
       var stats = branchStats(name);
@@ -350,12 +366,13 @@
         branchColour(name) + '"></span><h3 class="tree__info-title">' + escapeHtml(branchLabel(name)) +
         '</h3></div>' +
         '<dl class="tree__facts">' +
-        '<div><dt>Узлов</dt><dd>' + stats.count + '</dd></div>' +
-        '<div><dt>Стоимость</dt><dd>' + stats.cost + ' очк.</dd></div>' +
-        '<div><dt>Открытий</dt><dd>' + stats.unlocks + '</dd></div>' +
-        '<div><dt>Пассивок</dt><dd>' + stats.passives + '</dd></div>' +
-        '</dl><p class="tree__muted">Нажмите на узел, чтобы увидеть цену, бонус и цепочку ' +
-        'предков. Узел без стрелок — центр ветки, с него начинается всё остальное.</p>';
+        '<div><dt>' + t('Узлов', 'Nodes') + '</dt><dd>' + stats.count + '</dd></div>' +
+        '<div><dt>' + t('Стоимость', 'Cost') + '</dt><dd>' + stats.cost + ' ' + t('очк.', 'pts') + '</dd></div>' +
+        '<div><dt>' + t('Открытий', 'Unlocks') + '</dt><dd>' + stats.unlocks + '</dd></div>' +
+        '<div><dt>' + t('Пассивок', 'Passives') + '</dt><dd>' + stats.passives + '</dd></div>' +
+        '</dl><p class="tree__muted">' + t(
+          'Нажмите на узел, чтобы увидеть цену, бонус и цепочку предков. Узел без стрелок — центр ветки, с него начинается всё остальное.',
+          'Click a node to see its price, bonus and ancestor chain. A node without arrows is the branch centre; everything else grows from it.') + '</p>';
       return;
     }
 
@@ -363,24 +380,24 @@
     var chips = n.req.length ? n.req.map(function (j) {
       var other = nodes[j];
       return '<button type="button" class="tree__chip" data-tree-goto="' + escapeHtml(other.path) +
-        '">' + escapeHtml(other.name) + '</button>';
-    }).join(' ') : '<span class="tree__muted">— это центр ветки</span>';
+        '">' + escapeHtml(nodeName(other)) + '</button>';
+    }).join(' ') : '<span class="tree__muted">' + t('— это центр ветки', '— branch centre') + '</span>';
 
     info.innerHTML =
       '<div class="tree__info-head"><span class="tree__swatch" style="background:' +
-      branchColour(n.branch) + '"></span><h3 class="tree__info-title">' + escapeHtml(n.name) +
+      branchColour(n.branch) + '"></span><h3 class="tree__info-title">' + escapeHtml(nodeName(n)) +
       '</h3></div>' +
       '<p class="tree__where">' + escapeHtml(branchLabel(n.branch)) + ' · ' +
       escapeHtml(n.path) + '</p>' +
       '<dl class="tree__facts">' +
-      '<div><dt>Цена</dt><dd>' + n.cost + ' очк.</dd></div>' +
-      '<div><dt>' + (n.kind === 'unlock' ? 'Открывает' : 'Даёт') + '</dt><dd>' +
-      escapeHtml(n.gain) + '</dd></div>' +
+      '<div><dt>' + t('Цена', 'Price') + '</dt><dd>' + n.cost + ' ' + t('очк.', 'pts') + '</dd></div>' +
+      '<div><dt>' + (n.kind === 'unlock' ? t('Открывает', 'Unlocks') : t('Даёт', 'Grants')) + '</dt><dd>' +
+      escapeHtml(nodeGain(n)) + '</dd></div>' +
       '</dl>' +
-      '<h4 class="tree__info-sub">Нужно сначала</h4>' +
+      '<h4 class="tree__info-sub">' + t('Нужно сначала', 'Requires first') + '</h4>' +
       '<div class="tree__chips">' + chips + '</div>' +
       (n.desc ? '<p class="tree__desc">' + escapeHtml(n.desc) + '</p>' : '') +
-      (n.nameEn && n.nameEn !== n.path && n.nameEn !== n.name
+      (currentLang() === 'ru' && n.nameEn && n.nameEn !== n.path && n.nameEn !== n.name
         ? '<p class="tree__muted">In game: ' + escapeHtml(n.nameEn) + '</p>' : '');
 
     info.querySelectorAll('[data-tree-goto]').forEach(function (button) {
@@ -457,10 +474,10 @@
   function showTip(i, px, py) {
     if (i < 0) { tip.hidden = true; return; }
     var n = nodes[i];
-    tip.innerHTML = '<strong>' + escapeHtml(n.name) + '</strong>' +
+    tip.innerHTML = '<strong>' + escapeHtml(nodeName(n)) + '</strong>' +
       '<span class="tree__tip-where">' + escapeHtml(branchLabel(n.branch)) + '</span>' +
-      '<span class="tree__tip-gain">' + escapeHtml(n.gain) + '</span>' +
-      '<span class="tree__tip-cost">' + n.cost + ' очк.</span>';
+      '<span class="tree__tip-gain">' + escapeHtml(nodeGain(n)) + '</span>' +
+      '<span class="tree__tip-cost">' + n.cost + ' ' + t('очк.', 'pts') + '</span>';
     tip.hidden = false;
     var tw = tip.offsetWidth || 200, th = tip.offsetHeight || 60;
     var left = Math.min(Math.max(8, px + 14), width() - tw - 8);
@@ -567,7 +584,7 @@
     if (button) {
       button.classList.toggle('on', app.classList.contains('is-wide'));
       button.setAttribute('title', app.classList.contains('is-wide')
-        ? 'Свернуть' : 'Развернуть на весь экран');
+        ? t('Свернуть', 'Collapse') : t('Развернуть на весь экран', 'Expand to full screen'));
     }
   }
   var wideButton = document.querySelector('[data-tree-wide]');
@@ -584,7 +601,7 @@
     var hits = [];
     nodes.forEach(function (n, i) {
       var haystack = (n.name + ' ' + n.nameEn + ' ' + n.path + ' ' + n.gain + ' ' +
-        branchLabel(n.branch)).toLowerCase();
+        n.gainEn + ' ' + branchLabel(n.branch)).toLowerCase();
       var at = haystack.indexOf(query);
       if (at >= 0) hits.push({ i: i, n: n, score: at + haystack.length / 1000 });
     });
@@ -592,7 +609,7 @@
     hits = hits.slice(0, 12);
     resultsBox.textContent = '';
     if (!hits.length) {
-      resultsBox.innerHTML = '<div class="tree__none">Ничего не найдено</div>';
+      resultsBox.innerHTML = '<div class="tree__none">' + t('Ничего не найдено', 'Nothing found') + '</div>';
       resultsBox.hidden = false;
       return;
     }
@@ -600,9 +617,9 @@
       var button = document.createElement('button');
       button.type = 'button';
       button.className = 'tree__hit';
-      button.innerHTML = '<span>' + escapeHtml(hit.n.name) + '</span>' +
+      button.innerHTML = '<span>' + escapeHtml(nodeName(hit.n)) + '</span>' +
         '<span class="tree__hit-where">' + escapeHtml(branchLabel(hit.n.branch)) +
-        ' · ' + hit.n.cost + ' очк.</span>';
+        ' · ' + hit.n.cost + ' ' + t('очк.', 'pts') + '</span>';
       button.addEventListener('click', function () {
         hideResults();
         selectNode(hit.i, true);
@@ -626,6 +643,13 @@
   });
 
   // --- boot ------------------------------------------------------------------------------------
+
+  document.addEventListener('naruto-lang', function () {
+    buildTabs();
+    showInfo();
+    hideResults();
+    draw();
+  });
 
   recomputeLayout();
   buildTabs();
