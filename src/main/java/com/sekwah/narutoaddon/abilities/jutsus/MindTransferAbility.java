@@ -38,17 +38,17 @@ public class MindTransferAbility extends Ability implements Ability.Channeled, A
     /** Debuff left by a missed shot, shortening from fifty ticks to thirty with mastery. */
     private static final int MISS_DEBUFF_TICKS = 50;
 
-    /** Mastery may stretch a successful control to thirty per cent longer, not the usual fifty. */
-    private static final float CONTROL_MASTERY_BONUS = 0.3f;
+    /** Mastery stretches a successful control by half again, like every other duration. */
+    private static final float CONTROL_MASTERY_BONUS = 0.5f;
 
     /** Base hold against a body as healthy as the caster, before mastery and bonuses. */
-    private static final int BASE_TICKS = 120;
+    private static final int BASE_TICKS = 440;
 
     /** Even a boss body gives way for a moment before bonuses. */
-    private static final int MIN_TICKS = 30;
+    private static final int MIN_TICKS = 60;
 
-    /** Hard ceiling so a frail body cannot be worn indefinitely. */
-    private static final int MAX_TICKS = 2400;
+    /** Hard ceiling so a frail body cannot be worn indefinitely (ten minutes). */
+    private static final int MAX_TICKS = 12000;
 
     /** How steeply the caster-to-body health ratio bends the hold (ratio ^ 0.75). */
     private static final double HEALTH_RATIO_EXPONENT = 0.75d;
@@ -57,9 +57,9 @@ public class MindTransferAbility extends Ability implements Ability.Channeled, A
     private static final float CHAKRA_BASE = 25.0f;
     private static final float CHAKRA_REFERENCE = 1000.0f;
 
-    /** A full chakra pool stretches the hold by thirty per cent; full tree by twenty-five. */
-    private static final float CHAKRA_DURATION_BONUS = 0.30f;
-    private static final float NODE_DURATION_BONUS = 0.25f;
+    /** A full chakra pool and a full tree each stretch the hold by eighty per cent. */
+    private static final float CHAKRA_DURATION_BONUS = 0.80f;
+    private static final float NODE_DURATION_BONUS = 0.80f;
 
     /**
      * How long this body can be worn, before mastery: the caster's max health against the body's
@@ -75,7 +75,7 @@ public class MindTransferAbility extends Ability implements Ability.Channeled, A
         return Mth.clamp(scaledControlTicks(ninjaData, ticks), MIN_TICKS, MAX_TICKS);
     }
 
-    /** Chakra pool stretches the hold logarithmically from x1 at the minimum pool to x1.3 at 1000. */
+    /** Chakra pool stretches the hold logarithmically from x1 at the minimum pool to x1.8 at 1000. */
     private static float chakraDurationFactor(INinjaData ninjaData) {
         if (ninjaData == null) {
             return 1.0f;
@@ -85,7 +85,7 @@ public class MindTransferAbility extends Ability implements Ability.Channeled, A
         return 1.0f + CHAKRA_DURATION_BONUS * (float) Mth.clamp(progress, 0.0d, 1.0d);
     }
 
-    /** Every purchased tree node adds a little, with a square-root curve up to x1.25 for the whole tree. */
+    /** Every purchased tree node adds a little, with a square-root curve up to x1.8 for the whole tree. */
     private static float nodeDurationFactor(INinjaData ninjaData) {
         if (ninjaData == null || ninjaData.getSkillData() == null) {
             return 1.0f;

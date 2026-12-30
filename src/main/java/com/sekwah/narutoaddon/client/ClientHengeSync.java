@@ -18,7 +18,8 @@ public final class ClientHengeSync {
     }
 
     /** Applies one body's henge to that body's client-side capability. */
-    public static void apply(int entityId, String target, String entityType, String name) {
+    public static void apply(int entityId, String target, String entityType, String name,
+                             String originalType, String originalName) {
         if (Minecraft.getInstance().level == null) {
             return;
         }
@@ -30,7 +31,12 @@ public final class ClientHengeSync {
                 data.setHengeName(name);
             });
         } else if (entity != null) {
-            ClientMobHengeData.apply(entityId, target, name);
+            ClientMobHengeData.apply(entityId, target, name, originalType, originalName);
+        } else if (!originalType.isEmpty() || (target.isEmpty() && name.isEmpty() && entityType.isEmpty())) {
+            // Mob packets carry the original type, so they are safe to keep by id even when the
+            // add-entity packet has not reached the client yet; a clear packet for a gone entity
+            // has no payload at all and removes the stale entry.
+            ClientMobHengeData.apply(entityId, target, name, originalType, originalName);
         }
     }
 }

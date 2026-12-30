@@ -12,6 +12,7 @@ import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.sekwah.narutoaddon.client.ClientEnemyChakra;
+import com.sekwah.narutoaddon.client.ClientMobHengeData;
 import com.sekwah.narutoaddon.client.ClientSensingData;
 import com.sekwah.narutoaddon.compat.EpicFightCompat;
 import net.minecraft.client.Camera;
@@ -25,7 +26,9 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
@@ -559,6 +562,7 @@ public final class SensingEspRenderer {
                     RenderSystem.setShader(() -> previousShader);
                 }
                 RenderSystem.colorMask(true, true, true, true);
+                RenderSystem.depthFunc(GL11.GL_LEQUAL);
             }
         } finally {
             if (builder.building()) {
@@ -873,13 +877,24 @@ public final class SensingEspRenderer {
         if (entity instanceof Player) {
             return COLOUR_BLUE;
         }
-        if (entity instanceof Enemy) {
+        if (isHostile(entity)) {
             return COLOUR_RED;
         }
         if (entity.getMaxHealth() >= 100f) {
             return COLOUR_BLUE;
         }
         return COLOUR_GREEN;
+    }
+
+    /** A henge disguise is still the hostile body behind it, so the eye must paint it red. */
+    private static boolean isHostile(LivingEntity entity) {
+        String originalType = ClientMobHengeData.originalType(entity.getId());
+        if (!originalType.isEmpty()) {
+            return EntityType.byString(originalType)
+                    .map(type -> type.getCategory() == MobCategory.MONSTER)
+                    .orElse(entity instanceof Enemy);
+        }
+        return entity instanceof Enemy;
     }
 
     /**

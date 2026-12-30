@@ -5,6 +5,9 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.event.TickEvent;
@@ -194,20 +197,48 @@ public final class ClientMorphData {
             }
         }
         // The server changes the player's real maximum health, but attributes are not synced;
-        // without this the HUD would draw a pig's five hearts on a twenty-heart bar.
-        var health = minecraft.player.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
+        // without this the HUD would draw a pig's five hearts on a twenty-heart bar. Only touch the
+        // modifier when the wanted maximum actually changes: removing and re-adding it every tick
+        // makes vanilla clamp the current health to the modifier-free maximum.
+        AttributeInstance health = minecraft.player.getAttribute(Attributes.MAX_HEALTH);
         if (health == null) {
             return;
         }
-        health.removeModifier(MORPH_HEALTH);
+        AttributeModifier existing = health.getModifier(MORPH_HEALTH);
         float wanted = maxHealth(minecraft.player.getId());
-        if (wanted > 0.0f) {
-            double difference = wanted - health.getValue();
-            if (Math.abs(difference) > 1.0E-6) {
-                health.addTransientModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(
-                        MORPH_HEALTH, "mind_morph_health", difference,
-                        net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADDITION));
+        if (wanted <= 0.0f) {
+            if (existing != null) {
+                health.removeModifier(MORPH_HEALTH);
             }
+            return;
+        }
+        double addition = 0.0d;
+        double multiplyBase = 1.0d;
+        double multiplyTotal = 1.0d;
+        for (AttributeModifier modifier : health.getModifiers()) {
+            if (modifier.getId().equals(MORPH_HEALTH)) {
+                continue;
+            }
+            switch (modifier.getOperation()) {
+                case ADDITION -> addition += modifier.getAmount();
+                case MULTIPLY_BASE -> multiplyBase += modifier.getAmount();
+                case MULTIPLY_TOTAL -> multiplyTotal += modifier.getAmount();
+                default -> {
+                }
+            }
+        }
+        double without = (health.getBaseValue() + addition) * multiplyBase * multiplyTotal;
+        double difference = wanted - without;
+        if (existing != null && Math.abs(existing.getAmount() - difference) < 1.0E-6) {
+            return;
+        }
+        if (existing != null) {
+            health.removeModifier(MORPH_HEALTH);
+        }
+        if (Math.abs(difference) > 1.0E-6) {
+            health.addTransientModifier(new AttributeModifier(
+                    MORPH_HEALTH, "mind_morph_health", difference,
+                    AttributeModifier.Operation.ADDITION));
         }
     }
 }

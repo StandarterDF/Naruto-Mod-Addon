@@ -34,11 +34,15 @@ public final class HengeSyncEvents {
             HengeBroadcast.send(viewer, subject);
         } else {
             Entity target = event.getTarget();
+            if (!MobArts.isHengeDisguise(target)) {
+                return;
+            }
             String uuid = target.getPersistentData().getString(MobArts.TAG_HENGE_PLAYER_UUID);
             String name = target.getPersistentData().getString(MobArts.TAG_HENGE_PLAYER_NAME);
-            if (!uuid.isEmpty()) {
-                PacketHandler.sendToPlayer(new ClientboundHengePacket(target.getId(), uuid, "", name), viewer);
-            }
+            String originalType = target.getPersistentData().getString(MobArts.TAG_HENGE_TYPE);
+            String originalName = target.getPersistentData().getString(MobArts.TAG_HENGE_NAME);
+            PacketHandler.sendToPlayer(new ClientboundHengePacket(target.getId(), uuid, "", name,
+                    originalType, originalName), viewer);
         }
     }
 

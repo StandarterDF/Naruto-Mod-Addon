@@ -2,6 +2,8 @@ package com.sekwah.narutoaddon.client.renderer;
 
 import com.mojang.authlib.GameProfile;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.sekwah.narutoaddon.abilities.jutsus.ByakuganAbility;
+import com.sekwah.narutoaddon.abilities.jutsus.SenriganAbility;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutoaddon.client.ClientMobHengeData;
@@ -76,6 +78,9 @@ public class HengeRenderEvents {
     /** One player-shaped stand-in per mob wearing a copied player's face. */
     private static final Map<Integer, PlayerStandIn> FAKE_PLAYERS = new HashMap<>();
 
+    /** One revealed original-mob stand-in per disguise, used while a seeing eye is open. */
+    private static final Map<Integer, MobStandIn> REVEALED_MOBS = new HashMap<>();
+
     /** Handed to us by the mod bus event, see {@code NarutoRenderEvents#addLayers}. */
     public static void setContext(EntityRendererProvider.Context rendererContext) {
         context = rendererContext;
@@ -144,10 +149,106 @@ public class HengeRenderEvents {
         if (!(event.getEntity() instanceof Mob mob)) {
             return;
         }
-        if (!ClientMobHengeData.has(mob.getId())) {
+        if (revealsDisguises() && ClientMobHengeData.hasOriginal(mob.getId())) {
+            if (renderMobAsOriginal(mob, event)) {
+                return;
+            }
+        }
+        if (!ClientMobHengeData.hasFace(mob.getId())) {
             return;
         }
         renderMobAsPlayer(mob, event);
+    }
+
+    /**
+     * Whether the local caster currently has an eye that sees through henge. Both the Byakugan and
+     * the Senrigan pierce the disguise on the caster's own client; everyone else keeps seeing it.
+     */
+    private static boolean revealsDisguises() {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.player == null) {
+            return false;
+        }
+        INinjaData data = minecraft.player.getCapability(NinjaCapabilityHandler.NINJA_DATA)
+                .resolve().orElse(null);
+        return data != null && (ByakuganAbility.isActive(data) || SenriganAbility.isActive(data));
+    }
+
+    /**
+     * Draws a disguised mob as the mob it really is. Like a player's mob form this uses an
+     * unticked stand-in entity of the original type and carries the disguise's pose onto it every
+     * frame, so the vanilla renderer supplies the true model, layers and equipment.
+     */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    private static boolean renderMobAsOriginal(Mob mob, RenderLivingEvent.Pre<?, ?> event) {
+        ClientLevel level = Minecraft.getInstance().level;
+        if (level == null) {
+            return false;
+        }
+        String typeId = ClientMobHengeData.originalType(mob.getId());
+        MobStandIn standIn = REVEALED_MOBS.computeIfAbsent(mob.getId(), ignored -> new MobStandIn());
+        if (standIn.mob == null || standIn.level != level || !typeId.equals(standIn.type)) {
+            Entity created = EntityType.byString(typeId)
+                    .map(type -> type.create(level)).orElse(null);
+            standIn.mob = created instanceof Mob ? created : null;
+            standIn.type = typeId;
+            standIn.level = level;
+            standIn.lastWalkTick = Long.MIN_VALUE;
+        }
+        if (standIn.mob == null) {
+            return false;
+        }
+        Entity ghost = standIn.mob;
+        ghost.setId(mob.getId());
+        syncRevealedPose(standIn, ghost, mob);
+        EntityRenderer renderer = Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(ghost);
+        if (renderer == null) {
+            return false;
+        }
+        event.setCanceled(true);
+        rendering = true;
+        try {
+            float yaw = Mth.rotLerp(event.getPartialTick(), mob.yRotO, mob.getYRot());
+            renderer.render(ghost, yaw, event.getPartialTick(), event.getPoseStack(),
+                    event.getMultiBufferSource(), event.getPackedLight());
+        } finally {
+            rendering = false;
+        }
+        return true;
+    }
+
+    private static void syncRevealedPose(MobStandIn standIn, Entity ghost, Mob mob) {
+        ghost.setPos(mob.getX(), mob.getY(), mob.getZ());
+        ghost.setYRot(mob.getYRot());
+        ghost.yRotO = mob.yRotO;
+        ghost.setXRot(mob.getXRot());
+        ghost.xRotO = mob.xRotO;
+        ghost.tickCount = mob.tickCount;
+        String trueName = ClientMobHengeData.trueName(mob.getId());
+        ghost.setCustomName(trueName.isEmpty() ? mob.getCustomName() : Component.literal(trueName));
+        ghost.setCustomNameVisible(!trueName.isEmpty());
+        if (ghost instanceof LivingEntity living) {
+            living.yBodyRot = mob.yBodyRot;
+            living.yBodyRotO = mob.yBodyRotO;
+            living.setYHeadRot(mob.getYHeadRot());
+            living.yHeadRotO = mob.yHeadRotO;
+            living.setPose(mob.getPose());
+            living.swinging = mob.swinging;
+            living.swingTime = mob.swingTime;
+            living.attackAnim = mob.attackAnim;
+            living.oAttackAnim = mob.oAttackAnim;
+            for (EquipmentSlot slot : EquipmentSlot.values()) {
+                ItemStack worn = mob.getItemBySlot(slot);
+                if (!ItemStack.matches(living.getItemBySlot(slot), worn)) {
+                    living.setItemSlot(slot, worn);
+                }
+            }
+            long gameTime = mob.level().getGameTime();
+            if (gameTime != standIn.lastWalkTick) {
+                standIn.lastWalkTick = gameTime;
+                living.walkAnimation.update(mob.walkAnimation.speed(), 1.0f);
+            }
+        }
     }
 
     private static void renderMobAsPlayer(Mob mob, RenderLivingEvent.Pre<?, ?> event) {
@@ -323,6 +424,18 @@ public class HengeRenderEvents {
     @SubscribeEvent
     public static void onRenderNameTag(RenderNameTagEvent event) {
         if (event.getEntity() instanceof Mob mob && ClientMobHengeData.has(mob.getId())) {
+            if (revealsDisguises() && ClientMobHengeData.hasOriginal(mob.getId())) {
+                String trueName = ClientMobHengeData.trueName(mob.getId());
+                if (!trueName.isEmpty()) {
+                    event.setContent(Component.literal(trueName)
+                            .withStyle(event.getOriginalContent().getStyle()));
+                    event.setResult(Event.Result.ALLOW);
+                    return;
+                }
+            }
+            if (!ClientMobHengeData.hasFace(mob.getId())) {
+                return;
+            }
             String name = ClientMobHengeData.name(mob.getId());
             if (name.isEmpty()) {
                 event.setResult(Event.Result.DENY);
@@ -373,6 +486,7 @@ public class HengeRenderEvents {
     private static void clearStandIns() {
         FAKE_MOBS.clear();
         FAKE_PLAYERS.clear();
+        REVEALED_MOBS.clear();
         ClientMobHengeData.clearAll();
     }
 
