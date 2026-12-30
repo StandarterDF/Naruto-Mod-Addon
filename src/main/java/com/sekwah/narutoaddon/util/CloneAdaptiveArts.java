@@ -650,7 +650,7 @@ public final class CloneAdaptiveArts {
         }
         switch (action) {
             case CloneStyleGenerator.T_SHADOW_GRAB -> tryShadowGrab(clone, owner, data, target, now);
-            case CloneStyleGenerator.T_CHAKRA_THREAD -> tryThread(clone, owner, target, now);
+            case CloneStyleGenerator.T_CHAKRA_THREAD -> tryThread(clone, owner, data, target, now);
             case CloneStyleGenerator.T_WATER_BULLET -> tryWaterBullet(clone, owner, data, level,
                     target, now);
             case CloneStyleGenerator.T_RASENGAN -> tryRasenganStart(clone, owner, data, target, now);
@@ -697,9 +697,10 @@ public final class CloneAdaptiveArts {
         return false;
     }
 
-    private static boolean tryThread(ShadowCloneEntity clone, Player owner, LivingEntity target,
-                                     long now) {
-        if (!(target instanceof Mob mob) || target instanceof Player || !mob.isAlive()
+    private static boolean tryThread(ShadowCloneEntity clone, Player owner, INinjaData data,
+                                     LivingEntity target, long now) {
+        if (!AbilityUnlocks.isUnlocked(data, id("chakra_thread"))
+                || !(target instanceof Mob mob) || target instanceof Player || !mob.isAlive()
                 || mob.getMaxHealth() > Math.min(60.0f, owner.getMaxHealth() * 1.5f)
                 || clone.distanceToSqr(mob) < 36.0d
                 || clone.distanceToSqr(mob) > 256.0d
@@ -723,7 +724,8 @@ public final class CloneAdaptiveArts {
 
     private static boolean tryWaterBullet(ShadowCloneEntity clone, Player owner, INinjaData data,
                                           ServerLevel level, LivingEntity target, long now) {
-        if (!CloneCooldowns.ready(clone, "water_bullet")
+        if (!AbilityUnlocks.isUnlocked(data, id("water_bullet"))
+                || !CloneCooldowns.ready(clone, "water_bullet")
                 || !CloneCooldowns.squadReady(clone, owner, "water_bullet")
                 || clone.distanceToSqr(target) < 36.0d
                 || clone.distanceToSqr(target) > 196.0d

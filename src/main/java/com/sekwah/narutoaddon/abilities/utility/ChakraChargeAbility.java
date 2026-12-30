@@ -3,6 +3,7 @@ package com.sekwah.narutoaddon.abilities.utility;
 import com.sekwah.narutoaddon.abilities.Ability;
 import com.sekwah.narutoaddon.abilities.NarutoAbilities;
 import com.sekwah.narutoaddon.capabilities.mastery.MeditationData;
+import com.sekwah.narutoaddon.abilities.jutsus.ChakraMeditationJutsuAbility;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.config.NarutoConfig;
@@ -145,8 +146,14 @@ public class ChakraChargeAbility extends Ability implements Ability.Channeled, A
         float rate = (player.isSprinting() || !player.onGround()) ? MOVING_RATE : STAND_RATE;
         // The endurance branch speeds the gathering up: a trained caster pulls more out of the same
         // standing still, on top of the mastery that shortens everything else.
-        return rate * (1.0f + SkillTree.bonus(ninjaData.getSkillData().getUnlocked(),
-                SkillEffect.CHAKRA_CHARGE_RATE));
+        rate *= 1.0f + SkillTree.bonus(ninjaData.getSkillData().getUnlocked(),
+                SkillEffect.CHAKRA_CHARGE_RATE);
+        // A meditating pair in reach is the main payoff of Chakra Meditation: the caster's own hold
+        // gathers three times as fast while the clones keep passively restoring the bar as well.
+        if (ChakraMeditationJutsuAbility.isChargeAccelerated(player, ninjaData)) {
+            rate *= ChakraMeditationJutsuAbility.CHARGE_ACCELERATION;
+        }
+        return rate;
     }
 
     @Override

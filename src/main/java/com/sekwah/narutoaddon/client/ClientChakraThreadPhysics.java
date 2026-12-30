@@ -49,6 +49,17 @@ public final class ClientChakraThreadPhysics {
     private static final double ARRIVE_RANGE = 1.8d;
 
     /**
+     * How many reeling ticks are watched before requiring the rope to have actually shortened.
+     * Touching a wall while climbing along it keeps {@code horizontalCollision} set, so that flag
+     * cannot end the pull on its own; a reel only ends when the caster arrives or stops making
+     * progress toward the anchor (blocked by geometry) for a whole window.
+     */
+    private static final int REEL_STALL_WINDOW = 20;
+
+    /** Minimum blocks of closing distance expected over one stall window. */
+    private static final double REEL_STALL_MIN_PROGRESS = 0.25d;
+
+    /**
      * Pulling on the rope is a steady climb, not a grapple launch: a constant pull speed reached
      * through a short acceleration ramp. The old distance-scaled speed snapped the body to 0.6-0.9
      * blocks per tick in one step and felt like a violent yank.
@@ -115,6 +126,10 @@ public final class ClientChakraThreadPhysics {
         private boolean reeling;
         /** Current climb speed along the rope, ramped separately from gravity. */
         private double reelSpeed;
+        /** Distance to the anchor at the start of the current stall-check window; negative = unset. */
+        private double reelCheckDistance = -1.0d;
+        /** Reeling ticks spent in the current stall-check window. */
+        private int reelCheckTicks;
         private int ageTicks;
         private boolean channelConfirmed;
         /** True until the server's active packet confirms the locally predicted anchor. */
@@ -314,11 +329,27 @@ public final class ClientChakraThreadPhysics {
         if (jumping) {
             boolean starting = !current.reeling;
             current.reeling = true;
-            // A wall the caster happened to be leaning on when the thread was thrown must not snap
-            // it at once; the collision flag is trusted from the second tick onwards.
-            if (distance <= ARRIVE_RANGE || (current.ageTicks > 1 && player.horizontalCollision)) {
+            if (distance <= ARRIVE_RANGE) {
                 complete(player);
                 return;
+            }
+            // Being pressed against a wall is normal while reeling up along it: horizontalCollision
+            // stays set the whole climb, so ending on it cancelled the pull the moment it started.
+            // Instead watch whether the rope actually shortens; if geometry blocks the caster, the
+            // distance stops closing and the hold ends after a full window.
+            if (current.reelCheckDistance < 0.0d) {
+                current.reelCheckDistance = distance;
+                current.reelCheckTicks = 0;
+            } else {
+                current.reelCheckTicks++;
+                if (current.reelCheckTicks >= REEL_STALL_WINDOW) {
+                    if (distance >= current.reelCheckDistance - REEL_STALL_MIN_PROGRESS) {
+                        complete(player);
+                        return;
+                    }
+                    current.reelCheckDistance = distance;
+                    current.reelCheckTicks = 0;
+                }
             }
             if (!onGround) {
                 velocity = compensateAirDrag(velocity);
@@ -349,6 +380,8 @@ public final class ClientChakraThreadPhysics {
         boolean wasReeling = current.reeling;
         current.reeling = false;
         current.reelSpeed = 0.0d;
+        current.reelCheckDistance = -1.0d;
+        current.reelCheckTicks = 0;
 
         if (sneaking && !onGround) {
             double descendSpeed = DESCEND_SPEED * current.ropeScale;
@@ -399,6 +432,14 @@ public final class ClientChakraThreadPhysics {
         if (player.onGround() || player.onClimbable() || player.isInWater() || player.isInLava()
                 || player.isFallFlying() || player.isPassenger() || player.isSpectator()
                 || !player.isAlive() || player.getAbilities().flying) {
+            momentumCarryTicks = 0;
+            momentumSpeedCap = -1.0d;
+            return;
+        }
+        // An external launch (Leap, a dash) replaces the carried swing velocity outright. The old
+        // momentum cap would clamp that launch back down to the release speed and leave only its
+        // vertical part, so the carry stops here and the new velocity is left untouched.
+        if (player.getDeltaMovement().length() > MAX_SWING_SPEED * 1.1d) {
             momentumCarryTicks = 0;
             momentumSpeedCap = -1.0d;
             return;

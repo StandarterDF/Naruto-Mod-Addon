@@ -113,6 +113,12 @@ public class ChakraThreadAbility extends Ability implements Ability.Channeled {
     /** How long a block anchor hint from the start packet stays worth using. */
     private static final int ANCHOR_HINT_TTL_TICKS = 10;
 
+    /** How long after letting go of the thread the caster may still leap from the air, in ticks. */
+    public static final long RELEASE_LEAP_WINDOW_TICKS = 20L;
+
+    /** Persistent-data key holding the game time the release leap window closes at. */
+    private static final String RELEASE_LEAP_UNTIL_TAG = "narutoaddon:chakra_thread_leap_until";
+
     /** Extra blocks of range allowed for the server's lagging eye when checking a client hint. */
     private static final double HINT_RANGE_SLACK = 12.0d;
 
@@ -401,6 +407,7 @@ public class ChakraThreadAbility extends Ability implements Ability.Channeled {
         Pull pull = this.pulls.remove(player.getUUID());
         boolean blockAnchor = pull != null && pull.anchor != null;
         player.fallDistance = 0.0f;
+        grantReleaseWindow(player, ninjaData);
         if (blockAnchor) {
             // The client already bled its velocity when it reported the arrival; only drop the rope.
             sendInactive(player);
@@ -419,6 +426,30 @@ public class ChakraThreadAbility extends Ability implements Ability.Channeled {
             this.recordMasteryCredit(player, ninjaData, 1.0f);
         }
         ChannelEnd.end(player, ninjaData);
+    }
+
+    /**
+     * Letting go of the thread re-arms the caster's double jump and opens a short window to leap
+     * straight from the air with the momentum the rope left them.
+     */
+    private static void grantReleaseWindow(Player player, INinjaData ninjaData) {
+        ninjaData.getDoubleJumpData().canDoubleJumpServer = true;
+        player.getPersistentData().putLong(RELEASE_LEAP_UNTIL_TAG,
+                player.level().getGameTime() + RELEASE_LEAP_WINDOW_TICKS);
+    }
+
+    /**
+     * @return whether the caster is still inside the one second after letting go of Chakra Thread,
+     *         during which Leap may be taken from the air.
+     */
+    public static boolean hasReleaseLeapWindow(Player player) {
+        long until = player.getPersistentData().getLong(RELEASE_LEAP_UNTIL_TAG);
+        return until > 0L && player.level().getGameTime() <= until;
+    }
+
+    /** Spends the release leap window, so one thread release grants exactly one air Leap. */
+    public static void consumeReleaseLeapWindow(Player player) {
+        player.getPersistentData().remove(RELEASE_LEAP_UNTIL_TAG);
     }
 
     private static void sendInactive(Player player) {
@@ -440,7 +471,11 @@ public class ChakraThreadAbility extends Ability implements Ability.Channeled {
     public void performServer(Player player, INinjaData ninjaData, int ticksActive) {
         Pull pull = this.pulls.remove(player.getUUID());
         boolean blockAnchor = pull != null && pull.anchor != null;
+        boolean held = ticksActive > 0 || pull != null;
         player.fallDistance = 0.0f;
+        if (held) {
+            grantReleaseWindow(player, ninjaData);
+        }
         if (blockAnchor) {
             // The client owns the caster's momentum and has already kept or bled it on release;
             // just drop the rope there.

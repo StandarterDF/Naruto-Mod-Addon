@@ -48,8 +48,13 @@ public class LeapAbility extends Ability {
         // it still spends the normal stamina - a toad does not get a free launch on an empty bar.
         // Six open gates and Six Paths Mode lift the restriction that the leap may only be taken
         // from the ground: in either state the caster may launch themselves even while airborne.
+        // Letting go of Chakra Thread also opens a short air-leap window, so the rope's momentum can
+        // be carried straight into a leap. That window allows exactly one Leap.
+        boolean threadWindow = com.sekwah.narutoaddon.abilities.jutsus.ChakraThreadAbility
+                .hasReleaseLeapWindow(player);
         boolean exemptFromGround = ninjaData.getGateCount() >= 6
-                || SixPathsModeAbility.isActive(player);
+                || SixPathsModeAbility.isActive(player)
+                || threadWindow;
         if(!exemptFromGround && !standsOnGround(player)) {
             player.displayClientMessage(Component.translatable("jutsu.fail.notonground", Component.translatable("jutsu.leap").withStyle(ChatFormatting.YELLOW)), true);
             return false;
@@ -61,6 +66,10 @@ public class LeapAbility extends Ability {
                 || ninjaData.getGateCount() > 0
                 || SixPathsModeAbility.isActive(player);
         if(free) {
+            if(threadWindow) {
+                com.sekwah.narutoaddon.abilities.jutsus.ChakraThreadAbility
+                        .consumeReleaseLeapWindow(player);
+            }
             return true;
         }
         float mastery = Mastery.level(ninjaData, this);
@@ -73,6 +82,10 @@ public class LeapAbility extends Ability {
             return false;
         }
         ninjaData.useStamina(cost, 40);
+        if(threadWindow) {
+            com.sekwah.narutoaddon.abilities.jutsus.ChakraThreadAbility
+                    .consumeReleaseLeapWindow(player);
+        }
         return true;
     }
 
@@ -92,8 +105,15 @@ public class LeapAbility extends Ability {
         Vec3 lookVector = player.getLookAngle();
         float mastery = Mastery.level(ninjaData, this);
         float horScale = 2.41f * (1.0f + 0.25f * mastery);
-        PlayerUtil.setVelocity(player, lookVector.x * horScale, (lookVector.y * 0.6 + 0.8F)
-                , lookVector.z * horScale, true);
+        // The leap follows where the caster is looking instead of always adding a fixed upward kick.
+        // A standing body still gets a small lift so it leaves the ground; in the air the leap is
+        // purely the look direction, so a horizontal look carries straight forward.
+        double lift = lookVector.y * horScale * 0.6;
+        if (player.onGround()) {
+            lift = Math.max(lift, 0.35);
+        }
+        PlayerUtil.setVelocity(player, lookVector.x * horScale, lift,
+                lookVector.z * horScale, true);
         player.level().playSound(null,
                 player, NarutoSounds.LEAP.get(), SoundSource.PLAYERS, 0.5f, 1.0f);
         player.level().gameEvent(player, NarutoGameEvents.LEAP.get(), player.position());

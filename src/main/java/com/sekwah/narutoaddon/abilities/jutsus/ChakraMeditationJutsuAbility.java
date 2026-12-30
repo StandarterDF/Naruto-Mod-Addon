@@ -28,9 +28,10 @@ import java.util.List;
  *
  * <p>The clones themselves are ordinary {@link com.sekwah.narutoaddon.entity.ShadowCloneEntity clones}
  * built from {@link ShadowCloneJutsuAbility#CHAKRA_MEDITATION_SETTINGS}: unarmed, unable to move and
- * with nothing to do but sit where they were spawned. While the caster stays within range of one of
- * them, they get their chakra back far quicker than they would on their own and any jutsu still on
- * cooldown comes down twice as fast, which is what the technique is really for.</p>
+ * with nothing to do but sit where they were spawned. A living pair passively restores a share of the
+ * caster's maximum chakra every second wherever it stands, and while the caster stays within range of
+ * one of them the pair also runs their own Chakra Charge hold three times faster and brings any jutsu
+ * still on cooldown down twice as fast.</p>
  *
  * <p>There are two pairs, raised by tapping the two techniques that own the keys. Tapping Chakra
  * Charge raises the chakra pair, which is the one described above and trains Chakra Charge itself;
@@ -48,8 +49,8 @@ import java.util.List;
  *
  * <p>The pair lasts five minutes at the start and up to ten once the clone branch and its own
  * mastery are in, then cannot be raised again until the meditation's timer runs out, so it is a
- * battery to fall back on rather than something to keep refreshing - though ten minutes of doubled
- * chakra and halved cooldowns is a long time to make use of one.</p>
+ * battery to fall back on rather than something to keep refreshing - though ten minutes of passive
+ * recovery, triple Chakra Charge and halved cooldowns is a long time to make use of one.</p>
  */
 public class ChakraMeditationJutsuAbility extends ShadowCloneJutsuAbility {
     /**
@@ -189,12 +190,23 @@ public class ChakraMeditationJutsuAbility extends ShadowCloneJutsuAbility {
     }
 
     /**
-     * Chakra pushed into the caster every tick, per meditating clone in range: a thin trickle at the
-     * start of the technique and a real flow once it is mastered. The pair is levelled by the
-     * chakra it restores, so a practised caster gets more out of the same two clones.
+     * Share of the caster's maximum chakra the full living pair restores every second, independent
+     * of range: one percent at the start of the technique and three percent once it is mastered.
+     * The pair is levelled by the chakra it restores, so a practised caster gets more out of the
+     * same two clones.
      */
-    private static final float CHAKRA_MIN_PER_CLONE = 0.05f;
-    private static final float CHAKRA_MAX_PER_CLONE = 0.10f;
+    private static final float PASSIVE_REFILL_MIN_PER_SECOND = 0.01f;
+    private static final float PASSIVE_REFILL_MAX_PER_SECOND = 0.03f;
+
+    /** A full meditation pair. One surviving clone restores half of the pair's share. */
+    private static final int PAIR_SIZE = 2;
+
+    /**
+     * How much faster the caster's own Chakra Charge hold gathers while the living pair is within
+     * range. This is the technique's main payoff: a caster who stands still and charges keeps the
+     * clones' recovery on top of a triple-speed hold.
+     */
+    public static final float CHARGE_ACCELERATION = 3.0f;
 
     /**
      * How much mastery one unit of restored chakra is worth, as a multiplier on
@@ -203,6 +215,20 @@ public class ChakraMeditationJutsuAbility extends ShadowCloneJutsuAbility {
      * technique without inventing a different formula for it.
      */
     private static final float MEDITATION_MASTERY_SCALE = 2.5f;
+
+    /**
+     * Practice earned by a clone that is actually restoring chakra, per tick. Active work pays the
+     * same rate a held stance uses: a live pair that feeds the bar is real practice.
+     */
+    private static final float CLONE_PAIR_CREDIT_PER_TICK = Ability.MASTERY_CREDIT_PER_TICK;
+
+    /**
+     * Practice earned by a meditating clone that has nothing to restore right now, per tick - the
+     * bar is full or the caster is out of range. Ten times slower than active work: the pair still
+     * slowly teaches the technique while it sits, but full-powered training needs it to actually
+     * do something. Shared with the senin pair.
+     */
+    public static final float IDLE_PAIR_CREDIT_PER_TICK = Ability.MASTERY_CREDIT_PER_TICK / 10.0f;
 
     /**
      * Chakra capacity each live meditating clone opens up, on top of the configured maximum:
@@ -247,49 +273,76 @@ public class ChakraMeditationJutsuAbility extends ShadowCloneJutsuAbility {
             ninjaData.setChakraCapacityBonus(
                     Math.min(NarutoConfig.cloneChakraCapacityCap, capacity * clones.alive()));
             ambience(player, clones.glowing());
-            if (clones.linked() <= 0) {
-                return;
+            // Passive recovery works wherever the pair stands, like the capacity bonus. Living clones
+            // that actually restore chakra do full practice; the rest only sit and practise slowly,
+            // including a full bar.
+            int active = 0;
+            float restoreCredit = 0.0f;
+            if (clones.alive() > 0) {
+                // Sage mode runs on nature energy, but it cannot be refuelled while it is open - the
+                // mode has to run down (see SageModeAbility), so a meditation held under it tops up
+                // the ordinary chakra bar instead of feeding a pool that would otherwise never empty.
+                float refill = passiveRefillPerTick(clones.alive(), ninjaData.getMaxChakra(), pairMastery)
+                        * ninjaData.getEnchantChakraRegenMultiplier();
+                float before = ninjaData.getChakra();
+                ninjaData.addChakra(refill);
+                float restored = ninjaData.getChakra() - before;
+                if (restored > 0.0f) {
+                    active = clones.alive();
+                    restoreCredit = MEDITATION_MASTERY_SCALE * restored
+                            / Math.max(1f, ninjaData.getMaxChakra());
+                }
             }
-            // Sage mode runs on nature energy, but it cannot be refuelled while it is open - the
-            // mode has to run down (see SageModeAbility), so a meditation held under it tops up the
-            // ordinary chakra bar instead of feeding a pool that would otherwise never empty.
-            float refill = chakraRefillPerTick(clones.linked(), pairMastery)
-                    * ninjaData.getEnchantChakraRegenMultiplier();
-            // Mastery is earned by the chakra the clones actually put back into the bar, so a
-            // meditation that keeps feeding counts for more than a single cast.
-            float before = ninjaData.getChakra();
-            ninjaData.addChakra(refill);
-            float restored = ninjaData.getChakra() - before;
-            float credit = MEDITATION_MASTERY_SCALE * restored / Math.max(1f, ninjaData.getMaxChakra());
-            // The pair is a form of Chakra Charge, so the chakra it restores trains that technique
-            // as well; the meditation's own bar keeps its range and timer growing.
-            ChakraChargeAbility.creditMeditationMastery(player, ninjaData, credit);
-            creditMeditationMastery(player, ninjaData, credit);
-            fastForwardCooldowns(ninjaData);
+            int idle = clones.alive() - active;
+            float credit = Math.max(CLONE_PAIR_CREDIT_PER_TICK * active, restoreCredit)
+                    + IDLE_PAIR_CREDIT_PER_TICK * idle;
+            // The pair is a form of Chakra Charge, so its work trains that technique as well; the
+            // meditation's own bar keeps its range and timer growing.
+            if (credit > 0.0f) {
+                ChakraChargeAbility.creditMeditationMastery(player, ninjaData, credit);
+                creditMeditationMastery(player, ninjaData, credit);
+            }
+            if (clones.linked() > 0) {
+                fastForwardCooldowns(ninjaData);
+            }
         });
     }
 
     /**
-     * @return chakra per tick the linked chakra-meditation clones pour into the caster right now,
-     *         or zero when none is in range. The mode timer reads it so a meditating caster sees the
-     *         extra inflow instead of a countdown that ignores the pair feeding the bar.
+     * @return chakra per tick the living chakra-meditation pair restores right now, or zero when
+     *         none is alive. Range does not matter: the recovery is passive, like the capacity
+     *         bonus. The mode timer reads it so a meditating caster sees the extra inflow instead
+     *         of a countdown that ignores the pair feeding the bar.
      */
     public static float chakraRefillPerTick(Player player, INinjaData ninjaData) {
-        int linked = linkedChakraClones(player, ninjaData).linked();
-        return chakraRefillPerTick(linked,
+        int alive = linkedChakraClones(player, ninjaData).alive();
+        return passiveRefillPerTick(alive, ninjaData.getMaxChakra(),
                 pairMastery(ninjaData, NarutoAbilities.CHAKRA_CHARGE.get()))
                 * ninjaData.getEnchantChakraRegenMultiplier();
     }
 
-    /** The shared rate for an already counted number of linked clones and a known pair mastery. */
-    private static float chakraRefillPerTick(int linked, float pairMastery) {
-        if (linked <= 0) {
+    /**
+     * The shared passive recovery for an already counted number of living clones, the caster's full
+     * pool and a known pair mastery. The pair restores one to three percent of the pool per second;
+     * a single surviving clone carries half of the pair's share.
+     */
+    private static float passiveRefillPerTick(int alive, float maxChakra, float pairMastery) {
+        if (alive <= 0) {
             return 0.0f;
         }
-        float rate = Mth.lerp(pairMastery, CHAKRA_MIN_PER_CLONE, CHAKRA_MAX_PER_CLONE);
-        // One clone gives its full rate; each extra clone adds only a share of it. Two clones used
-        // to give twice the recovery, which made the pair a faster battery than the tree.
-        return rate * (1.0f + NarutoConfig.cloneRecoveryFalloff * (linked - 1));
+        float perSecond = Mth.lerp(pairMastery,
+                PASSIVE_REFILL_MIN_PER_SECOND, PASSIVE_REFILL_MAX_PER_SECOND);
+        float share = Math.min(alive, PAIR_SIZE) / (float) PAIR_SIZE;
+        return perSecond * share * maxChakra / 20.0f;
+    }
+
+    /**
+     * @return whether the caster's own Chakra Charge hold gathers faster right now, which is true
+     *         while the living pair is in reach. Outside the range the pair still restores chakra
+     *         passively, but the speed-up and the cooldown acceleration stay within reach.
+     */
+    public static boolean isChargeAccelerated(Player player, INinjaData ninjaData) {
+        return linkedChakraClones(player, ninjaData).linked() > 0;
     }
 
     /** The standing chakra pair: how many links are alive, how many are in reach, and where. */
