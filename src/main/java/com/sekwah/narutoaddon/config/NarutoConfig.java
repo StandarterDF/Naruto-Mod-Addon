@@ -47,10 +47,6 @@ public class NarutoConfig {
     private static final ForgeConfigSpec.DoubleValue CONFIG_CLONE_CHAKRA_CAPACITY_CAP;
     public static float cloneChakraCapacityCap = 200.0f;
 
-    /** How much of a second clone's recovery rate reaches the caster: rate * (1 + falloff * (linked - 1)). */
-    private static final ForgeConfigSpec.DoubleValue CONFIG_CLONE_RECOVERY_FALLOFF;
-    public static float cloneRecoveryFalloff = 0.5f;
-
     private static final ForgeConfigSpec.DoubleValue CONFIG_MAX_STAMINA;
     public static float maxStamina;
 
@@ -128,6 +124,12 @@ public class NarutoConfig {
 
     private static final ForgeConfigSpec.BooleanValue CONFIG_BYAKUGAN_SCREEN_FX;
     public static boolean byakuganScreenFx;
+
+    private static final ForgeConfigSpec.BooleanValue CONFIG_BYAKUGAN_GRADE;
+    public static boolean byakuganGradeFx;
+
+    private static final ForgeConfigSpec.BooleanValue CONFIG_BYAKUGAN_VEINS;
+    public static boolean byakuganVeins;
 
     private static final ForgeConfigSpec.BooleanValue CONFIG_HIDE_NEAR_CAMERA_PARTICLES;
     public static boolean hideNearCameraParticles;
@@ -425,11 +427,6 @@ public class NarutoConfig {
                         "Maximum extra pool the living chakra meditation clones can open up, even",
                         "when more than two are linked. Nature-energy meditation is unaffected.")
                 .defineInRange("cloneChakraCapacityCap", 200d, 0d, Double.MAX_VALUE);
-
-        CONFIG_CLONE_RECOVERY_FALLOFF = configBuilder.comment(
-                        "Recovery from several in-range chakra meditation clones: the second and later",
-                        "clones add this share of one clone's rate instead of their full rate.")
-                .defineInRange("cloneRecoveryFalloff", 0.5d, 0d, Double.MAX_VALUE);
 
         CONFIG_CHAKRA_REGEN = configBuilder.comment("Chakra Regen per tick (20 ticks = one second, so 0.05 is 1 point per second)")
                 .defineInRange("chakraRegen",  0.05d ,  0d, Double.MAX_VALUE);
@@ -932,6 +929,12 @@ public class NarutoConfig {
         CONFIG_BYAKUGAN_SCREEN_FX = configBuilder.comment("Draw the Byakugan's screen dressing: the cold washed-out grade, the vein overlay and the vignette. The chakra silhouettes are part of the view itself and stay either way.")
                 .define("byakuganScreenEffects", true);
 
+        CONFIG_BYAKUGAN_GRADE = configBuilder.comment("Draw the cold colour grade over the world while the Byakugan is open. Part of byakuganScreenEffects.")
+                .define("byakuganGradeEffect", true);
+
+        CONFIG_BYAKUGAN_VEINS = configBuilder.comment("Draw the pulsing veins and dark rim around the screen while the Byakugan is open. Part of byakuganScreenEffects.")
+                .define("byakuganVeinOverlay", true);
+
         CONFIG_DHARMA_EYE_ENABLED = configBuilder.comment("Can players open the Dharma eye? It costs chakra every tick and is the base of the Dharma techniques (portals, sewing, size).")
                 .define("dharmaEyeEnabled", true);
 
@@ -994,7 +997,6 @@ public class NarutoConfig {
         overrideBasePool = CONFIG_OVERRIDE_BASE_POOL.get();
         maxChakra = CONFIG_MAX_CHAKRA.get().floatValue();
         cloneChakraCapacityCap = CONFIG_CLONE_CHAKRA_CAPACITY_CAP.get().floatValue();
-        cloneRecoveryFalloff = CONFIG_CLONE_RECOVERY_FALLOFF.get().floatValue();
         maxStamina = CONFIG_MAX_STAMINA.get().floatValue();
         staminaRegen = CONFIG_STAMINA_REGEN.get().floatValue();
         chakraRegen = CONFIG_CHAKRA_REGEN.get().floatValue();
@@ -1038,6 +1040,8 @@ public class NarutoConfig {
         sharinganEnabled = CONFIG_SHARINGAN_ENABLED.get();
         byakuganEnabled = CONFIG_BYAKUGAN_ENABLED.get();
         byakuganScreenFx = CONFIG_BYAKUGAN_SCREEN_FX.get();
+        byakuganGradeFx = CONFIG_BYAKUGAN_GRADE.get();
+        byakuganVeins = CONFIG_BYAKUGAN_VEINS.get();
         hideNearCameraParticles = CONFIG_HIDE_NEAR_CAMERA_PARTICLES.get();
         dharmaEyeEnabled = CONFIG_DHARMA_EYE_ENABLED.get();
         tenseiganEnabled = CONFIG_TENSEIGAN_ENABLED.get();

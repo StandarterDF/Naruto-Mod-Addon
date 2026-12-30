@@ -145,7 +145,9 @@ public final class ByakuganReadOverlay {
     }
 
     private static Card buildCard(LivingEntity entity, long tick, Font font, int stamp) {
-        String line1 = entity.getDisplayName().getString()
+        String revealed = ClientMobHengeData.trueName(entity.getId());
+        String name = revealed.isEmpty() ? entity.getDisplayName().getString() : revealed;
+        String line1 = name
                 + String.format(" %.1f / %.1f", entity.getHealth(), entity.getMaxHealth());
         String line2 = Component.translatable("naruto.gui.byakugan.armor",
                 entity.getArmorValue()).getString();

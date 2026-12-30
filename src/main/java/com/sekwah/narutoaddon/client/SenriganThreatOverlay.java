@@ -400,7 +400,7 @@ public final class SenriganThreatOverlay {
         for (int c = 0; c < chosenCount; c++) {
             Mark mark = marks.get(chosen[c]);
             float size = 0.075f + (float) mark.distance() * 0.0018f;
-            String name = font.plainSubstrByWidth(mark.entity().getDisplayName().getString(), LABEL_WIDTH);
+            String name = font.plainSubstrByWidth(identityName(mark.entity()), LABEL_WIDTH);
             int alpha = Mth.clamp((int) (mark.fade() * 0.75f * 255f), 0, 255);
             int colour = (alpha << 24) | 0xFFFFFF;
 
@@ -516,7 +516,7 @@ public final class SenriganThreatOverlay {
         // The plate is sized from the text below, so the name is not cut to fit a fixed card: a
         // cut-off "Железный голе" reads as a bug, not as a short name. The cap only stops a
         // deliberately silly custom name from spanning half the screen.
-        String name = font.plainSubstrByWidth(entity.getDisplayName().getString(), LABEL_WIDTH);
+        String name = font.plainSubstrByWidth(identityName(entity), LABEL_WIDTH);
         String title = name + " " + Mth.ceil(entity.getHealth()) + "/" + Mth.ceil(entity.getMaxHealth());
 
         float iconSize = font.lineHeight;
@@ -642,9 +642,22 @@ public final class SenriganThreatOverlay {
         RenderSystem.enableCull();
     }
 
+    /** The name the eye reads: the true body behind a henge, or the ordinary display name. */
+    private static String identityName(LivingEntity entity) {
+        String revealed = ClientMobHengeData.trueName(entity.getId());
+        return revealed.isEmpty() ? entity.getDisplayName().getString() : revealed;
+    }
+
     /** Hostile bodies burn neon pink-red; peaceful ones sit in the eye's cold cyan. */
     private static float[] colourOf(LivingEntity entity) {
-        if (entity instanceof Enemy) {
+        boolean hostile = entity instanceof Enemy;
+        String originalType = ClientMobHengeData.originalType(entity.getId());
+        if (!originalType.isEmpty()) {
+            hostile = net.minecraft.world.entity.EntityType.byString(originalType)
+                    .map(type -> type.getCategory() == net.minecraft.world.entity.MobCategory.MONSTER)
+                    .orElse(hostile);
+        }
+        if (hostile) {
             return new float[]{1.0f, 0.22f, 0.45f};
         }
         return new float[]{0.30f, 0.95f, 1.00f};

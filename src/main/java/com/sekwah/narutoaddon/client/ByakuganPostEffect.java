@@ -174,11 +174,12 @@ public final class ByakuganPostEffect {
         if (probe) {
             probeReport(before, graded ? sampleBrightest() : -1);
         }
+        ByakuganVisionOverlay.render();
     }
 
     /** @return whether the graded picture was written back into the main target this frame. */
     private static boolean applyGrade() {
-        if (!NarutoConfig.byakuganScreenFx || shader == null) {
+        if (!NarutoConfig.byakuganScreenFx || !NarutoConfig.byakuganGradeFx || shader == null) {
             return false;
         }
         Minecraft minecraft = Minecraft.getInstance();
@@ -197,12 +198,30 @@ public final class ByakuganPostEffect {
         if (main.width <= 0 || main.height <= 0 || main.getColorTextureId() < 0) {
             return false;
         }
-        if (!ensureCopy(main)) {
-            return false;
-        }
+
+        // Capture the full GL state before ensureCopy: creating or resizing the scratch target
+        // leaves its own framebuffer bound and enables depth test. Everything this pass touches
+        // has to be put back afterwards, including the texture slot and shader colour, because
+        // the HUD and other mods' maps draw later in the same frame on top of this state.
+        boolean depthTest = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
+        boolean blend = GL11.glIsEnabled(GL11.GL_BLEND);
+        boolean cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+        boolean scissor = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
+        boolean depthWrite = GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
+        int prevFbo = GL11.glGetInteger(GL30.GL_FRAMEBUFFER_BINDING);
+        int prevDepthFunc = GL11.glGetInteger(GL11.GL_DEPTH_FUNC);
+        float[] prevColorMask = new float[4];
+        GL11.glGetFloatv(GL11.GL_COLOR_WRITEMASK, prevColorMask);
+        float[] prevShaderColor = RenderSystem.getShaderColor().clone();
         ShaderInstance prevShader = RenderSystem.getShader();
+        int prevTexture0 = RenderSystem.getShaderTexture(0);
+        int prevActiveTexture = GlStateManager._getActiveTexture();
 
         try {
+            if (!ensureCopy(main)) {
+                return false;
+            }
+
             RenderSystem.disableDepthTest();
             RenderSystem.depthMask(false);
             RenderSystem.disableBlend();
@@ -217,7 +236,8 @@ public final class ByakuganPostEffect {
             }
             return drawPass(copy.getColorTextureId(), main, fade);
         } finally {
-            restoreState(main, prevShader);
+            restoreState(prevFbo, prevShader, prevShaderColor, prevTexture0, prevActiveTexture,
+                    prevDepthFunc, depthTest, blend, cull, scissor, depthWrite, prevColorMask);
         }
     }
 
@@ -380,20 +400,45 @@ public final class ByakuganPostEffect {
     }
 
     /**
-     * Puts back the state the level pass left behind (depth test and culling on, blend, scissor and
-     * depth writes off, full colour mask, main target bound) without querying GL state, which can
-     * stall the driver on every frame.
+     * Puts back the exact state captured before the pass, including the framebuffer that was bound
+     * before the scratch target was created or resized, the depth function and the texture slot,
+     * so nothing drawn later in the frame inherits a setting from the grade pass.
      */
-    private static void restoreState(RenderTarget main, ShaderInstance prevShader) {
-        RenderSystem.depthMask(true);
-        RenderSystem.colorMask(true, true, true, true);
-        main.bindWrite(true);
+    private static void restoreState(int prevFbo, ShaderInstance prevShader, float[] shaderColor,
+                                     int texture0, int activeTexture, int depthFunc,
+                                     boolean depthTest, boolean blend, boolean cull, boolean scissor,
+                                     boolean depthWrite, float[] colorMask) {
+        GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, prevFbo);
+        RenderSystem.depthFunc(depthFunc);
+        RenderSystem.depthMask(depthWrite);
+        RenderSystem.colorMask(colorMask[0] > 0f, colorMask[1] > 0f,
+                colorMask[2] > 0f, colorMask[3] > 0f);
         if (prevShader != null) {
             RenderSystem.setShader(() -> prevShader);
         }
-        RenderSystem.enableDepthTest();
-        RenderSystem.disableBlend();
-        RenderSystem.enableCull();
-        RenderSystem.disableScissor();
+        RenderSystem.setShaderColor(shaderColor[0], shaderColor[1], shaderColor[2], shaderColor[3]);
+        RenderSystem.setShaderTexture(0, texture0);
+        RenderSystem.activeTexture(activeTexture);
+        if (depthTest) {
+            RenderSystem.enableDepthTest();
+        } else {
+            RenderSystem.disableDepthTest();
+        }
+        // ShaderInstance#apply() applies the shader's own blend mode, so restore both branches.
+        if (blend) {
+            RenderSystem.enableBlend();
+        } else {
+            RenderSystem.disableBlend();
+        }
+        if (cull) {
+            RenderSystem.enableCull();
+        } else {
+            RenderSystem.disableCull();
+        }
+        if (scissor) {
+            GlStateManager._enableScissorTest();
+        } else {
+            GlStateManager._disableScissorTest();
+        }
     }
 }

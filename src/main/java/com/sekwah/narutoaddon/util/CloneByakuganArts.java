@@ -1,6 +1,8 @@
 package com.sekwah.narutoaddon.util;
 
+import com.sekwah.narutoaddon.abilities.AbilityUnlocks;
 import com.sekwah.narutoaddon.abilities.NarutoAbilities;
+import com.sekwah.narutoaddon.abilities.jutsus.AirPalmAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.ByakuganAbility;
 import com.sekwah.narutoaddon.abilities.mastery.Mastery;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
@@ -70,7 +72,8 @@ public final class CloneByakuganArts {
             return false;
         }
         INinjaData data = CloneModes.dataOf(clone);
-        if (data == null || !ByakuganAbility.isActive(data)) {
+        if (data == null || !ByakuganAbility.isActive(data)
+                || !AbilityUnlocks.isUnlocked(data, AirPalmAbility.ID)) {
             return false;
         }
         double range = Mastery.scaled(data, NarutoAbilities.BYAKUGAN.get(), RANGE_BASE, RANGE_MAX);
