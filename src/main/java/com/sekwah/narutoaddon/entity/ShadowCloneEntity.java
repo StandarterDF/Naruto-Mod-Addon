@@ -4,6 +4,7 @@ import com.sekwah.narutoaddon.block.NarutoBlocks;
 import com.sekwah.narutoaddon.abilities.AbilityUnlocks;
 import com.sekwah.narutoaddon.abilities.NarutoAbilities;
 import com.sekwah.narutoaddon.abilities.jutsus.KamuiJutsuAbility;
+import com.sekwah.narutoaddon.abilities.jutsus.ShadowGrabAbility;
 import com.sekwah.narutoaddon.capabilities.INinjaData;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutoaddon.capabilities.mastery.MeditationData;
@@ -982,6 +983,126 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
         this.kunaiAmmo.shrink(1);
     }
 
+    /** True when Minato's kunai is in either of the clone's hands. */
+    public boolean isHoldingMinatoKunai() {
+        return this.getMainHandItem().is(
+                com.sekwah.narutoaddon.item.NarutoItems.MINATO_KUNAI.get())
+                || this.getOffhandItem().is(
+                        com.sekwah.narutoaddon.item.NarutoItems.MINATO_KUNAI.get());
+    }
+
+    /**
+     * Throws Minato's kunai the way its owner does: the blade stays in the clone's hand, any
+     * earlier blade of this clone is removed, and the dealt damage sits in the item's 7..9 range.
+     */
+    public void throwMinatoKunaiAt(LivingEntity target) {
+        if (target == null || this.level().isClientSide || !this.isHoldingMinatoKunai()) {
+            return;
+        }
+        for (com.sekwah.narutoaddon.entity.projectile.MinatoKunaiEntity old
+                : this.level().getEntitiesOfClass(
+                        com.sekwah.narutoaddon.entity.projectile.MinatoKunaiEntity.class,
+                        this.getBoundingBox().inflate(96.0d))) {
+            if (old.getOwner() == this) {
+                old.discard();
+            }
+        }
+        com.sekwah.narutoaddon.entity.projectile.MinatoKunaiEntity kunai =
+                new com.sekwah.narutoaddon.entity.projectile.MinatoKunaiEntity(this.level(), this);
+        double rawX = target.getX() - this.getX();
+        double rawZ = target.getZ() - this.getZ();
+        double rawHorizontal = Math.sqrt(rawX * rawX + rawZ * rawZ);
+        double lead = Math.min(1.4d, (rawHorizontal / 3.0d) * 0.45d);
+        Vec3 velocity = target.getDeltaMovement();
+        double aimX = target.getX() + velocity.x * lead;
+        double aimY = target.getY(0.3333333333333333d) + velocity.y * lead * 0.5d;
+        double aimZ = target.getZ() + velocity.z * lead;
+        double x = aimX - this.getX();
+        double y = aimY - kunai.getY();
+        double z = aimZ - this.getZ();
+        double horizontal = Math.sqrt(x * x + z * z);
+        kunai.shoot(x, y + horizontal * 0.2d, z, 3.0f,
+                (float) (14 - this.level().getDifficulty().getId() * 4));
+        int rolled = 7 + this.level().random.nextInt(3);
+        // AbstractArrow multiplies base damage by throw velocity; divide to keep the 7..9 range.
+        kunai.setBaseDamage(rolled / 3.0d);
+        kunai.pickup = AbstractArrow.Pickup.DISALLOWED;
+        this.level().addFreshEntity(kunai);
+        this.playSound(SoundEvents.ARROW_SHOOT, 1.0f, 1.0f);
+    }
+
+    /**
+     * A planted Minato kunai that belongs to this clone and would bring it meaningfully closer to
+     * its current target. Used to decide whether a teleport is worth rolling for.
+     */
+    public boolean hasStuckMinatoKunaiNearTarget() {
+        if (this.level().isClientSide) {
+            return false;
+        }
+        LivingEntity target = this.getTarget();
+        if (target == null || !target.isAlive() || !this.canAttack(target)) {
+            return false;
+        }
+        com.sekwah.narutoaddon.entity.projectile.MinatoKunaiEntity stuck =
+                this.findOwnStuckMinatoKunai();
+        if (stuck == null) {
+            return false;
+        }
+        if (this.distanceToSqr(stuck) < 9.0d) {
+            return false;
+        }
+        return target.distanceToSqr(stuck) < this.distanceToSqr(target) - 4.0d;
+    }
+
+    /**
+     * Teleports the clone onto its planted Minato kunai, mirroring a player's sneak-use. Returns
+     * false when no own stuck blade is found.
+     */
+    public boolean teleportToOwnMinatoKunai() {
+        if (this.level().isClientSide) {
+            return false;
+        }
+        com.sekwah.narutoaddon.entity.projectile.MinatoKunaiEntity stuck =
+                this.findOwnStuckMinatoKunai();
+        if (stuck == null) {
+            return false;
+        }
+        double x = stuck.getX();
+        double y = stuck.getY() + 1.0d;
+        double z = stuck.getZ();
+        this.teleportTo(x, y, z);
+        this.setDeltaMovement(0.0d, 0.0d, 0.0d);
+        this.fallDistance = 0.0f;
+        this.getNavigation().stop();
+        if (this.level() instanceof ServerLevel serverLevel) {
+            serverLevel.sendParticles(ParticleTypes.PORTAL,
+                    x, y, z, 32, 0.5d, 1.0d, 0.5d, 0.1d);
+            serverLevel.sendParticles(ParticleTypes.REVERSE_PORTAL,
+                    x, y, z, 32, 0.5d, 1.0d, 0.5d, 0.1d);
+        }
+        this.level().playSound(null, x, y, z, SoundEvents.ENDERMAN_TELEPORT,
+                SoundSource.PLAYERS, 1.0f, 1.0f);
+        return true;
+    }
+
+    private com.sekwah.narutoaddon.entity.projectile.MinatoKunaiEntity findOwnStuckMinatoKunai() {
+        com.sekwah.narutoaddon.entity.projectile.MinatoKunaiEntity found = null;
+        double best = Double.MAX_VALUE;
+        for (com.sekwah.narutoaddon.entity.projectile.MinatoKunaiEntity kunai
+                : this.level().getEntitiesOfClass(
+                        com.sekwah.narutoaddon.entity.projectile.MinatoKunaiEntity.class,
+                        this.getBoundingBox().inflate(64.0d))) {
+            if (kunai.getOwner() == this && kunai.isStuckInGround()) {
+                double dist = this.distanceToSqr(kunai);
+                if (dist < best) {
+                    best = dist;
+                    found = kunai;
+                }
+            }
+        }
+        return found;
+    }
+
     /**
      * The hand holding the caster's ranged weapon (bow, crossbow or trident), or {@code null} when
      * the clone is not armed with one. The main hand wins, so a clone mirrors whichever of the two
@@ -1051,7 +1172,8 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
      * Kunai are not part of this answer; they are thrown by their own goal and limited separately.
      */
     public boolean wantsToShoot() {
-        return this.hasUsableRangedWeapon() && CloneCombatAI.wantsRangedCombat(this);
+        return !this.isHoldingMinatoKunai()
+                && this.hasUsableRangedWeapon() && CloneCombatAI.wantsRangedCombat(this);
     }
 
     public boolean isUsingRangedWeapon() {
@@ -1446,6 +1568,11 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
         if (this.level().isClientSide) {
             return;
         }
+        // A shadow-hold holder stands still with no goals, no lifetime and no self-arts; its whole
+        // upkeep lives in ShadowGrabEvents and ends with the hold.
+        if (this.isShadowHolder()) {
+            return;
+        }
         if ((this.tickCount <= 1 || this.tickCount % 20 == 0)
                 && this.level() instanceof ServerLevel serverLevel && serverLevel.getServer() != null
                 && ShadowCloneIndex.get(serverLevel.getServer()).consumePendingDispel(this.getUUID())) {
@@ -1585,7 +1712,15 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
             this.dropMeditationLink();
             this.startMeditationRest();
         }
+        if (this.isShadowHolder()) {
+            ShadowGrabAbility.releaseHolderTarget(this);
+        }
         this.discard();
+    }
+
+    /** Whether this clone was left behind as a Shadow Imitation holder. */
+    public boolean isShadowHolder() {
+        return this.getPersistentData().getBoolean(ShadowGrabAbility.HOLDER_TAG);
     }
 
     /**
@@ -2056,6 +2191,15 @@ public class ShadowCloneEntity extends PathfinderMob implements RangedAttackMob 
         this.expiresAtGameTime = this.level() == null ? -1L
                 : this.level().getGameTime() + this.lifetime;
         this.entityData.set(DATA_LIFETIME_LEFT, this.lifetime);
+    }
+
+    /**
+     * Updates only the synced countdown shown on the name tag, leaving the clone's own expiry clock
+     * untouched. Used by a shadow-hold holder, whose real remaining time is its chakra divided by
+     * the upkeep of the body it is holding rather than a fixed lifetime.
+     */
+    public void setSyncedLifetimeLeft(int ticks) {
+        this.entityData.set(DATA_LIFETIME_LEFT, Math.max(0, ticks));
     }
 
     /**

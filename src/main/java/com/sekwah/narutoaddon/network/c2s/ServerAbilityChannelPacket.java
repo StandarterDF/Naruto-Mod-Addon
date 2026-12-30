@@ -11,6 +11,8 @@ import com.sekwah.narutoaddon.abilities.jutsus.ChakraCloakAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.ChakraThreadAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.KamuiTravelAbility;
 import com.sekwah.narutoaddon.abilities.jutsus.SharinganAbility;
+import com.sekwah.narutoaddon.abilities.jutsus.ShadowGrabAbility;
+import com.sekwah.narutoaddon.abilities.jutsus.SubstitutionJutsuAbility;
 import com.sekwah.narutoaddon.abilities.mindtransfer.MindTransferManager;
 import com.sekwah.narutoaddon.bridge.ChannelEnd;
 import com.sekwah.narutoaddon.capabilities.NinjaCapabilityHandler;
@@ -272,6 +274,12 @@ public class ServerAbilityChannelPacket {
                                 });
                             }
                         } else if(msg.status == ChannelStatus.MIN_ACTIVATE) {
+                            // A Substitution tap during the Shadow Imitation release window hands the
+                            // hold to a shadow clone instead of performing the ordinary substitution.
+                            if (ability instanceof SubstitutionJutsuAbility
+                                    && ShadowGrabAbility.tryHandoff(player, ninjaData)) {
+                                return;
+                            }
                             if (ability instanceof Ability.Channeled channeled && channeled.canActivateBelowMinCharge()) {
                                 if(ability.handleCost(player, ninjaData, -1)) {
                                     if (ability.castingSound() != null) {

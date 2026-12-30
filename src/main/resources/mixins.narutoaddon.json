@@ -13,6 +13,7 @@
     "common.TransientCraftingContainerAccessor",
     "common.BaseSubstitutionRegenMixin",
     "common.BlackRodPinMixin",
+    "common.ShadowGrabPinMixin",
     "common.BowDrawSpeedMixin",
     "common.BaseDoubleJumpDisarmMixin",
     "common.BaseActivateCastArmMixin",

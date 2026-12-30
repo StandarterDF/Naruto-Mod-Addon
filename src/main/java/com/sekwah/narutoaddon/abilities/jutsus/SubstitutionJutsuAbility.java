@@ -57,6 +57,11 @@ public class SubstitutionJutsuAbility extends Ability implements Ability.Channel
 
     @Override
     public boolean handleCost(Player player, INinjaData ninjaData, int chargeAmount) {
+        // A tap inside a Shadow Imitation release window hands the hold to a clone instead of
+        // substituting: it costs no charge, so the ordinary charge check must not refuse it.
+        if (chargeAmount == -1 && ShadowGrabAbility.isHandoffAvailable(player, ninjaData)) {
+            return true;
+        }
         if (ninjaData.getSubstitutionCount() < 1 && chargeAmount == -1) {
             player.displayClientMessage(Component.translatable("jutsu.fail.notenoughcharges", Component.translatable(this.getTranslationKey(ninjaData)).withStyle(ChatFormatting.YELLOW)), true);
             player.playNotifySound( com.sekwah.narutomod.sounds.NarutoSounds.JUTSU_FAIL.get(), SoundSource.PLAYERS, 0.5f, 1.0f);
@@ -80,6 +85,9 @@ public class SubstitutionJutsuAbility extends Ability implements Ability.Channel
      */
     @Override
     public void performServer(Player player, INinjaData ninjaData, int ticksActive) {
+        if (ticksActive == -1 && ShadowGrabAbility.tryHandoff(player, ninjaData)) {
+            return;
+        }
         if(ticksActive == -1) {
             // Activate
             Vec3 loc = ninjaData.getSubstitutionLoc();
@@ -95,12 +103,14 @@ public class SubstitutionJutsuAbility extends Ability implements Ability.Channel
                 if(!player.isCreative()) ninjaData.useSubstitution(1);
                 spawnLogAt(player, player.position(), ninjaData);
                 player.teleportTo(marker.x, marker.y, marker.z);
+                ShadowGrabAbility.breakHoldOn(player);
                 ninjaData.setSubstitutionLoc(null, null);
             } else {
                 Vec3 originalPosition = player.position();
                 if(this.randomTeleportPlayer(player, ninjaData)) {
                     if(!player.isCreative()) ninjaData.useSubstitution(1);
                     spawnLogAt(player, originalPosition, ninjaData);
+                    ShadowGrabAbility.breakHoldOn(player);
                 } else {
                     // No room to move: do not eat the charge for a substitution that never happened.
                     player.displayClientMessage(Component.translatable("jutsu.fail.substitution.noroom",

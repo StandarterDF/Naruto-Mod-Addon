@@ -137,6 +137,11 @@ public class ShadowCloneEvents {
         if (clone.level().isClientSide || event.isCanceled()) {
             return;
         }
+        // A shadow-hold holder has one point of health and no totem save: popping it must break the
+        // hold instead of leaving a second life on the seal.
+        if (clone.isShadowHolder()) {
+            return;
+        }
         // Same rule as vanilla checkTotemDeathProtection: /kill and anything else that bypasses
         // invulnerability cannot be bought off with a totem.
         if (event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
